@@ -56,6 +56,12 @@ export interface ChallengeStats {
   readonly canRecompute: boolean;
 }
 
+/** Le compte rendu d'un recalcul de tous les jours figés : les jours refaits, et ceux en échec (`aaaa-mm-jj`, leur ancienne photo est intacte). */
+export interface RecomputeAllResult {
+  readonly recomputed: number;
+  readonly failed: readonly string[];
+}
+
 /** Une lecture des stats : des défis (un mois, ou les plus récents), tous les mois qui ont un défi et le nombre de défis. */
 export interface ChallengeStatsPage {
   readonly challenges: readonly ChallengeStats[];

@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { ClipboardService } from '../../core/clipboard/clipboard.service';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
-import { ChallengeStats, completeMonths, inMonth, mergeChallenges, resolveMonth } from '../domain/challenge';
+import { ChallengeStats, RecomputeAllResult, completeMonths, inMonth, mergeChallenges, resolveMonth } from '../domain/challenge';
 import { ChallengesApi } from './challenges.api';
 
 const COPIED_VISIBLE_MS = 1500;
@@ -26,6 +26,12 @@ interface ChallengesState {
   recomputingDays: readonly string[];
   /** L'erreur du dernier recalcul de chaque jour (retirée au recalcul suivant). */
   recomputeErrors: Readonly<Record<string, AppError>>;
+  /** Le recalcul de tous les jours figés est en cours. */
+  recomputingAll: boolean;
+  /** Le compte rendu du dernier « tout recalculer » (jours refaits, jours en échec), ou `null`. */
+  recomputeAllResult: RecomputeAllResult | null;
+  /** L'erreur du dernier « tout recalculer », ou `null`. */
+  recomputeAllError: AppError | null;
 }
 
 function currentMonth(): string {
@@ -40,7 +46,7 @@ export const ChallengesStore = signalStore(
   withRequestStatus(),
   withState<ChallengesState>({
     stats: [], months: [], loadedMonths: [], loadingMonth: null, requestedMonth: null, highlightedPlayerId: null, copiedPlayerId: null,
-    recomputingDays: [], recomputeErrors: {},
+    recomputingDays: [], recomputeErrors: {}, recomputingAll: false, recomputeAllResult: null, recomputeAllError: null,
   }),
   withComputed(({ stats, months, requestedMonth }) => {
     const month = computed(() => resolveMonth(requestedMonth(), months(), currentMonth()));
@@ -130,6 +136,22 @@ export const ChallengesStore = signalStore(
           patchState(store, { recomputeErrors: { ...store.recomputeErrors(), [day]: appError } });
         } finally {
           patchState(store, { recomputingDays: store.recomputingDays().filter(d => d !== day) });
+        }
+      },
+
+      /**
+       * Refait la photo figée de tous les jours terminés (une seule fois à la fois) et garde le compte rendu. Les chiffres ne changent
+       * pas ici : la page relit les défis, puis l'accueil, quand il n'y a pas d'erreur.
+       */
+      async recomputeAll(): Promise<void> {
+        if (store.recomputingAll()) return;
+        patchState(store, { recomputingAll: true, recomputeAllResult: null, recomputeAllError: null });
+        try {
+          patchState(store, { recomputeAllResult: await api.recomputeAll() });
+        } catch (error) {
+          patchState(store, { recomputeAllError: await toAppError(error) });
+        } finally {
+          patchState(store, { recomputingAll: false });
         }
       },
     };

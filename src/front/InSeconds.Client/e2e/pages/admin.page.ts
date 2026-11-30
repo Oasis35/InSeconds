@@ -213,6 +213,12 @@ export class AdminPage {
     await this.page.getByTestId('recompute-yes').click();
   }
 
+  /** Lance le recalcul de tous les jours figés : le lien, puis la confirmation. */
+  async recomputeAllDays(): Promise<void> {
+    await this.page.getByTestId('recompute-all-link').click();
+    await this.page.getByTestId('recompute-all-yes').click();
+  }
+
   // Helpers API directs (évite de passer par l'UI pour le setup)
   async apiReseed(): Promise<void> {
     const res = await fetch(`${BASE}/api/e2e/reseed`, {

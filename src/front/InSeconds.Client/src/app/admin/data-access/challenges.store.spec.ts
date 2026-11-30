@@ -228,4 +228,51 @@ describe('ChallengesStore', () => {
       expect(store.recomputeErrors()['2026-10-04']).toBeUndefined();
     });
   });
+
+  describe('recalcul de tous les jours', () => {
+    it('garde le compte rendu, avec un état « en cours » le temps de l\'appel', async () => {
+      let answer!: (result: { recomputed: number; failed: string[] }) => void;
+      await setup({ recomputeAll: vi.fn(() => new Promise<{ recomputed: number; failed: string[] }>(resolve => { answer = resolve; })) });
+
+      const running = store.recomputeAll();
+      expect(store.recomputingAll()).toBe(true);
+      answer({ recomputed: 4, failed: ['2026-10-02'] });
+      await running;
+
+      expect(store.recomputingAll()).toBe(false);
+      expect(store.recomputeAllResult()).toEqual({ recomputed: 4, failed: ['2026-10-02'] });
+      expect(store.recomputeAllError()).toBeNull();
+    });
+
+    it('ne relance pas un recalcul déjà en cours', async () => {
+      await setup({ recomputeAll: vi.fn(() => new Promise<never>(() => undefined)) });
+
+      void store.recomputeAll();
+      await store.recomputeAll();
+
+      expect(api.recomputeAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('garde l\'erreur (déjà en cours côté serveur) sans compte rendu', async () => {
+      await setup({ recomputeAll: vi.fn(async () => Promise.reject(problem(409, 'admin.recompute_in_progress'))) });
+
+      await store.recomputeAll();
+
+      expect(store.recomputeAllError()?.code).toBe('admin.recompute_in_progress');
+      expect(store.recomputeAllResult()).toBeNull();
+      expect(store.recomputingAll()).toBe(false);
+    });
+
+    it('efface le compte rendu et l\'erreur précédents au lancement suivant', async () => {
+      await setup();
+      api.recomputeAll.mockRejectedValueOnce(problem(409, 'admin.recompute_in_progress'));
+      await store.recomputeAll();
+      expect(store.recomputeAllError()).not.toBeNull();
+
+      await store.recomputeAll();
+
+      expect(store.recomputeAllError()).toBeNull();
+      expect(store.recomputeAllResult()).toEqual({ recomputed: 0, failed: [] });
+    });
+  });
 });

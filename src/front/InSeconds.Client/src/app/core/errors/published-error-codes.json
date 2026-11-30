@@ -5,6 +5,7 @@
   "admin.invalid_month",
   "admin.invalid_period",
   "admin.pool_insufficient",
+  "admin.recompute_in_progress",
   "catalogue.candidate_not_found",
   "catalogue.candidate_preview_missing",
   "catalogue.concurrent_add",

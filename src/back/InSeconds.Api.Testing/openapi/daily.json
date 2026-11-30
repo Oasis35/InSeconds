@@ -456,6 +456,46 @@
         }
       }
     },
+    "/api/admin/daily/challenges/stats/recompute-all": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "recomputeAllDayStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecomputeAllDayStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/daily/challenges/{date}/stats/recompute": {
       "post": {
         "tags": [
@@ -2127,6 +2167,26 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RecomputeAllDayStatsResponse": {
+        "required": [
+          "recomputed",
+          "failed"
+        ],
+        "type": "object",
+        "properties": {
+          "recomputed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
           }
         }
       },

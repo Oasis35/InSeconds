@@ -32,7 +32,8 @@
       "invalid_date": "Invalid date: the expected format is yyyy-mm-dd.",
       "invalid_month": "Invalid month: the expected format is yyyy-mm.",
       "invalid_period": "Invalid period: 7, 30 or 90 days.",
-      "pool_insufficient": "Pool too small: add tracks with a preview."
+      "pool_insufficient": "Pool too small: add tracks with a preview.",
+      "recompute_in_progress": "A recompute of all days is already running."
     },
     "players": {
       "email_taken": "This address is already used by another account.",
@@ -582,7 +583,14 @@
       "recomputeLink": "Recompute",
       "recomputeConfirm": "Recompute this day's stats? The frozen figures will be replaced.",
       "recomputeYes": "Recompute",
-      "recomputeNo": "Cancel"
+      "recomputeNo": "Cancel",
+      "recomputeAllLink": "Recompute all",
+      "recomputingAll": "Recomputing all days…",
+      "recomputeAllConfirm": "Recompute the stats of every finished day? The frozen figures of each day will be replaced. This can take a few seconds.",
+      "recomputeAllYes": "Recompute all",
+      "recomputeAllDone": "{{ count }} days recomputed, {{ failed }} failed.",
+      "recomputeAllDoneOne": "{{ count }} day recomputed, {{ failed }} failed.",
+      "recomputeAllFailedDays": "Failed: {{ days }}."
     },
     "groups": {
       "title": "Groups ({{ count }})",

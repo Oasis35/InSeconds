@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
+import { RecomputeAllResult } from '../../../domain/challenge';
 import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
 
 /**
@@ -74,8 +75,11 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
                 } @else {
                   {{ 'admin.dashboard.frozen' | translate }} ·
                 }
-                <button type="button" (click)="confirming.set(true)" [disabled]="recomputing() || confirming()" class="inline-block text-xs py-2 -my-2 underline underline-offset-2 hover:text-(--text-hi) disabled:opacity-50"
+                <button type="button" (click)="confirmingAll.set(false); confirming.set(true)" [disabled]="recomputing() || recomputingAll() || confirming()" class="inline-block text-xs py-2 -my-2 underline underline-offset-2 hover:text-(--text-hi) disabled:opacity-50"
                   data-testid="recompute-link">{{ (recomputing() ? 'admin.challenges.recomputing' : 'admin.challenges.recomputeLink') | translate }}</button>
+                ·
+                <button type="button" (click)="confirming.set(false); confirmingAll.set(true)" [disabled]="recomputing() || recomputingAll() || confirmingAll()" class="inline-block text-xs py-2 -my-2 underline underline-offset-2 hover:text-(--text-hi) disabled:opacity-50"
+                  data-testid="recompute-all-link">{{ (recomputingAll() ? 'admin.challenges.recomputingAll' : 'admin.challenges.recomputeAllLink') | translate }}</button>
               </p>
               @if (confirming()) {
                 <div class="w-full max-w-sm rounded-lg p-3 flex flex-col gap-2 text-xs" style="background:var(--bg-inactive)" role="alertdialog" data-testid="recompute-confirm">
@@ -86,8 +90,28 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
                   </div>
                 </div>
               }
+              @if (confirmingAll()) {
+                <div class="w-full max-w-sm rounded-lg p-3 flex flex-col gap-2 text-xs" style="background:var(--bg-inactive)" role="alertdialog" data-testid="recompute-all-confirm">
+                  <p style="color:var(--text-hi)">{{ 'admin.challenges.recomputeAllConfirm' | translate }}</p>
+                  <div class="flex justify-center gap-2">
+                    <button type="button" appButton variant="primary" size="sm" (click)="confirmingAll.set(false); recomputeAll.emit()" data-testid="recompute-all-yes">{{ 'admin.challenges.recomputeAllYes' | translate }}</button>
+                    <button type="button" appButton variant="neutral" size="sm" (click)="confirmingAll.set(false)" data-testid="recompute-all-no">{{ 'admin.challenges.recomputeNo' | translate }}</button>
+                  </div>
+                </div>
+              }
               @if (recomputeErrorKey(); as key) {
                 <p role="alert" style="color:var(--text-error)">{{ key | translate }}</p>
+              }
+              @if (recomputeAllErrorKey(); as key) {
+                <p role="alert" style="color:var(--text-error)" data-testid="recompute-all-error">{{ key | translate }}</p>
+              }
+              @if (recomputeAllResult(); as result) {
+                <p role="status" data-testid="recompute-all-result" [style.color]="result.failed.length > 0 ? 'var(--text-error)' : null">
+                  {{ (result.recomputed === 1 ? 'admin.challenges.recomputeAllDoneOne' : 'admin.challenges.recomputeAllDone') | translate: { count: result.recomputed, failed: result.failed.length } }}
+                  @if (result.failed.length > 0) {
+                    <span data-testid="recompute-all-failed-days">{{ 'admin.challenges.recomputeAllFailedDays' | translate: { days: result.failed.join(', ') } }}</span>
+                  }
+                </p>
               }
             </div>
           }
@@ -117,8 +141,22 @@ export class DashboardKpisComponent {
   /** Le recalcul est confirmé : l'accueil le lance pour le jour affiché. */
   readonly recompute = output<void>();
 
+  /** Le recalcul de tous les jours figés est en cours. */
+  readonly recomputingAll = input(false);
+  /** Le compte rendu du dernier « tout recalculer » : jours refaits, jours en échec. */
+  readonly recomputeAllResult = input<RecomputeAllResult | null>(null);
+  /** Clé i18n de l'erreur du dernier « tout recalculer », s'il a échoué. */
+  readonly recomputeAllErrorKey = input<string | null>(null);
+  /** « Tout recalculer » est confirmé : l'accueil le lance. */
+  readonly recomputeAll = output<void>();
+
   /** La confirmation du recalcul ; retombe quand le jour affiché change. */
   protected readonly confirming = linkedSignal(() => {
+    this.kpis();
+    return false;
+  });
+  /** La confirmation de « tout recalculer » ; retombe aussi quand le jour affiché change. */
+  protected readonly confirmingAll = linkedSignal(() => {
     this.kpis();
     return false;
   });
