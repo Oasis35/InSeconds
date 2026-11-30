@@ -1,4 +1,4 @@
-using InSeconds.Api.Modules.Daily.Contracts;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Daily.Domain;
 
 namespace InSeconds.Api.Modules.Daily.Application;
@@ -7,9 +7,9 @@ namespace InSeconds.Api.Modules.Daily.Application;
 /// Le gel offert à la création d'un compte, accordé **dans la transaction** de la création :
 /// le joueur voit son gel tout de suite, pas par un message. Le stock passe à au moins un gel, jamais au-delà de ce qu'il avait.
 /// </summary>
-public sealed class DailyStreakGrants(IDailyStore store) : IStreakGrants
+public sealed class DailyStreakGrants(IDailyStore store) : IAccountCreationHook
 {
-    public async Task GrantAccountCreationFreezeAsync(Guid playerId, CancellationToken ct)
+    public async Task OnAccountCreatedAsync(Guid playerId, CancellationToken ct)
     {
         await store.LockStreakAsync(playerId, ct);
         var streak = await store.FindStreakAsync(playerId, ct);
