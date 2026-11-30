@@ -102,6 +102,7 @@ export const DailyRoundStore = signalStore(
       // Reprise : le plancher d'écoute du morceau en cours.
       listenedFloor: resumed && resumed.listenedSeconds > 0 ? resumed.listenedSeconds : null,
       failedAttempts: resumed?.failedAttempts ?? 0,
+      retryVerdict: resumed && resumed.failedAttempts > 0 ? { artistFound: resumed.artistFound, titleFound: resumed.titleFound } : null,
       refreshPreviewUrl: () => refreshPreview(position),
     });
 

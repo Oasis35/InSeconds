@@ -1776,6 +1776,8 @@ export interface CurrentTrackState {
     position: number;
     listenedSeconds: number;
     failedAttempts?: number;
+    artistFound?: boolean;
+    titleFound?: boolean;
 
     [key: string]: any;
 }

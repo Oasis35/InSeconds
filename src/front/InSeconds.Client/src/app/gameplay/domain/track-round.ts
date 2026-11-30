@@ -64,6 +64,8 @@ export interface RoundConfig {
   readonly listenedFloor?: number | null;
   /** Les tentatives ratées déjà enregistrées sur ce morceau (reprise) : 1 = la seconde tentative est en cours. */
   readonly failedAttempts?: number;
+  /** Reprise à la seconde tentative : ce qui était juste à la première (le serveur le garde), pour les pastilles. */
+  readonly retryVerdict?: RetryVerdict | null;
   /**
    * Redonne une adresse d'extrait fraîche après un échec de lecture : la signature des extraits
    * Deezer expire au bout de 15 min (piège 14), recharger la même adresse retomberait en erreur. Avec
@@ -113,7 +115,7 @@ export interface TrackRound {
   readonly failedAttempts: number;
   /** Combien de fois la seconde tentative a été offerte sur ce morceau, tant que la page vit : un compteur qui fait trembler le champ (jamais restauré à la reprise). */
   readonly retryOffers: number;
-  /** Ce que la dernière tentative ratée avait de juste (artiste, titre) ; `null` avant toute tentative ratée, ou à la reprise d'une partie (le serveur ne le garde pas). */
+  /** Ce que la dernière tentative ratée avait de juste (artiste, titre) ; `null` avant toute tentative ratée. */
   readonly lastVerdict: RetryVerdict | null;
   readonly confirm: PendingConfirm | null;
   readonly submission: RoundSubmission | null;
@@ -141,7 +143,7 @@ export function createRound(config: RoundConfig): TrackRound {
     autoStarted: false,
     failedAttempts: config.failedAttempts ?? 0,
     retryOffers: 0,
-    lastVerdict: null,
+    lastVerdict: (config.failedAttempts ?? 0) > 0 ? (config.retryVerdict ?? null) : null,
     confirm: null,
     submission: null,
   };

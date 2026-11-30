@@ -52,7 +52,7 @@ describe('DailyApi', () => {
     const started = {
       sessionId: 9, tracks: [{ position: 1, previewUrl: 'u1' }], streak: STREAK, isResuming: true, nextPosition: 2,
       completedAnswers: [{ position: 1, artistCorrect: true, titleCorrect: false, score: 425, listenedSeconds: 1, correctArtist: 'A', correctTitle: 'T', deezerTrackId: 3, coverUrl: undefined }],
-      currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 1 },
+      currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 1, artistFound: true, titleFound: false },
     } as unknown as StartSessionResponse;
 
     it('rend la partie en types du domaine, réponses reprises comprises', async () => {
@@ -64,7 +64,7 @@ describe('DailyApi', () => {
       if (outcome.kind !== 'ok') return;
       expect(outcome.session.sessionId).toBe(9);
       expect(outcome.session.completedAnswers[0]).toMatchObject({ position: 1, score: 425, coverUrl: null, distribution: [], notFoundCount: 0 });
-      expect(outcome.session.currentTrack).toEqual({ position: 2, listenedSeconds: 2, failedAttempts: 1 });
+      expect(outcome.session.currentTrack).toEqual({ position: 2, listenedSeconds: 2, failedAttempts: 1, artistFound: true, titleFound: false });
     });
 
     it.each([

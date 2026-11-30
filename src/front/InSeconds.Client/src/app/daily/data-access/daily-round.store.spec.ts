@@ -138,7 +138,7 @@ describe('DailyRoundStore', () => {
           isResuming: true,
           nextPosition: 2,
           completedAnswers: [ANSWERED(1, { score: 700 })],
-          currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 0 },
+          currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 0, artistFound: false, titleFound: false },
         }),
       };
 
@@ -266,7 +266,7 @@ describe('DailyRoundStore', () => {
         session: SESSION({
           isResuming: true,
           nextPosition: 1,
-          currentTrack: { position: 1, listenedSeconds: 1, failedAttempts: 1 },
+          currentTrack: { position: 1, listenedSeconds: 1, failedAttempts: 1, artistFound: true, titleFound: false },
         }),
       };
 
@@ -274,6 +274,7 @@ describe('DailyRoundStore', () => {
 
       expect(round.isRetry()).toBe(true);
       expect(round.retryOffers()).toBe(0);
+      expect(round.retryVerdict()).toEqual({ artistFound: true, titleFound: false });
       expect(round.stake()).toBe(595);
     });
 

@@ -78,6 +78,9 @@ export interface ResumedTrack {
   readonly listenedSeconds: number;
   /** Les tentatives ratées déjà enregistrées sur ce morceau (1 : la seconde tentative est en cours). */
   readonly failedAttempts: number;
+  /** À la seconde tentative : ce qui était juste à la première (les pastilles reviennent à la reprise). */
+  readonly artistFound: boolean;
+  readonly titleFound: boolean;
 }
 
 export interface StartedSession {

@@ -123,7 +123,7 @@ public static class SubmitAnswerEndpoint
         // Piège 51 : une réponse non complète n'est ni notée ni révélée : le joueur a une seconde tentative, et sait ce qui est trouvé (jamais la bonne réponse).
         if (session.CanOfferRetry(rules.RetryEnabled, request.ListenedSeconds, string.IsNullOrWhiteSpace(request.Artist) && string.IsNullOrWhiteSpace(request.Title), outcome.FoundBoth))
         {
-            session.RecordFailedAttempt(request.ListenedSeconds);
+            session.RecordFailedAttempt(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
             metrics.RetryOffered();
             return SubmitAnswerResponse.RetryOffered(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
         }

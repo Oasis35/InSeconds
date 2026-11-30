@@ -155,6 +155,20 @@ public class SecondAttemptTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reprise_RedonneCeQuiEtaitJuste_ZeroApresLaReponseDefinitive()
+    {
+        await _alice.AnswerAsync(_session, 1, 3, $"Artiste {_trackId}", "Yyyy");
+
+        var resumed = await _alice.StartAsync();
+
+        Assert.Equal((true, false), (resumed.CurrentTrack!.ArtistFound, resumed.CurrentTrack.TitleFound));
+
+        await _alice.AnswerAsync(_session, 1, 3, $"Artiste {_trackId}", $"Titre {_trackId}");
+        var next = await _alice.StartAsync();
+        Assert.False(next.CurrentTrack?.ArtistFound ?? false);
+    }
+
+    [Fact]
     public async Task Reprise_SansTentativeRatee_ZeroTentative()
     {
         await _alice.ListenAsync(_session, 1, 2);

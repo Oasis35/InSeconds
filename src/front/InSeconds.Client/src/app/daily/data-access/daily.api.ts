@@ -265,6 +265,8 @@ function toSession(r: StartSessionResponse): StartedSession {
           position: r.currentTrack.position,
           listenedSeconds: r.currentTrack.listenedSeconds,
           failedAttempts: r.currentTrack.failedAttempts ?? 0,
+          artistFound: r.currentTrack.artistFound ?? false,
+          titleFound: r.currentTrack.titleFound ?? false,
         }
       : null,
   };
