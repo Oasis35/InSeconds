@@ -76,7 +76,7 @@ describe('PoolTableComponent', () => {
       expect(renderMissing({ id: 8, usageCount: 2, lastUsedDate: '2026-11-01' }).row().querySelector<HTMLButtonElement>('[data-testid="replace-track"]')?.disabled).toBe(false);
 
       TestBed.resetTestingModule();
-      expect(renderMissing({ id: 9, usageCount: 1, inTodayChallenge: true }).row().querySelector<HTMLButtonElement>('[data-testid="replace-track"]')?.disabled).toBe(true);
+      expect(renderMissing({ id: 9, usageCount: 1, inCurrentChallenge: true }).row().querySelector<HTMLButtonElement>('[data-testid="replace-track"]')?.disabled).toBe(true);
 
       TestBed.resetTestingModule();
       expect(render([track({ preview: 'available' })]).row().querySelector('[data-testid="replace-track"]')).toBeNull();
@@ -125,7 +125,7 @@ describe('PoolTableComponent', () => {
     it('un morceau joué seulement par un autre mode est utilisé : désactivation, pastille de ce mode, pas de suppression', () => {
       const { row, button } = render([track({
         usedByMode: true,
-        usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inTodayChallenge: false, answerCount: 0, foundCount: 0 }],
+        usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
       })]);
 
       expect(action(row(), 'delete-track')).toBeUndefined();
@@ -134,13 +134,13 @@ describe('PoolTableComponent', () => {
     });
 
     it('un morceau du défi du jour ne se désactive pas (bouton grisé)', () => {
-      const { row, button } = render([track({ usageCount: 1, inTodayChallenge: true })]);
+      const { row, button } = render([track({ usageCount: 1, inCurrentChallenge: true })]);
 
       expect(button(row(), 'admin.pool.disable')?.disabled).toBe(true);
     });
 
     it('un morceau désactivé se réactive, même dans le défi du jour', () => {
-      const { row, button } = render([track({ usageCount: 1, isDisabled: true, inTodayChallenge: true })]);
+      const { row, button } = render([track({ usageCount: 1, isDisabled: true, inCurrentChallenge: true })]);
 
       expect(button(row(), 'admin.pool.enable')?.disabled).toBe(false);
       expect(row().textContent).toContain('admin.pool.disabled');
@@ -154,7 +154,7 @@ describe('PoolTableComponent', () => {
     });
 
     it('le renommage reste possible sur toutes les lignes, défi du jour compris', () => {
-      const { row } = render([track({ usageCount: 1, inTodayChallenge: true })]);
+      const { row } = render([track({ usageCount: 1, inCurrentChallenge: true })]);
 
       expect(action(row(), 'edit-track')?.disabled).toBe(false);
     });

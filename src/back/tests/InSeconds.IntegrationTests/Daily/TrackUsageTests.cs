@@ -67,11 +67,11 @@ public class TrackUsageTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task DefiDuJour_SuitLHorloge()
     {
         await _app.AddChallengeAsync(Today, 1);
-        Assert.True((await GetAsync(1))[1].InTodayChallenge);
+        Assert.True((await GetAsync(1))[1].InCurrentChallenge);
 
         _app.Time.Advance(TimeSpan.FromDays(1));
 
-        Assert.False((await GetAsync(1))[1].InTodayChallenge);
+        Assert.False((await GetAsync(1))[1].InCurrentChallenge);
     }
 
     [Theory]
@@ -110,8 +110,8 @@ public class TrackUsageTests(PostgresFixture postgres) : IAsyncLifetime
         var list = (await _app.Admin().GetFromJsonAsync<List<TrackListItem>>("/api/admin/catalogue/tracks", Ct))!;
 
         var first = list.Single(t => t.Id == 1);
-        Assert.Equal((Today.AddDays(-2), 1, Today.AddDays(29), false), (first.Daily().LastUsedDate!.Value, first.Daily().UsageCount, first.Daily().UnlockDate!.Value, first.Daily().InTodayChallenge));
-        Assert.True(list.Single(t => t.Id == 2).Daily().InTodayChallenge);
+        Assert.Equal((Today.AddDays(-2), 1, Today.AddDays(29), false), (first.Daily().LastUsedDate!.Value, first.Daily().UsageCount, first.Daily().UnlockDate!.Value, first.Daily().InCurrentChallenge));
+        Assert.True(list.Single(t => t.Id == 2).Daily().InCurrentChallenge);
         Assert.Equal(0, list.Single(t => t.Id == 3).Daily().UsageCount);
     }
 

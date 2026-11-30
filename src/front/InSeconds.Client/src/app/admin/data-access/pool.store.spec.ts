@@ -6,7 +6,7 @@ import { FakeCooldownApi, fakeCooldownApi, provideCooldownApiFake } from './test
 import { FakeCatalogueApi, fakeCatalogueApi, poolTrack, problem, provideCatalogueApiFake } from './testing/fake-catalogue-api';
 
 describe('PoolStore', () => {
-  const eminem = poolTrack({ id: 1, deezerTrackId: 11, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1, lastUsedDate: '2026-10-07', inTodayChallenge: true });
+  const eminem = poolTrack({ id: 1, deezerTrackId: 11, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1, lastUsedDate: '2026-10-07', inCurrentChallenge: true });
   const coldplay = poolTrack({ id: 2, deezerTrackId: 12, artist: 'Coldplay', title: 'Yellow', usageCount: 1, lastUsedDate: '2026-10-05' });
   const sabrina = poolTrack({ id: 3, deezerTrackId: 13, artist: 'Sabrina Carpenter', title: 'Espresso' });
   const beatles = poolTrack({ id: 4, deezerTrackId: 14, artist: 'The Beatles', title: 'Come Together', preview: 'missing' });
@@ -387,7 +387,7 @@ describe('PoolStore', () => {
     });
 
     it('réactive pourtant un morceau du défi du jour', async () => {
-      const today = poolTrack({ id: 8, isDisabled: true, inTodayChallenge: true, usageCount: 1 });
+      const today = poolTrack({ id: 8, isDisabled: true, inCurrentChallenge: true, usageCount: 1 });
       await setup([today]);
 
       await store.toggleDisabled(today);
@@ -481,7 +481,7 @@ describe('PoolStore', () => {
     // Joué seulement par un autre mode : aucune apparition au Daily, mais utilisé quand même.
     const otherModeOnly = poolTrack({
       id: 5, deezerTrackId: 15, artist: 'Autre', title: 'Seulement ailleurs', usedByMode: true,
-      usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inTodayChallenge: false, answerCount: 0, foundCount: 0 }],
+      usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
     });
 
     it('démarre sur le pool général, dont le compte ne dépend d\x27aucun mode', async () => {

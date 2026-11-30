@@ -170,7 +170,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
             Assert.Equal(0, t.Daily().UsageCount);
             Assert.Null(t.Daily().LastUsedDate);
             Assert.Null(t.Daily().UnlockDate);
-            Assert.False(t.Daily().InTodayChallenge);
+            Assert.False(t.Daily().InCurrentChallenge);
             Assert.False(t.IsDisabled);
             Assert.NotNull(t.PreviewCheckedAt);
             Assert.Equal(2015, t.ReleaseYear);
@@ -178,21 +178,21 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Liste_JointLUsageDuJeu_DontInTodayChallenge()
+    public async Task Liste_JointLUsageDuJeu_DontInCurrentChallenge()
     {
         var used = await _app.AddAsync(1001);
         var today = await _app.AddAsync(1002);
         await _app.AddAsync(1003);
-        _app.Usage.Set(used.Id, new TrackUsage(new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), InTodayChallenge: false));
-        _app.Usage.Set(today.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InTodayChallenge: true));
+        _app.Usage.Set(used.Id, new TrackUsage(new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), InCurrentChallenge: false));
+        _app.Usage.Set(today.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InCurrentChallenge: true));
 
         var pool = (await _app.ListAsync()).ToDictionary(t => t.Id);
 
         Assert.Equal(2, pool[used.Id].Daily().UsageCount);
         Assert.Equal(new DateOnly(2026, 9, 20), pool[used.Id].Daily().LastUsedDate);
         Assert.Equal(new DateOnly(2026, 10, 20), pool[used.Id].Daily().UnlockDate);
-        Assert.False(pool[used.Id].Daily().InTodayChallenge);
-        Assert.True(pool[today.Id].Daily().InTodayChallenge);
+        Assert.False(pool[used.Id].Daily().InCurrentChallenge);
+        Assert.True(pool[today.Id].Daily().InCurrentChallenge);
         Assert.Equal(3, pool.Count);
     }
 
@@ -293,8 +293,8 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     {
         // Renommer un morceau du défi du jour en cours : aucun verrou (#246).
         var track = await _app.AddAsync(1001);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InTodayChallenge: true));
-        Assert.True(Assert.Single(await _app.ListAsync()).Daily().InTodayChallenge);
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InCurrentChallenge: true));
+        Assert.True(Assert.Single(await _app.ListAsync()).Daily().InCurrentChallenge);
 
         var response = await _app.Admin().PatchAsJsonAsync($"{Tracks}/{track.Id}", new RenameTrack("Artiste corrigé", "Titre corrigé"), Ct);
 
@@ -302,7 +302,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
         var listed = Assert.Single(await _app.ListAsync());
         Assert.Equal("Artiste corrigé", listed.Artist);
         Assert.Equal("Titre corrigé", listed.Title);
-        Assert.True(listed.Daily().InTodayChallenge);
+        Assert.True(listed.Daily().InCurrentChallenge);
         Assert.Equal(0L, await _app.Api.ScalarAsync<long>(
             "SELECT count(*) FROM catalogue.tracks WHERE artist = 'E2E Artist' OR title LIKE 'E2E Track%'"));
         // Pas de code de verrou publié.
@@ -313,7 +313,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Renommage_MorceauDejaUtilise_AussiPermis()
     {
         var track = await _app.AddAsync(1001);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 4, new DateOnly(2026, 10, 1), InTodayChallenge: false));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 4, new DateOnly(2026, 10, 1), InCurrentChallenge: false));
 
         var response = await _app.Admin().PatchAsJsonAsync($"{Tracks}/{track.Id}", new RenameTrack("A", "T"), Ct);
 
@@ -410,7 +410,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Actualisation_MorceauDejaUtilise_RemplaceLaSource_EtGardeSesNoms()
     {
         var track = await _app.AddAsync(FakeDeezerHandler.NoPreviewFrom + 1);
-        var usage = new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InTodayChallenge: false);
+        var usage = new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InCurrentChallenge: false);
         _app.Usage.Set(track.Id, usage);
 
         var response = await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}", new UpdateTrack(2002), Ct);
@@ -425,14 +425,14 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Actualisation_MorceauDuDefiDuJour_409_TrackInTodayChallenge_RienNeChange()
+    public async Task Actualisation_MorceauDuDefiDuJour_409_TrackInCurrentChallenge_RienNeChange()
     {
         var track = await _app.AddAsync(FakeDeezerHandler.NoPreviewFrom + 1);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InTodayChallenge: true));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InCurrentChallenge: true));
 
         var response = await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}", new UpdateTrack(2002), Ct);
 
-        await AssertProblemAsync(response, HttpStatusCode.Conflict, CatalogueErrorCodes.TrackInTodayChallenge);
+        await AssertProblemAsync(response, HttpStatusCode.Conflict, CatalogueErrorCodes.TrackInCurrentChallenge);
         Assert.Equal(FakeDeezerHandler.NoPreviewFrom + 1, Assert.Single(await _app.ListAsync()).DeezerTrackId);
     }
 
@@ -440,7 +440,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Actualisation_MorceauDejaUtilise_VersUnAutreAlbum_GardeLesNoms_EtPrendLesGenresDuNouvelAlbum()
     {
         var track = await _app.AddAsync(FakeDeezerHandler.NoPreviewFrom + 1);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InTodayChallenge: false));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InCurrentChallenge: false));
 
         var response = await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}", new UpdateTrack(2002), Ct);
 
@@ -455,7 +455,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var track = await _app.AddAsync(FakeDeezerHandler.NoPreviewFrom + 1);
         await _app.AddAsync(2002);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InTodayChallenge: false));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InCurrentChallenge: false));
 
         var response = await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}", new UpdateTrack(2002), Ct);
 
@@ -517,10 +517,10 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Desactivation_MorceauDuDefiDuJour_409_ReactivationToujoursPermise()
     {
         var track = await _app.AddAsync(1001);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InTodayChallenge: true));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InCurrentChallenge: true));
 
         await AssertProblemAsync(await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}/disabled", new SetTrackDisabled(true), Ct),
-            HttpStatusCode.Conflict, CatalogueErrorCodes.TrackInTodayChallenge);
+            HttpStatusCode.Conflict, CatalogueErrorCodes.TrackInCurrentChallenge);
         Assert.False(Assert.Single(await _app.ListAsync()).IsDisabled);
 
         // Désactivé avant d'entrer dans le défi du jour (cas du lendemain) : le remettre est toujours permis.
@@ -535,7 +535,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var track = await _app.AddAsync(1001);
         await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}/disabled", new SetTrackDisabled(true), Ct);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InTodayChallenge: true));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 10, 5), 1, new DateOnly(2026, 11, 4), InCurrentChallenge: true));
 
         var again = await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}/disabled", new SetTrackDisabled(true), Ct);
 
@@ -546,7 +546,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Desactivation_MorceauDejaUtilise_Permise()
     {
         var track = await _app.AddAsync(1001);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 3, new DateOnly(2026, 10, 1), InTodayChallenge: false));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 3, new DateOnly(2026, 10, 1), InCurrentChallenge: false));
 
         var response = await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}/disabled", new SetTrackDisabled(true), Ct);
 
@@ -570,7 +570,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Suppression_MorceauDejaUtilise_409_TrackInUse_LeMorceauReste()
     {
         var track = await _app.AddAsync(1001);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InTodayChallenge: false));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 1), 1, new DateOnly(2026, 10, 1), InCurrentChallenge: false));
 
         await AssertProblemAsync(await _app.Admin().DeleteAsync($"{Tracks}/{track.Id}", Ct), HttpStatusCode.Conflict, CatalogueErrorCodes.TrackInUse);
 
@@ -609,12 +609,12 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task MorceauJoueParUnAutreMode_SeRenomme_SeDesactive_EtGardeLesDatesDuPremierMode()
     {
         var track = await _app.AddAsync(1001);
-        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), InTodayChallenge: false));
+        _app.Usage.Set(track.Id, new TrackUsage(new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), InCurrentChallenge: false));
         _app.OtherMode.Set(track.Id, TrackUsage.None with { UsedByMode = true });
 
         // La liste réunit les deux modes : les dates et le nombre d'usages restent ceux du premier (le second répond « aucun »).
         var listed = Assert.Single(await _app.ListAsync());
-        Assert.Equal((new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), false), (listed.Daily().LastUsedDate, listed.Daily().UsageCount, listed.Daily().UnlockDate, listed.Daily().InTodayChallenge));
+        Assert.Equal((new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), false), (listed.Daily().LastUsedDate, listed.Daily().UsageCount, listed.Daily().UnlockDate, listed.Daily().InCurrentChallenge));
         // Seule la suppression est interdite à un morceau utilisé : renommer, désactiver et actualiser restent permis.
         Assert.Equal(HttpStatusCode.OK, (await _app.Admin().PatchAsJsonAsync($"{Tracks}/{track.Id}", new RenameTrack("Nouvel artiste", "Nouveau titre"), Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _app.Admin().PutAsJsonAsync($"{Tracks}/{track.Id}/disabled", new SetTrackDisabled(true), Ct)).StatusCode);
@@ -626,7 +626,7 @@ public class PoolAdminTests(PostgresFixture postgres) : IAsyncLifetime
         var daily = await _app.AddAsync(1001);
         var other = await _app.AddAsync(1002);
         var free = await _app.AddAsync(1003);
-        _app.Usage.Set(daily.Id, new TrackUsage(new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), InTodayChallenge: false));
+        _app.Usage.Set(daily.Id, new TrackUsage(new DateOnly(2026, 9, 20), 2, new DateOnly(2026, 10, 20), InCurrentChallenge: false));
         // Joué seulement par l'autre mode : aucune apparition au Daily, mais utilisé quand même.
         _app.OtherMode.Set(other.Id, TrackUsage.None with { UsedByMode = true });
 

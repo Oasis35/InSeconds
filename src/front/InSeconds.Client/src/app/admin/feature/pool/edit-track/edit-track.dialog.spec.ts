@@ -54,7 +54,7 @@ describe('EditTrackDialog', () => {
   });
 
   it('prévient quand le morceau est dans le défi du jour, sans l\'interdire', () => {
-    const { element } = open(poolTrack({ id: 8, artist: 'Eminem', inTodayChallenge: true }));
+    const { element } = open(poolTrack({ id: 8, artist: 'Eminem', inCurrentChallenge: true }));
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('admin.editModal.todayWarning');
   });

@@ -1724,7 +1724,7 @@
           "usageCount",
           "lastUsedDate",
           "unlockDate",
-          "inTodayChallenge",
+          "inCurrentChallenge",
           "answerCount",
           "foundCount"
         ],
@@ -1751,7 +1751,7 @@
             ],
             "format": "date"
           },
-          "inTodayChallenge": {
+          "inCurrentChallenge": {
             "type": "boolean"
           },
           "answerCount": {

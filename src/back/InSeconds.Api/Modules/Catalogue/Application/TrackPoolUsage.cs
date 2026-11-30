@@ -9,7 +9,7 @@ public sealed class TrackPoolUsage(IEnumerable<ITrackUsage> modes) : ITrackPoolU
     {
         var merged = new Dictionary<int, TrackUsage>();
         foreach (var (id, perMode) in await GetByModeAsync(trackIds, ct))
-            merged[id] = perMode.Skip(1).Aggregate(perMode[0].Usage, (all, next) => all.CombinedWith(next.Usage));
+            merged[id] = perMode.Aggregate(TrackUsage.None, (all, next) => all.CombinedWith(next.Usage));
 
         return merged;
     }

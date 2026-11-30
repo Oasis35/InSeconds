@@ -25,7 +25,7 @@ function parseAltTitles(text: string): string[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-frame [title]="'admin.editModal.title' | translate">
-      @if (track.inTodayChallenge) {
+      @if (track.inCurrentChallenge) {
         <p role="alert" class="text-xs rounded-lg px-3 py-2 mb-3"
           style="color:var(--color-warn);background:rgb(var(--rgb-warning) / 0.08);border:1px solid rgb(var(--rgb-warning) / 0.3)">
           ⚠ {{ 'admin.editModal.todayWarning' | translate }}

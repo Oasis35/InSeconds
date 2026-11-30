@@ -15,15 +15,15 @@ export type PoolTrackFixture = Partial<PoolTrack> & {
 
 export function poolTrack(overrides: PoolTrackFixture = {}): PoolTrack {
   const { usageCount, lastUsedDate, unlockDate, usedByMode, answers, ...own } = overrides;
-  const inToday = own.inTodayChallenge ?? false;
+  const inToday = own.inCurrentChallenge ?? false;
   const dailyPlayed = (usageCount ?? 0) > 0 || (lastUsedDate ?? null) !== null || inToday;
   const daily: ModeUsage[] = dailyPlayed
-    ? [{ mode: 'daily', usageCount: usageCount ?? 1, lastUsedDate: lastUsedDate ?? null, unlockDate: unlockDate ?? null, inTodayChallenge: inToday,
+    ? [{ mode: 'daily', usageCount: usageCount ?? 1, lastUsedDate: lastUsedDate ?? null, unlockDate: unlockDate ?? null, inCurrentChallenge: inToday,
       answerCount: answers?.[0] ?? 0, foundCount: answers?.[1] ?? 0 }]
     : [];
   const usages = own.usages ?? daily;
   return {
     id: 1, deezerTrackId: 1000, artist: 'Artiste', title: 'Titre', releaseYear: null, preview: 'available', previewMissingSince: null, isDisabled: false,
-    isUsed: usages.length > 0 || (usedByMode ?? false), usages, genres: [], themeIds: [], altTitles: [], inTodayChallenge: inToday, ...own,
+    isUsed: usages.length > 0 || (usedByMode ?? false), usages, genres: [], themeIds: [], altTitles: [], inCurrentChallenge: inToday, ...own,
   };
 }

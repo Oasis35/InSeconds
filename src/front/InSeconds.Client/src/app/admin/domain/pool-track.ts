@@ -7,7 +7,7 @@ export interface ModeUsage {
   readonly usageCount: number;
   readonly lastUsedDate: string | null;
   readonly unlockDate: string | null;
-  readonly inTodayChallenge: boolean;
+  readonly inCurrentChallenge: boolean;
   /** Réponses données sur ce morceau dans ce mode. */
   readonly answerCount: number;
   /** Parmi elles, celles qui ont trouvé l'artiste ou le titre. */
@@ -39,7 +39,7 @@ export interface PoolTrack {
   /** Les thèmes du morceau (identifiants de la liste de l'admin) : vide tant qu'il n'est classé nulle part. */
   readonly themeIds: readonly number[];
   /** Dans le défi du jour d'un mode : peut être renommé (avec un avertissement) mais pas désactivé. */
-  readonly inTodayChallenge: boolean;
+  readonly inCurrentChallenge: boolean;
 }
 
 /** Un thème de la liste de l'admin : un morceau peut en avoir plusieurs, une manche de Setlist en tire ses morceaux. */

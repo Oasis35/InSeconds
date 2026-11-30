@@ -18,9 +18,9 @@ public sealed class UpdateTrackValidator : AbstractValidator<UpdateTrack>
 
 /// <summary>Ce que l'actualisation a trouvé, dans l'ordre où elle le cherche : on n'appelle Deezer que si rien ne l'interdit.</summary>
 /// <param name="InUse">Le morceau a déjà servi : ses noms sont gardés (l'historique les montre), seule sa source Deezer est remplacée.</param>
-/// <param name="InTodayChallenge">Le morceau est dans le défi du jour : refusé, on ne change pas l'extrait sous les joueurs en cours de partie.</param>
+/// <param name="InCurrentChallenge">Le morceau est dans le défi du jour : refusé, on ne change pas l'extrait sous les joueurs en cours de partie.</param>
 /// <param name="Album">Les genres du nouvel album, lus seulement si l'album change (ou si ceux du morceau n'ont jamais été lus) : absents, le contrôle nocturne les rattrape.</param>
-public sealed record TrackRefreshPlan(Track? Track, bool InUse, bool InTodayChallenge, bool IdTaken, TrackMetadataLookup? Lookup, AlbumLookup? Album);
+public sealed record TrackRefreshPlan(Track? Track, bool InUse, bool InCurrentChallenge, bool IdTaken, TrackMetadataLookup? Lookup, AlbumLookup? Album);
 
 public static class UpdateTrackEndpoint
 {
@@ -34,7 +34,7 @@ public static class UpdateTrackEndpoint
             return new TrackRefreshPlan(null, false, false, false, null, null);
 
         var trackUsage = (await usage.GetAsync([id], ct)).GetValueOrDefault(id, TrackUsage.None);
-        if (trackUsage.InTodayChallenge)
+        if (trackUsage.InCurrentChallenge)
             return new TrackRefreshPlan(track, true, true, false, null, null);
 
         if (track.DeezerTrackId != request.DeezerTrackId && await store.DeezerIdTakenAsync(request.DeezerTrackId, id, ct))
@@ -51,7 +51,7 @@ public static class UpdateTrackEndpoint
     public static ProblemDetails Validate(TrackRefreshPlan plan) => plan switch
     {
         { Track: null } => CatalogueProblems.TrackNotFound(),
-        { InTodayChallenge: true } => CatalogueProblems.TrackInTodayChallenge(),
+        { InCurrentChallenge: true } => CatalogueProblems.TrackInCurrentChallenge(),
         { IdTaken: true } => CatalogueProblems.DuplicateDeezerId(),
         { Lookup: TrackMetadataLookup.Unavailable } => CatalogueProblems.DeezerUnavailable(),
         { Lookup: TrackMetadataLookup.NotFound } => CatalogueProblems.NotFoundOnDeezer(),

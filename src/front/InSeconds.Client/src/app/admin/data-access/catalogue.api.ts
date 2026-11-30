@@ -164,7 +164,7 @@ function toPoolTrack(item: TrackListItem): PoolTrack {
     genres: item.genres,
     themeIds: item.themeIds ?? [],
     altTitles: item.altTitles ?? [],
-    inTodayChallenge: item.usages.some(usage => usage.inTodayChallenge),
+    inCurrentChallenge: item.usages.some(usage => usage.inCurrentChallenge),
   };
 }
 
@@ -183,7 +183,7 @@ function toModeUsage(usage: TrackModeUsage): ModeUsage {
     usageCount: usage.usageCount,
     lastUsedDate: toDay(usage.lastUsedDate),
     unlockDate: toDay(usage.unlockDate),
-    inTodayChallenge: usage.inTodayChallenge,
+    inCurrentChallenge: usage.inCurrentChallenge,
     answerCount: usage.answerCount,
     foundCount: usage.foundCount,
   };
