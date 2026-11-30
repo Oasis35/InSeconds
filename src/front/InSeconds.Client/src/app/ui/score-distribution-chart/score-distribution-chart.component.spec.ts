@@ -87,7 +87,7 @@ describe('ScoreDistributionChartComponent', () => {
     ['en', { medianScore: 0, minScore: 0, maxScore: 0 }],
   ] as const)('never draws the median label over the lowest/highest scores (%s, %o)', async (lang, over) => {
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation(lang, { daily: { scoreChart: { median: lang === 'fr' ? 'médiane' : 'median' } } });
+    translate.setTranslation(lang, { ui: { scoreChart: { median: lang === 'fr' ? 'médiane' : 'median' } } });
     translate.use(lang);
     fixture.componentRef.setInput('stats', stats(over));
     fixture.detectChanges();

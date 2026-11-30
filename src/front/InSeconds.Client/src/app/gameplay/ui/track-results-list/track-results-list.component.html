@@ -4,7 +4,7 @@
       style="border-bottom:1px solid rgba(255,255,255,0.04)">
 
       @if (r.coverUrl) {
-        <img [src]="r.coverUrl" [alt]="'daily.alreadyPlayed.coverAlt' | translate"
+        <img [src]="r.coverUrl" [alt]="'gameplay.trackResults.coverAlt' | translate"
           class="w-12 h-12 rounded-full object-cover shrink-0" style="opacity:0.9" />
       } @else {
         <div class="w-12 h-12 rounded-full shrink-0" style="background:var(--bg-surface-2)"></div>
@@ -17,10 +17,10 @@
         @if (r.artistCorrect !== null) {
           <div class="flex gap-2.5 text-xs font-bold">
             <span [style.color]="r.artistCorrect ? 'var(--color-success)' : 'var(--color-fail)'">
-              {{ r.artistCorrect ? '✓' : '✗' }} {{ 'daily.done.artist' | translate }}
+              {{ r.artistCorrect ? '✓' : '✗' }} {{ 'gameplay.trackResults.artist' | translate }}
             </span>
             <span [style.color]="r.titleCorrect ? 'var(--color-success)' : 'var(--color-fail)'">
-              {{ r.titleCorrect ? '✓' : '✗' }} {{ 'daily.done.title' | translate }}
+              {{ r.titleCorrect ? '✓' : '✗' }} {{ 'gameplay.trackResults.title' | translate }}
             </span>
           </div>
         }
@@ -29,7 +29,7 @@
             <span>{{ r.listenedSeconds | appSeconds }}</span>
           }
           @if (r.averageSecondsWhenCorrect !== null) {
-            <span>{{ 'daily.alreadyPlayed.averageSeconds' | translate: { seconds: (r.averageSecondsWhenCorrect | appSeconds: 1) } }}</span>
+            <span>{{ 'gameplay.trackResults.averageSeconds' | translate: { seconds: (r.averageSecondsWhenCorrect | appSeconds: 1) } }}</span>
           }
         </div>
       </div>
@@ -41,8 +41,8 @@
               class="text-lg font-bold transition-opacity hover:opacity-70 touch-manipulation"
               style="font-family:var(--font-display);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px"
               [style.color]="r.score > 0 ? 'var(--color-success)' : 'var(--text-hover)'"
-              [title]="'daily.trackList.showChart' | translate"
-              [attr.aria-label]="'daily.trackList.showChart' | translate">
+              [title]="'gameplay.trackList.showChart' | translate"
+              [attr.aria-label]="'gameplay.trackList.showChart' | translate">
               +{{ r.score | appPoints }}
             </button>
           } @else {

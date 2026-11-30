@@ -5,7 +5,7 @@
       @if (dateLabel()) {
         <p class="text-sm first-letter:uppercase" style="color:var(--text-muted)">{{ dateLabel() }}</p>
       }
-      <h2 class="mt-1.5 text-3xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.resume.title' | translate }}</h2>
+      <h2 class="mt-1.5 text-3xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'gameplay.resume.title' | translate }}</h2>
       <p class="mt-2.5 text-[15px]" style="color:var(--text-light)">
         {{ progressKey() | translate: { done: completedCount(), total: trackCount() } }}
       </p>
@@ -13,29 +13,29 @@
 
     <div class="w-full flex flex-col gap-3">
       <button appButton type="button" size="lg" [block]="true" (click)="resumeGame.emit()">
-        {{ 'daily.resume.resume' | translate }}
+        {{ 'gameplay.resume.resume' | translate }}
       </button>
       <button appButton type="button" variant="neutral" [block]="true" (click)="showAbandonConfirm.set(true)">
-        {{ 'daily.common.abandon' | translate }}
+        {{ 'gameplay.common.abandon' | translate }}
       </button>
       <!-- Ce que le mode pose sous les boutons (le relevé de série du jeu du jour). -->
       <ng-content />
       @if (showLoginCta()) {
         <a appButton variant="neutral" [block]="true" routerLink="/account/login">
-          {{ 'daily.resume.loginCta' | translate }}
+          {{ 'gameplay.resume.loginCta' | translate }}
         </a>
       }
     </div>
   } @else {
     <div class="w-full rounded-2xl p-6 space-y-4" style="background:rgb(var(--rgb-danger) / 0.1);border:1px solid rgb(var(--rgb-danger) / 0.35)">
-      <p class="text-sm font-bold" style="font-family:var(--font-display);color:var(--text-error)">{{ 'daily.resume.warningTitle' | translate }}</p>
+      <p class="text-sm font-bold" style="font-family:var(--font-display);color:var(--text-error)">{{ 'gameplay.resume.warningTitle' | translate }}</p>
       <p class="text-sm leading-relaxed" style="color:var(--text-body);white-space:pre-line">{{ warningBodyKey() | translate }}</p>
       <div class="flex gap-3 pt-1">
         <button appButton type="button" variant="danger" class="flex-1 min-w-0" [disabled]="abandonLoading()" (click)="abandon.emit()">
-          {{ abandonLoading() ? '…' : ('daily.resume.confirmAbandon' | translate) }}
+          {{ abandonLoading() ? '…' : ('gameplay.resume.confirmAbandon' | translate) }}
         </button>
         <button appButton type="button" variant="secondary" class="flex-1 min-w-0" (click)="showAbandonConfirm.set(false)">
-          {{ 'daily.resume.cancelAbandon' | translate }}
+          {{ 'gameplay.resume.cancelAbandon' | translate }}
         </button>
       </div>
     </div>

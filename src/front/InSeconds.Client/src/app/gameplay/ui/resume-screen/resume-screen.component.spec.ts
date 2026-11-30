@@ -32,10 +32,10 @@ describe('ResumeScreenComponent', () => {
     buttons()[1].click();
     fixture.detectChanges();
     expect(spy).not.toHaveBeenCalled();
-    expect(el.textContent).toContain('daily.resume.warningTitle');
+    expect(el.textContent).toContain('gameplay.resume.warningTitle');
     buttons()[1].click();
     fixture.detectChanges();
-    expect(el.textContent).toContain('daily.resume.title');
+    expect(el.textContent).toContain('gameplay.resume.title');
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -68,11 +68,11 @@ describe('ResumeScreenComponent', () => {
 
   it('donne la date si le mode la passe, et accorde « morceau » au nombre déjà joué', () => {
     const { fixture, el } = render();
-    expect(el.textContent).toContain('daily.resume.progress.one');
+    expect(el.textContent).toContain('gameplay.resume.progress.one');
     fixture.componentRef.setInput('completedCount', 2);
     fixture.componentRef.setInput('dateLabel', 'mardi 28 octobre');
     fixture.detectChanges();
-    expect(el.textContent).toContain('daily.resume.progress.other');
+    expect(el.textContent).toContain('gameplay.resume.progress.other');
     expect(el.textContent).toContain('mardi 28 octobre');
   });
 });

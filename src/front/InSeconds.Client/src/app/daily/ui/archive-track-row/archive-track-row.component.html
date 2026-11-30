@@ -3,7 +3,7 @@
           [attr.aria-expanded]="open()" data-testid="archive-track-toggle">
     <span class="relative shrink-0 w-11 h-11">
       @if (track().coverUrl) {
-        <img [src]="track().coverUrl" [alt]="'daily.alreadyPlayed.coverAlt' | translate" class="w-11 h-11 rounded-full object-cover" loading="lazy" />
+        <img [src]="track().coverUrl" [alt]="'gameplay.trackResults.coverAlt' | translate" class="w-11 h-11 rounded-full object-cover" loading="lazy" />
       } @else {
         <span class="block w-11 h-11 rounded-full" style="background:var(--bg-surface-2)"></span>
       }

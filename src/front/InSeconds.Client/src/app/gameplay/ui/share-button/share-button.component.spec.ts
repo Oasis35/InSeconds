@@ -37,7 +37,7 @@ describe('ShareButtonComponent', () => {
 
   it('un mode donne ses propres libellés ; ceux du Daily sont les défauts', () => {
     const daily = render({}).nativeElement as HTMLElement;
-    expect(daily.querySelector('button')!.textContent).toContain('daily.share.button');
+    expect(daily.querySelector('button')!.textContent).toContain('gameplay.share.button');
 
     TestBed.resetTestingModule();
     const runs = render({ labelKey: 'runs.finished.share', copiedKey: 'runs.finished.shareCopied', failedKey: 'runs.finished.shareFailed', failed: true }).nativeElement as HTMLElement;
