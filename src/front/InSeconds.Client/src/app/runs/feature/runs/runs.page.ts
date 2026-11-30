@@ -119,6 +119,7 @@ export class RunsPage implements OnInit {
   });
 
   /** Les secondes avant le prochain défi, pour la bande ; quand elles remontent (un défi neuf), il est à jouer. */
+  private tickedId = this.challenges[0]?.id ?? '';
   private readonly secondsLeft = signal(this.challenges[0]?.secondsUntilNext() ?? 0);
   protected readonly timeLeftToNextChallenge = computed(() => timeLeft(this.secondsLeft()));
   protected readonly clock = computed(() => formatCountdown(this.secondsLeft()));
@@ -128,7 +129,9 @@ export class RunsPage implements OnInit {
       const source = this.challenge();
       if (!source) return;
       const next = source.secondsUntilNext();
-      if (next > this.secondsLeft()) this.chrome.setChallengePending(source.id, true);
+      // Un défi neuf : le temps remonte pour le même défi (changer de défi à rappeler ne compte pas).
+      if (source.id === this.tickedId && next > this.secondsLeft()) this.chrome.setChallengePending(source.id, true);
+      this.tickedId = source.id;
       this.secondsLeft.set(next);
     }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
