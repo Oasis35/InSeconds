@@ -21,13 +21,12 @@ public static class OpenApiDocuments
 
     public static IServiceCollection AddOpenApiDocuments(this IServiceCollection services)
     {
-        // Les routes admin de modération des pseudos (`api/admin/accounts`) sont celles de Players.
-        AddModuleDocument(services, Players, tag: "Players", "api/players", "api/admin/accounts");
+        // Les routes admin de Players : la modération des pseudos (`api/admin/accounts`) et la liste des comptes inscrits (`api/admin/players`, l'identité seule).
+        AddModuleDocument(services, Players, tag: "Players", "api/players", "api/admin/accounts", "api/admin/players");
         // Deux préfixes : la recherche publique, et les routes admin du pool.
         AddModuleDocument(services, Catalogue, tag: "Catalogue", "api/catalogue", "api/admin/catalogue");
-        // Le jeu du jour et ses routes admin (défi du jour, stats, tableau de bord, historique, cooldown). La liste
-        // des joueurs inscrits (`api/admin/players`) est servie par Daily : seul Daily lit à la fois les comptes (contrat de Players) et les séries.
-        AddModuleDocument(services, Daily, tag: "Daily", "api/daily", "api/admin/daily", "api/admin/players");
+        // Le jeu du jour et ses routes admin (défi du jour, stats, tableau de bord, historique, cooldown, parties et série des comptes).
+        AddModuleDocument(services, Daily, tag: "Daily", "api/daily", "api/admin/daily");
         // Le mode Run : ses routes joueur, et les routes admin de l'accès (l'interrupteur de l'onglet Joueurs).
         AddModuleDocument(services, Runs, tag: "Runs", "api/runs", "api/admin/runs");
         // Les groupes entre amis (Social) : le classement et les invitations en font partie, et les routes admin de modération des groupes.
