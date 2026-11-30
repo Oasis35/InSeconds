@@ -127,7 +127,7 @@ public class RefreshPreviewsTests(PostgresFixture postgres) : IAsyncLifetime
         var servedByDaily = await _app.AddAsync(1002);
         var servedByOtherMode = await _app.AddAsync(1003);
         await _app.Api.ExecuteAsync($"UPDATE catalogue.tracks SET preview_status = 2 WHERE id IN ({fresh.Id}, {servedByDaily.Id}, {servedByOtherMode.Id})");
-        _app.Usage.Set(servedByDaily.Id, new TrackUsage(new DateOnly(2026, 10, 3), 1, new DateOnly(2026, 11, 3), InTodayChallenge: false));
+        _app.Usage.Set(servedByDaily.Id, new TrackUsage(new DateOnly(2026, 10, 3), 1, new DateOnly(2026, 11, 3), InCurrentChallenge: false));
         _app.OtherMode.Set(servedByOtherMode.Id, TrackUsage.None with { UsedByMode = true });
         _app.Deezer.Reset();
 

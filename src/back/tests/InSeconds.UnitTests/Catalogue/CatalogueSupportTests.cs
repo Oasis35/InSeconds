@@ -98,7 +98,7 @@ public class CatalogueSupportTests
     public void CodesPublies_NeChangentJamais()
     {
         Assert.Equal("catalogue.track_in_use", CatalogueErrorCodes.TrackInUse);
-        Assert.Equal("catalogue.track_in_today_challenge", CatalogueErrorCodes.TrackInTodayChallenge);
+        Assert.Equal("catalogue.track_in_today_challenge", CatalogueErrorCodes.TrackInCurrentChallenge);
         Assert.Equal("catalogue.duplicate_deezer_id", CatalogueErrorCodes.DuplicateDeezerId);
         Assert.Equal("catalogue.concurrent_add", CatalogueErrorCodes.ConcurrentAdd);
         Assert.Equal("catalogue.not_found_on_deezer", CatalogueErrorCodes.NotFoundOnDeezer);

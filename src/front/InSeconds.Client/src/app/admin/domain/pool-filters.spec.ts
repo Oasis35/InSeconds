@@ -185,7 +185,7 @@ describe('vues par mode', () => {
   const daily = track({ id: 1, artist: 'Eminem', usageCount: 2, lastUsedDate: '2026-10-07' });
   const otherModeOnly = track({
     id: 2, artist: 'Autre', usedByMode: true,
-    usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inTodayChallenge: false, answerCount: 0, foundCount: 0 }],
+    usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
   });
   const never = track({ id: 3, artist: 'Jamais' });
 
@@ -249,7 +249,7 @@ describe('genres', () => {
 
 describe('taux « Trouvé »', () => {
   const daily = (answerCount: number, foundCount: number) =>
-    ({ mode: 'daily', usageCount: 1, lastUsedDate: null, unlockDate: null, inTodayChallenge: false, answerCount, foundCount });
+    ({ mode: 'daily', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount, foundCount });
   const runs = (answerCount: number, foundCount: number) => ({ ...daily(answerCount, foundCount), mode: 'runs' });
 
   it('tous modes réunis dans le pool, un seul mode dans sa vue ; vide sans réponse', () => {

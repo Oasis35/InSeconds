@@ -28,7 +28,7 @@ public static class GetTracksEndpoint
                     TrackMapping.Name(row.PreviewStatus), row.PreviewCheckedAt, row.PreviewMissingSince, row.IsDisabled,
                     perMode.Any(m => m.Usage.IsUsed),
                     [.. perMode.Select(m => new TrackModeUsage(
-                        m.Mode, m.Usage.UsageCount, m.Usage.LastUsedDate, m.Usage.UnlockDate, m.Usage.InTodayChallenge, m.Usage.AnswerCount, m.Usage.FoundCount))],
+                        m.Mode, m.Usage.UsageCount, m.Usage.LastUsedDate, m.Usage.UnlockDate, m.Usage.InCurrentChallenge, m.Usage.AnswerCount, m.Usage.FoundCount))],
                     row.Genres, row.ThemeIds ?? [], row.AltTitles ?? []);
             }),
         ];
