@@ -53,8 +53,8 @@ Conditions de l'API Deezer : piège 47 (seules des métadonnées sont gardées, 
 
 ## Candidats
 
-- **Aucune route n'ajoute de candidat** : l'import texte a été retiré, le sas est vide (la migration `PurgeCandidates` l'a vidé) et ne se remplit que par un import côté serveur à venir. `Candidate.Create`, `ICandidateStore.AddCandidateAsync` et la priorité A/B/C restent pour lui ; l'hôte de test pose des candidats par `POST /api/e2e/seed-candidates`.
-- Lecture chez Deezer **en arrière-plan** : messages `ReadCandidates` (lancés par « Relancer la lecture », `reread`), puis ajout au pool par `AddCandidatesToCatalogue`, par lots espacés comme le contrôle (`CandidateBatches.Schedule`), sur des files locales `Sequential` (`WolverineSetup`) : jamais deux lots à la fois (quota Deezer, et deux ajouts qui créeraient le même genre neuf). `Unavailable` laisse le candidat à lire.
+- **Rien n'ajoute de candidat en production** : ni route, ni tâche. `Candidate.Create` et `ICandidateStore.AddCandidateAsync` n'ont pas d'appelant hors tests, et le sas ne contient que ce qu'on y pose en base. L'hôte de test en pose par `POST /api/e2e/seed-candidates`, les tests d'intégration par SQL.
+- Lecture chez Deezer **en arrière-plan** : messages `ReadCandidates` (envoyés par `reread` pour les candidats restés à lire), puis ajout au pool par `AddCandidatesToCatalogue`, par lots espacés comme le contrôle (`CandidateBatches.Schedule`), sur des files locales `Sequential` (`WolverineSetup`) : jamais deux lots à la fois (quota Deezer, et deux ajouts qui créeraient le même genre neuf). `Unavailable` laisse le candidat à lire.
 - Deux ajouts simultanés qui écrivent le même genre neuf : le second est refusé sur la clé du genre, 409 `catalogue.concurrent_add` (la transaction Wolverine étant annulée, pas de nouvel essai possible dans le handler).
 - L'extrait d'un candidat se demande frais à chaque écoute (15 min, piège 14) ; aucune pochette Deezer n'est affichée dans le sas.
 
