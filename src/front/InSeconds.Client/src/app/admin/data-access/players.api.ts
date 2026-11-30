@@ -1,13 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AdminPlayer, AdminPlayerGame, DailyClient } from '../../api/daily/api.generated';
-import { PlayersClient } from '../../api/players/api.generated';
+import { AdminPlayerDailyStats, AdminPlayerGame, DailyClient } from '../../api/daily/api.generated';
+import { AdminAccount, PlayersClient } from '../../api/players/api.generated';
 import { RunsClient } from '../../api/runs/api.generated';
 import { PlayerGame, RegisteredPlayer, RegisteredPlayersPage, toGameStatus } from '../domain/registered-player';
 
 /**
  * Adaptateur de l'onglet Joueurs : seule porte vers les clients générés pour les routes admin des comptes
- * (le jeu du jour : liste et historique ; le mode Run : l'accès ; les joueurs : la remise à zéro d'un pseudo). Rend des types du domaine ; les erreurs sont celles du client (`toAppError`).
+ * (les joueurs : la liste des comptes, l'identité seule, et la remise à zéro d'un pseudo ; le jeu du jour : parties, série et historique ; le mode Run : l'accès). Rend des types du domaine ; les erreurs sont celles du client (`toAppError`).
  */
 @Injectable()
 export class AdminPlayersApi {
@@ -15,10 +15,17 @@ export class AdminPlayersApi {
   private readonly runs = inject(RunsClient);
   private readonly players = inject(PlayersClient);
 
-  /** Les comptes inscrits, les plus récemment vus d'abord (l'ordre vient de l'API), et la part des joueurs revenus le lendemain. */
+  /**
+   * Les comptes inscrits, les plus récemment vus d'abord (l'ordre vient de Players), et la part des joueurs revenus le lendemain. L'identité vient
+   * de Players, les parties et la série du jeu du jour : on assemble par identifiant (un compte sans ligne du jeu du jour n'a ni partie ni série).
+   */
   async list(): Promise<RegisteredPlayersPage> {
-    const response = await firstValueFrom(this.client.listRegisteredPlayers());
-    return { players: response.players.map(toPlayer), nextDayReturnRate: response.nextDayReturnRate ?? null };
+    const [accounts, daily] = await Promise.all([
+      firstValueFrom(this.players.listRegisteredPlayers()),
+      firstValueFrom(this.client.listPlayerDailyStats()),
+    ]);
+    const stats = new Map(daily.players.map(p => [p.playerId, p]));
+    return { players: accounts.players.map(a => toPlayer(a, stats.get(a.id))), nextDayReturnRate: daily.nextDayReturnRate ?? null };
   }
 
   /** Les parties des 30 derniers jours ; 404 `common.not_found` si le joueur n'existe plus. */
@@ -42,18 +49,18 @@ export class AdminPlayersApi {
   }
 }
 
-function toPlayer(p: AdminPlayer): RegisteredPlayer {
+function toPlayer(p: AdminAccount, daily: AdminPlayerDailyStats | undefined): RegisteredPlayer {
   return {
     id: p.id,
     pseudo: p.pseudo ?? null,
     email: p.email ?? null,
     createdAt: toInstant(p.createdAt) ?? '',
     lastSeenAt: toInstant(p.lastSeenAt),
-    gamesPlayed: p.gamesPlayed,
+    gamesPlayed: daily?.gamesPlayed ?? 0,
     isAdmin: p.isAdmin,
-    currentStreak: p.currentStreak,
-    streakFreezes: p.streakFreezes,
-    streakProtected: p.streakProtected,
+    currentStreak: daily?.currentStreak ?? 0,
+    streakFreezes: daily?.streakFreezes ?? 0,
+    streakProtected: daily?.streakProtected ?? false,
   };
 }
 

@@ -6,10 +6,10 @@ import { RunsClient } from '../../api/runs/api.generated';
 import { AdminPlayersApi } from './players.api';
 
 describe('AdminPlayersApi', () => {
-  const client = { listRegisteredPlayers: vi.fn(), getPlayerHistory: vi.fn() };
+  const client = { listPlayerDailyStats: vi.fn(), getPlayerHistory: vi.fn() };
   const runs = { listRunAccess: vi.fn(), grantRunAccess: vi.fn(), revokeRunAccess: vi.fn() };
 
-  const players = { resetPlayerPseudo: vi.fn() };
+  const players = { listRegisteredPlayers: vi.fn(), resetPlayerPseudo: vi.fn() };
 
   function create(): AdminPlayersApi {
     TestBed.configureTestingModule({
@@ -18,22 +18,33 @@ describe('AdminPlayersApi', () => {
     return TestBed.inject(AdminPlayersApi);
   }
 
-  it('garde les instants en texte et rend null pour les valeurs absentes', async () => {
-    client.listRegisteredPlayers.mockReturnValue(of({
+  it('assemble l\'identité de Players et les colonnes du jeu du jour par identifiant, instants gardés en texte', async () => {
+    players.listRegisteredPlayers.mockReturnValue(of({
       players: [
-        { id: 'a', pseudo: 'Alice', email: 'a@x.fr', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', gamesPlayed: 3, isAdmin: true, currentStreak: 2, streakFreezes: 1, streakProtected: false },
-        { id: 'b', pseudo: 'Bob', email: 'b@x.fr', createdAt: new Date('2026-09-02T10:00:00Z'), lastSeenAt: undefined, gamesPlayed: 0, isAdmin: false, currentStreak: 0, streakFreezes: 0, streakProtected: true },
+        { id: 'a', pseudo: 'Alice', email: 'a@x.fr', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', isAdmin: true },
+        { id: 'b', pseudo: 'Bob', email: 'b@x.fr', createdAt: new Date('2026-09-02T10:00:00Z'), lastSeenAt: undefined, isAdmin: false },
+        { id: 'c', pseudo: 'Cam', email: 'c@x.fr', createdAt: '2026-09-03T10:00:00+00:00', lastSeenAt: undefined, isAdmin: false },
+      ],
+    }));
+    client.listPlayerDailyStats.mockReturnValue(of({
+      players: [
+        { playerId: 'b', gamesPlayed: 0, currentStreak: 0, streakFreezes: 0, streakProtected: true },
+        { playerId: 'a', gamesPlayed: 3, currentStreak: 2, streakFreezes: 1, streakProtected: false },
       ],
       nextDayReturnRate: 62.5,
     }));
-    const { players, nextDayReturnRate } = await create().list();
+    const { players: list, nextDayReturnRate } = await create().list();
     expect(nextDayReturnRate).toBe(62.5);
-    expect(players[0]).toMatchObject({ id: 'a', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', isAdmin: true });
-    expect(players[1]).toMatchObject({ createdAt: '2026-09-02T10:00:00.000Z', lastSeenAt: null, streakProtected: true });
+    expect(list.map(p => p.id)).toEqual(['a', 'b', 'c']);
+    expect(list[0]).toMatchObject({ id: 'a', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', isAdmin: true, gamesPlayed: 3, currentStreak: 2, streakFreezes: 1 });
+    expect(list[1]).toMatchObject({ createdAt: '2026-09-02T10:00:00.000Z', lastSeenAt: null, streakProtected: true });
+    // Un compte que le jeu du jour ne connaît pas : ni partie ni série.
+    expect(list[2]).toMatchObject({ gamesPlayed: 0, currentStreak: 0, streakFreezes: 0, streakProtected: false });
   });
 
   it('rend null quand personne n\'a joué sur la période du retour le lendemain', async () => {
-    client.listRegisteredPlayers.mockReturnValue(of({ players: [], nextDayReturnRate: undefined }));
+    players.listRegisteredPlayers.mockReturnValue(of({ players: [] }));
+    client.listPlayerDailyStats.mockReturnValue(of({ players: [], nextDayReturnRate: undefined }));
     expect((await create().list()).nextDayReturnRate).toBeNull();
   });
 
