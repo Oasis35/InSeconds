@@ -2,9 +2,9 @@ namespace InSeconds.Api.Modules.Gameplay.Contracts;
 
 /// <summary>
 /// Une manche sur un morceau : ce que la mécanique d'un morceau garde, indépendamment
-/// du mode qui l'utilise (Daily, Runs). Objet valeur immuable : chaque action rend une
-/// nouvelle manche. Le mode la range comme il veut (Daily : position en cours et durée écoutée
-/// de la session) et la reconstitue par <see cref="Resume"/>.
+/// du mode qui l'utilise. Objet valeur immuable : chaque action rend une
+/// nouvelle manche. Le mode la range comme il veut (par exemple la position en cours et la durée écoutée
+/// de sa session) et la reconstitue par <see cref="Resume"/>.
 /// <para>
 /// La manche ne connaît **ni le morceau ni les points** : l'identité du morceau et le verrou (piège 35) sont
 /// l'affaire du mode, le calcul des points aussi (<see cref="RoundOutcome"/> n'en contient pas).

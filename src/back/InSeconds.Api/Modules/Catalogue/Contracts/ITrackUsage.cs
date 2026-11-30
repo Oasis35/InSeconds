@@ -33,7 +33,7 @@ public sealed record TrackUsage(
 }
 
 /// <summary>
-/// L'usage des morceaux **par un mode** : chaque mode (Daily, plus tard Runs) en fournit une implémentation et l'**ajoute** au conteneur (jamais
+/// L'usage des morceaux **par un mode** : chaque mode en fournit une implémentation et l'**ajoute** au conteneur (jamais
 /// de remplacement : <c>services.AddScoped&lt;ITrackUsage, …&gt;()</c>), Catalogue ne connaissant aucun mode. Les consommateurs de Catalogue ne
 /// l'injectent pas directement (ils recevraient celui du dernier mode enregistré) : ils passent par <see cref="ITrackPoolUsage"/>, qui les réunit.
 /// </summary>

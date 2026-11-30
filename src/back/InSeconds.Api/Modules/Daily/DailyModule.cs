@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Jobs;
+using InSeconds.Api.Infrastructure.Seo;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
@@ -24,6 +25,8 @@ public static class DailyModule
         services.AddScoped<IDailyStatsQueries, EfDailyStatsQueries>();
         services.AddScoped<IDailyHistoryQueries, EfDailyHistoryQueries>();
         services.AddScoped<IDailyProfileQueries, EfDailyProfileQueries>();
+        // Les jours passés publiés vont au plan du site (/sitemap.xml, servi par Infrastructure/Seo).
+        services.AddScoped<ISitemapContributor, DailySitemapContributor>();
         services.AddSingleton<ITrackSelector, CooldownSeededSelector>();
         // Les règles du jeu lues à chaud dans les réglages (paliers, barème, gels), et le contrôle de leur cohérence au démarrage.
         services.AddSingleton<DailyRules>();

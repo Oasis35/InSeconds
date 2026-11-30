@@ -30,7 +30,7 @@ public class HandlerRulesTests
         // propre enregistrement, jamais une transaction ouverte pendant les pauses.
         "InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore.SaveAlbumGenresAsync",
         // Commande en ligne --freeze-day-stats : ni serveur ni Wolverine, une transaction par jour.
-        "InSeconds.Api.Infrastructure.Hosting.FreezeDayStatsCommand.CloseOneAsync",
+        "InSeconds.Api.Modules.Daily.Application.FreezeDayStatsCommand.CloseOneAsync",
     ];
 
     [Fact]
