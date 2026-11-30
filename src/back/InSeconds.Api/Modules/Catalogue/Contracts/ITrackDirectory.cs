@@ -1,6 +1,6 @@
 namespace InSeconds.Api.Modules.Catalogue.Contracts;
 
-/// <summary>Un morceau, pour les modules qui le jouent (Gameplay, Daily, Runs).</summary>
+/// <summary>Un morceau, pour les modules qui le jouent (Gameplay et les modes).</summary>
 /// <param name="Artist">Nom de référence pour corriger les réponses.</param>
 /// <param name="Title">Titre brut de Deezer, référence de correction.</param>
 /// <param name="AltTitles">Autres titres acceptés comme bonne réponse (admin) ; vide : aucun. Jamais montrés au joueur.</param>

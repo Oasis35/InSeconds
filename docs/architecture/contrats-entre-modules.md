@@ -49,6 +49,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |
 | `IMemberPerformanceSource` | Social | `RunsMemberPerformance` **dans Runs** | Social (le classement d'un groupe et le classement général) |
 | `IMemberScoreSource` | Social | `DailyMemberScores` **dans Daily** | Social (le classement d'un groupe par score, jour, semaine et jour passé, un par mode) |
+| `ISitemapContributor` | `Infrastructure/Seo` | `DailySitemapContributor` **dans Daily** (les jours passés publiés) | `/sitemap.xml` (pages fixes, puis celles de chaque module) |
 
 `TrackTitles` (le titre montré au joueur, sans parenthèses ni crochets) est aussi dans `Catalogue/Contracts` ; il n'est lu aujourd'hui que par Catalogue, qui remplit `TrackInfo.DisplayTitle` avec.
 

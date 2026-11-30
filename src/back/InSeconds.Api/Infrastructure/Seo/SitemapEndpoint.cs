@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Wolverine.Http;
 
-namespace InSeconds.Api.Modules.Daily.Application;
+namespace InSeconds.Api.Infrastructure.Seo;
 
 public static class SitemapEndpoint
 {
@@ -17,20 +17,18 @@ public static class SitemapEndpoint
     /// <summary>Les pages fixes du front, toujours en tête du plan.</summary>
     private static readonly string[] FixedPages = ["/", "/legal", "/privacy"];
 
-    /// <summary>La page du jeu (l'accueil) change chaque jour : elle seule, parmi les pages fixes, porte une date de modification.</summary>
-    private const string DailyPage = "/";
+    /// <summary>L'accueil change chaque jour : lui seul, parmi les pages fixes, porte une date de modification.</summary>
+    private const string HomePage = "/";
 
     /// <summary>
-    /// Le plan du site pour les moteurs de recherche : les pages fixes, puis un jour passé publié par ligne, du plus récent au plus ancien.
-    /// <c>lastmod</c> d'un jour passé : la date de calcul de sa photo figée (<c>daily-close-day</c> à J+2, ou un recalcul de l'admin),
-    /// aujourd'hui tant qu'il est calculé en direct.
+    /// Le plan du site pour les moteurs de recherche : les pages fixes, puis les pages des modules (<see cref="ISitemapContributor"/>) dans
+    /// l'ordre où ils les rendent.
     /// </summary>
-    public static string Build(AppOptions app, IReadOnlyList<DateOnly> published, IReadOnlyDictionary<DateOnly, DateTimeOffset> frozenAt, DateOnly today)
+    public static string Build(AppOptions app, IEnumerable<SitemapEntry> entries, DateOnly today)
     {
-        var urls = FixedPages.Select(p => Url(app.Link(p), p == DailyPage ? today : null))
-            .Concat(published.Select(d => Url(
-                app.Link("/history/daily/" + d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                frozenAt.TryGetValue(d, out var computedAt) ? DateOnly.FromDateTime(computedAt.UtcDateTime) : today)));
+        var urls = FixedPages.Select(p => new SitemapEntry(p, p == HomePage ? today : null))
+            .Concat(entries)
+            .Select(e => Url(app.Link(e.Path), e.LastModified));
         var document = new XDocument(new XDeclaration("1.0", "UTF-8", null), new XElement(Ns + "urlset", urls));
         return document.Declaration + "\n" + document.Root!.ToString(SaveOptions.DisableFormatting);
     }
@@ -42,14 +40,17 @@ public static class SitemapEndpoint
 
     /// <summary>
     /// <c>GET /sitemap.xml</c> : public, mis en cache une heure. Servi par l'API (Caddy y envoie <c>/sitemap.xml</c> du domaine du front) : la
-    /// liste des jours publiés change chaque nuit. Les adresses sont celles du front (<c>App:PublicUrl</c>).
+    /// liste des pages change chaque nuit. Les adresses sont celles du front (<c>App:PublicUrl</c>).
     /// </summary>
     [WolverineGet("/sitemap.xml", OperationId = "getSitemap")]
     [EnableRateLimiting(RateLimitPolicies.DailyArchive)]
-    public static async Task Get(IDailyStatsQueries stats, IGameCalendar calendar, IOptions<AppOptions> app, HttpResponse response, CancellationToken ct)
+    public static async Task Get(IEnumerable<ISitemapContributor> contributors, IGameCalendar calendar, IOptions<AppOptions> app, HttpResponse response, CancellationToken ct)
     {
-        var xml = Encoding.UTF8.GetBytes(Build(
-            app.Value, await ChallengeArchive.PublishedDatesAsync(stats, calendar, ct), await stats.GetSnapshotDatesAsync(ct), calendar.Today));
+        var entries = new List<SitemapEntry>();
+        foreach (var contributor in contributors)
+            entries.AddRange(await contributor.GetEntriesAsync(ct));
+
+        var xml = Encoding.UTF8.GetBytes(Build(app.Value, entries, calendar.Today));
         response.ContentType = "application/xml; charset=utf-8";
         response.ContentLength = xml.Length;
         response.Headers.CacheControl = "public, max-age=3600";
@@ -62,6 +63,6 @@ public static class SitemapEndpoint
     /// </summary>
     [WolverineHead("/sitemap.xml", OperationId = "headSitemap")]
     [EnableRateLimiting(RateLimitPolicies.DailyArchive)]
-    public static Task Head(IDailyStatsQueries stats, IGameCalendar calendar, IOptions<AppOptions> app, HttpResponse response, CancellationToken ct) =>
-        Get(stats, calendar, app, response, ct);
+    public static Task Head(IEnumerable<ISitemapContributor> contributors, IGameCalendar calendar, IOptions<AppOptions> app, HttpResponse response, CancellationToken ct) =>
+        Get(contributors, calendar, app, response, ct);
 }

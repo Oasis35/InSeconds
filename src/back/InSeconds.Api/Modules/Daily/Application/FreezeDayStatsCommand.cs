@@ -1,13 +1,11 @@
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Infrastructure.Time;
-using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Daily.Persistence;
-using InSeconds.Api.Modules.Gameplay;
 using Microsoft.EntityFrameworkCore;
 
-namespace InSeconds.Api.Infrastructure.Hosting;
+namespace InSeconds.Api.Modules.Daily.Application;
 
 /// <summary>
 /// <c>dotnet InSeconds.Api.dll --freeze-day-stats</c> : fige les statistiques de tous les jours terminés (J-2 et avant) qui n'ont pas
@@ -30,7 +28,7 @@ public static class FreezeDayStatsCommand
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection manquante.");
 
-        // La base, les réglages (paliers, barème) et les règles du jeu : le host n'est jamais démarré, aucun service hébergé ne tourne,
+        // La base, les réglages (paliers, barème) et les règles du Daily (aucun service de Gameplay : ni correction ni tirage) : le host n'est jamais démarré, aucun service hébergé ne tourne,
         // ni Wolverine ni Hangfire. Le contrôle des réglages se fait comme au démarrage de l'API.
         builder.AddDatabaseSettings(connectionString);
         builder.Services.AddInSecondsDatabase(connectionString);
@@ -38,7 +36,6 @@ public static class FreezeDayStatsCommand
         builder.Services.AddOptions<DailyOptions>().BindConfiguration(DailyOptions.Section);
         builder.Services.AddScoped<IDailyStore, EfDailyStore>();
         builder.Services.AddScoped<IDailyStatsQueries, EfDailyStatsQueries>();
-        builder.Services.AddGameplay();
         builder.Services.AddSingleton<DailyRules>();
         using var host = builder.Build();
 

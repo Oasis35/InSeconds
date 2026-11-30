@@ -13,7 +13,7 @@ public sealed record MemberPerformance(double Performance, int GamesPlayed, int?
 /// <summary>
 /// Ce qu'un mode de jeu donne au classement d'un groupe, sur le principe de <c>IPlayerDataContributor</c> : chaque mode **ajoute** son implémentation au
 /// conteneur (<c>services.AddScoped&lt;IMemberPerformanceSource, …&gt;()</c>), Social les interroge toutes sans connaître aucun mode, et ne voit donc
-/// jamais Daily ni Runs. Le classement d'un joueur est la moyenne des performances des modes où il a joué : un nouveau mode s'ajoute sans toucher à Social.
+/// jamais un mode. Le classement d'un joueur est la moyenne des performances des modes où il a joué : un nouveau mode s'ajoute sans toucher à Social.
 /// </summary>
 public interface IMemberPerformanceSource
 {
