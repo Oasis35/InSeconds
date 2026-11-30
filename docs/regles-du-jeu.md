@@ -55,7 +55,7 @@ Moins on écoute, plus on marque. Le score de base est un **lookup exact** du pa
 - **Prolonger après un échec** : on paie le dernier palier écouté, pas celui de la première tentative ; le palier annoncé par la première tentative devient le plancher (une seconde tentative ne peut pas annoncer un palier plus court, 400 `daily.listened_duration_below_verified_minimum`).
 - « Passer » et une réponse vide restent définitifs. Un morceau sans extrait n'a pas de seconde tentative. `Daily:RetryScorePercent` à 0 la désactive.
 - Les statistiques du morceau (« en combien de temps les autres ont trouvé », médiane) comptent la réponse définitive comme une réponse ordinaire, seconde tentative comprise. Si le réglage est coupé alors qu'un joueur est entre ses deux tentatives, sa réponse est notée sans réduction.
-- L'état est gardé côté serveur (`daily.sessions.current_failed_attempts`, remis à 0 à chaque morceau) : une reprise de partie retrouve la seconde tentative. Le texte saisi n'est jamais stocké.
+- L'état est gardé côté serveur (`daily.sessions.current_failed_attempts`, `current_artist_found` et `current_title_found`, remis à 0 à chaque morceau) : une reprise de partie retrouve la seconde tentative. Le texte saisi n'est jamais stocké.
 
 ## Feedback après chaque réponse
 

@@ -346,6 +346,14 @@ describe('envoi et révélation', () => {
   });
 
   describe('la seconde tentative', () => {
+    it('une reprise à la seconde tentative garde ce qui était juste, pas un premier essai', () => {
+      const verdict = { artistFound: true, titleFound: false };
+      const base = { trackId: 1, previewUrl: 'u', listen: { steps: [0.5, 1], extendable: true } };
+
+      expect(createRound({ ...base, failedAttempts: 1, retryVerdict: verdict }).lastVerdict).toEqual(verdict);
+      expect(createRound({ ...base, failedAttempts: 0, retryVerdict: verdict }).lastVerdict).toBeNull();
+    });
+
     const stake = (_seconds: number, isRetry: boolean) => (isRetry ? 700 : 1000);
 
     it('une réponse refusée sans être comptée rend la saisie, au même palier, sans rien envoyer de plus', () => {

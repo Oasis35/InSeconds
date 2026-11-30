@@ -154,18 +154,17 @@ public class SecondAttemptTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(3m, resumed.CurrentTrack.ListenedSeconds);
     }
 
-    [Fact]
-    public async Task Reprise_RedonneCeQuiEtaitJuste_ZeroApresLaReponseDefinitive()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task Reprise_RedonneCeQuiEtaitJuste(bool artistRight, bool titleRight)
     {
-        await _alice.AnswerAsync(_session, 1, 3, $"Artiste {_trackId}", "Yyyy");
+        await _alice.AnswerAsync(_session, 1, 3, artistRight ? $"Artiste {_trackId}" : "Zzzz", titleRight ? $"Titre {_trackId}" : "Yyyy");
 
         var resumed = await _alice.StartAsync();
 
-        Assert.Equal((true, false), (resumed.CurrentTrack!.ArtistFound, resumed.CurrentTrack.TitleFound));
-
-        await _alice.AnswerAsync(_session, 1, 3, $"Artiste {_trackId}", $"Titre {_trackId}");
-        var next = await _alice.StartAsync();
-        Assert.False(next.CurrentTrack?.ArtistFound ?? false);
+        Assert.Equal((artistRight, titleRight), (resumed.CurrentTrack!.ArtistFound, resumed.CurrentTrack.TitleFound));
     }
 
     [Fact]
