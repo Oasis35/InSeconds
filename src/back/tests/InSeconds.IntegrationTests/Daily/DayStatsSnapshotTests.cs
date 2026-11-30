@@ -371,9 +371,11 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
         // Sa ligne reste (statut, score, place) sous un identifiant neuf, différent d'un jour à l'autre ; les autres joueurs sont intacts.
         Assert.Equal(before.Players.Select(p => (p.Status, p.Score)), after.Players.Select(p => (p.Status, p.Score)));
         Assert.Equal([bob, carol], after.Players.Where(p => p.PlayerId == bob || p.PlayerId == carol).Select(p => p.PlayerId));
-        var newIds = new[] { after.Players[0].PlayerId, olderAfter.Players[0].PlayerId };
+        var aliceRow = before.Players.ToList().FindIndex(p => p.PlayerId == alice);
+        var newIds = new[] { after.Players[aliceRow].PlayerId, olderAfter.Players[0].PlayerId };
         Assert.NotEqual(Guid.Empty, newIds[0]);
         Assert.NotEqual(newIds[0], newIds[1]);
+        Assert.DoesNotContain(newIds[0], new[] { alice, bob, carol });
         // Pas de recalcul : tout le reste de la photo est celui du jour.
         Assert.Equal(DayStatsJson.Write(before with { Players = after.Players }), DayStatsJson.Write(after));
         Assert.Equal(DayStatsJson.Write(olderBefore with { Players = olderAfter.Players }), DayStatsJson.Write(olderAfter));
