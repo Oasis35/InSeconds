@@ -15,9 +15,6 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
     public async Task<IReadOnlyList<Candidate>> FindCandidatesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
         await db.Set<Candidate>().Where(c => ids.Contains(c.Id)).OrderBy(c => c.Id).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<Candidate>> FindCandidatesByDeezerIdsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
-        await db.Set<Candidate>().Where(c => deezerTrackIds.Contains(c.DeezerTrackId)).ToListAsync(ct);
-
     public async Task<IReadOnlyList<int>> ListPendingCandidateIdsAsync(CancellationToken ct) =>
         await db.Set<Candidate>().AsNoTracking()
             .Where(c => c.Status == CandidateStatus.Pending && c.DismissedAt == null)

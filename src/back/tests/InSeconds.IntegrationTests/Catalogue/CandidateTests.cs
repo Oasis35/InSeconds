@@ -7,7 +7,7 @@ using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 namespace InSeconds.IntegrationTests.Catalogue;
 
 /// <summary>
-/// Le sas « À valider » : l'import met des morceaux de Deezer en attente (lus en arrière-plan, par lots), l'admin les écoute puis les ajoute au pool ou
+/// Le sas « À valider » : des morceaux de Deezer attendent dans le sas (lus en arrière-plan, par lots), l'admin les écoute puis les ajoute au pool ou
 /// les écarte. Rien n'entre au pool sans son clic. Le faux Deezer connaît tout identifiant sous 7 milliards (quota à partir de là, introuvable à
 /// partir de 8, sans extrait à partir de 9).
 /// </summary>
@@ -25,28 +25,22 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
-    private static ImportCandidateItem Item(long id, string? priority = null) => new(id, priority);
+    private sealed record Seed(long DeezerTrackId, string? Priority = null);
 
-    private async Task<ImportCandidatesResult> ImportAsync(params ImportCandidateItem[] items)
+    private static Seed Item(long id, string? priority = null) => new(id, priority);
+
+    /// <summary>Pose ces candidats en base (il n'y a plus de route d'import) puis demande leur lecture chez Deezer, par lots.</summary>
+    private async Task ImportAsync(params Seed[] items)
     {
-        var response = await _app.Admin().PostAsJsonAsync(Candidates, new ImportCandidates(items), Ct);
-        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        return (await response.Content.ReadFromJsonAsync<ImportCandidatesResult>(Ct))!;
-    }
+        foreach (var item in items)
+        {
+            var priority = item.Priority is null ? "NULL" : $"'{item.Priority.ToUpperInvariant()}'";
+            await _app.Api.ExecuteAsync(
+                "INSERT INTO catalogue.candidates (id, deezer_track_id, priority, status, preview_status, created_at) " +
+                $"VALUES (nextval('catalogue.candidates_hilo'), {item.DeezerTrackId}, {priority}, 0, 0, now())");
+        }
 
-    [Fact]
-    public async Task Import_DuMemeIdentifiantEnMemeTemps_UnSeulCandidat_JamaisUneErreur500()
-    {
-        // Les imports passent tous la vérification préalable puis s'enregistrent ensemble : l'index unique refuse les autres (409 « réessaie »)
-        // ou ils trouvent déjà le candidat (200) ; jamais une 500, et une seule ligne.
-        var admin = _app.Admin();
-
-        var responses = await Task.WhenAll(Enumerable.Range(0, 6)
-            .Select(_ => admin.PostAsJsonAsync(Candidates, new ImportCandidates([Item(6000777)]), Ct)));
-
-        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.OK);
-        Assert.All(responses.Where(r => r.StatusCode != HttpStatusCode.OK), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
-        Assert.Equal(1L, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
+        Assert.Equal(items.Length, await RereadAsync());
     }
 
     private async Task<IReadOnlyList<CandidateItem>> ListAsync() =>
@@ -63,14 +57,13 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
 
     private async Task<HttpResponseMessage> PostAsync(string path, object body) => await _app.Admin().PostAsJsonAsync(path, body, Ct);
 
-    // ---------- Import et lecture ----------
+    // ---------- Lecture ----------
 
     [Fact]
-    public async Task Importer_LitLesMorceauxChezDeezer_EtLesListe()
+    public async Task Lecture_LitLesMorceauxChezDeezer_EtLesListe()
     {
-        var result = await ImportAsync(Item(1001, "a"), Item(1002));
+        await ImportAsync(Item(1001, "a"), Item(1002));
 
-        Assert.Equal(new ImportCandidatesResult(2, 0, 0), result);
         var list = await ListWhenReadAsync(2);
         var first = list.Single(c => c.DeezerTrackId == 1001);
         Assert.Equal("A", first.Priority);
@@ -86,7 +79,7 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Importer_NAjouteRienAuPool()
+    public async Task Lecture_NAjouteRienAuPool()
     {
         await ImportAsync(Item(1001), Item(1002));
         await ListWhenReadAsync(2);
@@ -95,7 +88,7 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Importer_PlusDUnLot_LesLitTous()
+    public async Task Lecture_PlusDUnLot_LesLitTous()
     {
         // Le lot est de 10 : 25 morceaux font trois messages.
         await ImportAsync([.. Enumerable.Range(2000, 25).Select(i => Item(i))]);
@@ -103,42 +96,6 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
         var list = await ListWhenReadAsync(25);
 
         Assert.All(list, c => Assert.Equal("ready", c.Status));
-    }
-
-    [Fact]
-    public async Task Importer_UnMorceauDejaAuPool_NEntrePasDansLeSas()
-    {
-        await _app.AddAsync(1001);
-
-        var result = await ImportAsync(Item(1001), Item(1002));
-
-        Assert.Equal(new ImportCandidatesResult(1, 0, 1), result);
-        Assert.Equal([1002L], (await ListWhenReadAsync(1)).Select(c => c.DeezerTrackId));
-    }
-
-    [Fact]
-    public async Task Importer_DeuxFois_NeDuplique_EtPrendLaPrioriteManquante()
-    {
-        await ImportAsync(Item(1001));
-        await ListWhenReadAsync(1);
-
-        var result = await ImportAsync(Item(1001, "b"), Item(1001, "c"), Item(1003));
-
-        // Un identifiant qui revient dans la même demande garde la première priorité.
-        Assert.Equal(new ImportCandidatesResult(1, 1, 0), result);
-        var list = await ListWhenReadAsync(2);
-        Assert.Equal("B", list.Single(c => c.DeezerTrackId == 1001).Priority);
-    }
-
-    [Fact]
-    public async Task Importer_UnePrioriteDejaPosee_NEstPasChangee()
-    {
-        await ImportAsync(Item(1001, "a"));
-        await ListWhenReadAsync(1);
-
-        await ImportAsync(Item(1001, "c"));
-
-        Assert.Equal("A", (await ListWhenReadAsync(1)).Single().Priority);
     }
 
     [Fact]
@@ -182,27 +139,11 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Importer_Invalide_400()
-    {
-        await AssertBadRequestAsync(new ImportCandidates([]));
-        await AssertBadRequestAsync(new ImportCandidates([Item(0)]));
-        await AssertBadRequestAsync(new ImportCandidates([Item(5, "Z")]));
-        await AssertBadRequestAsync(new ImportCandidates([.. Enumerable.Range(1, 1001).Select(i => Item(i))]));
-    }
-
-    private async Task AssertBadRequestAsync(ImportCandidates body)
-    {
-        var response = await PostAsync(Candidates, body);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
     public async Task Routes_SansAdmin_Refusees()
     {
         var anonymous = _app.Api.CreateClient();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(Candidates, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(Candidates, new ImportCandidates([Item(1)]), Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync($"{Candidates}/add", new AddCandidates([1]), Ct)).StatusCode);
     }
 
@@ -219,11 +160,6 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
         var list = await ListAsync();
         Assert.True(list.Single(c => c.Id == ids[0]).IsDismissed);
         Assert.False(list.Single(c => c.Id == ids[1]).IsDismissed);
-
-        // Un candidat écarté n'est pas rouvert par un nouvel import du même morceau.
-        var again = await ImportAsync(Item(1001));
-        Assert.Equal(new ImportCandidatesResult(0, 1, 0), again);
-        Assert.True((await ListAsync()).Single(c => c.Id == ids[0]).IsDismissed);
 
         await _app.Admin().PutAsJsonAsync($"{Candidates}/dismissed", new DismissCandidates([ids[0]], false), Ct);
         Assert.False((await ListAsync()).Single(c => c.Id == ids[0]).IsDismissed);

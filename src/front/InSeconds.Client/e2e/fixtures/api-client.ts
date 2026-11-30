@@ -177,6 +177,14 @@ export class ApiTestClient {
     return ((await res.json()) as { code: string }).code;
   }
 
+  /** Met ces morceaux du faux Deezer dans le sas « À valider » (aucun écran ne les y dépose) ; leur lecture part en arrière-plan. */
+  async seedCandidates(items: readonly { deezerTrackId: number; priority?: 'A' | 'B' | 'C' }[]): Promise<void> {
+    const res = await fetch(`${BASE}/api/e2e/seed-candidates`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items }),
+    });
+    if (!res.ok) throw new Error(`E2E seed-candidates failed: ${res.status}`);
+  }
+
   /** L'admin ouvre le mode Run à ce joueur (interrupteur de l'onglet Joueurs). */
   async grantRunAccess(playerId: string): Promise<void> {
     // Le compte admin des tests, connecté hors du navigateur : son cookie ne touche pas celui de la page.

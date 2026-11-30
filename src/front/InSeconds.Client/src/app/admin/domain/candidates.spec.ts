@@ -1,33 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { candidatesOf, isAddable, parseCandidateImport, sortCandidates } from './candidates';
-
-describe('parseCandidateImport', () => {
-  it('lit un identifiant par ligne, avec ou sans priorité', () => {
-    const { items, issues } = parseCandidateImport('101\n102 A\n103;b\n104,C');
-    expect(issues).toEqual([]);
-    expect(items).toEqual([
-      { deezerTrackId: 101, priority: null }, { deezerTrackId: 102, priority: 'A' },
-      { deezerTrackId: 103, priority: 'B' }, { deezerTrackId: 104, priority: 'C' },
-    ]);
-  });
-
-  it('applique la priorité par défaut aux identifiants sans priorité, sur une ou plusieurs par ligne', () => {
-    const { items } = parseCandidateImport('1 2, 3\n4 A', 'B');
-    expect(items.map(i => [i.deezerTrackId, i.priority])).toEqual([[1, 'B'], [2, 'B'], [3, 'B'], [4, 'A']]);
-  });
-
-  it('reconnaît une adresse Deezer, ignore commentaires, lignes vides, en-tête et doublons', () => {
-    const { items, issues } = parseCandidateImport('﻿id;priorité\n# note\n\nhttps://www.deezer.com/fr/track/555?utm=1\n555\n');
-    expect(issues).toEqual([]);
-    expect(items).toEqual([{ deezerTrackId: 555, priority: null }]);
-  });
-
-  it('signale les lignes illisibles sans bloquer les autres', () => {
-    const { items, issues } = parseCandidateImport('12\nbonjour\n13 Z\n14 15 A');
-    expect(items.map(i => i.deezerTrackId)).toEqual([12]);
-    expect(issues.map(i => i.line)).toEqual([2, 3, 4]);
-  });
-});
+import { candidatesOf, isAddable, sortCandidates } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {

@@ -60,18 +60,6 @@ describe('CandidatesStore', () => {
     expect(store.selectedIds()).toEqual([]);
   });
 
-  it('importe, relit et garde le résultat à afficher', async () => {
-    await setup();
-    const parsed = { items: [{ deezerTrackId: 7, priority: 'A' as const }], issues: [] };
-
-    const error = await store.importItems(parsed);
-
-    expect(error).toBeNull();
-    expect(api.importCandidates).toHaveBeenCalledWith(parsed.items);
-    expect(store.lastImport()).toEqual({ created: 1, alreadyCandidates: 0, alreadyInCatalogue: 0 });
-    expect(api.listCandidates).toHaveBeenCalledTimes(2);
-  });
-
   it('ajoute la sélection au pool : seulement les ajoutables, puis vide la sélection', async () => {
     await setup();
     store.toggleSelection(1);

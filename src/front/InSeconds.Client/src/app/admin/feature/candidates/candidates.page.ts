@@ -8,22 +8,21 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CandidatesStore } from '../../data-access/candidates.store';
-import { Candidate, CANDIDATE_PRIORITIES, ParsedCandidateImport, PriorityFilter } from '../../domain/candidates';
-import { CandidateImportComponent } from '../../ui/candidates/candidate-import/candidate-import.component';
+import { Candidate, CANDIDATE_PRIORITIES, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { ContentTabsComponent } from '../../ui/content-tabs/content-tabs.component';
 
 const DIALOG_MAX_WIDTH = '26rem';
 
 /**
- * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. L'admin colle ou charge des identifiants Deezer
- * (sans limite de 50), ils sont lus chez Deezer tout de suite, en arrière-plan et par lots espacés (la liste se rafraîchit seule), puis il écoute
- * chaque extrait (▶ à gauche), coche ce qu'il garde et clique « Ajouter la sélection » : rien n'entre dans le pool sans ce clic. Ce qu'il ne veut
- * pas est écarté (et ne revient pas à un nouvel import), et peut être remis.
+ * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
+ * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin écoute chaque extrait (▶ à gauche), coche ce qu'il garde et clique
+ * « Ajouter la sélection » : rien n'entre dans le pool sans ce clic. Ce qu'il ne veut pas est écarté, et peut être remis. Plus aucun écran
+ * n'y dépose de morceaux : le sas se remplit par un import côté serveur, à venir.
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [TranslatePipe, ButtonComponent, ErrorMessageComponent, ContentTabsComponent, CandidateImportComponent, CandidateListComponent],
+  imports: [TranslatePipe, ButtonComponent, ErrorMessageComponent, ContentTabsComponent, CandidateListComponent],
   providers: [CandidatesStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
@@ -32,14 +31,6 @@ const DIALOG_MAX_WIDTH = '26rem';
       <app-content-tabs [candidates]="store.isFulfilled() ? store.todoCount() : null" />
 
       <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
-
-      <app-candidate-import [busy]="store.busy()" [errorKey]="importErrorKey()" (imported)="importItems($event)" />
-
-      @if (store.lastImport(); as result) {
-        <p role="status" class="text-sm" style="color:var(--text-hi)" data-testid="candidates-import-result">
-          {{ 'admin.candidates.importDone' | translate: result }}
-        </p>
-      }
 
       @if (store.error(); as error) {
         <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
@@ -106,15 +97,10 @@ export class CandidatesPage {
   private readonly injector = inject(Injector);
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly priorities = CANDIDATE_PRIORITIES;
-  protected readonly importErrorKey = signal<string | null>(null);
   protected readonly actionErrorKey = signal<string | null>(null);
 
   constructor() {
     void this.store.load();
-  }
-
-  protected async importItems(parsed: ParsedCandidateImport): Promise<void> {
-    this.importErrorKey.set(this.keyOf(await this.store.importItems(parsed)));
   }
 
   protected async addSelected(): Promise<void> {

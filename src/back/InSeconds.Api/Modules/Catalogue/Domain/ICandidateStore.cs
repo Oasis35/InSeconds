@@ -17,9 +17,6 @@ public interface ICandidateStore
     /// <summary>Les candidats de ces identifiants, suivis (un identifiant inconnu est absent du résultat).</summary>
     Task<IReadOnlyList<Candidate>> FindCandidatesAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
 
-    /// <summary>Les candidats qui ont l'un de ces identifiants Deezer, suivis.</summary>
-    Task<IReadOnlyList<Candidate>> FindCandidatesByDeezerIdsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
-
     /// <summary>Les identifiants des candidats pas encore lus chez Deezer (écartés exclus), dans l'ordre d'import.</summary>
     Task<IReadOnlyList<int>> ListPendingCandidateIdsAsync(CancellationToken ct);
 

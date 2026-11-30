@@ -84,33 +84,6 @@ describe('CandidatesPage', () => {
     expect(api.dismissCandidates).toHaveBeenLastCalledWith([4], false);
   });
 
-  it('importe ce qui est collé, avec sa priorité, et montre le résultat', async () => {
-    const { q, settle, fixture } = await render();
-    const area = q<HTMLTextAreaElement>('candidates-text');
-    area.value = '101 A\n102';
-    area.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    q('candidates-import').click();
-    await settle();
-
-    expect(api.importCandidates).toHaveBeenCalledWith([{ deezerTrackId: 101, priority: 'A' }, { deezerTrackId: 102, priority: null }]);
-    expect(q('candidates-import-result')).not.toBeNull();
-  });
-
-  it('montre l\'erreur d\'un import refusé', async () => {
-    const { q, settle, fixture, el } = await render({ importCandidates: vi.fn(() => Promise.reject(problem(400, 'common.validation_failed'))) });
-    const area = q<HTMLTextAreaElement>('candidates-text');
-    area.value = '101';
-    area.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    q('candidates-import').click();
-    await settle();
-
-    expect(el.querySelector('[data-testid="candidates-error"]')).not.toBeNull();
-  });
-
   it('écoute un extrait tout frais dans la fenêtre d\'écoute', async () => {
     const { rows } = await render();
 

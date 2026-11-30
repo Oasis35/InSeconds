@@ -149,44 +149,6 @@
       }
     },
     "/api/admin/catalogue/candidates": {
-      "post": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "importCandidates",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ImportCandidates"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ImportCandidatesResult"
-                }
-              }
-            }
-          }
-        }
-      },
       "get": {
         "tags": [
           "Catalogue"
@@ -1396,60 +1358,6 @@
           }
         }
       },
-      "ImportCandidateItem": {
-        "required": [
-          "deezerTrackId"
-        ],
-        "type": "object",
-        "properties": {
-          "deezerTrackId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "priority": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "ImportCandidates": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ImportCandidateItem"
-            }
-          }
-        }
-      },
-      "ImportCandidatesResult": {
-        "required": [
-          "created",
-          "alreadyCandidates",
-          "alreadyInCatalogue"
-        ],
-        "type": "object",
-        "properties": {
-          "created": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "alreadyCandidates": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "alreadyInCatalogue": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1959,9 +1867,6 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.AdminDeezerSearchEndpoint"
-    },
-    {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ImportCandidatesEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint"
