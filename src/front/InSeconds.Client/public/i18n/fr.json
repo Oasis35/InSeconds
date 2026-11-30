@@ -38,6 +38,7 @@
     "players": {
       "email_taken": "Cette adresse est déjà utilisée par un autre compte.",
       "guest_forbidden": "Cette action est réservée aux comptes connectés.",
+      "invalid_date": "Date invalide : le format attendu est aaaa-mm-jj.",
       "invalid_or_expired_token": "Ce lien est invalide ou a expiré.",
       "pseudo_mismatch": "Ce n'est pas ton pseudo.",
       "pseudo_taken": "Ce pseudo est déjà pris.",

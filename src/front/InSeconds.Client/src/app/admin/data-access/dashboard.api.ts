@@ -1,33 +1,37 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ArrivalResponse, DailyActivityResponse, DailyClient, DashboardResponse, DayKpisResponse } from '../../api/daily/api.generated';
+import { DailyActivityResponse, DailyClient, DashboardResponse, DayKpisResponse } from '../../api/daily/api.generated';
+import { AdminAudienceResponse, ArrivalResponse, PlayersClient } from '../../api/players/api.generated';
 import { ArrivalCount, Dashboard, DayActivity, DayKpis } from '../domain/dashboard';
 
 /**
- * Adaptateur du tableau de bord de l'admin (module Daily) : seule porte d'entrée vers le client
- * généré. Rend des types du domaine, jours en texte `aaaa-mm-jj`.
+ * Adaptateur du tableau de bord de l'admin : seule porte d'entrée vers les clients générés. L'activité et les chiffres du jour viennent du jeu du
+ * jour (module Daily), l'audience (invités, inscrits, actifs, sources d'arrivée, comptes créés) de Players : on assemble ici. Rend des types du
+ * domaine, jours en texte `aaaa-mm-jj`.
  */
 @Injectable()
 export class DashboardApi {
   private readonly client = inject(DailyClient);
+  private readonly players = inject(PlayersClient);
 
   /** Le tableau de bord ; sans `day`, celui d'aujourd'hui. */
   async getDashboard(day?: string): Promise<Dashboard> {
-    return toDashboard(await firstValueFrom(this.client.getDashboard(day)));
+    const [daily, audience] = await Promise.all([firstValueFrom(this.client.getDashboard(day)), firstValueFrom(this.players.getAudience(day))]);
+    return toDashboard(daily, audience);
   }
 }
 
-function toDashboard(response: DashboardResponse): Dashboard {
+function toDashboard(response: DashboardResponse, audience: AdminAudienceResponse): Dashboard {
   return {
     activity: response.dailyActivity.map(toActivity),
     players: {
-      totalGuests: response.playerBreakdown.totalGuests,
-      totalRegistered: response.playerBreakdown.totalRegistered,
-      activeLast7Days: response.playerBreakdown.activeLast7Days,
-      activeLast30Days: response.playerBreakdown.activeLast30Days,
+      totalGuests: audience.breakdown.totalGuests,
+      totalRegistered: audience.breakdown.totalRegistered,
+      activeLast7Days: audience.breakdown.activeLast7Days,
+      activeLast30Days: audience.breakdown.activeLast30Days,
     },
     availableDays: response.availableDates.map(toDay),
-    kpis: response.selectedDayKpis ? toKpis(response.selectedDayKpis) : null,
+    kpis: response.selectedDayKpis ? toKpis(response.selectedDayKpis, audience) : null,
   };
 }
 
@@ -35,7 +39,7 @@ function toActivity(item: DailyActivityResponse): DayActivity {
   return { day: toDay(item.date), playerCount: item.playerCount };
 }
 
-function toKpis(kpis: DayKpisResponse): DayKpis {
+function toKpis(kpis: DayKpisResponse, audience: AdminAudienceResponse): DayKpis {
   return {
     day: toDay(kpis.date),
     completedCount: kpis.completedCount,
@@ -46,9 +50,9 @@ function toKpis(kpis: DayKpisResponse): DayKpis {
     completionRate: kpis.completionRate,
     medianScore: kpis.medianScore ?? null,
     newPlayersCount: kpis.newPlayersCount,
-    accountsCreatedCount: kpis.accountsCreatedCount,
+    accountsCreatedCount: audience.accountsCreatedOnDay,
     firstTimeFinishersCount: kpis.firstTimeFinishersCount,
-    arrivals: kpis.arrivals.map(toArrival),
+    arrivals: audience.dayArrivals.map(toArrival),
   };
 }
 

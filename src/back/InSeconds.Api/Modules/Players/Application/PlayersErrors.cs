@@ -14,10 +14,14 @@ public static class PlayersErrorCodes
     public const string GuestForbidden = "players.guest_forbidden";
     public const string NotAGuest = "players.not_a_guest";
     public const string PseudoMismatch = "players.pseudo_mismatch";
+    public const string InvalidDate = "players.invalid_date";
 }
 
 internal static class PlayersProblems
 {
+    public static ProblemDetails InvalidDate() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.InvalidDate, "La date doit être au format aaaa-mm-jj.");
+
     public static ProblemDetails InvalidOrExpiredToken() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.InvalidOrExpiredToken, "Lien invalide ou expiré.");
 

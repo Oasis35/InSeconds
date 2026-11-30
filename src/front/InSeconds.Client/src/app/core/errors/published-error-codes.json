@@ -38,6 +38,7 @@
   "daily.track_not_found",
   "players.email_taken",
   "players.guest_forbidden",
+  "players.invalid_date",
   "players.invalid_or_expired_token",
   "players.not_a_guest",
   "players.pseudo_mismatch",

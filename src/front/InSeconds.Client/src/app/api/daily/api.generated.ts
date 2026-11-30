@@ -1860,10 +1860,8 @@ export interface DailySettingsResponse {
 
 export interface DashboardResponse {
     dailyActivity: DailyActivityResponse[];
-    playerBreakdown: PlayerBreakdownResponse;
     availableDates: Date[];
     selectedDayKpis: DayKpisResponse | undefined;
-    arrivals: ArrivalResponse[];
 
     [key: string]: any;
 }
@@ -1878,9 +1876,7 @@ export interface DayKpisResponse {
     completionRate: number;
     medianScore: number | undefined;
     newPlayersCount: number;
-    accountsCreatedCount: number;
     firstTimeFinishersCount: number;
-    arrivals: ArrivalResponse[];
 
     [key: string]: any;
 }
@@ -1913,15 +1909,6 @@ export interface HttpValidationProblemDetails {
     detail?: string | undefined;
     instance?: string | undefined;
     errors?: { [key: string]: string[]; };
-
-    [key: string]: any;
-}
-
-export interface PlayerBreakdownResponse {
-    totalGuests: number;
-    totalRegistered: number;
-    activeLast7Days: number;
-    activeLast30Days: number;
 
     [key: string]: any;
 }
@@ -2183,13 +2170,6 @@ export interface WeekReviewResponse {
     bestDay: Date | undefined;
     bestScore: number | undefined;
     bestTrack: WeekBestTrackResponse | undefined;
-
-    [key: string]: any;
-}
-
-export interface ArrivalResponse {
-    source: string;
-    count: number;
 
     [key: string]: any;
 }
