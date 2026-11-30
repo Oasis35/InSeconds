@@ -112,20 +112,6 @@ describe('PoolStore', () => {
       expect(api.listTracks.mock.calls).toHaveLength(reads + 1);
     });
 
-    it('applique un classement en lot et rend le nombre de liens créés', async () => {
-      await setup([poolTrack({ id: 5 })], { listThemes: vi.fn(async () => themes), assignTracksToThemes: vi.fn(async () => 3) });
-
-      expect(await store.assignTracksToThemes([{ themeId: 1, trackIds: [5] }])).toEqual({ added: 3 });
-    });
-
-    it('un classement refusé rend l\'erreur', async () => {
-      await setup([], { assignTracksToThemes: vi.fn(() => Promise.reject(problem(404, 'catalogue.theme_not_found'))) });
-
-      const result = await store.assignTracksToThemes([{ themeId: 9, trackIds: [5] }]);
-
-      expect('error' in result && result.error.code).toBe('catalogue.theme_not_found');
-    });
-
     it('un morceau de Deezer déjà dans le pool n\'est pas ajouté une seconde fois', async () => {
       await setup([poolTrack({ id: 9, deezerTrackId: 99 })], { listThemes: vi.fn(async () => themes) });
 

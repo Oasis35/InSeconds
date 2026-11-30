@@ -8,7 +8,7 @@ import {
   StatusFilter, clampPage, filterTracks, nextSort, pageOf, sortTracks, statusOf, totalPages,
 } from '../domain/pool-filters';
 import {
-  PoolTheme, PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, ThemeAssignment, isUsed, summarizeRecheck, trackLabel,
+  PoolTheme, PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, isUsed, summarizeRecheck, trackLabel,
 } from '../domain/pool-track';
 import { POOL_VIEW } from '../domain/pool-views';
 import { CooldownApi } from './cooldown.api';
@@ -251,12 +251,6 @@ export const PoolStore = signalStore(
         const pending = trackIds.filter(id => !store.tracks().find(t => t.id === id)?.themeIds.includes(themeId));
         if (pending.length > 0) await api.assignTracksToThemes([{ themeId, trackIds: pending }]);
       }),
-      /** Applique un classement (thème, morceaux) en une requête, sans rien retirer ; rend le nombre de liens créés (ou l'erreur), puis relit. */
-      async assignTracksToThemes(assignments: readonly ThemeAssignment[]): Promise<{ added: number } | { error: AppError }> {
-        let added = 0;
-        const error = await mutateAndReload(async () => { added = await api.assignTracksToThemes(assignments); });
-        return error ? { error } : { added };
-      },
       /** Retire le morceau du thème : il reste dans le pool et garde ses autres thèmes. */
       removeTrackFromTheme: (themeId: number, trackId: number) => mutate(async () => {
         const track = store.tracks().find(t => t.id === trackId);

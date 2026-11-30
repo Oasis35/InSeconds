@@ -14,7 +14,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         Assert.Equal(
             [
                 "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "deleteTheme", "deleteTrack", "dismissCandidates", "getCandidatePreview",
-                "getCatalogueHealth", "importCandidates", "listCandidates", "listThemes", "listTracks", "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates",
+                "getCatalogueHealth", "listCandidates", "listThemes", "listTracks", "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates",
                 "searchDeezer", "searchTracks", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "updateTrack",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
@@ -39,8 +39,6 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         Assert.Equal("delete", MethodOf(document, "deleteTrack"));
         Assert.Equal("/api/admin/catalogue/deezer-search", PathOf(document, "searchDeezer"));
         // Le sas « À valider ».
-        Assert.Equal("post", MethodOf(document, "importCandidates"));
-        Assert.Equal("/api/admin/catalogue/candidates", PathOf(document, "importCandidates"));
         Assert.Equal("/api/admin/catalogue/candidates", PathOf(document, "listCandidates"));
         Assert.Equal("put", MethodOf(document, "dismissCandidates"));
         Assert.Equal("/api/admin/catalogue/candidates/dismissed", PathOf(document, "dismissCandidates"));
@@ -58,7 +56,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         foreach (var name in new[]
                  {
                      "AddTrack", "RenameTrack", "UpdateTrack", "SetTrackDisabled", "TrackSummary", "TrackListItem", "TrackDisabledResponse",
-                     "TrackSuggestion", "DeezerTrackResult", "ProblemDetails", "ImportCandidates", "ImportCandidateItem", "ImportCandidatesResult", "CandidateItem",
+                     "TrackSuggestion", "DeezerTrackResult", "ProblemDetails", "CandidateItem",
                      "DismissCandidates", "AddCandidates", "AddCandidatesResult", "CandidatePreview",
                  })
             Assert.Contains(name, schemas);

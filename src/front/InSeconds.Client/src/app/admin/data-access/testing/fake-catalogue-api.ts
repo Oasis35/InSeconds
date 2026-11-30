@@ -1,7 +1,7 @@
 import { Provider } from '@angular/core';
 import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignment } from '../../domain/pool-track';
-import { Candidate, CandidatePriority } from '../../domain/candidates';
-import { CatalogueApi, ImportResult } from '../catalogue.api';
+import { Candidate } from '../../domain/candidates';
+import { CatalogueApi } from '../catalogue.api';
 
 /** Erreur telle que la lève le client NSwag quand l'API répond par un `ProblemDetails` (cf. `toAppError`). */
 export function problem(status: number, code: string, traceId = '0123456789abcdef0123456789abcdef') {
@@ -41,9 +41,6 @@ function defaults() {
     setTrackThemes: vi.fn<(id: number, themeIds: readonly number[]) => Promise<void>>(() => Promise.resolve()),
     assignTracksToThemes: vi.fn<(assignments: readonly ThemeAssignment[]) => Promise<number>>(a => Promise.resolve(a.reduce((n, x) => n + x.trackIds.length, 0))),
     listCandidates: vi.fn<() => Promise<Candidate[]>>(() => Promise.resolve([])),
-    importCandidates: vi.fn<(items: readonly { deezerTrackId: number; priority: CandidatePriority | null }[]) => Promise<ImportResult>>(
-      items => Promise.resolve({ created: items.length, alreadyCandidates: 0, alreadyInCatalogue: 0 }),
-    ),
     rereadCandidates: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
     dismissCandidates: vi.fn<(ids: readonly number[], dismissed: boolean) => Promise<void>>(() => Promise.resolve()),
     addCandidates: vi.fn<(ids: readonly number[]) => Promise<{ queued: number; skipped: number }>>(
