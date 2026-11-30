@@ -93,19 +93,25 @@
                   <p class="text-sm" style="color:var(--text-muted)">{{ 'social.ranking.error' | translate }}</p>
                   <button appButton type="button" variant="secondary" (click)="retryGroup()">{{ 'common.retry' | translate }}</button>
                 </div>
-              } @else if (daily(); as scores) {
-                @if (view() === 'week') {
-                  <div class="flex flex-col gap-2">
-                    <app-score-list [rows]="weekRows()" [lang]="language.current()" unplayedKey="social.scores.notYet" />
-                    <p class="text-xs text-center" style="color:var(--text-muted)">{{ 'social.scores.weekHint' | translate: { days: scores.weekDays } }}</p>
-                  </div>
-                } @else if (scores.todayRevealed) {
-                  <app-score-list [rows]="todayRows()" [lang]="language.current()" unplayedKey="social.scores.notYet" />
-                } @else {
-                  <!-- Fermé alors que le défi du jour est joué : il a été abandonné sans réponse, il n'y a plus rien à jouer aujourd'hui. -->
-                  <app-today-played [entries]="scores.today" [abandoned]="chrome.allChallengesDone()" />
-                  @if (!chrome.allChallengesDone()) {
-                    <a appButton routerLink="/daily" [block]="true" data-testid="ranking-play">{{ 'social.scores.play' | translate }}</a>
+              } @else if (modes(); as modeList) {
+                <!-- Une rangée par mode servi ; le nom du mode n'apparaît que s'il y en a plusieurs (aujourd'hui, le Défi du jour seul). -->
+                @for (scores of modeList; track scores.mode) {
+                  @if (modeList.length > 1) {
+                    <h3 class="text-sm font-semibold pt-1" style="color:var(--text-light)" [attr.data-testid]="'ranking-mode-' + scores.mode">{{ 'social.modes.' + scores.mode | translate }}</h3>
+                  }
+                  @if (view() === 'week') {
+                    <div class="flex flex-col gap-2">
+                      <app-score-list [rows]="weekRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
+                      <p class="text-xs text-center" style="color:var(--text-muted)">{{ 'social.scores.weekHint' | translate: { days: scores.weekDays } }}</p>
+                    </div>
+                  } @else if (scores.todayRevealed) {
+                    <app-score-list [rows]="todayRows(scores)" [lang]="language.current()" unplayedKey="social.scores.notYet" />
+                  } @else {
+                    <!-- Fermé alors que le défi du jour est joué : il a été abandonné sans réponse, il n'y a plus rien à jouer aujourd'hui. -->
+                    <app-today-played [entries]="scores.today" [abandoned]="chrome.allChallengesDone()" />
+                    @if (!chrome.allChallengesDone()) {
+                      <a appButton [routerLink]="playLinkOf(scores.mode)" [block]="true" data-testid="ranking-play">{{ 'social.scores.play' | translate }}</a>
+                    }
                   }
                 }
               } @else {

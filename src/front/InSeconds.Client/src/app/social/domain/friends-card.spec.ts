@@ -1,11 +1,11 @@
 import { groupCardView, todayTop } from './friends-card';
-import { DailyScores, TodayScoreEntry } from './group-scores';
+import { ModeScores, TodayScoreEntry } from './group-scores';
 
 const entry = (pseudo: string, rank: number | null, extra: Partial<TodayScoreEntry> = {}): TodayScoreEntry =>
   ({ rank, pseudo, isMe: false, played: rank !== null, score: rank === null ? null : 1000 - rank * 100, ...extra });
 
-const scores = (today: readonly TodayScoreEntry[], todayRevealed = true): DailyScores =>
-  ({ day: '2026-11-19', todayRevealed, weekDays: 7, today, week: [] });
+const scores = (today: readonly TodayScoreEntry[], todayRevealed = true): ModeScores =>
+  ({ mode: 'daily', day: '2026-11-19', todayRevealed, weekDays: 7, today, week: [] });
 
 describe('carte amis', () => {
   describe('todayTop', () => {
@@ -31,7 +31,7 @@ describe('carte amis', () => {
   describe('groupCardView', () => {
     it("défi à faire : qui a joué, sans aucun score, ceux qui ont joué d'abord", () => {
       const today = [entry('Sam', null), entry('Moi', null, { isMe: true }), entry('Léa', null, { played: true, score: null })];
-      const view = groupCardView({ groupId: 4, name: 'Potes', daily: scores(today, false) });
+      const view = groupCardView({ groupId: 4, name: 'Potes', modes: [scores(today, false)] });
 
       expect(view).toEqual({
         kind: 'pending', groupId: 4, name: 'Potes', played: 1, total: 3,
@@ -41,14 +41,14 @@ describe('carte amis', () => {
     });
 
     it('défi fait : le haut du classement du jour', () => {
-      const view = groupCardView({ groupId: 4, name: 'Potes', daily: scores([entry('Léa', 1), entry('Moi', 2, { isMe: true }), entry('Sam', null)]) });
+      const view = groupCardView({ groupId: 4, name: 'Potes', modes: [scores([entry('Léa', 1), entry('Moi', 2, { isMe: true }), entry('Sam', null)])] });
 
       expect(view?.kind).toBe('revealed');
       expect(view?.kind === 'revealed' ? view.top.map(row => row.pseudo) : []).toEqual(['Léa', 'Moi']);
     });
 
     it('sans le Défi du jour, pas de carte', () => {
-      expect(groupCardView({ groupId: 4, name: 'Potes', daily: null })).toBeNull();
+      expect(groupCardView({ groupId: 4, name: 'Potes', modes: [] })).toBeNull();
     });
   });
 });

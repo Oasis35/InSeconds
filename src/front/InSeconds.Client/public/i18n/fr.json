@@ -1811,6 +1811,9 @@
       "notYet": "Pas encore",
       "play": "Jouer le défi du jour"
     },
+    "modes": {
+      "daily": "Défi du jour"
+    },
     "alone": {
       "title": "Tu es seul dans {{ name }}",
       "invite": "Inviter un ami",

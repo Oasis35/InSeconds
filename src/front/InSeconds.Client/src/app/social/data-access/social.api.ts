@@ -6,7 +6,7 @@ import {
 } from '../../api/social/api.generated';
 import { toAppError } from '../../core/errors/app-error';
 import { GeneralRanking, Group, GroupRanking, Invitation, MyGroups, RankingEntry, RankingIdentity } from '../domain/group';
-import { DailyScores, GroupDayScores, GroupScores } from '../domain/group-scores';
+import { GroupDayScores, GroupScores, ModeScores } from '../domain/group-scores';
 
 /** Les refus que les écrans connaissent : ils deviennent des issues, pas des erreurs. */
 const REFUSALS = ['account_required', 'invalid_name', 'reserved_name', 'too_many_groups', 'group_full', 'invitation_not_found', 'group_not_found'] as const;
@@ -43,19 +43,19 @@ export class SocialApi {
     return toRanking(await firstValueFrom(this.client.getGroupRanking(groupId)));
   }
 
-  /** Le classement du groupe au Défi du jour : le jour et la semaine glissante. */
+  /** Le classement du groupe dans chaque mode servi : le jour et la semaine glissante. */
   async scores(groupId: number): Promise<GroupScores> {
     return toScores(await firstValueFrom(this.client.getGroupScores(groupId)));
   }
 
-  /** Le classement du groupe sur le défi d'un jour passé (ou du jour) ; `null` si le serveur ne rend pas le Défi du jour. */
-  async dayScores(groupId: number, day: string): Promise<GroupDayScores | null> {
+  /** Le classement du groupe sur le défi d'un jour passé (ou du jour) dans un mode ; `null` si le serveur ne rend pas ce mode. */
+  async dayScores(groupId: number, day: string, mode: string): Promise<GroupDayScores | null> {
     const response = await firstValueFrom(this.client.getGroupDayScores(groupId, day));
-    const daily = response.modes.find(mode => mode.mode === 'daily');
-    return daily
+    const scores = response.modes.find(item => item.mode === mode);
+    return scores
       ? {
-          groupId: response.groupId, name: response.name, day: toDay(daily.day), revealed: daily.revealed,
-          entries: daily.entries.map(entry => ({ rank: entry.rank ?? null, pseudo: entry.pseudo, isMe: entry.isMe, played: entry.played, score: entry.score ?? null })),
+          groupId: response.groupId, name: response.name, day: toDay(scores.day), revealed: scores.revealed,
+          entries: scores.entries.map(entry => ({ rank: entry.rank ?? null, pseudo: entry.pseudo, isMe: entry.isMe, played: entry.played, score: entry.score ?? null })),
         }
       : null;
   }
@@ -140,13 +140,12 @@ function toRanking(response: GroupRankingResponse): GroupRanking {
 }
 
 function toScores(response: GroupScoresResponse): GroupScores {
-  const daily = response.modes.find(mode => mode.mode === 'daily');
-  return { groupId: response.groupId, name: response.name, daily: daily ? toDailyScores(daily) : null };
+  return { groupId: response.groupId, name: response.name, modes: response.modes.map(toModeScores) };
 }
 
-function toDailyScores(mode: ModeScoresResponse): DailyScores {
+function toModeScores(mode: ModeScoresResponse): ModeScores {
   return {
-    day: toDay(mode.day), todayRevealed: mode.todayRevealed, weekDays: mode.weekDays,
+    mode: mode.mode, day: toDay(mode.day), todayRevealed: mode.todayRevealed, weekDays: mode.weekDays,
     today: mode.today.map(entry => ({ rank: entry.rank ?? null, pseudo: entry.pseudo, isMe: entry.isMe, played: entry.played, score: entry.score ?? null })),
     week: mode.week.map(entry => ({
       rank: entry.rank ?? null, pseudo: entry.pseudo, isMe: entry.isMe, points: entry.points ?? null, playedDays: (entry.playedDays ?? []).map(toDay),

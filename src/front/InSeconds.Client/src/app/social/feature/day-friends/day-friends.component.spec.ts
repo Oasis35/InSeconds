@@ -18,7 +18,7 @@ describe('DayFriendsComponent', () => {
   it('le classement du premier groupe ce jour-là, sa ligne à lui, « pas joué » pour les absents', async () => {
     const { el, fake } = await render();
 
-    expect(fake.calls).toEqual(['myGroups', 'dayScores:4:2026-11-19']);
+    expect(fake.calls).toEqual(['myGroups', 'dayScores:4:2026-11-19:daily']);
     const rows = [...el.querySelectorAll('[data-testid="day-friends-row"]')].map(r => r.textContent!.replace(/\s+/g, ' ').trim());
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('Léa');
@@ -32,7 +32,7 @@ describe('DayFriendsComponent', () => {
     el.querySelector<HTMLButtonElement>('[data-testid="day-friends-group-7"]')!.click();
     await settle(fixture);
 
-    expect(fake.calls.at(-1)).toBe('dayScores:7:2026-11-19');
+    expect(fake.calls.at(-1)).toBe('dayScores:7:2026-11-19:daily');
     expect(el.querySelectorAll('[data-testid="day-friends-row"]')).toHaveLength(1);
   });
 

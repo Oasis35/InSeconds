@@ -24,7 +24,7 @@ describe('SocialApi', () => {
     expect(await api.myGroups()).toEqual({ groups: [summary], maxGroups: 5 });
   });
 
-  it('lit les scores du Défi : jours en texte, vides en null, sans mode Défi rien', async () => {
+  it('lit les scores de chaque mode servi : jours en texte, vides en null, aucun mode : aucun classement', async () => {
     client['getGroupScores'].mockReturnValue(of({
       groupId: 4, name: 'Potes',
       modes: [{
@@ -36,15 +36,15 @@ describe('SocialApi', () => {
 
     expect(await api.scores(4)).toEqual({
       groupId: 4, name: 'Potes',
-      daily: {
-        day: '2026-11-19', todayRevealed: false, weekDays: 7,
+      modes: [{
+        mode: 'daily', day: '2026-11-19', todayRevealed: false, weekDays: 7,
         today: [{ rank: null, pseudo: 'Théo', isMe: false, played: true, score: null }],
         week: [{ rank: 1, pseudo: 'Théo', isMe: false, points: 1200, playedDays: ['2026-11-15', '2026-11-18'] }],
-      },
+      }],
     });
 
     client['getGroupScores'].mockReturnValue(of({ groupId: 4, name: 'Potes', modes: [] }));
-    expect((await api.scores(4)).daily).toBeNull();
+    expect((await api.scores(4)).modes).toEqual([]);
   });
 
   it('lit un classement, vides en null', async () => {
