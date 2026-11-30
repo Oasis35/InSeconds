@@ -1811,6 +1811,9 @@
       "notYet": "Not yet",
       "play": "Play today's challenge"
     },
+    "modes": {
+      "daily": "Daily challenge"
+    },
     "alone": {
       "title": "You're alone in {{ name }}",
       "invite": "Invite a friend",

@@ -1,5 +1,5 @@
 import { GeneralRanking, Group, GroupRanking, Invitation, MyGroups, RankingIdentity } from '../../domain/group';
-import { DailyScores, GroupDayScores, GroupScores } from '../../domain/group-scores';
+import { GroupDayScores, GroupScores, ModeScores } from '../../domain/group-scores';
 import { GroupOutcome, InvitationOutcome, SocialApi } from '../social.api';
 
 export const GROUP: Group = { id: 4, name: 'Potes', inviteCode: 'ABCD2345', memberCount: 3, maxMembers: 15, isOwner: true };
@@ -15,7 +15,8 @@ export const RANKING: GroupRanking = {
 };
 
 /** Le Défi du jour de « Potes » vu par un joueur qui a fini le sien : Théo devant, Sam pas encore joué. */
-export const DAILY: DailyScores = {
+export const DAILY: ModeScores = {
+  mode: 'daily',
   day: '2026-11-19', todayRevealed: true, weekDays: 7,
   today: [
     { rank: 1, pseudo: 'Théo', isMe: false, played: true, score: 900 },
@@ -30,7 +31,7 @@ export const DAILY: DailyScores = {
 };
 
 /** Le même avant que le joueur ait fini son défi : qui a joué, sans aucun score du jour. */
-export const DAILY_LOCKED: DailyScores = {
+export const DAILY_LOCKED: ModeScores = {
   ...DAILY, todayRevealed: false,
   today: DAILY.today.map(entry => ({ ...entry, rank: null, score: null, played: !entry.isMe && entry.played })),
 };
@@ -54,13 +55,13 @@ export class FakeSocialApi {
   groups: MyGroups = { groups: [GROUP, OTHER_GROUP], maxGroups: 5 };
   rankings = new Map<number, GroupRanking>([[4, RANKING], [7, { groupId: 7, name: 'Famille', entries: [{ rank: 1, pseudo: 'Moi', isMe: true, points: 1380, badge: 'runs.discs.silver' }] }]]);
   scoresByGroup = new Map<number, GroupScores>([
-    [4, { groupId: 4, name: 'Potes', daily: DAILY }],
+    [4, { groupId: 4, name: 'Potes', modes: [DAILY] }],
     [7, {
-      groupId: 7, name: 'Famille', daily: {
+      groupId: 7, name: 'Famille', modes: [{
         ...DAILY,
         today: [{ rank: 1, pseudo: 'Moi', isMe: true, played: true, score: 600 }],
         week: [{ rank: 1, pseudo: 'Moi', isMe: true, points: 600, playedDays: ['2026-11-19'] }],
-      },
+      }],
     }],
   ]);
   createOutcome: GroupOutcome = { kind: 'ok', group: GROUP };
@@ -104,8 +105,8 @@ export class FakeSocialApi {
     [7, { groupId: 7, name: 'Famille', day: '2026-11-19', revealed: true, entries: [{ rank: 1, pseudo: 'Moi', isMe: true, played: true, score: 2140 }] }],
   ]);
 
-  dayScores(groupId: number, day: string): Promise<GroupDayScores | null> {
-    this.calls.push(`dayScores:${groupId}:${day}`);
+  dayScores(groupId: number, day: string, mode: string): Promise<GroupDayScores | null> {
+    this.calls.push(`dayScores:${groupId}:${day}:${mode}`);
     const scores = this.dayScoresByGroup.get(groupId);
     return scores ? Promise.resolve(scores) : Promise.reject(new Error('not found'));
   }

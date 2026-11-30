@@ -7,6 +7,9 @@ import { provideSocialApi } from '../../data-access/social.providers';
 import { Group, avatarOf, initialOf, preferredGroupId } from '../../domain/group';
 import { GroupDayScores } from '../../domain/group-scores';
 
+/** Le mode dont la page d'un jour de l'historique montre le classement du groupe (la page d'un jour est celle d'un mode : le défi du jour). */
+const DAY_SCORES_MODE = 'daily';
+
 /**
  * « Tes amis ce jour-là », sur la page d'un jour de l'historique (jeton `DAY_FRIENDS_SLOT`) : le classement d'un de ses groupes sur le défi de ce
  * jour, sa ligne en orange, les autres membres en violet, « pas joué » pour qui ne l'a pas fini. Le groupe est celui qu'il a regardé en dernier
@@ -107,7 +110,7 @@ export class DayFriendsComponent implements OnInit {
   private async loadScores(groupId: number, date: string): Promise<void> {
     const id = ++this.request;
     try {
-      const scores = await this.api.dayScores(groupId, date);
+      const scores = await this.api.dayScores(groupId, date, DAY_SCORES_MODE);
       if (id === this.request) this.scores.set(scores);
     } catch {
       if (id === this.request) this.scores.set(null);

@@ -20,7 +20,7 @@ describe('GroupsStore', () => {
     expect(store.status()).toBe('ready');
     expect(store.groups()).toEqual([GROUP, OTHER_GROUP]);
     expect(store.selected()).toEqual(GROUP);
-    expect(store.selectedScores()?.daily).toEqual(DAILY);
+    expect(store.selectedScores()?.modes).toEqual([DAILY]);
     expect(store.canCreate()).toBe(true);
     expect(api.calls).toEqual(['myGroups', 'scores:4']);
   });
@@ -92,7 +92,7 @@ describe('GroupsStore', () => {
     expect(store.status()).toBe('ready');
     expect(store.scoresStatus()).toBe('error');
 
-    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', daily: DAILY });
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY] });
     await store.select(4);
     expect(store.scoresStatus()).toBe('ready');
   });
