@@ -53,10 +53,35 @@ public sealed class DailyPlayerData(InSecondsDbContext db, ITrackDirectory track
     }
 
     // Exécuté tout de suite, dans la transaction de l'appelant. Les réponses partent avec leur partie (clé étrangère en cascade).
+    // Les photos figées des jours terminés gardent la ligne du joueur (statut et score) mais plus son identifiant : voir AnonymizeDayStatsAsync.
     public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)
     {
+        await AnonymizeDayStatsAsync(playerId, ct);
         var games = await db.Set<DailySession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<DailyStreak>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         return games;
+    }
+
+    /// <summary>
+    /// Dans chaque photo figée (<c>daily.challenge_day_stats.payload.players</c>) où figure le joueur, remplace son identifiant par un identifiant
+    /// tiré au hasard, **différent pour chaque ligne** : rien ne le relie plus à son compte, ni d'un jour à l'autre. Pas de recalcul : les
+    /// chiffres du jour (agrégats, sans identifiant) restent ceux du jour, seule la ligne « joueur » devient anonyme. Le texte JSON est celui de
+    /// <see cref="DayStatsJson"/> (camelCase). Exécuté avant la suppression des parties, dans la même transaction.
+    /// </summary>
+    private async Task AnonymizeDayStatsAsync(Guid playerId, CancellationToken ct)
+    {
+        var id = playerId.ToString();
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $$"""
+             UPDATE daily.challenge_day_stats
+             SET payload = jsonb_set(
+                 payload,
+                 '{players}',
+                 (SELECT jsonb_agg(
+                     CASE WHEN p ->> 'playerId' = CAST({{id}} AS text) THEN jsonb_set(p, '{playerId}', to_jsonb(gen_random_uuid()::text)) ELSE p END
+                     ORDER BY ord)
+                  FROM jsonb_array_elements(payload -> 'players') WITH ORDINALITY AS t(p, ord)))
+             WHERE payload -> 'players' @> jsonb_build_array(jsonb_build_object('playerId', CAST({{id}} AS text)))
+             """, ct);
     }
 }
