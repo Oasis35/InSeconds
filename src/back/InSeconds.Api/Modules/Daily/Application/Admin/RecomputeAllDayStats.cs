@@ -11,59 +11,50 @@ namespace InSeconds.Api.Modules.Daily.Application;
 public sealed record RecomputeAllDayStatsResponse(int Recomputed, IReadOnlyList<DateOnly> Failed);
 
 /// <summary>
-/// Un seul « recalculer tout » à la fois : le deuxième clic (ou un deuxième onglet) reçoit un 409 au lieu de refaire le même travail. Un singleton,
-/// donc par instance de l'API (il n'y en a qu'une) ; l'exactitude ne dépend pas de lui, chaque jour se refait sous son verrou consultatif
-/// (<see cref="IDailyStore.LockDayStatsAsync"/>). Une prise oubliée (une requête tuée net) expire seule.
+/// Un seul « recalculer tout » à la fois : le deuxième clic (un deuxième onglet, ou un déploiement où deux conteneurs se chevauchent) reçoit un
+/// 409 au lieu de refaire le même travail. Un verrou consultatif PostgreSQL de session, pris sur une connexion à part : il tient tant que la
+/// connexion est ouverte et tombe tout seul si le processus meurt (même principe que <c>IWaveformLock</c> de Catalogue). L'exactitude ne dépend
+/// pas de lui : chaque jour se refait sous son verrou par défi (<see cref="IDailyStore.LockDayStatsAsync"/>).
 /// </summary>
-public sealed class DayStatsRecomputeGate(TimeProvider time)
+public interface IDayStatsRecomputeLock
 {
-    // Très au-dessus de la durée d'un recalcul de plusieurs années de défis.
-    private static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(15);
+    /// <summary>Prend le verrou s'il est libre, sans attendre. <c>null</c> : un recalcul global est déjà en cours.</summary>
+    Task<IAsyncDisposable?> TryAcquireAsync(CancellationToken ct);
+}
 
-    private readonly Lock _lock = new();
-    private DateTimeOffset? _since;
-
-    public bool TryEnter()
-    {
-        lock (_lock)
-        {
-            var now = time.GetUtcNow();
-            if (_since is { } since && now - since < StaleAfter)
-                return false;
-            _since = now;
-            return true;
-        }
-    }
-
-    public void Release()
-    {
-        lock (_lock)
-            _since = null;
-    }
+/// <summary>Le verrou de <see cref="IDayStatsRecomputeLock"/> pris par la route, que <c>Post</c> rend dans un <c>finally</c> (volontairement pas un <c>IDisposable</c> : Wolverine ne doit pas le gérer).</summary>
+public sealed class RecomputeLockHandle(IAsyncDisposable held)
+{
+    public ValueTask ReleaseAsync() => held.DisposeAsync();
 }
 
 public static class RecomputeAllDayStatsEndpoint
 {
-    /// <summary>Prend le verrou de non-recouvrement : <see cref="Post"/> le rend, quoi qu'il arrive.</summary>
-    public static ProblemDetails Validate([NotBody] DayStatsRecomputeGate gate) =>
-        gate.TryEnter() ? WolverineContinue.NoProblems : DailyProblems.RecomputeInProgress();
+    /// <summary>Prend le verrou (sans attendre) : <c>null</c> si un recalcul global tourne déjà. <see cref="Post"/> le rend, quoi qu'il arrive.</summary>
+    public static async Task<RecomputeLockHandle?> LoadAsync(IDayStatsRecomputeLock recomputeLock, CancellationToken ct) =>
+        await recomputeLock.TryAcquireAsync(ct) is { } held ? new RecomputeLockHandle(held) : null;
+
+    public static ProblemDetails Validate(RecomputeLockHandle? handle) =>
+        handle is null ? DailyProblems.RecomputeInProgress() : WolverineContinue.NoProblems;
 
     /// <summary>
     /// <c>POST /api/admin/daily/challenges/stats/recompute-all</c> : refait la photo figée de **chaque** jour terminé (J-2 et avant), du plus ancien au
-    /// plus récent, comme le recalcul d'un jour (<c>CloseChallengeDay</c>, même verrou par défi) : une transaction par jour, un jour en échec
-    /// n'arrête pas les suivants (il est rendu dans <c>failed</c>, son ancienne photo reste). Jamais la veille ni le jour même (piège 18) : la liste
-    /// s'arrête à <see cref="CloseChallengeDayHandler.LastClosableDay"/>. Sert après un effacement RGPD, dont les joueurs restent dans les photos
-    /// jusqu'à leur recalcul. 409 <c>admin.recompute_in_progress</c> si un recalcul global tourne déjà.
+    /// plus récent, comme la tâche de minuit (<see cref="CloseChallengeDayHandler.CloseDaysAsync"/> : même commande <c>CloseChallengeDay</c>, même verrou
+    /// par défi) : une transaction par jour, un jour en échec n'arrête pas les suivants (il est rendu dans <c>failed</c>, son ancienne photo reste).
+    /// Jamais la veille ni le jour même (piège 18) : la liste s'arrête à <see cref="CloseChallengeDayHandler.LastClosableDay"/>. Sert après un
+    /// effacement RGPD, dont les joueurs restent dans les photos jusqu'à leur recalcul. 409 <c>admin.recompute_in_progress</c> si un recalcul global
+    /// tourne déjà.
     /// </summary>
     // Pas de transaction Wolverine pour la route : chaque jour a la sienne (la commande CloseChallengeDay), un échec ne défait pas les autres.
+    // Le verrou (`handle`) est chargé par LoadAsync : ce n'est pas le corps de la requête (ce POST n'en a pas).
     [NonTransactional]
     [WolverinePost("/api/admin/daily/challenges/stats/recompute-all", OperationId = "recomputeAllDayStats")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public static async Task<RecomputeAllDayStatsResponse> Post(
+        [NotBody] RecomputeLockHandle handle,
         IMessageBus bus,
         IDailyStatsQueries stats,
         IGameCalendar calendar,
-        [NotBody] DayStatsRecomputeGate gate,
         ILogger<CloseChallengeDay> logger,
         CancellationToken ct)
     {
@@ -72,28 +63,13 @@ public static class RecomputeAllDayStatsEndpoint
             var lastClosable = CloseChallengeDayHandler.LastClosableDay(calendar);
             var days = (await stats.ListChallengeDatesAsync(ct)).Where(d => d <= lastClosable).Order().ToList();
 
-            var recomputed = 0;
-            var failed = new List<DateOnly>();
-            foreach (var day in days)
-            {
-                try
-                {
-                    if ((await bus.InvokeAsync<CloseDayResult>(new CloseChallengeDay(day), ct)).Outcome == CloseOutcome.Closed)
-                        recomputed++;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    failed.Add(day);
-                    DailyLog.CloseDayFailed(logger, ex, day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
-                }
-            }
-
-            DailyLog.AllDayStatsRecomputed(logger, recomputed, failed.Count);
-            return new RecomputeAllDayStatsResponse(recomputed, failed);
+            var (closed, failed) = await CloseChallengeDayHandler.CloseDaysAsync(bus, days, logger, ct);
+            DailyLog.AllDayStatsRecomputed(logger, closed.Count, failed.Count);
+            return new RecomputeAllDayStatsResponse(closed.Count, failed);
         }
         finally
         {
-            gate.Release();
+            await handle.ReleaseAsync();
         }
     }
 }

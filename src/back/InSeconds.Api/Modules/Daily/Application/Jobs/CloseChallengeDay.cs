@@ -60,6 +60,32 @@ public static class CloseChallengeDayHandler
         return await CloseAsync(challenge, store, stats, rules, calendar, logger, ct);
     }
 
+    /// <summary>
+    /// Fige ces jours un par un (la commande <see cref="CloseChallengeDay"/> a sa transaction) : un jour qui échoue (journal 1308) n'empêche pas
+    /// les suivants. Rend les jours dont la photo est faite et ceux en échec. Partagé par la tâche de minuit et le « tout recalculer » de l'admin.
+    /// </summary>
+    public static async Task<(IReadOnlyList<DateOnly> Closed, IReadOnlyList<DateOnly> Failed)> CloseDaysAsync(
+        IMessageBus bus, IEnumerable<DateOnly> days, ILogger logger, CancellationToken ct)
+    {
+        var closed = new List<DateOnly>();
+        var failed = new List<DateOnly>();
+        foreach (var day in days)
+        {
+            try
+            {
+                if ((await bus.InvokeAsync<CloseDayResult>(new CloseChallengeDay(day), ct)).Outcome == CloseOutcome.Closed)
+                    closed.Add(day);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                failed.Add(day);
+                DailyLog.CloseDayFailed(logger, ex, day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        return (closed, failed);
+    }
+
     /// <summary>Calcule la photo du défi et l'enregistre (la remplace si elle existe). Dans la transaction de l'appelant.</summary>
     public static async Task<CloseDayResult> CloseAsync(
         DailyChallenge challenge, IDailyStore store, IDailyStatsQueries stats, DailyRules rules, IGameCalendar calendar,
@@ -102,7 +128,6 @@ public sealed class DailyCloseDayJob(IMessageBus bus, IGameCalendar calendar, ID
     [AutomaticRetry(Attempts = 3, DelaysInSeconds = [600])]
     public async Task<object?> RunAsync(CancellationToken cancellationToken)
     {
-        var closed = new List<string>();
         var failed = new List<string>();
 
         // Les parties abandonnées sans clic (le joueur n'est jamais revenu) : expirées sans attendre son retour. La photo les compte déjà en
@@ -119,29 +144,19 @@ public sealed class DailyCloseDayJob(IMessageBus bus, IGameCalendar calendar, ID
         }
 
         var days = await stats.ListUnfrozenChallengesAsync(CloseChallengeDayHandler.LastClosableDay(calendar), cancellationToken);
-        foreach (var day in days)
-        {
-            var label = day.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            try
-            {
-                var result = await bus.InvokeAsync<CloseDayResult>(new CloseChallengeDay(day.Date), cancellationToken);
-                if (result.Outcome == CloseOutcome.Closed)
-                    closed.Add(label);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // Un jour qui échoue (le plus ancien passe toujours en premier) ne doit pas empêcher de figer les suivants, l'avant-veille comprise.
-                failed.Add(label);
-                DailyLog.CloseDayFailed(logger, ex, label);
-            }
-        }
+        // Un jour qui échoue (le plus ancien passe toujours en premier) ne doit pas empêcher de figer les suivants, l'avant-veille comprise.
+        var (closed, failedDays) = await CloseChallengeDayHandler.CloseDaysAsync(bus, days.Select(d => d.Date), logger, cancellationToken);
+        if (failedDays.Count > 0)
+            failed.AddRange(failedDays.Select(Label));
 
         // La tâche échoue **après** avoir figé ce qu'elle pouvait : le jour fautif reste visible dans /jobs et se retente (Hangfire, puis le soir suivant).
         return failed.Count == 0
             // Un dictionnaire : Hangfire n'écrit pas les propriétés à zéro d'un objet.
-            ? new Dictionary<string, object?> { ["expired"] = expired, ["closed"] = closed.Count, ["days"] = closed }
+            ? new Dictionary<string, object?> { ["expired"] = expired, ["closed"] = closed.Count, ["days"] = closed.Select(Label).ToList() }
             : throw new JobFailedException(DailyAdminErrorCodes.CloseDayFailed);
     }
+
+    private static string Label(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 public static class RecomputeDayStatsEndpoint

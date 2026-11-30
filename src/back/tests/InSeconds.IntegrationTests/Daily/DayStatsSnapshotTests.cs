@@ -442,28 +442,33 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task RecalculGlobal_DejaEnCours_409RecomputeInProgress_PuisLeVerrouEstRendu()
     {
         await SeedClosedDayAsync(Closable);
-        var gate = _game.Api.Services.GetRequiredService<DayStatsRecomputeGate>();
-        Assert.True(gate.TryEnter());
+        // Un autre recalcul global tient le verrou (une autre connexion, comme un autre onglet ou un autre conteneur).
+        await using var scope = _game.Api.Services.CreateAsyncScope();
+        var held = await scope.ServiceProvider.GetRequiredService<IDayStatsRecomputeLock>().TryAcquireAsync(Ct);
+        Assert.NotNull(held);
 
         await GameAsserts.ProblemAsync(await _game.App.Admin().PostAsync(RecomputeAllRoute, null, Ct), HttpStatusCode.Conflict, "admin.recompute_in_progress");
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
 
-        gate.Release();
+        await held.DisposeAsync();
         Assert.Equal(1, (await RecomputeAllAsync()).Recomputed);
-        // Après un recalcul, la prise est bien rendue.
+        // Après un recalcul, le verrou est bien rendu.
         Assert.Equal(1, (await RecomputeAllAsync()).Recomputed);
     }
 
     [Fact]
-    public async Task RecalculGlobal_UnePriseOubliee_ExpireSeule()
+    public async Task RecalculGlobal_VerrouRendu_MemeQuandUnJourEchoue()
     {
-        var gate = _game.Api.Services.GetRequiredService<DayStatsRecomputeGate>();
-        Assert.True(gate.TryEnter());
-        Assert.False(gate.TryEnter());
+        await _game.App.AddChallengeAsync(Closable, 1, 2, 3, 4, 5);
+        var challenge = await _game.ChallengeIdAsync(Closable);
+        await _game.Api.ExecuteAsync($"ALTER TABLE daily.challenge_day_stats ADD CONSTRAINT ck_test_refuse CHECK (challenge_id <> {challenge})");
 
-        _game.Time.Advance(TimeSpan.FromMinutes(16));
+        Assert.Single((await RecomputeAllAsync()).Failed);
 
-        Assert.True(gate.TryEnter());
+        await using var scope = _game.Api.Services.CreateAsyncScope();
+        var again = await scope.ServiceProvider.GetRequiredService<IDayStatsRecomputeLock>().TryAcquireAsync(Ct);
+        Assert.NotNull(again);
+        await again.DisposeAsync();
     }
 
     [Fact]

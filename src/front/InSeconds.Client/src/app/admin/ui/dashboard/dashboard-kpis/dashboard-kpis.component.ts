@@ -76,15 +76,14 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
                   {{ 'admin.dashboard.frozen' | translate }} ·
                 }
                 <button type="button" (click)="confirmingAll.set(false); confirming.set(true)" [disabled]="recomputing() || recomputingAll() || confirming()" class="inline-block text-xs py-2 -my-2 underline underline-offset-2 hover:text-(--text-hi) disabled:opacity-50"
-                  data-testid="recompute-link">{{ (recomputing() ? 'admin.challenges.recomputing' : 'admin.challenges.recomputeLink') | translate }}</button>
-                ·
+                  data-testid="recompute-link">{{ (recomputing() ? 'admin.challenges.recomputing' : 'admin.challenges.recomputeLink') | translate }}</button>&nbsp;·
                 <button type="button" (click)="confirming.set(false); confirmingAll.set(true)" [disabled]="recomputing() || recomputingAll() || confirmingAll()" class="inline-block text-xs py-2 -my-2 underline underline-offset-2 hover:text-(--text-hi) disabled:opacity-50"
                   data-testid="recompute-all-link">{{ (recomputingAll() ? 'admin.challenges.recomputingAll' : 'admin.challenges.recomputeAllLink') | translate }}</button>
               </p>
               @if (confirming()) {
                 <div class="w-full max-w-sm rounded-lg p-3 flex flex-col gap-2 text-xs" style="background:var(--bg-inactive)" role="alertdialog" data-testid="recompute-confirm">
                   <p style="color:var(--text-hi)">{{ 'admin.challenges.recomputeConfirm' | translate }}</p>
-                  <div class="flex justify-center gap-2">
+                  <div class="flex flex-wrap justify-center gap-2">
                     <button type="button" appButton variant="primary" size="sm" (click)="confirming.set(false); recompute.emit()" data-testid="recompute-yes">{{ 'admin.challenges.recomputeYes' | translate }}</button>
                     <button type="button" appButton variant="neutral" size="sm" (click)="confirming.set(false)" data-testid="recompute-no">{{ 'admin.challenges.recomputeNo' | translate }}</button>
                   </div>
@@ -93,7 +92,7 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
               @if (confirmingAll()) {
                 <div class="w-full max-w-sm rounded-lg p-3 flex flex-col gap-2 text-xs" style="background:var(--bg-inactive)" role="alertdialog" data-testid="recompute-all-confirm">
                   <p style="color:var(--text-hi)">{{ 'admin.challenges.recomputeAllConfirm' | translate }}</p>
-                  <div class="flex justify-center gap-2">
+                  <div class="flex flex-wrap justify-center gap-2">
                     <button type="button" appButton variant="primary" size="sm" (click)="confirmingAll.set(false); recomputeAll.emit()" data-testid="recompute-all-yes">{{ 'admin.challenges.recomputeAllYes' | translate }}</button>
                     <button type="button" appButton variant="neutral" size="sm" (click)="confirmingAll.set(false)" data-testid="recompute-all-no">{{ 'admin.challenges.recomputeNo' | translate }}</button>
                   </div>
@@ -103,11 +102,11 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
                 <p role="alert" style="color:var(--text-error)">{{ key | translate }}</p>
               }
               @if (recomputeAllErrorKey(); as key) {
-                <p role="alert" style="color:var(--text-error)" data-testid="recompute-all-error">{{ key | translate }}</p>
+                <p role="alert" class="text-center" style="color:var(--text-error)" data-testid="recompute-all-error">{{ key | translate }}</p>
               }
               @if (recomputeAllResult(); as result) {
-                <p role="status" data-testid="recompute-all-result" [style.color]="result.failed.length > 0 ? 'var(--text-error)' : null">
-                  {{ (result.recomputed === 1 ? 'admin.challenges.recomputeAllDoneOne' : 'admin.challenges.recomputeAllDone') | translate: { count: result.recomputed, failed: result.failed.length } }}
+                <p role="status" class="text-center" data-testid="recompute-all-result" [style.color]="result.failed.length > 0 ? 'var(--text-error)' : null">
+                  {{ doneKey(result.recomputed) | translate: { count: result.recomputed, failed: result.failed.length } }}
                   @if (result.failed.length > 0) {
                     <span data-testid="recompute-all-failed-days">{{ 'admin.challenges.recomputeAllFailedDays' | translate: { days: result.failed.join(', ') } }}</span>
                   }
@@ -161,4 +160,10 @@ export class DashboardKpisComponent {
     return false;
   });
   protected readonly sourceKey = sourceLabelKey;
+
+  /** « Aucun jour », « 1 jour », « N jours » recalculés : trois libellés, le français accordant au singulier jusqu'à 1 et « 0 jour » étant faux. */
+  protected doneKey(recomputed: number): string {
+    if (recomputed === 0) return 'admin.challenges.recomputeAllDoneNone';
+    return recomputed === 1 ? 'admin.challenges.recomputeAllDoneOne' : 'admin.challenges.recomputeAllDone';
+  }
 }

@@ -589,7 +589,8 @@
       "recomputeAllConfirm": "Recompute the stats of every finished day? The frozen figures of each day will be replaced. This can take a few seconds.",
       "recomputeAllYes": "Recompute all",
       "recomputeAllDone": "{{ count }} days recomputed, {{ failed }} failed.",
-      "recomputeAllDoneOne": "{{ count }} day recomputed, {{ failed }} failed.",
+      "recomputeAllDoneNone": "No day recomputed, {{ failed }} failed.",
+      "recomputeAllDoneOne":"{{ count }} day recomputed, {{ failed }} failed.",
       "recomputeAllFailedDays": "Failed: {{ days }}."
     },
     "groups": {

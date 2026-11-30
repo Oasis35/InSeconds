@@ -257,6 +257,12 @@ describe('DashboardKpisComponent', () => {
         expect(byTestId('recompute-all-failed-days')).toBeNull();
       });
 
+      it('aucun jour refait : le libellé « aucun », jamais « 0 jours »', () => {
+        const { text } = render(kpis(), { openByDefault: true, canRecompute: true, recomputeAllResult: { recomputed: 0, failed: [] } });
+
+        expect(text('recompute-all-result')).toContain('admin.challenges.recomputeAllDoneNone');
+      });
+
       it('l\'erreur du lancement s\'affiche, dans une alerte', () => {
         const { text } = render(kpis(), { openByDefault: true, canRecompute: true, recomputeAllErrorKey: 'errors.admin.recompute_in_progress' });
 

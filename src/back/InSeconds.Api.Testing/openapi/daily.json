@@ -3551,6 +3551,9 @@
       "name": "InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint"
     },
     {
+      "name": "InSeconds.Api.Modules.Daily.Application.RecomputeAllDayStatsEndpoint"
+    },
+    {
       "name": "InSeconds.Api.Modules.Daily.Application.GetArchiveIndexEndpoint"
     },
     {

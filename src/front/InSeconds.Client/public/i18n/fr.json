@@ -589,7 +589,8 @@
       "recomputeAllConfirm": "Recalculer les stats de tous les jours terminés ? Les chiffres figés de chaque jour seront remplacés. Cela peut prendre quelques secondes.",
       "recomputeAllYes": "Tout recalculer",
       "recomputeAllDone": "{{ count }} jours recalculés, {{ failed }} en échec.",
-      "recomputeAllDoneOne": "{{ count }} jour recalculé, {{ failed }} en échec.",
+      "recomputeAllDoneNone": "Aucun jour recalculé, {{ failed }} en échec.",
+      "recomputeAllDoneOne":"{{ count }} jour recalculé, {{ failed }} en échec.",
       "recomputeAllFailedDays": "En échec : {{ days }}."
     },
     "groups": {
