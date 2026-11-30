@@ -1,7 +1,6 @@
 using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Daily.Application;
-using InSeconds.Api.Modules.Daily.Contracts;
 using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Daily.Persistence;
 using InSeconds.Api.Modules.Players.Contracts;
@@ -12,7 +11,7 @@ namespace InSeconds.Api.Modules.Daily;
 /// <summary>
 /// Module Daily : le défi du jour. Les défis (<c>daily.challenges</c> et <c>daily.challenge_tracks</c>), leur génération
 /// (nocturne, à la volée, bouton de l'admin) et l'usage des morceaux que le cooldown en tire ; les parties (<c>daily.sessions</c> et
-/// <c>daily.answers</c>), le score, la série et les gels (<c>daily.streaks</c>), et le gel offert à la création d'un compte (<see cref="IStreakGrants"/>) ;
+/// <c>daily.answers</c>), le score, la série et les gels (<c>daily.streaks</c>), et le gel offert à la création d'un compte (<see cref="IAccountCreationHook"/>) ;
 /// les statistiques, la photo figée des jours terminés, les réponses des jours passés et l'admin du jeu.
 /// </summary>
 public static class DailyModule
@@ -44,7 +43,7 @@ public static class DailyModule
         services.AddScheduledJob<DailyCloseDayJob>(DailyCloseDayJob.Id, DailyCloseDayJob.DefaultCron);
         // Un seul « recalculer toutes les photos figées » de l'admin à la fois.
         services.AddScoped<IDayStatsRecomputeLock, PostgresDayStatsRecomputeLock>();
-        services.AddScoped<IStreakGrants, DailyStreakGrants>();
+        services.AddScoped<IAccountCreationHook, DailyStreakGrants>();
         // Les scores du jour et de la semaine pour le classement d'un groupe. **Ajouté, jamais remplacé** : Social réunit les sources de chaque mode.
         services.AddScoped<IMemberScoreSource, DailyMemberScores>();
         return services;

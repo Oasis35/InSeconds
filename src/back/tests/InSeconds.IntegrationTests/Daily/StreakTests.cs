@@ -250,7 +250,7 @@ public class StreakTests(PostgresFixture postgres) : IAsyncLifetime
             var db = scope.ServiceProvider.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>();
             await using var transaction = await db.Database.BeginTransactionAsync(Ct);
             await new InSeconds.Api.Modules.Daily.Application.DailyStreakGrants(new InSeconds.Api.Modules.Daily.Persistence.EfDailyStore(db))
-                .GrantAccountCreationFreezeAsync(player.Id, Ct);
+                .OnAccountCreatedAsync(player.Id, Ct);
             signalLockTaken?.SetResult();
             await beforeSave.WaitAsync(Ct);
             await db.SaveChangesAsync(Ct);

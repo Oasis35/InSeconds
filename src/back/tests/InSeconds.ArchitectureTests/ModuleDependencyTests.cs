@@ -14,13 +14,12 @@ public class ModuleDependencyTests
     private static readonly Assembly Api = typeof(Program).Assembly;
 
     /// <summary>
-    /// Un noyau (Players, Catalogue) ne connaît **aucun mode** (Daily, plus tard Runs), pas même par ses <c>Contracts</c>, à une seule exception
-    /// nommée (<see cref="ModuleRules.NamedExceptions"/> : <c>Daily.Contracts.IStreakGrants</c>, le gel offert à la création d'un compte). Le sens
-    /// normal est l'inverse : un mode implémente un contrat du noyau (<c>IPlayerDataContributor</c> pour les droits RGPD, <c>ITrackUsage</c> pour
-    /// l'usage des morceaux), que le noyau appelle sans savoir quel mode le fournit.
+    /// Un noyau (Players, Catalogue) ne connaît **aucun mode** (Daily, plus tard Runs), pas même par ses <c>Contracts</c>, sans exception. Un mode
+    /// implémente un contrat du noyau (<c>IPlayerDataContributor</c> pour les droits RGPD, <c>IAccountCreationHook</c> pour la création d'un compte,
+    /// <c>ITrackUsage</c> pour l'usage des morceaux), que le noyau appelle sans savoir quel mode le fournit.
     /// </summary>
     [Fact]
-    public void UnNoyau_NeVoitAucunMode_SaufLesExceptionsNommees()
+    public void UnNoyau_NeVoitAucunMode()
     {
         foreach (var mode in ModuleRules.Modes)
         {

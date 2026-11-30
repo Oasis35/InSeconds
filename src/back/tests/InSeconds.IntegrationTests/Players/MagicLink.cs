@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
-using InSeconds.Api.Modules.Daily.Contracts;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Testing.Email;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -38,8 +38,8 @@ internal sealed partial class MagicLinkApi : IAsyncDisposable
             services.AddCapturingEmailSender();
             if (recordGrants)
             {
-                services.RemoveAll<IStreakGrants>();
-                services.AddSingleton<IStreakGrants>(grants);
+                services.RemoveAll<IAccountCreationHook>();
+                services.AddSingleton<IAccountCreationHook>(grants);
             }
 
             configureServices?.Invoke(services);
@@ -149,7 +149,7 @@ internal sealed partial class MagicLinkApi : IAsyncDisposable
 }
 
 /// <summary>Remplace le gel offert de Daily : garde les joueurs à qui il a été accordé.</summary>
-internal sealed class RecordingStreakGrants : IStreakGrants
+internal sealed class RecordingStreakGrants : IAccountCreationHook
 {
     private readonly List<Guid> _granted = [];
 
@@ -168,7 +168,7 @@ internal sealed class RecordingStreakGrants : IStreakGrants
     /// </summary>
     public Func<Guid, Task>? OnGrant { get; set; }
 
-    public Task GrantAccountCreationFreezeAsync(Guid playerId, CancellationToken ct)
+    public Task OnAccountCreatedAsync(Guid playerId, CancellationToken ct)
     {
         lock (_granted)
             _granted.Add(playerId);

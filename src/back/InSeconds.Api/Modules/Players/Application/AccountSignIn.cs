@@ -1,4 +1,3 @@
-using InSeconds.Api.Modules.Daily.Contracts;
 using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Domain;
@@ -42,7 +41,7 @@ public sealed class AccountSignIn(
     IPlayerStore store,
     ICurrentPlayer current,
     IPlayerSignIn signIn,
-    IStreakGrants streakGrants,
+    IEnumerable<IAccountCreationHook> accountCreationHooks,
     IDeviceSessionValidationCache validationCache,
     IHttpContextAccessor httpContext,
     TimeProvider time,
@@ -97,7 +96,8 @@ public sealed class AccountSignIn(
             }
 
             store.Add(Account.Create(playerId, plan.Email, plan.Pseudo!, now));
-            await streakGrants.GrantAccountCreationFreezeAsync(playerId, ct);
+            foreach (var hook in accountCreationHooks)
+                await hook.OnAccountCreatedAsync(playerId, ct);
             (isAdmin, outcome) = (false, "Linked");
         }
 
