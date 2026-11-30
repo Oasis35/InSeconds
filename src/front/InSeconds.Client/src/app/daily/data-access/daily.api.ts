@@ -77,7 +77,7 @@ export class DailyApi {
       retry({ count: SUBMIT_RETRIES, delay: error => (isRetryable(error) ? timer(SUBMIT_RETRY_DELAY_MS) : throwError(() => error)) }),
     );
     const response = await firstValueFrom(request);
-    return response.retry ? { kind: 'retry' } : { kind: 'answered', answered: toAnswered(answer.position, response) };
+    return response.retry ? { kind: 'retry', artistFound: response.artistCorrect, titleFound: response.titleCorrect } : { kind: 'answered', answered: toAnswered(answer.position, response) };
   }
 
   async abandon(sessionId: number): Promise<void> {
@@ -265,6 +265,8 @@ function toSession(r: StartSessionResponse): StartedSession {
           position: r.currentTrack.position,
           listenedSeconds: r.currentTrack.listenedSeconds,
           failedAttempts: r.currentTrack.failedAttempts ?? 0,
+          artistFound: r.currentTrack.artistFound ?? false,
+          titleFound: r.currentTrack.titleFound ?? false,
         }
       : null,
   };

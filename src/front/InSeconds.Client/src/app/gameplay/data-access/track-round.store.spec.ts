@@ -378,7 +378,7 @@ describe('TrackRoundStore', () => {
       store.submit({ artist: 'Daft Punk', title: 'Get Lucky' });
       audio.calls.length = 0;
 
-      store.retryOffered();
+      store.retryOffered({ artistFound: false, titleFound: false });
       TestBed.tick();
 
       expect(audio.calls).toEqual([]);
@@ -391,6 +391,18 @@ describe('TrackRoundStore', () => {
       expect(audio.calls).toEqual([]);
     });
 
+    it('la seconde tentative garde ce qui était juste, un nouveau morceau l\'efface', () => {
+      store.start(CONFIG);
+      emit('playing', 0.2);
+      store.submit({ artist: 'Daft Punk', title: 'Get Lucky' });
+      store.retryOffered({ artistFound: true, titleFound: false });
+
+      expect(store.retryVerdict()).toEqual({ artistFound: true, titleFound: false });
+
+      store.start({ ...CONFIG, trackId: 99 });
+      expect(store.retryVerdict()).toBeNull();
+    });
+
     it('le palier fini pendant l\'envoi : la seconde tentative rend la manche au repos, sans relancer le son', () => {
       store.start(CONFIG);
       emit('playing', 0.2);
@@ -398,7 +410,7 @@ describe('TrackRoundStore', () => {
       emit('finished', 0.5);
       audio.calls.length = 0;
 
-      store.retryOffered();
+      store.retryOffered({ artistFound: false, titleFound: false });
 
       expect(store.phase()).toBe('listened');
       expect(audio.calls).toEqual([]);

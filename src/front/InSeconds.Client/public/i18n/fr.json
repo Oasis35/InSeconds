@@ -202,18 +202,13 @@
       "submitFailed": "Ta réponse n'a pas pu être enregistrée. Vérifie ta connexion et réessaie.",
       "retry": "Réessayer",
       "choices": "Réponses proposées",
-      "validateRetry": "Réessayer"
+      "validateRetry": "Dernier essai"
     },
     "retry": {
-      "phrase": {
-        "1": "Ce n'est pas ça. Dernier essai.",
-        "2": "Mauvaise réponse. Dernier essai.",
-        "3": "Raté. Il reste un dernier essai.",
-        "4": "Dernière tentative.",
-        "5": "Nouvel essai.",
-        "6": "Deuxième essai.",
-        "7": "Réponse fausse. Dernier essai."
-      }
+      "artist": "Artiste",
+      "title": "Titre",
+      "found": "trouvé",
+      "notFound": "pas trouvé"
     },
     "reveal": {
       "coverAlt": "Pochette",

@@ -362,17 +362,16 @@ describe('TrackRoundComponent', () => {
       expect(fixture.componentInstance.answered[1]).toEqual(fixture.componentInstance.answered[0]);
     });
 
-    it('une seconde tentative offerte garde la saisie, dit une phrase factuelle en ambre et renomme le bouton', () => {
+    it('une seconde tentative offerte garde la saisie, renomme le bouton et dit ce qui est juste (piège 51)', () => {
       type('Daft Punk - Get Lucky');
       submitForm();
-      expect(element.querySelector('[data-testid="round-retry-notice"]')).toBeNull();
+      expect(element.querySelector('[data-testid="round-retry-verdict"]')).toBeNull();
 
-      store.retryOffered();
+      store.retryOffered({ artistFound: true, titleFound: false });
       refresh();
 
-      const notice = element.querySelector('[data-testid="round-retry-notice"]');
-      expect(notice?.getAttribute('role')).toBe('status');
-      expect(notice?.textContent).toMatch(/gameplay\.retry\.phrase\.[1-7]/);
+      expect(element.querySelector('[data-testid="retry-verdict-artist"]')?.textContent).toContain('✓');
+      expect(element.querySelector('[data-testid="retry-verdict-title"]')?.textContent).toContain('✕');
       expect(input().value).toBe('Daft Punk - Get Lucky');
       expect(button('gameplay.answer.validateRetry')).toBeDefined();
       // La seconde réponse est définitive : elle repart comme une autre.
@@ -380,17 +379,27 @@ describe('TrackRoundComponent', () => {
       expect(fixture.componentInstance.answered).toHaveLength(2);
     });
 
-    it('un autre morceau efface la phrase de la seconde tentative', () => {
+    it('deux moitiés fausses : deux croix', () => {
+      type('Zzz - Yyy');
+      submitForm();
+      store.retryOffered({ artistFound: false, titleFound: false });
+      refresh();
+
+      expect(element.querySelector('[data-testid="retry-verdict-artist"]')?.textContent).toContain('✕');
+      expect(element.querySelector('[data-testid="retry-verdict-title"]')?.textContent).toContain('✕');
+    });
+
+    it('un autre morceau efface les pastilles de la seconde tentative', () => {
       type('Daft Punk - Get Lucky');
       submitForm();
-      store.retryOffered();
+      store.retryOffered({ artistFound: true, titleFound: false });
       refresh();
-      expect(element.querySelector('[data-testid="round-retry-notice"]')).not.toBeNull();
+      expect(element.querySelector('[data-testid="round-retry-verdict"]')).not.toBeNull();
 
       store.start({ ...CONFIG, trackId: 8 });
       refresh();
 
-      expect(element.querySelector('[data-testid="round-retry-notice"]')).toBeNull();
+      expect(element.querySelector('[data-testid="round-retry-verdict"]')).toBeNull();
     });
 
     it('fait place aux boutons du mode', () => {

@@ -1786,6 +1786,14 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "artistFound": {
+            "type": "boolean",
+            "default": false
+          },
+          "titleFound": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

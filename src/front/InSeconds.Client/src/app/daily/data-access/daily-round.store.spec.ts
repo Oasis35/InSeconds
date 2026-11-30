@@ -138,7 +138,7 @@ describe('DailyRoundStore', () => {
           isResuming: true,
           nextPosition: 2,
           completedAnswers: [ANSWERED(1, { score: 700 })],
-          currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 0 },
+          currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 0, artistFound: false, titleFound: false },
         }),
       };
 
@@ -231,6 +231,20 @@ describe('DailyRoundStore', () => {
       expect(round.chosenSeconds()).toBe(1);
     });
 
+    it("une seconde tentative offerte garde ce qui était juste pour les pastilles, et joue le son de ce qui est trouvé", async () => {
+      await startGame();
+      audio.emit('finished');
+      TestBed.tick();
+      api.retriesToOffer = 1;
+      api.retryVerdict = { artistFound: true, titleFound: false };
+      round.submit({ artist: 'A', title: 'T' });
+
+      await store.submit(submissionOf(1));
+
+      expect(round.retryVerdict()).toEqual({ artistFound: true, titleFound: false });
+      expect(sounds.played).toContain('partial');
+    });
+
     it("la seconde réponse est définitive : elle est corrigée et révélée, jamais une troisième tentative", async () => {
       await startGame();
       audio.emit('finished');
@@ -252,7 +266,7 @@ describe('DailyRoundStore', () => {
         session: SESSION({
           isResuming: true,
           nextPosition: 1,
-          currentTrack: { position: 1, listenedSeconds: 1, failedAttempts: 1 },
+          currentTrack: { position: 1, listenedSeconds: 1, failedAttempts: 1, artistFound: true, titleFound: false },
         }),
       };
 
@@ -260,6 +274,7 @@ describe('DailyRoundStore', () => {
 
       expect(round.isRetry()).toBe(true);
       expect(round.retryOffers()).toBe(0);
+      expect(round.retryVerdict()).toEqual({ artistFound: true, titleFound: false });
       expect(round.stake()).toBe(595);
     });
 

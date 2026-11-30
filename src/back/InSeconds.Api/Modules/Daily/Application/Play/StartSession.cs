@@ -32,8 +32,10 @@ public sealed record ResumedAnswer(
 /// <summary>Le morceau en cours d'une partie reprise : ce que le serveur a vu.</summary>
 /// <param name="ListenedSeconds">Le plus long palier déjà écouté : le plancher anti-triche, les paliers plus courts ne sont plus proposés.</param>
 /// <param name="FailedAttempts">Les réponses fausses déjà données sur ce morceau (0 ou 1) : à 1, la reprise rouvre la seconde tentative.</param>
+/// <param name="ArtistFound">À la seconde tentative : l'artiste était trouvé à la première (les pastilles reviennent à la reprise, piège 51).</param>
+/// <param name="TitleFound">À la seconde tentative : le titre était trouvé à la première.</param>
 public sealed record CurrentTrackState(
-    int Position, decimal ListenedSeconds, int FailedAttempts = 0);
+    int Position, decimal ListenedSeconds, int FailedAttempts = 0, bool ArtistFound = false, bool TitleFound = false);
 
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
 /// <param name="CurrentTrack">Ce que la partie a déjà vu du morceau en cours ; vide si le joueur n'a encore rien écouté dessus.</param>
@@ -169,6 +171,8 @@ public static class StartSessionEndpoint
             return null;
 
         var round = session.RoundOfCurrentTrack();
-        return new CurrentTrackState(session.NextPosition, round.ListenedSeconds, session.FailedAttemptsOfCurrentTrack);
+        var retry = session.FailedAttemptsOfCurrentTrack > 0;
+        return new CurrentTrackState(
+            session.NextPosition, round.ListenedSeconds, session.FailedAttemptsOfCurrentTrack, retry && session.CurrentArtistFound, retry && session.CurrentTitleFound);
     }
 }

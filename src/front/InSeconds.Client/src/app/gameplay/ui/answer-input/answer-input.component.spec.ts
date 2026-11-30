@@ -22,6 +22,30 @@ describe('AnswerInputComponent', () => {
     return { fixture, component: fixture.componentInstance, element, input, press };
   }
 
+  describe('pastilles de la seconde tentative (piège 51)', () => {
+    it('sans verdict, aucune pastille', () => {
+      const { element } = render();
+      expect(element.querySelector('[data-testid="round-retry-verdict"]')).toBeNull();
+    });
+
+    it('✓ pour ce qui est trouvé (vert), ✕ pour le reste (rouge)', () => {
+      const { element } = render({ verdict: { artistFound: true, titleFound: false } });
+      const artist = element.querySelector('[data-testid="retry-verdict-artist"]')!;
+      const title = element.querySelector('[data-testid="retry-verdict-title"]')!;
+
+      expect(artist.textContent).toContain('✓');
+      expect(artist.classList.contains('verdict-pill-found')).toBe(true);
+      expect(title.textContent).toContain('✕');
+      expect(title.classList.contains('verdict-pill-found')).toBe(false);
+    });
+
+    it('rien de trouvé : deux croix', () => {
+      const { element } = render({ verdict: { artistFound: false, titleFound: false } });
+      expect(element.querySelectorAll('.verdict-pill-found')).toHaveLength(0);
+      expect(element.querySelector('[data-testid="round-retry-verdict"]')?.textContent?.match(/✕/g)).toHaveLength(2);
+    });
+  });
+
   describe('focus automatique', () => {
     const withPointer = (fine: boolean) =>
       vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: fine && query === '(pointer: fine)' }) as MediaQueryList);
