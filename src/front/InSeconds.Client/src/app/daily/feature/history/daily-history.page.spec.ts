@@ -19,7 +19,7 @@ describe('DailyHistoryPage', () => {
       ],
     });
     TestBed.inject(ShellChromeStore).setSurvie(survie);
-    TestBed.inject(ShellChromeStore).setDailyDone(dailyDone);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', dailyDone === null ? null : !dailyDone);
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(DailyHistoryPage);
     await settle(fixture);

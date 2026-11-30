@@ -69,7 +69,7 @@
             }
           </section>
 
-          @if (chrome.dailyDone() === false) {
+          @if (chrome.challengePending(dailyChallengeId) === true) {
             <a appButton routerLink="/daily" size="lg" [block]="true" data-testid="archive-play-today">{{ 'daily.archive.playToday' | translate }}</a>
           }
         }

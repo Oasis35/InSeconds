@@ -32,7 +32,7 @@ describe('RunsHomeEntryComponent', () => {
     });
     // Le client de l'API est fourni par le composant lui-même (chargé à la demande) : le test le remplace là.
     TestBed.overrideComponent(RunsHomeEntryComponent, { set: { providers: [provideFakeRunsApi(api), provideFakeSocialApi(social), HomePlaceReader] } });
-    TestBed.inject(ShellChromeStore).setDailyDone(dailyDone);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', dailyDone === null ? null : !dailyDone);
     const session = TestBed.inject(SessionStore);
     if (signedIn) session.signedIn(signedIn);
     session.markLoaded();

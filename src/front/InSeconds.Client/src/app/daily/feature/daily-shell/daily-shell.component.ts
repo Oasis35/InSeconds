@@ -12,6 +12,7 @@ import { LostStreakNotice } from '../../data-access/lost-streak-notice';
 import { reloadMomentFor } from '../reload-moment';
 import { DailyLauncher } from './daily-launcher';
 import { DailyResultView, DailyStartup, StreakSheetOpener } from './daily-view';
+import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 
 /**
  * La coquille du jeu du jour : elle porte l'état du jour (`HomeStore`, le partage, les notices de série) et laisse deux pages le montrer ou le
@@ -51,10 +52,10 @@ export class DailyShellComponent implements OnInit {
     // La coque (barre du bas de la V4) sait si le défi du jour est joué (la page de la manche pose `immersive`).
     effect(() => {
       const screen = this.store.screen();
-      let done: boolean | null = null;
-      if (screen === 'welcome' || screen === 'resume_prompt') done = false;
-      else if (screen === 'already_played' || screen === 'done') done = true;
-      this.chrome.setDailyDone(done);
+      let pending: boolean | null = null;
+      if (screen === 'welcome' || screen === 'resume_prompt') pending = true;
+      else if (screen === 'already_played' || screen === 'done') pending = false;
+      this.chrome.setChallengePending(DAILY_CHALLENGE_ID, pending);
     });
     // Une nouvelle version du site ne recharge jamais la page en pleine manche (cf. `reloadMomentFor`).
     inject(VersionService).allowReload(() => {

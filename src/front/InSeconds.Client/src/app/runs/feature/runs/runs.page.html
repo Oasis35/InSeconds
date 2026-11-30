@@ -10,8 +10,8 @@
       }
 
       @case ('welcome') {
-        @if (chrome.dailyDone() === false) {
-          <a routerLink="/" data-testid="daily-left" class="block pt-2 text-center text-sm underline" style="color:var(--text-light)">{{ 'runs.v4.dailyLeft' | translate }}</a>
+        @if (chrome.hasChallengeLeft() && challenge(); as source) {
+          <a [routerLink]="source.link" data-testid="daily-left" class="block pt-2 text-center text-sm underline" style="color:var(--text-light)">{{ source.leftKey | translate }}</a>
         }
         <!-- L'écran de départ est le jeu lui-même, à l'arrêt et flou : « Commencer » le recouvre et lance le premier son dans ce clic (iPhone).
              Le décor est inerte : ni son, ni partie, ni toucher avant le clic. -->
@@ -120,10 +120,11 @@
         @if (store.finish(); as finish) {
           <!-- Le logo et Instagram en haut de la fin, comme sur les autres écrans de la barre. -->
           <header class="pb-4"><app-brand [homeLink]="true"><div brandRight class="flex items-center gap-2"><app-instagram-link /></div></app-brand></header>
-          <app-run-finish [finish]="finish" [showLevel]="true" [dailyFirst]="chrome.dailyDone() === false" [reviewLink]="reviewLink()" [duel]="store.duel()" [canPlayAgain]="store.canPlayAgain()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
+          <app-run-finish [finish]="finish" [showLevel]="true" [challengeFirst]="chrome.hasChallengeLeft()" [reviewLink]="reviewLink()" [duel]="store.duel()" [canPlayAgain]="store.canPlayAgain()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
             [lang]="language.current()" (share)="shareFinish(finish)" (compare)="store.showComparison()" (playAgain)="store.playAgain()">
             <app-groups-strip finishGroups data-motion="finish-groups" class="block" [showGroups]="session.isLinked()" [levelDelta]="finish.level?.delta ?? null" />
-            <app-run-daily-band finishBottom data-motion="finish-band" [pending]="chrome.dailyDone() === null ? null : !chrome.dailyDone()" [left]="timeLeftToNextDay()" [clock]="clock()" />
+            <app-run-challenge-band finishBottom data-motion="finish-band" [pending]="challengePending()" [link]="challenge()?.link ?? '/'" [titleKey]="challenge()?.titleKey ?? ''"
+              [doneKey]="challenge()?.doneKey ?? ''" [hoursKey]="challenge()?.leftHoursKey ?? ''" [minutesKey]="challenge()?.leftMinutesKey ?? ''" [left]="timeLeftToNextChallenge()" [clock]="clock()" />
           </app-run-finish>
           <app-run-hits-line class="block pt-3 pb-3" />
         }

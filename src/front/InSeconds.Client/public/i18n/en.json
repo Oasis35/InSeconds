@@ -1304,6 +1304,13 @@
         },
         "body": "With an account, a freeze would have saved it. The first one is free."
       }
+    },
+    "challengeLeft": {
+      "link": "Today's challenge is still waiting",
+      "title": "Today’s challenge is waiting",
+      "done": "Daily challenge done · next in",
+      "hours": "{{ n }} h left",
+      "minutes": "{{ n }} min left"
     }
   },
   "legal": {
@@ -1602,14 +1609,7 @@
         "login": "Log in",
         "history": "History",
         "ranking": "Groups"
-      },
-      "band": {
-        "title": "Today’s challenge is waiting",
-        "leftHours": "{{ n }} h left",
-        "leftMinutes": "{{ n }} min left",
-        "done": "Daily challenge done · next in"
-      },
-      "dailyLeft": "Today's challenge is still waiting"
+      }
     },
     "inactivity": {
       "title": "You lose your {{ disc }} in {{ days }} days",

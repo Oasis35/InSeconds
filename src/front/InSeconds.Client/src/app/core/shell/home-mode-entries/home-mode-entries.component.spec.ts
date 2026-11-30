@@ -54,7 +54,7 @@ describe('HomeModeEntriesComponent', () => {
   it('défi fait : l’emplacement de tête ne pose que les entrées qui passent devant, l’autre le reste', async () => {
     const providers = [
       { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 10, load: () => Promise.resolve(TestEntryComponent) } },
-      { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 20, leadsWhenDailyDone: () => true, load: () => Promise.resolve(OtherEntryComponent) } },
+      { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 20, leadsWhenChallengesDone: () => true, load: () => Promise.resolve(OtherEntryComponent) } },
     ];
     const texts = (element: HTMLElement) => [...element.querySelectorAll('[data-testid="entry"]')].map(entry => entry.textContent);
 
@@ -68,7 +68,7 @@ describe('HomeModeEntriesComponent', () => {
   it('« tuile du moment » : seulement si une entrée de tête est posée et que sa carte s’affiche', async () => {
     async function leading(shows: boolean, load: () => Promise<unknown>) {
       TestBed.resetTestingModule();
-      TestBed.configureTestingModule({ providers: [{ provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 20, leadsWhenDailyDone: () => shows, load } }] });
+      TestBed.configureTestingModule({ providers: [{ provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 20, leadsWhenChallengesDone: () => shows, load } }] });
       const fixture = TestBed.createComponent(HomeModeEntriesComponent);
       fixture.componentRef.setInput('placement', 'lead');
       fixture.detectChanges();

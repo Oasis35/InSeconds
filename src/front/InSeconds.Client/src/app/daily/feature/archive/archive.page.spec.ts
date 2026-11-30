@@ -32,7 +32,7 @@ describe('ArchivePage', () => {
         { provide: PREVIEW_AUDIO_FACTORY, useValue: () => new SilentAudio() },
       ],
     });
-    TestBed.inject(ShellChromeStore).setDailyDone(dailyDone);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', dailyDone === null ? null : !dailyDone);
     const harness = await RouterTestingHarness.create('/history/daily/2026-10-21');
     await settle(harness.fixture);
     return { fixture: harness.fixture, fake, el: harness.routeNativeElement as HTMLElement };

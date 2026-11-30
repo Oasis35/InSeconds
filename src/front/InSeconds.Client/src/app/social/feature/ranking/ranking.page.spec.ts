@@ -45,7 +45,7 @@ describe('RankingPage', () => {
     invite.clear();
     if (pending) invite.set(pending);
     TestBed.inject(ShellChromeStore).setSurvie(survie);
-    TestBed.inject(ShellChromeStore).setDailyDone(dailyDone);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', dailyDone === null ? null : !dailyDone);
     signIn(who);
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(RankingPage);
