@@ -1879,10 +1879,8 @@
       "DashboardResponse": {
         "required": [
           "dailyActivity",
-          "playerBreakdown",
           "availableDates",
-          "selectedDayKpis",
-          "arrivals"
+          "selectedDayKpis"
         ],
         "type": "object",
         "properties": {
@@ -1891,9 +1889,6 @@
             "items": {
               "$ref": "#/components/schemas/DailyActivityResponse"
             }
-          },
-          "playerBreakdown": {
-            "$ref": "#/components/schemas/PlayerBreakdownResponse"
           },
           "availableDates": {
             "type": "array",
@@ -1911,12 +1906,6 @@
                 "$ref": "#/components/schemas/DayKpisResponse"
               }
             ]
-          },
-          "arrivals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArrivalResponse"
-            }
           }
         }
       },
@@ -1931,9 +1920,7 @@
           "completionRate",
           "medianScore",
           "newPlayersCount",
-          "accountsCreatedCount",
-          "firstTimeFinishersCount",
-          "arrivals"
+          "firstTimeFinishersCount"
         ],
         "type": "object",
         "properties": {
@@ -1976,19 +1963,9 @@
             "type": "integer",
             "format": "int32"
           },
-          "accountsCreatedCount": {
-            "type": "integer",
-            "format": "int32"
-          },
           "firstTimeFinishersCount": {
             "type": "integer",
             "format": "int32"
-          },
-          "arrivals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArrivalResponse"
-            }
           }
         }
       },
@@ -2082,33 +2059,6 @@
                 "type": "string"
               }
             }
-          }
-        }
-      },
-      "PlayerBreakdownResponse": {
-        "required": [
-          "totalGuests",
-          "totalRegistered",
-          "activeLast7Days",
-          "activeLast30Days"
-        ],
-        "type": "object",
-        "properties": {
-          "totalGuests": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalRegistered": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "activeLast7Days": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "activeLast30Days": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -3092,22 +3042,6 @@
                 "$ref": "#/components/schemas/WeekBestTrackResponse"
               }
             ]
-          }
-        }
-      },
-      "ArrivalResponse": {
-        "required": [
-          "source",
-          "count"
-        ],
-        "type": "object",
-        "properties": {
-          "source": {
-            "type": "string"
-          },
-          "count": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },

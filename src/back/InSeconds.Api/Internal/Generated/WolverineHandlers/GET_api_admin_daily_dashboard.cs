@@ -37,7 +37,6 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
-            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efDailyStatsQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStatsQueries(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Daily.Application.GetDashboardEndpoint").SetTag("http.route", "/api/admin/daily/dashboard").SetTag("http.request.method", "GET");
             
@@ -63,7 +62,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var dashboardResponse_response = await InSeconds.Api.Modules.Daily.Application.GetDashboardEndpoint.Get(date, efDailyStatsQueries, efPlayerDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
+                var dashboardResponse_response = await InSeconds.Api.Modules.Daily.Application.GetDashboardEndpoint.Get(date, efDailyStatsQueries, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

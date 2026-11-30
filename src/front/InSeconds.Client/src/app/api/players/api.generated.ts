@@ -1062,6 +1062,67 @@ export class PlayersClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * @param date (optional) 
+     * @return OK
+     */
+    getAudience(date: string | undefined): Observable<AdminAudienceResponse> {
+        let url_ = this.baseUrl + "/api/admin/players/audience?";
+        if (date === null)
+            throw new globalThis.Error("The parameter 'date' cannot be null.");
+        else if (date !== undefined)
+            url_ += "date=" + encodeURIComponent("" + date) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAudience(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAudience(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminAudienceResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminAudienceResponse>;
+        }));
+    }
+
+    protected processGetAudience(response: HttpResponseBase): Observable<AdminAudienceResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminAudienceResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 export interface AccountExport {
@@ -1247,6 +1308,31 @@ export interface VerifyMagicLink {
 export interface VerifyMagicLinkResponse {
     needsPseudo: boolean;
     email?: string | undefined;
+
+    [key: string]: any;
+}
+
+export interface AdminAudienceResponse {
+    breakdown: PlayerBreakdownResponse;
+    arrivals: ArrivalResponse[];
+    accountsCreatedOnDay: number;
+    dayArrivals: ArrivalResponse[];
+
+    [key: string]: any;
+}
+
+export interface ArrivalResponse {
+    source: string;
+    count: number;
+
+    [key: string]: any;
+}
+
+export interface PlayerBreakdownResponse {
+    totalGuests: number;
+    totalRegistered: number;
+    activeLast7Days: number;
+    activeLast30Days: number;
 
     [key: string]: any;
 }

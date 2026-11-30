@@ -739,6 +739,45 @@
           }
         }
       }
+    },
+    "/api/admin/players/audience": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "getAudience",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAudienceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1270,12 +1309,88 @@
             ]
           }
         }
+      },
+      "AdminAudienceResponse": {
+        "required": [
+          "breakdown",
+          "arrivals",
+          "accountsCreatedOnDay",
+          "dayArrivals"
+        ],
+        "type": "object",
+        "properties": {
+          "breakdown": {
+            "$ref": "#/components/schemas/PlayerBreakdownResponse"
+          },
+          "arrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArrivalResponse"
+            }
+          },
+          "accountsCreatedOnDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dayArrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArrivalResponse"
+            }
+          }
+        }
+      },
+      "ArrivalResponse": {
+        "required": [
+          "source",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PlayerBreakdownResponse": {
+        "required": [
+          "totalGuests",
+          "totalRegistered",
+          "activeLast7Days",
+          "activeLast30Days"
+        ],
+        "type": "object",
+        "properties": {
+          "totalGuests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRegistered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "InSeconds.Api.Modules.Players.Application.ListRegisteredPlayersEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.GetAudienceEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Players.Application.ResetPseudoEndpoint"
