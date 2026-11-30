@@ -347,6 +347,51 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
     }
 
+    // --- l'effacement d'un joueur (RGPD) ---
+
+    [Fact]
+    public async Task Effacement_AnonymiseLaLigneDuJoueurDansLesPhotos_SansRienRecalculer()
+    {
+        var older = Today.AddDays(-4);
+        var (alice, bob, carol) = await SeedClosedDayAsync(Closable);
+        await _game.App.AddChallengeAsync(older, 1, 2, 3, 4, 5);
+        await _game.AddSessionAsync(alice, older, 1, Enumerable.Repeat((1m, true, true, false, 850), 5).ToArray());
+        await RunJobAsync();
+        var before = await StoredStatsAsync(Closable);
+        var olderBefore = await StoredStatsAsync(older);
+
+        await _game.ErasePlayerAsync(alice);
+
+        var after = await StoredStatsAsync(Closable);
+        var olderAfter = await StoredStatsAsync(older);
+        // Le joueur n'apparaît plus nulle part, ni sous son identifiant ni dans le texte de la photo.
+        Assert.DoesNotContain(after.Players, p => p.PlayerId == alice);
+        Assert.DoesNotContain(olderAfter.Players, p => p.PlayerId == alice);
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.challenge_day_stats WHERE payload::text LIKE '%{alice}%'"));
+        // Sa ligne reste (statut, score, place) sous un identifiant neuf, différent d'un jour à l'autre ; les autres joueurs sont intacts.
+        Assert.Equal(before.Players.Select(p => (p.Status, p.Score)), after.Players.Select(p => (p.Status, p.Score)));
+        Assert.Equal([bob, carol], after.Players.Where(p => p.PlayerId == bob || p.PlayerId == carol).Select(p => p.PlayerId));
+        var newIds = new[] { after.Players[0].PlayerId, olderAfter.Players[0].PlayerId };
+        Assert.NotEqual(Guid.Empty, newIds[0]);
+        Assert.NotEqual(newIds[0], newIds[1]);
+        // Pas de recalcul : tout le reste de la photo est celui du jour.
+        Assert.Equal(DayStatsJson.Write(before with { Players = after.Players }), DayStatsJson.Write(after));
+        Assert.Equal(DayStatsJson.Write(olderBefore with { Players = olderAfter.Players }), DayStatsJson.Write(olderAfter));
+    }
+
+    [Fact]
+    public async Task Effacement_DUnJoueurSansPhoto_NeToucheAucunePhoto()
+    {
+        await SeedClosedDayAsync(Closable);
+        await RunJobAsync();
+        var stranger = await _game.NewPlayerAsync("Zoe");
+        var before = await _game.Api.ScalarAsync<string>("SELECT payload::text FROM daily.challenge_day_stats");
+
+        await _game.ErasePlayerAsync(stranger.Id);
+
+        Assert.Equal(before, await _game.Api.ScalarAsync<string>("SELECT payload::text FROM daily.challenge_day_stats"));
+    }
+
     // --- le recalcul de tous les jours figés (admin) ---
 
     private const string RecomputeAllRoute = "/api/admin/daily/challenges/stats/recompute-all";
@@ -365,7 +410,7 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RecalculGlobal_UnJoueurEffaceDisparaitDesPhotos_SeulsLesJoursTerminesOntUnePhotoEnDirect()
+    public async Task RecalculGlobal_RetireLaLigneAnonymeDUnJoueurEfface_SeulsLesJoursTerminesOntUnePhoto()
     {
         var older = Today.AddDays(-4);
         var (alice, _, _) = await SeedClosedDayAsync(Closable);
@@ -379,16 +424,18 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Contains((await StoredStatsAsync(Closable)).Players, p => p.PlayerId == alice);
         Assert.Contains((await StoredStatsAsync(older)).Players, p => p.PlayerId == alice);
 
-        // L'effacement RGPD ne touche pas aux photos figées : Alice y reste jusqu'au recalcul.
+        // L'effacement RGPD rend sa ligne anonyme sans recalculer : elle reste dans la photo, sous un autre identifiant.
         await _game.ErasePlayerAsync(alice);
-        Assert.Contains((await StoredStatsAsync(Closable)).Players, p => p.PlayerId == alice);
+        Assert.DoesNotContain((await StoredStatsAsync(Closable)).Players, p => p.PlayerId == alice);
+        Assert.Equal(3, (await StoredStatsAsync(Closable)).Players.Count);
 
         var result = await RecomputeAllAsync();
 
         Assert.Equal(2, result.Recomputed);
         Assert.Empty(result.Failed);
-        Assert.DoesNotContain((await StoredStatsAsync(Closable)).Players, p => p.PlayerId == alice);
-        Assert.DoesNotContain((await StoredStatsAsync(older)).Players, p => p.PlayerId == alice);
+        // Le recalcul global rejoint les lectures en direct : sa ligne anonyme a disparu.
+        Assert.Equal(2, (await StoredStatsAsync(Closable)).Players.Count);
+        Assert.Single((await StoredStatsAsync(older)).Players);
         Assert.Contains((await StoredStatsAsync(older)).Players, p => p.PlayerId == dan.Id);
         // Seuls les jours terminés pour de bon ont une photo : jamais la veille (piège 18) ni le jour même.
         Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
