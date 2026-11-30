@@ -11,4 +11,4 @@ L'accueil (`/`) est la page `HomePage` (`home/feature/home`) : l'en-tête (marqu
 - **Aucune importation de la manche** : `scripts/check-home-split.mjs` scanne `home` et `daily` (hors manche) ; `lint:arch` échoue si l'accueil embarque le lecteur, la forme d'onde ou l'autocomplétion.
 - **La tuile « crée un compte » d'un invité** est celle du domaine `account` (`account/ui/guest-account-tile` : titre, phrase et icône en entrée, croix, « Créer un compte » et « J'ai déjà un compte », clés `account.guestTile.*`) ; le défi du jour lui donne son texte et son icône (`daily/ui/guest-tile`, `daily.guestTile.*`).
 
-Tests : `home.page.spec.ts`, `provide-daily-home.spec.ts`, `guest-account-tile.component.spec.ts`, `daily-guest-tile.component.spec.ts`, `check-home-split.test.mjs`, E2E de l'accueil (`home*.spec.ts`).
+Tests : `home.page.spec.ts`, `provide-daily-home.spec.ts`, `guest-account-tile.component.spec.ts`, `daily-guest-tile.component.spec.ts`, `check-home-split.test.mjs`, E2E `login-nudges.spec.ts` et `streak-freeze.spec.ts` (tuile invité), `home-friends.spec.ts` (cartes des modes).

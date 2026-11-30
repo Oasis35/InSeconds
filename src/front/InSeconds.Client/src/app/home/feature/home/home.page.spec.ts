@@ -7,7 +7,11 @@ import { HomePage } from './home.page';
 
 @Component({ selector: 'app-fake-challenge-card', template: '<p data-testid="fake-card">{{ leading() ? "leading" : "alone" }}</p>' })
 class FakeChallengeCard {
+  static created = 0;
   readonly leading = input(false);
+  constructor() {
+    FakeChallengeCard.created++;
+  }
 }
 
 @Component({ selector: 'app-brand', template: '<ng-content select="[brandRight]" />' })
@@ -36,11 +40,15 @@ class FakeEntries {
   readonly hasLeadingEntry = hasLeadingEntry;
 }
 
-function render(phase: HomePhase) {
+const phase = signal<HomePhase>('loading');
+
+function render(initial: HomePhase) {
   hasLeadingEntry.set(false);
+  FakeChallengeCard.created = 0;
+  phase.set(initial);
   TestBed.configureTestingModule({
     providers: [
-      { provide: HOME_CHALLENGE, useValue: { card: FakeChallengeCard, phase: signal(phase), gamesPlayed: signal(3) } },
+      { provide: HOME_CHALLENGE, useValue: { card: FakeChallengeCard, phase, gamesPlayed: signal(3) } },
       { provide: SoundService, useValue: { available: false } },
     ],
   });
@@ -69,6 +77,15 @@ describe('HomePage', () => {
 
   it('erreur : la carte d\'erreur seule, avec les liens et le pied', () => {
     expect(ids(render('error').el)).toEqual(['home', 'account-link', 'fake-card', 'legal']);
+  });
+
+  it('la carte du défi garde la même instance quand la phase change (ses effets ne repartent pas)', () => {
+    const { fixture } = render('loading');
+    phase.set('play');
+    fixture.detectChanges();
+    phase.set('done');
+    fixture.detectChanges();
+    expect(FakeChallengeCard.created).toBe(1);
   });
 
   it('une carte de tête posée au-dessus : la carte du défi le sait', () => {
