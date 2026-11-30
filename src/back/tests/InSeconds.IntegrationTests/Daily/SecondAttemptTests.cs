@@ -28,29 +28,21 @@ public class SecondAttemptTests(PostgresFixture postgres) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _game.DisposeAsync();
 
-    [Fact]
-    public async Task Piege51_ReponseNonComplete_AucunVerdict_RienDeRevele_RienDEnregistre()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task Piege51_ReponseNonComplete_DitCeQuiEstTrouve_SansRienReveler_NiEnregistrer(bool artistRight, bool titleRight)
     {
-        // L'artiste est juste, le titre faux : aucune moitié ne doit se deviner.
-        var retry = await ReadAsync(await _alice.AnswerAsync(_session, 1, 2, $"Artiste {_trackId}", "Yyyy"));
+        var retry = await ReadAsync(await _alice.AnswerAsync(
+            _session, 1, 2, artistRight ? $"Artiste {_trackId}" : "Zzzz", titleRight ? $"Titre {_trackId}" : "Yyyy"));
 
         Assert.True(retry.Retry);
-        Assert.Equal((false, false, 0), (retry.ArtistCorrect, retry.TitleCorrect, retry.Score));
+        // Ce qui est trouvé se dit (le joueur ne change pas ce qui est juste), jamais la bonne réponse ni un score.
+        Assert.Equal((artistRight, titleRight, 0), (retry.ArtistCorrect, retry.TitleCorrect, retry.Score));
         Assert.Equal((string.Empty, string.Empty, 0L, null), (retry.CorrectArtist, retry.CorrectTitle, retry.DeezerTrackId, retry.CoverUrl));
         Assert.False(retry.Completed);
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.answers"));
-    }
-
-    [Fact]
-    public async Task Piege51_LaReponseRatee_EtLaReponseToutFausse_SeRessemblent()
-    {
-        var half = await ReadAsync(await _alice.AnswerAsync(_session, 1, 2, $"Artiste {_trackId}", "Yyyy"));
-        var bob = await _game.NewPlayerAsync();
-        var bobSession = (await bob.StartAsync()).SessionId;
-        var wrong = await ReadAsync(await bob.AnswerAsync(bobSession, 1, 2, "Zzzz", "Yyyy"));
-
-        // Même réponse, octet pour octet : on n'apprend rien de plus d'une moitié juste que de deux fausses.
-        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(half), System.Text.Json.JsonSerializer.Serialize(wrong));
     }
 
     [Fact]

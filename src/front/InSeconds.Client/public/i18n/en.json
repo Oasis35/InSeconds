@@ -202,18 +202,13 @@
       "submitFailed": "Your answer couldn't be saved. Check your connection and try again.",
       "retry": "Retry",
       "choices": "Suggested answers",
-      "validateRetry": "Try again"
+      "validateRetry": "Last try"
     },
     "retry": {
-      "phrase": {
-        "1": "That's not it. Last try.",
-        "2": "Wrong answer. Last try.",
-        "3": "Missed. One last try left.",
-        "4": "Last attempt.",
-        "5": "New try.",
-        "6": "Second try.",
-        "7": "Incorrect. Last try."
-      }
+      "artist": "Artist",
+      "title": "Title",
+      "found": "found",
+      "notFound": "not found"
     },
     "reveal": {
       "coverAlt": "Cover",

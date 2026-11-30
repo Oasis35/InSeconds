@@ -1,7 +1,7 @@
 import { DestroyRef, Injector, computed, effect, inject, untracked } from '@angular/core';
 import { patchState, signalStore, signalStoreFeature, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import {
-  RoundAnswer, RoundConfig, RoundSubmission, TrackRound, askSkip, beginListening,
+  RetryVerdict, RoundAnswer, RoundConfig, RoundSubmission, TrackRound, askSkip, beginListening,
   cancelConfirm, confirmPending, createRound, listenMore, maxStep, nextStep, onAudio, previewWithdrawn, replacePreviewUrl, retryOffered, retryPlayback, retrySubmission, reveal,
   showsInput, skipUnplayable, stakeOf, submissionFailed, submitAnswer, timeUp,
 } from '../domain/track-round';
@@ -46,6 +46,8 @@ export function withTrackRound() {
       stake: computed(() => { const r = round(); return r ? stakeOf(r) : null; }),
       /** La seconde tentative est en cours (une réponse a été refusée sans être comptée). */
       isRetry: computed(() => (round()?.failedAttempts ?? 0) > 0),
+      /** Ce que la tentative ratée avait de juste (artiste, titre) ; `null` à la première tentative et à la reprise d'une partie. */
+      retryVerdict: computed(() => round()?.lastVerdict ?? null),
       /** Un compteur : il monte à chaque seconde tentative offerte, c'est lui qui fait trembler le champ. */
       retryOffers: computed(() => round()?.retryOffers ?? 0),
       pendingConfirm: computed(() => round()?.confirm ?? null),
@@ -203,9 +205,9 @@ export function withTrackRound() {
         /** « Réessayer » après un échec d'envoi : la même réponse repart. */
         retrySubmission: (): RoundSubmission | null => submissionOf(apply(retrySubmission)),
 
-        /** Le serveur offre une seconde tentative : la saisie revient, au même palier, sans rien révéler. */
-        retryOffered: (): void => {
-          apply(round => retryOffered(round, audio.state()));
+        /** Le serveur offre une seconde tentative : la saisie revient, au même palier, avec ce qui était juste (jamais la réponse). */
+        retryOffered: (verdict: RetryVerdict): void => {
+          apply(round => retryOffered(round, audio.state(), verdict));
         },
 
         /** Le serveur a répondu : la réponse est révélée, et l'extrait se rejoue en entier. */

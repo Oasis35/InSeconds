@@ -19,8 +19,8 @@ test.describe('Seconde tentative', () => {
     await round.typeAnswer('zzz réponse invalide zzz');
     await round.submit();
 
-    // Rien n'est révélé : la phrase est là, la saisie est gardée, aucun score ni bonne réponse.
-    await expect(round.retryNotice).toBeVisible();
+    // Rien n'est révélé : les pastilles disent « pas trouvé », la saisie est gardée, aucun score ni bonne réponse.
+    await expect(round.retryVerdict).toBeVisible();
     await expect(round.answerInput).toHaveValue('zzz réponse invalide zzz');
     await expect(round.nextButton).toBeHidden();
     await expect(page.getByText('Eminem')).toHaveCount(0);
@@ -46,7 +46,7 @@ test.describe('Seconde tentative', () => {
     await round.submitWrongTwice();
 
     expect(await round.readRoundScore()).toBe(0);
-    await expect(round.retryNotice).toBeHidden();
+    await expect(round.retryVerdict).toBeHidden();
     await round.goNext();
     await game.finishGame(round, 4);
   });

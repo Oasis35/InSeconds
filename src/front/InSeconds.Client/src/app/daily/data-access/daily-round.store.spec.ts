@@ -231,6 +231,20 @@ describe('DailyRoundStore', () => {
       expect(round.chosenSeconds()).toBe(1);
     });
 
+    it("une seconde tentative offerte garde ce qui était juste pour les pastilles, et joue le son de ce qui est trouvé", async () => {
+      await startGame();
+      audio.emit('finished');
+      TestBed.tick();
+      api.retriesToOffer = 1;
+      api.retryVerdict = { artistFound: true, titleFound: false };
+      round.submit({ artist: 'A', title: 'T' });
+
+      await store.submit(submissionOf(1));
+
+      expect(round.retryVerdict()).toEqual({ artistFound: true, titleFound: false });
+      expect(sounds.played).toContain('partial');
+    });
+
     it("la seconde réponse est définitive : elle est corrigée et révélée, jamais une troisième tentative", async () => {
       await startGame();
       audio.emit('finished');

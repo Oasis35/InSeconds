@@ -16,6 +16,8 @@ const playing = (r: TrackRound): TrackRound => onAudio(r, 'playing');
 const listened = (r: TrackRound): TrackRound => onAudio(r, 'finished');
 const answer = { artist: 'Daft Punk', title: 'Get Lucky' };
 
+const NONE_FOUND = { artistFound: false, titleFound: false };
+
 describe('createRound', () => {
   it('démarre à « ready » avec les paliers du mode', () => {
     const r = round();
@@ -349,30 +351,31 @@ describe('envoi et révélation', () => {
     it('une réponse refusée sans être comptée rend la saisie, au même palier, sans rien envoyer de plus', () => {
       const sent = submitAnswer(listened(started({ listen: { steps: [0.5, 1], extendable: true } })), answer);
 
-      const again = retryOffered(sent, 'finished');
+      const again = retryOffered(sent, 'finished', NONE_FOUND);
 
       expect(again.phase).toBe('listened');
       expect(again.failedAttempts).toBe(1);
       expect(again.retryOffers).toBe(1);
+      expect(again.lastVerdict).toEqual(NONE_FOUND);
       expect(again.submission).toBeNull();
       expect(again.chosenSeconds).toBe(0.5);
       expect(showsInput(again)).toBe(true);
     });
 
     it('la saisie revient en lecture si le son joue encore', () => {
-      expect(retryOffered(submitAnswer(playing(started()), answer), 'playing').phase).toBe('playing');
+      expect(retryOffered(submitAnswer(playing(started()), answer), 'playing', NONE_FOUND).phase).toBe('playing');
     });
 
     it('ne fait rien hors d\'un envoi', () => {
       const r = listened(started());
-      expect(retryOffered(r, 'finished')).toBe(r);
+      expect(retryOffered(r, 'finished', NONE_FOUND)).toBe(r);
     });
 
     it('les points en jeu passent au prix de la seconde tentative, le palier choisi inchangé', () => {
       const first = listened(started({ listen: { steps: [0.5, 1], extendable: true, stake } }));
       expect(stakeOf(first)).toBe(1000);
 
-      const second = retryOffered(submitAnswer(first, answer), 'finished');
+      const second = retryOffered(submitAnswer(first, answer), 'finished', NONE_FOUND);
 
       expect(stakeOf(second)).toBe(700);
     });
@@ -384,7 +387,7 @@ describe('envoi et révélation', () => {
     });
 
     it('l\'écoute plus loin reste possible, au prix du dernier palier', () => {
-      const second = retryOffered(submitAnswer(listened(started({ listen: { steps: [0.5, 1, 2], extendable: true, stake } })), answer), 'finished');
+      const second = retryOffered(submitAnswer(listened(started({ listen: { steps: [0.5, 1, 2], extendable: true, stake } })), answer), 'finished', NONE_FOUND);
       expect(nextStep(second)).toBe(1);
       expect(listenMore(second).chosenSeconds).toBe(1);
     });

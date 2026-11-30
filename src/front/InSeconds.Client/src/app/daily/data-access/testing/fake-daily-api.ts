@@ -118,12 +118,14 @@ export class FakeDailyApi {
 
   /** Combien de prochaines réponses le serveur refuse en offrant une seconde tentative (rien n'est compté ni révélé). */
   retriesToOffer = 0;
+  /** Ce que le serveur dit de juste quand il offre une seconde tentative. */
+  retryVerdict = { artistFound: false, titleFound: false };
 
   submitAnswer(sessionId: number, answer: AnswerToSend): Promise<SubmitOutcome> {
     this.calls.push(`answer ${sessionId}/${answer.position}/${answer.listenedSeconds}`);
     if (this.retriesToOffer > 0) {
       this.retriesToOffer--;
-      return Promise.resolve({ kind: 'retry' });
+      return Promise.resolve({ kind: 'retry', ...this.retryVerdict });
     }
     const outcome = this.answer(answer);
     return this.result(outcome).then<SubmitOutcome>(answered => ({ kind: 'answered', answered }));

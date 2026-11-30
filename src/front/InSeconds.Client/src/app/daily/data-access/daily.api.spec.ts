@@ -96,10 +96,10 @@ describe('DailyApi', () => {
       expect(result).toMatchObject({ kind: 'answered', answered: { position: 2, score: 850, averageSecondsWhenCorrect: null, distribution: [{ durationSeconds: 1, count: 2 }] } });
     });
 
-    it('une seconde tentative offerte ne rend aucune révélation', async () => {
-      client['submitAnswer'].mockReturnValue(of({ ...response, retry: true }));
+    it('une seconde tentative offerte ne rend que ce qui est juste, aucune révélation', async () => {
+      client['submitAnswer'].mockReturnValue(of({ ...response, retry: true, artistCorrect: true, titleCorrect: false }));
 
-      expect(await api.submitAnswer(11, answer)).toEqual({ kind: 'retry' });
+      expect(await api.submitAnswer(11, answer)).toEqual({ kind: 'retry', artistFound: true, titleFound: false });
     });
 
     /** Un envoi à froid : chaque souscription (donc chaque essai) rend la réponse suivante de la liste, la dernière à répétition. */

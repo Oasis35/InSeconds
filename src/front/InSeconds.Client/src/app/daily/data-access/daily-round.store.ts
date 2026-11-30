@@ -265,11 +265,10 @@ export const DailyRoundStore = signalStore(
             artist: submission.artist,
             title: submission.title,
           });
-          // Une seconde tentative : rien n'est compté ni révélé, la manche rend la saisie (piège 51).
+          // Une seconde tentative : rien n'est compté ni révélé, la manche rend la saisie avec ce qui était juste (piège 51).
           if (outcome.kind === 'retry') {
-            round.retryOffered();
-            // Même son quel que soit ce qui était juste : un son « à moitié juste » dirait ce que le serveur tait (piège 51).
-            sounds.play('wrong');
+            round.retryOffered({ artistFound: outcome.artistFound, titleFound: outcome.titleFound });
+            sounds.play(answerSound(outcome.artistFound, outcome.titleFound));
             return;
           }
           const answered = outcome.answered;

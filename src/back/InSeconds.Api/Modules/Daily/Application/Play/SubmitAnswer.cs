@@ -36,8 +36,9 @@ public sealed class SubmitAnswerValidator : AbstractValidator<SubmitAnswer>
 /// </summary>
 /// <param name="Completed">C'était le dernier morceau : la partie est terminée, la série et les gels sont à jour.</param>
 /// <param name="Retry">
-/// La réponse n'est pas complète et le joueur a droit à **une** seconde tentative, définitive : rien n'est enregistré ni révélé. Tous les autres champs
-/// sont alors neutres (aucun verdict : ni artiste, ni titre, jamais lequel est juste, piège 51 ; aucun nom de morceau, piège 31).
+/// La réponse n'est pas complète et le joueur a droit à **une** seconde tentative, définitive : rien n'est enregistré ni révélé. Seuls
+/// <c>ArtistCorrect</c> et <c>TitleCorrect</c> disent ce qui est trouvé (pour que le joueur ne change pas ce qui était juste, piège 51) ; tous les
+/// autres champs sont neutres (ni score, ni nom de morceau ni pochette, piège 31).
 /// </param>
 public sealed record SubmitAnswerResponse(
     bool ArtistCorrect,
@@ -54,9 +55,9 @@ public sealed record SubmitAnswerResponse(
     bool Completed,
     bool Retry = false)
 {
-    /// <summary>La réponse « fausse, retente » : aucun verdict, aucun morceau, aucun point (piège 51).</summary>
-    public static SubmitAnswerResponse RetryOffered(decimal listenedSeconds) =>
-        new(false, false, 0, string.Empty, string.Empty, 0, null, listenedSeconds, null, [], 0, false, true);
+    /// <summary>La réponse « retente » : ce qui est trouvé (artiste, titre), aucun morceau, aucun point (piège 51).</summary>
+    public static SubmitAnswerResponse RetryOffered(decimal listenedSeconds, bool artistCorrect, bool titleCorrect) =>
+        new(artistCorrect, titleCorrect, 0, string.Empty, string.Empty, 0, null, listenedSeconds, null, [], 0, false, true);
 }
 
 /// <summary>La partie et le morceau auquel le joueur répond (nom de référence compris).</summary>
@@ -119,12 +120,12 @@ public static class SubmitAnswerEndpoint
         var info = attempt.Track!;
         var outcome = Answer(request, attempt, matcher).Outcome!;
 
-        // Piège 51 : une réponse non complète n'est pas corrigée devant le joueur (il saurait quelle moitié est juste) : il a une seconde tentative.
+        // Piège 51 : une réponse non complète n'est ni notée ni révélée : le joueur a une seconde tentative, et sait ce qui est trouvé (jamais la bonne réponse).
         if (session.CanOfferRetry(rules.RetryEnabled, request.ListenedSeconds, string.IsNullOrWhiteSpace(request.Artist) && string.IsNullOrWhiteSpace(request.Title), outcome.FoundBoth))
         {
             session.RecordFailedAttempt(request.ListenedSeconds);
             metrics.RetryOffered();
-            return SubmitAnswerResponse.RetryOffered(request.ListenedSeconds);
+            return SubmitAnswerResponse.RetryOffered(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
         }
 
         var isRetry = rules.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;

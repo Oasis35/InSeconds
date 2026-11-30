@@ -100,10 +100,10 @@ export interface AnswerToSend {
   readonly title: string | null;
 }
 
-/** Ce que le serveur répond à une réponse : le morceau corrigé, ou une seconde tentative (rien n'est compté, rien n'est révélé). */
+/** Ce que le serveur répond à une réponse : le morceau corrigé, ou une seconde tentative (rien n'est compté, seul ce qui est juste est dit). */
 export type SubmitOutcome =
   | { readonly kind: 'answered'; readonly answered: AnsweredTrack }
-  | { readonly kind: 'retry' };
+  | { readonly kind: 'retry'; readonly artistFound: boolean; readonly titleFound: boolean };
 
 /** Les chiffres d'un morceau pour la liste de résultats (récap, « déjà joué »). */
 export interface TrackStat {

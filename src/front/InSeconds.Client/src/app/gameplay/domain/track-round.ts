@@ -36,6 +36,12 @@ export interface ListenPolicy {
   readonly stake?: StakePolicy;
 }
 
+/** Ce qui était juste dans une réponse non complète : l'artiste, le titre. */
+export interface RetryVerdict {
+  readonly artistFound: boolean;
+  readonly titleFound: boolean;
+}
+
 /** Les points en jeu au palier `seconds`, à la seconde tentative (`isRetry`) ou non. */
 export type StakePolicy = (seconds: number, isRetry: boolean) => number;
 
@@ -107,6 +113,8 @@ export interface TrackRound {
   readonly failedAttempts: number;
   /** Combien de fois la seconde tentative a été offerte sur ce morceau, tant que la page vit : un compteur qui fait trembler le champ (jamais restauré à la reprise). */
   readonly retryOffers: number;
+  /** Ce que la dernière tentative ratée avait de juste (artiste, titre) ; `null` avant toute tentative ratée, ou à la reprise d'une partie (le serveur ne le garde pas). */
+  readonly lastVerdict: RetryVerdict | null;
   readonly confirm: PendingConfirm | null;
   readonly submission: RoundSubmission | null;
 }
@@ -133,6 +141,7 @@ export function createRound(config: RoundConfig): TrackRound {
     autoStarted: false,
     failedAttempts: config.failedAttempts ?? 0,
     retryOffers: 0,
+    lastVerdict: null,
     confirm: null,
     submission: null,
   };
@@ -272,13 +281,14 @@ export function retrySubmission(round: TrackRound): TrackRound {
 }
 
 /**
- * Le serveur a refusé la réponse sans la compter et offre une seconde tentative (jamais ce qui était juste, piège 51) : la saisie revient
- * (elle garde ce qui était tapé), au même palier, qui devient le plancher. `audio` dit où en est le son (il ne bouge pas pendant l'envoi).
+ * Le serveur a refusé la réponse sans la compter et offre une seconde tentative, en disant ce qui était juste (`verdict`, jamais la bonne
+ * réponse, piège 51) : la saisie revient (elle garde ce qui était tapé), au même palier, qui devient le plancher. `audio` dit où en est le
+ * son (il ne bouge pas pendant l'envoi).
  */
-export function retryOffered(round: TrackRound, audio: AudioStatus): TrackRound {
+export function retryOffered(round: TrackRound, audio: AudioStatus, verdict: RetryVerdict): TrackRound {
   if (round.phase !== 'submitting') return round;
   const phase = PHASE_OF_AUDIO[audio] ?? 'listened';
-  return { ...round, phase: phase === 'audio-error' ? 'listened' : phase, failedAttempts: round.failedAttempts + 1, retryOffers: round.retryOffers + 1, confirm: null, submission: null };
+  return { ...round, phase: phase === 'audio-error' ? 'listened' : phase, failedAttempts: round.failedAttempts + 1, retryOffers: round.retryOffers + 1, lastVerdict: verdict, confirm: null, submission: null };
 }
 
 /** Le serveur a répondu : la réponse est révélée. */

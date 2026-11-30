@@ -11,8 +11,8 @@ export class BlindRoundPage {
   readonly submitButton: Locator;
   readonly confirmSubmitButton: Locator;
   readonly nextButton: Locator;
-  /** La phrase de la seconde tentative (sous le champ). */
-  readonly retryNotice: Locator;
+  /** Les pastilles artiste et titre de la seconde tentative (dans le champ). */
+  readonly retryVerdict: Locator;
   readonly roundScore: Locator;
   /** Le total de la partie, sous les points du morceau à la révélation (il n'est plus dans l'en-tête). */
   readonly roundTotal: Locator;
@@ -33,7 +33,7 @@ export class BlindRoundPage {
     this.submitButton        = page.getByRole('button', { name: 'Valider' });
     this.confirmSubmitButton = page.getByRole('button', { name: 'Valider quand même' });
     this.nextButton          = page.getByRole('button', { name: /Piste suivante|Voir le résultat/ });
-    this.retryNotice         = page.getByTestId('round-retry-notice');
+    this.retryVerdict         = page.getByTestId('round-retry-verdict');
     // Score affiché dans le résultat du round : "+850 pts"
     this.roundScore          = page.getByTestId('round-score');
     this.roundTotal          = page.getByTestId('round-total');
@@ -128,7 +128,7 @@ export class BlindRoundPage {
    */
   async submitWrongTwice(): Promise<void> {
     await this.submit();
-    await this.retryNotice.waitFor({ state: 'visible' });
+    await this.retryVerdict.waitFor({ state: 'visible' });
     await this.submit();
   }
 
