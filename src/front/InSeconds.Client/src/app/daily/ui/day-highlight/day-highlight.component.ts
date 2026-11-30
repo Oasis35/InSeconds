@@ -27,9 +27,9 @@ import { TrackResultRow } from '../../../gameplay/ui/track-results-list/track-re
       </p>
     } @else if (betterThanPercent() !== null) {
       <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="score-better-than">
-        {{ 'daily.scoreChart.betterThanPrefix' | translate }}
+        {{ 'ui.scoreChart.betterThanPrefix' | translate }}
         <b style="color:var(--color-accent-3)">{{ betterThanPercent() }} %</b>
-        {{ 'daily.scoreChart.betterThanSuffix' | translate }}
+        {{ 'ui.scoreChart.betterThanSuffix' | translate }}
       </p>
     } @else if (past(); as p) {
       <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="day-history">

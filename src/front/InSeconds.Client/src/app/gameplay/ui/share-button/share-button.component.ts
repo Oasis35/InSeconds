@@ -20,9 +20,9 @@ export class ShareButtonComponent {
   readonly copied = input.required<boolean>();
   readonly failed = input(false);
   readonly disabled = input(false);
-  readonly labelKey = input('daily.share.button');
-  readonly copiedKey = input('daily.share.copied');
-  readonly failedKey = input('daily.share.failed');
+  readonly labelKey = input('gameplay.share.button');
+  readonly copiedKey = input('gameplay.share.copied');
+  readonly failedKey = input('gameplay.share.failed');
   /** Principal (le Daily) ; neutre quand une autre action est la principale de l'écran (« Rejouer » à la fin d'un run). */
   readonly variant = input<ButtonVariant>('primary');
   readonly share = output<void>();

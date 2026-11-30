@@ -137,7 +137,8 @@
       "step2": "Choisis « Sur l'écran d'accueil ».",
       "profileTitle": "Installer l'appli",
       "profileHint": "Un raccourci sur ton écran d'accueil"
-    }
+    },
+    "instagram": "InSeconds sur Instagram"
   },
   "ui": {
     "sound": {
@@ -175,6 +176,17 @@
         "rounds": "Manches : {{ count }}"
       },
       "loading": "Chargement…"
+    },
+    "scoreChart": {
+      "median": "médiane",
+      "betterThanPrefix": "Tu fais mieux que",
+      "betterThanSuffix": "des joueurs",
+      "ariaLabel": "Répartition des scores du jour : plus bas {{ lowest }}, médiane {{ median }}, plus haut {{ highest }}"
+    },
+    "legalLine": {
+      "legal": "Mentions légales",
+      "privacy": "Confidentialité",
+      "contact": "Contact"
     }
   },
   "gameplay": {
@@ -217,6 +229,39 @@
       "title": "Titre",
       "found": "trouvé",
       "missed": "raté"
+    },
+    "resume": {
+      "title": "Partie en pause",
+      "progress": {
+        "one": "{{ done }} morceau sur {{ total }} déjà joué",
+        "other": "{{ done }} morceaux sur {{ total }} déjà joués"
+      },
+      "resume": "Reprendre",
+      "loginCta": "Ne plus perdre mes parties",
+      "warningTitle": "Tu vas perdre ta progression",
+      "confirmAbandon": "Abandonner",
+      "cancelAbandon": "Annuler"
+    },
+    "common": {
+      "abandon": "Abandonner"
+    },
+    "share": {
+      "button": "Partager mon score",
+      "copied": "Score copié",
+      "failed": "Impossible de copier dans le presse-papier."
+    },
+    "deezerBadge": {
+      "ariaLabel": "À écouter sur Deezer"
+    },
+    "trackList": {
+      "guessTimeTitle": "Temps d'écoute des autres joueurs",
+      "showChart": "Voir la répartition des temps"
+    },
+    "trackResults": {
+      "coverAlt": "Pochette",
+      "averageSeconds": "moy. {{ seconds }}",
+      "artist": "Artiste",
+      "title": "Titre"
     }
   },
   "account": {
@@ -590,7 +635,7 @@
       "recomputeAllYes": "Tout recalculer",
       "recomputeAllDone": "{{ count }} jours recalculés, {{ failed }} en échec.",
       "recomputeAllDoneNone": "Aucun jour recalculé, {{ failed }} en échec.",
-      "recomputeAllDoneOne":"{{ count }} jour recalculé, {{ failed }} en échec.",
+      "recomputeAllDoneOne": "{{ count }} jour recalculé, {{ failed }} en échec.",
       "recomputeAllFailedDays": "En échec : {{ days }}."
     },
     "groups": {
@@ -759,7 +804,12 @@
       "colNew": "Nouv.",
       "colDay1": "J+1",
       "colDay7": "J+7",
-      "devices": { "phone": "Téléphone", "tablet": "Tablette", "desktop": "Ordinateur", "unknown": "Inconnu" },
+      "devices": {
+        "phone": "Téléphone",
+        "tablet": "Tablette",
+        "desktop": "Ordinateur",
+        "unknown": "Inconnu"
+      },
       "regularsTitle": "Habitués et nouveaux par jour",
       "regulars": "Habitués",
       "newcomers": "Nouveaux",
@@ -910,18 +960,8 @@
       "target": "Score à battre"
     },
     "resume": {
-      "title": "Partie en pause",
-      "progress": {
-        "one": "{{ done }} morceau sur {{ total }} déjà joué",
-        "other": "{{ done }} morceaux sur {{ total }} déjà joués"
-      },
-      "resume": "Reprendre",
-      "loginCta": "Ne plus perdre mes parties",
-      "warningTitle": "Tu vas perdre ta progression",
       "warningBody": "Cette partie ne pourra pas être reprise. Ta série sera remise à zéro.",
-      "warningBodyLinked": "Cette partie ne pourra pas être reprise. Ta série s'arrêtera, sauf si un gel la protège.",
-      "confirmAbandon": "Abandonner",
-      "cancelAbandon": "Annuler"
+      "warningBodyLinked": "Cette partie ne pourra pas être reprise. Ta série s'arrêtera, sauf si un gel la protège."
     },
     "abandonSheet": {
       "title": "Abandonner la partie ?",
@@ -947,19 +987,10 @@
     },
     "alreadyPlayed": {
       "nextChallengeIn": "Prochain défi dans",
-      "yourScore": "Ton score",
-      "coverAlt": "Pochette",
-      "averageSeconds": "moy. {{ seconds }}"
+      "yourScore": "Ton score"
     },
     "share": {
-      "button": "Partager mon score",
-      "copied": "Score copié",
-      "failed": "Impossible de copier dans le presse-papier.",
       "header": "{{ score }} pts · InSeconds {{ date }}"
-    },
-    "done": {
-      "artist": "Artiste",
-      "title": "Titre"
     },
     "result": {
       "yourScore": "Ton score du jour",
@@ -985,24 +1016,7 @@
       "showTracks": "Détail",
       "hideTracks": "Masquer"
     },
-    "scoreChart": {
-      "median": "médiane",
-      "betterThanPrefix": "Tu fais mieux que",
-      "betterThanSuffix": "des joueurs",
-      "ariaLabel": "Répartition des scores du jour : plus bas {{ lowest }}, médiane {{ median }}, plus haut {{ highest }}"
-    },
-    "trackList": {
-      "guessTimeTitle": "Temps d'écoute des autres joueurs",
-      "showChart": "Voir la répartition des temps"
-    },
-    "deezerBadge": {
-      "ariaLabel": "À écouter sur Deezer"
-    },
     "footer": {
-      "legal": "Mentions légales",
-      "privacy": "Confidentialité",
-      "contact": "Contact",
-      "instagram": "InSeconds sur Instagram",
       "language": "Switch to English"
     },
     "streakFreeze": {
@@ -1074,7 +1088,6 @@
       "total": "Total"
     },
     "common": {
-      "abandon": "Abandonner",
       "loading": "Chargement du défi…",
       "seoTitle": "InSeconds, le blind test musical du jour",
       "seoBody": "Écoute quelques secondes et devine l'artiste et le titre. Moins tu écoutes, plus tu scores. Un nouveau défi chaque jour, le même pour tout le monde, à jouer sans compte."

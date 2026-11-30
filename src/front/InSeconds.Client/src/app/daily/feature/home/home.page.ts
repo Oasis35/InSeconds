@@ -109,7 +109,7 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
                 (abandon)="confirmAbandonFromResume()"
                 (openStreak)="streakSheet.open()" />
               @if (!store.linked()) {
-                <a appButton variant="neutral" [block]="true" routerLink="/account/login" data-testid="home-login">{{ 'daily.resume.loginCta' | translate }}</a>
+                <a appButton variant="neutral" [block]="true" routerLink="/account/login" data-testid="home-login">{{ 'gameplay.resume.loginCta' | translate }}</a>
               }
             </div>
             <app-home-mode-entries />
@@ -282,10 +282,10 @@ export class HomePage implements OnInit {
   /** Abandonner depuis la carte en pause : la même confirmation que l'ancien écran de reprise (la progression et la série sont perdues). */
   protected async confirmAbandonFromResume(): Promise<void> {
     const confirmed = await this.modal.confirm({
-      title: this.translate.instant('daily.resume.warningTitle'),
+      title: this.translate.instant('gameplay.resume.warningTitle'),
       body: this.translate.instant(this.store.linked() ? 'daily.resume.warningBodyLinked' : 'daily.resume.warningBody'),
-      confirmLabel: this.translate.instant('daily.resume.confirmAbandon'),
-      cancelLabel: this.translate.instant('daily.resume.cancelAbandon'),
+      confirmLabel: this.translate.instant('gameplay.resume.confirmAbandon'),
+      cancelLabel: this.translate.instant('gameplay.resume.cancelAbandon'),
       tone: 'danger',
     });
     if (confirmed) await this.store.abandonFromResume();

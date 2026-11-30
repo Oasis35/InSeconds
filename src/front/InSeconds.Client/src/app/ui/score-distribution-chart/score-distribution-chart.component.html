@@ -1,7 +1,7 @@
 @if (chart(); as c) {
   <div class="flex flex-col gap-3.5" data-testid="score-distribution-chart">
     <svg [attr.viewBox]="'0 0 300 ' + viewHeight" class="block w-full h-auto overflow-visible" role="img"
-         [attr.aria-label]="'daily.scoreChart.ariaLabel' | translate: { lowest: c.lowest?.value ?? '-', median: c.median?.value ?? '-', highest: c.highest?.value ?? '-' }">
+         [attr.aria-label]="'ui.scoreChart.ariaLabel' | translate: { lowest: c.lowest?.value ?? '-', median: c.median?.value ?? '-', highest: c.highest?.value ?? '-' }">
       @for (cell of c.cells; track cell.key) {
         <rect [attr.x]="cell.x" [attr.y]="cell.y" [attr.width]="c.cellWidth" [attr.height]="cellHeight" rx="2"
               [attr.fill]="cell.fill" [attr.fill-opacity]="cell.opacity"
@@ -25,7 +25,7 @@
         <line [attr.x1]="m.tickX" [attr.x2]="m.tickX" y1="0" [attr.y2]="axisY + 4"
               stroke="var(--color-violet)" stroke-width="1.5" stroke-dasharray="3 3" />
         <text [attr.x]="m.labelX" [attr.y]="axisY + 17" text-anchor="middle" style="font-size:12px;fill:var(--color-violet)">
-          {{ 'daily.scoreChart.median' | translate }}
+          {{ 'ui.scoreChart.median' | translate }}
           <tspan data-testid="score-median" style="font-weight:700;font-family:var(--font-display)">{{ m.value }}</tspan>
         </text>
       }
@@ -33,9 +33,9 @@
 
     @if (showBetterThan() && betterThanPercent() !== null) {
       <p class="text-center text-sm" style="color:var(--text-muted)" data-testid="score-better-than">
-        {{ 'daily.scoreChart.betterThanPrefix' | translate }}
+        {{ 'ui.scoreChart.betterThanPrefix' | translate }}
         <b style="font-family:var(--font-display);color:var(--color-accent-3)">{{ betterThanPercent() }} %</b>
-        {{ 'daily.scoreChart.betterThanSuffix' | translate }}
+        {{ 'ui.scoreChart.betterThanSuffix' | translate }}
       </p>
     }
   </div>
