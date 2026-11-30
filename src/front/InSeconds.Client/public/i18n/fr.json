@@ -266,6 +266,11 @@
     }
   },
   "account": {
+    "guestTile": {
+      "create": "Créer un compte",
+      "haveAccount": "J’ai déjà un compte",
+      "dismiss": "Fermer"
+    },
     "login": {
       "title": "Connexion ou inscription",
       "subtitle": "On t'envoie un lien de connexion par e-mail, sans mot de passe. Ta série et tes scores te suivent sur tous tes appareils.",
@@ -1283,9 +1288,6 @@
       }
     },
     "guestTile": {
-      "create": "Créer un compte",
-      "haveAccount": "J’ai déjà un compte",
-      "dismiss": "Fermer",
       "returning": {
         "title": "Garde tes parties et ta série",
         "body": "Sans compte, tout reste sur ce téléphone. Avec un compte, tu les retrouves partout et tu joues avec tes amis."

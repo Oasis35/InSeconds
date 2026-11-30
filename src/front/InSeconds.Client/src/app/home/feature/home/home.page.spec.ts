@@ -1,0 +1,98 @@
+import { NgComponentOutlet } from '@angular/common';
+import { Component, input, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { SoundService } from '../../../core/sound/sound.service';
+import { HOME_CHALLENGE, HomePhase } from '../../data-access/home-challenge';
+import { HomePage } from './home.page';
+
+@Component({ selector: 'app-fake-challenge-card', template: '<p data-testid="fake-card">{{ leading() ? "leading" : "alone" }}</p>' })
+class FakeChallengeCard {
+  static created = 0;
+  readonly leading = input(false);
+  constructor() {
+    FakeChallengeCard.created++;
+  }
+}
+
+@Component({ selector: 'app-brand', template: '<ng-content select="[brandRight]" />' })
+class FakeBrand {}
+@Component({ selector: 'app-decor-background', template: '' })
+class FakeDecor {}
+@Component({ selector: 'app-account-link', template: '<i data-testid="account-link"></i>' })
+class FakeAccountLink {}
+@Component({ selector: 'app-sound-link', template: '' })
+class FakeSoundLink {}
+@Component({ selector: 'app-instagram-link', template: '' })
+class FakeInstagramLink {}
+@Component({ selector: 'app-home-announce-slot', template: '<i data-testid="announce"></i>' })
+class FakeAnnounce {}
+@Component({ selector: 'app-home-legal-line', template: '<i data-testid="legal"></i>' })
+class FakeLegal {}
+@Component({ selector: 'app-install-line', template: '<i data-testid="install"></i>' })
+class FakeInstall {
+  readonly gamesPlayed = input<number | null>(null);
+}
+
+const hasLeadingEntry = signal(false);
+@Component({ selector: 'app-home-mode-entries', template: '<i [attr.data-testid]="\'entries-\' + placement()"></i>' })
+class FakeEntries {
+  readonly placement = input('all');
+  readonly hasLeadingEntry = hasLeadingEntry;
+}
+
+const phase = signal<HomePhase>('loading');
+
+function render(initial: HomePhase) {
+  hasLeadingEntry.set(false);
+  FakeChallengeCard.created = 0;
+  phase.set(initial);
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: HOME_CHALLENGE, useValue: { card: FakeChallengeCard, phase, gamesPlayed: signal(3) } },
+      { provide: SoundService, useValue: { available: false } },
+    ],
+  });
+  TestBed.overrideComponent(HomePage, {
+    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeInstall, FakeEntries] },
+  });
+  const fixture = TestBed.createComponent(HomePage);
+  fixture.detectChanges();
+  return { fixture, el: fixture.nativeElement as HTMLElement };
+}
+
+const ids = (el: HTMLElement) => [...el.querySelectorAll('[data-testid]')].map(e => e.getAttribute('data-testid'));
+
+describe('HomePage', () => {
+  it('chargement : seulement la carte du défi, sans liens, annonce, cartes des modes ni pied', () => {
+    expect(ids(render('loading').el)).toEqual(['home', 'fake-card']);
+  });
+
+  it('défi à jouer : liens, annonce, la carte du défi, puis toutes les cartes des modes', () => {
+    expect(ids(render('play').el)).toEqual(['home', 'account-link', 'announce', 'fake-card', 'entries-all', 'legal']);
+  });
+
+  it('défi fait : les cartes de tête, le résultat, les autres cartes puis la ligne d\'installation', () => {
+    expect(ids(render('done').el)).toEqual(['home', 'account-link', 'announce', 'entries-lead', 'fake-card', 'entries-rest', 'install', 'legal']);
+  });
+
+  it('erreur : la carte d\'erreur seule, avec les liens et le pied', () => {
+    expect(ids(render('error').el)).toEqual(['home', 'account-link', 'fake-card', 'legal']);
+  });
+
+  it('la carte du défi garde la même instance quand la phase change (ses effets ne repartent pas)', () => {
+    const { fixture } = render('loading');
+    phase.set('play');
+    fixture.detectChanges();
+    phase.set('done');
+    fixture.detectChanges();
+    expect(FakeChallengeCard.created).toBe(1);
+  });
+
+  it('une carte de tête posée au-dessus : la carte du défi le sait', () => {
+    const { fixture, el } = render('done');
+    expect(el.querySelector('[data-testid="fake-card"]')?.textContent).toBe('alone');
+    hasLeadingEntry.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="fake-card"]')?.textContent).toBe('leading');
+  });
+});

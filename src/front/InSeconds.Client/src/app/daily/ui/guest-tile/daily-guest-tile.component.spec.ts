@@ -2,10 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { GuestTileKind } from '../../domain/toasts';
-import { GuestAccountTileComponent } from './guest-account-tile.component';
+import { DailyGuestTileComponent } from './daily-guest-tile.component';
 
 function render(kind: GuestTileKind, streak = 0) {
-  const fixture = TestBed.createComponent(GuestAccountTileComponent);
+  const fixture = TestBed.createComponent(DailyGuestTileComponent);
   fixture.componentRef.setInput('kind', kind);
   fixture.componentRef.setInput('streak', streak);
   const dismissed = vi.fn();
@@ -14,7 +14,7 @@ function render(kind: GuestTileKind, streak = 0) {
   return { el: fixture.nativeElement as HTMLElement, dismissed };
 }
 
-describe('GuestAccountTileComponent', () => {
+describe('DailyGuestTileComponent', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService()] }));
 
   it.each(['returning', 'afterGame', 'freezeMiss'] as const)('%s : titre, phrase, « Créer un compte » et la croix qui ferme', kind => {
@@ -23,6 +23,7 @@ describe('GuestAccountTileComponent', () => {
     expect(el.textContent).toContain(`daily.guestTile.${kind}.body`);
     expect(el.querySelector('[data-testid="guest-tile-create"]')?.getAttribute('href')).toBe('/account/login');
     expect(el.querySelector('[data-testid="guest-tile-login"]')?.getAttribute('href')).toBe('/account/login');
+    expect(el.querySelector('app-streak-icon')).not.toBeNull();
     (el.querySelector('[data-testid="guest-tile-dismiss"]') as HTMLButtonElement).click();
     expect(dismissed).toHaveBeenCalledTimes(1);
   });

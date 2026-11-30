@@ -266,6 +266,11 @@
     }
   },
   "account": {
+    "guestTile": {
+      "create": "Create an account",
+      "haveAccount": "I already have an account",
+      "dismiss": "Close"
+    },
     "login": {
       "title": "Log in or sign up",
       "subtitle": "We'll email you a sign-in link, no password needed. Your streak and scores follow you on every device.",
@@ -1283,9 +1288,6 @@
       }
     },
     "guestTile": {
-      "create": "Create an account",
-      "haveAccount": "I already have an account",
-      "dismiss": "Close",
       "returning": {
         "title": "Keep your games and your streak",
         "body": "Without an account, everything stays on this phone. With one, you find them everywhere and play with your friends."
