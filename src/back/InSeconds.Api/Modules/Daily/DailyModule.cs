@@ -42,6 +42,8 @@ public static class DailyModule
         services.AddScheduledJob<GenerateDailyChallengeJob>(GenerateDailyChallengeJob.Id, GenerateDailyChallengeJob.DefaultCron);
         // Fige les statistiques de l'avant-veille. Tourne aussi en staging : elle n'appelle pas Deezer.
         services.AddScheduledJob<DailyCloseDayJob>(DailyCloseDayJob.Id, DailyCloseDayJob.DefaultCron);
+        // Un seul « recalculer toutes les photos figées » de l'admin à la fois.
+        services.AddScoped<IDayStatsRecomputeLock, PostgresDayStatsRecomputeLock>();
         services.AddScoped<IStreakGrants, DailyStreakGrants>();
         // Les scores du jour et de la semaine pour le classement d'un groupe. **Ajouté, jamais remplacé** : Social réunit les sources de chaque mode.
         services.AddScoped<IMemberScoreSource, DailyMemberScores>();

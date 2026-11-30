@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
 import {
-  ChallengePlayer, ChallengeStats, ChallengeStatsPage, ChallengeTrackStats, availableMonths,
+  ChallengePlayer, ChallengeStats, ChallengeStatsPage, ChallengeTrackStats, RecomputeAllResult, availableMonths,
 } from '../../domain/challenge';
 import { ChallengesApi } from '../challenges.api';
 
@@ -34,6 +34,7 @@ function defaults() {
   return {
     loadStats: vi.fn<(month?: string) => Promise<ChallengeStatsPage>>(() => Promise.resolve(statsPage([]))),
     recompute: vi.fn<(day: string) => Promise<ChallengeStats>>(() => Promise.resolve(challengeStats())),
+    recomputeAll: vi.fn<() => Promise<RecomputeAllResult>>(() => Promise.resolve({ recomputed: 0, failed: [] })),
   } satisfies Record<keyof ChallengesApi, unknown>;
 }
 

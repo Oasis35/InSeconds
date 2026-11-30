@@ -72,4 +72,14 @@ describe('ChallengesApi', () => {
     expect(challenge.computedAt).toBe('2026-10-06T10:00:00Z');
     expect(challenge.canRecompute).toBe(false);
   });
+
+  it('recalcule tous les jours figés : jours refaits, et jours en échec en texte', async () => {
+    const recomputeAllDayStats = vi.fn(() => of({ recomputed: 3, failed: ['2026-10-02' as unknown as Date] }));
+    const api = setup({ recomputeAllDayStats });
+
+    const result = await api.recomputeAll();
+
+    expect(recomputeAllDayStats).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ recomputed: 3, failed: ['2026-10-02'] });
+  });
 });

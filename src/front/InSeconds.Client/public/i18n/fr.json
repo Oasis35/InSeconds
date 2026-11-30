@@ -32,7 +32,8 @@
       "invalid_date": "Date invalide : le format attendu est aaaa-mm-jj.",
       "invalid_month": "Mois invalide : le format attendu est aaaa-mm.",
       "invalid_period": "Période invalide : 7, 30 ou 90 jours.",
-      "pool_insufficient": "Pool insuffisant : ajoutez des morceaux avec preview."
+      "pool_insufficient": "Pool insuffisant : ajoutez des morceaux avec preview.",
+      "recompute_in_progress": "Un recalcul de tous les jours est déjà en cours."
     },
     "players": {
       "email_taken": "Cette adresse est déjà utilisée par un autre compte.",
@@ -582,7 +583,15 @@
       "recomputeLink": "Recalculer",
       "recomputeConfirm": "Recalculer les stats de ce jour ? Les chiffres figés seront remplacés.",
       "recomputeYes": "Recalculer",
-      "recomputeNo": "Annuler"
+      "recomputeNo": "Annuler",
+      "recomputeAllLink": "Tout recalculer",
+      "recomputingAll": "Recalcul de tous les jours…",
+      "recomputeAllConfirm": "Recalculer les stats de tous les jours terminés ? Les chiffres figés de chaque jour seront remplacés. Cela peut prendre quelques secondes.",
+      "recomputeAllYes": "Tout recalculer",
+      "recomputeAllDone": "{{ count }} jours recalculés, {{ failed }} en échec.",
+      "recomputeAllDoneNone": "Aucun jour recalculé, {{ failed }} en échec.",
+      "recomputeAllDoneOne":"{{ count }} jour recalculé, {{ failed }} en échec.",
+      "recomputeAllFailedDays": "En échec : {{ days }}."
     },
     "groups": {
       "title": "Groupes ({{ count }})",

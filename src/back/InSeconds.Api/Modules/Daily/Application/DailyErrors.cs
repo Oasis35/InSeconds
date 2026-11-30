@@ -11,6 +11,10 @@ internal static class DailyProblems
     public static ProblemDetails NoChallenge() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, DailyErrorCodes.NoChallenge, "Aucun défi disponible pour aujourd'hui.");
 
+    /// <summary>Un recalcul de toutes les photos figées tourne déjà (admin).</summary>
+    public static ProblemDetails RecomputeInProgress() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyAdminErrorCodes.RecomputeInProgress, "Un recalcul des statistiques figées est déjà en cours.");
+
     public static ProblemDetails AlreadyPlayed() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.AlreadyPlayed, "Tu as déjà joué le défi du jour.");
 
@@ -79,6 +83,10 @@ internal static partial class DailyLog
     [LoggerMessage(EventId = 1304, Level = LogLevel.Warning,
         Message = "Aucun défi pour le {Day} au démarrage d'une partie : génération à la volée.")]
     public static partial void GeneratingOnTheFly(ILogger logger, DateOnly day);
+
+    [LoggerMessage(EventId = 1305, Level = LogLevel.Information,
+        Message = "Recalcul de toutes les statistiques figées : {Recomputed} jour(s) refait(s), {Failed} en échec.")]
+    public static partial void AllDayStatsRecomputed(ILogger logger, int recomputed, int failed);
 
     [LoggerMessage(EventId = 1307, Level = LogLevel.Information, Message = "Statistiques du {Day} figées.")]
     public static partial void DayClosed(ILogger logger, DateOnly day);
