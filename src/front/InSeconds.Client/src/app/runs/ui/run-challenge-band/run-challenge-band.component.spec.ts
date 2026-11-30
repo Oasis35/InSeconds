@@ -1,13 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { RunDailyBandComponent } from './run-daily-band.component';
+import { RunChallengeBandComponent } from './run-challenge-band.component';
 
-describe('RunDailyBandComponent', () => {
+describe('RunChallengeBandComponent', () => {
   function render(pending: boolean | null) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
-    const fixture = TestBed.createComponent(RunDailyBandComponent);
+    const fixture = TestBed.createComponent(RunChallengeBandComponent);
+    fixture.componentRef.setInput('link', '/');
+    fixture.componentRef.setInput('titleKey', 'daily.challengeLeft.title');
+    fixture.componentRef.setInput('doneKey', 'daily.challengeLeft.done');
+    fixture.componentRef.setInput('hoursKey', 'daily.challengeLeft.hours');
+    fixture.componentRef.setInput('minutesKey', 'daily.challengeLeft.minutes');
     fixture.componentRef.setInput('pending', pending);
     fixture.componentRef.setInput('left', { unit: 'hours', value: 6 });
     fixture.componentRef.setInput('clock', '06:12:40');
@@ -15,10 +20,10 @@ describe('RunDailyBandComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('défi à jouer : la carte cyan mène au jeu du jour', () => {
+  it('défi à jouer : la carte cyan mène au défi', () => {
     const el = render(true);
     expect(el.querySelector('[data-testid="daily-left"]')?.getAttribute('href')).toBe('/');
-    expect(el.textContent).toContain('runs.v4.band.title');
+    expect(el.textContent).toContain('daily.challengeLeft.title');
     expect(el.querySelector('[data-testid="daily-done-band"]')).toBeNull();
   });
 

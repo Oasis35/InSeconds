@@ -46,7 +46,7 @@ describe('SocialHomeEntryComponent', () => {
     // Le client de l'API est fourni par le composant lui-même (chargé à la demande) : le test le remplace là.
     TestBed.overrideComponent(SocialHomeEntryComponent, { set: { providers: [provideFakeSocialApi(api), GroupShare] } });
     if (options.lastGroup !== undefined) TestBed.inject(LastGroup).set(options.lastGroup);
-    TestBed.inject(ShellChromeStore).setDailyDone(options.dailyDone ?? false);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', !(options.dailyDone ?? false));
     const session = TestBed.inject(SessionStore);
     if (signedIn) session.signedIn(signedIn);
     session.markLoaded();
@@ -215,7 +215,7 @@ describe('SocialHomeEntryComponent', () => {
     const held = holdScores();
 
     chip(fixture, 7)?.click();
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
     held.slice(1).forEach(call => call.release());
     await settle(fixture);
@@ -245,7 +245,7 @@ describe('SocialHomeEntryComponent', () => {
     const held: { groupId: number; resolve: (scores: Awaited<ReturnType<typeof api.scores>>) => void; reject: () => void }[] = [];
     api.scores = (groupId: number) => new Promise((resolve, reject) => held.push({ groupId, resolve, reject: () => reject(new Error('down')) }));
 
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
     chip(fixture, 7)?.click();
     held[0].resolve({ groupId: 4, name: 'Potes', daily: DAILY });
@@ -301,7 +301,7 @@ describe('SocialHomeEntryComponent', () => {
     chip(fixture, 7)?.click();
     await settle(fixture);
 
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
 
     expect(api.calls).toEqual(['myGroups', 'scores:4', 'scores:7', 'myGroups', 'scores:7']);
@@ -324,7 +324,7 @@ describe('SocialHomeEntryComponent', () => {
     expect(card(fixture)?.dataset['kind']).toBe('pending');
 
     api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', daily: DAILY });
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
 
     expect(card(fixture)?.dataset['kind']).toBe('revealed');

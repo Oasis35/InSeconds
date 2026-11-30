@@ -103,8 +103,8 @@
                   <app-score-list [rows]="todayRows()" [lang]="language.current()" unplayedKey="social.scores.notYet" />
                 } @else {
                   <!-- Fermé alors que le défi du jour est joué : il a été abandonné sans réponse, il n'y a plus rien à jouer aujourd'hui. -->
-                  <app-today-played [entries]="scores.today" [abandoned]="chrome.dailyDone() === true" />
-                  @if (chrome.dailyDone() !== true) {
+                  <app-today-played [entries]="scores.today" [abandoned]="chrome.allChallengesDone()" />
+                  @if (!chrome.allChallengesDone()) {
                     <a appButton routerLink="/daily" [block]="true" data-testid="ranking-play">{{ 'social.scores.play' | translate }}</a>
                   }
                 }

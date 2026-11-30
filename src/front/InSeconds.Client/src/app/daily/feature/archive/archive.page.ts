@@ -8,6 +8,7 @@ import { PageMetaService } from '../../../core/seo/page-meta.service';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
 import { DayFriendsSlotComponent } from '../../../core/shell/day-friends-slot/day-friends-slot.component';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
+import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
@@ -42,6 +43,7 @@ export class ArchivePage implements OnInit {
   protected readonly language = inject(LanguageService);
   protected readonly errorReporting = inject(ErrorReportingService);
   protected readonly chrome = inject(ShellChromeStore);
+  protected readonly dailyChallengeId = DAILY_CHALLENGE_ID;
   protected readonly player = inject(AudioPreviewPlayer);
   private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);

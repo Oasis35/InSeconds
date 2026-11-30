@@ -182,7 +182,7 @@ describe('RunFinishComponent', () => {
       const band = (element: HTMLElement) => element.querySelector<HTMLElement>('[data-testid="finish-bottom"]')!;
 
       const first = renderLevel(finish({ level }), true);
-      first.fixture.componentRef.setInput('dailyFirst', true);
+      first.fixture.componentRef.setInput('challengeFirst', true);
       first.fixture.detectChanges();
       expect(again(first.element).classList).toContain('app-button--accent');
       expect(band(first.element).style.order).toBe('-1');

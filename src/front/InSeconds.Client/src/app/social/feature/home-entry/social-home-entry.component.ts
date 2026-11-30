@@ -82,7 +82,7 @@ export class SocialHomeEntryComponent {
       if (!this.session.loaded()) return;
       const linked = this.session.isLinked();
       // Le défi du jour qui se termine relit la carte : les scores du jour arrivent.
-      this.chrome.dailyDone();
+      this.chrome.challengesLeft();
       untracked(() => void this.load(linked));
     });
   }

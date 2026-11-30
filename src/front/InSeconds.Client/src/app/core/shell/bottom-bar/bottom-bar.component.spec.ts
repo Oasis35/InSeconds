@@ -3,15 +3,20 @@ import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SessionStore } from '../../session/session.store';
 import { ShellChromeStore } from '../shell-chrome.store';
-import { DAILY_DONE_LOADER } from '../daily-done-loader';
+import { CHALLENGE_STATUS_SOURCES, ChallengeStatusSource } from '../challenge-status';
 import { BottomBarComponent } from './bottom-bar.component';
+
+/** Un défi déclaré par un mode : la barre n'en lit que l'id et la lecture. */
+function source(load: () => Promise<boolean | null>): ChallengeStatusSource {
+  return { id: 'daily', link: '/', leftKey: '', titleKey: '', doneKey: '', leftHoursKey: '', leftMinutesKey: '', secondsUntilNext: () => 0, load };
+}
 
 describe('BottomBarComponent', () => {
   async function render(url: string, state: { immersive?: boolean; dailyDone?: boolean | null }) {
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }])] });
     const chrome = TestBed.inject(ShellChromeStore);
     chrome.setImmersive(state.immersive ?? false);
-    chrome.setDailyDone(state.dailyDone ?? null);
+    chrome.setChallengePending('daily', state.dailyDone === undefined || state.dailyDone === null ? null : !state.dailyDone);
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(BottomBarComponent);
     fixture.detectChanges();
@@ -44,7 +49,7 @@ describe('BottomBarComponent', () => {
   it("le défi du jour à faire s'agite, pas quand il est joué", async () => {
     const { el, fixture, chrome } = await render('/survie', { dailyDone: false });
     expect(el.querySelector('[data-testid="daily-pending"]')).not.toBeNull();
-    chrome.setDailyDone(true);
+    chrome.setChallengePending('daily', false);
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="daily-pending"]')).toBeNull();
   });
@@ -95,21 +100,21 @@ describe('BottomBarComponent', () => {
   });
 
   it("arrivé directement sur une page de la barre, il lit si le défi du jour est joué, sans écraser ce que le jeu du jour a dit", async () => {
-    const daily = vi.fn(async () => true);
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }]), { provide: DAILY_DONE_LOADER, useValue: daily }] });
+    const daily = vi.fn(async () => false);
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }]), { provide: CHALLENGE_STATUS_SOURCES, multi: true, useValue: source(daily) }] });
     const chrome = TestBed.inject(ShellChromeStore);
     await TestBed.inject(Router).navigateByUrl('/survie');
     TestBed.createComponent(BottomBarComponent).detectChanges();
     for (let i = 0; i < 6; i++) { TestBed.tick(); await Promise.resolve(); }
     expect(daily).toHaveBeenCalledTimes(1);
-    expect(chrome.dailyDone()).toBe(true);
+    expect(chrome.challengePending('daily')).toBe(false);
 
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }]), { provide: DAILY_DONE_LOADER, useValue: async () => true }] });
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }]), { provide: CHALLENGE_STATUS_SOURCES, multi: true, useValue: source(async () => false) }] });
     const other = TestBed.inject(ShellChromeStore);
-    other.setDailyDone(false);
+    other.setChallengePending('daily', true);
     TestBed.createComponent(BottomBarComponent).detectChanges();
     for (let i = 0; i < 6; i++) { TestBed.tick(); await Promise.resolve(); }
-    expect(other.dailyDone()).toBe(false);
+    expect(other.challengePending('daily')).toBe(true);
   });
 });

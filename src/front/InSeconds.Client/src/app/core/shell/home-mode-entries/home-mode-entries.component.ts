@@ -19,7 +19,7 @@ export class HomeModeEntriesComponent implements OnInit {
   /** Les entrées réellement posées (une entrée qui ne se charge pas n'y est pas). */
   private readonly placedEntries = signal<readonly HomeModeEntry[]>([]);
   /** Une entrée de tête est posée et sa carte s'affiche : elle est la tuile du moment, le reste de l'accueil s'efface devant elle. */
-  readonly hasLeadingEntry = computed(() => this.placedEntries().some(entry => entry.leadsWhenDailyDone?.() === true));
+  readonly hasLeadingEntry = computed(() => this.placedEntries().some(entry => entry.leadsWhenChallengesDone?.() === true));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
@@ -40,5 +40,5 @@ export class HomeModeEntriesComponent implements OnInit {
 
 function placed(entry: HomeModeEntry, placement: HomeEntryPlacement): boolean {
   if (placement === 'all') return true;
-  return (entry.leadsWhenDailyDone !== undefined) === (placement === 'lead');
+  return (entry.leadsWhenChallengesDone !== undefined) === (placement === 'lead');
 }

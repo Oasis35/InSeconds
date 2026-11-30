@@ -1,3 +1,4 @@
+import { CHALLENGE_STATUS_SOURCES } from '../../../core/shell/challenge-status';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ import { RunSounds } from '../../data-access/run-sounds';
 import { RunPseudoScreenComponent } from '../../ui/run-pseudo-screen/run-pseudo-screen.component';
 import { RunComparisonScreenComponent } from '../../ui/run-comparison-screen/run-comparison-screen.component';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
-import { RunDailyBandComponent } from '../../ui/run-daily-band/run-daily-band.component';
+import { RunChallengeBandComponent } from '../../ui/run-challenge-band/run-challenge-band.component';
 import { RunFinishComponent } from '../../ui/run-finish/run-finish.component';
 import { RunHeaderComponent } from '../../ui/run-header/run-header.component';
 import { RunThemeScreenComponent } from '../../ui/run-theme-screen/run-theme-screen.component';
@@ -40,7 +41,7 @@ import { RunWithdrawnCardComponent } from '../../ui/run-withdrawn-card/run-withd
 import { GroupsStore } from '../../../social/data-access/groups.store';
 import { PendingInvite } from '../../../social/data-access/pending-invite';
 import { GroupsStripComponent } from '../../../social/feature/groups-strip/groups-strip.component';
-import { formatCountdown, secondsUntilMidnightUtc, timeLeft } from '../../../core/game-day/game-day';
+import { formatCountdown, timeLeft } from '../../../core/game-day/game-day';
 import { RoundDot, RunFinish } from '../../domain/run';
 import { RunHitsLineComponent } from '../hits-line/run-hits-line.component';
 import { reloadMomentFor } from '../reload-moment';
@@ -55,7 +56,7 @@ import { RunShareSheetComponent, RunShareSheetData } from '../share-sheet/run-sh
   selector: 'app-runs-page',
   imports: [HomeLegalLineComponent, 
     TranslatePipe, RouterLink, DecorBackgroundComponent, TrackRoundComponent, RunHeaderComponent, RunClockComponent, RunRevealComponent, RunPileComponent, RunScoreboardComponent,
-    RunWithdrawnCardComponent, RunFinishComponent, RunDailyBandComponent, RunWelcomeScreenComponent, RunStatusScreenComponent, ResumeScreenComponent,
+    RunWithdrawnCardComponent, RunFinishComponent, RunChallengeBandComponent, RunWelcomeScreenComponent, RunStatusScreenComponent, ResumeScreenComponent,
     RunLinkScreenComponent, RunThemeScreenComponent, RunPseudoScreenComponent, RunComparisonScreenComponent, RunPalierComponent,
     GroupsStripComponent, RunHitsLineComponent, BrandComponent, InstagramLinkComponent,
   ],
@@ -108,15 +109,26 @@ export class RunsPage implements OnInit {
   /** L'écran affiché : l'accueil du mode attend que le flag de la V4 soit lu (pas d'ancien accueil qui change de forme ensuite). */
   protected readonly screen = computed(() => (!this.chrome.survieKnown() && this.store.screen() === 'welcome' ? 'loading' : this.store.screen()));
 
-  /** Les secondes avant minuit UTC (le prochain défi), pour la bande du défi du jour ; au passage de minuit, un nouveau défi est à jouer. */
-  private readonly secondsLeft = signal(secondsUntilMidnightUtc(new Date()));
-  protected readonly timeLeftToNextDay = computed(() => timeLeft(this.secondsLeft()));
+  /** Les défis que les modes déclarent à la coque : Survie rappelle celui qui reste à jouer sans savoir quel mode le porte. */
+  private readonly challenges = inject(CHALLENGE_STATUS_SOURCES);
+  /** Le défi à rappeler : le premier qui reste à jouer, sinon le premier déclaré (pour dire « terminé · prochain dans »). */
+  protected readonly challenge = computed(() => this.challenges.find(source => this.chrome.challengePending(source.id) === true) ?? this.challenges[0] ?? null);
+  protected readonly challengePending = computed(() => {
+    const source = this.challenge();
+    return source ? this.chrome.challengePending(source.id) : null;
+  });
+
+  /** Les secondes avant le prochain défi, pour la bande ; quand elles remontent (un défi neuf), il est à jouer. */
+  private readonly secondsLeft = signal(this.challenges[0]?.secondsUntilNext() ?? 0);
+  protected readonly timeLeftToNextChallenge = computed(() => timeLeft(this.secondsLeft()));
   protected readonly clock = computed(() => formatCountdown(this.secondsLeft()));
 
   constructor() {
     const tick = setInterval(() => {
-      const next = secondsUntilMidnightUtc(new Date());
-      if (next > this.secondsLeft()) this.chrome.setDailyDone(false);
+      const source = this.challenge();
+      if (!source) return;
+      const next = source.secondsUntilNext();
+      if (next > this.secondsLeft()) this.chrome.setChallengePending(source.id, true);
       this.secondsLeft.set(next);
     }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
@@ -147,7 +159,7 @@ export class RunsPage implements OnInit {
     });
     // Sans accès sur invitation, le mode n'a pas d'écran : retour au jeu du jour, sans laisser `/survie` dans l'historique.
     effect(() => {
-      if (this.store.screen() === 'access_denied') void this.router.navigateByUrl('/daily', { replaceUrl: true });
+      if (this.store.screen() === 'access_denied') void this.router.navigateByUrl('/', { replaceUrl: true });
     });
   }
 

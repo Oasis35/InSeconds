@@ -28,7 +28,7 @@ describe('RunStatusScreenComponent', () => {
 
     expect(element.textContent).toContain('runs.status.not_found.title');
     expect(element.querySelector('[data-testid="run-retry"]')).toBeNull();
-    expect(element.querySelector('a')?.getAttribute('href')).toBe('/daily');
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/');
   });
 
   it("le lien d'un ami sans accès : un seul bouton vers le défi du jour, ni « Réessayer » ni création de compte", () => {
@@ -38,7 +38,7 @@ describe('RunStatusScreenComponent', () => {
     expect(element.querySelector('[data-testid="run-retry"]')).toBeNull();
     const links = element.querySelectorAll('a');
     expect(links).toHaveLength(1);
-    expect(links[0].getAttribute('href')).toBe('/daily');
+    expect(links[0].getAttribute('href')).toBe('/');
     expect(element.querySelector('[data-testid="run-blocked-daily"]')).not.toBeNull();
   });
 
@@ -57,6 +57,6 @@ describe('RunStatusScreenComponent', () => {
   it('renvoie toujours vers le jeu du jour', () => {
     const { element } = render('error');
 
-    expect(element.querySelector('a')?.getAttribute('href')).toBe('/daily');
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/');
   });
 });

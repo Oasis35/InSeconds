@@ -6,7 +6,9 @@ describe('ShellChromeStore', () => {
     const store = TestBed.inject(ShellChromeStore);
     expect(store.survie()).toBe(false);
     expect(store.immersive()).toBe(false);
-    expect(store.dailyDone()).toBeNull();
+    expect(store.challengesLeft()).toBeNull();
+    expect(store.hasChallengeLeft()).toBe(false);
+    expect(store.allChallengesDone()).toBe(false);
     expect(store.adminAlerts()).toBeNull();
   });
 
@@ -22,8 +24,19 @@ describe('ShellChromeStore', () => {
     const store = TestBed.inject(ShellChromeStore);
     store.setSurvie(true);
     store.setImmersive(true);
-    store.setDailyDone(false);
-    expect([store.survie(), store.immersive(), store.dailyDone()]).toEqual([true, true, false]);
+    store.setChallengePending('daily', true);
+    expect([store.survie(), store.immersive(), store.challengePending('daily')]).toEqual([true, true, true]);
+  });
+
+  it("compte les défis que les modes déclarent, sans en connaître aucun", () => {
+    const store = TestBed.inject(ShellChromeStore);
+    store.setChallengePending('daily', null);
+    expect(store.challengesLeft()).toBeNull();
+    store.setChallengePending('daily', false);
+    expect([store.challengesLeft(), store.allChallengesDone(), store.hasChallengeLeft()]).toEqual([0, true, false]);
+    store.setChallengePending('autre', true);
+    expect([store.challengesLeft(), store.allChallengesDone(), store.hasChallengeLeft()]).toEqual([1, false, true]);
+    expect([store.challengePending('daily'), store.challengePending('autre'), store.challengePending('absent')]).toEqual([false, true, null]);
   });
 
   it("sait si l'accès Survie a été lu", () => {

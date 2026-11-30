@@ -170,7 +170,7 @@ describe('RunsPage', () => {
     await fixture.whenStable();
     TestBed.tick();
 
-    expect(navigate).toHaveBeenCalledWith('/daily', { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
   });
 
   it('avec accès, reste sur le mode', async () => {
