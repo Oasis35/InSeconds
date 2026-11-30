@@ -1,4 +1,4 @@
-// Vérifie que l'accueil du jeu du jour (`/`) n'importe jamais la manche (`/daily`) : la manche, avec le lecteur audio, la forme d'onde et
+// Vérifie que l'accueil (`/`, le domaine `home` et la carte du jour de `daily`) n'importe jamais la manche (`/daily`) : la manche, avec le lecteur audio, la forme d'onde et
 // l'autocomplétion, est une route à la demande. Sheriff ne voit pas ces fichiers comme deux ensembles : ils sont tous dans `daily` et
 // `gameplay`. Seul `gameplay/data-access/shared-audio` (aucune dépendance) est permis côté accueil, pour déverrouiller le son dans le clic ;
 // l'import dynamique de `daily-round.routes` (chargement de fond) n'est pas un `from` et reste permis.
@@ -46,7 +46,7 @@ export function violationsIn(source, isRoundOnly = rule => ROUND_ONLY.some(r => 
 // Le test importe `violationsIn` sans lancer le scan.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const violations = [];
-  for (const file of filesIn(join(APP, 'daily'))) {
+  for (const file of [...filesIn(join(APP, 'daily')), ...filesIn(join(APP, 'home'))]) {
     const relativePath = relative(APP, file).split(sep).join('/');
     if (ROUND_SIDE.some(part => relativePath.startsWith(part))) continue;
     for (const { line, text } of violationsIn(readFileSync(file, 'utf8'))) violations.push(`src/app/${relativePath}:${line}  ${text}`);

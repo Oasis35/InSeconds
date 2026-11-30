@@ -13,10 +13,11 @@ import { reloadMomentFor } from '../reload-moment';
 import { DailyLauncher } from './daily-launcher';
 import { DailyResultView, DailyStartup, StreakSheetOpener } from './daily-view';
 import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
+import { provideDailyHome } from '../home-card/provide-daily-home';
 
 /**
  * La coquille du jeu du jour : elle porte l'état du jour (`HomeStore`, le partage, les notices de série) et laisse deux pages le montrer ou le
- * jouer, l'accueil (`/`, les cartes des modes) et la manche (`/daily`, chargée à la demande avec le lecteur, qui a ses propres stores). Les
+ * jouer, l'accueil (`/`, la page du domaine `home`, qui pose la carte du jour fournie ici par `provideDailyHome()` et les cartes des modes) et la manche (`/daily`, chargée à la demande avec le lecteur, qui a ses propres stores). Les
  * stores de la coque vivent tant qu'on passe de l'une à l'autre : la manche rend sa fin à l'accueil (`HomeStore.finishGame`), qui la lit chez lui.
  * Elle ne décide plus de la page qui montre quoi : c'est la manche qui rend la main à l'accueil quand il n'y a plus rien à jouer, et `/daily` sans
  * clic renvoie sur `/` (`startIntentGuard`).
@@ -24,7 +25,7 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 @Component({
   selector: 'app-daily-shell',
   imports: [RouterOutlet],
-  providers: [HomeStore, DailyShare, LostStreakNotice, GuestStreakNotice, DailyLauncher, DailyStartup, StreakSheetOpener, DailyResultView],
+  providers: [HomeStore, DailyShare, LostStreakNotice, GuestStreakNotice, DailyLauncher, DailyStartup, StreakSheetOpener, DailyResultView, provideDailyHome()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <router-outlet />
