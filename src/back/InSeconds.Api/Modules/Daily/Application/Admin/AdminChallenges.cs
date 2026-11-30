@@ -9,7 +9,7 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Daily.Application;
 
-/// <summary>Un joueur d'un défi. Le pseudo est vide pour un invité et pour un joueur supprimé depuis (une photo figée le garde jusqu'au recalcul).</summary>
+/// <summary>Un joueur d'un défi. Le pseudo est vide pour un invité et pour un joueur supprimé depuis (sa ligne reste dans la photo figée, sous un identifiant anonyme, jusqu'au recalcul).</summary>
 public sealed record AdminChallengePlayer(Guid PlayerId, string Status, int Score, string? Pseudo);
 
 /// <summary>Les chiffres d'un morceau du défi. Le titre est le titre affiché (sans parenthèses ni crochets) : un renommage se voit tout de suite.</summary>
@@ -50,8 +50,8 @@ public static class GetChallengeStatsEndpoint
     /// tous les mois qui ont un défi (l'admin charge un mois quand on y navigue). **Un jour terminé pour de
     /// bon (J-2 et avant) est lu dans sa photo figée**, la veille et le jour même sont calculés en direct (une partie peut encore s'y
     /// finir, piège 18) par la même règle. **Le pseudo et le titre ne sont jamais figés** : ils sont joints ici, un renommage ou un changement de
-    /// pseudo se voit donc sans recalcul ; le pseudo d'un joueur supprimé après la photo n'est plus montré (limite connue), il reste compté
-    /// jusqu'au prochain recalcul.
+    /// pseudo se voit donc sans recalcul ; la ligne d'un joueur supprimé après la photo y reste, anonyme (sans identifiant ni pseudo) et
+    /// comptée, jusqu'au prochain recalcul.
     /// </summary>
     [WolverineGet("/api/admin/daily/challenges/stats", OperationId = "getChallengeStats")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { RecomputeAllResult } from '../../../domain/challenge';
 import { DayKpis } from '../../../domain/dashboard';
 import { DashboardKpisComponent } from './dashboard-kpis.component';
 
@@ -9,7 +10,10 @@ const kpis = (overrides: Partial<DayKpis> = {}): DayKpis => ({
 });
 
 describe('DashboardKpisComponent', () => {
-  function render(value: DayKpis | null, inputs: Partial<{ openByDefault: boolean; canRecompute: boolean; computedAt: string | null; recomputing: boolean; recomputeErrorKey: string | null }> = {}) {
+  function render(value: DayKpis | null, inputs: Partial<{
+    openByDefault: boolean; canRecompute: boolean; computedAt: string | null; recomputing: boolean; recomputeErrorKey: string | null;
+    recomputingAll: boolean; recomputeAllResult: RecomputeAllResult | null; recomputeAllErrorKey: string | null;
+  }> = {}) {
     TestBed.resetTestingModule(); // un test peut afficher plusieurs jours : chaque rendu repart d'un module neuf
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(DashboardKpisComponent);
@@ -172,6 +176,98 @@ describe('DashboardKpisComponent', () => {
       const { element } = render(kpis(), { openByDefault: true, canRecompute: true, recomputeErrorKey: 'errors.admin.day_not_over' });
 
       expect(element.querySelector('[role="alert"]')?.textContent).toContain('errors.admin.day_not_over');
+    });
+
+    describe('tout recalculer', () => {
+      it('le lien demande d\'abord une confirmation, sans rien lancer', () => {
+        const { fixture, byTestId, click } = render(kpis(), { openByDefault: true, canRecompute: true });
+        const recomputeAll = vi.fn();
+        fixture.componentInstance.recomputeAll.subscribe(recomputeAll);
+
+        expect(byTestId('recompute-all-confirm')).toBeNull();
+        click('recompute-all-link');
+
+        expect(byTestId('recompute-all-confirm')).not.toBeNull();
+        expect(byTestId('recompute-all-link')!.hasAttribute('disabled')).toBe(true);
+        expect(recomputeAll).not.toHaveBeenCalled();
+      });
+
+      it('« Oui » le lance une fois et referme la confirmation', () => {
+        const { fixture, byTestId, click, recompute } = render(kpis(), { openByDefault: true, canRecompute: true });
+        const recomputeAll = vi.fn();
+        fixture.componentInstance.recomputeAll.subscribe(recomputeAll);
+
+        click('recompute-all-link');
+        click('recompute-all-yes');
+
+        expect(recomputeAll).toHaveBeenCalledTimes(1);
+        expect(recompute).not.toHaveBeenCalled();
+        expect(byTestId('recompute-all-confirm')).toBeNull();
+      });
+
+      it('« Non » referme la confirmation sans rien lancer', () => {
+        const { fixture, byTestId, click } = render(kpis(), { openByDefault: true, canRecompute: true });
+        const recomputeAll = vi.fn();
+        fixture.componentInstance.recomputeAll.subscribe(recomputeAll);
+
+        click('recompute-all-link');
+        click('recompute-all-no');
+
+        expect(recomputeAll).not.toHaveBeenCalled();
+        expect(byTestId('recompute-all-confirm')).toBeNull();
+        expect(byTestId('recompute-all-link')!.hasAttribute('disabled')).toBe(false);
+      });
+
+      it('une seule confirmation à la fois : ouvrir l\'une referme l\'autre', () => {
+        const { byTestId, click } = render(kpis(), { openByDefault: true, canRecompute: true });
+
+        click('recompute-link');
+        click('recompute-all-link');
+        expect(byTestId('recompute-confirm')).toBeNull();
+        expect(byTestId('recompute-all-confirm')).not.toBeNull();
+
+        click('recompute-link');
+        expect(byTestId('recompute-all-confirm')).toBeNull();
+        expect(byTestId('recompute-confirm')).not.toBeNull();
+      });
+
+      it('pendant le recalcul de tous les jours, les deux liens sont grisés', () => {
+        const { byTestId } = render(kpis(), { openByDefault: true, canRecompute: true, recomputingAll: true });
+
+        expect(byTestId('recompute-all-link')!.hasAttribute('disabled')).toBe(true);
+        expect(byTestId('recompute-all-link')!.textContent).toContain('admin.challenges.recomputingAll');
+        expect(byTestId('recompute-link')!.hasAttribute('disabled')).toBe(true);
+      });
+
+      it('le compte rendu dit les jours refaits et ceux en échec, dont les dates', () => {
+        const { text, byTestId } = render(kpis(), {
+          openByDefault: true, canRecompute: true, recomputeAllResult: { recomputed: 12, failed: ['2026-10-02', '2026-10-03'] },
+        });
+
+        expect(text('recompute-all-result')).toContain('admin.challenges.recomputeAllDone');
+        expect(text('recompute-all-result')).not.toContain('recomputeAllDoneOne');
+        expect(text('recompute-all-failed-days')).toContain('admin.challenges.recomputeAllFailedDays');
+        expect(byTestId('recompute-all-failed-days')).not.toBeNull();
+      });
+
+      it('un seul jour refait : le libellé du singulier, sans jour en échec à lister', () => {
+        const { text, byTestId } = render(kpis(), { openByDefault: true, canRecompute: true, recomputeAllResult: { recomputed: 1, failed: [] } });
+
+        expect(text('recompute-all-result')).toContain('admin.challenges.recomputeAllDoneOne');
+        expect(byTestId('recompute-all-failed-days')).toBeNull();
+      });
+
+      it('aucun jour refait : le libellé « aucun », jamais « 0 jours »', () => {
+        const { text } = render(kpis(), { openByDefault: true, canRecompute: true, recomputeAllResult: { recomputed: 0, failed: [] } });
+
+        expect(text('recompute-all-result')).toContain('admin.challenges.recomputeAllDoneNone');
+      });
+
+      it('l\'erreur du lancement s\'affiche, dans une alerte', () => {
+        const { text } = render(kpis(), { openByDefault: true, canRecompute: true, recomputeAllErrorKey: 'errors.admin.recompute_in_progress' });
+
+        expect(text('recompute-all-error')).toContain('errors.admin.recompute_in_progress');
+      });
     });
 
     it('changer de jour referme une confirmation restée ouverte', () => {

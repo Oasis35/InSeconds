@@ -9,7 +9,7 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
-// Le sas de l'admin (« À valider ») : des morceaux de Deezer qui attendent la décision de l'admin avant d'entrer dans le pool. L'import les lit chez
+// Le sas de l'admin (« À valider ») : des morceaux de Deezer qui attendent la décision de l'admin avant d'entrer dans le pool. Ils sont lus chez
 // Deezer en arrière-plan, par lots espacés comme le contrôle nocturne (Deezer limite à ~50 requêtes / 5 s, piège 16) ; l'admin les écoute, puis les
 // ajoute (même logique que l'ajout à la main) ou les écarte. Rien n'entre au pool sans son clic.
 
@@ -29,88 +29,6 @@ internal static class CandidateBatches
             else
                 outgoing.Delay(current, delay);
         }
-    }
-}
-
-/// <summary>Un morceau à importer : son identifiant Deezer et, si l'import en donne une, sa priorité (A, B ou C).</summary>
-public sealed record ImportCandidateItem(long DeezerTrackId, string? Priority = null);
-
-public sealed record ImportCandidates(IReadOnlyList<ImportCandidateItem> Items);
-
-/// <param name="Created">Les candidats neufs, à lire chez Deezer.</param>
-/// <param name="AlreadyCandidates">Ceux qui étaient déjà dans le sas (la priorité est reprise si le candidat n'en avait pas).</param>
-/// <param name="AlreadyInCatalogue">Ceux qui sont déjà au pool : ils n'entrent pas dans le sas.</param>
-public sealed record ImportCandidatesResult(int Created, int AlreadyCandidates, int AlreadyInCatalogue);
-
-public sealed class ImportCandidatesValidator : AbstractValidator<ImportCandidates>
-{
-    public ImportCandidatesValidator()
-    {
-        RuleFor(x => x.Items).NotEmpty().Must(i => i is null || i.Count <= Candidate.MaxImport)
-            .WithMessage($"Au plus {Candidate.MaxImport} morceaux à la fois.");
-        RuleForEach(x => x.Items).Must(i => i is { DeezerTrackId: > 0 } && Candidate.IsValidPriority(i.Priority));
-    }
-}
-
-/// <summary>Ce que l'import a chargé : les morceaux demandés (un par identifiant), ceux du pool et les candidats qui existent déjà.</summary>
-public sealed record CandidatesImportPlan(
-    IReadOnlyList<ImportCandidateItem> Items, IReadOnlySet<long> InCatalogue, IReadOnlyDictionary<long, Candidate> Existing);
-
-public static class ImportCandidatesEndpoint
-{
-    public static async Task<CandidatesImportPlan> LoadAsync(ImportCandidates request, ICatalogueStore store, ICandidateStore candidates, CancellationToken ct)
-    {
-        // Un identifiant qui revient garde la première priorité donnée.
-        var items = request.Items
-            .GroupBy(i => i.DeezerTrackId)
-            .Select(g => new ImportCandidateItem(g.Key, g.Select(i => i.Priority).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p))))
-            .ToList();
-        var ids = items.Select(i => i.DeezerTrackId).ToList();
-        var inPool = await store.DeezerIdsInPoolAsync(ids, ct);
-        var existing = (await candidates.FindCandidatesByDeezerIdsAsync(ids, ct)).ToDictionary(c => c.DeezerTrackId);
-        return new CandidatesImportPlan(items, inPool, existing);
-    }
-
-    /// <summary>
-    /// <c>POST /api/admin/catalogue/candidates</c> <c>{ items: [{ deezerTrackId, priority? }] }</c> : met ces morceaux dans le sas, puis les lit chez Deezer en
-    /// arrière-plan (lots de 10, espacés de 1,5 s) : l'écran se remplit au fil de l'eau. 1000 morceaux au plus à la fois. Un morceau déjà au pool
-    /// n'entre pas, un morceau déjà candidat n'est pas dupliqué.
-    /// </summary>
-    [WolverinePost("/api/admin/catalogue/candidates", OperationId = "importCandidates")]
-    public static async Task<(ImportCandidatesResult, OutgoingMessages)> Post(
-        ImportCandidates request, [NotBody] CandidatesImportPlan plan, ICandidateStore store, IOptionsMonitor<RefreshOptions> options,
-        TimeProvider time, CancellationToken ct)
-    {
-        var now = time.GetUtcNow();
-        var toRead = new List<int>();
-        int created = 0, known = 0, inCatalogue = 0;
-        foreach (var item in plan.Items)
-        {
-            if (plan.InCatalogue.Contains(item.DeezerTrackId))
-            {
-                inCatalogue++;
-                continue;
-            }
-
-            if (plan.Existing.TryGetValue(item.DeezerTrackId, out var existing))
-            {
-                known++;
-                if (existing.Priority is null && !string.IsNullOrWhiteSpace(item.Priority))
-                    existing.SetPriority(item.Priority);
-                if (existing.Status == CandidateStatus.Pending && !existing.IsDismissed)
-                    toRead.Add(existing.Id);
-                continue;
-            }
-
-            var candidate = Candidate.Create(item.DeezerTrackId, item.Priority, now);
-            await store.AddCandidateAsync(candidate, ct);
-            toRead.Add(candidate.Id);
-            created++;
-        }
-
-        var messages = new OutgoingMessages();
-        CandidateBatches.Schedule(messages, toRead, options.CurrentValue, ids => new ReadCandidates(ids));
-        return (new ImportCandidatesResult(created, known, inCatalogue), messages);
     }
 }
 

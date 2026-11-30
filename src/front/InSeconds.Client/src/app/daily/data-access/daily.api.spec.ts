@@ -52,7 +52,7 @@ describe('DailyApi', () => {
     const started = {
       sessionId: 9, tracks: [{ position: 1, previewUrl: 'u1' }], streak: STREAK, isResuming: true, nextPosition: 2,
       completedAnswers: [{ position: 1, artistCorrect: true, titleCorrect: false, score: 425, listenedSeconds: 1, correctArtist: 'A', correctTitle: 'T', deezerTrackId: 3, coverUrl: undefined }],
-      currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 1 },
+      currentTrack: { position: 2, listenedSeconds: 2, failedAttempts: 1, artistFound: true, titleFound: false },
     } as unknown as StartSessionResponse;
 
     it('rend la partie en types du domaine, réponses reprises comprises', async () => {
@@ -64,7 +64,7 @@ describe('DailyApi', () => {
       if (outcome.kind !== 'ok') return;
       expect(outcome.session.sessionId).toBe(9);
       expect(outcome.session.completedAnswers[0]).toMatchObject({ position: 1, score: 425, coverUrl: null, distribution: [], notFoundCount: 0 });
-      expect(outcome.session.currentTrack).toEqual({ position: 2, listenedSeconds: 2, failedAttempts: 1 });
+      expect(outcome.session.currentTrack).toEqual({ position: 2, listenedSeconds: 2, failedAttempts: 1, artistFound: true, titleFound: false });
     });
 
     it.each([
@@ -96,10 +96,10 @@ describe('DailyApi', () => {
       expect(result).toMatchObject({ kind: 'answered', answered: { position: 2, score: 850, averageSecondsWhenCorrect: null, distribution: [{ durationSeconds: 1, count: 2 }] } });
     });
 
-    it('une seconde tentative offerte ne rend aucune révélation', async () => {
-      client['submitAnswer'].mockReturnValue(of({ ...response, retry: true }));
+    it('une seconde tentative offerte ne rend que ce qui est juste, aucune révélation', async () => {
+      client['submitAnswer'].mockReturnValue(of({ ...response, retry: true, artistCorrect: true, titleCorrect: false }));
 
-      expect(await api.submitAnswer(11, answer)).toEqual({ kind: 'retry' });
+      expect(await api.submitAnswer(11, answer)).toEqual({ kind: 'retry', artistFound: true, titleFound: false });
     });
 
     /** Un envoi à froid : chaque souscription (donc chaque essai) rend la réponse suivante de la liste, la dernière à répétition. */

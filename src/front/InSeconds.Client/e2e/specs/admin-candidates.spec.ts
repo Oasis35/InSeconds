@@ -1,24 +1,23 @@
 import { test, expect } from '../fixtures/test';
 import { AdminPage } from '../pages/admin.page';
+import type { ApiTestClient } from '../fixtures/api-client';
 import type { Page } from '@playwright/test';
 
-// Le sas « À valider » (onglet Contenu) : l'admin colle des identifiants Deezer, ils sont lus tout de suite par le faux Deezer, puis il écoute, coche et
-// ajoute au pool. Rien n'entre dans le pool sans ce clic. Identifiants du faux Deezer : 6 000 001 et suivants (connus, avec extrait, absents du seed),
+// Le sas « À valider » (onglet Contenu) : plus aucun écran ne l'alimente, la route de test `seed-candidates` y met des identifiants du faux Deezer, qui les lit
+// en arrière-plan ; l'admin écoute, coche et ajoute au pool. Rien n'entre dans le pool sans ce clic. Identifiants du faux Deezer : 6 000 001 et suivants (connus, avec extrait, absents du seed),
 // 9 000 000 101 (connu, sans extrait, absent du seed), 8 000 000 001 (inconnu de Deezer).
 
-async function openCandidates(page: Page): Promise<AdminPage> {
+type Seed = { deezerTrackId: number; priority?: 'A' | 'B' | 'C' };
+
+async function openCandidates(page: Page, api: ApiTestClient, seeds: readonly Seed[] = []): Promise<AdminPage> {
+  if (seeds.length > 0) await api.seedCandidates(seeds);
   const admin = new AdminPage(page);
   await admin.goto();
   await admin.login();
   // Adresse directe : le premier chargement d'une page paresseuse sur un serveur de développement froid peut recharger la page en route.
   await page.goto('/admin/a-valider');
-  await expect(page.getByTestId('candidates-text')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
   return admin;
-}
-
-async function importIds(page: Page, text: string): Promise<void> {
-  await page.getByTestId('candidates-text').fill(text);
-  await page.getByTestId('candidates-import').click();
 }
 
 const rows = (page: Page) => page.getByTestId('candidate');
@@ -29,13 +28,10 @@ test.describe('Admin - sas À valider', () => {
     await api.reseed();
   });
 
-  test('importe des identifiants avec leur priorité et les lit chez Deezer sans rien ajouter au pool', async ({ page }) => {
-    await openCandidates(page);
+  test('lit chez Deezer les morceaux du sas avec leur priorité, sans rien ajouter au pool', async ({ page, api }) => {
+    await openCandidates(page, api, [{ deezerTrackId: 6000001, priority: 'A' }, { deezerTrackId: 6000002, priority: 'B' }, { deezerTrackId: 6000003 }]);
     const before = ((await (await page.request.get('/api/admin/catalogue/tracks')).json()) as unknown[]).length;
 
-    await importIds(page, '6000001 A\n6000002 B\n6000003');
-
-    await expect(page.getByTestId('candidates-import-result')).toContainText('3');
     await expect(rows(page)).toHaveCount(3);
     await expect(rowOf(page, 'E2E Track 6000001')).toBeVisible();
     // A d'abord, B ensuite, sans priorité à la fin.
@@ -46,22 +42,16 @@ test.describe('Admin - sas À valider', () => {
     expect(after).toBe(before);
   });
 
-  test('dit ce qui ne se peut pas : pas d\'extrait, inconnu de Deezer, déjà dans la liste', async ({ page }) => {
-    await openCandidates(page);
-
-    await importIds(page, '9000000101\n8000000001\n6000001');
+  test('dit ce qui ne se peut pas : pas d\'extrait, inconnu de Deezer', async ({ page, api }) => {
+    await openCandidates(page, api, [{ deezerTrackId: 9000000101 }, { deezerTrackId: 8000000001 }, { deezerTrackId: 6000001 }]);
     await expect(rows(page)).toHaveCount(3);
     await expect(rowOf(page, '9000000101')).toContainText('Pas d\'extrait');
     await expect(rowOf(page, '8000000001')).toContainText('Introuvable');
     await expect(rowOf(page, '9000000101').getByTestId('candidate-check')).toBeDisabled();
-
-    await importIds(page, '6000001');
-    await expect(page.getByTestId('candidates-import-result')).toContainText('1 déjà dans la liste');
   });
 
-  test('écoute un candidat, puis ajoute la sélection au pool : le morceau quitte le sas', async ({ page }) => {
-    await openCandidates(page);
-    await importIds(page, '6000001 A\n6000002 B');
+  test('écoute un candidat, puis ajoute la sélection au pool : le morceau quitte le sas', async ({ page, api }) => {
+    await openCandidates(page, api, [{ deezerTrackId: 6000001, priority: 'A' }, { deezerTrackId: 6000002, priority: 'B' }]);
     await expect(rows(page)).toHaveCount(2);
 
     // Le ▶ est à gauche de la ligne et ouvre la fenêtre d'écoute.
@@ -84,17 +74,12 @@ test.describe('Admin - sas À valider', () => {
     expect(tracks.some(t => t.deezerTrackId === 6000002)).toBe(false);
   });
 
-  test('écarte un candidat, le retrouve dans les écartés, le remet ; un nouvel import ne le ressuscite pas', async ({ page }) => {
-    await openCandidates(page);
-    await importIds(page, '6000001\n6000002');
+  test('écarte un candidat, le retrouve dans les écartés, le remet', async ({ page, api }) => {
+    await openCandidates(page, api, [{ deezerTrackId: 6000001 }, { deezerTrackId: 6000002 }]);
     await expect(rows(page)).toHaveCount(2);
 
     await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-check').check();
     await page.getByTestId('candidates-dismiss').click();
-    await expect(rows(page)).toHaveCount(1);
-
-    await importIds(page, '6000002');
-    await expect(page.getByTestId('candidates-import-result')).toContainText('1 déjà dans la liste');
     await expect(rows(page)).toHaveCount(1);
 
     await page.getByTestId('candidates-view-dismissed').click();
@@ -107,8 +92,8 @@ test.describe('Admin - sas À valider', () => {
     await expect(rows(page)).toHaveCount(2);
   });
 
-  test('la barre du contenu relie Morceaux, Thèmes et À valider, l\'onglet Contenu reste allumé', async ({ page }) => {
-    const admin = await openCandidates(page);
+  test('la barre du contenu relie Morceaux, Thèmes et À valider, l\'onglet Contenu reste allumé', async ({ page, api }) => {
+    const admin = await openCandidates(page, api);
     const content = page.getByTestId('content-tabs');
 
     await expect(admin.tab('Contenu')).toHaveAttribute('aria-current', 'page');
@@ -118,15 +103,6 @@ test.describe('Admin - sas À valider', () => {
     await page.getByTestId('content-tabs').getByRole('link', { name: 'Morceaux' }).click();
     await expect(page).toHaveURL(/\/admin\/catalogue/);
     await expect(admin.tab('Contenu')).toHaveAttribute('aria-current', 'page');
-  });
-
-  test('refuse un import illisible sans rien envoyer', async ({ page }) => {
-    await openCandidates(page);
-
-    await page.getByTestId('candidates-text').fill('bonjour');
-
-    await expect(page.getByTestId('candidates-issues')).toBeVisible();
-    await expect(page.getByTestId('candidates-import')).toBeDisabled();
   });
 
   test('une route du sas refuse un joueur sans le rôle admin', async ({ page }) => {

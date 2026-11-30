@@ -4,7 +4,6 @@ import { AnswerSearchStore } from '../../data-access/answer-search.store';
 import { TrackRoundStore } from '../../data-access/track-round.store';
 import { RoundResult } from '../../domain/round-result';
 import { AnswerSuggestion } from '../../domain/answer';
-import { nextRetryPhrase } from '../../domain/retry-phrases';
 import { RoundSubmission } from '../../domain/track-round';
 import { shake } from '../../../ui/motion/motion';
 import { AnswerInputComponent } from '../../ui/answer-input/answer-input.component';
@@ -74,14 +73,8 @@ import { ButtonComponent } from '../../../ui/button/button.component';
               <app-answer-input [query]="search.query()" [suggestions]="search.visibleSuggestions()" [highlighted]="search.highlighted()"
                 (queryChange)="onQueryChange($event)" (pick)="search.select($event)" (enter)="onEnter($event)"
                 (clear)="onClear()" (move)="search.moveHighlight($event)" (highlight)="search.highlight($event)"
-                (dismiss)="search.close()" (focused)="search.openList()" (blurred)="search.close()" />
-            }
-
-            @if (retryPhrase(); as phrase) {
-              <!-- Seconde tentative : une phrase douce, en ambre (la couleur du joueur), jamais « Faux » ni de quoi dire ce qui est juste (piège 51). -->
-              <p role="status" class="text-center text-sm font-semibold" style="color:var(--color-accent-3)" data-testid="round-retry-notice">
-                {{ 'gameplay.retry.phrase.' + phrase | translate }}
-              </p>
+                (dismiss)="search.close()" (focused)="search.openList()" (blurred)="search.close()"
+                [verdict]="round.retryVerdict()" />
             }
 
             <ng-content select="[roundActions]" />
@@ -184,9 +177,6 @@ export class TrackRoundComponent {
   /** La réponse proposée touchée, le temps de l'envoi. */
   protected readonly picked = signal<number | null>(null);
 
-  /** La phrase de la seconde tentative (de 1 à 9) ; `null` à la première. Jamais la même deux fois de suite, d'un morceau à l'autre. */
-  protected readonly retryPhrase = signal<number | null>(null);
-  private lastPhrase: number | null = null;
   private readonly answerInput = viewChild(AnswerInputComponent, { read: ElementRef });
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -200,19 +190,6 @@ export class TrackRoundComponent {
       untracked(() => afterNextRender(() => {
         if (window.matchMedia('(pointer: fine)').matches) this.host.nativeElement.querySelector<HTMLElement>('[roundNext]')?.focus({ preventScroll: true });
       }, { injector: this.injector }));
-    });
-    // Une seconde tentative (offerte à l'instant, ou reprise d'une partie) : une phrase tirée au sort ; un autre morceau l'efface.
-    effect(() => {
-      const retry = this.round.isRetry();
-      this.round.trackKey();
-      untracked(() => {
-        if (!retry) {
-          this.retryPhrase.set(null);
-          return;
-        }
-        this.lastPhrase = nextRetryPhrase(this.lastPhrase);
-        this.retryPhrase.set(this.lastPhrase);
-      });
     });
     // Chaque seconde tentative offerte fait trembler le champ une fois (pas à la reprise : le compteur repart de 0).
     effect(() => {

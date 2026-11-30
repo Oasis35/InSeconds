@@ -144,7 +144,7 @@ public class AdminChallengesTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UnJoueurSupprimeApresLaPhoto_RestePorteMaisSonPseudoNEstPlusMontre()
+    public async Task UnJoueurSupprimeApresLaPhoto_SaLigneDevientAnonyme_PuisDisparaitAuRecalcul()
     {
         var (alice, _, _) = await SeedDayAsync(Closable);
         await RecomputeAsync(Closable);
@@ -153,12 +153,14 @@ public class AdminChallengesTests(PostgresFixture postgres) : IAsyncLifetime
 
         var day = (await StatsAsync()).Single();
 
-        // Limite connue : la photo le garde jusqu'au prochain recalcul, mais son pseudo ne s'affiche plus.
+        // La photo garde sa ligne (statut, score) mais anonyme : plus son identifiant, donc plus de pseudo.
+        var playersBefore = day.Players.Count;
         Assert.Equal(2, day.PlayerCount);
-        Assert.Null(day.Players.Single(p => p.PlayerId == alice).Pseudo);
+        Assert.DoesNotContain(day.Players, p => p.PlayerId == alice);
 
+        // Un recalcul rejoint les lectures en direct : la ligne anonyme disparaît.
         await RecomputeAsync(Closable);
-        Assert.DoesNotContain((await StatsAsync()).Single().Players, p => p.PlayerId == alice);
+        Assert.Equal(playersBefore - 1, (await StatsAsync()).Single().Players.Count);
     }
 
     [Fact]

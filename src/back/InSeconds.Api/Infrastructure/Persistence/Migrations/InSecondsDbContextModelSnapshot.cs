@@ -466,6 +466,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("challenge_id");
 
+                    b.Property<bool>("CurrentArtistFound")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("current_artist_found");
+
                     b.Property<short>("CurrentFailedAttempts")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint")
@@ -480,6 +486,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.Property<short?>("CurrentPosition")
                         .HasColumnType("smallint")
                         .HasColumnName("current_position");
+
+                    b.Property<bool>("CurrentTitleFound")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("current_title_found");
 
                     b.Property<DateTimeOffset?>("EndedAt")
                         .HasColumnType("timestamp with time zone")

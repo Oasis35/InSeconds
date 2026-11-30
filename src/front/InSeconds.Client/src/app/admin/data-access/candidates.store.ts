@@ -3,10 +3,10 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  Candidate, CandidateView, ParsedCandidateImport, PriorityFilter, candidatesOf, isAddable, sortCandidates,
+  Candidate, CandidateView, PriorityFilter, candidatesOf, isAddable, sortCandidates,
 } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
-import { CatalogueApi, ImportResult } from './catalogue.api';
+import { CatalogueApi } from './catalogue.api';
 
 /** Tant que des candidats attendent leur lecture chez Deezer ou leur ajout, la liste est relue à ce rythme. */
 export const CANDIDATES_POLL_MS = 3000;
@@ -18,22 +18,21 @@ interface CandidatesState {
   view: CandidateView;
   priority: PriorityFilter;
   selectedIds: readonly number[];
-  /** Ce que le dernier import ou la dernière demande d'ajout a donné (message sous la liste) ; `null` : rien à dire. */
-  lastImport: ImportResult | null;
+  /** Ce que la dernière demande d'ajout a donné (message sous la liste) ; `null` : rien à dire. */
   lastAdd: { queued: number; skipped: number } | null;
-  /** Un import ou une action en cours d'envoi : les boutons attendent. */
+  /** Une action en cours d'envoi : les boutons attendent. */
   busy: boolean;
 }
 
 /**
- * Le sas « À valider » : les candidats importés, leur lecture chez Deezer (suivie par relectures tant qu'il en reste à lire ou à ajouter), la
- * sélection, et les actions (importer, ajouter la sélection au pool, écarter, remettre). Aucune mutation locale : après chaque action la liste
+ * Le sas « À valider » : les candidats, leur lecture chez Deezer (suivie par relectures tant qu'il en reste à lire ou à ajouter), la
+ * sélection, et les actions (ajouter la sélection au pool, écarter, remettre). Aucune mutation locale : après chaque action la liste
  * est relue.
  */
 export const CandidatesStore = signalStore(
   withRequestStatus(),
   withState<CandidatesState>({
-    candidates: [], view: 'todo', priority: null, selectedIds: [], lastImport: null, lastAdd: null, busy: false,
+    candidates: [], view: 'todo', priority: null, selectedIds: [], lastAdd: null, busy: false,
   }),
   withComputed(({ candidates, view, priority, selectedIds }) => {
     const shown = computed(() => sortCandidates(candidatesOf(candidates(), view(), priority())));
@@ -126,24 +125,17 @@ export const CandidatesStore = signalStore(
       },
       clearSelection: () => patchState(store, { selectedIds: [] }),
 
-      /** Importe ce que l'admin a collé ; la lecture chez Deezer se poursuit en arrière-plan (la liste se rafraîchit seule). */
-      importItems(parsed: ParsedCandidateImport): Promise<AppError | null> {
-        patchState(store, { lastImport: null, lastAdd: null });
-        return act(async () => {
-          patchState(store, { lastImport: await api.importCandidates(parsed.items) });
-        });
-      },
       /** Ajoute au pool les candidats cochés (ceux qu'on peut ajouter) ; l'ajout se fait en arrière-plan, par lots espacés. */
       addSelected(): Promise<AppError | null> {
         const ids = store.addableSelectedIds();
-        patchState(store, { lastImport: null, lastAdd: null });
+        patchState(store, { lastAdd: null });
         return act(async () => {
           patchState(store, { lastAdd: await api.addCandidates(ids), selectedIds: [] });
         });
       },
       dismissSelected(): Promise<AppError | null> {
         const ids = store.selectedIds();
-        patchState(store, { lastImport: null, lastAdd: null });
+        patchState(store, { lastAdd: null });
         return act(async () => {
           await api.dismissCandidates(ids, true);
           patchState(store, { selectedIds: [] });

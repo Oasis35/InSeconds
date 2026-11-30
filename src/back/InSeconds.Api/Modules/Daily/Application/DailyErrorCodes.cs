@@ -61,4 +61,7 @@ public static class DailyAdminErrorCodes
 
     /// <summary>La tâche qui fige les statistiques a échoué sur au moins un jour (les autres ont été figés) : voir le journal.</summary>
     public const string CloseDayFailed = "admin.close_day_failed";
+
+    /// <summary>Un recalcul de toutes les photos figées est déjà en cours : on ne le double pas.</summary>
+    public const string RecomputeInProgress = "admin.recompute_in_progress";
 }

@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Infrastructure.Time;
+using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
@@ -125,6 +126,17 @@ public static class E2EEndpoints
                 new RunTrackEntry(t.Position, t.Round, tracks[t.TrackId].DeezerTrackId, tracks[t.TrackId].Artist, tracks[t.TrackId].Title))]));
         });
 
+        // Le sas « À valider » n'a plus de route d'import : met ces candidats en attente et lance leur lecture chez le faux Deezer (en arrière-plan).
+        e2e.MapPost("/seed-candidates", async (SeedCandidatesRequest request, InSecondsDbContext db, IMessageBus bus, TimeProvider time, CancellationToken ct) =>
+        {
+            var now = time.GetUtcNow();
+            var candidates = request.Items.Select(i => Candidate.Create(i.DeezerTrackId, i.Priority, now)).ToList();
+            db.AddRange(candidates);
+            await db.SaveChangesAsync(ct);
+            await bus.PublishAsync(new ReadCandidates([.. candidates.Select(c => c.Id)]));
+            return Results.Ok(new SeedResponse(candidates.Count));
+        });
+
         // Dernier email envoyé à une adresse (lien de connexion, confirmation de changement d'email).
         e2e.MapGet("/last-email", (string to, CapturingEmailSender emails) =>
             emails.LastTo(to) is { } email ? Results.Ok(email) : Results.NotFound());
@@ -154,6 +166,10 @@ public static class E2EEndpoints
 public sealed record ResetResponse(IReadOnlyList<string> Schemas);
 
 public sealed record SeedResponse(int Added);
+
+public sealed record SeedCandidateItem(long DeezerTrackId, string? Priority = null);
+
+public sealed record SeedCandidatesRequest(IReadOnlyList<SeedCandidateItem> Items);
 
 public sealed record SetStreakRequest(Guid PlayerId, int Streak, int? LastPlayedDaysAgo, int Freezes);
 

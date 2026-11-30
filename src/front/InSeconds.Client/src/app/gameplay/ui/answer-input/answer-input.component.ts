@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnswerSuggestion } from '../../domain/answer';
+import { RetryVerdict } from '../../domain/track-round';
 
 /**
  * Le champ de réponse « Artiste - Titre » avec son autocomplete : liste de propositions, bouton ✕
@@ -14,6 +15,16 @@ import { AnswerSuggestion } from '../../domain/answer';
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Bloc, pas en ligne : sinon l'espacement du formulaire parent (`space-y-3`) ne s'applique pas.
   host: { class: 'block' },
+  styles: `
+    .verdict-pill {
+      display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.125rem 0.625rem; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600; line-height: 1.25rem;
+      color: var(--color-fail); background: rgb(var(--rgb-danger) / 0.12); border: 1px solid rgb(var(--rgb-danger) / 0.4);
+    }
+    .verdict-pill-found {
+      color: var(--color-success); background: rgb(var(--rgb-success) / 0.12); border-color: rgb(var(--rgb-success) / 0.4);
+    }
+  `,
   template: `
     <div class="relative">
       <input type="text" name="answer" autocomplete="off" role="combobox" aria-autocomplete="list"
@@ -22,11 +33,25 @@ import { AnswerSuggestion } from '../../domain/answer';
         [attr.aria-label]="'gameplay.answer.placeholder' | translate"
         (input)="queryChange.emit($any($event.target).value)"
         (focus)="focused.emit()" (blur)="blurred.emit()" (keydown)="onKeydown($event)"
-        class="app-input" [style.paddingRight]="query() ? '2.5rem' : '1rem'" />
+        class="app-input" [style.paddingRight]="query() ? '2.5rem' : '1rem'" [style.paddingBottom]="verdict() ? '2.5rem' : null" />
+
+      @if (verdict(); as found) {
+        <!-- Seconde tentative : ce qui était juste à la première, dans le champ sous le texte (vert = trouvé, rouge = pas trouvé ; jamais la réponse, piège 51). -->
+        <ul role="status" class="absolute left-3 bottom-2.5 m-0 p-0 flex gap-2 list-none pointer-events-none" data-testid="round-retry-verdict">
+          <li class="verdict-pill" [class.verdict-pill-found]="found.artistFound" data-testid="retry-verdict-artist">
+            <span aria-hidden="true">{{ found.artistFound ? '✓' : '✕' }}</span>
+            {{ 'gameplay.retry.artist' | translate }}<span class="sr-only"> : {{ (found.artistFound ? 'gameplay.retry.found' : 'gameplay.retry.notFound') | translate }}</span>
+          </li>
+          <li class="verdict-pill" [class.verdict-pill-found]="found.titleFound" data-testid="retry-verdict-title">
+            <span aria-hidden="true">{{ found.titleFound ? '✓' : '✕' }}</span>
+            {{ 'gameplay.retry.title' | translate }}<span class="sr-only"> : {{ (found.titleFound ? 'gameplay.retry.found' : 'gameplay.retry.notFound') | translate }}</span>
+          </li>
+        </ul>
+      }
 
       @if (query()) {
-        <button type="button" (mousedown)="onClear($event)" [title]="'gameplay.answer.clear' | translate"
-          class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full transition touch-manipulation hover:text-slate-400"
+        <button type="button" (mousedown)="onClear($event)" [style.top]="verdict() ? '1.5rem' : '50%'" [title]="'gameplay.answer.clear' | translate"
+          class="absolute right-3 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full transition touch-manipulation hover:text-slate-400"
           style="color:var(--text-muted);background:var(--border-subtle)">✕</button>
       }
 
@@ -56,6 +81,8 @@ export class AnswerInputComponent {
   readonly suggestions = input<readonly AnswerSuggestion[]>([]);
   /** -1 : aucune en surbrillance. */
   readonly highlighted = input(-1);
+  /** Seconde tentative : ce qui était juste à la première (`null` : rien à montrer). */
+  readonly verdict = input<RetryVerdict | null>(null);
 
   readonly queryChange = output<string>();
   readonly pick = output<AnswerSuggestion>();

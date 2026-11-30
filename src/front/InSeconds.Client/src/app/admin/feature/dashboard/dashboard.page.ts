@@ -87,7 +87,9 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
               (previous)="store.shiftDay(-1)" (next)="store.shiftDay(1)" (daySelected)="store.selectDay($event)" />
             <app-dashboard-kpis class="flex flex-col gap-3" [kpis]="dashboard.kpis" [openByDefault]="wide()"
               [canRecompute]="dayChallenge()?.canRecompute ?? false" [computedAt]="dayChallenge()?.computedAt ?? null"
-              [recomputing]="recomputing()" [recomputeErrorKey]="recomputeErrorKey()" (recompute)="recompute()" />
+              [recomputing]="recomputing()" [recomputeErrorKey]="recomputeErrorKey()" (recompute)="recompute()"
+              [recomputingAll]="challenges.recomputingAll()" [recomputeAllResult]="challenges.recomputeAllResult()"
+              [recomputeAllErrorKey]="recomputeAllErrorKey()" (recomputeAll)="recomputeAll()" />
 
             <!-- Téléphone : les joueurs puis les morceaux du jour dans la carte (sur PC, dans la colonne de droite). -->
             @if (!wide()) {
@@ -179,6 +181,12 @@ export class DashboardPage {
     return error.code === NOT_FOUND ? 'admin.challenges.recomputeNotFound' : errorMessageKey(error.code);
   });
 
+  /** La clé i18n de l'échec du dernier « tout recalculer » (la table commune, dont `admin.recompute_in_progress`). */
+  protected readonly recomputeAllErrorKey = computed(() => {
+    const error = this.challenges.recomputeAllError();
+    return error ? errorMessageKey(error.code) : null;
+  });
+
   constructor() {
     const day = parseDay(this.route.snapshot.queryParamMap.get('jour'));
     // Le jour affiché → adresse, une fois lu ; aujourd'hui n'y est pas écrit. `replaceUrl` : « précédent » ne revient pas jour par jour.
@@ -213,6 +221,17 @@ export class DashboardPage {
     if (day === null) return;
     await this.challenges.recompute(day);
     if (!this.challenges.recomputeErrors()[day]) await this.store.load(day);
+  }
+
+  /**
+   * Refait la photo figée de tous les jours terminés, puis relit les défis et l'accueil : les chiffres de chaque jour viennent de cette photo.
+   * Même si des jours ont échoué, les autres sont refaits : on relit dès qu'on a un compte rendu.
+   */
+  protected async recomputeAll(): Promise<void> {
+    await this.challenges.recomputeAll();
+    if (this.challenges.recomputeAllResult() === null) return;
+    const day = this.store.selectedDay();
+    await Promise.all([this.challenges.load(), day === null ? Promise.resolve() : this.store.load(day)]);
   }
 
   protected openChart(track: ChallengeTrackStats): void {

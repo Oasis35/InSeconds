@@ -12,6 +12,7 @@ import {
 import {
   FakeDashboardApi, dashboard, fakeDashboardApi, provideDashboardApiFake,
 } from '../../data-access/testing/fake-dashboard-api';
+import { problem } from '../../data-access/testing/fake-catalogue-api';
 import { Dashboard } from '../../domain/dashboard';
 import { DashboardPage } from './dashboard.page';
 
@@ -279,6 +280,43 @@ describe('DashboardPage', () => {
       // Les chiffres du jour viennent de la photo figée : l'accueil est relu après le recalcul.
       expect(api.getDashboard).toHaveBeenCalledTimes(2);
       expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-05');
+    });
+
+    it('« Tout recalculer » : confirmation, puis le recalcul global, et les défis comme l\'accueil sont relus', async () => {
+      const { element, detect } = await render({ wide: true, stats: [frozen()] });
+      challenges.recomputeAll.mockResolvedValue({ recomputed: 3, failed: ['2026-10-02'] });
+
+      byTestId(element, 'recompute-all-link')!.click();
+      await detect();
+      expect(byTestId(element, 'recompute-all-confirm')).not.toBeNull();
+      expect(challenges.recomputeAll).not.toHaveBeenCalled();
+
+      byTestId(element, 'recompute-all-yes')!.click();
+      await detect();
+
+      expect(challenges.recomputeAll).toHaveBeenCalledTimes(1);
+      expect(challenges.recompute).not.toHaveBeenCalled();
+      expect(byTestId(element, 'recompute-all-result')?.textContent).toContain('admin.challenges.recomputeAllDone');
+      expect(byTestId(element, 'recompute-all-failed-days')).not.toBeNull();
+      // Même avec un jour en échec, les autres sont refaits : les défis et l'accueil sont relus.
+      expect(challenges.loadStats).toHaveBeenCalledTimes(2);
+      expect(api.getDashboard).toHaveBeenCalledTimes(2);
+      expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-05');
+    });
+
+    it('« Tout recalculer » refusé (déjà en cours) : l\'erreur s\'affiche et rien n\'est relu', async () => {
+      const { element, detect } = await render({ wide: true, stats: [frozen()] });
+      challenges.recomputeAll.mockRejectedValue(problem(409, 'admin.recompute_in_progress'));
+
+      byTestId(element, 'recompute-all-link')!.click();
+      await detect();
+      byTestId(element, 'recompute-all-yes')!.click();
+      await detect();
+
+      expect(byTestId(element, 'recompute-all-error')?.textContent).toContain('errors.admin.recompute_in_progress');
+      expect(byTestId(element, 'recompute-all-result')).toBeNull();
+      expect(challenges.loadStats).toHaveBeenCalledTimes(1);
+      expect(api.getDashboard).toHaveBeenCalledTimes(1);
     });
 
     it('la veille et le jour même n\'ont aucun recalcul', async () => {

@@ -61,6 +61,21 @@ test.describe('Admin - recalcul des stats', () => {
     await expect(admin.frozenLine().getByRole('alert')).toHaveCount(0);
   });
 
+  test('recalcule tous les jours figés d\'un clic et en donne le compte rendu', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.openDay(daysAgo(2));
+
+    const recomputeAll = page.waitForResponse(r => r.url().endsWith('/challenges/stats/recompute-all'));
+    await admin.recomputeAllDays();
+    expect((await recomputeAll).status()).toBe(200);
+
+    // Aucun jour en échec ; le nombre de jours dépend du seed.
+    await expect(page.getByTestId('recompute-all-result')).toContainText(/recalculés?, 0 en échec/);
+    await expect(page.getByTestId('recompute-all-error')).toHaveCount(0);
+  });
+
   test('refuse le recalcul d\'un jour encore ouvert (admin.day_not_over)', async ({ page }) => {
     const admin = new AdminPage(page);
     const yesterday = daysAgo(1);

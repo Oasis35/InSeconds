@@ -83,11 +83,6 @@ export class CatalogueApi {
     return (await firstValueFrom(this.client.listCandidates())).map(toCandidate);
   }
 
-  /** Importe des identifiants Deezer dans le sas ; leur lecture chez Deezer part en arrière-plan. */
-  importCandidates(items: readonly { deezerTrackId: number; priority: CandidatePriority | null }[]): Promise<ImportResult> {
-    return firstValueFrom(this.client.importCandidates({ items: items.map(i => ({ deezerTrackId: i.deezerTrackId, priority: i.priority ?? undefined })) }));
-  }
-
   /** Relance la lecture chez Deezer des candidats pas encore lus ; rend leur nombre. */
   async rereadCandidates(): Promise<number> {
     return (await firstValueFrom(this.client.rereadCandidates())).count;
@@ -135,13 +130,6 @@ export class CatalogueApi {
   async replaceSource(id: number, deezerTrackId: number): Promise<void> {
     await firstValueFrom(this.client.updateTrack(id, { deezerTrackId }));
   }
-}
-
-/** Ce qu'un import a fait : candidats créés, déjà dans le sas, déjà dans le pool. */
-export interface ImportResult {
-  readonly created: number;
-  readonly alreadyCandidates: number;
-  readonly alreadyInCatalogue: number;
 }
 
 function toCandidate(item: CandidateItem): Candidate {

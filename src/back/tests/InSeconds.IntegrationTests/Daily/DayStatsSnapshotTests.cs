@@ -347,5 +347,201 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
     }
 
+    // --- l'effacement d'un joueur (RGPD) ---
+
+    [Fact]
+    public async Task Effacement_AnonymiseLaLigneDuJoueurDansLesPhotos_SansRienRecalculer()
+    {
+        var older = Today.AddDays(-4);
+        var (alice, bob, carol) = await SeedClosedDayAsync(Closable);
+        await _game.App.AddChallengeAsync(older, 1, 2, 3, 4, 5);
+        await _game.AddSessionAsync(alice, older, 1, Enumerable.Repeat((1m, true, true, false, 850), 5).ToArray());
+        await RunJobAsync();
+        var before = await StoredStatsAsync(Closable);
+        var olderBefore = await StoredStatsAsync(older);
+
+        await _game.ErasePlayerAsync(alice);
+
+        var after = await StoredStatsAsync(Closable);
+        var olderAfter = await StoredStatsAsync(older);
+        // Le joueur n'apparaît plus nulle part, ni sous son identifiant ni dans le texte de la photo.
+        Assert.DoesNotContain(after.Players, p => p.PlayerId == alice);
+        Assert.DoesNotContain(olderAfter.Players, p => p.PlayerId == alice);
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.challenge_day_stats WHERE payload::text LIKE '%{alice}%'"));
+        // Sa ligne reste (statut, score, place) sous un identifiant neuf, différent d'un jour à l'autre ; les autres joueurs sont intacts.
+        Assert.Equal(before.Players.Select(p => (p.Status, p.Score)), after.Players.Select(p => (p.Status, p.Score)));
+        Assert.Equal([bob, carol], after.Players.Where(p => p.PlayerId == bob || p.PlayerId == carol).Select(p => p.PlayerId));
+        var aliceRow = before.Players.ToList().FindIndex(p => p.PlayerId == alice);
+        var newIds = new[] { after.Players[aliceRow].PlayerId, olderAfter.Players[0].PlayerId };
+        Assert.NotEqual(Guid.Empty, newIds[0]);
+        Assert.NotEqual(newIds[0], newIds[1]);
+        Assert.DoesNotContain(newIds[0], new[] { alice, bob, carol });
+        // Pas de recalcul : tout le reste de la photo est celui du jour.
+        Assert.Equal(DayStatsJson.Write(before with { Players = after.Players }), DayStatsJson.Write(after));
+        Assert.Equal(DayStatsJson.Write(olderBefore with { Players = olderAfter.Players }), DayStatsJson.Write(olderAfter));
+    }
+
+    [Fact]
+    public async Task Effacement_DUnJoueurSansPhoto_NeToucheAucunePhoto()
+    {
+        await SeedClosedDayAsync(Closable);
+        await RunJobAsync();
+        var stranger = await _game.NewPlayerAsync("Zoe");
+        var before = await _game.Api.ScalarAsync<string>("SELECT payload::text FROM daily.challenge_day_stats");
+
+        await _game.ErasePlayerAsync(stranger.Id);
+
+        Assert.Equal(before, await _game.Api.ScalarAsync<string>("SELECT payload::text FROM daily.challenge_day_stats"));
+    }
+
+    // --- le recalcul de tous les jours figés (admin) ---
+
+    private const string RecomputeAllRoute = "/api/admin/daily/challenges/stats/recompute-all";
+
+    private async Task<RecomputeAllDayStatsResponse> RecomputeAllAsync()
+    {
+        var response = await _game.App.Admin().PostAsync(RecomputeAllRoute, null, Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<RecomputeAllDayStatsResponse>(Ct))!;
+    }
+
+    private async Task<DayStatsPayload> StoredStatsAsync(DateOnly day)
+    {
+        var challenge = await _game.ChallengeIdAsync(day);
+        return DayStatsJson.Read((await _game.Api.ScalarAsync<string>($"SELECT payload::text FROM daily.challenge_day_stats WHERE challenge_id = {challenge}"))!)!;
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_RetireLaLigneAnonymeDUnJoueurEfface_SeulsLesJoursTerminesOntUnePhoto()
+    {
+        var older = Today.AddDays(-4);
+        var (alice, _, _) = await SeedClosedDayAsync(Closable);
+        await _game.App.AddChallengeAsync(older, 1, 2, 3, 4, 5);
+        var dan = await _game.NewPlayerAsync("Dan");
+        await _game.AddSessionAsync(dan.Id, older, 1, Enumerable.Repeat((1m, true, true, false, 850), 5).ToArray());
+        await _game.AddSessionAsync(alice, older, 1, Enumerable.Repeat((1m, true, true, false, 850), 5).ToArray());
+        await _game.App.AddChallengeAsync(Today.AddDays(-1), 6, 7, 8, 9, 10);
+        await _game.App.AddChallengeAsync(Today, 11, 12, 13, 14, 15);
+        await RunJobAsync();
+        Assert.Contains((await StoredStatsAsync(Closable)).Players, p => p.PlayerId == alice);
+        Assert.Contains((await StoredStatsAsync(older)).Players, p => p.PlayerId == alice);
+
+        // L'effacement RGPD rend sa ligne anonyme sans recalculer : elle reste dans la photo, sous un autre identifiant.
+        await _game.ErasePlayerAsync(alice);
+        Assert.DoesNotContain((await StoredStatsAsync(Closable)).Players, p => p.PlayerId == alice);
+        Assert.Equal(3, (await StoredStatsAsync(Closable)).Players.Count);
+
+        var result = await RecomputeAllAsync();
+
+        Assert.Equal(2, result.Recomputed);
+        Assert.Empty(result.Failed);
+        // Le recalcul global rejoint les lectures en direct : sa ligne anonyme a disparu.
+        Assert.Equal(2, (await StoredStatsAsync(Closable)).Players.Count);
+        Assert.Single((await StoredStatsAsync(older)).Players);
+        Assert.Contains((await StoredStatsAsync(older)).Players, p => p.PlayerId == dan.Id);
+        // Seuls les jours terminés pour de bon ont une photo : jamais la veille (piège 18) ni le jour même.
+        Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_FigeUnJourSansPhoto_EtSeRejoue()
+    {
+        await SeedClosedDayAsync(Closable);
+
+        Assert.Equal(1, (await RecomputeAllAsync()).Recomputed);
+        Assert.Equal(1, (await RecomputeAllAsync()).Recomputed);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_UnJourEnEchec_NEmpechePasLesAutres_EtEstRendu()
+    {
+        foreach (var offset in new[] { -3, -4, -5 })
+            await _game.App.AddChallengeAsync(Today.AddDays(offset), 1, 2, 3, 4, 5);
+        // Le plus ancien jour ne peut pas être enregistré (une contrainte posée pour le test) : il passe toujours en premier.
+        var oldest = await _game.ChallengeIdAsync(Today.AddDays(-5));
+        await _game.Api.ExecuteAsync($"ALTER TABLE daily.challenge_day_stats ADD CONSTRAINT ck_test_refuse CHECK (challenge_id <> {oldest})");
+
+        var result = await RecomputeAllAsync();
+
+        Assert.Equal(2, result.Recomputed);
+        Assert.Equal([Today.AddDays(-5)], result.Failed);
+        Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.challenge_day_stats WHERE challenge_id = {oldest}"));
+
+        // Le verrou est rendu : on peut relancer, et le jour fautif se refait une fois la panne levée.
+        await _game.Api.ExecuteAsync("ALTER TABLE daily.challenge_day_stats DROP CONSTRAINT ck_test_refuse");
+        var retry = await RecomputeAllAsync();
+        Assert.Equal((3, 0), (retry.Recomputed, retry.Failed.Count));
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_SansDefiTermine_ZeroJour()
+    {
+        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
+        await _game.App.AddChallengeAsync(Today, 6, 7, 8, 9, 10);
+
+        var result = await RecomputeAllAsync();
+
+        Assert.Equal((0, 0), (result.Recomputed, result.Failed.Count));
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_DejaEnCours_409RecomputeInProgress_PuisLeVerrouEstRendu()
+    {
+        await SeedClosedDayAsync(Closable);
+        // Un autre recalcul global tient le verrou (une autre connexion, comme un autre onglet ou un autre conteneur).
+        await using var scope = _game.Api.Services.CreateAsyncScope();
+        var held = await scope.ServiceProvider.GetRequiredService<IDayStatsRecomputeLock>().TryAcquireAsync(Ct);
+        Assert.NotNull(held);
+
+        await GameAsserts.ProblemAsync(await _game.App.Admin().PostAsync(RecomputeAllRoute, null, Ct), HttpStatusCode.Conflict, "admin.recompute_in_progress");
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+
+        await held.DisposeAsync();
+        Assert.Equal(1, (await RecomputeAllAsync()).Recomputed);
+        // Après un recalcul, le verrou est bien rendu.
+        Assert.Equal(1, (await RecomputeAllAsync()).Recomputed);
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_VerrouRendu_MemeQuandUnJourEchoue()
+    {
+        await _game.App.AddChallengeAsync(Closable, 1, 2, 3, 4, 5);
+        var challenge = await _game.ChallengeIdAsync(Closable);
+        await _game.Api.ExecuteAsync($"ALTER TABLE daily.challenge_day_stats ADD CONSTRAINT ck_test_refuse CHECK (challenge_id <> {challenge})");
+
+        Assert.Single((await RecomputeAllAsync()).Failed);
+
+        await using var scope = _game.Api.Services.CreateAsyncScope();
+        var again = await scope.ServiceProvider.GetRequiredService<IDayStatsRecomputeLock>().TryAcquireAsync(Ct);
+        Assert.NotNull(again);
+        await again.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_ReserveAUnAdmin_401Et403()
+    {
+        await SeedClosedDayAsync(Closable);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().PostAsync(RecomputeAllRoute, null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _game.Api.CreateClient(TestUser.Player).PostAsync(RecomputeAllRoute, null, Ct)).StatusCode);
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+    }
+
+    [Fact]
+    public async Task RecalculGlobal_EtTacheAuMemeInstant_UneSeulePhotoParJour()
+    {
+        await SeedClosedDayAsync(Closable);
+
+        var all = _game.App.Admin().PostAsync(RecomputeAllRoute, null, Ct);
+        var job = RunJobAsync();
+        await Task.WhenAll(all, job);
+
+        Assert.Equal(HttpStatusCode.OK, (await all).StatusCode);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 }

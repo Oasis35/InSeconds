@@ -59,7 +59,8 @@ public class DailySessionTests
         var session = NewSession();
         session.KeepRound(TrackRound.Start.Listen(1));
 
-        session.RecordFailedAttempt(2);
+        session.RecordFailedAttempt(2, true, false);
+        Assert.Equal((true, false), (session.CurrentArtistFound, session.CurrentTitleFound));
 
         Assert.Equal(1, session.FailedAttemptsOfCurrentTrack);
         // La seconde tentative ne peut pas annoncer plus court que la première : le prix suit le dernier palier.
@@ -81,7 +82,7 @@ public class DailySessionTests
     public void CanOfferRetry_UneSeuleFoisParMorceau()
     {
         var session = NewSession();
-        session.RecordFailedAttempt(1);
+        session.RecordFailedAttempt(1, false, false);
 
         Assert.False(session.CanOfferRetry(true, 1, false, false));
     }
@@ -92,7 +93,7 @@ public class DailySessionTests
         var session = NewSession();
         session.KeepRound(TrackRound.Start.Listen(5));
 
-        session.RecordFailedAttempt(1);
+        session.RecordFailedAttempt(1, false, false);
 
         Assert.Equal(5, session.RoundOfCurrentTrack().ListenedSeconds);
     }
@@ -101,12 +102,13 @@ public class DailySessionTests
     public void Answer_LibereLeVerrou_EtLaProchainePisteRepartAZeroTentativeRatee()
     {
         var session = NewSession();
-        session.RecordFailedAttempt(1);
+        session.RecordFailedAttempt(1, false, false);
 
         session.Answer(Found(), 595, false, 5, Now);
 
         Assert.Equal(0, session.FailedAttemptsOfCurrentTrack);
         Assert.Equal(0, session.CurrentFailedAttempts);
+        Assert.Equal((false, false), (session.CurrentArtistFound, session.CurrentTitleFound));
     }
 
     [Fact]

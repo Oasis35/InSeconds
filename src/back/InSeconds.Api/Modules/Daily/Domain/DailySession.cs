@@ -79,6 +79,12 @@ public sealed class DailySession
     /// </summary>
     public short CurrentFailedAttempts { get; private set; }
 
+    /// <summary>Ce que la tentative ratée du morceau en cours avait de juste : l'artiste (piège 51 : dit au joueur, jamais la bonne réponse). Faux hors seconde tentative.</summary>
+    public bool CurrentArtistFound { get; private set; }
+
+    /// <summary>Ce que la tentative ratée du morceau en cours avait de juste : le titre.</summary>
+    public bool CurrentTitleFound { get; private set; }
+
     /// <summary>Gels consommés par la complétion (relu pour les toasts de fin de partie).</summary>
     public short FreezesUsed { get; private set; }
 
@@ -119,16 +125,18 @@ public sealed class DailySession
     public int FailedAttemptsOfCurrentTrack => CurrentPosition == NextPosition ? CurrentFailedAttempts : 0;
 
     /// <summary>
-    /// Note la première tentative ratée du morceau en cours : le joueur n'a plus qu'une tentative. Le palier annoncé devient le plancher d'écoute
+    /// Note la première tentative ratée du morceau en cours (avec ce qu'elle avait de juste) : le joueur n'a plus qu'une tentative. Le palier annoncé devient le plancher d'écoute
     /// (la seconde tentative ne peut pas annoncer un palier plus court : le prix suit le **dernier** palier écouté).
     /// </summary>
-    public void RecordFailedAttempt(decimal claimedSeconds)
+    public void RecordFailedAttempt(decimal claimedSeconds, bool artistFound, bool titleFound)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(claimedSeconds);
         var floor = CurrentPosition == NextPosition ? CurrentListenedSeconds ?? 0 : 0;
         CurrentPosition = (short)NextPosition;
         CurrentListenedSeconds = Math.Max(floor, claimedSeconds);
         CurrentFailedAttempts = 1;
+        CurrentArtistFound = artistFound;
+        CurrentTitleFound = titleFound;
     }
 
     /// <summary>
@@ -192,6 +200,8 @@ public sealed class DailySession
         CurrentPosition = null;
         CurrentListenedSeconds = null;
         CurrentFailedAttempts = 0;
+        CurrentArtistFound = false;
+        CurrentTitleFound = false;
     }
 }
 
