@@ -1,10 +1,10 @@
 namespace InSeconds.Api.Modules.Players.Domain;
 
 /// <summary>
-/// Le compte d'un joueur : email vérifié, pseudo, rôle admin. Créé par la
+/// Le compte d'un joueur : email vérifié, pseudo. Créé par la
 /// connexion par lien magique : conversion de l'invité du navigateur, ou nouveau joueur. Un compte
 /// déjà lié n'est jamais converti (piège 30). <see cref="LinkedAt"/> est vide pour les plus anciens
-/// comptes, dont la date de création du compte est inconnue. Le rôle admin ne se pose qu'en SQL.
+/// comptes, dont la date de création du compte est inconnue. Le rôle admin est le droit <c>players.admin</c> de la table des droits, jamais une colonne du compte.
 /// </summary>
 public sealed class Account
 {
@@ -17,9 +17,6 @@ public sealed class Account
     public string Email { get; private set; } = null!;
 
     public string Pseudo { get; private set; } = null!;
-
-    /// <summary>Rôle admin, relu en base à chaque validation du cookie (au plus une minute de retard).</summary>
-    public bool IsAdmin { get; private set; }
 
     public DateTimeOffset? LinkedAt { get; private set; }
 

@@ -28,6 +28,12 @@ public interface IPlayerPermissionStore
     /// <summary>Le droit de ce joueur, suivi pour être retiré ; rien s'il ne l'a pas.</summary>
     Task<AccountPermission?> FindAsync(Guid playerId, string key, CancellationToken ct);
 
+    /// <summary>
+    /// Prend le verrou des admins (jusqu'à la fin de la transaction) puis compte les comptes qui ont le droit admin : la garde « jamais zéro admin »
+    /// se joue sous ce verrou, pour que deux retraits ou effacements simultanés ne vident pas la liste.
+    /// </summary>
+    Task<int> LockAndCountAdminsAsync(CancellationToken ct);
+
     void Add(AccountPermission permission);
 
     void Remove(AccountPermission permission);

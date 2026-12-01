@@ -6,7 +6,7 @@ paths:
 ---
 # Domaine admin
 
-Rôle `is_admin` uniquement (piège 5). L'API revérifie l'accès à chaque requête : l'écran d'accès de la coquille n'est qu'un confort. `admin` importe `account` (`BrowserIdComponent`) et `gameplay` (`GuessTimeChartComponent`).
+Droit `players.admin` uniquement (piège 5). L'API revérifie l'accès à chaque requête : l'écran d'accès de la coquille n'est qu'un confort. `admin` importe `account` (`BrowserIdComponent`) et `gameplay` (`GuessTimeChartComponent`).
 
 ## Routes et fournisseurs
 

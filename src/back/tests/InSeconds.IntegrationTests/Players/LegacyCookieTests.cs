@@ -124,8 +124,10 @@ public class LegacyCookieTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task CompteAdminV1_AdminDesLaPremiereRequete()
     {
         var (playerId, v1Cookie) = await CreateV1PlayerAsync();
-        await _api.ExecuteAsync(
-            $"INSERT INTO players.accounts (player_id, email, pseudo, is_admin) VALUES ('{playerId}', 'admin@example.com', 'Admin', true)");
+        await _api.ExecuteAsync($"""
+            INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{playerId}', 'admin@example.com', 'Admin');
+            INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{playerId}', 'players.admin', now());
+            """);
 
         var response = await SendWithCookieAsync("/api/admin/me", v1Cookie);
 

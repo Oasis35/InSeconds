@@ -63,7 +63,7 @@ public class PlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
 
         var export = (await response.Content.ReadFromJsonAsync<PlayerDataExport>(Ct))!;
         Assert.Equal(device.PlayerId, export.PlayerId);
-        Assert.Equal(("alice@example.com", "Alice", false), (export.Account!.Email, export.Account.Pseudo, export.Account.IsAdmin));
+        Assert.Equal(("alice@example.com", "Alice"), (export.Account!.Email, export.Account.Pseudo));
         Assert.NotNull(export.Account.LinkedAt);
         Assert.Empty(export.Account.EmailChangeRequests);
         Assert.Equal("Safari · iPhone", Assert.Single(export.Devices).Label);

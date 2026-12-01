@@ -7,10 +7,10 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Players.Application;
 
-/// <summary>Les droits de Players : le testeur.</summary>
+/// <summary>Les droits de Players : le testeur, et l'admin (sensible, retrait seulement depuis l'écran).</summary>
 public sealed class PlayersPermissionDeclaration : IPermissionDeclaration
 {
-    public IReadOnlyList<PermissionDefinition> Permissions { get; } = [new(PlayerPermissionKeys.Tester)];
+    public IReadOnlyList<PermissionDefinition> Permissions { get; } = [new(PlayerPermissionKeys.Tester), new(PlayerPermissionKeys.Admin, Sensitive: true, Grantable: false)];
 }
 
 /// <summary>
@@ -46,7 +46,8 @@ public static class ListPermissionDefinitionsEndpoint
 }
 
 /// <summary>Le compte visé est-il un compte (un invité, un joueur inconnu ou supprimé n'a pas de droits) et a-t-il déjà le droit ?</summary>
-public sealed record PermissionTarget(bool IsAccount, AccountPermission? Existing);
+/// <param name="Holders">Combien de comptes ont ce droit, pour le droit admin seulement (lu sous verrou, 0 pour un autre) : la garde du dernier admin.</param>
+public sealed record PermissionTarget(bool IsAccount, AccountPermission? Existing, int Holders = 0);
 
 internal static class PermissionSteps
 {
@@ -91,20 +92,27 @@ public static class GrantPermissionEndpoint
 
 public static class RevokePermissionEndpoint
 {
-    public static Task<PermissionTarget> LoadAsync(Guid playerId, string key, IPlayerDirectory players, IPlayerPermissionStore store, CancellationToken ct) =>
-        PermissionSteps.LoadAsync(playerId, key, players, store, ct);
+    public static async Task<PermissionTarget> LoadAsync(Guid playerId, string key, IPlayerDirectory players, IPlayerPermissionStore store, CancellationToken ct)
+    {
+        // Retirer l'admin se décide sous le verrou des admins : deux retraits simultanés se suivent, le second voit le premier.
+        var holders = key == PlayerPermissionKeys.Admin ? await store.LockAndCountAdminsAsync(ct) : 0;
+        var target = await PermissionSteps.LoadAsync(playerId, key, players, store, ct);
+        return target with { Holders = holders };
+    }
 
     public static ProblemDetails Validate(string key, PermissionTarget target, PermissionCatalogue catalogue) => catalogue.Find(key) switch
     {
         null => PlayersProblems.UnknownPermission(),
         _ when !target.IsAccount => PermissionSteps.NotAccount(),
+        _ when key == PlayerPermissionKeys.Admin && target.Existing is not null && target.Holders <= 1 => PlayersProblems.LastAdmin(),
         _ => WolverineContinue.NoProblems,
     };
 
-    /// <summary><c>DELETE /api/admin/accounts/{playerId}/permissions/{key}</c> : retire ce droit. Idempotent. Mêmes refus que l'octroi, sauf un droit non accordable : le retrait reste permis.</summary>
+    /// <summary><c>DELETE /api/admin/accounts/{playerId}/permissions/{key}</c> : retire ce droit. Idempotent. Mêmes refus que l'octroi, sauf un droit non accordable : le retrait reste permis. Le dernier admin ne se retire pas : 409 <c>players.last_admin</c>.</summary>
     [WolverineDelete("/api/admin/accounts/{playerId}/permissions/{key}", OperationId = "revokePermission")]
     [EmptyResponse]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public static void Delete(
         Guid playerId, string key, [NotBody] PermissionTarget target, IPlayerPermissionStore store, IDeviceSessionValidationCache cache,
         ILogger<PermissionTarget> logger)

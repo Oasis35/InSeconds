@@ -9,6 +9,12 @@ public static class PlayerPermissionKeys
     /// <summary>Le testeur : accès aux modes qui ne sont pas encore ouverts à tous (aujourd'hui la Survie).</summary>
     public const string Tester = "players.tester";
 
+    /// <summary>
+    /// L'admin : accès à l'administration et à <c>/jobs</c> (policy Admin). Sensible, et que l'écran ne donne pas (l'octroi reste du SQL à la main, piège 5) :
+    /// il le retire seulement, et jamais au dernier admin (409 <c>players.last_admin</c>).
+    /// </summary>
+    public const string Admin = "players.admin";
+
     /// <summary>Le claim qui porte chaque droit du joueur de la requête (relu en base, jamais écrit dans le cookie).</summary>
     public const string ClaimType = "permission";
 }

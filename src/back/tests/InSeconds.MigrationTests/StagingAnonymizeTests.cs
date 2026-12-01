@@ -42,9 +42,11 @@ public class StagingAnonymizeTests(ScriptDatabase database)
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Equal(0L, await Count(cs, "players.players WHERE guest_pseudo IS NOT NULL"));
         // L'adresse gardée (STAGING_KEEP_EMAIL, sans tenir compte de la casse) garde aussi son rôle admin : celui qui teste le staging.
-        Assert.Equal(1L, await Count(cs, $"players.accounts WHERE player_id = '{kept}' AND email = 'Garde@example.com' AND pseudo = 'Garde' AND is_admin"));
+        Assert.Equal(1L, await Count(cs, $"players.accounts WHERE player_id = '{kept}' AND email = 'Garde@example.com' AND pseudo = 'Garde'"));
+        Assert.Equal(1L, await Count(cs, $"players.account_permissions WHERE player_id = '{kept}' AND key = 'players.admin'"));
         var pseudo = "joueur-" + other.ToString("N")[..12];
-        Assert.Equal(1L, await Count(cs, $"players.accounts WHERE player_id = '{other}' AND email = 'player-{other}@example.invalid' AND pseudo = '{pseudo}' AND NOT is_admin"));
+        Assert.Equal(1L, await Count(cs, $"players.accounts WHERE player_id = '{other}' AND email = 'player-{other}@example.invalid' AND pseudo = '{pseudo}'"));
+        Assert.Equal(0L, await Count(cs, $"players.account_permissions WHERE player_id = '{other}' AND key = 'players.admin'"));
         Assert.Equal(0L, await Count(cs, "players.accounts WHERE pseudo = 'Joueur'"));
         // Les droits de la prod ne passent pas au staging, qu'il s'agisse d'un admin ou d'un testeur ; seul le compte gardé garde les siens.
         Assert.Equal(0L, await Count(cs, $"players.account_permissions WHERE player_id = '{other}'"));

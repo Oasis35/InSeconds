@@ -428,6 +428,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "204": {
             "description": "No Content"
           },
@@ -888,6 +898,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -909,7 +929,6 @@
           "email",
           "pseudo",
           "linkedAt",
-          "isAdmin",
           "emailChangeRequests",
           "permissions"
         ],
@@ -927,9 +946,6 @@
               "string"
             ],
             "format": "date-time"
-          },
-          "isAdmin": {
-            "type": "boolean"
           },
           "emailChangeRequests": {
             "type": "array",

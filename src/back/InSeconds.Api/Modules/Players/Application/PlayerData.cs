@@ -15,11 +15,10 @@ public sealed record EmailChangeRequestExport(string NewEmail, DateTimeOffset Re
 /// <summary>Un droit donné au compte (<c>players.account_permissions</c>) et la date de l'octroi.</summary>
 public sealed record PermissionExport(string Key, DateTimeOffset GrantedAt);
 
-/// <param name="IsAdmin">Le rôle admin du compte, posé à la main (piège 5).</param>
 /// <param name="EmailChangeRequests">Ses demandes de changement d'adresse encore en base, de la plus ancienne à la plus récente.</param>
-/// <param name="Permissions">Ses droits, par ordre alphabétique.</param>
+/// <param name="Permissions">Ses droits, par ordre alphabétique (le rôle admin est le droit <c>players.admin</c>).</param>
 public sealed record AccountExport(
-    string Email, string Pseudo, DateTimeOffset? LinkedAt, bool IsAdmin, IReadOnlyList<EmailChangeRequestExport> EmailChangeRequests,
+    string Email, string Pseudo, DateTimeOffset? LinkedAt, IReadOnlyList<EmailChangeRequestExport> EmailChangeRequests,
     IReadOnlyList<PermissionExport> Permissions);
 
 /// <param name="Label">Navigateur et système (« Safari · iPhone »), jamais l'en-tête brut.</param>
@@ -84,10 +83,16 @@ public sealed record ErasedPlayer(int Games, int Devices);
 /// rien qui y mène. Partagé par le bouton du profil, la purge des comptes inactifs et la commande de secours <c>--delete-player</c> ; dans
 /// la transaction de l'appelant (celle de Wolverine pour une route ou une tâche).
 /// </summary>
-public sealed class AccountErasure(IPlayerStore store, IEnumerable<IPlayerDataContributor> contributors, IDeviceSessionValidationCache validationCache)
+public sealed class AccountErasure(
+    IPlayerStore store, IPlayerPermissionStore permissions, IEnumerable<IPlayerDataContributor> contributors, IDeviceSessionValidationCache validationCache)
 {
+    /// <exception cref="LastAdminException">Le compte est le dernier admin : rien n'est effacé.</exception>
     public async Task<ErasedPlayer> EraseAsync(Guid playerId, CancellationToken ct)
     {
+        // La garde « jamais zéro admin » : sous le verrou des admins, avant la moindre suppression (même verrou que le retrait du droit).
+        var holders = await permissions.LockAndCountAdminsAsync(ct);
+        if (holders <= 1 && await permissions.FindAsync(playerId, PlayerPermissionKeys.Admin, ct) is not null)
+            throw new LastAdminException();
         var devices = await store.ListDeviceSessionIdsAsync(playerId, ct);
         // Les données de chaque mode d'abord : elles référencent le joueur (clé étrangère), sa ligne ne part qu'ensuite.
         var erasedGames = 0;
@@ -142,6 +147,7 @@ public static class DeleteMyAccountEndpoint
     [WolverinePost("/api/players/me/delete", OperationId = "deleteMyAccount")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [EmptyResponse]
     public static async Task Post(
         DeleteMyAccount request, Account account, AccountErasure erasure, IPlayerSignIn signIn, PlayersMetrics metrics, ILogger<DeleteMyAccount> logger,

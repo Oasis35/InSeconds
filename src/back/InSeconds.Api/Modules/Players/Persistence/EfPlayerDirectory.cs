@@ -20,7 +20,8 @@ public sealed class EfPlayerDirectory(InSecondsDbContext db) : IPlayerDirectory
         await (from a in db.Set<Account>().AsNoTracking()
                join p in db.Set<Player>().AsNoTracking() on a.PlayerId equals p.Id
                orderby p.LastSeenAt == null, p.LastSeenAt descending, p.CreatedAt descending
-               select new AccountSummary(a.PlayerId, a.Pseudo, a.Email, p.CreatedAt, p.LastSeenAt, a.IsAdmin))
+               select new AccountSummary(a.PlayerId, a.Pseudo, a.Email, p.CreatedAt, p.LastSeenAt,
+                   db.Set<AccountPermission>().Any(x => x.PlayerId == a.PlayerId && x.Key == PlayerPermissionKeys.Admin)))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetPseudosAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct)
@@ -36,7 +37,7 @@ public sealed class EfPlayerDirectory(InSecondsDbContext db) : IPlayerDirectory
     }
 
     public async Task<IReadOnlyCollection<Guid>> ListAdminsAsync(CancellationToken ct) =>
-        await db.Set<Account>().AsNoTracking().Where(a => a.IsAdmin).Select(a => a.PlayerId).ToListAsync(ct);
+        await db.Set<AccountPermission>().AsNoTracking().Where(p => p.Key == PlayerPermissionKeys.Admin).Select(p => p.PlayerId).ToListAsync(ct);
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct)
     {

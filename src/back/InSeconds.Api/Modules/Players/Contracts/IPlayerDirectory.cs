@@ -47,7 +47,7 @@ public interface IPlayerDirectory
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string>> GetPseudosAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
 
-    /// <summary>Les comptes qui ont le rôle admin (<c>is_admin</c>, posé à la main, piège 5).</summary>
+    /// <summary>Les comptes qui ont le rôle admin (le droit <c>players.admin</c>, octroyé à la main, piège 5).</summary>
     Task<IReadOnlyCollection<Guid>> ListAdminsAsync(CancellationToken ct);
 
     /// <summary>

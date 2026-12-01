@@ -177,7 +177,9 @@ public class PlayersPurgeTests(PostgresFixture postgres) : IAsyncLifetime
         await _api.ExecuteAsync($"INSERT INTO players.players (id, created_at, last_seen_at) VALUES ('{id}', {createdAt}, {lastSeenAt})");
         if (pseudo is not null)
             await _api.ExecuteAsync(
-                $"INSERT INTO players.accounts (player_id, email, pseudo, is_admin) VALUES ('{id}', '{pseudo}@example.com', '{pseudo}', {isAdmin})");
+                $"INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{id}', '{pseudo}@example.com', '{pseudo}')");
+        if (pseudo is not null && isAdmin)
+            await _api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'players.admin', now())");
         return id;
     }
 }

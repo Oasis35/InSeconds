@@ -11,7 +11,6 @@ DELETE FROM players.account_permissions p USING players.accounts c
 
 UPDATE players.accounts
    SET email = 'player-' || player_id || '@example.invalid',
-       is_admin = false,
        -- 19 caractères (CHECK de 3 à 20), unique : tiré de l'identifiant du joueur, jamais du pseudo d'origine.
        pseudo = 'joueur-' || left(replace(player_id::text, '-', ''), 12)
  WHERE lower(email::text) <> lower(:'keep');
@@ -61,5 +60,5 @@ COMMIT;
 SELECT count(*) AS comptes,
        count(*) FILTER (WHERE email::text NOT LIKE '%@example.invalid') AS emails_conserves,
        count(*) FILTER (WHERE pseudo::text NOT LIKE 'joueur-%') AS pseudos_conserves,
-       count(*) FILTER (WHERE is_admin) AS admins
+       (SELECT count(*) FROM players.account_permissions WHERE key = 'players.admin') AS admins
   FROM players.accounts;

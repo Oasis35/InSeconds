@@ -46,6 +46,7 @@
       "not_a_guest": "Ce compte n'est plus un invité : change ton pseudo depuis ton profil.",
       "unknown_permission": "Ce droit n'existe pas.",
       "permission_not_grantable": "Ce droit ne se donne pas depuis l'écran.",
+      "last_admin": "C'est le dernier admin : il en faut toujours un.",
       "same_email": "C'est déjà ton adresse actuelle."
     },
     "catalogue": {
@@ -695,6 +696,10 @@
         }
       },
       "players": {
+        "admin": {
+          "label": "Admin",
+          "description": "Gère le jeu et les joueurs (se donne en SQL, se retire ici)"
+        },
         "tester": {
           "label": "Testeur",
           "description": "Accès à Survie"

@@ -29,7 +29,7 @@ Commandes de l'API (`Program.cs`, avant toute composition ; hôte minimal, ni se
 | `--rotate-data-protection-key` | crée une clé Data Protection active tout de suite (après une copie de base, piège 17) | 0 |
 | `--freeze-day-stats` | fige les stats de tous les jours terminés sans photo, une transaction par jour, rejouable | 0 ; 1 si les réglages ne passent pas `DailyOptionsChecks` ou si un jour a échoué |
 | `--export-player <email>` | JSON de `PlayerDataExporter` sur la sortie standard, journaux sur la sortie d'erreur, jamais l'adresse | 0 ; 2 aucun compte ; 64 adresse manquante |
-| `--delete-player <email>` | `AccountErasure` dans une transaction | 0 ; 2 ; 64 |
+| `--delete-player <email>` | `AccountErasure` dans une transaction (refusé pour le dernier admin) | 0 ; 2 ; 3 dernier admin ; 64 |
 
 Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `ApiComposition.AddPlayerDataContributors`, la même liste que l'API. Mode d'emploi sur le VPS : `docs/exploitation/deploiement.md`. Une commande Wolverine (`codegen write`) ne démarre pas l'hôte : ni migration, ni lecture des réglages en base (`CommandLine.StartsServer`), la CI génère le code sans base.
 

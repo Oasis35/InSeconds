@@ -6,6 +6,7 @@ using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Persistence;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Auth;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Domain;
 using InSeconds.Api.Modules.Players.Persistence;
 
@@ -19,7 +20,7 @@ namespace InSeconds.Api.Infrastructure.Hosting;
 /// <item><c>--delete-player &lt;email&gt;</c> efface son compte (le même code que le bouton du profil et la purge des comptes inactifs).</item>
 /// </list>
 /// Rien d'autre ne démarre (comme <c>--migrate-only</c>). Les journaux vont sur la sortie d'erreur, jamais mêlés au JSON, et ne portent
-/// jamais l'adresse. Code de sortie : 0, 2 si aucun compte n'a cette adresse, 64 si l'adresse manque.
+/// jamais l'adresse. Code de sortie : 0, 2 si aucun compte n'a cette adresse, 3 si c'est le dernier admin (jamais effacé), 64 si l'adresse manque.
 /// </summary>
 public static class PlayerDataCommand
 {
@@ -28,6 +29,9 @@ public static class PlayerDataCommand
 
     public const int NotFound = 2;
     public const int Usage = 64;
+
+    /// <summary>Le compte est le dernier admin : <c>--delete-player</c> refuse, rien n'est effacé.</summary>
+    public const int LastAdmin = 3;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -59,6 +63,7 @@ public static class PlayerDataCommand
         builder.Services.AddPlayerDataContributors();
         builder.Services.AddScoped<IPlayerStore, EfPlayerStore>();
         builder.Services.AddScoped<IPlayerQueries, EfPlayerQueries>();
+        builder.Services.AddScoped<IPlayerPermissionStore, EfPlayerPermissionStore>();
         builder.Services.AddSingleton<IDeviceSessionValidationCache, NoValidationCache>();
         builder.Services.AddScoped<PlayerDataExporter>();
         builder.Services.AddScoped<AccountErasure>();
@@ -98,7 +103,18 @@ public static class PlayerDataCommand
 
         var db = provider.GetRequiredService<InSecondsDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var erased = await provider.GetRequiredService<AccountErasure>().EraseAsync(account.PlayerId, cancellationToken);
+        ErasedPlayer erased;
+        try
+        {
+            erased = await provider.GetRequiredService<AccountErasure>().EraseAsync(account.PlayerId, cancellationToken);
+        }
+        catch (LastAdminException)
+        {
+            // Rien n'a été écrit : la garde passe avant la moindre suppression.
+            logger.LogError("Joueur {PlayerId} : c'est le dernier admin, effacement refusé (redonner players.admin à un autre compte d'abord)", account.PlayerId);
+            return LastAdmin;
+        }
+
         await transaction.CommitAsync(cancellationToken);
         PlayersLog.AccountErased(logger, account.PlayerId, "command", erased.Games, erased.Devices);
         return 0;

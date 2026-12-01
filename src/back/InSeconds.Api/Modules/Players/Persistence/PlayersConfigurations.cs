@@ -45,7 +45,6 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.Pseudo).HasColumnType("citext");
         builder.HasIndex(a => a.Email).IsUnique().HasDatabaseName(EmailIndex);
         builder.HasIndex(a => a.Pseudo).IsUnique().HasDatabaseName(PseudoIndex);
-        builder.Property(a => a.IsAdmin).HasDefaultValue(false);
     }
 }
 
