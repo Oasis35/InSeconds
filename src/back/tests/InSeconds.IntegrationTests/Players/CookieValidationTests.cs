@@ -48,11 +48,13 @@ public class CookieValidationTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var client = _api.CreateClient();
         var playerId = await PostGuestAsync(client);
-        await _api.ExecuteAsync(
-            $"INSERT INTO players.accounts (player_id, email, pseudo, is_admin) VALUES ('{playerId}', 'admin@example.com', 'Admin', true)");
+        await _api.ExecuteAsync($"""
+            INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{playerId}', 'admin@example.com', 'Admin');
+            INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{playerId}', 'players.admin', now());
+            """);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/admin/me", Ct)).StatusCode);
 
-        await _api.ExecuteAsync($"UPDATE players.accounts SET is_admin = false WHERE player_id = '{playerId}'");
+        await _api.ExecuteAsync($"DELETE FROM players.account_permissions WHERE player_id = '{playerId}' AND key = 'players.admin'");
         _time.Advance(TimeSpan.FromSeconds(61));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/admin/me", Ct)).StatusCode);
@@ -65,8 +67,10 @@ public class CookieValidationTests(PostgresFixture postgres) : IAsyncLifetime
         var playerId = await PostGuestAsync(client);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/admin/me", Ct)).StatusCode);
 
-        await _api.ExecuteAsync(
-            $"INSERT INTO players.accounts (player_id, email, pseudo, is_admin) VALUES ('{playerId}', 'admin@example.com', 'Admin', true)");
+        await _api.ExecuteAsync($"""
+            INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{playerId}', 'admin@example.com', 'Admin');
+            INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{playerId}', 'players.admin', now());
+            """);
         _time.Advance(TimeSpan.FromSeconds(61));
 
         var admin = await client.GetFromJsonAsync<AdminMeResponse>("/api/admin/me", Ct);

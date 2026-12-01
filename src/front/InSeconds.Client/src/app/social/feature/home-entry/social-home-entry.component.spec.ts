@@ -21,8 +21,8 @@ describe('SocialHomeEntryComponent', () => {
     api = new FakeSocialApi();
     shared = [];
     // Défi à faire : qui a joué, sans score, dans les deux groupes.
-    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', daily: DAILY_LOCKED });
-    api.scoresByGroup.set(7, { groupId: 7, name: 'Famille', daily: DAILY_LOCKED });
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY_LOCKED] });
+    api.scoresByGroup.set(7, { groupId: 7, name: 'Famille', modes: [DAILY_LOCKED] });
   });
 
   async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
@@ -46,7 +46,7 @@ describe('SocialHomeEntryComponent', () => {
     // Le client de l'API est fourni par le composant lui-même (chargé à la demande) : le test le remplace là.
     TestBed.overrideComponent(SocialHomeEntryComponent, { set: { providers: [provideFakeSocialApi(api), GroupShare] } });
     if (options.lastGroup !== undefined) TestBed.inject(LastGroup).set(options.lastGroup);
-    TestBed.inject(ShellChromeStore).setDailyDone(options.dailyDone ?? false);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', !(options.dailyDone ?? false));
     const session = TestBed.inject(SessionStore);
     if (signedIn) session.signedIn(signedIn);
     session.markLoaded();
@@ -78,7 +78,7 @@ describe('SocialHomeEntryComponent', () => {
       TestBed.resetTestingModule();
 
       api.groups = { groups: [GROUP], maxGroups: 5 };
-      api.scoresByGroup.set(GROUP.id, { groupId: GROUP.id, name: 'Potes', daily: DAILY_LOCKED });
+      api.scoresByGroup.set(GROUP.id, { groupId: GROUP.id, name: 'Potes', modes: [DAILY_LOCKED] });
       const member = await render(player(false), { announceOpen: true });
       expect(card(member)?.dataset['kind']).toBe('pending');
       TestBed.resetTestingModule();
@@ -210,12 +210,12 @@ describe('SocialHomeEntryComponent', () => {
   });
 
   it("le défi qui se termine pendant la lecture d'une pastille : la carte suit le groupe touché, et garde ses groupes", async () => {
-    api.scoresByGroup.set(7, { groupId: 7, name: 'Famille', daily: DAILY });
+    api.scoresByGroup.set(7, { groupId: 7, name: 'Famille', modes: [DAILY] });
     const fixture = await render(player(false));
     const held = holdScores();
 
     chip(fixture, 7)?.click();
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
     held.slice(1).forEach(call => call.release());
     await settle(fixture);
@@ -245,10 +245,10 @@ describe('SocialHomeEntryComponent', () => {
     const held: { groupId: number; resolve: (scores: Awaited<ReturnType<typeof api.scores>>) => void; reject: () => void }[] = [];
     api.scores = (groupId: number) => new Promise((resolve, reject) => held.push({ groupId, resolve, reject: () => reject(new Error('down')) }));
 
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
     chip(fixture, 7)?.click();
-    held[0].resolve({ groupId: 4, name: 'Potes', daily: DAILY });
+    held[0].resolve({ groupId: 4, name: 'Potes', modes: [DAILY] });
     await settle(fixture);
     held.slice(1).forEach(call => call.reject());
     await settle(fixture);
@@ -301,7 +301,7 @@ describe('SocialHomeEntryComponent', () => {
     chip(fixture, 7)?.click();
     await settle(fixture);
 
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
 
     expect(api.calls).toEqual(['myGroups', 'scores:4', 'scores:7', 'myGroups', 'scores:7']);
@@ -323,8 +323,8 @@ describe('SocialHomeEntryComponent', () => {
     const fixture = await render(player(false));
     expect(card(fixture)?.dataset['kind']).toBe('pending');
 
-    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', daily: DAILY });
-    TestBed.inject(ShellChromeStore).setDailyDone(true);
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY] });
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', false);
     await settle(fixture);
 
     expect(card(fixture)?.dataset['kind']).toBe('revealed');

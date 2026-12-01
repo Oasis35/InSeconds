@@ -106,19 +106,19 @@
         }
       }
     },
-    "/api/admin/players": {
+    "/api/admin/daily/players/stats": {
       "get": {
         "tags": [
           "Daily"
         ],
-        "operationId": "listRegisteredPlayers",
+        "operationId": "listPlayerDailyStats",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlayersResponse"
+                  "$ref": "#/components/schemas/AdminPlayersDailyStatsResponse"
                 }
               }
             }
@@ -1404,48 +1404,23 @@
           }
         }
       },
-      "AdminPlayer": {
+      "AdminPlayerDailyStats": {
         "required": [
-          "id",
-          "pseudo",
-          "email",
-          "createdAt",
-          "lastSeenAt",
+          "playerId",
           "gamesPlayed",
-          "isAdmin",
           "currentStreak",
           "streakFreezes",
           "streakProtected"
         ],
         "type": "object",
         "properties": {
-          "id": {
+          "playerId": {
             "type": "string",
             "format": "uuid"
-          },
-          "pseudo": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lastSeenAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           },
           "gamesPlayed": {
             "type": "integer",
             "format": "int32"
-          },
-          "isAdmin": {
-            "type": "boolean"
           },
           "currentStreak": {
             "type": "integer",
@@ -1507,7 +1482,7 @@
           }
         }
       },
-      "AdminPlayersResponse": {
+      "AdminPlayersDailyStatsResponse": {
         "required": [
           "players",
           "nextDayReturnRate"
@@ -1517,7 +1492,7 @@
           "players": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AdminPlayer"
+              "$ref": "#/components/schemas/AdminPlayerDailyStats"
             }
           },
           "nextDayReturnRate": {
@@ -1904,10 +1879,8 @@
       "DashboardResponse": {
         "required": [
           "dailyActivity",
-          "playerBreakdown",
           "availableDates",
-          "selectedDayKpis",
-          "arrivals"
+          "selectedDayKpis"
         ],
         "type": "object",
         "properties": {
@@ -1916,9 +1889,6 @@
             "items": {
               "$ref": "#/components/schemas/DailyActivityResponse"
             }
-          },
-          "playerBreakdown": {
-            "$ref": "#/components/schemas/PlayerBreakdownResponse"
           },
           "availableDates": {
             "type": "array",
@@ -1936,12 +1906,6 @@
                 "$ref": "#/components/schemas/DayKpisResponse"
               }
             ]
-          },
-          "arrivals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArrivalResponse"
-            }
           }
         }
       },
@@ -1956,9 +1920,7 @@
           "completionRate",
           "medianScore",
           "newPlayersCount",
-          "accountsCreatedCount",
-          "firstTimeFinishersCount",
-          "arrivals"
+          "firstTimeFinishersCount"
         ],
         "type": "object",
         "properties": {
@@ -2001,19 +1963,9 @@
             "type": "integer",
             "format": "int32"
           },
-          "accountsCreatedCount": {
-            "type": "integer",
-            "format": "int32"
-          },
           "firstTimeFinishersCount": {
             "type": "integer",
             "format": "int32"
-          },
-          "arrivals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArrivalResponse"
-            }
           }
         }
       },
@@ -2107,33 +2059,6 @@
                 "type": "string"
               }
             }
-          }
-        }
-      },
-      "PlayerBreakdownResponse": {
-        "required": [
-          "totalGuests",
-          "totalRegistered",
-          "activeLast7Days",
-          "activeLast30Days"
-        ],
-        "type": "object",
-        "properties": {
-          "totalGuests": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalRegistered": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "activeLast7Days": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "activeLast30Days": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -3120,22 +3045,6 @@
           }
         }
       },
-      "ArrivalResponse": {
-        "required": [
-          "source",
-          "count"
-        ],
-        "type": "object",
-        "properties": {
-          "source": {
-            "type": "string"
-          },
-          "count": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "NextChallengeResponse": {
         "required": [
           "date",
@@ -3536,7 +3445,7 @@
       "name": "InSeconds.Api.Modules.Daily.Application.GetNextChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.ListRegisteredPlayersEndpoint"
+      "name": "InSeconds.Api.Modules.Daily.Application.ListPlayerDailyStatsEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Daily.Application.GetPlayerHistoryEndpoint"

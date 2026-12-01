@@ -9,6 +9,8 @@ export interface SessionPlayer {
   readonly email: string | null;
   readonly isGuest: boolean;
   readonly isAdmin: boolean;
+  /** Ses droits (clés `module.nom`, par exemple `players.tester`) ; absent ou vide : aucun. L'admin n'en a aucun d'office. */
+  readonly permissions?: readonly string[];
 }
 
 interface SessionState {
@@ -30,8 +32,11 @@ export const SessionStore = signalStore(
     isKnown: computed(() => player() !== null),
     isLinked: computed(() => player()?.isGuest === false),
     isAdmin: computed(() => player()?.isAdmin === true),
+    permissions: computed(() => player()?.permissions ?? []),
   })),
   withMethods(store => ({
+    /** Le joueur a ce droit (relu en base à chaque requête côté API : une minute de retard au plus après un changement). */
+    has: (key: string): boolean => (store.player()?.permissions ?? []).includes(key),
     signedIn(player: SessionPlayer): void {
       patchState(store, { player });
     },

@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Router, Routes } from '@angular/router';
+import { HomePage } from '../../home/feature/home/home.page';
 import { DailyApi } from '../data-access/daily.api';
 import { provideDailyApi } from '../data-access/daily.providers';
 import { ArchivePage } from './archive/archive.page';
 import { DailyShellComponent } from './daily-shell/daily-shell.component';
-import { HomePage } from './home/home.page';
 import { DailyHistoryPage } from './history/daily-history.page';
 import { EarProfilePage } from './ear-profile/ear-profile.page';
 import { ReplayPage } from './replay/replay.page';
@@ -34,8 +34,9 @@ export const startIntentGuard: CanMatchFn = () => {
 };
 
 /**
- * Le jeu du jour, chargé à la demande avec son client d'API. Sert l'accueil (`/`, l'état du jour : carte du défi, pause, résultat) sous une
- * coquille (`DailyShellComponent`) qui porte l'état du jour (`HomeStore`) ; la manche (`/daily`) est une route enfant chargée à la demande
+ * Le jeu du jour, chargé à la demande avec son client d'API. Sert l'accueil (`/`) sous une
+ * coquille (`DailyShellComponent`) qui porte l'état du jour (`HomeStore`) : la page est `HomePage` du domaine `home`, qui pose la carte du jour (carte du
+ * défi, pause, résultat) fournie par la coquille (`provideDailyHome()`) ; la manche (`/daily`) est une route enfant chargée à la demande
  * (`DAILY_ROUND_ROUTES`, avec le lecteur et le reste de `gameplay`), que l'accueil n'embarque donc pas. `app.routes.ts` envoie les deux
  * adresses ici sans en consommer le chemin.
  */

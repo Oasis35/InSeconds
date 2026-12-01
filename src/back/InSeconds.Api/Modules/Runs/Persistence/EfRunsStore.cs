@@ -94,13 +94,6 @@ public sealed class EfRunsStore(InSecondsDbContext db) : IRunsStore
 
     public void AddLevel(RunLevel level) => db.Set<RunLevel>().Add(level);
 
-    public Task<RunAccess?> FindAccessAsync(Guid playerId, CancellationToken ct) =>
-        db.Set<RunAccess>().FirstOrDefaultAsync(a => a.PlayerId == playerId, ct);
-
-    public void AddAccess(RunAccess access) => db.Set<RunAccess>().Add(access);
-
-    public void RemoveAccess(RunAccess access) => db.Set<RunAccess>().Remove(access);
-
     public Task<RunReceivedChallenge?> FindReceivedChallengeAsync(Guid playerId, int challengeId, CancellationToken ct) =>
         db.Set<RunReceivedChallenge>().FirstOrDefaultAsync(r => r.PlayerId == playerId && r.ChallengeId == challengeId, ct);
 
@@ -170,11 +163,6 @@ public sealed class EfRunsQueries(InSecondsDbContext db) : IRunsQueries
         return rows.Count == 0 ? null : new RunReceivedEntry(rows[0].Id, rows[0].Code, rows[0].CreatedBy, rows[0].ReceivedAt.AddDays(RunReceivedChallenge.LifetimeDays));
     }
 
-    public async Task<IReadOnlyList<RunAccessEntry>> ListAccessAsync(CancellationToken ct) =>
-        await db.Set<RunAccess>().AsNoTracking().OrderBy(a => a.GrantedAt).ThenBy(a => a.PlayerId)
-            .Select(a => new RunAccessEntry(a.PlayerId, a.GrantedAt))
-            .ToListAsync(ct);
-
     public Task<RunSessionEntry?> FindPendingSessionAsync(Guid playerId, CancellationToken ct) =>
         (from session in db.Set<RunSession>().AsNoTracking()
          join challenge in db.Set<RunChallenge>().AsNoTracking() on session.ChallengeId equals challenge.Id
@@ -209,10 +197,4 @@ public sealed class EfRunsQueries(InSecondsDbContext db) : IRunsQueries
         await db.Set<RunSession>().AsNoTracking().Include(s => s.Answers)
             .Where(s => s.ChallengeId == challengeId && (s.Status == RunSessionStatus.Lost || s.Status == RunSessionStatus.Completed))
             .ToListAsync(ct);
-}
-
-public sealed class EfRunAccess(InSecondsDbContext db) : IRunAccess
-{
-    public Task<bool> CanPlayAsync(Guid playerId, CancellationToken ct) =>
-        db.Set<RunAccess>().AnyAsync(a => a.PlayerId == playerId, ct);
 }

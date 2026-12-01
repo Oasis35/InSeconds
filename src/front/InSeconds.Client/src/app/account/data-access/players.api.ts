@@ -32,6 +32,7 @@ export class PlayersApi {
       email: me.email ?? null,
       isGuest: me.isGuest,
       isAdmin: me.isAdmin,
+      permissions: me.permissions,
     };
   }
 

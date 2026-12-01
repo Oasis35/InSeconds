@@ -38,11 +38,15 @@
     "players": {
       "email_taken": "Cette adresse est déjà utilisée par un autre compte.",
       "guest_forbidden": "Cette action est réservée aux comptes connectés.",
+      "invalid_date": "Date invalide : le format attendu est aaaa-mm-jj.",
       "invalid_or_expired_token": "Ce lien est invalide ou a expiré.",
       "pseudo_mismatch": "Ce n'est pas ton pseudo.",
       "pseudo_taken": "Ce pseudo est déjà pris.",
       "pseudo_reserved": "Ce pseudo est réservé. Choisis-en un autre.",
       "not_a_guest": "Ce compte n'est plus un invité : change ton pseudo depuis ton profil.",
+      "unknown_permission": "Ce droit n'existe pas.",
+      "permission_not_grantable": "Ce droit ne se donne pas depuis l'écran.",
+      "last_admin": "C'est le dernier admin : il en faut toujours un.",
       "same_email": "C'est déjà ton adresse actuelle."
     },
     "catalogue": {
@@ -54,7 +58,7 @@
       "theme_name_taken": "Un thème porte déjà ce nom.",
       "theme_not_found": "Ce thème n'existe plus : recharge la liste.",
       "track_in_use": "Ce morceau a déjà servi dans un défi : il ne peut pas être supprimé (désactive-le).",
-      "track_in_today_challenge": "Ce morceau est dans le défi du jour : réessaie à partir de demain.",
+      "track_in_today_challenge": "Ce morceau est dans un défi en cours : réessaie une fois ce défi terminé.",
       "candidate_not_found": "Ce morceau n'est plus dans la liste : recharge la liste.",
       "candidate_preview_missing": "Deezer n'a plus d'extrait pour ce morceau."
     },
@@ -137,7 +141,8 @@
       "step2": "Choisis « Sur l'écran d'accueil ».",
       "profileTitle": "Installer l'appli",
       "profileHint": "Un raccourci sur ton écran d'accueil"
-    }
+    },
+    "instagram": "InSeconds sur Instagram"
   },
   "ui": {
     "sound": {
@@ -175,6 +180,17 @@
         "rounds": "Manches : {{ count }}"
       },
       "loading": "Chargement…"
+    },
+    "scoreChart": {
+      "median": "médiane",
+      "betterThanPrefix": "Tu fais mieux que",
+      "betterThanSuffix": "des joueurs",
+      "ariaLabel": "Répartition des scores du jour : plus bas {{ lowest }}, médiane {{ median }}, plus haut {{ highest }}"
+    },
+    "legalLine": {
+      "legal": "Mentions légales",
+      "privacy": "Confidentialité",
+      "contact": "Contact"
     }
   },
   "gameplay": {
@@ -217,9 +233,47 @@
       "title": "Titre",
       "found": "trouvé",
       "missed": "raté"
+    },
+    "resume": {
+      "title": "Partie en pause",
+      "progress": {
+        "one": "{{ done }} morceau sur {{ total }} déjà joué",
+        "other": "{{ done }} morceaux sur {{ total }} déjà joués"
+      },
+      "resume": "Reprendre",
+      "loginCta": "Ne plus perdre mes parties",
+      "warningTitle": "Tu vas perdre ta progression",
+      "confirmAbandon": "Abandonner",
+      "cancelAbandon": "Annuler"
+    },
+    "common": {
+      "abandon": "Abandonner"
+    },
+    "share": {
+      "button": "Partager mon score",
+      "copied": "Score copié",
+      "failed": "Impossible de copier dans le presse-papier."
+    },
+    "deezerBadge": {
+      "ariaLabel": "À écouter sur Deezer"
+    },
+    "trackList": {
+      "guessTimeTitle": "Temps d'écoute des autres joueurs",
+      "showChart": "Voir la répartition des temps"
+    },
+    "trackResults": {
+      "coverAlt": "Pochette",
+      "averageSeconds": "moy. {{ seconds }}",
+      "artist": "Artiste",
+      "title": "Titre"
     }
   },
   "account": {
+    "guestTile": {
+      "create": "Créer un compte",
+      "haveAccount": "J’ai déjà un compte",
+      "dismiss": "Fermer"
+    },
     "login": {
       "title": "Connexion ou inscription",
       "subtitle": "On t'envoie un lien de connexion par e-mail, sans mot de passe. Ta série et tes scores te suivent sur tous tes appareils.",
@@ -590,7 +644,7 @@
       "recomputeAllYes": "Tout recalculer",
       "recomputeAllDone": "{{ count }} jours recalculés, {{ failed }} en échec.",
       "recomputeAllDoneNone": "Aucun jour recalculé, {{ failed }} en échec.",
-      "recomputeAllDoneOne":"{{ count }} jour recalculé, {{ failed }} en échec.",
+      "recomputeAllDoneOne": "{{ count }} jour recalculé, {{ failed }} en échec.",
       "recomputeAllFailedDays": "En échec : {{ days }}."
     },
     "groups": {
@@ -634,6 +688,24 @@
       "deleteConfirm": "Supprimer ce groupe et ses adhésions ?",
       "deleteYes": "Supprimer pour de bon"
     },
+    "permissions": {
+      "catalogue": {
+        "contribute": {
+          "label": "Contributeur",
+          "description": "Peut proposer des morceaux (écrans à venir)"
+        }
+      },
+      "players": {
+        "admin": {
+          "label": "Admin",
+          "description": "Gère le jeu et les joueurs (se donne en SQL, se retire ici)"
+        },
+        "tester": {
+          "label": "Testeur",
+          "description": "Accès à Survie"
+        }
+      }
+    },
     "players": {
       "title": "Comptes inscrits ({{ count }})",
       "filterPlaceholder": "Filtrer par pseudo ou email",
@@ -645,8 +717,16 @@
       "emailReveal": "Afficher l'email",
       "emailHide": "Masquer l'email",
       "colLastSeen": "Dernière visite",
-      "colRun": "Run",
-      "runAccessToggle": "Autoriser ce compte à jouer au mode Run",
+      "colPermissions": "Droits",
+      "permissionsTitle": "Droits",
+      "permissionGrantTitle": "Donner ce droit ?",
+      "permissionGrantBody": "{{ pseudo }} aura le droit « {{ permission }} ».",
+      "permissionGrantYes": "Donner",
+      "permissionRevokeTitle": "Retirer ce droit ?",
+      "permissionRevokeBody": "{{ pseudo }} perdra le droit « {{ permission }} ».",
+      "permissionRevokeYes": "Retirer",
+      "permissionLocked": "Seul admin : il en faut toujours un. Donne ce droit à un autre compte en SQL avant de le retirer.",
+      "permissionCancel": "Annuler",
       "resetPseudo": "Remettre le pseudo à zéro",
       "resetPseudoConfirm": "Remplacer le pseudo par un pseudo neutre ?",
       "resetPseudoYes": "Remettre à zéro",
@@ -759,7 +839,12 @@
       "colNew": "Nouv.",
       "colDay1": "J+1",
       "colDay7": "J+7",
-      "devices": { "phone": "Téléphone", "tablet": "Tablette", "desktop": "Ordinateur", "unknown": "Inconnu" },
+      "devices": {
+        "phone": "Téléphone",
+        "tablet": "Tablette",
+        "desktop": "Ordinateur",
+        "unknown": "Inconnu"
+      },
       "regularsTitle": "Habitués et nouveaux par jour",
       "regulars": "Habitués",
       "newcomers": "Nouveaux",
@@ -910,18 +995,8 @@
       "target": "Score à battre"
     },
     "resume": {
-      "title": "Partie en pause",
-      "progress": {
-        "one": "{{ done }} morceau sur {{ total }} déjà joué",
-        "other": "{{ done }} morceaux sur {{ total }} déjà joués"
-      },
-      "resume": "Reprendre",
-      "loginCta": "Ne plus perdre mes parties",
-      "warningTitle": "Tu vas perdre ta progression",
       "warningBody": "Cette partie ne pourra pas être reprise. Ta série sera remise à zéro.",
-      "warningBodyLinked": "Cette partie ne pourra pas être reprise. Ta série s'arrêtera, sauf si un gel la protège.",
-      "confirmAbandon": "Abandonner",
-      "cancelAbandon": "Annuler"
+      "warningBodyLinked": "Cette partie ne pourra pas être reprise. Ta série s'arrêtera, sauf si un gel la protège."
     },
     "abandonSheet": {
       "title": "Abandonner la partie ?",
@@ -947,19 +1022,10 @@
     },
     "alreadyPlayed": {
       "nextChallengeIn": "Prochain défi dans",
-      "yourScore": "Ton score",
-      "coverAlt": "Pochette",
-      "averageSeconds": "moy. {{ seconds }}"
+      "yourScore": "Ton score"
     },
     "share": {
-      "button": "Partager mon score",
-      "copied": "Score copié",
-      "failed": "Impossible de copier dans le presse-papier.",
       "header": "{{ score }} pts · InSeconds {{ date }}"
-    },
-    "done": {
-      "artist": "Artiste",
-      "title": "Titre"
     },
     "result": {
       "yourScore": "Ton score du jour",
@@ -985,24 +1051,7 @@
       "showTracks": "Détail",
       "hideTracks": "Masquer"
     },
-    "scoreChart": {
-      "median": "médiane",
-      "betterThanPrefix": "Tu fais mieux que",
-      "betterThanSuffix": "des joueurs",
-      "ariaLabel": "Répartition des scores du jour : plus bas {{ lowest }}, médiane {{ median }}, plus haut {{ highest }}"
-    },
-    "trackList": {
-      "guessTimeTitle": "Temps d'écoute des autres joueurs",
-      "showChart": "Voir la répartition des temps"
-    },
-    "deezerBadge": {
-      "ariaLabel": "À écouter sur Deezer"
-    },
     "footer": {
-      "legal": "Mentions légales",
-      "privacy": "Confidentialité",
-      "contact": "Contact",
-      "instagram": "InSeconds sur Instagram",
       "language": "Switch to English"
     },
     "streakFreeze": {
@@ -1074,7 +1123,6 @@
       "total": "Total"
     },
     "common": {
-      "abandon": "Abandonner",
       "loading": "Chargement du défi…",
       "seoTitle": "InSeconds, le blind test musical du jour",
       "seoBody": "Écoute quelques secondes et devine l'artiste et le titre. Moins tu écoutes, plus tu scores. Un nouveau défi chaque jour, le même pour tout le monde, à jouer sans compte."
@@ -1269,9 +1317,6 @@
       }
     },
     "guestTile": {
-      "create": "Créer un compte",
-      "haveAccount": "J’ai déjà un compte",
-      "dismiss": "Fermer",
       "returning": {
         "title": "Garde tes parties et ta série",
         "body": "Sans compte, tout reste sur ce téléphone. Avec un compte, tu les retrouves partout et tu joues avec tes amis."
@@ -1291,6 +1336,13 @@
         },
         "body": "Avec un compte, un gel l’aurait sauvée. Le premier est offert."
       }
+    },
+    "challengeLeft": {
+      "link": "Il te reste le défi du jour",
+      "title": "Le défi du jour t’attend",
+      "done": "Défi du jour terminé · prochain dans",
+      "hours": "plus que {{ n }} h",
+      "minutes": "plus que {{ n }} min"
     }
   },
   "legal": {
@@ -1589,14 +1641,7 @@
         "login": "Connexion",
         "history": "Historique",
         "ranking": "Groupes"
-      },
-      "band": {
-        "title": "Le défi du jour t’attend",
-        "leftHours": "plus que {{ n }} h",
-        "leftMinutes": "plus que {{ n }} min",
-        "done": "Défi du jour terminé · prochain dans"
-      },
-      "dailyLeft": "Il te reste le défi du jour"
+      }
     },
     "inactivity": {
       "title": "Ton {{ disc }} baisse dans {{ days }} jours",
@@ -1796,6 +1841,9 @@
       "played": "A joué",
       "notYet": "Pas encore",
       "play": "Jouer le défi du jour"
+    },
+    "modes": {
+      "daily": "Défi du jour"
     },
     "alone": {
       "title": "Tu es seul dans {{ name }}",

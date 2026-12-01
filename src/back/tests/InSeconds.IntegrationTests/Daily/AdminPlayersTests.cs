@@ -12,6 +12,7 @@ namespace InSeconds.IntegrationTests.Daily;
 public class AdminPlayersTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string ListRoute = "/api/admin/players";
+    private const string StatsRoute = "/api/admin/daily/players/stats";
 
     private GameApi _game = null!;
 
@@ -19,11 +20,18 @@ public class AdminPlayersTests(PostgresFixture postgres) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _game.DisposeAsync();
 
-    private async Task<IReadOnlyList<AdminPlayer>> ListAsync()
+    /// <summary>Un compte tel que le front l'assemble : l'identité de Players et les colonnes du défi du jour.</summary>
+    private sealed record Row(Guid Id, string Pseudo, string Email, DateTimeOffset? LastSeenAt, bool IsAdmin, int GamesPlayed, int CurrentStreak, int StreakFreezes, bool StreakProtected);
+
+    private async Task<IReadOnlyList<Row>> ListAsync()
     {
-        var response = await _game.App.Admin().GetAsync(ListRoute, Ct);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<AdminPlayersResponse>(Ct))!.Players;
+        var accounts = await _game.App.Admin().GetFromJsonAsync<InSeconds.Api.Modules.Players.Application.AdminAccountsResponse>(ListRoute, Ct);
+        var stats = (await _game.App.Admin().GetFromJsonAsync<AdminPlayersDailyStatsResponse>(StatsRoute, Ct))!.Players.ToDictionary(p => p.PlayerId);
+        return accounts!.Players.Select(a =>
+        {
+            var d = stats[a.Id];
+            return new Row(a.Id, a.Pseudo, a.Email, a.LastSeenAt, a.IsAdmin, d.GamesPlayed, d.CurrentStreak, d.StreakFreezes, d.StreakProtected);
+        }).ToList();
     }
 
     private Task SetLastSeenAsync(Guid playerId, DateTimeOffset? at) =>
@@ -86,7 +94,7 @@ public class AdminPlayersTests(PostgresFixture postgres) : IAsyncLifetime
         // Hors de la fenêtre.
         await _game.AddSessionAsync(guest.Id, Today.AddDays(-33), 1, (1m, true, true, false, 850));
 
-        var response = await _game.App.Admin().GetFromJsonAsync<AdminPlayersResponse>(ListRoute, Ct);
+        var response = await _game.App.Admin().GetFromJsonAsync<AdminPlayersDailyStatsResponse>(StatsRoute, Ct);
 
         // Départs : J-5 (Alice, invité), J-4 (Alice), J-3 (Alice) = 4 ; revenus le lendemain : Alice J-5 et J-4 oui, l'invité (rien à J-4) non,
         // Alice J-3 non (rien à J-2).
@@ -98,14 +106,14 @@ public class AdminPlayersTests(PostgresFixture postgres) : IAsyncLifetime
     {
         await _game.NewPlayerAsync("Alice");
 
-        Assert.Null((await _game.App.Admin().GetFromJsonAsync<AdminPlayersResponse>(ListRoute, Ct))!.NextDayReturnRate);
+        Assert.Null((await _game.App.Admin().GetFromJsonAsync<AdminPlayersDailyStatsResponse>(StatsRoute, Ct))!.NextDayReturnRate);
     }
 
     [Fact]
     public async Task LeRoleAdmin_EstMontre()
     {
         var boss = await _game.NewPlayerAsync("Boss");
-        await _game.Api.ExecuteAsync($"UPDATE players.accounts SET is_admin = true WHERE player_id = '{boss.Id}'");
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{boss.Id}', 'players.admin', now())");
 
         Assert.True(Assert.Single(await ListAsync()).IsAdmin);
     }
@@ -157,8 +165,11 @@ public class AdminPlayersTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Liste_ReserveeAUnAdmin_401Et403()
     {
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync(ListRoute, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await _game.Api.CreateClient(TestUser.Player).GetAsync(ListRoute, Ct)).StatusCode);
+        foreach (var route in new[] { ListRoute, StatsRoute })
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync(route, Ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await _game.Api.CreateClient(TestUser.Player).GetAsync(route, Ct)).StatusCode);
+        }
     }
 
     // --- l'historique d'un joueur ---

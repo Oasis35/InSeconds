@@ -2,38 +2,46 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { DailyClient } from '../../api/daily/api.generated';
 import { PlayersClient } from '../../api/players/api.generated';
-import { RunsClient } from '../../api/runs/api.generated';
 import { AdminPlayersApi } from './players.api';
 
 describe('AdminPlayersApi', () => {
-  const client = { listRegisteredPlayers: vi.fn(), getPlayerHistory: vi.fn() };
-  const runs = { listRunAccess: vi.fn(), grantRunAccess: vi.fn(), revokeRunAccess: vi.fn() };
-
-  const players = { resetPlayerPseudo: vi.fn() };
+  const client = { listPlayerDailyStats: vi.fn(), getPlayerHistory: vi.fn() };
+  const players = { listRegisteredPlayers: vi.fn(), resetPlayerPseudo: vi.fn(), listPermissionDefinitions: vi.fn(), grantPermission: vi.fn(), revokePermission: vi.fn() };
 
   function create(): AdminPlayersApi {
     TestBed.configureTestingModule({
-      providers: [AdminPlayersApi, { provide: DailyClient, useValue: client }, { provide: RunsClient, useValue: runs }, { provide: PlayersClient, useValue: players }],
+      providers: [AdminPlayersApi, { provide: DailyClient, useValue: client }, { provide: PlayersClient, useValue: players }],
     });
     return TestBed.inject(AdminPlayersApi);
   }
 
-  it('garde les instants en texte et rend null pour les valeurs absentes', async () => {
-    client.listRegisteredPlayers.mockReturnValue(of({
+  it('assemble l\'identité de Players et les colonnes du jeu du jour par identifiant, instants gardés en texte', async () => {
+    players.listRegisteredPlayers.mockReturnValue(of({
       players: [
-        { id: 'a', pseudo: 'Alice', email: 'a@x.fr', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', gamesPlayed: 3, isAdmin: true, currentStreak: 2, streakFreezes: 1, streakProtected: false },
-        { id: 'b', pseudo: 'Bob', email: 'b@x.fr', createdAt: new Date('2026-09-02T10:00:00Z'), lastSeenAt: undefined, gamesPlayed: 0, isAdmin: false, currentStreak: 0, streakFreezes: 0, streakProtected: true },
+        { id: 'a', pseudo: 'Alice', email: 'a@x.fr', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', isAdmin: true, permissions: ['players.tester'] },
+        { id: 'b', pseudo: 'Bob', email: 'b@x.fr', createdAt: new Date('2026-09-02T10:00:00Z'), lastSeenAt: undefined, isAdmin: false, permissions: [] },
+        { id: 'c', pseudo: 'Cam', email: 'c@x.fr', createdAt: '2026-09-03T10:00:00+00:00', lastSeenAt: undefined, isAdmin: false, permissions: [] },
+      ],
+    }));
+    client.listPlayerDailyStats.mockReturnValue(of({
+      players: [
+        { playerId: 'b', gamesPlayed: 0, currentStreak: 0, streakFreezes: 0, streakProtected: true },
+        { playerId: 'a', gamesPlayed: 3, currentStreak: 2, streakFreezes: 1, streakProtected: false },
       ],
       nextDayReturnRate: 62.5,
     }));
-    const { players, nextDayReturnRate } = await create().list();
+    const { players: list, nextDayReturnRate } = await create().list();
     expect(nextDayReturnRate).toBe(62.5);
-    expect(players[0]).toMatchObject({ id: 'a', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', isAdmin: true });
-    expect(players[1]).toMatchObject({ createdAt: '2026-09-02T10:00:00.000Z', lastSeenAt: null, streakProtected: true });
+    expect(list.map(p => p.id)).toEqual(['a', 'b', 'c']);
+    expect(list[0]).toMatchObject({ id: 'a', createdAt: '2026-09-01T10:00:00+00:00', lastSeenAt: '2026-09-24T09:00:00+00:00', isAdmin: true, permissions: ['players.tester'], gamesPlayed: 3, currentStreak: 2, streakFreezes: 1 });
+    expect(list[1]).toMatchObject({ createdAt: '2026-09-02T10:00:00.000Z', lastSeenAt: null, streakProtected: true });
+    // Un compte que le jeu du jour ne connaît pas : ni partie ni série.
+    expect(list[2]).toMatchObject({ gamesPlayed: 0, currentStreak: 0, streakFreezes: 0, streakProtected: false });
   });
 
   it('rend null quand personne n\'a joué sur la période du retour le lendemain', async () => {
-    client.listRegisteredPlayers.mockReturnValue(of({ players: [], nextDayReturnRate: undefined }));
+    players.listRegisteredPlayers.mockReturnValue(of({ players: [] }));
+    client.listPlayerDailyStats.mockReturnValue(of({ players: [], nextDayReturnRate: undefined }));
     expect((await create().list()).nextDayReturnRate).toBeNull();
   });
 
@@ -52,19 +60,19 @@ describe('AdminPlayersApi', () => {
     ]);
   });
 
-  it('lit les comptes autorisés au mode Run en une liste d\'identifiants', async () => {
-    runs.listRunAccess.mockReturnValue(of({ entries: [{ playerId: 'a', grantedAt: '2026-10-21T08:00:00+00:00' }, { playerId: 'b', grantedAt: '2026-10-21T09:00:00+00:00' }] }));
-    expect(await create().listRunAccess()).toEqual(['a', 'b']);
+  it('lit les droits que l\'écran montre', async () => {
+    players.listPermissionDefinitions.mockReturnValue(of({ permissions: [{ key: 'players.tester', sensitive: false, grantable: true }] }));
+    expect(await create().listPermissionDefinitions()).toEqual([{ key: 'players.tester', sensitive: false, grantable: true }]);
   });
 
-  it('autorise ou retire l\'accès selon le choix', async () => {
-    runs.grantRunAccess.mockReturnValue(of(undefined));
-    runs.revokeRunAccess.mockReturnValue(of(undefined));
+  it('donne ou retire un droit selon le choix', async () => {
+    players.grantPermission.mockReturnValue(of(undefined));
+    players.revokePermission.mockReturnValue(of(undefined));
     const api = create();
-    await api.setRunAccess('a', true);
-    expect(runs.grantRunAccess).toHaveBeenCalledWith('a');
-    await api.setRunAccess('a', false);
-    expect(runs.revokeRunAccess).toHaveBeenCalledWith('a');
+    await api.setPermission('a', 'players.tester', true);
+    expect(players.grantPermission).toHaveBeenCalledWith('a', 'players.tester');
+    await api.setPermission('a', 'players.tester', false);
+    expect(players.revokePermission).toHaveBeenCalledWith('a', 'players.tester');
   });
 
   it('remet le pseudo à zéro et rend le pseudo attribué', async () => {

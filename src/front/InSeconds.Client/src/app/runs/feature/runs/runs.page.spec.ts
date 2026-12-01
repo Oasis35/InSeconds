@@ -4,6 +4,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import fr from '../../../../../public/i18n/fr.json';
 import { SessionLoader } from '../../../account/data-access/session-loader';
+import { CHALLENGE_STATUS_SOURCES, ChallengeStatusSource } from '../../../core/shell/challenge-status';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { VersionService } from '../../../core/version/version.service';
 import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
@@ -31,7 +32,7 @@ describe('RunsPage', () => {
   let navigate: ReturnType<typeof vi.spyOn>;
   let audio: FakeAudioPort;
 
-  function create(query: Record<string, string> = {}, withTemplate = false) {
+  function create(query: Record<string, string> = {}, withTemplate = false, challenges: ChallengeStatusSource[] = []) {
     api = new FakeRunsApi();
     audio = new FakeAudioPort();
     sheet = null;
@@ -51,6 +52,7 @@ describe('RunsPage', () => {
         { provide: ModalService, useValue: modal },
         { provide: SessionLoader, useValue: { ensureGuest: () => Promise.resolve() } },
         { provide: VersionService, useValue: { allowReload: () => undefined } },
+        ...challenges.map(source => ({ provide: CHALLENGE_STATUS_SOURCES, multi: true, useValue: source })),
       ],
     });
     if (!withTemplate) TestBed.overrideComponent(RunsPage, { set: { template: '' } });
@@ -69,6 +71,67 @@ describe('RunsPage', () => {
     expect(created.store.screen()).toBe('playing');
     return created;
   }
+
+  /** Un défi déclaré par un mode : Survie n'en connaît que ce qu'il déclare. */
+  function challenge(id: string, secondsUntilNext: () => number = () => 3600): ChallengeStatusSource {
+    return { id, link: `/${id}`, leftKey: `${id}.left`, titleKey: `${id}.title`, doneKey: `${id}.done`, leftHoursKey: `${id}.hours`, leftMinutesKey: `${id}.minutes`, secondsUntilNext, load: () => Promise.resolve(null) };
+  }
+
+  describe('le défi à rappeler (déclaré par un autre mode)', () => {
+    it("l'accueil montre le lien du défi qui reste à jouer, vers l'adresse que le mode déclare", async () => {
+      const { fixture, store } = create({}, true, [challenge('autre')]);
+      TestBed.inject(ShellChromeStore).setSurvie(true);
+      TestBed.inject(ShellChromeStore).setChallengePending('autre', true);
+      fixture.detectChanges();
+      await vi.waitFor(() => expect(store.screen()).toBe('welcome'));
+      fixture.detectChanges();
+
+      const link = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="daily-left"]');
+      expect(link?.getAttribute('href')).toBe('/autre');
+      expect(link?.textContent).toContain('autre.left');
+    });
+
+    it("rien à rappeler tant que le défi est joué ou inconnu", async () => {
+      const { fixture, store } = create({}, true, [challenge('autre')]);
+      TestBed.inject(ShellChromeStore).setSurvie(true);
+      fixture.detectChanges();
+      await vi.waitFor(() => expect(store.screen()).toBe('welcome'));
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="daily-left"]')).toBeNull();
+
+      TestBed.inject(ShellChromeStore).setChallengePending('autre', false);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="daily-left"]')).toBeNull();
+    });
+
+    it("le défi à rappeler est le premier qui reste à jouer, sinon le premier déclaré", () => {
+      const { page } = create({}, false, [challenge('a'), challenge('b')]);
+      const chrome = TestBed.inject(ShellChromeStore);
+      const current = () => (page as unknown as { challenge: () => ChallengeStatusSource | null }).challenge()?.id;
+
+      expect(current()).toBe('a');
+      chrome.setChallengePending('b', true);
+      expect(current()).toBe('b');
+    });
+
+    it("au passage à un défi neuf (le temps remonte), le défi redevient à jouer", () => {
+      vi.useFakeTimers();
+      try {
+        let seconds = 10;
+        create({}, false, [challenge('autre', () => seconds)]);
+        const chrome = TestBed.inject(ShellChromeStore);
+        chrome.setChallengePending('autre', false);
+
+        vi.advanceTimersByTime(1000);
+        expect(chrome.challengePending('autre')).toBe(false);
+        seconds = 86_400;
+        vi.advanceTimersByTime(1000);
+        expect(chrome.challengePending('autre')).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 
   describe("l'écran de départ", () => {
     it("n'ouvre aucune partie avant le clic sur « Commencer » (ni requête de lancement, ni son)", async () => {
@@ -170,7 +233,7 @@ describe('RunsPage', () => {
     await fixture.whenStable();
     TestBed.tick();
 
-    expect(navigate).toHaveBeenCalledWith('/daily', { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
   });
 
   it('avec accès, reste sur le mode', async () => {

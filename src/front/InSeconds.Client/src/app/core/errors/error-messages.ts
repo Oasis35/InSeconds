@@ -51,12 +51,16 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   // Players
   'players.email_taken': 'errors.players.email_taken',
   'players.guest_forbidden': 'errors.players.guest_forbidden',
+  'players.invalid_date': 'errors.players.invalid_date',
   'players.invalid_or_expired_token': 'errors.players.invalid_or_expired_token',
   'players.pseudo_mismatch': 'errors.players.pseudo_mismatch',
   'players.pseudo_reserved': 'errors.players.pseudo_reserved',
   'players.pseudo_taken': 'errors.players.pseudo_taken',
   'players.not_a_guest': 'errors.players.not_a_guest',
   'players.same_email': 'errors.players.same_email',
+  'players.unknown_permission': 'errors.players.unknown_permission',
+  'players.permission_not_grantable': 'errors.players.permission_not_grantable',
+  'players.last_admin': 'errors.players.last_admin',
 
   // Runs
   'runs.abandoned': 'errors.runs.abandoned',

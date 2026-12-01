@@ -41,7 +41,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           <p class="text-sm first-letter:uppercase" style="color:var(--text-muted)" data-testid="welcome-date">{{ dateLabel() }}</p>
         }
         <h2 class="mt-1.5 text-3xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">
-          {{ (paused() ? 'daily.resume.title' : 'daily.welcome.title') | translate: { count: trackCount() } }}
+          {{ (paused() ? 'gameplay.resume.title' : 'daily.welcome.title') | translate: { count: trackCount() } }}
         </h2>
         @if (paused()) {
           <p class="mt-2.5 text-[15px]" style="color:var(--text-light)" data-testid="home-paused-progress">
@@ -81,7 +81,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
         <!-- Abandonner : un lien discret, jamais un second bouton (un seul bouton plein par écran). -->
         <button type="button" class="mt-3 self-center min-h-11 px-3 text-sm underline cursor-pointer touch-manipulation disabled:opacity-50"
           style="color:var(--text-light)" [disabled]="abandonLoading()" (click)="abandon.emit()" data-testid="home-abandon">
-          {{ 'daily.resume.confirmAbandon' | translate }}
+          {{ 'gameplay.resume.confirmAbandon' | translate }}
         </button>
       }
       <!-- La série sous le bouton qui la fait monter ; un toucher ouvre le panneau de série. -->
@@ -133,14 +133,14 @@ export class HomeChallengeCardComponent {
   protected readonly line = computed<HomeLine | null>(() =>
     this.habit() ? homeLine({ recap: this.recap(), bestScore: this.bestScore(), streak: this.streak(), today: new Date().toISOString().slice(0, 10) }) : null);
   protected readonly buttonKey = computed(() => {
-    if (this.paused()) return 'daily.resume.resume';
+    if (this.paused()) return 'gameplay.resume.resume';
     const lineKey = this.line()?.buttonKey;
     if (lineKey) return lineKey;
     return this.habit() ? 'daily.homeLine.default' : 'daily.welcome.start';
   });
 
   protected readonly paused = computed(() => this.completedCount() !== null);
-  protected readonly progressKey = computed(() => `daily.resume.progress.${(this.completedCount() ?? 0) <= 1 ? 'one' : 'other'}`);
+  protected readonly progressKey = computed(() => `gameplay.resume.progress.${(this.completedCount() ?? 0) <= 1 ? 'one' : 'other'}`);
   protected readonly isProtected = computed(() => isStreakProtected(this.streak(), this.linked()));
   protected readonly protectedKey = computed(() => `daily.streakFreeze.protectedLine.${pluralKey(this.streak()?.missedDays ?? 1)}`);
 }

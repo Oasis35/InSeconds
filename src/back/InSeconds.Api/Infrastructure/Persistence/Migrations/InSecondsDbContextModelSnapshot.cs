@@ -655,12 +655,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("citext")
                         .HasColumnName("email");
 
-                    b.Property<bool>("IsAdmin")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_admin");
-
                     b.Property<DateTimeOffset?>("LinkedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("linked_at");
@@ -684,6 +678,30 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("accounts", "players", t =>
                         {
                             t.HasCheckConstraint("ck_accounts_pseudo_length", "char_length(pseudo::text) BETWEEN 3 AND 20");
+                        });
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.AccountPermission", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.HasKey("PlayerId", "Key")
+                        .HasName("pk_account_permissions");
+
+                    b.ToTable("account_permissions", "players", t =>
+                        {
+                            t.HasCheckConstraint("ck_account_permissions_key", "key ~ '^[a-z]+\\.[a-z_]+$'");
                         });
                 });
 
@@ -838,22 +856,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasName("pk_players");
 
                     b.ToTable("players", "players");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunAccess", b =>
-                {
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("player_id");
-
-                    b.Property<DateTimeOffset>("GrantedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("granted_at");
-
-                    b.HasKey("PlayerId")
-                        .HasName("pk_access");
-
-                    b.ToTable("access", "runs");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunAnswer", b =>
@@ -1446,6 +1448,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_accounts_player_player_id");
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.AccountPermission", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_account_permissions_player_player_id");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Players.Domain.AuthToken", b =>
                 {
                     b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
@@ -1472,16 +1484,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_legacy_tokens_player_player_id");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunAccess", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_access_players_player_id");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunAnswer", b =>

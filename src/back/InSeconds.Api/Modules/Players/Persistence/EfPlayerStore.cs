@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ public sealed class EfPlayerStore(InSecondsDbContext db) : IPlayerStore
     public Task<AccountLookup?> FindAccountByEmailAsync(string email, CancellationToken ct) =>
         db.Set<Account>().AsNoTracking()
             .Where(a => a.Email == email)
-            .Select(a => new AccountLookup(a.PlayerId, a.IsAdmin))
+            .Select(a => new AccountLookup(a.PlayerId, db.Set<AccountPermission>().Any(p => p.PlayerId == a.PlayerId && p.Key == PlayerPermissionKeys.Admin)))
             .FirstOrDefaultAsync(ct);
 
     public Task<bool> IsPseudoTakenAsync(string pseudo, CancellationToken ct) =>
@@ -91,7 +92,7 @@ public sealed class EfPlayerStore(InSecondsDbContext db) : IPlayerStore
     private IQueryable<Guid> InactiveAccounts(DateTimeOffset cutoff) =>
         from account in db.Set<Account>().AsNoTracking()
         join player in db.Set<Player>() on account.PlayerId equals player.Id
-        where !account.IsAdmin && (player.LastSeenAt ?? player.CreatedAt) < cutoff
+        where !db.Set<AccountPermission>().Any(p => p.PlayerId == account.PlayerId && p.Key == PlayerPermissionKeys.Admin) && (player.LastSeenAt ?? player.CreatedAt) < cutoff
         select player.Id;
 
     public async Task<IReadOnlyList<int>> ListDeviceSessionIdsAsync(Guid playerId, CancellationToken ct) =>
@@ -104,6 +105,7 @@ public sealed class EfPlayerStore(InSecondsDbContext db) : IPlayerStore
         var email = await db.Set<Account>().Where(a => a.PlayerId == playerId).Select(a => a.Email).FirstOrDefaultAsync(ct);
         await db.Set<AuthToken>().Where(t => t.PlayerId == playerId || (email != null && t.Email == email)).ExecuteDeleteAsync(ct);
         await db.Set<LegacyToken>().Where(t => t.PlayerId == playerId).ExecuteDeleteAsync(ct);
+        await db.Set<AccountPermission>().Where(p => p.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<DeviceSession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Account>().Where(a => a.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Player>().Where(p => p.Id == playerId).ExecuteDeleteAsync(ct);

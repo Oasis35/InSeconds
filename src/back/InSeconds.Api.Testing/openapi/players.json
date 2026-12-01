@@ -56,6 +56,26 @@
         }
       }
     },
+    "/api/admin/players": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "listRegisteredPlayers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/players/guest": {
       "post": {
         "tags": [
@@ -408,6 +428,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "204": {
             "description": "No Content"
           },
@@ -719,6 +749,177 @@
           }
         }
       }
+    },
+    "/api/admin/players/audience": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "getAudience",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAudienceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/accounts/permission-definitions": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "listPermissionDefinitions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionDefinitionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/accounts/{playerId}/permissions/{key}": {
+      "put": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "grantPermission",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "revokePermission",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -728,8 +929,8 @@
           "email",
           "pseudo",
           "linkedAt",
-          "isAdmin",
-          "emailChangeRequests"
+          "emailChangeRequests",
+          "permissions"
         ],
         "type": "object",
         "properties": {
@@ -746,13 +947,74 @@
             ],
             "format": "date-time"
           },
-          "isAdmin": {
-            "type": "boolean"
-          },
           "emailChangeRequests": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EmailChangeRequestExport"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionExport"
+            }
+          }
+        }
+      },
+      "AdminAccount": {
+        "required": [
+          "id",
+          "pseudo",
+          "email",
+          "createdAt",
+          "lastSeenAt",
+          "isAdmin",
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pseudo": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AdminAccountsResponse": {
+        "required": [
+          "players"
+        ],
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAccount"
             }
           }
         }
@@ -1024,7 +1286,8 @@
           "isGuest",
           "email",
           "pseudo",
-          "isAdmin"
+          "isAdmin",
+          "permissions"
         ],
         "type": "object",
         "properties": {
@@ -1049,6 +1312,12 @@
           },
           "isAdmin": {
             "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1199,10 +1468,138 @@
             ]
           }
         }
+      },
+      "AdminAudienceResponse": {
+        "required": [
+          "breakdown",
+          "arrivals",
+          "accountsCreatedOnDay",
+          "dayArrivals"
+        ],
+        "type": "object",
+        "properties": {
+          "breakdown": {
+            "$ref": "#/components/schemas/PlayerBreakdownResponse"
+          },
+          "arrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArrivalResponse"
+            }
+          },
+          "accountsCreatedOnDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dayArrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArrivalResponse"
+            }
+          }
+        }
+      },
+      "ArrivalResponse": {
+        "required": [
+          "source",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PlayerBreakdownResponse": {
+        "required": [
+          "totalGuests",
+          "totalRegistered",
+          "activeLast7Days",
+          "activeLast30Days"
+        ],
+        "type": "object",
+        "properties": {
+          "totalGuests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalRegistered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeLast30Days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PermissionDefinitionResponse": {
+        "required": [
+          "key",
+          "sensitive",
+          "grantable"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "grantable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PermissionDefinitionsResponse": {
+        "required": [
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionDefinitionResponse"
+            }
+          }
+        }
+      },
+      "PermissionExport": {
+        "required": [
+          "key",
+          "grantedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   },
   "tags": [
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.ListRegisteredPlayersEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.GetAudienceEndpoint"
+    },
     {
       "name": "InSeconds.Api.Modules.Players.Application.ResetPseudoEndpoint"
     },
@@ -1226,6 +1623,15 @@
     },
     {
       "name": "InSeconds.Api.Modules.Players.Application.SetGuestPseudoEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.ListPermissionDefinitionsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.GrantPermissionEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.RevokePermissionEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Players.Application.ExportMyDataEndpoint"

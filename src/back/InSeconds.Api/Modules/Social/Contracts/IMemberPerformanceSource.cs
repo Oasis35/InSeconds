@@ -13,7 +13,7 @@ public sealed record MemberPerformance(double Performance, int GamesPlayed, int?
 /// <summary>
 /// Ce qu'un mode de jeu donne au classement d'un groupe, sur le principe de <c>IPlayerDataContributor</c> : chaque mode **ajoute** son implémentation au
 /// conteneur (<c>services.AddScoped&lt;IMemberPerformanceSource, …&gt;()</c>), Social les interroge toutes sans connaître aucun mode, et ne voit donc
-/// jamais Daily ni Runs. Le classement d'un joueur est la moyenne des performances des modes où il a joué : un nouveau mode s'ajoute sans toucher à Social.
+/// jamais un mode. Le classement d'un joueur est la moyenne des performances des modes où il a joué : un nouveau mode s'ajoute sans toucher à Social.
 /// </summary>
 public interface IMemberPerformanceSource
 {
@@ -27,7 +27,7 @@ public interface IMemberPerformanceSource
     Task<IReadOnlyDictionary<Guid, MemberPerformance>> GetAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
 
     /// <summary>
-    /// Les joueurs que ce mode met au classement général : ceux qui y ont accès et y ont fini une partie (pour Runs : une ligne d'accès Survie donnée par l'admin,
+    /// Les joueurs que ce mode met au classement général : ceux qui y ont accès et y ont fini une partie (pour Runs : le droit `players.tester` donné par l'admin,
     /// et un niveau). Social n'y garde que les comptes, jamais un admin (décision du 18/11), même quand il a l'accès.
     /// </summary>
     Task<IReadOnlyCollection<Guid>> ListGeneralRankingPlayersAsync(CancellationToken ct);

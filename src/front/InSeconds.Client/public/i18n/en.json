@@ -38,11 +38,15 @@
     "players": {
       "email_taken": "This address is already used by another account.",
       "guest_forbidden": "This action is only available to signed-in accounts.",
+      "invalid_date": "Invalid date: the expected format is yyyy-mm-dd.",
       "invalid_or_expired_token": "This link is invalid or has expired.",
       "pseudo_mismatch": "That's not your pseudo.",
       "pseudo_taken": "This pseudo is already taken.",
       "pseudo_reserved": "This pseudo is reserved. Pick another one.",
       "not_a_guest": "This account is no longer a guest: change your pseudo from your profile.",
+      "unknown_permission": "This right does not exist.",
+      "permission_not_grantable": "This right cannot be granted from the screen.",
+      "last_admin": "This is the last admin: there must always be one.",
       "same_email": "That's already your current address."
     },
     "catalogue": {
@@ -54,7 +58,7 @@
       "theme_name_taken": "A theme already has this name.",
       "theme_not_found": "This theme no longer exists: reload the list.",
       "track_in_use": "This track has already been used in a challenge: it cannot be deleted (disable it instead).",
-      "track_in_today_challenge": "This track is in today’s challenge: try again from tomorrow.",
+      "track_in_today_challenge": "This track is in a challenge in progress: try again once it is over.",
       "candidate_not_found": "This track is no longer in the list: reload the list.",
       "candidate_preview_missing": "Deezer no longer has a preview for this track."
     },
@@ -137,7 +141,8 @@
       "step2": "Choose “Add to Home Screen”.",
       "profileTitle": "Install the app",
       "profileHint": "A shortcut on your home screen"
-    }
+    },
+    "instagram": "InSeconds on Instagram"
   },
   "ui": {
     "sound": {
@@ -175,6 +180,17 @@
         "rounds": "Rounds: {{ count }}"
       },
       "loading": "Loading…"
+    },
+    "scoreChart": {
+      "median": "median",
+      "betterThanPrefix": "You beat",
+      "betterThanSuffix": "of players",
+      "ariaLabel": "Today's score distribution: lowest {{ lowest }}, median {{ median }}, highest {{ highest }}"
+    },
+    "legalLine": {
+      "legal": "Legal notice",
+      "privacy": "Privacy",
+      "contact": "Contact"
     }
   },
   "gameplay": {
@@ -217,9 +233,47 @@
       "title": "Title",
       "found": "found",
       "missed": "missed"
+    },
+    "resume": {
+      "title": "Game paused",
+      "progress": {
+        "one": "{{ done }} of {{ total }} tracks already played",
+        "other": "{{ done }} of {{ total }} tracks already played"
+      },
+      "resume": "Resume",
+      "loginCta": "Don't lose my games",
+      "warningTitle": "You'll lose your progress",
+      "confirmAbandon": "Give up",
+      "cancelAbandon": "Cancel"
+    },
+    "common": {
+      "abandon": "Give up"
+    },
+    "share": {
+      "button": "Share my score",
+      "copied": "Score copied",
+      "failed": "Couldn't copy to the clipboard."
+    },
+    "deezerBadge": {
+      "ariaLabel": "Listen on Deezer"
+    },
+    "trackList": {
+      "guessTimeTitle": "Other players' listening time",
+      "showChart": "See the time breakdown"
+    },
+    "trackResults": {
+      "coverAlt": "Cover",
+      "averageSeconds": "avg. {{ seconds }}",
+      "artist": "Artist",
+      "title": "Title"
     }
   },
   "account": {
+    "guestTile": {
+      "create": "Create an account",
+      "haveAccount": "I already have an account",
+      "dismiss": "Close"
+    },
     "login": {
       "title": "Log in or sign up",
       "subtitle": "We'll email you a sign-in link, no password needed. Your streak and scores follow you on every device.",
@@ -590,7 +644,7 @@
       "recomputeAllYes": "Recompute all",
       "recomputeAllDone": "{{ count }} days recomputed, {{ failed }} failed.",
       "recomputeAllDoneNone": "No day recomputed, {{ failed }} failed.",
-      "recomputeAllDoneOne":"{{ count }} day recomputed, {{ failed }} failed.",
+      "recomputeAllDoneOne": "{{ count }} day recomputed, {{ failed }} failed.",
       "recomputeAllFailedDays": "Failed: {{ days }}."
     },
     "groups": {
@@ -634,6 +688,24 @@
       "deleteConfirm": "Delete this group and its memberships?",
       "deleteYes": "Delete for good"
     },
+    "permissions": {
+      "catalogue": {
+        "contribute": {
+          "label": "Contributor",
+          "description": "Can suggest tracks (screens to come)"
+        }
+      },
+      "players": {
+        "admin": {
+          "label": "Admin",
+          "description": "Runs the game and the players (granted in SQL, removed here)"
+        },
+        "tester": {
+          "label": "Tester",
+          "description": "Access to Survival"
+        }
+      }
+    },
     "players": {
       "title": "Registered accounts ({{ count }})",
       "filterPlaceholder": "Filter by username or email",
@@ -645,8 +717,16 @@
       "emailReveal": "Show email",
       "emailHide": "Hide email",
       "colLastSeen": "Last visit",
-      "colRun": "Run",
-      "runAccessToggle": "Allow this account to play Run mode",
+      "colPermissions": "Rights",
+      "permissionsTitle": "Rights",
+      "permissionGrantTitle": "Grant this right?",
+      "permissionGrantBody": "{{ pseudo }} will have the « {{ permission }} » right.",
+      "permissionGrantYes": "Grant",
+      "permissionRevokeTitle": "Remove this right?",
+      "permissionRevokeBody": "{{ pseudo }} will lose the « {{ permission }} » right.",
+      "permissionRevokeYes": "Remove",
+      "permissionLocked": "Only admin: there must always be one. Grant the right to another account in SQL before removing it.",
+      "permissionCancel": "Cancel",
       "resetPseudo": "Reset pseudo",
       "resetPseudoConfirm": "Replace the pseudo with a neutral one?",
       "resetPseudoYes": "Reset",
@@ -759,7 +839,12 @@
       "colNew": "New",
       "colDay1": "D+1",
       "colDay7": "D+7",
-      "devices": { "phone": "Phone", "tablet": "Tablet", "desktop": "Desktop", "unknown": "Unknown" },
+      "devices": {
+        "phone": "Phone",
+        "tablet": "Tablet",
+        "desktop": "Desktop",
+        "unknown": "Unknown"
+      },
       "regularsTitle": "Regulars and newcomers per day",
       "regulars": "Regulars",
       "newcomers": "Newcomers",
@@ -910,18 +995,8 @@
       "target": "Score to beat"
     },
     "resume": {
-      "title": "Game paused",
-      "progress": {
-        "one": "{{ done }} of {{ total }} tracks already played",
-        "other": "{{ done }} of {{ total }} tracks already played"
-      },
-      "resume": "Resume",
-      "loginCta": "Don't lose my games",
-      "warningTitle": "You'll lose your progress",
       "warningBody": "This game can't be resumed. Your streak will be reset.",
-      "warningBodyLinked": "This game can't be resumed. Your streak will end unless a freeze protects it.",
-      "confirmAbandon": "Give up",
-      "cancelAbandon": "Cancel"
+      "warningBodyLinked": "This game can't be resumed. Your streak will end unless a freeze protects it."
     },
     "abandonSheet": {
       "title": "Give up the game?",
@@ -947,19 +1022,10 @@
     },
     "alreadyPlayed": {
       "nextChallengeIn": "Next challenge in",
-      "yourScore": "Your score",
-      "coverAlt": "Cover",
-      "averageSeconds": "avg. {{ seconds }}"
+      "yourScore": "Your score"
     },
     "share": {
-      "button": "Share my score",
-      "copied": "Score copied",
-      "failed": "Couldn't copy to the clipboard.",
       "header": "{{ score }} pts · InSeconds {{ date }}"
-    },
-    "done": {
-      "artist": "Artist",
-      "title": "Title"
     },
     "result": {
       "yourScore": "Your score today",
@@ -985,24 +1051,7 @@
       "showTracks": "Details",
       "hideTracks": "Hide"
     },
-    "scoreChart": {
-      "median": "median",
-      "betterThanPrefix": "You beat",
-      "betterThanSuffix": "of players",
-      "ariaLabel": "Today's score distribution: lowest {{ lowest }}, median {{ median }}, highest {{ highest }}"
-    },
-    "trackList": {
-      "guessTimeTitle": "Other players' listening time",
-      "showChart": "See the time breakdown"
-    },
-    "deezerBadge": {
-      "ariaLabel": "Listen on Deezer"
-    },
     "footer": {
-      "legal": "Legal notice",
-      "privacy": "Privacy",
-      "contact": "Contact",
-      "instagram": "InSeconds on Instagram",
       "language": "Passer en français"
     },
     "streakFreeze": {
@@ -1074,7 +1123,6 @@
       "total": "Total"
     },
     "common": {
-      "abandon": "Give up",
       "loading": "Loading the challenge…",
       "seoTitle": "InSeconds, the daily music blind test",
       "seoBody": "Listen for a few seconds and guess the artist and the title. The less you listen, the more you score. A new challenge every day, the same for everyone, playable without an account."
@@ -1269,9 +1317,6 @@
       }
     },
     "guestTile": {
-      "create": "Create an account",
-      "haveAccount": "I already have an account",
-      "dismiss": "Close",
       "returning": {
         "title": "Keep your games and your streak",
         "body": "Without an account, everything stays on this phone. With one, you find them everywhere and play with your friends."
@@ -1291,6 +1336,13 @@
         },
         "body": "With an account, a freeze would have saved it. The first one is free."
       }
+    },
+    "challengeLeft": {
+      "link": "Today's challenge is still waiting",
+      "title": "Today’s challenge is waiting",
+      "done": "Daily challenge done · next in",
+      "hours": "{{ n }} h left",
+      "minutes": "{{ n }} min left"
     }
   },
   "legal": {
@@ -1589,14 +1641,7 @@
         "login": "Log in",
         "history": "History",
         "ranking": "Groups"
-      },
-      "band": {
-        "title": "Today’s challenge is waiting",
-        "leftHours": "{{ n }} h left",
-        "leftMinutes": "{{ n }} min left",
-        "done": "Daily challenge done · next in"
-      },
-      "dailyLeft": "Today's challenge is still waiting"
+      }
     },
     "inactivity": {
       "title": "You lose your {{ disc }} in {{ days }} days",
@@ -1796,6 +1841,9 @@
       "played": "Played",
       "notYet": "Not yet",
       "play": "Play today's challenge"
+    },
+    "modes": {
+      "daily": "Daily challenge"
     },
     "alone": {
       "title": "You're alone in {{ name }}",

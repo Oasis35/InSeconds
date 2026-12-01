@@ -39,8 +39,9 @@ internal sealed class PlayerCookieEvents(DeviceSessionValidator validator) : Coo
 
 /// <summary>
 /// Vérifie qu'un cookie désigne toujours un appareil actif : appareil existant,
-/// non révoqué, joueur non supprimé ; le rôle admin est relu en base. Le résultat est gardé une
-/// minute : une révocation ou un retrait du rôle s'appliquent en moins d'une minute. La dernière
+/// non révoqué, joueur non supprimé ; le rôle admin et les droits sont relus en base. Le résultat est gardé une
+/// minute : une révocation ou un retrait du rôle s'appliquent en moins d'une minute (tout de suite pour un droit
+/// donné ou retiré par l'admin, <see cref="IDeviceSessionValidationCache.ForgetPlayer"/>). La dernière
 /// visite (appareil et joueur) est notée au plus toutes les 5 minutes : une écriture par requête
 /// chargerait la base pour rien.
 /// </summary>
@@ -73,7 +74,7 @@ internal sealed class DeviceSessionValidator(IPlayerSessions sessions, DeviceSes
             cache.TrySet(playerId, deviceSessionId, cached with { Status = cached.Status with { LastSeenAt = now } }, generation);
         }
 
-        return PlayerClaims.Create(playerId, deviceSessionId, cached.Status.IsAdmin);
+        return PlayerClaims.Create(playerId, deviceSessionId, cached.Status.IsAdmin, cached.Status.Permissions);
     }
 }
 
@@ -93,6 +94,12 @@ public interface IDeviceSessionValidationCache
     /// tout de suite seulement.
     /// </summary>
     void Forget(Guid playerId, int deviceSessionId);
+
+    /// <summary>
+    /// Oublie toutes les validations gardées (une clé n'est pas retrouvable par joueur) : le rôle et les droits d'un joueur dont on vient
+    /// de changer les droits sont relus dès la requête suivante. Même double retrait que <see cref="Forget"/>. Rare (action de l'admin).
+    /// </summary>
+    void ForgetPlayer(Guid playerId);
 }
 
 /// <summary>
@@ -142,7 +149,27 @@ internal sealed class DeviceSessionStatusCache(IHttpContextAccessor httpContextA
             });
     }
 
+    public void ForgetPlayer(Guid playerId)
+    {
+        Clear();
+        if (httpContextAccessor.HttpContext?.Response is { HasStarted: false } response)
+            response.OnStarting(() =>
+            {
+                Clear();
+                return Task.CompletedTask;
+            });
+    }
+
     public void Dispose() => _cache.Dispose();
+
+    private void Clear()
+    {
+        lock (_lock)
+        {
+            _generation++;
+            _cache.Clear();
+        }
+    }
 
     private void Remove(Guid playerId, int deviceSessionId)
     {

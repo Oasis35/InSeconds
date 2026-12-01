@@ -13,13 +13,13 @@ public class OpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(postg
 
         Assert.Equal(
             [
-                "confirmEmailChange", "createGuest", "deleteMyAccount", "exportMyData", "getMe", "listDevices", "logout",
-                "requestEmailChange", "requestMagicLink", "resetPlayerPseudo", "revokeDevice", "revokeOtherDevices", "setGuestPseudo", "updatePseudo", "verifyMagicLink",
+                "confirmEmailChange", "createGuest", "deleteMyAccount", "exportMyData", "getAudience", "getMe", "grantPermission", "listDevices", "listPermissionDefinitions", "listRegisteredPlayers", "logout",
+                "requestEmailChange", "requestMagicLink", "resetPlayerPseudo", "revokeDevice", "revokeOtherDevices", "revokePermission", "setGuestPseudo", "updatePseudo", "verifyMagicLink",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
-        // Rien d'autre que le module : ni /api/e2e, ni dev-login, et pour l'admin la seule modération des pseudos.
+        // Rien d'autre que le module : ni /api/e2e, ni dev-login, et pour l'admin la modération des pseudos et la liste des comptes.
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path =>
-            Assert.True(path.StartsWith("/api/players", StringComparison.Ordinal) || path.StartsWith("/api/admin/accounts", StringComparison.Ordinal), path));
+            Assert.True(path.StartsWith("/api/players", StringComparison.Ordinal) || path.StartsWith("/api/admin/accounts", StringComparison.Ordinal) || path.StartsWith("/api/admin/players", StringComparison.Ordinal), path));
     }
 
     [Fact]

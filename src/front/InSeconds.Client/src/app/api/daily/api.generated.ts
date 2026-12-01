@@ -202,8 +202,8 @@ export class DailyClient {
     /**
      * @return OK
      */
-    listRegisteredPlayers(): Observable<AdminPlayersResponse> {
-        let url_ = this.baseUrl + "/api/admin/players";
+    listPlayerDailyStats(): Observable<AdminPlayersDailyStatsResponse> {
+        let url_ = this.baseUrl + "/api/admin/daily/players/stats";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -215,20 +215,20 @@ export class DailyClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processListRegisteredPlayers(response_);
+            return this.processListPlayerDailyStats(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processListRegisteredPlayers(response_ as any);
+                    return this.processListPlayerDailyStats(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<AdminPlayersResponse>;
+                    return _observableThrow(e) as any as Observable<AdminPlayersDailyStatsResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<AdminPlayersResponse>;
+                return _observableThrow(response_) as any as Observable<AdminPlayersDailyStatsResponse>;
         }));
     }
 
-    protected processListRegisteredPlayers(response: HttpResponseBase): Observable<AdminPlayersResponse> {
+    protected processListPlayerDailyStats(response: HttpResponseBase): Observable<AdminPlayersDailyStatsResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -238,7 +238,7 @@ export class DailyClient {
         if (status === 200) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminPlayersResponse;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminPlayersDailyStatsResponse;
             return _observableOf(result200);
             }));
         } else if (status !== 200 && status !== 204) {
@@ -1720,14 +1720,9 @@ export interface AdminDailySettingsResponse {
     [key: string]: any;
 }
 
-export interface AdminPlayer {
-    id: string;
-    pseudo: string;
-    email: string;
-    createdAt: Date;
-    lastSeenAt: Date | undefined;
+export interface AdminPlayerDailyStats {
+    playerId: string;
     gamesPlayed: number;
-    isAdmin: boolean;
     currentStreak: number;
     streakFreezes: number;
     streakProtected: boolean;
@@ -1751,8 +1746,8 @@ export interface AdminPlayerHistoryResponse {
     [key: string]: any;
 }
 
-export interface AdminPlayersResponse {
-    players: AdminPlayer[];
+export interface AdminPlayersDailyStatsResponse {
+    players: AdminPlayerDailyStats[];
     nextDayReturnRate: number | undefined;
 
     [key: string]: any;
@@ -1865,10 +1860,8 @@ export interface DailySettingsResponse {
 
 export interface DashboardResponse {
     dailyActivity: DailyActivityResponse[];
-    playerBreakdown: PlayerBreakdownResponse;
     availableDates: Date[];
     selectedDayKpis: DayKpisResponse | undefined;
-    arrivals: ArrivalResponse[];
 
     [key: string]: any;
 }
@@ -1883,9 +1876,7 @@ export interface DayKpisResponse {
     completionRate: number;
     medianScore: number | undefined;
     newPlayersCount: number;
-    accountsCreatedCount: number;
     firstTimeFinishersCount: number;
-    arrivals: ArrivalResponse[];
 
     [key: string]: any;
 }
@@ -1918,15 +1909,6 @@ export interface HttpValidationProblemDetails {
     detail?: string | undefined;
     instance?: string | undefined;
     errors?: { [key: string]: string[]; };
-
-    [key: string]: any;
-}
-
-export interface PlayerBreakdownResponse {
-    totalGuests: number;
-    totalRegistered: number;
-    activeLast7Days: number;
-    activeLast30Days: number;
 
     [key: string]: any;
 }
@@ -2188,13 +2170,6 @@ export interface WeekReviewResponse {
     bestDay: Date | undefined;
     bestScore: number | undefined;
     bestTrack: WeekBestTrackResponse | undefined;
-
-    [key: string]: any;
-}
-
-export interface ArrivalResponse {
-    source: string;
-    count: number;
 
     [key: string]: any;
 }

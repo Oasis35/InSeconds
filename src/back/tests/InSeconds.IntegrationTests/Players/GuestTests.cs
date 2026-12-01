@@ -127,7 +127,8 @@ public class GuestTests(PostgresFixture postgres) : IAsyncLifetime
 
         var me = await client.GetFromJsonAsync<PlayerMeResponse>("/api/players/me", Ct);
 
-        Assert.Equal(new PlayerMeResponse(playerId, IsGuest: true, Email: null, Pseudo: null, IsAdmin: false), me);
+        Assert.Equal((playerId, true, null, null, false), (me!.PlayerId, me.IsGuest, me.Email, me.Pseudo, me.IsAdmin));
+        Assert.Empty(me.Permissions);
     }
 
     [Fact]
@@ -141,7 +142,8 @@ public class GuestTests(PostgresFixture postgres) : IAsyncLifetime
 
         var me = await client.GetFromJsonAsync<PlayerMeResponse>("/api/players/me", Ct);
 
-        Assert.Equal(new PlayerMeResponse(playerId, IsGuest: false, "bob@example.com", "Bob", IsAdmin: false), me);
+        Assert.Equal((playerId, false, "bob@example.com", "Bob", false), (me!.PlayerId, me.IsGuest, me.Email, me.Pseudo, me.IsAdmin));
+        Assert.Empty(me.Permissions);
     }
 
     [Fact]

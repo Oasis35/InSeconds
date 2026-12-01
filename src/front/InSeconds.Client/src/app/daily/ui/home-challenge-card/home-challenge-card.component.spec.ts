@@ -75,8 +75,8 @@ describe('HomeChallengeCardComponent', () => {
 
   it('une partie en pause propose « Reprendre » et « Abandonner » en lien discret', () => {
     const { fixture, q } = render({ completedCount: 2 });
-    expect(q('home-paused-progress')?.textContent).toContain('daily.resume.progress.other');
-    expect(q('home-start')?.textContent).toContain('daily.resume.resume');
+    expect(q('home-paused-progress')?.textContent).toContain('gameplay.resume.progress.other');
+    expect(q('home-start')?.textContent).toContain('gameplay.resume.resume');
     const spy = vi.fn();
     fixture.componentInstance.abandon.subscribe(spy);
     (q('home-abandon') as HTMLButtonElement).click();
@@ -106,7 +106,7 @@ describe('HomeChallengeCardComponent', () => {
 
     it('sans récap, ou en pause, ou au premier jeu : la carte d\'avant', () => {
       expect(render().q('home-start')?.textContent).toContain('daily.welcome.start');
-      expect(render({ recap: RECAP, completedCount: 2 }).q('home-start')?.textContent).toContain('daily.resume.resume');
+      expect(render({ recap: RECAP, completedCount: 2 }).q('home-start')?.textContent).toContain('gameplay.resume.resume');
       expect(render({ recap: RECAP, firstGame: true }).q('home-line')).toBeNull();
     });
   });

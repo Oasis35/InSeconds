@@ -58,6 +58,18 @@ public class PlayerDataCommandTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0L, await _api.ScalarAsync<long>("SELECT count(*) FROM daily.answers"));
     }
 
+    [Fact]
+    public async Task Piege53_Suppression_DuDernierAdmin_Code3_RienNEstEfface()
+    {
+        await _api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{_playerId}', 'players.admin', now())");
+
+        var exitCode = await RunAsync([PlayerDataCommand.DeleteFlag, "secours@example.com"]);
+
+        Assert.Equal(PlayerDataCommand.LastAdmin, exitCode);
+        Assert.Equal(1L, await _api.ScalarAsync<long>("SELECT count(*) FROM players.accounts"));
+        Assert.Equal(1L, await _api.ScalarAsync<long>("SELECT count(*) FROM daily.sessions"));
+    }
+
     [Theory]
     [InlineData(PlayerDataCommand.ExportFlag)]
     [InlineData(PlayerDataCommand.DeleteFlag)]

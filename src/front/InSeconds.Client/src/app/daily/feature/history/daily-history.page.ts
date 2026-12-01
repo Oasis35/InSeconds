@@ -21,6 +21,7 @@ import { EarProfileCardComponent } from '../../ui/ear-profile-card/ear-profile-c
 import { HistoryCalendarComponent } from '../../ui/history-calendar/history-calendar.component';
 import { StatusScreenComponent } from '../../ui/status-screen/status-screen.component';
 import { WeekReviewCardComponent } from '../../ui/week-review-card/week-review-card.component';
+import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 
 /**
  * L'historique du joueur sur le défi du jour (`/history/daily`, `?mois=aaaa-mm`) : le défi d'aujourd'hui en tête, « Ta semaine » (la semaine dernière, du lundi au dimanche), la carte de son profil d'oreille,
@@ -58,7 +59,7 @@ export class DailyHistoryPage {
     const day = this.store.history()?.days.find(d => d.date === this.today);
     if (!day) return null;
     const label = dayLabel(day.date, this.today, this.language.current());
-    return { label: label.text.toLowerCase(), done: day.state !== 'today' || this.chrome.dailyDone() === true, score: day.score };
+    return { label: label.text.toLowerCase(), done: day.state !== 'today' || this.chrome.challengePending(DAILY_CHALLENGE_ID) === false, score: day.score };
   });
 
   /** La carte du profil : seulement s'il a joué sur les 8 dernières semaines. */

@@ -1661,7 +1661,7 @@ export interface TrackModeUsage {
     usageCount: number;
     lastUsedDate: Date | undefined;
     unlockDate: Date | undefined;
-    inTodayChallenge: boolean;
+    inCurrentChallenge: boolean;
     answerCount: number;
     foundCount: number;
 

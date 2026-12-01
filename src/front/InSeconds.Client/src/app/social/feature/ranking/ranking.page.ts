@@ -19,7 +19,7 @@ import { GroupsStore } from '../../data-access/groups.store';
 import { PendingInvite } from '../../data-access/pending-invite';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { Group } from '../../domain/group';
-import { GroupView, groupViewOf, todayRows, weekRows } from '../../domain/group-scores';
+import { GroupView, groupViewOf, playLinkOf, todayRows, weekRows } from '../../domain/group-scores';
 import { LeaveOwnerData, LeaveOwnerSheet } from './leave-owner.sheet';
 import { ManageGroupChoice, ManageGroupData, ManageGroupSheet } from './manage-group.sheet';
 import { RenameGroupData, RenameGroupSheet } from './rename-group.sheet';
@@ -92,9 +92,14 @@ export class RankingPage {
   /** L'onglet tel qu'il s'écrit dans l'adresse (la semaine n'y figure pas) : changer de groupe le garde. */
   protected readonly periodParam = computed(() => (this.view() === 'week' ? null : this.view()));
 
-  protected readonly daily = computed(() => this.store.selectedScores()?.daily ?? null);
-  protected readonly weekRows = computed(() => { const daily = this.daily(); return daily ? weekRows(daily) : []; });
-  protected readonly todayRows = computed(() => { const daily = this.daily(); return daily ? todayRows(daily) : []; });
+  /** Un classement par mode servi (le Défi du jour aujourd'hui) ; `null` tant que les scores du groupe ne sont pas lus. */
+  protected readonly modes = computed(() => {
+    const modes = this.store.selectedScores()?.modes ?? [];
+    return modes.length > 0 ? modes : null;
+  });
+  protected readonly weekRows = weekRows;
+  protected readonly todayRows = todayRows;
+  protected readonly playLinkOf = playLinkOf;
   /** Le joueur est seul dans le groupe choisi : rien à classer, il faut inviter. */
   protected readonly alone = computed(() => (this.store.selected()?.memberCount ?? 0) <= 1);
 
@@ -197,7 +202,8 @@ export class RankingPage {
 
   /** Les autres membres du groupe regardé, lus avec ses scores ; vide tant que la lecture n'a pas abouti. */
   private otherMembers(): string[] {
-    return (this.store.selectedScores()?.daily?.today ?? []).filter(entry => !entry.isMe).map(entry => entry.pseudo);
+    const pseudos = (this.store.selectedScores()?.modes ?? []).flatMap(scores => scores.today.filter(entry => !entry.isMe).map(entry => entry.pseudo));
+    return [...new Set(pseudos)];
   }
 
   /** Le créateur passe la main à un autre membre sans partir : il devient un simple membre. */

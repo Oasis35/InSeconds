@@ -14,14 +14,14 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
         Assert.Equal(
             [
                 "abandonSession", "getAdminDailySettings", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile",
-                "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayStats", "getWeekReview", "listChallenges", "listRegisteredPlayers", "recomputeAllDayStats", "recomputeDayStats",
+                "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats",
                 "startSession", "submitAnswer", "updateListening", "updateTrackCooldownPoolPercent",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
-        // Rien d'autre que le module : ni Players, ni Catalogue, ni /api/e2e. La liste des joueurs inscrits (api/admin/players) est servie par Daily.
+        // Rien d'autre que le module : ni Players, ni Catalogue, ni /api/e2e.
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path =>
             Assert.True(
-                path.StartsWith("/api/daily", StringComparison.Ordinal) || path.StartsWith("/api/admin/daily", StringComparison.Ordinal) || path == "/api/admin/players",
+                path.StartsWith("/api/daily", StringComparison.Ordinal) || path.StartsWith("/api/admin/daily", StringComparison.Ordinal),
                 path));
     }
 
@@ -35,7 +35,7 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
         Assert.Contains("400", Codes(document, "getStats"));
         Assert.Equal(("get", "/api/admin/daily/challenges/stats"), (MethodOf(document, "getChallengeStats"), PathOf(document, "getChallengeStats")));
         Assert.Equal(("get", "/api/admin/daily/challenges"), (MethodOf(document, "listChallenges"), PathOf(document, "listChallenges")));
-        Assert.Equal(("get", "/api/admin/players"), (MethodOf(document, "listRegisteredPlayers"), PathOf(document, "listRegisteredPlayers")));
+        Assert.Equal(("get", "/api/admin/daily/players/stats"), (MethodOf(document, "listPlayerDailyStats"), PathOf(document, "listPlayerDailyStats")));
         Assert.Equal(("get", "/api/admin/daily/players/{playerId}/history"), (MethodOf(document, "getPlayerHistory"), PathOf(document, "getPlayerHistory")));
         Assert.Equal(("get", "/api/admin/daily/next-challenge"), (MethodOf(document, "getNextChallenge"), PathOf(document, "getNextChallenge")));
         Assert.Equal(("get", "/api/admin/daily/settings"), (MethodOf(document, "getAdminDailySettings"), PathOf(document, "getAdminDailySettings")));

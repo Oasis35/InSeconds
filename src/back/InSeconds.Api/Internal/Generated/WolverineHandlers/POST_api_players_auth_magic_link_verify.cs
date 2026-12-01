@@ -4,7 +4,6 @@ using FluentValidation;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.Api.Modules.Players.Contracts;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -24,12 +23,8 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> _validatorOfVerifyMagicLink;
         private readonly InSeconds.Api.Modules.Players.Application.PlayersMetrics _playersMetrics;
-        private readonly InSeconds.Api.Modules.Players.Auth.IDeviceSessionValidationCache _deviceSessionValidationCache;
         private readonly InSeconds.Api.Modules.Players.Auth.TrustedOrigins _trustedOrigins;
         private readonly InSeconds.Api.Modules.Players.Contracts.IReservedNames _reservedNames;
-        private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor1;
-        private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor2;
-        private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor3;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> _loggerForMessage;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
@@ -37,17 +32,13 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> _problemDetailSourceOfVerifyMagicLink;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_players_auth_magic_link_verify(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> validatorOfVerifyMagicLink, InSeconds.Api.Modules.Players.Application.PlayersMetrics playersMetrics, InSeconds.Api.Modules.Players.Auth.IDeviceSessionValidationCache deviceSessionValidationCache, InSeconds.Api.Modules.Players.Auth.TrustedOrigins trustedOrigins, InSeconds.Api.Modules.Players.Contracts.IReservedNames reservedNames, Microsoft.AspNetCore.Http.IHttpContextAccessor __httpContextAccessor1, Microsoft.AspNetCore.Http.IHttpContextAccessor __httpContextAccessor2, Microsoft.AspNetCore.Http.IHttpContextAccessor __httpContextAccessor3, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> loggerForMessage, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> problemDetailSourceOfVerifyMagicLink, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_players_auth_magic_link_verify(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> validatorOfVerifyMagicLink, InSeconds.Api.Modules.Players.Application.PlayersMetrics playersMetrics, InSeconds.Api.Modules.Players.Auth.TrustedOrigins trustedOrigins, InSeconds.Api.Modules.Players.Contracts.IReservedNames reservedNames, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> loggerForMessage, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Players.Application.VerifyMagicLink> problemDetailSourceOfVerifyMagicLink, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfVerifyMagicLink = validatorOfVerifyMagicLink;
             _playersMetrics = playersMetrics;
-            _deviceSessionValidationCache = deviceSessionValidationCache;
             _trustedOrigins = trustedOrigins;
             _reservedNames = reservedNames;
-            _httpContextAccessor1 = __httpContextAccessor1;
-            _httpContextAccessor2 = __httpContextAccessor2;
-            _httpContextAccessor3 = __httpContextAccessor3;
             _serviceScopeFactory = serviceScopeFactory;
             _loggerForMessage = loggerForMessage;
             _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
@@ -63,13 +54,9 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
-            var socialReservedPseudos = new InSeconds.Api.Modules.Social.Persistence.SocialReservedPseudos(inSecondsDbContext);
-            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
-            var streakGrants = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Daily.Contracts.IStreakGrants>(serviceScope.ServiceProvider);
-            var playerSignIn = new InSeconds.Api.Modules.Players.Auth.PlayerSignIn(_httpContextAccessor2);
-            var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor1);
             var efPlayerStore = new InSeconds.Api.Modules.Players.Persistence.EfPlayerStore(inSecondsDbContext);
-            var accountSignIn = new InSeconds.Api.Modules.Players.Application.AccountSignIn(efPlayerStore, claimsCurrentPlayer, playerSignIn, streakGrants, _deviceSessionValidationCache, _httpContextAccessor3, _timeProvider, socialReservedPseudos);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var accountSignIn = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Players.Application.AccountSignIn>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Players.Application.VerifyMagicLinkEndpoint").SetTag("http.route", "/api/players/auth/magic-link/verify").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization
             var (request, jsonContinue) = await ReadJsonAsync<InSeconds.Api.Modules.Players.Application.VerifyMagicLink>(httpContext);

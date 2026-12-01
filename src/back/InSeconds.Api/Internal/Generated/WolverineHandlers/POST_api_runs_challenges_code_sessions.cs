@@ -79,7 +79,7 @@ namespace Internal.Generated.WolverineHandlers
             var efRunsStore = new InSeconds.Api.Modules.Runs.Persistence.EfRunsStore(inSecondsDbContext);
             var runRoundDealer = new InSeconds.Api.Modules.Runs.Application.RunRoundDealer(efTrackDirectory, _seededShuffle, _runTrackSelector, efRunsStore, runDrawMemoryReader, _runsRules2);
             var runPlayer = new InSeconds.Api.Modules.Runs.Application.RunPlayer(efTrackDirectory, runRoundDealer, deezerTrackPreviews, loggedTrackWaveforms, efRunsStore, runGhosts, _runScoringPolicy, _runsRules3, _timeProvider, _runsMetrics, _loggerOfRunPlayer);
-            var efRunAccess = new InSeconds.Api.Modules.Runs.Persistence.EfRunAccess(inSecondsDbContext);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Runs.Application.JoinRunEndpoint").SetTag("http.route", "/api/runs/challenges/{code}/sessions").SetTag("http.request.method", "POST");
             
@@ -101,7 +101,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var runJoin = await InSeconds.Api.Modules.Runs.Application.JoinRunEndpoint.LoadAsync(code, claimsCurrentPlayer, efRunAccess, efRunsStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var runJoin = await InSeconds.Api.Modules.Runs.Application.JoinRunEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerPermissions, efRunsStore, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Runs.Application.JoinRunEndpoint.Validate(runJoin);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

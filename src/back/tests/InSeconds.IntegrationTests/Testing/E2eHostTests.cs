@@ -48,9 +48,9 @@ public class E2eHostTests(PostgresFixture postgres) : IAsyncLifetime
         var tracks = await ListAsync(admin);
 
         var eminem = Of(tracks, "Eminem");
-        Assert.Equal((today, 1, true), (eminem.Daily().LastUsedDate!.Value, eminem.Daily().UsageCount, eminem.Daily().InTodayChallenge));
+        Assert.Equal((today, 1, true), (eminem.Daily().LastUsedDate!.Value, eminem.Daily().UsageCount, eminem.Daily().InCurrentChallenge));
         var daft = Of(tracks, "Daft Punk");
-        Assert.Equal((today.AddDays(-2), 1, false), (daft.Daily().LastUsedDate!.Value, daft.Daily().UsageCount, daft.Daily().InTodayChallenge));
+        Assert.Equal((today.AddDays(-2), 1, false), (daft.Daily().LastUsedDate!.Value, daft.Daily().UsageCount, daft.Daily().InCurrentChallenge));
         Assert.Equal(today.AddDays(-1), Of(tracks, "Rihanna").Daily().LastUsedDate);
         var adele = Of(tracks, "Adele");
         // 50 morceaux jouables : 75 % du pool, 5 par défi, soit 7 jours de cooldown (date de déblocage : dernier usage + 8 jours).
@@ -58,9 +58,9 @@ public class E2eHostTests(PostgresFixture postgres) : IAsyncLifetime
         var nirvana = tracks.Single(t => t.DeezerTrackId == 13791930);
         Assert.Equal((3, today.AddDays(-22)), (nirvana.Daily().UsageCount, nirvana.Daily().UnlockDate!.Value));
         var michael = Of(tracks, "Michael Jackson");
-        Assert.Equal((0, null, null, false), (michael.Daily().UsageCount, michael.Daily().LastUsedDate, michael.Daily().UnlockDate, michael.Daily().InTodayChallenge));
+        Assert.Equal((0, null, null, false), (michael.Daily().UsageCount, michael.Daily().LastUsedDate, michael.Daily().UnlockDate, michael.Daily().InCurrentChallenge));
         Assert.Equal(today.AddDays(3), Of(tracks, "Queen").Daily().UnlockDate);
-        Assert.Equal(5, tracks.Count(t => t.Daily().InTodayChallenge));
+        Assert.Equal(5, tracks.Count(t => t.Daily().InCurrentChallenge));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class E2eHostTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(55, (await second.Content.ReadFromJsonAsync<SeedResponse>(Ct))!.Added);
         var tracks = await ListAsync(await LoggedAdminAsync());
         Assert.Equal(55, tracks.Count);
-        Assert.Equal(5, tracks.Count(t => t.Daily().InTodayChallenge));
+        Assert.Equal(5, tracks.Count(t => t.Daily().InCurrentChallenge));
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class E2eHostTests(PostgresFixture postgres) : IAsyncLifetime
         var response = await admin.PostAsync("/api/e2e/generate-today", null, Ct);
 
         Assert.Equal(new GenerateTodayResponse(true, 5), await response.Content.ReadFromJsonAsync<GenerateTodayResponse>(Ct));
-        var today = (await ListAsync(admin)).Where(t => t.Daily().InTodayChallenge).ToList();
+        var today = (await ListAsync(admin)).Where(t => t.Daily().InCurrentChallenge).ToList();
         Assert.Equal(5, today.Count);
         Assert.Equal(7, cooldownDays);
         // Avant-hier et hier (10 morceaux), et celui d'il y a 5 jours.

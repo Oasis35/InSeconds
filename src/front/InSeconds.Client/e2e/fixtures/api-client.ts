@@ -185,13 +185,13 @@ export class ApiTestClient {
     if (!res.ok) throw new Error(`E2E seed-candidates failed: ${res.status}`);
   }
 
-  /** L'admin ouvre le mode Run à ce joueur (interrupteur de l'onglet Joueurs). */
+  /** L'admin donne le droit « testeur » à ce joueur (ouvre Survie ; interrupteur de l'onglet Joueurs). */
   async grantRunAccess(playerId: string): Promise<void> {
     // Le compte admin des tests, connecté hors du navigateur : son cookie ne touche pas celui de la page.
     const login = await fetch(`${BASE}/api/e2e/login-as-admin`, { method: 'POST' });
     if (!login.ok) throw new Error(`login-as-admin failed: ${login.status}`);
     const Cookie = login.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
-    const res = await fetch(`${BASE}/api/admin/runs/access/${playerId}`, { method: 'PUT', headers: { Cookie } });
+    const res = await fetch(`${BASE}/api/admin/accounts/${playerId}/permissions/players.tester`, { method: 'PUT', headers: { Cookie } });
     if (!res.ok) throw new Error(`grantRunAccess failed: ${res.status}`);
   }
 }

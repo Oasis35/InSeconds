@@ -29,7 +29,7 @@ public class SocialAccessAndRevealTests(PostgresFixture postgres) : IAsyncLifeti
     private async Task<(Gamer Alice, Gamer Bob, Gamer Carol, GroupSummaryResponse Group)> GroupAsync()
     {
         var (alice, bob, carol) = (await _game.NewPlayerAsync("Alice"), await _game.NewPlayerAsync("Bob"), await _game.NewPlayerAsync("Carol"));
-        await _game.Api.ExecuteAsync($"INSERT INTO runs.access (player_id, granted_at) VALUES ('{bob.Id}', now())");
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{bob.Id}', 'players.tester', now())");
         var response = await alice.Client.PostAsJsonAsync("/api/social/groups", new CreateGroup("Les copains"), Ct);
         var group = (await response.Content.ReadFromJsonAsync<GroupSummaryResponse>(Ct))!;
         await bob.Client.PostAsync($"/api/social/invitations/{group.InviteCode}/join", null, Ct);
@@ -51,8 +51,8 @@ public class SocialAccessAndRevealTests(PostgresFixture postgres) : IAsyncLifeti
         await AddGameAsync(bob, 0, 900);
         await AddGameAsync(bob, 1, 100);
         // Le point de départ du test : Alice et Carol n'ont pas l'accès, Bob l'a.
-        Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM runs.access"));
-        Assert.Equal(0, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM runs.access WHERE player_id IN ('{alice.Id}', '{carol.Id}')"));
+        Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM players.account_permissions WHERE key = 'players.tester'"));
+        Assert.Equal(0, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM players.account_permissions WHERE key = 'players.tester' AND player_id IN ('{alice.Id}', '{carol.Id}')"));
 
         var withoutAccess = await ScoresAsync(alice, group);
         var withAccess = await ScoresAsync(bob, group);

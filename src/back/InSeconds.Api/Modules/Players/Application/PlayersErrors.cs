@@ -14,10 +14,17 @@ public static class PlayersErrorCodes
     public const string GuestForbidden = "players.guest_forbidden";
     public const string NotAGuest = "players.not_a_guest";
     public const string PseudoMismatch = "players.pseudo_mismatch";
+    public const string InvalidDate = "players.invalid_date";
+    public const string UnknownPermission = "players.unknown_permission";
+    public const string PermissionNotGrantable = "players.permission_not_grantable";
+    public const string LastAdmin = "players.last_admin";
 }
 
 internal static class PlayersProblems
 {
+    public static ProblemDetails InvalidDate() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.InvalidDate, "La date doit être au format aaaa-mm-jj.");
+
     public static ProblemDetails InvalidOrExpiredToken() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.InvalidOrExpiredToken, "Lien invalide ou expiré.");
 
@@ -46,6 +53,17 @@ internal static class PlayersProblems
     public static ProblemDetails PseudoMismatch() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.PseudoMismatch, "Ce n'est pas ton pseudo.");
 
+    public static ProblemDetails UnknownPermission() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.UnknownPermission, "Ce droit n'existe pas.");
+
+    /// <summary>Un droit que l'écran ne donne pas (le retrait reste possible).</summary>
+    public static ProblemDetails PermissionNotGrantable() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.PermissionNotGrantable, "Ce droit ne se donne pas depuis l'écran.");
+
+    /// <summary>Le dernier admin ne se retire pas, ni ne s'efface : il ne resterait plus personne pour administrer.</summary>
+    public static ProblemDetails LastAdmin() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlayersErrorCodes.LastAdmin, "C'est le dernier admin : il en faut toujours un.");
+
     public static ProblemDetails DeviceNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Appareil introuvable.");
 
@@ -59,6 +77,13 @@ internal static class PlayersProblems
 /// </summary>
 internal static partial class PlayersLog
 {
+    /// <summary>Un droit donné (<c>PermissionGranted</c>) ou retiré à un compte par l'admin ; la clé du droit, jamais de pseudo ni d'email.</summary>
+    [LoggerMessage(EventId = 1012, Level = LogLevel.Information, Message = "Droit {PermissionKey} donné à {PlayerId}")]
+    public static partial void PermissionGranted(ILogger logger, Guid playerId, string permissionKey);
+
+    [LoggerMessage(EventId = 1013, Level = LogLevel.Information, Message = "Droit {PermissionKey} retiré à {PlayerId}")]
+    public static partial void PermissionRevoked(ILogger logger, Guid playerId, string permissionKey);
+
     [LoggerMessage(EventId = 1006, Level = LogLevel.Information,
         Message = "Connexion par magic link : {PlayerId} ({LinkOutcome})")]
     public static partial void SignedIn(ILogger logger, Guid playerId, string linkOutcome);

@@ -10,7 +10,7 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 public static class CatalogueErrorCodes
 {
     public const string TrackInUse = "catalogue.track_in_use";
-    public const string TrackInTodayChallenge = "catalogue.track_in_today_challenge";
+    public const string TrackInCurrentChallenge = "catalogue.track_in_today_challenge";
     public const string DuplicateDeezerId = "catalogue.duplicate_deezer_id";
     public const string ConcurrentAdd = "catalogue.concurrent_add";
     public const string NotFoundOnDeezer = "catalogue.not_found_on_deezer";
@@ -46,8 +46,8 @@ internal static class CatalogueProblems
     public static ProblemDetails TrackInUse(string action) =>
         ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.TrackInUse, $"Ce morceau est utilisé dans un défi et ne peut pas être {action}.");
 
-    public static ProblemDetails TrackInTodayChallenge() =>
-        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.TrackInTodayChallenge, "Ce morceau est dans le défi du jour : réessaie à partir de demain.");
+    public static ProblemDetails TrackInCurrentChallenge() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.TrackInCurrentChallenge, "Ce morceau est dans un défi en cours : réessaie une fois ce défi terminé.");
 
     public static ProblemDetails ConcurrentAdd() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.ConcurrentAdd, "Un autre ajout écrit les mêmes genres : réessaie.");
@@ -107,11 +107,11 @@ public sealed record TrackListItem(
 
 /// <summary>L'usage d'un morceau par un mode.</summary>
 /// <param name="Mode">Nom stable du mode (<c>daily</c>).</param>
-/// <param name="InTodayChallenge">Morceau du défi du jour : non désactivable avant demain, le renommer est permis (avertissement côté front).</param>
+/// <param name="InCurrentChallenge">Morceau d'un défi en cours (celui du jour pour le Daily) : non désactivable avant la fin du défi, le renommer est permis (avertissement côté front).</param>
 /// <param name="AnswerCount">Réponses données sur ce morceau dans ce mode.</param>
 /// <param name="FoundCount">Parmi elles, celles qui ont trouvé l'artiste ou le titre.</param>
 public sealed record TrackModeUsage(
-    string Mode, int UsageCount, DateOnly? LastUsedDate, DateOnly? UnlockDate, bool InTodayChallenge, int AnswerCount, int FoundCount);
+    string Mode, int UsageCount, DateOnly? LastUsedDate, DateOnly? UnlockDate, bool InCurrentChallenge, int AnswerCount, int FoundCount);
 
 internal static class TrackMapping
 {

@@ -40,7 +40,7 @@ interface HomeSummary {
       <div class="pt-3 flex flex-col gap-3">
         <!-- L'inactivité menace son disque dans la semaine : l'alerte cyan au-dessus de la carte. -->
         <app-run-inactivity-alert [level]="summary().level" />
-        <app-run-home-card [active]="chrome.dailyDone() === true" [level]="summary().level" [record]="summary().record"
+        <app-run-home-card [active]="chrome.allChallengesDone()" [level]="summary().level" [record]="summary().record"
           [todayScore]="summary().todayScore" [lang]="lang()" [received]="summary().received" [groupPlace]="summary().groupPlace"
           [generalRank]="summary().generalRank" (dismissReceived)="dismiss($event)" (playClicked)="unlockSound()" />
       </div>

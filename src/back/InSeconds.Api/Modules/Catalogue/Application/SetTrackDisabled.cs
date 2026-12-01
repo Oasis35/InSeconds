@@ -10,7 +10,7 @@ public sealed record SetTrackDisabled(bool IsDisabled);
 public sealed record TrackDisabledResponse(int Id, bool IsDisabled);
 
 /// <summary>Le morceau, et sa présence dans le défi du jour (cherchée seulement quand on veut le désactiver).</summary>
-public sealed record DisableAttempt(Track? Track, bool InTodayChallenge);
+public sealed record DisableAttempt(Track? Track, bool InCurrentChallenge);
 
 public static class SetTrackDisabledEndpoint
 {
@@ -22,13 +22,13 @@ public static class SetTrackDisabledEndpoint
             return new DisableAttempt(track, false);
 
         var usages = await usage.GetAsync([id], ct);
-        return new DisableAttempt(track, usages.GetValueOrDefault(id, TrackUsage.None).InTodayChallenge);
+        return new DisableAttempt(track, usages.GetValueOrDefault(id, TrackUsage.None).InCurrentChallenge);
     }
 
     public static ProblemDetails Validate(DisableAttempt attempt) => attempt switch
     {
         { Track: null } => CatalogueProblems.TrackNotFound(),
-        { InTodayChallenge: true } => CatalogueProblems.TrackInTodayChallenge(),
+        { InCurrentChallenge: true } => CatalogueProblems.TrackInCurrentChallenge(),
         _ => WolverineContinue.NoProblems,
     };
 

@@ -1,7 +1,7 @@
-import { DailyScores, addDays, groupViewOf, todayRows, weekDots, weekOf, weekRows } from './group-scores';
+import { ModeScores, addDays, groupViewOf, playLinkOf, todayRows, weekDots, weekOf, weekRows } from './group-scores';
 
-const SCORES: DailyScores = {
-  day: '2026-11-19', todayRevealed: true, weekDays: 7,
+const SCORES: ModeScores = {
+  mode: 'daily', day: '2026-11-19', todayRevealed: true, weekDays: 7,
   today: [
     { rank: 1, pseudo: 'Théo', isMe: false, played: true, score: 900 },
     { rank: 2, pseudo: 'Moi', isMe: true, played: true, score: 600 },
@@ -44,5 +44,12 @@ describe('group-scores (domaine social)', () => {
 
   it('les lignes du jour portent le score, sans jours', () => {
     expect(todayRows(SCORES).map(row => [row.pseudo, row.value, row.days])).toEqual([['Théo', 900, null], ['Moi', 600, null], ['Sam', null, null]]);
+  });
+});
+
+describe('playLinkOf', () => {
+  it("mène un mode connu à son défi, un mode inconnu à l'accueil", () => {
+    expect(playLinkOf('daily')).toBe('/daily');
+    expect(playLinkOf('autre')).toBe('/');
   });
 });

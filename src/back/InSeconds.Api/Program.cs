@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Hosting;
+using InSeconds.Api.Modules.Daily.Application;
 using JasperFx;
 
 if (MigrateOnlyCommand.IsRequested(args))

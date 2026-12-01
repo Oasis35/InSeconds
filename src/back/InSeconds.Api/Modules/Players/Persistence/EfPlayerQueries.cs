@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Modules.Players.Application;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,18 +8,29 @@ namespace InSeconds.Api.Modules.Players.Persistence;
 
 public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
 {
-    public Task<PlayerMeResponse?> FindMeAsync(Guid playerId, CancellationToken ct) =>
-        (from player in db.Set<Player>().AsNoTracking()
-         where player.Id == playerId
-         join account in db.Set<Account>() on player.Id equals account.PlayerId into accounts
-         from account in accounts.DefaultIfEmpty()
-         select new PlayerMeResponse(
-             player.Id,
-             account == null,
-             account == null ? null : account.Email,
-             account == null ? player.GuestPseudo : account.Pseudo,
-             account != null && account.IsAdmin))
-        .FirstOrDefaultAsync(ct);
+    public async Task<PlayerMeResponse?> FindMeAsync(Guid playerId, CancellationToken ct)
+    {
+        var me = await (from player in db.Set<Player>().AsNoTracking()
+                        where player.Id == playerId
+                        join account in db.Set<Account>() on player.Id equals account.PlayerId into accounts
+                        from account in accounts.DefaultIfEmpty()
+                        select new
+                        {
+                            player.Id,
+                            IsGuest = account == null,
+                            Email = account == null ? null : account.Email,
+                            Pseudo = account == null ? player.GuestPseudo : account.Pseudo,
+                        })
+            .FirstOrDefaultAsync(ct);
+        if (me is null)
+            return null;
+
+        // Seuls les comptes ont des droits.
+        IReadOnlyList<string> permissions = me.IsGuest
+            ? []
+            : await db.Set<AccountPermission>().AsNoTracking().Where(p => p.PlayerId == playerId).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
+        return new PlayerMeResponse(me.Id, me.IsGuest, me.Email, me.Pseudo, permissions.Contains(PlayerPermissionKeys.Admin), permissions);
+    }
 
     public async Task<IReadOnlyList<DeviceResponse>> ListDevicesAsync(Guid playerId, int? currentDeviceSessionId, CancellationToken ct) =>
         await db.Set<DeviceSession>().AsNoTracking()
@@ -41,7 +53,7 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
                     p.AcquisitionSource,
                     p.DeviceClass,
                     p.GuestPseudo,
-                    Account = account == null ? null : new { account.Email, account.Pseudo, account.LinkedAt, account.IsAdmin },
+                    Account = account == null ? null : new { account.Email, account.Pseudo, account.LinkedAt },
                 })
             .FirstOrDefaultAsync(ct);
         if (player is null)
@@ -60,7 +72,11 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
                 .OrderBy(t => t.CreatedAt)
                 .Select(t => new EmailChangeRequestExport(t.NewEmail!, t.CreatedAt, t.ExpiresAt, t.ConsumedAt != null))
                 .ToListAsync(ct);
-            accountExport = new AccountExport(row.Email, row.Pseudo, row.LinkedAt, row.IsAdmin, requests);
+            var permissions = await db.Set<AccountPermission>().AsNoTracking()
+                .Where(p => p.PlayerId == playerId).OrderBy(p => p.Key)
+                .Select(p => new PermissionExport(p.Key, p.GrantedAt))
+                .ToListAsync(ct);
+            accountExport = new AccountExport(row.Email, row.Pseudo, row.LinkedAt, requests, permissions);
         }
 
         return new PlayerRecordExport(player.CreatedAt, player.LastSeenAt, player.AcquisitionSource, player.DeviceClass, player.GuestPseudo, accountExport, devices);

@@ -25,7 +25,7 @@ class FakeAudio implements PreviewAudio {
 }
 
 describe('CataloguePage', () => {
-  const eminem = poolTrack({ id: 1, deezerTrackId: 11, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1, inTodayChallenge: true });
+  const eminem = poolTrack({ id: 1, deezerTrackId: 11, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1, inCurrentChallenge: true });
   const sabrina = poolTrack({ id: 2, deezerTrackId: 12, artist: 'Sabrina Carpenter', title: 'Espresso' });
   const nicki = poolTrack({ id: 3, deezerTrackId: 13, artist: 'Nicki Minaj', title: 'Starships' });
 

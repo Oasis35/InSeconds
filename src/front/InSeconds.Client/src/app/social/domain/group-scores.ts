@@ -1,5 +1,5 @@
 /**
- * Le classement d'un groupe au Défi du jour, tel que le serveur le rend au joueur qui regarde : le jour (score de la partie finie, montré seulement
+ * Le classement d'un groupe, un par mode de jeu qui donne un score (aujourd'hui le Défi du jour), tel que le serveur le rend au joueur qui regarde : le jour (score de la partie finie, montré seulement
  * à qui a fini son défi) et la semaine glissante (somme des sept derniers jours, un jour manqué vaut 0). Les dates sont des jours `aaaa-mm-jj`.
  */
 
@@ -23,8 +23,10 @@ export interface WeekScoreEntry {
   readonly playedDays: readonly string[];
 }
 
-/** Le classement du Défi du jour d'un groupe. */
-export interface DailyScores {
+/** Le classement d'un groupe dans un mode de jeu. */
+export interface ModeScores {
+  /** Le nom stable du mode (`daily`). */
+  readonly mode: string;
   /** Le jour de jeu en cours (jour UTC). */
   readonly day: string;
   /** Le joueur a fini son défi du jour : « Aujourd'hui » est ouvert. */
@@ -35,11 +37,18 @@ export interface DailyScores {
   readonly week: readonly WeekScoreEntry[];
 }
 
-/** Les scores d'un groupe ; `daily` vide si le serveur n'en rend pas (aucun mode ne donne de score). */
+/** Les scores d'un groupe, un classement par mode servi ; vide si le serveur n'en rend pas (aucun mode ne donne de score). */
 export interface GroupScores {
   readonly groupId: number;
   readonly name: string;
-  readonly daily: DailyScores | null;
+  readonly modes: readonly ModeScores[];
+}
+
+/** Où jouer le défi d'un mode (« Jouer » du classement fermé) ; un mode inconnu mène à l'accueil. */
+const MODE_PLAY_LINKS: Readonly<Record<string, string>> = { daily: '/daily' };
+
+export function playLinkOf(mode: string): string {
+  return MODE_PLAY_LINKS[mode] ?? '/';
 }
 
 /** Une ligne d'un classement par score, prête à afficher : la valeur (points ou score) et, pour la semaine, ses jours joués. */
@@ -79,7 +88,7 @@ export function weekDots(day: string, weekDays: number, playedDays: readonly str
 }
 
 /** Les lignes de la semaine. */
-export function weekRows(scores: DailyScores): ScoreRow[] {
+export function weekRows(scores: ModeScores): ScoreRow[] {
   return scores.week.map(entry => ({
     rank: entry.rank, pseudo: entry.pseudo, isMe: entry.isMe, value: entry.points,
     days: weekDots(scores.day, scores.weekDays, entry.playedDays),
@@ -87,7 +96,7 @@ export function weekRows(scores: DailyScores): ScoreRow[] {
 }
 
 /** Les lignes du jour (à n'afficher que si `todayRevealed`). */
-export function todayRows(scores: DailyScores): ScoreRow[] {
+export function todayRows(scores: ModeScores): ScoreRow[] {
   return scores.today.map(entry => ({ rank: entry.rank, pseudo: entry.pseudo, isMe: entry.isMe, value: entry.score, days: null }));
 }
 

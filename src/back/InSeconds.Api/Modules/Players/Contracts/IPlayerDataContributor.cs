@@ -1,7 +1,7 @@
 namespace InSeconds.Api.Modules.Players.Contracts;
 
 /// <summary>
-/// Ce qu'un mode de jeu (Daily, plus tard Runs) garde d'un joueur, pour ses droits (RGPD) : la copie de ses données (accès, portabilité) et leur
+/// Ce qu'un mode de jeu garde d'un joueur, pour ses droits (RGPD) : la copie de ses données (accès, portabilité) et leur
 /// effacement. Chaque mode **ajoute** son implémentation au conteneur (<c>services.AddScoped&lt;IPlayerDataContributor, …&gt;()</c>) ; Players les
 /// appelle toutes, dans sa propre transaction : la suppression du joueur suit celle de ses données de jeu, qui le référencent. Players ne connaît
 /// donc aucun mode (le sens est celui des autres contrats : le mode dépend de Players, jamais l'inverse).

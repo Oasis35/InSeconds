@@ -105,12 +105,6 @@ internal static partial class RunsLog
         Message = "Réglages Runs incohérents, valeurs par défaut utilisées : {Problems}")]
     public static partial void InvalidOptions(ILogger logger, string problems);
 
-    [LoggerMessage(EventId = 1401, Level = LogLevel.Information, Message = "Accès au mode Run accordé à {PlayerId}")]
-    public static partial void AccessGranted(ILogger logger, Guid playerId);
-
-    [LoggerMessage(EventId = 1402, Level = LogLevel.Information, Message = "Accès au mode Run retiré à {PlayerId}")]
-    public static partial void AccessRevoked(ILogger logger, Guid playerId);
-
     [LoggerMessage(EventId = 1403, Level = LogLevel.Information,
         Message = "Run {SessionId} lancé par {PlayerId} (playlist {ChallengeCode})")]
     public static partial void RunLaunched(ILogger logger, int sessionId, Guid playerId, string challengeCode);

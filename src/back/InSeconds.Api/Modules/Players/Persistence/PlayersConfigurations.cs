@@ -45,7 +45,21 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.Pseudo).HasColumnType("citext");
         builder.HasIndex(a => a.Email).IsUnique().HasDatabaseName(EmailIndex);
         builder.HasIndex(a => a.Pseudo).IsUnique().HasDatabaseName(PseudoIndex);
-        builder.Property(a => a.IsAdmin).HasDefaultValue(false);
+    }
+}
+
+internal sealed class AccountPermissionConfiguration : IEntityTypeConfiguration<AccountPermission>
+{
+    /// <summary>Contrainte sur la forme de la clé, comme <see cref="AccountPermission.KeyPattern"/>.</summary>
+    public const string KeyFormatCheck = "ck_account_permissions_key";
+
+    public void Configure(EntityTypeBuilder<AccountPermission> builder)
+    {
+        builder.ToTable("account_permissions", DbSchemas.Players, table => table.HasCheckConstraint(
+            KeyFormatCheck, "key ~ '^[a-z]+\\.[a-z_]+$'"));
+        builder.HasKey(p => new { p.PlayerId, p.Key });
+        builder.Property(p => p.Key).HasMaxLength(AccountPermission.KeyMaxLength);
+        builder.HasOne<Player>().WithMany().HasForeignKey(p => p.PlayerId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

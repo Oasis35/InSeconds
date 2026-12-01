@@ -1,8 +1,7 @@
 namespace InSeconds.IntegrationTests.Testing;
 
 /// <summary>
-/// Document OpenAPI du module Runs : servi par l'hôte de test seulement, pour générer le client NSwag du front. Préfixes <c>api/runs</c> (la partie)
-/// et <c>api/admin/runs</c> (l'accès).
+/// Document OpenAPI du module Runs : servi par l'hôte de test seulement, pour générer le client NSwag du front. Préfixe <c>api/runs</c>.
 /// </summary>
 public class RunsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(postgres, "runs")
 {
@@ -13,33 +12,12 @@ public class RunsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(p
 
         Assert.Equal(
             [
-                "abandonRun", "chooseRunTheme", "dismissRunChallenge", "getRunChallenge", "getRunComparison", "getRunHistory", "getRunHits", "getRunPastPreview", "getRunSession", "getRunsMe", "grantRunAccess", "joinRun",
-                "launchRun", "listRunAccess", "receiveRunChallenge", "refreshRunPreview", "revokeRunAccess", "startRunClock", "submitRunAnswer", "updateRunListening",
+                "abandonRun", "chooseRunTheme", "dismissRunChallenge", "getRunChallenge", "getRunComparison", "getRunHistory", "getRunHits", "getRunPastPreview", "getRunSession", "getRunsMe", "joinRun",
+                "launchRun", "receiveRunChallenge", "refreshRunPreview", "startRunClock", "submitRunAnswer", "updateRunListening",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path =>
-            Assert.True(path.StartsWith("/api/runs", StringComparison.Ordinal) || path.StartsWith("/api/admin/runs", StringComparison.Ordinal), path));
-    }
-
-    [Fact]
-    public async Task Les_routes_de_l_acces_n_ont_ni_corps_ni_reponse_a_decoder()
-    {
-        var document = await ReadDocumentAsync();
-
-        Assert.Equal("/api/admin/runs/access", PathOf(document, "listRunAccess"));
-        Assert.Equal("/api/admin/runs/access/{playerId}", PathOf(document, "grantRunAccess"));
-        Assert.Equal("put", MethodOf(document, "grantRunAccess"));
-        Assert.Equal("delete", MethodOf(document, "revokeRunAccess"));
-        foreach (var id in new[] { "grantRunAccess", "revokeRunAccess" })
-        {
-            var operation = Operation(document, id);
-            // Le joueur est dans l'adresse : pas de corps de requête (la cible chargée par Wolverine n'est pas un corps).
-            Assert.Null(operation["requestBody"]);
-            Assert.Null(operation["responses"]!["204"]!["content"]);
-            Assert.NotNull(operation["responses"]!["404"]);
-        }
-
-        Assert.Null(Operation(document, "listRunAccess")["responses"]!["404"]);
+            Assert.StartsWith("/api/runs", path, StringComparison.Ordinal));
     }
 
     [Fact]

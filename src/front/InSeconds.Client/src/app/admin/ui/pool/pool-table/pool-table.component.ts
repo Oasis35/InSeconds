@@ -97,8 +97,8 @@ const MODE_COLUMNS: readonly Column[] = [
                             style="color:var(--text-muted);border:1px solid var(--border-strong)"
                             [title]="'admin.pool.recheckTitle' | translate" [attr.aria-label]="'admin.pool.recheckTitle' | translate">↻</button>
                         <!-- Le title est porté par un span : un bouton désactivé n'affiche pas son tooltip partout. -->
-                        <span [title]="(t.inTodayChallenge ? 'admin.pool.replaceTodayTitle' : 'admin.pool.replaceTitle') | translate">
-                          <button type="button" (click)="replace.emit(t)" [disabled]="t.inTodayChallenge" data-testid="replace-track"
+                        <span [title]="(t.inCurrentChallenge ? 'admin.pool.replaceTodayTitle' : 'admin.pool.replaceTitle') | translate">
+                          <button type="button" (click)="replace.emit(t)" [disabled]="t.inCurrentChallenge" data-testid="replace-track"
                             class="text-xs px-2 py-1 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                             style="color:var(--text-muted);border:1px solid var(--border-strong)"
                             [attr.aria-label]="'admin.pool.replaceTitle' | translate">⇄</button>
@@ -106,7 +106,7 @@ const MODE_COLUMNS: readonly Column[] = [
                         }
                         <!-- Le title est porté par un span : un bouton désactivé n'affiche pas son tooltip partout. -->
                         @if (t.isUsed || t.isDisabled) {
-                          @let lockedToday = !t.isDisabled && t.inTodayChallenge;
+                          @let lockedToday = !t.isDisabled && t.inCurrentChallenge;
                           <span [title]="(lockedToday ? 'admin.pool.disableTodayTitle' : (t.isDisabled ? 'admin.pool.enableTitle' : 'admin.pool.disableTitle')) | translate">
                             <button type="button" (click)="toggleDisabled.emit(t)" [disabled]="lockedToday || togglingIds().includes(t.id)"
                               class="text-xs px-2 py-1 rounded transition-colors whitespace-nowrap disabled:opacity-30 disabled:cursor-not-allowed"

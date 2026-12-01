@@ -30,5 +30,5 @@ export class ResumeScreenComponent {
 
   protected readonly showAbandonConfirm = signal(false);
   /** « 1 morceau sur 5 déjà joué » : le singulier du français vaut pour 0 et 1. */
-  protected readonly progressKey = computed(() => `daily.resume.progress.${this.completedCount() <= 1 ? 'one' : 'other'}`);
+  protected readonly progressKey = computed(() => `gameplay.resume.progress.${this.completedCount() <= 1 ? 'one' : 'other'}`);
 }

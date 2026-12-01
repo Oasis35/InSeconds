@@ -10,6 +10,8 @@ export interface RegisteredPlayer {
   lastSeenAt: string | null;
   gamesPlayed: number;
   isAdmin: boolean;
+  /** Ses droits (clés `module.nom`, par ordre alphabétique) : les pastilles de la liste, les interrupteurs de la carte ouverte. */
+  permissions: readonly string[];
   /** Série effective (0 si cassée). */
   currentStreak: number;
   streakFreezes: number;
@@ -51,12 +53,16 @@ export function filterPlayers(players: readonly RegisteredPlayer[], text: string
     (p.pseudo ?? '').toLowerCase().includes(query) || (p.email ?? '').toLowerCase().includes(query));
 }
 
-/**
- * Le compte peut lancer un run seulement si l'admin l'a autorisé (`authorizedIds`, la liste de `GET /api/admin/runs/access`).
- * Un admin aussi : le rôle ne donne pas l'accès d'office, il peut se le retirer pour voir le jeu sans Survie.
- */
-export function canPlayRuns(player: Pick<RegisteredPlayer, 'id'>, authorizedIds: readonly string[]): boolean {
-  return authorizedIds.includes(player.id);
+/** Un droit que l'admin voit (clé `module.nom`) ; `sensitive` : octroi et retrait demandent une confirmation, `grantable` : l'écran peut le donner. */
+export interface PermissionDefinition {
+  readonly key: string;
+  readonly sensitive: boolean;
+  readonly grantable: boolean;
+}
+
+/** Le compte a ce droit (un admin n'en a aucun d'office). */
+export function hasPermission(player: Pick<RegisteredPlayer, 'permissions'>, key: string): boolean {
+  return player.permissions.includes(key);
 }
 
 /** Une lecture de l'onglet Joueurs : les comptes, et la part des joueurs d'un jour revenus le lendemain (`null` sans joueur sur la période). */
@@ -80,3 +86,6 @@ export function streakBuckets(players: readonly Pick<RegisteredPlayer, 'currentS
   const long = players.filter(p => p.currentStreak >= 7).length;
   return { oneDay, short, long, total: oneDay + short + long };
 }
+
+/** Le droit du rôle admin : montré par le badge « Admin » (pas de pastille), jamais retiré au dernier admin. */
+export const ADMIN_PERMISSION = 'players.admin';

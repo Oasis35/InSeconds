@@ -42,7 +42,6 @@ public class RunsPlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
             INSERT INTO runs.answers (session_id, position, artist_correct, title_correct, points, neutralized, answered_at) VALUES
               ({id}, 1, true, true, 100, false, '2026-10-21T08:01:00Z'),
               ({id}, 2, false, false, 0, false, '2026-10-21T08:02:00Z');
-            INSERT INTO runs.access (player_id, granted_at) VALUES ('{playerId}', '2026-10-20T08:00:00Z');
             INSERT INTO runs.player_levels (player_id, points, runs_played, last_session_id, last_delta, updated_at)
             VALUES ('{playerId}', 150, 2, {id}, -50, '2026-10-21T08:06:00Z');
             """);
@@ -73,7 +72,6 @@ public class RunsPlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
             second => Assert.Equal((2, false, false, 0), (second.Position, second.ArtistFound, second.TitleFound, second.Points)));
         Assert.Equal(_code, Assert.Single(runs.CreatedChallenges).Code);
         Assert.Equal(100, runs.Record!.BestScore);
-        Assert.NotNull(runs.Access);
         Assert.Equal((150, 2, -50), (runs.Level!.Points, runs.Level.RunsPlayed, runs.Level.LastDelta));
     }
 
@@ -88,7 +86,6 @@ public class RunsPlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(runs.Games);
         Assert.Empty(runs.CreatedChallenges);
         Assert.Null(runs.Record);
-        Assert.Null(runs.Access);
         Assert.Null(runs.Level);
     }
 
@@ -123,13 +120,12 @@ public class RunsPlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
             SELECT array_agg(table_schema || '.' || table_name) FROM information_schema.columns
             WHERE column_name = 'player_id' AND table_schema = 'runs'
             """))!;
-        Assert.Equal(["runs.access", "runs.player_levels", "runs.received_challenges", "runs.records", "runs.sessions"], tables.Order(StringComparer.Ordinal));
+        Assert.Equal(["runs.player_levels", "runs.received_challenges", "runs.records", "runs.sessions"], tables.Order(StringComparer.Ordinal));
         foreach (var table in tables)
             Assert.Equal(0L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM {table} WHERE player_id = '{alice.Id}'"));
-        // Seules les réponses de Bob restent (cascade depuis la partie) ; son record et son accès aussi.
+        // Seules les réponses de Bob restent (cascade depuis la partie) ; son record aussi.
         Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM runs.answers"));
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM runs.records WHERE player_id = '{bob.Id}'"));
-        Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM runs.access WHERE player_id = '{bob.Id}'"));
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM runs.player_levels WHERE player_id = '{bob.Id}'"));
         // Le défi qu'elle avait créé est toujours là, jouable, sans auteur.
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM runs.challenges WHERE id = {_challengeId} AND created_by IS NULL"));

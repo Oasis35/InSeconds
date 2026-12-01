@@ -45,7 +45,7 @@ describe('RankingPage', () => {
     invite.clear();
     if (pending) invite.set(pending);
     TestBed.inject(ShellChromeStore).setSurvie(survie);
-    TestBed.inject(ShellChromeStore).setDailyDone(dailyDone);
+    TestBed.inject(ShellChromeStore).setChallengePending('daily', dailyDone === null ? null : !dailyDone);
     signIn(who);
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(RankingPage);
@@ -129,7 +129,7 @@ describe('RankingPage', () => {
   });
 
   it('« Aujourd\'hui » avant son défi : fermé, qui a joué sans score, et « Jouer le défi »', async () => {
-    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', daily: DAILY_LOCKED });
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY_LOCKED] });
     const { el } = await render('/ranking?period=today');
 
     expect(find(el, 'today-locked')).not.toBeNull();
@@ -139,8 +139,31 @@ describe('RankingPage', () => {
     expect(find(el, 'today-locked-reason')?.textContent?.trim()).toBe('social.scores.locked');
   });
 
+  it("un seul mode servi : aucun nom de mode", async () => {
+    const { el } = await render('/ranking');
+
+    expect(find(el, 'ranking-mode-daily')).toBeNull();
+    expect(el.querySelectorAll('app-score-list')).toHaveLength(1);
+  });
+
+  it("deux modes servis : une rangée par mode, chacune sous son nom", async () => {
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY, { ...DAILY, mode: 'autre' }] });
+    const { el } = await render('/ranking');
+
+    expect(find(el, 'ranking-mode-daily')).not.toBeNull();
+    expect(find(el, 'ranking-mode-autre')).not.toBeNull();
+    expect(el.querySelectorAll('app-score-list')).toHaveLength(2);
+  });
+
+  it("le « Jouer » d'un mode inconnu mène à l'accueil", async () => {
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [{ ...DAILY_LOCKED, mode: 'autre' }] });
+    const { el } = await render('/ranking?period=today');
+
+    expect(find(el, 'ranking-play')?.getAttribute('href')).toBe('/');
+  });
+
   it('« Aujourd\'hui » fermé alors que le défi est joué (abandonné sans réponse) : le dire, sans bouton vers un défi clos', async () => {
-    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', daily: DAILY_LOCKED });
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY_LOCKED] });
     const { el } = await render('/ranking?period=today', 'account', null, true, true);
 
     expect(find(el, 'today-locked-reason')?.textContent?.trim()).toBe('social.scores.lockedAbandoned');
@@ -342,7 +365,7 @@ describe('RankingPage', () => {
     expect(find(el, 'ranking-error')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid="ranking-group"]')).toHaveLength(2);
 
-    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', daily: DAILY });
+    api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY] });
     el.querySelector<HTMLButtonElement>('[data-testid="ranking-error"] button')!.click();
     await settle();
     expect(find(el, 'score-list')).not.toBeNull();

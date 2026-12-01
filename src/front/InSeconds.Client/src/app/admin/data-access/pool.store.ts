@@ -294,7 +294,7 @@ export const PoolStore = signalStore(
        */
       async toggleDisabled(track: PoolTrack): Promise<void> {
         const disable = !track.isDisabled;
-        if (store.togglingIds().includes(track.id) || (disable && track.inTodayChallenge)) return;
+        if (store.togglingIds().includes(track.id) || (disable && track.inCurrentChallenge)) return;
 
         patchState(store, { togglingIds: [...store.togglingIds(), track.id], toggleError: null });
         const error = await mutate(() => api.setTrackDisabled(track.id, disable));

@@ -5,7 +5,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map } from 'rxjs';
 import { SessionStore } from '../../session/session.store';
-import { DAILY_DONE_LOADER } from '../daily-done-loader';
+import { CHALLENGE_STATUS_SOURCES } from '../challenge-status';
 import { ShellChromeStore } from '../shell-chrome.store';
 
 /**
@@ -28,7 +28,7 @@ import { ShellChromeStore } from '../shell-chrome.store';
               <span class="relative" aria-hidden="true">
                 @if (tab.id === 'daily') {
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 5.5v13l11-6.5z"/></svg>
-                  @if (chrome.dailyDone() === false) {
+                  @if (chrome.hasChallengeLeft()) {
                     <span class="bar-pulse absolute -top-0.5 -right-1 h-2 w-2 rounded-full" data-testid="daily-pending" style="background:var(--color-accent-2)"></span>
                   }
                 } @else if (tab.id === 'account') {
@@ -102,14 +102,18 @@ export class BottomBarComponent {
   ]);
 
   constructor() {
-    // Arrivé directement sur Survie, le classement ou l'historique, la page du jeu du jour n'a rien dit : on lit si le défi est joué, pour le point qui s'agite.
-    const dailyDone = inject(DAILY_DONE_LOADER);
+    // Arrivé directement sur Survie, le classement ou l'historique, la page d'un défi n'a rien dit : on lit chaque défi déclaré par un mode, pour le point qui s'agite.
+    const sources = inject(CHALLENGE_STATUS_SOURCES);
     // Prérendu (construction) : pas de joueur, pas d'API.
-    let dailyAsked = !isPlatformBrowser(inject(PLATFORM_ID));
+    const asked = new Set<string>();
+    const prerender = !isPlatformBrowser(inject(PLATFORM_ID));
     effect(() => {
-      if (this.chrome.dailyDone() !== null || dailyAsked) return;
-      dailyAsked = true;
-      untracked(() => void dailyDone().then(done => { if (this.chrome.dailyDone() === null) this.chrome.setDailyDone(done); }).catch(() => undefined));
+      if (prerender) return;
+      for (const source of sources) {
+        if (this.chrome.challengePending(source.id) !== null || asked.has(source.id)) continue;
+        asked.add(source.id);
+        untracked(() => void source.load().then(pending => { if (this.chrome.challengePending(source.id) === null) this.chrome.setChallengePending(source.id, pending); }).catch(() => undefined));
+      }
     });
     // La page réserve la place de la barre (règle `has-bottom-bar` de styles.scss).
     effect(onCleanup => {

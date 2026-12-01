@@ -1,4 +1,4 @@
-import { DailyScores, GroupScores, TodayScoreEntry } from './group-scores';
+import { GroupScores, ModeScores, TodayScoreEntry } from './group-scores';
 
 /** Un membre sur la carte amis avant que le joueur ait fini son défi : son nom et s'il a joué, jamais un score. */
 export interface FriendPresence {
@@ -23,7 +23,7 @@ export type FriendsCardView =
  * Les lignes classées du jour sur une carte de `size` lignes : la tête du classement ; si le joueur n'y est pas, il prend la dernière ligne (avec son
  * vrai rang). Vide tant que les scores du jour sont cachés.
  */
-export function todayTop(scores: DailyScores, size: number): readonly TodayScoreEntry[] {
+export function todayTop(scores: ModeScores, size: number): readonly TodayScoreEntry[] {
   if (!scores.todayRevealed || size <= 0) return [];
   const ranked = scores.today.filter(entry => entry.rank !== null);
   const head = ranked.slice(0, size);
@@ -32,9 +32,9 @@ export function todayTop(scores: DailyScores, size: number): readonly TodayScore
   return me ? [...head.slice(0, size - 1), me] : head;
 }
 
-/** La carte d'un groupe à partir de ses scores ; `null` si le serveur ne rend pas le Défi du jour (rien à montrer). */
+/** La carte d'un groupe à partir de ses scores (le premier mode servi, le Défi du jour aujourd'hui) ; `null` si le serveur n'en rend aucun (rien à montrer). */
 export function groupCardView(scores: GroupScores): FriendsCardView | null {
-  const daily = scores.daily;
+  const daily = scores.modes[0];
   if (!daily) return null;
   if (daily.todayRevealed) return { kind: 'revealed', groupId: scores.groupId, name: scores.name, top: todayTop(daily, FRIENDS_TOP_SIZE) };
   const played = daily.today.filter(entry => entry.played).length;

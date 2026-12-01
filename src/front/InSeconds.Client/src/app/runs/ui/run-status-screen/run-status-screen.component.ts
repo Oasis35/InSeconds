@@ -25,14 +25,14 @@ export type RunStatusKind = 'no_challenge' | 'not_found' | 'link_blocked' | 'err
       <div class="flex flex-col items-center gap-3">
         @if (kind() === 'link_blocked') {
           <!-- Un seul bouton, jamais de création de compte : le mode n'est pas ouvert à tous, un compte n'y donnerait pas accès. -->
-          <a appButton routerLink="/daily" size="lg" data-testid="run-blocked-daily">{{ 'runs.status.link_blocked.play' | translate }}</a>
+          <a appButton routerLink="/" size="lg" data-testid="run-blocked-daily">{{ 'runs.status.link_blocked.play' | translate }}</a>
         } @else {
           @if (kind() !== 'not_found') {
             <button appButton type="button" variant="secondary" (click)="retry.emit()" data-testid="run-retry">
               {{ 'common.retry' | translate }}
             </button>
           }
-          <a routerLink="/daily" class="text-sm underline" style="color:var(--text-muted)">{{ 'runs.status.backToDaily' | translate }}</a>
+          <a routerLink="/" class="text-sm underline" style="color:var(--text-muted)">{{ 'runs.status.backToDaily' | translate }}</a>
         }
       </div>
     </div>

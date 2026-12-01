@@ -40,7 +40,7 @@ public class RunsTrackUsageTests(PostgresFixture postgres) : IAsyncLifetime
         var usage = await scope.ServiceProvider.GetRequiredService<ITrackPoolUsage>().GetAsync([1, 2, 3], Ct);
 
         Assert.True(usage[1].IsUsed);
-        Assert.Equal((0, null, null, false), (usage[1].UsageCount, usage[1].LastUsedDate, usage[1].UnlockDate, usage[1].InTodayChallenge));
+        Assert.Equal((0, null, null, false), (usage[1].UsageCount, usage[1].LastUsedDate, usage[1].UnlockDate, usage[1].InCurrentChallenge));
         Assert.False(usage.ContainsKey(3));
         var byMode = await scope.ServiceProvider.GetRequiredService<ITrackPoolUsage>().GetByModeAsync([1], Ct);
         Assert.Equal(["runs"], byMode[1].Select(m => m.Mode));

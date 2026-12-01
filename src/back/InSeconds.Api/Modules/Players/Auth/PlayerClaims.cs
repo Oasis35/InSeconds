@@ -7,7 +7,7 @@ namespace InSeconds.Api.Modules.Players.Auth;
 
 /// <summary>
 /// Contenu du ticket du cookie : le joueur et son appareil, rien d'autre. Le rôle
-/// admin n'y est ni écrit ni lu : la validation le relit en base à chaque requête et ne l'ajoute
+/// admin et les droits n'y sont ni écrits ni lus : la validation les relit en base à chaque requête et ne les ajoute
 /// qu'au joueur de la requête.
 /// </summary>
 public static class PlayerClaims
@@ -15,7 +15,7 @@ public static class PlayerClaims
     public const string PlayerId = "player_id";
     public const string DeviceSessionId = "device_session_id";
 
-    public static ClaimsPrincipal Create(Guid playerId, int deviceSessionId, bool isAdmin)
+    public static ClaimsPrincipal Create(Guid playerId, int deviceSessionId, bool isAdmin, IReadOnlyList<string> permissions)
     {
         var claims = new List<Claim>
         {
@@ -24,6 +24,7 @@ public static class PlayerClaims
         };
         if (isAdmin)
             claims.Add(new Claim(ClaimTypes.Role, Roles.Admin));
+        claims.AddRange(permissions.Select(key => new Claim(PlayerPermissionKeys.ClaimType, key)));
         return new ClaimsPrincipal(new ClaimsIdentity(claims, AuthSetup.Scheme));
     }
 

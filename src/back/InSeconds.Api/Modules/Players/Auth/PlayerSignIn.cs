@@ -5,7 +5,9 @@ namespace InSeconds.Api.Modules.Players.Auth;
 /// <summary>Pose ou retire le cookie d'un appareil (création d'invité, reprise d'un ancien cookie, connexion, déconnexion).</summary>
 public interface IPlayerSignIn
 {
-    Task SignInAsync(Guid playerId, int deviceSessionId, bool isAdmin);
+    /// <param name="permissions">Les droits connus du joueur pour la suite de cette requête ; vide quand la route qui connecte n'en a pas
+    /// besoin : la validation du cookie les relit en base à la requête suivante.</param>
+    Task SignInAsync(Guid playerId, int deviceSessionId, bool isAdmin, IReadOnlyList<string> permissions);
 
     /// <summary>Supprime le cookie ; la suite de la requête est anonyme. La session se révoque à part.</summary>
     Task SignOutAsync();
@@ -13,7 +15,7 @@ public interface IPlayerSignIn
 
 public sealed class PlayerSignIn(IHttpContextAccessor accessor) : IPlayerSignIn
 {
-    public async Task SignInAsync(Guid playerId, int deviceSessionId, bool isAdmin)
+    public async Task SignInAsync(Guid playerId, int deviceSessionId, bool isAdmin, IReadOnlyList<string> permissions)
     {
         var httpContext = accessor.HttpContext
             ?? throw new InvalidOperationException("Pas de requête HTTP en cours pour poser le cookie.");
@@ -21,10 +23,10 @@ public sealed class PlayerSignIn(IHttpContextAccessor accessor) : IPlayerSignIn
         // est jamais écrit. Persistant : le cookie survit à la fermeture du navigateur, 90 jours glissants.
         await httpContext.SignInAsync(
             AuthSetup.Scheme,
-            PlayerClaims.Create(playerId, deviceSessionId, isAdmin: false),
+            PlayerClaims.Create(playerId, deviceSessionId, isAdmin: false, permissions: []),
             new AuthenticationProperties { IsPersistent = true });
         // La suite de la requête voit déjà ce joueur, rôle compris.
-        httpContext.User = PlayerClaims.Create(playerId, deviceSessionId, isAdmin);
+        httpContext.User = PlayerClaims.Create(playerId, deviceSessionId, isAdmin, permissions);
     }
 
     public async Task SignOutAsync()

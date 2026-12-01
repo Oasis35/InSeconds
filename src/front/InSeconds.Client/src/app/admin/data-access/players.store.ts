@@ -2,11 +2,16 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
-import { PlayerGame, RegisteredPlayer, filterPlayers, streakBuckets } from '../domain/registered-player';
+import { PermissionDefinition, PlayerGame, RegisteredPlayer, filterPlayers, streakBuckets } from '../domain/registered-player';
 import { AdminCounts } from './admin-counts';
 import { AdminPlayersApi } from './players.api';
 
 export type HistoryStatus = 'idle' | 'loading' | 'error';
+
+/** L'identifiant d'un interrupteur de droit dans `permissionPending`. */
+export function permissionId(playerId: string, key: string): string {
+  return `${playerId}|${key}`;
+}
 
 interface PlayersState {
   players: readonly RegisteredPlayer[];
@@ -19,12 +24,12 @@ interface PlayersState {
   histories: Readonly<Record<string, readonly PlayerGame[]>>;
   /** État de la lecture de l'historique du joueur déplié. */
   historyStatus: HistoryStatus;
-  /** Les comptes autorisés à lancer un run (admins compris). */
-  runAccess: readonly string[];
-  /** Les comptes dont l'interrupteur attend la réponse de l'API. */
-  runAccessPending: readonly string[];
-  /** Le dernier changement d'accès refusé par l'API (l'interrupteur revient à son état d'avant). */
-  runAccessError: AppError | null;
+  /** Les droits que l'écran montre (déclarés par les modules). */
+  definitions: readonly PermissionDefinition[];
+  /** Les interrupteurs de droits qui attendent la réponse de l'API, par `permissionId(playerId, key)`. */
+  permissionPending: readonly string[];
+  /** Le dernier changement de droit refusé par l'API (l'interrupteur revient à son état d'avant). */
+  permissionError: AppError | null;
   /** Les comptes dont la remise à zéro du pseudo attend la réponse de l'API. */
   pseudoResetPending: readonly string[];
   /** La dernière remise à zéro de pseudo refusée par l'API (le pseudo affiché n'a pas changé). */
@@ -32,13 +37,13 @@ interface PlayersState {
 }
 
 /**
- * L'onglet Joueurs : comptes inscrits (lus à l'ouverture avec la liste des accès au mode Run, une lecture pour tous les
+ * L'onglet Joueurs : comptes inscrits (lus à l'ouverture avec leurs droits et la liste des droits connus, deux lectures pour tous les
  * interrupteurs), filtre texte, ligne dépliée et son historique, relu à chaque dépliage (une partie a pu être jouée entre-temps).
  */
 export const AdminPlayersStore = signalStore(
   withRequestStatus(),
   withState<PlayersState>({
-    players: [], nextDayReturnRate: null, filter: '', expandedId: null, histories: {}, historyStatus: 'idle', runAccess: [], runAccessPending: [], runAccessError: null, pseudoResetPending: [], pseudoResetError: null,
+    players: [], nextDayReturnRate: null, filter: '', expandedId: null, histories: {}, historyStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
   }),
   withComputed(({ players, filter, expandedId, histories, historyStatus }) => ({
     filteredPlayers: computed(() => filterPlayers(players(), filter())),
@@ -59,10 +64,10 @@ export const AdminPlayersStore = signalStore(
         const mine = ++latestLoad;
         patchState(store, setPending());
         try {
-          const [page, runAccess] = await Promise.all([api.list(), api.listRunAccess()]);
+          const [page, definitions] = await Promise.all([api.list(), api.listPermissionDefinitions()]);
           if (mine !== latestLoad) return;
           counts.setPlayers(page.players.length);
-          patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, runAccess, runAccessError: null }, setFulfilled());
+          patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, definitions, permissionError: null }, setFulfilled());
         } catch (error) {
           const appError = await toAppError(error);
           if (mine === latestLoad) patchState(store, setError(appError));
@@ -71,18 +76,29 @@ export const AdminPlayersStore = signalStore(
 
       setFilter: (filter: string) => patchState(store, { filter }),
 
-      /** Autorise (ou retire) l'accès au mode Run d'un compte. L'état affiché ne change qu'une fois l'API d'accord ; un refus se lit dans `runAccessError`. */
-      async setRunAccess(playerId: string, enabled: boolean): Promise<void> {
-        if (store.runAccessPending().includes(playerId)) return;
-        patchState(store, { runAccessPending: [...store.runAccessPending(), playerId], runAccessError: null });
+      /**
+       * Donne (ou retire) un droit à un compte. L'état affiché ne change qu'une fois l'API d'accord ; un refus se lit dans `permissionError`.
+       * Rend `true` si c'est fait.
+       */
+      async setPermission(playerId: string, key: string, enabled: boolean): Promise<boolean> {
+        const id = permissionId(playerId, key);
+        if (store.permissionPending().includes(id)) return false;
+        patchState(store, { permissionPending: [...store.permissionPending(), id], permissionError: null });
         try {
-          await api.setRunAccess(playerId, enabled);
-          const others = store.runAccess().filter(id => id !== playerId);
-          patchState(store, { runAccess: enabled ? [...others, playerId] : others });
+          await api.setPermission(playerId, key, enabled);
+          patchState(store, {
+            players: store.players().map(p => {
+              if (p.id !== playerId) return p;
+              const others = p.permissions.filter(k => k !== key);
+              return { ...p, permissions: enabled ? [...others, key].sort((a, b) => a.localeCompare(b)) : others };
+            }),
+          });
+          return true;
         } catch (error) {
-          patchState(store, { runAccessError: await toAppError(error) });
+          patchState(store, { permissionError: await toAppError(error) });
+          return false;
         } finally {
-          patchState(store, { runAccessPending: store.runAccessPending().filter(id => id !== playerId) });
+          patchState(store, { permissionPending: store.permissionPending().filter(p => p !== id) });
         }
       },
 

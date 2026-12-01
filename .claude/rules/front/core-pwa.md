@@ -10,7 +10,7 @@ paths:
 ---
 # Core : coque, nouvelle version, service worker, CSP, erreurs, partage
 
-`core/` ne connaît aucun domaine : un domaine s'y branche par un jeton (cf. `CLAUDE.md` du front, « Fournir un domaine »). Coque de l'interface Survie (`ShellChromeStore`, `BOTTOM_BAR_SLOT`, `HOME_MODE_ENTRIES`, `DAILY_DONE_LOADER`) : `runs-social.md`.
+`core/` ne connaît aucun domaine : un domaine s'y branche par un jeton (cf. `CLAUDE.md` du front, « Fournir un domaine »). Coque de l'interface Survie (`ShellChromeStore`, `BOTTOM_BAR_SLOT`, `HOME_MODE_ENTRIES`, `CHALLENGE_STATUS_SOURCES`) : `runs-social.md`.
 
 ## Coque (`App`)
 

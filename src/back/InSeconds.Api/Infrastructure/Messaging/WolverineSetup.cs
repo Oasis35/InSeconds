@@ -84,9 +84,9 @@ public static class WolverineSetup
         // L'écriture d'un réglage recharge la source de configuration : son rechargeur est interne à l'infrastructure, le code généré ne peut pas le
         // construire. Utilisé par le réglage du cooldown de l'admin.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Infrastructure.Settings.SettingsStore>();
-        // Le gel offert à la création d'un compte : les tests le remplacent (RecordingStreakGrants), et le code commité,
-        // qu'ils relisent, construirait sinon DailyStreakGrants en dur.
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Daily.Contracts.IStreakGrants>();
+        // La création d'un compte appelle ce que chaque mode ajoute (plusieurs IAccountCreationHook enregistrés, dont le gel de Daily) : les tests les
+        // remplacent (RecordingStreakGrants), et le code commité, qu'ils relisent, construirait sinon DailyStreakGrants en dur.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Players.Application.AccountSignIn>();
         // Compilateur à l'exécution (Wolverine 6 ne l'embarque plus), branché partout : il compile tout en développement
         // (Dynamic) et, en test (Auto), les seuls handlers absents d'Internal/Generated. En prod et en staging (Static),
         // le code de Internal/Generated est lu tel quel.

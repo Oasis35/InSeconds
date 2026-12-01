@@ -37,6 +37,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Runs, Social |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
 | `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Runs, Social (pseudos affichés ; Social vérifie aussi qu'un alias n'est pas le pseudo d'un compte, et retire les admins du classement général par `ListAdminsAsync`) |
+| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | Runs (le droit `players.tester` ouvre Survie), Social (le classement général lit les testeurs) |
 | `IReservedPseudos` | Players | `SocialReservedPseudos` **dans Social** | Players (un compte ne prend pas pour pseudo l'alias d'un autre : `AccountSignIn`, profil) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `RunsPlayerData`, `SocialPlayerData`, enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
@@ -46,13 +47,14 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, `RunsTrackUsage` **dans Runs**, chacun **ajouté** au conteneur | Catalogue, par `ITrackPoolUsage` |
 | `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés) |
 | `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily, Runs |
-| `IStreakGrants` | Daily | `DailyStreakGrants` | Players, à la création d'un compte (`AccountSignIn`) |
+| `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |
 | `IMemberPerformanceSource` | Social | `RunsMemberPerformance` **dans Runs** | Social (le classement d'un groupe et le classement général) |
 | `IMemberScoreSource` | Social | `DailyMemberScores` **dans Daily** | Social (le classement d'un groupe par score, jour, semaine et jour passé, un par mode) |
+| `ISitemapContributor` | `Infrastructure/Seo` | `DailySitemapContributor` **dans Daily** (les jours passés publiés) | `/sitemap.xml` (pages fixes, puis celles de chaque module) |
 
 `TrackTitles` (le titre montré au joueur, sans parenthèses ni crochets) est aussi dans `Catalogue/Contracts` ; il n'est lu aujourd'hui que par Catalogue, qui remplit `TrackInfo.DisplayTitle` avec.
 
-Exemple : `IPlayerSessions.GetStatusAsync` renvoie un `DeviceSessionStatus(IsActive, IsAdmin, LastSeenAt)`. L'authentification n'a pas besoin de savoir qu'il existe une table `players.device_sessions`, une colonne `revoked_at` ou une suppression du joueur : elle reçoit juste « actif ou pas ». Si Players change ses tables, l'authentification ne bouge pas.
+Exemple : `IPlayerSessions.GetStatusAsync` renvoie un `DeviceSessionStatus(IsActive, IsAdmin, LastSeenAt, Permissions)`. L'authentification n'a pas besoin de savoir qu'il existe une table `players.device_sessions`, une colonne `revoked_at` ou une suppression du joueur : elle reçoit juste « actif ou pas ». Si Players change ses tables, l'authentification ne bouge pas.
 
 `ITrackUsage` montre l'inversion : Catalogue a besoin de savoir si un morceau a déjà servi, mais l'usage se calcule sur les tables des modes (`daily.challenge_tracks`, les parties de Runs). Catalogue déclare le port dans ses propres `Contracts`, chaque mode l'implémente, et `ITrackPoolUsage` les réunit : Catalogue ne connaît aucun mode. Un consommateur n'injecte jamais `ITrackUsage` seul (il recevrait celui du dernier mode enregistré). `IPlayerDataContributor`, `IReservedPseudos` et `IMemberPerformanceSource` suivent le même schéma.
 
@@ -61,8 +63,8 @@ Exemple : `IPlayerSessions.GetStatusAsync` renvoie un `DeviceSessionStatus(IsAct
 C'est un test qui casse la CI, pas une convention. Les tests sont dans `src/back/tests/InSeconds.ArchitectureTests/` (NetArchTest) :
 
 - `ModuleDependencyTests.cs` : un module n'utilise des autres que leur dossier `Contracts` (les modules sont découverts sous `InSeconds.Api.Modules`, un nouveau module est contrôlé dès qu'il existe), et les règles de voisinage entre noyaux, modes et Gameplay ;
-- `HandlerRulesTests.cs` : les règles des handlers, et qu'un noyau ne voit d'un mode que les exceptions nommées (`ModuleRules.NamedExceptions`) ;
-- `ModuleRules.cs` : la liste des noyaux, des modes et des exceptions nommées.
+- `HandlerRulesTests.cs` : les règles des handlers, et qu'un noyau ne voit aucun mode (`UnNoyau_NeVoitAucunMode`) ;
+- `ModuleRules.cs` : la liste des noyaux et des modes.
 
 Les autres fichiers du dossier (`PersistenceTests`, `ClockUsageTests`, `InfrastructureDependencyTests`, `ProjectDependencyTests`) tiennent les autres règles dures.
 
@@ -103,9 +105,9 @@ Si Runs lisait directement les entités de Players ou de Catalogue, une évoluti
 - **Pas de `Contracts/` par principe** : un module qui n'expose rien n'en a pas (Runs).
 - **Un contrat naît d'un besoin réel**, pas « au cas où ».
 - **Des DTO étroits** : `PlayerSummary(Id, Pseudo)`, pas l'entité entière.
-- **Synchrone ou événement ?** Interface quand l'appelant a besoin de la réponse tout de suite ou dans la même transaction (le gel doit être visible au récap, d'où `IStreakGrants`). Événement Wolverine par l'outbox quand un léger décalage est sans effet.
+- **Synchrone ou événement ?** Interface quand l'appelant a besoin de la réponse tout de suite ou dans la même transaction (le gel doit être visible au récap, d'où `IAccountCreationHook`). Événement Wolverine par l'outbox quand un léger décalage est sans effet.
 - **Clés étrangères entre schémas** : déclarées par le nom du type, sans navigation EF. La base garde son intégrité sans que le code traverse la frontière.
 
 ## 8. Point d'attention
 
-`IStreakGrants` reste le seul contrat d'un **mode** vu par un **noyau** (Daily vu par Players) : exception nommée (`ModuleRules.NamedExceptions`), vérifiée par `HandlerRulesTests.cs`. Le gel offert à la création d'un compte n'a pas encore de forme inversée.
+Aucun contrat d'un **mode** n'est vu par un **noyau** : le gel offert à la création d'un compte passe par `Players.Contracts.IAccountCreationHook`, que Daily implémente (plus aucune exception nommée).

@@ -1,4 +1,4 @@
-using InSeconds.Api.Infrastructure.Hosting;
+using InSeconds.Api.Modules.Daily.Application;
 
 namespace InSeconds.IntegrationTests.Daily;
 

@@ -12,10 +12,12 @@ import { LostStreakNotice } from '../../data-access/lost-streak-notice';
 import { reloadMomentFor } from '../reload-moment';
 import { DailyLauncher } from './daily-launcher';
 import { DailyResultView, DailyStartup, StreakSheetOpener } from './daily-view';
+import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
+import { provideDailyHome } from '../home-card/provide-daily-home';
 
 /**
  * La coquille du jeu du jour : elle porte l'état du jour (`HomeStore`, le partage, les notices de série) et laisse deux pages le montrer ou le
- * jouer, l'accueil (`/`, les cartes des modes) et la manche (`/daily`, chargée à la demande avec le lecteur, qui a ses propres stores). Les
+ * jouer, l'accueil (`/`, la page du domaine `home`, qui pose la carte du jour fournie ici par `provideDailyHome()` et les cartes des modes) et la manche (`/daily`, chargée à la demande avec le lecteur, qui a ses propres stores). Les
  * stores de la coque vivent tant qu'on passe de l'une à l'autre : la manche rend sa fin à l'accueil (`HomeStore.finishGame`), qui la lit chez lui.
  * Elle ne décide plus de la page qui montre quoi : c'est la manche qui rend la main à l'accueil quand il n'y a plus rien à jouer, et `/daily` sans
  * clic renvoie sur `/` (`startIntentGuard`).
@@ -23,7 +25,7 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from './daily-view';
 @Component({
   selector: 'app-daily-shell',
   imports: [RouterOutlet],
-  providers: [HomeStore, DailyShare, LostStreakNotice, GuestStreakNotice, DailyLauncher, DailyStartup, StreakSheetOpener, DailyResultView],
+  providers: [HomeStore, DailyShare, LostStreakNotice, GuestStreakNotice, DailyLauncher, DailyStartup, StreakSheetOpener, DailyResultView, provideDailyHome()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <router-outlet />
@@ -51,10 +53,10 @@ export class DailyShellComponent implements OnInit {
     // La coque (barre du bas de la V4) sait si le défi du jour est joué (la page de la manche pose `immersive`).
     effect(() => {
       const screen = this.store.screen();
-      let done: boolean | null = null;
-      if (screen === 'welcome' || screen === 'resume_prompt') done = false;
-      else if (screen === 'already_played' || screen === 'done') done = true;
-      this.chrome.setDailyDone(done);
+      let pending: boolean | null = null;
+      if (screen === 'welcome' || screen === 'resume_prompt') pending = true;
+      else if (screen === 'already_played' || screen === 'done') pending = false;
+      this.chrome.setChallengePending(DAILY_CHALLENGE_ID, pending);
     });
     // Une nouvelle version du site ne recharge jamais la page en pleine manche (cf. `reloadMomentFor`).
     inject(VersionService).allowReload(() => {
