@@ -1158,7 +1158,8 @@
           "previewStatus",
           "inCatalogue",
           "isDismissed",
-          "isAdding"
+          "isAdding",
+          "source"
         ],
         "type": "object",
         "properties": {
@@ -1216,6 +1217,9 @@
           },
           "isAdding": {
             "type": "boolean"
+          },
+          "source": {
+            "type": "string"
           }
         }
       },

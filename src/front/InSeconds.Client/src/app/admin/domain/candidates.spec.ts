@@ -18,6 +18,15 @@ describe('candidats', () => {
     expect(candidatesOf(list, 'todo', 'A').map(c => c.id)).toEqual([1]);
   });
 
+  it('filtre par origine, en plus de la vue et de la priorité', () => {
+    const list = [
+      candidate({ id: 1, source: 'suggestion', priority: 'A' }), candidate({ id: 2, source: 'contributor' }), candidate({ id: 3, source: 'suggestion' }),
+    ];
+    expect(candidatesOf(list, 'todo', null, 'suggestion').map(c => c.id)).toEqual([1, 3]);
+    expect(candidatesOf(list, 'todo', 'A', 'suggestion').map(c => c.id)).toEqual([1]);
+    expect(candidatesOf(list, 'todo', null, null).map(c => c.id)).toEqual([1, 2, 3]);
+  });
+
   it('ne laisse cocher que ce qui est lu, écoutable, pas au pool ni en cours d’ajout', () => {
     expect(isAddable(candidate())).toBe(true);
     expect(isAddable(candidate({ status: 'pending' }))).toBe(false);

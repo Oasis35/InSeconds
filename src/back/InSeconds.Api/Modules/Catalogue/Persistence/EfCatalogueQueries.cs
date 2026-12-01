@@ -41,6 +41,7 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                 c.ReleaseYear,
                 c.Rank,
                 c.PreviewStatus,
+                c.Source,
                 InCatalogue = db.Set<Track>().Any(t => t.DeezerTrackId == c.DeezerTrackId),
                 IsDismissed = c.DismissedAt != null,
                 AddRequestedAt = c.AddRequestedAt,
@@ -51,9 +52,16 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         [
             .. rows.Select(r => new CandidateItem(
                 r.Id, r.DeezerTrackId, r.Priority, CandidateStatusName(r.Status), r.Artist, r.Title, r.ReleaseYear, r.Rank,
-                TrackMapping.Name(r.PreviewStatus), r.InCatalogue, r.IsDismissed, Candidate.IsAddingAt(r.AddRequestedAt, now))),
+                TrackMapping.Name(r.PreviewStatus), r.InCatalogue, r.IsDismissed, Candidate.IsAddingAt(r.AddRequestedAt, now), CandidateSourceName(r.Source))),
         ];
     }
+
+    private static string CandidateSourceName(CandidateSource source) => source switch
+    {
+        CandidateSource.Suggestion => "suggestion",
+        CandidateSource.Contributor => "contributor",
+        _ => "manual",
+    };
 
     private static string CandidateStatusName(CandidateStatus status) => status switch
     {

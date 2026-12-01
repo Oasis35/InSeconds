@@ -202,9 +202,10 @@ public interface ICatalogueQueries
 /// <param name="PreviewStatus"><c>unknown</c>, <c>available</c> ou <c>missing</c> (seulement une fois lu).</param>
 /// <param name="InCatalogue">Un morceau du pool a déjà cet identifiant Deezer (ajouté depuis par un autre chemin).</param>
 /// <param name="IsAdding">L'ajout au pool est demandé et pas encore fait.</param>
+/// <param name="Source">D'où vient le candidat : <c>manual</c>, <c>suggestion</c> (tâche Deezer) ou <c>contributor</c>.</param>
 public sealed record CandidateItem(
     int Id, long DeezerTrackId, string? Priority, string Status, string? Artist, string? Title, int? ReleaseYear, int? Rank, string PreviewStatus,
-    bool InCatalogue, bool IsDismissed, bool IsAdding);
+    bool InCatalogue, bool IsDismissed, bool IsAdding, string Source);
 
 /// <summary>Un thème de la liste de l'admin.</summary>
 /// <param name="TrackCount">Les morceaux du pool qui ont ce thème (désactivés compris) ; la suppression n'est permise qu'à zéro.</param>

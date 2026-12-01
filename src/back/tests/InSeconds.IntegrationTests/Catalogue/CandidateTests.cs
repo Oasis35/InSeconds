@@ -57,6 +57,24 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
 
     private async Task<HttpResponseMessage> PostAsync(string path, object body) => await _app.Admin().PostAsJsonAsync(path, body, Ct);
 
+    [Fact]
+    public async Task Liste_DitDOuVientChaqueCandidat()
+    {
+        await ImportAsync(Item(101));
+        await _app.Api.ExecuteAsync(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, source, created_at) " +
+            "VALUES (nextval('catalogue.candidates_hilo'), 102, 0, 0, 1, now())");
+        await _app.Api.ExecuteAsync(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, source, created_at) " +
+            "VALUES (nextval('catalogue.candidates_hilo'), 103, 0, 0, 2, now())");
+
+        var list = await ListAsync();
+
+        Assert.Equal("manual", list.Single(c => c.DeezerTrackId == 101).Source);
+        Assert.Equal("suggestion", list.Single(c => c.DeezerTrackId == 102).Source);
+        Assert.Equal("contributor", list.Single(c => c.DeezerTrackId == 103).Source);
+    }
+
     // ---------- Lecture ----------
 
     [Fact]
