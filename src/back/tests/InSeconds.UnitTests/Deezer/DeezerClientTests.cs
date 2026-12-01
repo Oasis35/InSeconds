@@ -51,6 +51,55 @@ public class DeezerClientTests
         Assert.Null(Assert.IsType<TrackMetadataLookup.Found>(withoutAlbum).Track.AlbumId);
     }
 
+    // ---------- Listes (ITrackListSource) : playlists et palmarès ----------
+
+    [Fact]
+    public async Task Playlist_LitLesMorceaux_AvecRangEtExtrait_EtEcarteLesInexploitables()
+    {
+        var lookup = await Create(Ok("""
+            {"data":[
+              {"id":1,"title":"T1","preview":"https://p/1.mp3","rank":900,"artist":{"name":"A"},"album":{"id":7}},
+              {"id":2,"title":"","preview":"","rank":1,"artist":{"name":"A"}},
+              {"id":0,"title":"T3","artist":{"name":"A"}}
+            ],"total":3}
+            """)).GetPlaylistTracksAsync(42, 100, Ct);
+
+        var track = Assert.Single(Assert.IsType<TrackListLookup.Found>(lookup).Tracks);
+        Assert.Equal((1L, "A", "T1", 900, 7L), (track.DeezerTrackId, track.Artist, track.Title, track.Rank, track.AlbumId));
+        Assert.Equal("https://p/1.mp3", track.PreviewUrl);
+        Assert.Null(track.ReleaseYear);
+    }
+
+    [Fact]
+    public async Task Playlist_Vide_EstTrouveeVide() =>
+        Assert.Empty(Assert.IsType<TrackListLookup.Found>(await Create(Ok("""{"data":[],"total":0}""")).GetPlaylistTracksAsync(42, 100, Ct)).Tracks);
+
+    [Fact]
+    public async Task Playlist_Erreur800_Absente() =>
+        Assert.IsType<TrackListLookup.NotFound>(await Create(Ok(NoData)).GetPlaylistTracksAsync(42, 100, Ct));
+
+    [Theory]
+    [InlineData(Quota)]
+    [InlineData(Busy)]
+    [InlineData("{}")]
+    public async Task Piege16_Playlist_ErreurOuCorpsSansData_Indisponible(string body) =>
+        Assert.IsType<TrackListLookup.Unavailable>(await Create(Ok(body)).GetPlaylistTracksAsync(42, 100, Ct));
+
+    [Fact]
+    public async Task Palmares_AppelleLaBonneRouteEtLimite()
+    {
+        string? path = null;
+        var handler = new StubHttpHandler((request, _) =>
+        {
+            path = request.RequestUri!.PathAndQuery;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"data":[]}""", Encoding.UTF8, "application/json") });
+        });
+
+        await Create(handler).GetChartTracksAsync(25, Ct);
+
+        Assert.Equal("/chart/0/tracks?limit=25", path);
+    }
+
     // ---------- Album (IAlbumSource) : les genres ----------
 
     [Fact]

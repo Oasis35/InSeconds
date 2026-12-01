@@ -16,6 +16,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
     {
         ["catalogue-refresh"] = "0 23 * * *",
         ["catalogue-recheck-missing-previews"] = Cron.Never(),
+        ["catalogue-suggest-new"] = "0 9 * * 1",
         ["daily-close-day"] = "5 0 * * *",
         ["daily-generate-challenge"] = "0 0 * * *",
         ["players-purge-expired-tokens"] = "30 3 * * *",
@@ -75,6 +76,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         var jobs = RecurringJobs(staging).ToDictionary(job => job.Id);
 
         Assert.Equal(Cron.Never(), jobs["catalogue-refresh"].Cron);
+        Assert.Equal(Cron.Never(), jobs["catalogue-suggest-new"].Cron);
         Assert.Equal("0 4 * * *", jobs["players-purge-expired-tokens"].Cron);
         // La génération du défi n'appelle pas Deezer : elle tourne aussi sur le staging. Entre minuit et 0 h 30, le premier
         // « Commencer » génère le défi à la volée.

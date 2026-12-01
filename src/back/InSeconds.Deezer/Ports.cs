@@ -126,3 +126,30 @@ public interface IAlbumSource
 {
     Task<AlbumLookup> GetAlbumAsync(long albumId, CancellationToken ct = default);
 }
+
+/// <summary>
+/// Résultat de la lecture d'une liste de morceaux (playlist ou palmarès), avec les trois cas de <see cref="PreviewLookup"/> : une liste
+/// vide (<see cref="Found"/>) n'est pas une liste absente (<see cref="NotFound"/>, code 800) ni une réponse manquante (<see cref="Unavailable"/>).
+/// </summary>
+public abstract record TrackListLookup
+{
+    private TrackListLookup()
+    {
+    }
+
+    /// <summary>Les morceaux de la liste, dans l'ordre de Deezer. L'année n'est pas connue (Deezer ne la donne pas dans une liste) ; le rang et l'extrait le sont.</summary>
+    public sealed record Found(IReadOnlyList<DeezerTrack> Tracks) : TrackListLookup;
+
+    /// <summary>Réponse déterminée : cette liste n'existe pas (ou plus) chez Deezer.</summary>
+    public sealed record NotFound : TrackListLookup;
+
+    public sealed record Unavailable : TrackListLookup;
+}
+
+/// <summary>Les morceaux d'une playlist éditoriale ou du palmarès du moment : la source des suggestions du sas « À valider ».</summary>
+public interface ITrackListSource
+{
+    Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default);
+
+    Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default);
+}
