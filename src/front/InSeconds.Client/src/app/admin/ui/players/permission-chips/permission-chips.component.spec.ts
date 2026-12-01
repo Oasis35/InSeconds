@@ -18,6 +18,13 @@ describe('PermissionChipsComponent', () => {
     expect(chips[1].textContent).toContain('admin.permissions.players.tester.label');
   });
 
+  it('ne montre pas de pastille pour le droit admin (son badge la remplace)', () => {
+    const chips = render(['players.admin', 'players.tester']);
+
+    expect(chips).toHaveLength(1);
+    expect(chips[0].textContent).toContain('players.tester');
+  });
+
   it('ne montre rien pour un compte sans droit', () => {
     expect(render([])).toHaveLength(0);
   });
