@@ -104,7 +104,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 
 | Schéma | Tables |
 |---|---|
-| `players` | `players`, `accounts` (`email` et `pseudo` en `citext` uniques, `is_admin`), `account_permissions` (droits des comptes : `players.tester`), `device_sessions`, `legacy_tokens` (reprise des anciens cookies, à retirer), `auth_tokens` |
+| `players` | `players`, `accounts` (`email` et `pseudo` en `citext` uniques, `is_admin`), `account_permissions` (droits des comptes : `players.tester`, `catalogue.contribute`), `device_sessions`, `legacy_tokens` (reprise des anciens cookies, à retirer), `auth_tokens` |
 | `catalogue` | `tracks`, `candidates` (sas « À valider », jamais tiré), `genres`, `track_genres`, `themes`, `track_themes` |
 | `daily` | `challenges`, `challenge_tracks`, `sessions` (0 en cours, 1 terminée, 2 abandonnée, 3 expirée), `answers`, `streaks`, `challenge_day_stats` |
 | `runs` | `challenges`, `challenge_tracks`, `sessions` (0 en cours, 1 série complète, 2 perdue, 3 abandonnée), `answers`, `records`, `player_levels`, `received_challenges` |

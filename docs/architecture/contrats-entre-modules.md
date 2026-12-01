@@ -37,7 +37,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Runs, Social |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
 | `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Runs, Social (pseudos affichés ; Social vérifie aussi qu'un alias n'est pas le pseudo d'un compte, et retire les admins du classement général par `ListAdminsAsync`) |
-| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`) | Runs (le droit `players.tester` ouvre Survie), Social (le classement général lit les testeurs) |
+| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | Runs (le droit `players.tester` ouvre Survie), Social (le classement général lit les testeurs) |
 | `IReservedPseudos` | Players | `SocialReservedPseudos` **dans Social** | Players (un compte ne prend pas pour pseudo l'alias d'un autre : `AccountSignIn`, profil) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `RunsPlayerData`, `SocialPlayerData`, enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |

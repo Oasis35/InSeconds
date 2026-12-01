@@ -50,6 +50,27 @@ public class PermissionsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Definitions_ListentLeContributeurDeCatalogue_AccordableEtNonSensible()
+    {
+        var response = await _admin.GetFromJsonAsync<PermissionDefinitionsResponse>("/api/admin/accounts/permission-definitions", Ct);
+
+        var contributor = Assert.Single(response!.Permissions, p => p.Key == "catalogue.contribute");
+        Assert.True(contributor.Grantable);
+        Assert.False(contributor.Sensitive);
+    }
+
+    [Fact]
+    public async Task Donner_LeDroitContributeur_ApparaitSurLeCompteSansOuvrirSurvie()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _admin.PutAsync(Route(alice.Id, "catalogue.contribute"), null, Ct)).StatusCode);
+
+        Assert.Equal(["catalogue.contribute"], await PermissionsOfAsync(alice.Id));
+        Assert.False(await HasAccessAsync(alice.Client));
+    }
+
+    [Fact]
     public async Task Donner_UnDroit_ApparaitDansLaListeDesComptes_ProfilCompris()
     {
         var alice = await _game.NewPlayerAsync("Alice");
