@@ -90,7 +90,7 @@ export const AdminPlayersStore = signalStore(
             players: store.players().map(p => {
               if (p.id !== playerId) return p;
               const others = p.permissions.filter(k => k !== key);
-              return { ...p, permissions: enabled ? [...others, key].sort() : others };
+              return { ...p, permissions: enabled ? [...others, key].sort((a, b) => a.localeCompare(b)) : others };
             }),
           });
           return true;
