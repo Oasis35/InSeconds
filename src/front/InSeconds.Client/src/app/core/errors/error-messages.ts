@@ -58,6 +58,8 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'players.pseudo_taken': 'errors.players.pseudo_taken',
   'players.not_a_guest': 'errors.players.not_a_guest',
   'players.same_email': 'errors.players.same_email',
+  'players.unknown_permission': 'errors.players.unknown_permission',
+  'players.permission_not_grantable': 'errors.players.permission_not_grantable',
 
   // Runs
   'runs.abandoned': 'errors.runs.abandoned',

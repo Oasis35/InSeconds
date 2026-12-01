@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { AdminCounts } from './admin-counts';
-import { AdminPlayersStore } from './players.store';
+import { AdminPlayersStore, permissionId } from './players.store';
 import {
-  FakeAdminPlayersApi, fakeAdminPlayersApi, playerGame, provideAdminPlayersApiFake, registeredPlayer, playersPage,
+  FakeAdminPlayersApi, TESTER, fakeAdminPlayersApi, playerGame, provideAdminPlayersApiFake, registeredPlayer, playersPage,
 } from './testing/fake-admin-players-api';
 import { problem } from './testing/fake-catalogue-api';
 
@@ -106,52 +106,65 @@ describe('AdminPlayersStore', () => {
     expect(store.histories()['a']).toBeUndefined();
   });
 
-  describe('accès au mode Run', () => {
-    it('lit la liste des accès en même temps que les comptes', async () => {
-      const store = create({ listRunAccess: vi.fn(async () => ['b']) });
-      await store.load();
-      expect(api.listRunAccess).toHaveBeenCalledTimes(1);
-      expect(store.runAccess()).toEqual(['b']);
-    });
-
-    it('autorise un compte puis le retire, sans changer l\'état avant la réponse de l\'API', async () => {
+  describe('droits', () => {
+    it('lit les droits que l\'écran montre en même temps que les comptes', async () => {
       const store = create();
       await store.load();
-      const pending = store.setRunAccess('b', true);
-      expect(store.runAccessPending()).toEqual(['b']);
-      expect(store.runAccess()).toEqual([]);
-      await pending;
-      expect(api.setRunAccess).toHaveBeenCalledWith('b', true);
-      expect(store.runAccess()).toEqual(['b']);
-      expect(store.runAccessPending()).toEqual([]);
+      expect(api.listPermissionDefinitions).toHaveBeenCalledTimes(1);
+      expect(store.definitions()).toEqual([TESTER]);
+    });
 
-      await store.setRunAccess('b', false);
-      expect(api.setRunAccess).toHaveBeenLastCalledWith('b', false);
-      expect(store.runAccess()).toEqual([]);
+    it('donne un droit puis le retire, sans changer l\'état avant la réponse de l\'API', async () => {
+      const store = create({ list: vi.fn(async () => playersPage([registeredPlayer({ id: 'b' })])) });
+      await store.load();
+      const pending = store.setPermission('b', 'players.tester', true);
+      expect(store.permissionPending()).toEqual([permissionId('b', 'players.tester')]);
+      expect(store.players()[0].permissions).toEqual([]);
+      expect(await pending).toBe(true);
+      expect(api.setPermission).toHaveBeenCalledWith('b', 'players.tester', true);
+      expect(store.players()[0].permissions).toEqual(['players.tester']);
+      expect(store.permissionPending()).toEqual([]);
+
+      await store.setPermission('b', 'players.tester', false);
+      expect(api.setPermission).toHaveBeenLastCalledWith('b', 'players.tester', false);
+      expect(store.players()[0].permissions).toEqual([]);
+    });
+
+    it('garde les droits triés et ceux des autres comptes', async () => {
+      const store = create({ list: vi.fn(async () => playersPage([registeredPlayer({ id: 'a', permissions: ['players.tester'] }), registeredPlayer({ id: 'b', permissions: ['catalogue.contribute'] })])) });
+      await store.load();
+      await store.setPermission('b', 'players.tester', true);
+      expect(store.players().map(p => p.permissions)).toEqual([['players.tester'], ['catalogue.contribute', 'players.tester']]);
     });
 
     it('garde l\'état d\'avant et signale l\'erreur quand l\'API refuse', async () => {
-      const store = create({ setRunAccess: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))) });
+      const store = create({
+        list: vi.fn(async () => playersPage([registeredPlayer({ id: 'b' })])),
+        setPermission: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))),
+      });
       await store.load();
-      await store.setRunAccess('b', true);
-      expect(store.runAccess()).toEqual([]);
-      expect(store.runAccessError()?.code).toBe('common.not_found');
-      expect(store.runAccessPending()).toEqual([]);
+      expect(await store.setPermission('b', 'players.tester', true)).toBe(false);
+      expect(store.players()[0].permissions).toEqual([]);
+      expect(store.permissionError()?.code).toBe('common.not_found');
+      expect(store.permissionPending()).toEqual([]);
 
-      await store.setRunAccess('b', true);
-      expect(api.setRunAccess).toHaveBeenCalledTimes(2);
+      await store.setPermission('b', 'players.tester', true);
+      expect(api.setPermission).toHaveBeenCalledTimes(2);
     });
 
     it('ignore un second clic pendant que le premier attend', async () => {
       let resolve!: () => void;
-      const store = create({ setRunAccess: vi.fn(() => new Promise<void>(r => { resolve = r; })) });
+      const store = create({
+        list: vi.fn(async () => playersPage([registeredPlayer({ id: 'b' })])),
+        setPermission: vi.fn(() => new Promise<void>(r => { resolve = r; })),
+      });
       await store.load();
-      const first = store.setRunAccess('b', true);
-      await store.setRunAccess('b', false);
+      const first = store.setPermission('b', 'players.tester', true);
+      expect(await store.setPermission('b', 'players.tester', false)).toBe(false);
       resolve();
       await first;
-      expect(api.setRunAccess).toHaveBeenCalledTimes(1);
-      expect(store.runAccess()).toEqual(['b']);
+      expect(api.setPermission).toHaveBeenCalledTimes(1);
+      expect(store.players()[0].permissions).toEqual(['players.tester']);
     });
   });
 

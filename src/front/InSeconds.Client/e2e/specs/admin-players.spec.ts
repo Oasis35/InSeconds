@@ -43,7 +43,7 @@ test.describe('Admin - joueurs', () => {
     await expect(history).not.toBeVisible();
   });
 
-  test('ouvre l\'accès au mode Survie d\'un compte, gardé au rechargement', async ({ page, api }) => {
+  test('donne le droit « testeur » à un compte (ouvre Survie), gardé au rechargement', async ({ page, api }) => {
     await linkAccount(page, api, 'acces-run@e2e.test', 'JoueurRun');
 
     const admin = new AdminPage(page);
@@ -51,15 +51,17 @@ test.describe('Admin - joueurs', () => {
     await admin.login();
     await admin.clickTab('Joueurs');
 
-    const toggle = page.getByTestId('registered-player').filter({ hasText: 'JoueurRun' }).getByTestId('run-access');
-    await expect(toggle).toHaveAttribute('aria-checked', 'false');
-    // Le client du mode Run est fourni par les routes de l'admin : la requête part bien vers l'API.
-    const granted = page.waitForResponse(r => /\/api\/admin\/runs\/access\//.test(r.url()) && r.request().method() === 'PUT');
-    await toggle.click();
+    const row = () => page.getByTestId('registered-player').filter({ hasText: 'JoueurRun' });
+    await row().getByRole('button', { name: /JoueurRun/ }).click();
+    const toggle = () => page.getByTestId('player-permissions').locator('[data-permission="players.tester"]');
+    await expect(toggle()).toHaveAttribute('aria-checked', 'false');
+    const granted = page.waitForResponse(r => /\/api\/admin\/accounts\/[^/]+\/permissions\/players\.tester/.test(r.url()) && r.request().method() === 'PUT');
+    await toggle().click();
     expect((await granted).status()).toBe(204);
-    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect(toggle()).toHaveAttribute('aria-checked', 'true');
 
     await page.reload();
-    await expect(page.getByTestId('registered-player').filter({ hasText: 'JoueurRun' }).getByTestId('run-access')).toHaveAttribute('aria-checked', 'true');
+    await row().getByRole('button', { name: /JoueurRun/ }).click();
+    await expect(toggle()).toHaveAttribute('aria-checked', 'true');
   });
 });

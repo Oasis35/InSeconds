@@ -6,7 +6,7 @@ import { PlayerRowComponent } from './player-row.component';
 
 const base: RegisteredPlayer = {
   id: 'p-1', pseudo: 'Alice', email: 'alice@example.com', createdAt: '2026-10-01T08:00:00Z', lastSeenAt: '2026-11-20T09:30:00Z',
-  gamesPlayed: 12, isAdmin: false, currentStreak: 0, streakFreezes: 0, streakProtected: false,
+  gamesPlayed: 12, isAdmin: false, permissions: [], currentStreak: 0, streakFreezes: 0, streakProtected: false,
 };
 
 @Component({
@@ -14,18 +14,15 @@ const base: RegisteredPlayer = {
   imports: [PlayerRowComponent],
   template: `
     <table><tbody>
-      <tr appPlayerRow [player]="player()" [expanded]="expanded()" [runAccess]="runAccess()" [runAccessPending]="pending()"
-        (toggled)="toggles = toggles + 1" (runAccessToggled)="accessRequests.push($event)"></tr>
+      <tr appPlayerRow [player]="player()" [expanded]="expanded()"
+        (toggled)="toggles = toggles + 1"></tr>
     </tbody></table>
   `,
 })
 class HostComponent {
   readonly player = signal<RegisteredPlayer>(base);
   readonly expanded = signal(false);
-  readonly runAccess = signal(false);
-  readonly pending = signal(false);
   toggles = 0;
-  readonly accessRequests: boolean[] = [];
 }
 
 @Component({
@@ -45,19 +42,17 @@ class TwoRowsHostComponent {
 }
 
 describe('PlayerRowComponent', () => {
-  function render(player: Partial<RegisteredPlayer> = {}, inputs: { expanded?: boolean; runAccess?: boolean; pending?: boolean } = {}) {
+  function render(player: Partial<RegisteredPlayer> = {}, inputs: { expanded?: boolean } = {}) {
     TestBed.resetTestingModule(); // un test peut monter plusieurs lignes : chaque rendu repart d'un module neuf
     const view = renderHost(HostComponent);
     view.host.player.set({ ...base, ...player });
     view.host.expanded.set(inputs.expanded ?? false);
-    view.host.runAccess.set(inputs.runAccess ?? false);
-    view.host.pending.set(inputs.pending ?? false);
     view.fixture.detectChanges();
     const row = view.element.querySelector<HTMLElement>('[data-testid="registered-player"]')!;
     const cells = Array.from(row.querySelectorAll('td'));
     const text = (cell: number) => cells[cell].textContent!.replace(/\s+/g, ' ').trim();
     return { ...view, row, cells, text, email: () => row.querySelector<HTMLButtonElement>('[data-testid="player-email"]'),
-      access: () => row.querySelector<HTMLButtonElement>('[data-testid="run-access"]')!, toggle: () => row.querySelector<HTMLButtonElement>('td button')! };
+      chips: () => row.querySelectorAll('[data-testid="permission-chip"]'), toggle: () => row.querySelector<HTMLButtonElement>('td button')! };
   }
 
   it('le pseudo, et un trait quand le compte n\'en a pas', () => {
@@ -153,34 +148,14 @@ describe('PlayerRowComponent', () => {
     });
   });
 
-  describe('accès à la Survie', () => {
-    it('l\'interrupteur dit l\'état, et un clic demande l\'état inverse', () => {
-      const off = render({}, { runAccess: false });
-      expect(off.access().getAttribute('role')).toBe('switch');
-      expect(off.access().getAttribute('aria-checked')).toBe('false');
-      off.access().click();
-      expect(off.host.accessRequests).toEqual([true]);
-
-      const on = render({}, { runAccess: true });
-      expect(on.access().getAttribute('aria-checked')).toBe('true');
-      on.access().click();
-      expect(on.host.accessRequests).toEqual([false]);
+  describe('droits', () => {
+    it('montre chaque droit en pastille, aucune pour un compte sans droit', () => {
+      expect(render().chips()).toHaveLength(0);
+      expect(render({ permissions: ['players.tester'] }).chips()).toHaveLength(1);
     });
 
-    it('vaut aussi pour un admin, qui n\'a pas l\'accès d\'office', () => {
-      const { access, host } = render({ isAdmin: true }, { runAccess: false });
-
-      expect(access().disabled).toBe(false);
-      access().click();
-      expect(host.accessRequests).toEqual([true]);
-    });
-
-    it('tant que l\'API n\'a pas répondu, l\'interrupteur est grisé et un clic ne demande rien', () => {
-      const { access, host } = render({}, { pending: true });
-
-      expect(access().disabled).toBe(true);
-      access().click();
-      expect(host.accessRequests).toEqual([]);
+    it('n\'a pas d\'interrupteur : ils sont dans la zone dépliée', () => {
+      expect(render({ permissions: ['players.tester'] }).row.querySelector('[role="switch"]')).toBeNull();
     });
   });
 });

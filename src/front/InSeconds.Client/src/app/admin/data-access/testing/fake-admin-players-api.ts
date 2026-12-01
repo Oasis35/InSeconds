@@ -1,14 +1,17 @@
 import { Provider } from '@angular/core';
-import { PlayerGame, RegisteredPlayer, RegisteredPlayersPage } from '../../domain/registered-player';
+import { PermissionDefinition, PlayerGame, RegisteredPlayer, RegisteredPlayersPage } from '../../domain/registered-player';
 import { AdminPlayersApi } from '../players.api';
 
 export function registeredPlayer(overrides: Partial<RegisteredPlayer> = {}): RegisteredPlayer {
   return {
     id: 'a', pseudo: 'Alice', email: 'alice@example.com', createdAt: '2026-09-01T10:00:00Z',
-    lastSeenAt: '2026-09-24T09:00:00Z', gamesPlayed: 12, isAdmin: false, currentStreak: 0,
+    lastSeenAt: '2026-09-24T09:00:00Z', gamesPlayed: 12, isAdmin: false, permissions: [], currentStreak: 0,
     streakFreezes: 0, streakProtected: false, ...overrides,
   };
 }
+
+/** Le droit de testeur : accordable, pas sensible. */
+export const TESTER: PermissionDefinition = { key: 'players.tester', sensitive: false, grantable: true };
 
 export function playersPage(players: readonly RegisteredPlayer[], nextDayReturnRate: number | null = null): RegisteredPlayersPage {
   return { players, nextDayReturnRate };
@@ -22,8 +25,8 @@ function defaults() {
   return {
     list: vi.fn<() => Promise<RegisteredPlayersPage>>(() => Promise.resolve(playersPage([]))),
     history: vi.fn<(playerId: string) => Promise<PlayerGame[]>>(() => Promise.resolve([])),
-    listRunAccess: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
-    setRunAccess: vi.fn<(playerId: string, enabled: boolean) => Promise<void>>(() => Promise.resolve()),
+    listPermissionDefinitions: vi.fn<() => Promise<PermissionDefinition[]>>(() => Promise.resolve([TESTER])),
+    setPermission: vi.fn<(playerId: string, key: string, enabled: boolean) => Promise<void>>(() => Promise.resolve()),
     resetPseudo: vi.fn<(playerId: string) => Promise<string | null>>(() => Promise.resolve('Joueur4242')),
   } satisfies Record<keyof AdminPlayersApi, unknown>;
 }

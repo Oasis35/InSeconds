@@ -45,7 +45,7 @@ namespace Internal.Generated.WolverineHandlers
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efRunsQueries = new InSeconds.Api.Modules.Runs.Persistence.EfRunsQueries(inSecondsDbContext);
             var runReceivedChallenges = new InSeconds.Api.Modules.Runs.Application.RunReceivedChallenges(efRunsQueries, efPlayerDirectory);
-            var efRunAccess = new InSeconds.Api.Modules.Runs.Persistence.EfRunAccess(inSecondsDbContext);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Runs.Application.GetRunsMeEndpoint").SetTag("http.route", "/api/runs/me").SetTag("http.request.method", "GET");
             
@@ -62,7 +62,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                var runsMeResponse_response = await InSeconds.Api.Modules.Runs.Application.GetRunsMeEndpoint.Get(claimsCurrentPlayer, efRunAccess, efRunsQueries, _runsRules, runReceivedChallenges, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var runsMeResponse_response = await InSeconds.Api.Modules.Runs.Application.GetRunsMeEndpoint.Get(claimsCurrentPlayer, efPlayerPermissions, efRunsQueries, _runsRules, runReceivedChallenges, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

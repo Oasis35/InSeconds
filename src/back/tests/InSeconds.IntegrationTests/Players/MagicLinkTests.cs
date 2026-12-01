@@ -95,7 +95,8 @@ public class MagicLinkTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, step2.StatusCode);
         Assert.Equal(new VerifyMagicLinkResponse(NeedsPseudo: false), await step2.Content.ReadFromJsonAsync<VerifyMagicLinkResponse>(Ct));
         var me = await MagicLinkApi.MeAsync(browser);
-        Assert.Equal(new PlayerMeResponse(guestId, IsGuest: false, "nouvelle@example.com", "Nouvelle", IsAdmin: false), me);
+        Assert.Equal((guestId, false, "nouvelle@example.com", "Nouvelle", false), (me!.PlayerId, me.IsGuest, me.Email, me.Pseudo, me.IsAdmin));
+        Assert.Empty(me.Permissions);
         Assert.Equal([guestId], _app.Grants.Granted);
         Assert.Equal(1L, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM players.auth_tokens WHERE consumed_at IS NOT NULL"));
         Assert.Equal(1L, await _app.Api.ScalarAsync<long>($"SELECT count(*) FROM players.accounts WHERE player_id = '{guestId}' AND linked_at IS NOT NULL"));

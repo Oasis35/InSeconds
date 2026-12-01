@@ -1,9 +1,9 @@
-import { RegisteredPlayer, canPlayRuns, filterPlayers, maskEmail, streakBuckets, toGameStatus } from './registered-player';
+import { RegisteredPlayer, filterPlayers, hasPermission, maskEmail, streakBuckets, toGameStatus } from './registered-player';
 
 function player(overrides: Partial<RegisteredPlayer>): RegisteredPlayer {
   return {
     id: 'a', pseudo: 'Alice', email: 'alice@example.com', createdAt: '2026-09-01T10:00:00Z', lastSeenAt: null,
-    gamesPlayed: 0, isAdmin: false, currentStreak: 0, streakFreezes: 0, streakProtected: false, ...overrides,
+    gamesPlayed: 0, isAdmin: false, permissions: [], currentStreak: 0, streakFreezes: 0, streakProtected: false, ...overrides,
   };
 }
 
@@ -38,9 +38,10 @@ describe('registered-player', () => {
     expect(maskEmail('fin@')).toBe('•••');
   });
 
-  it('un compte, admin compris, ne joue au mode Run que s\'il est autorisé', () => {
-    expect(canPlayRuns({ id: 'b' }, [])).toBe(false);
-    expect(canPlayRuns({ id: 'b' }, ['a', 'b'])).toBe(true);
+  it('un compte, admin compris, n\'a un droit que si la liste de ses droits le porte', () => {
+    expect(hasPermission({ permissions: [] }, 'players.tester')).toBe(false);
+    expect(hasPermission({ permissions: ['players.tester'] }, 'players.tester')).toBe(true);
+    expect(hasPermission({ permissions: ['players.tester'] }, 'catalogue.contribute')).toBe(false);
   });
 });
 

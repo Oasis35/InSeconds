@@ -14,7 +14,7 @@ namespace InSeconds.Api.Modules.Runs.Application;
 // Les routes de la partie, calquées sur celles du Daily (LoadAsync / Validate / Post, jamais de SaveChangesAsync : la transaction est celle de
 // Wolverine). L'accès sur invitation n'est demandé que pour lancer un run ; relever une playlist demande seulement d'en avoir le lien.
 
-/// <param name="HasAccess">Le joueur peut lancer un run (compte autorisé, ligne <c>runs.access</c>, admin compris).</param>
+/// <param name="HasAccess">Le joueur peut lancer un run (compte qui a le droit <c>players.tester</c>, admin compris : le rôle ne donne rien d'office).</param>
 /// <param name="Record">Son record ; vide s'il n'en a pas.</param>
 /// <param name="Pending">Sa partie en cours la plus récente, à reprendre.</param>
 /// <param name="Level">Son niveau (points de niveau, disque, progression vers le suivant) ; vide avant sa première partie finie.</param>
@@ -38,7 +38,7 @@ public static class GetRunsMeEndpoint
     /// </summary>
     [WolverineGet("/api/runs/me", OperationId = "getRunsMe")]
     public static async Task<RunsMeResponse> Get(
-        ICurrentPlayer current, IRunAccess access, IRunsQueries queries, RunsRules rules, RunReceivedChallenges received, TimeProvider time,
+        ICurrentPlayer current, IPlayerPermissions permissions, IRunsQueries queries, RunsRules rules, RunReceivedChallenges received, TimeProvider time,
         CancellationToken ct)
     {
         if (current.PlayerId is not { } playerId)
@@ -47,7 +47,7 @@ public static class GetRunsMeEndpoint
         var record = await queries.FindRecordAsync(playerId, ct);
         var pending = await queries.FindPendingSessionAsync(playerId, ct);
         return new RunsMeResponse(
-            await access.CanPlayAsync(playerId, ct),
+            await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct),
             record is null ? null : new RunRecordResponse(record.BestScore, record.BestRoundsPassed, IsNew: false),
             pending is null ? null : new RunPendingResponse(pending.SessionId, pending.ChallengeCode),
             RunViews.LevelOf(await queries.FindLevelAsync(playerId, ct), rules.LevelRules, sessionId: null, time.GetUtcNow()),
@@ -61,11 +61,11 @@ public sealed record RunLaunch(Guid PlayerId, bool HasAccess, PlanResult? Plan);
 public static class LaunchRunEndpoint
 {
     public static async Task<RunLaunch> LoadAsync(
-        ICurrentPlayer current, IRunAccess access, IRunsStore store, RunChallengePlanner planner, ILogger<RunLaunch> logger,
+        ICurrentPlayer current, IPlayerPermissions permissions, IRunsStore store, RunChallengePlanner planner, ILogger<RunLaunch> logger,
         CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await access.CanPlayAsync(playerId, ct))
+        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
             return new RunLaunch(playerId, false, null);
 
         await store.LockPlayerStartAsync(playerId, ct);
@@ -158,10 +158,10 @@ public sealed record RunJoin(Guid PlayerId, bool HasAccess, RunChallenge? Challe
 
 public static class JoinRunEndpoint
 {
-    public static async Task<RunJoin> LoadAsync(string code, ICurrentPlayer current, IRunAccess access, IRunsStore store, CancellationToken ct)
+    public static async Task<RunJoin> LoadAsync(string code, ICurrentPlayer current, IPlayerPermissions permissions, IRunsStore store, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
-        if (!await access.CanPlayAsync(playerId, ct))
+        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
             return new RunJoin(playerId, false, null, null);
 
         var challenge = await RunChallengeAccess.FindAsync(code, store, ct);

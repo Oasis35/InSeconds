@@ -23,10 +23,13 @@ public sealed class EfPlayerSessions(InSecondsDbContext db) : IPlayerSessions
                 session.LastSeenAt,
                 IsAdmin = db.Set<Account>().Any(a => a.PlayerId == player.Id && a.IsAdmin),
             }).FirstOrDefaultAsync(ct);
+        if (row is null || row.RevokedAt is not null)
+            return DeviceSessionStatus.Inactive;
 
-        return row is null || row.RevokedAt is not null
-            ? DeviceSessionStatus.Inactive
-            : new DeviceSessionStatus(IsActive: true, row.IsAdmin, row.LastSeenAt);
+        // Une seconde lecture : les droits suivent l'appareil dans le même cache d'une minute.
+        var permissions = await db.Set<AccountPermission>().AsNoTracking()
+            .Where(p => p.PlayerId == playerId).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
+        return new DeviceSessionStatus(IsActive: true, row.IsAdmin, row.LastSeenAt, permissions);
     }
 
     public async Task RecordSeenAsync(Guid playerId, int deviceSessionId, DateTimeOffset now, CancellationToken ct)
@@ -61,6 +64,8 @@ public sealed class EfPlayerSessions(InSecondsDbContext db) : IPlayerSessions
             .Where(p => p.Id == owner.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(p => p.LastSeenAt, now), ct);
 
-        return new OpenedDeviceSession(owner.Id, session.Id, owner.IsAdmin);
+        var permissions = await db.Set<AccountPermission>().AsNoTracking()
+            .Where(p => p.PlayerId == owner.Id).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
+        return new OpenedDeviceSession(owner.Id, session.Id, owner.IsAdmin, permissions);
     }
 }

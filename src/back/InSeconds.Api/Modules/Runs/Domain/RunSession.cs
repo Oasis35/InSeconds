@@ -459,20 +459,6 @@ public sealed class RunRecord
     }
 }
 
-/// <summary>L'interrupteur de l'admin : ce compte peut lancer un run. Un admin aussi n'a l'accès que par sa ligne (il peut se le retirer pour voir le jeu sans Survie).</summary>
-public sealed class RunAccess
-{
-    private RunAccess()
-    {
-    }
-
-    public Guid PlayerId { get; private set; }
-
-    public DateTimeOffset GrantedAt { get; private set; }
-
-    public static RunAccess Grant(Guid playerId, DateTimeOffset now) => new() { PlayerId = playerId, GrantedAt = now };
-}
-
 /// <summary>Écritures du module, nommées par l'intention.</summary>
 public interface IRunsStore
 {
@@ -524,12 +510,6 @@ public interface IRunsStore
     Task<RunLevel?> FindLevelAsync(Guid playerId, CancellationToken ct);
 
     void AddLevel(RunLevel level);
-
-    Task<RunAccess?> FindAccessAsync(Guid playerId, CancellationToken ct);
-
-    void AddAccess(RunAccess access);
-
-    void RemoveAccess(RunAccess access);
 
     /// <summary>Le défi d'ami reçu par ce joueur sur ce défi, s'il en a un (refusé compris).</summary>
     Task<RunReceivedChallenge?> FindReceivedChallengeAsync(Guid playerId, int challengeId, CancellationToken ct);

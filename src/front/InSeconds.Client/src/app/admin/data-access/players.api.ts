@@ -2,17 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminPlayerDailyStats, AdminPlayerGame, DailyClient } from '../../api/daily/api.generated';
 import { AdminAccount, PlayersClient } from '../../api/players/api.generated';
-import { RunsClient } from '../../api/runs/api.generated';
-import { PlayerGame, RegisteredPlayer, RegisteredPlayersPage, toGameStatus } from '../domain/registered-player';
+import { PermissionDefinition, PlayerGame, RegisteredPlayer, RegisteredPlayersPage, toGameStatus } from '../domain/registered-player';
 
 /**
  * Adaptateur de l'onglet Joueurs : seule porte vers les clients générés pour les routes admin des comptes
- * (les joueurs : la liste des comptes, l'identité seule, et la remise à zéro d'un pseudo ; le jeu du jour : parties, série et historique ; le mode Run : l'accès). Rend des types du domaine ; les erreurs sont celles du client (`toAppError`).
+ * (les joueurs : la liste des comptes avec leurs droits, les droits que l'on peut donner, et la remise à zéro d'un pseudo ; le jeu du jour : parties, série et historique). Rend des types du domaine ; les erreurs sont celles du client (`toAppError`).
  */
 @Injectable()
 export class AdminPlayersApi {
   private readonly client = inject(DailyClient);
-  private readonly runs = inject(RunsClient);
   private readonly players = inject(PlayersClient);
 
   /**
@@ -33,14 +31,14 @@ export class AdminPlayersApi {
     return (await firstValueFrom(this.client.getPlayerHistory(playerId))).games.map(toGame);
   }
 
-  /** Les comptes autorisés à lancer un run (l'interrupteur de l'admin), en un appel pour tous. Admins compris. */
-  async listRunAccess(): Promise<string[]> {
-    return (await firstValueFrom(this.runs.listRunAccess())).entries.map(entry => entry.playerId);
+  /** Les droits que l'écran montre, déclarés par les modules (testeur…). */
+  async listPermissionDefinitions(): Promise<PermissionDefinition[]> {
+    return (await firstValueFrom(this.players.listPermissionDefinitions())).permissions.map(d => ({ key: d.key, sensitive: d.sensitive, grantable: d.grantable }));
   }
 
-  /** Autorise ou retire l'accès au mode Run d'un compte (idempotent) ; 404 `common.not_found` pour un invité ou un joueur inconnu. */
-  async setRunAccess(playerId: string, enabled: boolean): Promise<void> {
-    await firstValueFrom(enabled ? this.runs.grantRunAccess(playerId) : this.runs.revokeRunAccess(playerId));
+  /** Donne ou retire un droit à un compte (idempotent) ; 404 `common.not_found` pour un invité ou un joueur inconnu, 400 pour un droit inconnu. */
+  async setPermission(playerId: string, key: string, enabled: boolean): Promise<void> {
+    await firstValueFrom(enabled ? this.players.grantPermission(playerId, key) : this.players.revokePermission(playerId, key));
   }
 
   /** Remet le pseudo d'un compte à zéro (un pseudo inapproprié) et rend le pseudo neutre attribué ; 404 `common.not_found` pour un joueur inconnu. */
@@ -58,6 +56,7 @@ function toPlayer(p: AdminAccount, daily: AdminPlayerDailyStats | undefined): Re
     lastSeenAt: toInstant(p.lastSeenAt),
     gamesPlayed: daily?.gamesPlayed ?? 0,
     isAdmin: p.isAdmin,
+    permissions: p.permissions,
     currentStreak: daily?.currentStreak ?? 0,
     streakFreezes: daily?.streakFreezes ?? 0,
     streakProtected: daily?.streakProtected ?? false,

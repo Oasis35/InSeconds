@@ -90,9 +90,9 @@ public static class E2EEndpoints
             // créée : aucune validation périmée n'est en cache, la requête suivante voit déjà le rôle admin.
             await db.Set<Account>().Where(a => a.PlayerId == result.PlayerId)
                 .ExecuteUpdateAsync(set => set.SetProperty(a => a.IsAdmin, true), ct);
-            // Le rôle ne donne plus l'accès Survie : le compte admin des tests a sa ligne, comme les admins à la migration AdminRunAccess.
+            // Le rôle ne donne pas l'accès Survie : le compte admin des tests a le droit de testeur, comme n'importe quel compte.
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO runs.access (player_id, granted_at) VALUES ({result.PlayerId}, now()) ON CONFLICT (player_id) DO NOTHING", ct);
+                $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ({result.PlayerId}, 'players.tester', now()) ON CONFLICT (player_id, key) DO NOTHING", ct);
             return Results.Ok();
         });
 

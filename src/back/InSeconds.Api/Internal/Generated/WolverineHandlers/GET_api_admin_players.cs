@@ -34,6 +34,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Players.Application.ListRegisteredPlayersEndpoint").SetTag("http.route", "/api/admin/players").SetTag("http.request.method", "GET");
             
@@ -50,7 +51,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                var adminAccountsResponse_response = await InSeconds.Api.Modules.Players.Application.ListRegisteredPlayersEndpoint.Get(efPlayerDirectory, httpContext.RequestAborted).ConfigureAwait(false);
+                var adminAccountsResponse_response = await InSeconds.Api.Modules.Players.Application.ListRegisteredPlayersEndpoint.Get(efPlayerDirectory, efPlayerPermissions, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

@@ -54,6 +54,9 @@ public static class AuthSetup
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthorizationPolicies.Admin, policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Admin));
 
+        // Une policy par droit (permission:<clé>), fabriquée à la demande pour [RequirePermission].
+        services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentPlayer, ClaimsCurrentPlayer>();
         services.AddScoped<IPlayerSignIn, PlayerSignIn>();

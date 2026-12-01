@@ -43,7 +43,7 @@ internal sealed class LegacyCookieTransitionMiddleware(
                     token, time.GetUtcNow(), DeviceLabel.From(context.Request.Headers.UserAgent), context.RequestAborted),
                 context.RequestAborted);
             if (opened is not null)
-                await signIn.SignInAsync(opened.PlayerId, opened.DeviceSessionId, opened.IsAdmin);
+                await signIn.SignInAsync(opened.PlayerId, opened.DeviceSessionId, opened.IsAdmin, opened.Permissions);
         }
 
         context.Response.Cookies.Delete(CookieName, new CookieOptions

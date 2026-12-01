@@ -64,7 +64,7 @@ internal sealed class RunGame : IAsyncDisposable
     public async Task<RunGamer> NewInvitedAsync(string? pseudo = null)
     {
         var gamer = await Game.NewPlayerAsync(pseudo);
-        await Api.ExecuteAsync($"INSERT INTO runs.access (player_id, granted_at) VALUES ('{gamer.Id}', now())");
+        await Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{gamer.Id}', 'players.tester', now())");
         return new RunGamer(this, gamer.Id, gamer.Client);
     }
 

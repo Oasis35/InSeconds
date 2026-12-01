@@ -20,6 +20,11 @@ public static class PlayersModule
         services.AddScoped<IPlayerQueries, EfPlayerQueries>();
         services.AddScoped<IPlayerSessions, EfPlayerSessions>();
         services.AddScoped<IPlayerDirectory, EfPlayerDirectory>();
+        services.AddScoped<IPlayerPermissionStore, EfPlayerPermissionStore>();
+        services.AddScoped<IPlayerPermissions, EfPlayerPermissions>();
+        // Les droits viennent des déclarations de chaque module (celle de Players ici, les autres dans leur Add<Module>()).
+        services.AddSingleton<IPermissionDeclaration, PlayersPermissionDeclaration>();
+        services.AddSingleton<PermissionCatalogue>();
         services.AddOptions<PlayersOptions>().BindConfiguration(PlayersOptions.Section);
         services.AddSingleton<IReservedNames, ReservedNames>();
         services.AddScoped<AccountSignIn>();

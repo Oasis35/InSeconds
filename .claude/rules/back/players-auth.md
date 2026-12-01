@@ -27,6 +27,15 @@ Identité, compte, appareils, rôle admin, droits RGPD. Point d'entrée `Players
 - `PlayerTelemetryMiddleware` (`UsePlayerTelemetry`, après la reprise des anciens cookies) : tag `inseconds.player_id` sur la trace et scope `PlayerId` ; l'identifiant technique seul.
 - Data Protection (`DataProtectionSetup`, S16, piège 17) : certificat exigé quand l'API démarre en prod ou staging (pas pour `codegen write`) ; en clair en développement et en test.
 
+## Droits des comptes (piège 52)
+
+- Table `players.account_permissions` (`player_id`, `key`, `granted_at` ; clé `module.droit` en minuscules, CHECK `^[a-z]+\.[a-z_]+$`, clé étrangère vers `players.players`, effacée avec le joueur avant lui). Un droit n'existe que pour un compte (jamais un invité). Rôle admin inchangé : toujours `accounts.is_admin`, SQL manuel (piège 5).
+- Catalogue des droits : chaque module déclare les siens par `IPermissionDeclaration` (`PermissionDefinition(Key, Sensitive, Grantable)`) ; Players déclare `players.tester` (ouvre Survie). `PermissionCatalogue` valide les clés de l'admin : inconnue 400 `players.unknown_permission`, non attribuable 400 `players.permission_not_grantable`, invité ou joueur inconnu 404.
+- Routes admin (`Application/Permissions.cs`) : `GET /api/admin/accounts/permission-definitions`, `PUT` et `DELETE /api/admin/accounts/{playerId}/permissions/{key}` (204, idempotents ; journaux 1012 et 1013, sans pseudo ni email).
+- Lecture : `IPlayerPermissions.HasAsync` pour les modules ; les droits suivent l'appareil (`DeviceSessionStatus.Permissions`, cache d'une minute), les claims de type `permission` sont **reconstruits à chaque requête, jamais dans le cookie**. Policy `permission:<clé>` (`PermissionPolicyProvider`, `[RequirePermission]`). Un octroi ou un retrait vide le cache (`IDeviceSessionValidationCache.ForgetPlayer`, double passage comme `Forget`), donc il vaut dès la requête suivante.
+- Exposés : `GET /api/players/me` (`Permissions`), la liste admin des comptes, l'export (`AccountExport.Permissions`).
+- Tests : `PermissionsTests` (dont `Piege52_…` : effacement du compte puis recréation au même pseudo sans droit), `PermissionPolicyTests`, `DeviceSessionValidatorTests`.
+
 ## Connexion par lien magique
 
 - `POST …/magic-link` répond toujours 204 (pas d'énumération) et publie `SendMagicLinkEmail(email)` : **le message ne porte que l'adresse** (S1), son handler génère le jeton (`AuthTokenSecret`), enregistre son hash et envoie l'email dans la transaction du message ; un envoi en échec n'enregistre rien. Un lien par minute au plus.

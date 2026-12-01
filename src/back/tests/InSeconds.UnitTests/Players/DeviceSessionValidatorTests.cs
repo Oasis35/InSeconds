@@ -26,7 +26,7 @@ public class DeviceSessionValidatorTests : IDisposable
     [Fact]
     public async Task AppareilActif_GardeLeJoueurEtSonAppareil()
     {
-        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start);
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: []);
 
         var principal = await ValidateAsync(Cookie());
 
@@ -38,12 +38,40 @@ public class DeviceSessionValidatorTests : IDisposable
     [Fact]
     public async Task RoleAdmin_VientDeLaBase_JamaisDuCookie()
     {
-        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start);
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: []);
 
         // Un cookie qui porterait le rôle (renouvelé pendant qu'il était admin) ne le garde pas.
-        var principal = await ValidateAsync(PlayerClaims.Create(PlayerId, SessionId, isAdmin: true));
+        var principal = await ValidateAsync(PlayerClaims.Create(PlayerId, SessionId, isAdmin: true, permissions: []));
 
         Assert.False(principal!.IsInRole(Roles.Admin));
+    }
+
+    [Fact]
+    public async Task Droits_VientDeLaBase_JamaisDuCookie()
+    {
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: ["players.tester"]);
+
+        // Un cookie ne porte aucun droit : ceux de la base sont ajoutés au joueur de la requête, et eux seuls.
+        var principal = await ValidateAsync(Cookie());
+
+        Assert.Equal(["players.tester"], principal!.FindAll(PlayerPermissionKeys.ClaimType).Select(c => c.Value));
+        Assert.True(principal.HasClaim(PlayerPermissionKeys.ClaimType, "players.tester"));
+        Assert.False(principal.HasClaim(PlayerPermissionKeys.ClaimType, "catalogue.contribute"));
+    }
+
+    [Fact]
+    public async Task DroitDonneOuRetire_ForgetPlayerForceUneNouvelleLecture()
+    {
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: []);
+        await ValidateAsync(Cookie());
+        _sessions.Status = _sessions.Status with { Permissions = ["players.tester"] };
+
+        // Sans oubli, le cache d'une minute rend encore l'ancien état.
+        Assert.Empty((await ValidateAsync(Cookie()))!.FindAll(PlayerPermissionKeys.ClaimType));
+
+        _cache.ForgetPlayer(PlayerId);
+
+        Assert.Single((await ValidateAsync(Cookie()))!.FindAll(PlayerPermissionKeys.ClaimType));
     }
 
     [Fact]
@@ -64,7 +92,7 @@ public class DeviceSessionValidatorTests : IDisposable
     [Fact]
     public async Task Resultat_GardeUneMinute_PuisRelu()
     {
-        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start);
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: []);
         await ValidateAsync(Cookie());
 
         _sessions.Status = DeviceSessionStatus.Inactive;
@@ -80,7 +108,7 @@ public class DeviceSessionValidatorTests : IDisposable
     [Fact]
     public async Task DerniereVisite_NoteeAuPlusToutesLes5Minutes()
     {
-        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start);
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: []);
 
         _time.Advance(TimeSpan.FromMinutes(4));
         await ValidateAsync(Cookie());
@@ -101,7 +129,7 @@ public class DeviceSessionValidatorTests : IDisposable
     {
         // La lecture voit encore l'appareil actif (révocation pas encore enregistrée) et la révocation oublie le cache
         // pendant ce temps : l'état lu sert à cette requête, la suivante relit la base.
-        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start);
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: []);
         _sessions.DuringRead = () =>
         {
             _cache.Forget(PlayerId, SessionId);
@@ -127,7 +155,7 @@ public class DeviceSessionValidatorTests : IDisposable
         _httpContext.HttpContext = null;
 
         // Entre l'oubli et le commit, une requête concurrente lit encore l'appareil actif et le garde en cache.
-        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start);
+        _sessions.Status = new DeviceSessionStatus(IsActive: true, IsAdmin: false, LastSeenAt: Start, Permissions: []);
         Assert.NotNull(await ValidateAsync(Cookie()));
 
         // Le commit est fait, la réponse démarre : l'entrée est oubliée, la requête suivante voit la révocation.
@@ -148,7 +176,7 @@ public class DeviceSessionValidatorTests : IDisposable
     private Task<ClaimsPrincipal?> ValidateAsync(ClaimsPrincipal principal) =>
         new DeviceSessionValidator(_sessions, _cache, _time).ValidateAsync(principal, TestContext.Current.CancellationToken);
 
-    private static ClaimsPrincipal Cookie() => PlayerClaims.Create(PlayerId, SessionId, isAdmin: false);
+    private static ClaimsPrincipal Cookie() => PlayerClaims.Create(PlayerId, SessionId, isAdmin: false, permissions: []);
 
     private sealed class FakeSessions : IPlayerSessions
     {

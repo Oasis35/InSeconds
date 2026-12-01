@@ -2,11 +2,10 @@ namespace InSeconds.Api.Modules.Runs.Application;
 
 /// <summary>
 /// La section « runs » de la copie des données d'un joueur (RGPD) : ses parties (réponses), les défis qu'il a
-/// créés, son record, son accès, son niveau et les défis d'amis reçus. Une section vide (rien joué) reste une section.
+/// créés, son record, son niveau et les défis d'amis reçus. Une section vide (rien joué) reste une section.
 /// </summary>
-/// <param name="Access">Quand l'admin l'a autorisé, rien s'il n'a pas de ligne d'accès.</param>
 public sealed record RunsDataExport(
-    IReadOnlyList<RunGameExport> Games, IReadOnlyList<RunChallengeExport> CreatedChallenges, RunRecordExport? Record, DateTimeOffset? Access,
+    IReadOnlyList<RunGameExport> Games, IReadOnlyList<RunChallengeExport> CreatedChallenges, RunRecordExport? Record,
     RunLevelExport? Level = null, IReadOnlyList<RunReceivedChallengeExport>? ReceivedChallenges = null);
 
 /// <summary>Un défi d'ami reçu : le lien de la playlist, quand il a été reçu et, s'il a été refusé, quand.</summary>

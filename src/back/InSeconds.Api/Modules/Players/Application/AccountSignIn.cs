@@ -110,7 +110,7 @@ public sealed class AccountSignIn(
             validationCache.Forget(previous.PlayerId, previous.DeviceSessionId);
         }
 
-        await signIn.SignInAsync(playerId, session.Id, isAdmin);
+        await signIn.SignInAsync(playerId, session.Id, isAdmin, permissions: []);
         return new AccountSignInResult(playerId, outcome);
     }
 }
