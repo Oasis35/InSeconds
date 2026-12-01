@@ -51,7 +51,7 @@ const DIALOG_MAX_WIDTH = '26rem';
       </div>
 
       @if (filtersOpen()) {
-        <div id="candidates-filters" class="flex flex-col gap-3 p-3" style="border:1px solid var(--border-subtle);border-radius:var(--radius-card)" data-testid="candidates-filters">
+        <div id="candidates-filters" class="flex flex-col gap-3 p-3" style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-card)" data-testid="candidates-filters">
           <div class="flex flex-col gap-1.5">
             <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.filterSource' | translate }}</span>
             <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.candidates.filterSource' | translate">
