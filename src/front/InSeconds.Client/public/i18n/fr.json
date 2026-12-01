@@ -725,6 +725,7 @@
       "permissionRevokeTitle": "Retirer ce droit ?",
       "permissionRevokeBody": "{{ pseudo }} perdra le droit « {{ permission }} ».",
       "permissionRevokeYes": "Retirer",
+      "permissionLocked": "Seul admin : il en faut toujours un. Donne ce droit à un autre compte en SQL avant de le retirer.",
       "permissionCancel": "Annuler",
       "resetPseudo": "Remettre le pseudo à zéro",
       "resetPseudoConfirm": "Remplacer le pseudo par un pseudo neutre ?",

@@ -5,7 +5,7 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { AdminPlayersStore } from '../../data-access/players.store';
-import { RegisteredPlayer } from '../../domain/registered-player';
+import { ADMIN_PERMISSION, RegisteredPlayer } from '../../domain/registered-player';
 import { PermissionChange, PlayerPermissionsComponent } from '../../ui/players/player-permissions/player-permissions.component';
 import { PlayerCardComponent } from '../../ui/players/player-card/player-card.component';
 import { PlayerPseudoResetComponent } from '../../ui/players/player-pseudo-reset/player-pseudo-reset.component';
@@ -70,7 +70,7 @@ import { PlayerRowComponent } from '../../ui/players/player-row/player-row.compo
                 @if (expanded && store.expandedHistory(); as history) {
                   <div class="mt-2" data-testid="player-history" [id]="'player-history-' + player.id">
                     <app-player-permissions class="mb-3" [definitions]="store.definitions()" [grantedKeys]="player.permissions"
-                      [pendingKeys]="pendingKeys(player.id)" (toggled)="changePermission(player, $event)" />
+                      [pendingKeys]="pendingKeys(player.id)" [lockedKeys]="lockedKeys(player)" (toggled)="changePermission(player, $event)" />
                     <app-player-pseudo-reset class="mb-2" [pending]="store.pseudoResetPending().includes(player.id)" [errorKey]="pseudoErrorKey()"
                       (confirmed)="store.resetPseudo(player.id)" />
                     <app-player-history [games]="history.games" [status]="history.status" />
@@ -102,7 +102,7 @@ import { PlayerRowComponent } from '../../ui/players/player-row/player-row.compo
                       style="border-bottom:1px solid var(--border-subtle);background:var(--bg-inactive)">
                       <td colspan="7" class="px-4 pb-3 pt-1">
                         <app-player-permissions class="mb-3" [definitions]="store.definitions()" [grantedKeys]="player.permissions"
-                          [pendingKeys]="pendingKeys(player.id)" (toggled)="changePermission(player, $event)" />
+                          [pendingKeys]="pendingKeys(player.id)" [lockedKeys]="lockedKeys(player)" (toggled)="changePermission(player, $event)" />
                         <app-player-pseudo-reset class="mb-2" [pending]="store.pseudoResetPending().includes(player.id)" [errorKey]="pseudoErrorKey()"
                           (confirmed)="store.resetPseudo(player.id)" />
                         <app-player-history [games]="history.games" [status]="history.status" />
@@ -128,6 +128,12 @@ export class PlayersPage {
 
   constructor() {
     void this.store.load();
+  }
+
+  /** Le dernier admin ne peut pas perdre son droit : le serveur le refuse (409), l'écran le dit d'avance. */
+  protected lockedKeys(player: RegisteredPlayer): readonly string[] {
+    const admins = this.store.players().filter(p => p.isAdmin).length;
+    return player.isAdmin && admins <= 1 ? [ADMIN_PERMISSION] : [];
   }
 
   /** Les clés des droits de ce compte dont l'API n'a pas encore répondu. */

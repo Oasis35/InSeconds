@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-
-/** Le droit du rôle admin : montré par le badge « Admin », pas par une pastille. */
-const ADMIN_PERMISSION = 'players.admin';
+import { ADMIN_PERMISSION } from '../../../domain/registered-player';
 
 /**
  * Les droits d'un compte, en pastilles neutres (onglet Joueurs) : une couleur n'a qu'un sens, et un droit n'en est pas un (le violet est

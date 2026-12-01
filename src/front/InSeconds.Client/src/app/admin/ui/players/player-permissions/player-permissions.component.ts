@@ -29,9 +29,13 @@ export interface PermissionChange {
             <span class="min-w-0">
               <span class="block text-sm" style="color:var(--text-hi)">{{ 'admin.permissions.' + definition.key + '.label' | translate }}</span>
               <span class="block text-xs" style="color:var(--text-muted)">{{ 'admin.permissions.' + definition.key + '.description' | translate }}</span>
+              @if (lockedKeys().includes(definition.key)) {
+                <span data-testid="permission-locked" [id]="'permission-locked-' + definition.key" class="block text-xs" style="color:var(--text-muted)">{{ 'admin.players.permissionLocked' | translate }}</span>
+              }
             </span>
             <button type="button" role="switch" data-testid="permission-switch" [attr.data-permission]="definition.key" [attr.aria-checked]="granted"
-              [attr.aria-label]="'admin.permissions.' + definition.key + '.label' | translate" [disabled]="pendingKeys().includes(definition.key)"
+              [attr.aria-label]="'admin.permissions.' + definition.key + '.label' | translate"
+              [attr.aria-describedby]="lockedKeys().includes(definition.key) ? 'permission-locked-' + definition.key : null" [disabled]="pendingKeys().includes(definition.key) || lockedKeys().includes(definition.key)"
               (click)="toggled.emit({ key: definition.key, enabled: !granted })"
               class="relative shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">
               <span class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors" [style.background]="granted ? 'var(--color-success)' : 'var(--border-strong)'">
@@ -51,6 +55,8 @@ export class PlayerPermissionsComponent {
   readonly grantedKeys = input.required<readonly string[]>();
   /** Les clés dont l'API n'a pas encore répondu pour ce compte. */
   readonly pendingKeys = input<readonly string[]>([]);
+  /** Les clés qu'on ne peut pas retirer à ce compte (il est le dernier à avoir le droit) : interrupteur éteint et dit pourquoi. */
+  readonly lockedKeys = input<readonly string[]>([]);
   readonly toggled = output<PermissionChange>();
 
   /** Un droit que l'écran ne donne pas ne se montre que si le compte l'a (pour le retirer). */

@@ -86,3 +86,6 @@ export function streakBuckets(players: readonly Pick<RegisteredPlayer, 'currentS
   const long = players.filter(p => p.currentStreak >= 7).length;
   return { oneDay, short, long, total: oneDay + short + long };
 }
+
+/** Le droit du rôle admin : montré par le badge « Admin » (pas de pastille), jamais retiré au dernier admin. */
+export const ADMIN_PERMISSION = 'players.admin';

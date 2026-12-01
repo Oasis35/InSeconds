@@ -725,6 +725,7 @@
       "permissionRevokeTitle": "Remove this right?",
       "permissionRevokeBody": "{{ pseudo }} will lose the « {{ permission }} » right.",
       "permissionRevokeYes": "Remove",
+      "permissionLocked": "Only admin: there must always be one. Grant the right to another account in SQL before removing it.",
       "permissionCancel": "Cancel",
       "resetPseudo": "Reset pseudo",
       "resetPseudoConfirm": "Replace the pseudo with a neutral one?",
