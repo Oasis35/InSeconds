@@ -12,10 +12,15 @@ namespace InSeconds.Api.Modules.Players.Application;
 /// <param name="Confirmed">Le lien envoyé à cette adresse a été utilisé.</param>
 public sealed record EmailChangeRequestExport(string NewEmail, DateTimeOffset RequestedAt, DateTimeOffset ExpiresAt, bool Confirmed);
 
+/// <summary>Un droit donné au compte (<c>players.account_permissions</c>) et la date de l'octroi.</summary>
+public sealed record PermissionExport(string Key, DateTimeOffset GrantedAt);
+
 /// <param name="IsAdmin">Le rôle admin du compte, posé à la main (piège 5).</param>
 /// <param name="EmailChangeRequests">Ses demandes de changement d'adresse encore en base, de la plus ancienne à la plus récente.</param>
+/// <param name="Permissions">Ses droits, par ordre alphabétique.</param>
 public sealed record AccountExport(
-    string Email, string Pseudo, DateTimeOffset? LinkedAt, bool IsAdmin, IReadOnlyList<EmailChangeRequestExport> EmailChangeRequests);
+    string Email, string Pseudo, DateTimeOffset? LinkedAt, bool IsAdmin, IReadOnlyList<EmailChangeRequestExport> EmailChangeRequests,
+    IReadOnlyList<PermissionExport> Permissions);
 
 /// <param name="Label">Navigateur et système (« Safari · iPhone »), jamais l'en-tête brut.</param>
 public sealed record DeviceExport(string? Label, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, DateTimeOffset? RevokedAt);

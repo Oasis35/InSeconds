@@ -84,7 +84,7 @@ namespace Internal.Generated.WolverineHandlers
             var runRoundDealer = new InSeconds.Api.Modules.Runs.Application.RunRoundDealer(efTrackDirectory, _seededShuffle, _runTrackSelector2, efRunsStore, runDrawMemoryReader, _runsRules3);
             var runPlayer = new InSeconds.Api.Modules.Runs.Application.RunPlayer(efTrackDirectory, runRoundDealer, deezerTrackPreviews, loggedTrackWaveforms, efRunsStore, runGhosts, _runScoringPolicy, _runsRules4, _timeProvider, _runsMetrics, _loggerOfRunPlayer);
             var runChallengePlanner = new InSeconds.Api.Modules.Runs.Application.RunChallengePlanner(efTrackDirectory, _runTrackSelector1, efRunsStore, runDrawMemoryReader, _runsRules2, _timeProvider);
-            var efRunAccess = new InSeconds.Api.Modules.Runs.Persistence.EfRunAccess(inSecondsDbContext);
+            var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Runs.Application.LaunchRunEndpoint").SetTag("http.route", "/api/runs/challenges").SetTag("http.request.method", "POST");
             
@@ -99,7 +99,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var runLaunch = await InSeconds.Api.Modules.Runs.Application.LaunchRunEndpoint.LoadAsync(claimsCurrentPlayer, efRunAccess, efRunsStore, runChallengePlanner, _loggerOfRunLaunch, httpContext.RequestAborted).ConfigureAwait(false);
+                var runLaunch = await InSeconds.Api.Modules.Runs.Application.LaunchRunEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerPermissions, efRunsStore, runChallengePlanner, _loggerOfRunLaunch, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Runs.Application.LaunchRunEndpoint.Validate(runLaunch);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

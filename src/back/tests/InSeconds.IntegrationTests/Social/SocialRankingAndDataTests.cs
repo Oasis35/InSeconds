@@ -223,7 +223,7 @@ public class SocialRankingAndDataTests(PostgresFixture postgres) : IAsyncLifetim
 
     /// <summary>L'accès Survie, donné par l'admin : seuls ces comptes figurent au classement général.</summary>
     private Task GrantAccessAsync(params Guid[] playerIds) =>
-        _game.Api.ExecuteAsync(string.Join(";", playerIds.Select(id => $"INSERT INTO runs.access (player_id, granted_at) VALUES ('{id}', now())")));
+        _game.Api.ExecuteAsync(string.Join(";", playerIds.Select(id => $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'players.tester', now())")));
 
     [Fact]
     public async Task General_LesComptesQuiOntLAcces_SousLeurPseudoParDefaut()
@@ -351,7 +351,7 @@ public class SocialRankingAndDataTests(PostgresFixture postgres) : IAsyncLifetim
     [Fact]
     public async Task General_UnAdmin_NYFigurePas_MemeAvecLAccesEtUnNiveau()
     {
-        // Décision du 18/11 : les admins restent hors du classement général, même avec leur ligne runs.access (le rôle ne donne plus l'accès d'office).
+        // Décision du 18/11 : les admins restent hors du classement général, même avec le droit de testeur (le rôle ne donne pas l'accès d'office).
         var (boss, bob) = (await _game.NewPlayerAsync("Boss"), await _game.NewPlayerAsync("Bob"));
         await _game.Api.ExecuteAsync($"UPDATE players.accounts SET is_admin = true WHERE player_id = '{boss.Id}'");
         await AddRunAsync(boss.Id, status: 2, roundsPassed: 4, score: 3000);

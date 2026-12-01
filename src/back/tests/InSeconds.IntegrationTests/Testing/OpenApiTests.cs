@@ -13,8 +13,8 @@ public class OpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(postg
 
         Assert.Equal(
             [
-                "confirmEmailChange", "createGuest", "deleteMyAccount", "exportMyData", "getAudience", "getMe", "listDevices", "listRegisteredPlayers", "logout",
-                "requestEmailChange", "requestMagicLink", "resetPlayerPseudo", "revokeDevice", "revokeOtherDevices", "setGuestPseudo", "updatePseudo", "verifyMagicLink",
+                "confirmEmailChange", "createGuest", "deleteMyAccount", "exportMyData", "getAudience", "getMe", "grantPermission", "listDevices", "listPermissionDefinitions", "listRegisteredPlayers", "logout",
+                "requestEmailChange", "requestMagicLink", "resetPlayerPseudo", "revokeDevice", "revokeOtherDevices", "revokePermission", "setGuestPseudo", "updatePseudo", "verifyMagicLink",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni /api/e2e, ni dev-login, et pour l'admin la modération des pseudos et la liste des comptes.

@@ -45,7 +45,7 @@ public static class CreateGuestEndpoint
         await store.AddAsync(session, ct);
         // Le cookie part avec la réponse, après l'enregistrement de la transaction par Wolverine : si
         // l'enregistrement échoue, la réponse est une 500 sans cookie.
-        await signIn.SignInAsync(player.Id, session.Id, isAdmin: false);
+        await signIn.SignInAsync(player.Id, session.Id, isAdmin: false, permissions: []);
         metrics.GuestCreated(source);
         return new GuestResponse(player.Id);
     }

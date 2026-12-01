@@ -97,7 +97,7 @@ public class LegacyConversionCacheTests : IDisposable
     }
 
     private Task<OpenedDeviceSession?> OpenAsync() =>
-        Task.FromResult<OpenedDeviceSession?>(new OpenedDeviceSession(PlayerId, Interlocked.Increment(ref _opened), IsAdmin: false));
+        Task.FromResult<OpenedDeviceSession?>(new OpenedDeviceSession(PlayerId, Interlocked.Increment(ref _opened), IsAdmin: false, Permissions: []));
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 }

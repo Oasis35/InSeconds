@@ -68,7 +68,7 @@ public class RunPlayTests(PostgresFixture postgres) : IAsyncLifetime
         await GameAsserts.ProblemAsync(await client.PostAsync("/api/runs/challenges", null, Ct), HttpStatusCode.Forbidden, RunsErrorCodes.AccessDenied);
         Assert.Contains("\"hasAccess\":false", await client.GetStringAsync("/api/runs/me", Ct), StringComparison.Ordinal);
 
-        await _run.Api.ExecuteAsync($"INSERT INTO runs.access (player_id, granted_at) VALUES ('{admin.Id}', now())");
+        await _run.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{admin.Id}', 'players.tester', now())");
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/runs/challenges", null, Ct)).StatusCode);
         Assert.Contains("\"hasAccess\":true", await client.GetStringAsync("/api/runs/me", Ct), StringComparison.Ordinal);
     }

@@ -88,7 +88,7 @@ public class RunGhostTests(PostgresFixture postgres) : IAsyncLifetime
         await _run.Api.ExecuteAsync($"""
             DELETE FROM runs.records WHERE player_id = '{alice.Id}';
             DELETE FROM runs.sessions WHERE player_id = '{alice.Id}';
-            DELETE FROM runs.access WHERE player_id = '{alice.Id}';
+            DELETE FROM players.account_permissions WHERE player_id = '{alice.Id}';
             UPDATE runs.challenges SET created_by = NULL WHERE code = '{code}';
             """);
 

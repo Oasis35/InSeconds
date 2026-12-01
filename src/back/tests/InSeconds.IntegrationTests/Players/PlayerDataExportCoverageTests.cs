@@ -25,7 +25,7 @@ public class PlayerDataExportCoverageTests(PostgresFixture postgres) : IAsyncLif
         ["players.accounts"] = "account",          // AccountExport : adresse, pseudo, date de liaison, rôle
         ["players.auth_tokens"] = "account",       // AccountExport.EmailChangeRequests : la nouvelle adresse demandée (les jetons de connexion n'ont pas de player_id)
         ["players.device_sessions"] = "devices",   // DeviceExport : les appareils connectés
-        ["runs.access"] = "runs",                  // Access : quand l'accès à la Survie a été donné
+        ["players.account_permissions"] = "account", // AccountExport.Permissions : ses droits et la date de chaque octroi
         ["runs.player_levels"] = "runs",           // Level
         ["runs.received_challenges"] = "runs",     // ReceivedChallenges : les défis d'amis reçus
         ["runs.records"] = "runs",                 // Record

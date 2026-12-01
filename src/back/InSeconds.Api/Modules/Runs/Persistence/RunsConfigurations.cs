@@ -113,17 +113,6 @@ internal sealed class RunLevelConfiguration : IEntityTypeConfiguration<RunLevel>
     }
 }
 
-internal sealed class RunAccessConfiguration : IEntityTypeConfiguration<RunAccess>
-{
-    public void Configure(EntityTypeBuilder<RunAccess> builder)
-    {
-        builder.ToTable("access", DbSchemas.Runs);
-        builder.HasKey(a => a.PlayerId);
-        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
-            .HasForeignKey(nameof(RunAccess.PlayerId)).OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
 internal sealed class RunReceivedChallengeConfiguration : IEntityTypeConfiguration<RunReceivedChallenge>
 {
     public void Configure(EntityTypeBuilder<RunReceivedChallenge> builder)

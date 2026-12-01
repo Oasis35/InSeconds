@@ -21,9 +21,10 @@ public interface IPlayerSessions
     Task<OpenedDeviceSession?> OpenFromLegacyTokenAsync(Guid legacyAuthToken, DateTimeOffset now, string? userAgentLabel, CancellationToken ct);
 }
 
-public sealed record DeviceSessionStatus(bool IsActive, bool IsAdmin, DateTimeOffset LastSeenAt)
+/// <param name="Permissions">Les droits du joueur (<see cref="IPlayerPermissions"/>), relus avec l'appareil.</param>
+public sealed record DeviceSessionStatus(bool IsActive, bool IsAdmin, DateTimeOffset LastSeenAt, IReadOnlyList<string> Permissions)
 {
-    public static readonly DeviceSessionStatus Inactive = new(false, false, DateTimeOffset.MinValue);
+    public static readonly DeviceSessionStatus Inactive = new(false, false, DateTimeOffset.MinValue, []);
 }
 
-public sealed record OpenedDeviceSession(Guid PlayerId, int DeviceSessionId, bool IsAdmin);
+public sealed record OpenedDeviceSession(Guid PlayerId, int DeviceSessionId, bool IsAdmin, IReadOnlyList<string> Permissions);

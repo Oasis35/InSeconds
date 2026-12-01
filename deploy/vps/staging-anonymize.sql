@@ -3,10 +3,11 @@
 -- Aucune adresse, aucun pseudo ni aucun rôle admin de la prod ne reste, sauf ceux de l'adresse gardée. Jamais en prod.
 BEGIN;
 
--- Un admin de la prod perd son rôle juste après : sa ligne d'accès Survie le mettrait au classement général du staging (jamais un admin).
+-- Les droits (testeur…) des comptes de la prod ne passent pas au staging, sauf ceux du compte gardé : un ancien testeur ou un admin de la prod
+-- ne doit pas garder un droit sur un compte anonymisé (le testeur figure au classement général, jamais un admin).
 -- Hors d'un bloc DO, sinon :'keep' n'est pas remplacé.
-DELETE FROM runs.access a USING players.accounts c
- WHERE c.player_id = a.player_id AND c.is_admin AND lower(c.email::text) <> lower(:'keep');
+DELETE FROM players.account_permissions p USING players.accounts c
+ WHERE c.player_id = p.player_id AND lower(c.email::text) <> lower(:'keep');
 
 UPDATE players.accounts
    SET email = 'player-' || player_id || '@example.invalid',

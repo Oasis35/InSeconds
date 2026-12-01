@@ -49,6 +49,21 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
     }
 }
 
+internal sealed class AccountPermissionConfiguration : IEntityTypeConfiguration<AccountPermission>
+{
+    /// <summary>Contrainte sur la forme de la clé, comme <see cref="AccountPermission.KeyPattern"/>.</summary>
+    public const string KeyFormatCheck = "ck_account_permissions_key";
+
+    public void Configure(EntityTypeBuilder<AccountPermission> builder)
+    {
+        builder.ToTable("account_permissions", DbSchemas.Players, table => table.HasCheckConstraint(
+            KeyFormatCheck, "key ~ '^[a-z]+\\.[a-z_]+$'"));
+        builder.HasKey(p => new { p.PlayerId, p.Key });
+        builder.Property(p => p.Key).HasMaxLength(AccountPermission.KeyMaxLength);
+        builder.HasOne<Player>().WithMany().HasForeignKey(p => p.PlayerId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class DeviceSessionConfiguration : IEntityTypeConfiguration<DeviceSession>
 {
     public void Configure(EntityTypeBuilder<DeviceSession> builder)

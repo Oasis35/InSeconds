@@ -109,5 +109,9 @@ public static class PlayerDataCommand
         public void Forget(Guid playerId, int deviceSessionId)
         {
         }
+
+        public void ForgetPlayer(Guid playerId)
+        {
+        }
     }
 }

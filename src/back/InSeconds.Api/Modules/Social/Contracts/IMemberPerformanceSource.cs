@@ -27,7 +27,7 @@ public interface IMemberPerformanceSource
     Task<IReadOnlyDictionary<Guid, MemberPerformance>> GetAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
 
     /// <summary>
-    /// Les joueurs que ce mode met au classement général : ceux qui y ont accès et y ont fini une partie (pour Runs : une ligne d'accès Survie donnée par l'admin,
+    /// Les joueurs que ce mode met au classement général : ceux qui y ont accès et y ont fini une partie (pour Runs : le droit `players.tester` donné par l'admin,
     /// et un niveau). Social n'y garde que les comptes, jamais un admin (décision du 18/11), même quand il a l'accès.
     /// </summary>
     Task<IReadOnlyCollection<Guid>> ListGeneralRankingPlayersAsync(CancellationToken ct);

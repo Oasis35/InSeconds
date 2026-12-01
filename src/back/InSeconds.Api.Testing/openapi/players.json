@@ -778,6 +778,128 @@
           }
         }
       }
+    },
+    "/api/admin/accounts/permission-definitions": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "listPermissionDefinitions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionDefinitionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/accounts/{playerId}/permissions/{key}": {
+      "put": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "grantPermission",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Players"
+        ],
+        "operationId": "revokePermission",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -788,7 +910,8 @@
           "pseudo",
           "linkedAt",
           "isAdmin",
-          "emailChangeRequests"
+          "emailChangeRequests",
+          "permissions"
         ],
         "type": "object",
         "properties": {
@@ -813,6 +936,12 @@
             "items": {
               "$ref": "#/components/schemas/EmailChangeRequestExport"
             }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionExport"
+            }
           }
         }
       },
@@ -823,7 +952,8 @@
           "email",
           "createdAt",
           "lastSeenAt",
-          "isAdmin"
+          "isAdmin",
+          "permissions"
         ],
         "type": "object",
         "properties": {
@@ -850,6 +980,12 @@
           },
           "isAdmin": {
             "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1134,7 +1270,8 @@
           "isGuest",
           "email",
           "pseudo",
-          "isAdmin"
+          "isAdmin",
+          "permissions"
         ],
         "type": "object",
         "properties": {
@@ -1159,6 +1296,12 @@
           },
           "isAdmin": {
             "type": "boolean"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1382,6 +1525,55 @@
             "format": "int32"
           }
         }
+      },
+      "PermissionDefinitionResponse": {
+        "required": [
+          "key",
+          "sensitive",
+          "grantable"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "grantable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PermissionDefinitionsResponse": {
+        "required": [
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionDefinitionResponse"
+            }
+          }
+        }
+      },
+      "PermissionExport": {
+        "required": [
+          "key",
+          "grantedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   },
@@ -1415,6 +1607,15 @@
     },
     {
       "name": "InSeconds.Api.Modules.Players.Application.SetGuestPseudoEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.ListPermissionDefinitionsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.GrantPermissionEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Players.Application.RevokePermissionEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Players.Application.ExportMyDataEndpoint"

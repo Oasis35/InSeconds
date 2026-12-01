@@ -104,6 +104,7 @@ public sealed class EfPlayerStore(InSecondsDbContext db) : IPlayerStore
         var email = await db.Set<Account>().Where(a => a.PlayerId == playerId).Select(a => a.Email).FirstOrDefaultAsync(ct);
         await db.Set<AuthToken>().Where(t => t.PlayerId == playerId || (email != null && t.Email == email)).ExecuteDeleteAsync(ct);
         await db.Set<LegacyToken>().Where(t => t.PlayerId == playerId).ExecuteDeleteAsync(ct);
+        await db.Set<AccountPermission>().Where(p => p.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<DeviceSession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Account>().Where(a => a.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Player>().Where(p => p.Id == playerId).ExecuteDeleteAsync(ct);

@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Runs.Application;
 using InSeconds.Api.Modules.Runs.Domain;
 using InSeconds.Api.Modules.Social.Contracts;
@@ -12,7 +13,7 @@ namespace InSeconds.Api.Modules.Runs.Persistence;
 /// record. Un joueur sans niveau (aucune partie gagnée ou perdue : une partie abandonnée ne compte pas) n'y figure pas. Runs ne connaît de Social que
 /// ce contrat.
 /// </summary>
-public sealed class RunsMemberPerformance(InSecondsDbContext db, RunsRules rules, TimeProvider time) : IMemberPerformanceSource
+public sealed class RunsMemberPerformance(InSecondsDbContext db, RunsRules rules, TimeProvider time, IPlayerPermissions permissions) : IMemberPerformanceSource
 {
     public string Source => "runs";
 
@@ -45,10 +46,13 @@ public sealed class RunsMemberPerformance(InSecondsDbContext db, RunsRules rules
         return result;
     }
 
-    // Seuls les comptes dotés d'une ligne runs.access y figurent ; Social en retire les admins (GroupRanking.ListGeneralRankingPlayersAsync).
-    public async Task<IReadOnlyCollection<Guid>> ListGeneralRankingPlayersAsync(CancellationToken ct) =>
-        await (from level in db.Set<RunLevel>().AsNoTracking()
-               join access in db.Set<RunAccess>().AsNoTracking() on level.PlayerId equals access.PlayerId
-               where level.RunsPlayed > 0
-               select level.PlayerId).ToListAsync(ct);
+    // Seuls les comptes qui ont le droit de tester y figurent ; Social en retire les admins (GroupRanking.ListGeneralRankingPlayersAsync).
+    // Deux requêtes (Players ne partage pas ses tables) : les testeurs, puis ceux d'entre eux qui ont fini une partie.
+    public async Task<IReadOnlyCollection<Guid>> ListGeneralRankingPlayersAsync(CancellationToken ct)
+    {
+        var testers = await permissions.ListPlayersWithAsync(PlayerPermissionKeys.Tester, ct);
+        return await db.Set<RunLevel>().AsNoTracking()
+            .Where(l => l.RunsPlayed > 0 && testers.Contains(l.PlayerId))
+            .Select(l => l.PlayerId).ToListAsync(ct);
+    }
 }
