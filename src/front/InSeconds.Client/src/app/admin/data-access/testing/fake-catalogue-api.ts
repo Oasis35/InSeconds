@@ -18,7 +18,7 @@ export function deezerResult(overrides: Partial<DeezerResult> = {}): DeezerResul
 /** Un candidat du sas pour les tests : lu, avec un extrait, à traiter. */
 export function candidate(overrides: Partial<Candidate> = {}): Candidate {
   return {
-    id: 1, deezerTrackId: 1001, priority: null, status: 'ready', artist: 'Artiste', title: 'Titre', releaseYear: 2024, rank: 500_000,
+    id: 1, deezerTrackId: 1001, priority: null, source: 'manual', status: 'ready', artist: 'Artiste', title: 'Titre', releaseYear: 2024, rank: 500_000,
     preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, ...overrides,
   };
 }

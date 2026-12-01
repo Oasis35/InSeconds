@@ -3,9 +3,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Candidate, isAddable } from '../../../domain/candidates';
 
 /**
- * La liste du sas « À valider » : une ligne par candidat. À gauche, un ▶ qui écoute un extrait tout frais (à la place de la pochette : aucune image
- * de Deezer n'est montrée ni gardée), au milieu l'artiste, le titre, l'année et ce qui empêche l'ajout le cas échéant, à droite la priorité
- * (A, B, C si l'import en donnait une) et la case à cocher. On ne coche que ce qu'on peut ajouter.
+ * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
+ * un extrait tout frais (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre, l'artiste, l'année,
+ * l'origine du candidat et ce qui empêche l'ajout le cas échéant, à droite la priorité (A, B, C si l'import en donnait une).
  */
 @Component({
   selector: 'app-candidate-list',
@@ -15,6 +15,10 @@ import { Candidate, isAddable } from '../../../domain/candidates';
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
         <li class="flex items-center gap-3 py-2.5" style="border-top:1px solid var(--border-subtle)" data-testid="candidate">
+          <label class="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+            <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="!addable(c) && !dismissedView()"
+              [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
+          </label>
           <button type="button" (click)="listen.emit(c)" [disabled]="c.status !== 'ready' || c.preview === 'missing'"
             class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 disabled:opacity-30"
             style="color:var(--color-accent-2);border:1px solid rgb(var(--rgb-accent-2) / 0.4)"
@@ -26,6 +30,9 @@ import { Candidate, isAddable } from '../../../domain/candidates';
             } @else {
               <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
             }
+            <span class="mt-0.5 flex">
+              <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-source">{{ 'admin.candidates.source.' + c.source | translate }}</span>
+            </span>
             @if (note(c); as key) {
               <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
             }
@@ -33,10 +40,6 @@ import { Candidate, isAddable } from '../../../domain/candidates';
           @if (c.priority) {
             <span class="shrink-0 text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority">{{ c.priority }}</span>
           }
-          <label class="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
-            <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="!addable(c) && !dismissedView()"
-              [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
-          </label>
         </li>
       }
     </ul>

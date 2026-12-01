@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CandidateItem, CatalogueClient, DeezerTrackResult, RecheckedTrack, TrackListItem, TrackModeUsage } from '../../api/catalogue/api.generated';
-import { Candidate, CandidatePriority, CandidateStatus } from '../domain/candidates';
+import { Candidate, CandidatePriority, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
 
 /**
@@ -137,6 +137,7 @@ function toCandidate(item: CandidateItem): Candidate {
     id: item.id,
     deezerTrackId: item.deezerTrackId,
     priority: item.priority === 'A' || item.priority === 'B' || item.priority === 'C' ? (item.priority as CandidatePriority) : null,
+    source: item.source === 'suggestion' || item.source === 'contributor' ? (item.source as CandidateSource) : 'manual',
     status: item.status === 'ready' || item.status === 'not_found' ? (item.status as CandidateStatus) : 'pending',
     artist: item.artist ?? null,
     title: item.title ?? null,

@@ -1494,6 +1494,7 @@ export interface CandidateItem {
     inCatalogue: boolean;
     isDismissed: boolean;
     isAdding: boolean;
+    source: string;
 
     [key: string]: any;
 }
