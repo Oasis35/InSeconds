@@ -37,6 +37,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Runs, Social |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
 | `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Runs, Social (pseudos affichés ; Social vérifie aussi qu'un alias n'est pas le pseudo d'un compte, et retire les admins du classement général par `ListAdminsAsync`) |
+| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`) | Runs (le droit `players.tester` ouvre Survie), Social (le classement général lit les testeurs) |
 | `IReservedPseudos` | Players | `SocialReservedPseudos` **dans Social** | Players (un compte ne prend pas pour pseudo l'alias d'un autre : `AccountSignIn`, profil) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `RunsPlayerData`, `SocialPlayerData`, enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
@@ -53,7 +54,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 
 `TrackTitles` (le titre montré au joueur, sans parenthèses ni crochets) est aussi dans `Catalogue/Contracts` ; il n'est lu aujourd'hui que par Catalogue, qui remplit `TrackInfo.DisplayTitle` avec.
 
-Exemple : `IPlayerSessions.GetStatusAsync` renvoie un `DeviceSessionStatus(IsActive, IsAdmin, LastSeenAt)`. L'authentification n'a pas besoin de savoir qu'il existe une table `players.device_sessions`, une colonne `revoked_at` ou une suppression du joueur : elle reçoit juste « actif ou pas ». Si Players change ses tables, l'authentification ne bouge pas.
+Exemple : `IPlayerSessions.GetStatusAsync` renvoie un `DeviceSessionStatus(IsActive, IsAdmin, LastSeenAt, Permissions)`. L'authentification n'a pas besoin de savoir qu'il existe une table `players.device_sessions`, une colonne `revoked_at` ou une suppression du joueur : elle reçoit juste « actif ou pas ». Si Players change ses tables, l'authentification ne bouge pas.
 
 `ITrackUsage` montre l'inversion : Catalogue a besoin de savoir si un morceau a déjà servi, mais l'usage se calcule sur les tables des modes (`daily.challenge_tracks`, les parties de Runs). Catalogue déclare le port dans ses propres `Contracts`, chaque mode l'implémente, et `ITrackPoolUsage` les réunit : Catalogue ne connaît aucun mode. Un consommateur n'injecte jamais `ITrackUsage` seul (il recevrait celui du dernier mode enregistré). `IPlayerDataContributor`, `IReservedPseudos` et `IMemberPerformanceSource` suivent le même schéma.
 

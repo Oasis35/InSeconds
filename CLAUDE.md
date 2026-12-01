@@ -104,10 +104,10 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 
 | Schéma | Tables |
 |---|---|
-| `players` | `players`, `accounts` (`email` et `pseudo` en `citext` uniques, `is_admin`), `device_sessions`, `legacy_tokens` (reprise des anciens cookies, à retirer), `auth_tokens` |
+| `players` | `players`, `accounts` (`email` et `pseudo` en `citext` uniques, `is_admin`), `account_permissions` (droits des comptes : `players.tester`), `device_sessions`, `legacy_tokens` (reprise des anciens cookies, à retirer), `auth_tokens` |
 | `catalogue` | `tracks`, `candidates` (sas « À valider », jamais tiré), `genres`, `track_genres`, `themes`, `track_themes` |
 | `daily` | `challenges`, `challenge_tracks`, `sessions` (0 en cours, 1 terminée, 2 abandonnée, 3 expirée), `answers`, `streaks`, `challenge_day_stats` |
-| `runs` | `challenges`, `challenge_tracks`, `sessions` (0 en cours, 1 série complète, 2 perdue, 3 abandonnée), `answers`, `records`, `player_levels`, `received_challenges`, `access` |
+| `runs` | `challenges`, `challenge_tracks`, `sessions` (0 en cours, 1 série complète, 2 perdue, 3 abandonnée), `answers`, `records`, `player_levels`, `received_challenges` |
 | `social` | `groups`, `group_members`, `ranking_identity` |
 | `infra` | `settings`, `data_protection_keys`, `backup_runs`, `__ef_migrations_history` |
 | `messaging` / `jobs` | Wolverine / Hangfire, créées par eux au démarrage (pas par les migrations) |
@@ -178,7 +178,7 @@ Solutions `.slnx` ; `global.json` en `rollForward: latestFeature`, qui fixe auss
 
 ## Pièges connus
 
-Les numéros sont stables : le code et les tests y renvoient (`PiegeNN_…`, « piège NN »). Un numéro absent est un piège retiré, jamais repris : le prochain piège prend le 52 (récit des pièges 1 à 47 : `git show b38825d:CLAUDE.md`). Le corps d'un piège vit ici s'il est transverse, sinon dans le fichier de règles indiqué.
+Les numéros sont stables : le code et les tests y renvoient (`PiegeNN_…`, « piège NN »). Un numéro absent est un piège retiré, jamais repris : le prochain piège prend le 53 (récit des pièges 1 à 47 : `git show b38825d:CLAUDE.md`). Le corps d'un piège vit ici s'il est transverse, sinon dans le fichier de règles indiqué.
 
 2. **Healthcheck PostgreSQL** (`pg_isready` dans le conteneur) : `.claude/rules/deploy.md`.
 5. **Admin = rôle sur le compte** (`players.accounts.is_admin`), posé **en SQL manuel uniquement**, jamais par le code ; relu en base par `DeviceSessionValidator` (cache d'une minute), jamais écrit dans le cookie. La policy `Admin` protège `/api/admin*` et `/jobs` (`Security/SecurityTests`). Tests : `Piege5_…` dans `CookieValidationTests` et `SecurityRulesTests`.
@@ -225,6 +225,7 @@ Les numéros sont stables : le code et les tests y renvoient (`PiegeNN_…`, « 
 49. **Le service worker garde la CSP de son installation** : toute origine tierce lue par la page doit aussi être en `connect-src`, et `Dockerfile.prod` ajoute l'empreinte de la CSP à `ngsw-worker.js` pour qu'il se réinstalle quand elle change (`.claude/rules/deploy.md`, `.claude/rules/front/core-pwa.md`).
 50. **Forme d'onde calculée par l'API** (`InSeconds.Waveform`, MPEG-1 44,1 kHz) : un seul calcul à la fois (verrou consultatif 474), extrait remplacé détecté au nom de fichier, téléchargement limité à `*.dzcdn.net` et 3 Mo, jamais d'URL signée dans un journal, rien de calculé au staging (la copie de la prod apporte les formes). Détail : `.claude/rules/back/catalogue-deezer.md`.
 51. **Seconde tentative : ce qui est trouvé se dit, jamais la bonne réponse** : une réponse refusée pour une seconde tentative dit seulement si l'artiste et le titre sont trouvés (`artistCorrect`, `titleCorrect`, deux pastilles ✓ / ✕ dans le champ, pour que le joueur ne change pas ce qui était juste), jamais la bonne réponse, le nom du morceau, la pochette ni un score ; elle est définitive à la seconde, le palier annoncé devient le plancher, l'état (`current_failed_attempts`, `current_artist_found`, `current_title_found`) vit côté serveur et se retrouve à la reprise. Réglage `Daily:RetryScorePercent`. Détail : `.claude/rules/back/daily.md`. Tests : `SecondAttemptTests` (`Piege51_…`), `DailyScoringAndRulesTests`, `track-round.spec.ts`, `answer-input.component.spec.ts`.
+52. **Droits des comptes : relus en base, jamais dans le cookie** : `players.account_permissions` (clé `module.droit`) se lit avec l'appareil (cache d'une minute, vidé tout de suite par `ForgetPlayer` à chaque octroi ou retrait) ; les claims sont reconstruits à chaque requête. Un droit est effacé avec le joueur (clé étrangère `RESTRICT`, supprimé avant lui) et exporté ; un nouveau compte au même pseudo n'hérite de rien. Le rôle admin reste à part (piège 5). Détail : `.claude/rules/back/players-auth.md`. Tests : `PermissionsTests` (`Piege52_…`), `PermissionPolicyTests`, `DeviceSessionValidatorTests`.
 
 ## Ce que fait l'application
 
