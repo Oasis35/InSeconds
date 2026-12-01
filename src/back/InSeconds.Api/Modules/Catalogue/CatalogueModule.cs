@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Api.Modules.Players.Contracts;
 
 namespace InSeconds.Api.Modules.Catalogue;
 
@@ -19,6 +20,7 @@ public static class CatalogueModule
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
+        services.AddSingleton<IPermissionDeclaration, CataloguePermissionDeclaration>();
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();

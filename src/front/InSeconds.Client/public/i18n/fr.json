@@ -688,6 +688,12 @@
       "deleteYes": "Supprimer pour de bon"
     },
     "permissions": {
+      "catalogue": {
+        "contribute": {
+          "label": "Contributeur",
+          "description": "Peut proposer des morceaux (écrans à venir)"
+        }
+      },
       "players": {
         "tester": {
           "label": "Testeur",
