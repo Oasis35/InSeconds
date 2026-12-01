@@ -69,12 +69,12 @@ public class PermissionsTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var alice = await _game.NewPlayerAsync("Alice");
         await _admin.PutAsync(Route(alice.Id), null, Ct);
-        var first = await _game.Api.ScalarAsync<DateTimeOffset>($"SELECT granted_at FROM players.account_permissions WHERE player_id = '{alice.Id}'");
+        var first = await _game.Api.ScalarAsync<DateTime>($"SELECT granted_at FROM players.account_permissions WHERE player_id = '{alice.Id}'");
         _game.Time.Advance(TimeSpan.FromHours(2));
 
         Assert.Equal(HttpStatusCode.NoContent, (await _admin.PutAsync(Route(alice.Id), null, Ct)).StatusCode);
 
-        Assert.Equal(first, await _game.Api.ScalarAsync<DateTimeOffset>($"SELECT granted_at FROM players.account_permissions WHERE player_id = '{alice.Id}'"));
+        Assert.Equal(first, await _game.Api.ScalarAsync<DateTime>($"SELECT granted_at FROM players.account_permissions WHERE player_id = '{alice.Id}'"));
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM players.account_permissions"));
     }
 
