@@ -53,8 +53,10 @@ public sealed class ScriptDatabase : IAsyncLifetime
         await ExecuteAsync(connectionString, $"INSERT INTO players.players (id, created_at) VALUES ('{id}', now())");
         if (email is not null)
             await ExecuteAsync(connectionString, $"""
-                INSERT INTO players.accounts (player_id, email, pseudo, is_admin, linked_at) VALUES ('{id}', '{email}', '{pseudo}', {isAdmin}, now())
+                INSERT INTO players.accounts (player_id, email, pseudo, linked_at) VALUES ('{id}', '{email}', '{pseudo}', now())
                 """);
+        if (email is not null && isAdmin)
+            await ExecuteAsync(connectionString, $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'players.admin', now())");
         return id;
     }
 

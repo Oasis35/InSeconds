@@ -353,7 +353,7 @@ public class SocialRankingAndDataTests(PostgresFixture postgres) : IAsyncLifetim
     {
         // Décision du 18/11 : les admins restent hors du classement général, même avec le droit de testeur (le rôle ne donne pas l'accès d'office).
         var (boss, bob) = (await _game.NewPlayerAsync("Boss"), await _game.NewPlayerAsync("Bob"));
-        await _game.Api.ExecuteAsync($"UPDATE players.accounts SET is_admin = true WHERE player_id = '{boss.Id}'");
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{boss.Id}', 'players.admin', now())");
         await AddRunAsync(boss.Id, status: 2, roundsPassed: 4, score: 3000);
         await AddRunAsync(bob.Id, status: 2, roundsPassed: 4, score: 2500);
         await GrantAccessAsync(boss.Id);

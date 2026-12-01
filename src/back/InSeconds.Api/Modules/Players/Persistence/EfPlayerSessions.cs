@@ -21,7 +21,6 @@ public sealed class EfPlayerSessions(InSecondsDbContext db) : IPlayerSessions
             {
                 session.RevokedAt,
                 session.LastSeenAt,
-                IsAdmin = db.Set<Account>().Any(a => a.PlayerId == player.Id && a.IsAdmin),
             }).FirstOrDefaultAsync(ct);
         if (row is null || row.RevokedAt is not null)
             return DeviceSessionStatus.Inactive;
@@ -29,7 +28,8 @@ public sealed class EfPlayerSessions(InSecondsDbContext db) : IPlayerSessions
         // Une seconde lecture : les droits suivent l'appareil dans le même cache d'une minute.
         var permissions = await db.Set<AccountPermission>().AsNoTracking()
             .Where(p => p.PlayerId == playerId).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
-        return new DeviceSessionStatus(IsActive: true, row.IsAdmin, row.LastSeenAt, permissions);
+        // Le rôle admin est un droit comme les autres : il vient de la même lecture.
+        return new DeviceSessionStatus(IsActive: true, permissions.Contains(PlayerPermissionKeys.Admin), row.LastSeenAt, permissions);
     }
 
     public async Task RecordSeenAsync(Guid playerId, int deviceSessionId, DateTimeOffset now, CancellationToken ct)
@@ -49,11 +49,7 @@ public sealed class EfPlayerSessions(InSecondsDbContext db) : IPlayerSessions
             from token in db.Set<LegacyToken>().AsNoTracking()
             join player in db.Set<Player>() on token.PlayerId equals player.Id
             where token.TokenHash == hash
-            select new
-            {
-                player.Id,
-                IsAdmin = db.Set<Account>().Any(a => a.PlayerId == player.Id && a.IsAdmin),
-            }).FirstOrDefaultAsync(ct);
+            select new { player.Id }).FirstOrDefaultAsync(ct);
         if (owner is null)
             return null;
 
@@ -66,6 +62,6 @@ public sealed class EfPlayerSessions(InSecondsDbContext db) : IPlayerSessions
 
         var permissions = await db.Set<AccountPermission>().AsNoTracking()
             .Where(p => p.PlayerId == owner.Id).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
-        return new OpenedDeviceSession(owner.Id, session.Id, owner.IsAdmin, permissions);
+        return new OpenedDeviceSession(owner.Id, session.Id, permissions.Contains(PlayerPermissionKeys.Admin), permissions);
     }
 }

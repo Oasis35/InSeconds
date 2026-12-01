@@ -4,37 +4,46 @@ using System.Text.RegularExpressions;
 namespace InSeconds.ArchitectureTests;
 
 /// <summary>
-/// Le rôle admin (piège 5) : posé en SQL manuel, jamais par le code. Aucune écriture de <c>is_admin</c> dans l'API, aucune méthode qui change le
-/// rôle d'un compte, et le claim « admin » du cookie n'est fabriqué que par <c>PlayerClaims</c> (le cookie ne porte pas le rôle : il est relu en base).
+/// Le rôle admin (piège 5) est le droit <c>players.admin</c> de <c>players.account_permissions</c> : octroyé en SQL manuel, jamais par le code.
+/// Plus de colonne <c>is_admin</c>, aucun octroi du droit dans l'API (l'écran ne fait que le retirer), et le claim « admin » du cookie
+/// n'est fabriqué que par <c>PlayerClaims</c> (le cookie ne porte pas le rôle : il est relu en base).
 /// </summary>
 public partial class SecurityRulesTests
 {
     private static readonly Assembly Api = typeof(Program).Assembly;
 
     [Fact]
-    public void Piege5_LeCodeNEcritJamaisLeRoleAdmin()
+    public void Piege5_LeCodeNOctroieJamaisLeDroitAdmin()
     {
         var offenders =
             from file in ApiSources()
             from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
-            where AdminWrite().IsMatch(line.text)
+            where AdminGrant().IsMatch(line.text)
             select $"{RelativePath(file)}:{line.number}";
 
         Assert.Empty(offenders);
     }
 
     [Fact]
-    public void Piege5_LeRoleDuCompte_NAUnSetterPublicNiUneMethodeQuiLeChange()
+    public void Piege5_LeDroitAdmin_EstSensibleEtNonAccordable()
+    {
+        var admin = new InSeconds.Api.Modules.Players.Application.PlayersPermissionDeclaration().Permissions.Single(p => p.Key == InSeconds.Api.Modules.Players.Contracts.PlayerPermissionKeys.Admin);
+        Assert.True(admin.Sensitive);
+        Assert.False(admin.Grantable);
+    }
+
+    [Fact]
+    public void Piege5_LeCompte_NAPlusDeRoleAdminEnColonne()
     {
         var account = Api.GetType("InSeconds.Api.Modules.Players.Domain.Account", throwOnError: true)!;
+        Assert.Null(account.GetProperty("IsAdmin"));
 
-        var property = account.GetProperty("IsAdmin")!;
-        Assert.True(property.SetMethod is null || !property.SetMethod.IsPublic, "Account.IsAdmin ne doit pas avoir de setter public.");
-
-        var mutators = account.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
-            .Where(m => m.Name.Contains("Admin", StringComparison.OrdinalIgnoreCase) && !m.IsSpecialName)
-            .Select(m => m.Name);
-        Assert.Empty(mutators);
+        var offenders =
+            from file in ApiSources()
+            from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
+            where IsAdminColumn().IsMatch(line.text)
+            select $"{RelativePath(file)}:{line.number}";
+        Assert.Empty(offenders);
     }
 
     [Fact]
@@ -50,10 +59,13 @@ public partial class SecurityRulesTests
         Assert.Empty(offenders);
     }
 
-    // Toute écriture de is_admin : SQL (is_admin = …, SET is_admin), instruction IsAdmin = …; ou IsAdmin = true / IsAdmin: true, SetProperty(a => a.IsAdmin, …) en EF.
-    // Les projections (IsAdmin = a.IsAdmin,) sont des lectures ; les migrations décrivent la colonne (valeur par défaut false) et sont exclues.
-    [GeneratedRegex(@"\bis_admin\s*=|\bSET\s+is_admin\b|\bIsAdmin\s*=\s*true\b|\bIsAdmin\s*=\s*[^=;,]+;|\bIsAdmin\s*:\s*true\b|SetProperty\([^)]*IsAdmin", RegexOptions.IgnoreCase)]
-    private static partial Regex AdminWrite();
+    // Un octroi du droit admin : une ligne de droit construite ou insérée avec la clé admin (Add, new AccountPermission, INSERT).
+    [GeneratedRegex(@"new\s+AccountPermission\([^)]*Admin|\.Add\([^)]*PlayerPermissionKeys\.Admin|INSERT\s+INTO\s+players\.account_permissions[^;]*players\.admin", RegexOptions.IgnoreCase)]
+    private static partial Regex AdminGrant();
+
+    // L'ancienne colonne : plus aucune lecture ni écriture de is_admin (les migrations la décrivent et sont exclues).
+    [GeneratedRegex(@"\bis_admin\b", RegexOptions.IgnoreCase)]
+    private static partial Regex IsAdminColumn();
 
     private static IEnumerable<string> ApiSources()
     {

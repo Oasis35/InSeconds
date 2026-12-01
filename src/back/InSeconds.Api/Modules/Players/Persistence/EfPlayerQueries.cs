@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Persistence;
 using InSeconds.Api.Modules.Players.Application;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,6 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
                             IsGuest = account == null,
                             Email = account == null ? null : account.Email,
                             Pseudo = account == null ? player.GuestPseudo : account.Pseudo,
-                            IsAdmin = account != null && account.IsAdmin,
                         })
             .FirstOrDefaultAsync(ct);
         if (me is null)
@@ -29,7 +29,7 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
         IReadOnlyList<string> permissions = me.IsGuest
             ? []
             : await db.Set<AccountPermission>().AsNoTracking().Where(p => p.PlayerId == playerId).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
-        return new PlayerMeResponse(me.Id, me.IsGuest, me.Email, me.Pseudo, me.IsAdmin, permissions);
+        return new PlayerMeResponse(me.Id, me.IsGuest, me.Email, me.Pseudo, permissions.Contains(PlayerPermissionKeys.Admin), permissions);
     }
 
     public async Task<IReadOnlyList<DeviceResponse>> ListDevicesAsync(Guid playerId, int? currentDeviceSessionId, CancellationToken ct) =>
@@ -53,7 +53,7 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
                     p.AcquisitionSource,
                     p.DeviceClass,
                     p.GuestPseudo,
-                    Account = account == null ? null : new { account.Email, account.Pseudo, account.LinkedAt, account.IsAdmin },
+                    Account = account == null ? null : new { account.Email, account.Pseudo, account.LinkedAt },
                 })
             .FirstOrDefaultAsync(ct);
         if (player is null)
@@ -76,7 +76,7 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
                 .Where(p => p.PlayerId == playerId).OrderBy(p => p.Key)
                 .Select(p => new PermissionExport(p.Key, p.GrantedAt))
                 .ToListAsync(ct);
-            accountExport = new AccountExport(row.Email, row.Pseudo, row.LinkedAt, row.IsAdmin, requests, permissions);
+            accountExport = new AccountExport(row.Email, row.Pseudo, row.LinkedAt, requests, permissions);
         }
 
         return new PlayerRecordExport(player.CreatedAt, player.LastSeenAt, player.AcquisitionSource, player.DeviceClass, player.GuestPseudo, accountExport, devices);

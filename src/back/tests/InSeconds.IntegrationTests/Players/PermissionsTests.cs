@@ -162,7 +162,7 @@ public class PermissionsTests(PostgresFixture postgres) : IAsyncLifetime
         var invited = await _game.NewPlayerAsync("Invited");
         var other = await _game.NewPlayerAsync("Other");
         var boss = await _game.NewPlayerAsync("Boss");
-        await _game.Api.ExecuteAsync($"UPDATE players.accounts SET is_admin = true WHERE player_id = '{boss.Id}'");
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{boss.Id}', 'players.admin', now())");
         var asBoss = _game.Api.CreateClient(new TestUser(boss.Id, IsAdmin: true));
         await _admin.PutAsync(Route(invited.Id), null, Ct);
 

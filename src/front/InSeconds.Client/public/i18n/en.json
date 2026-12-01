@@ -46,6 +46,7 @@
       "not_a_guest": "This account is no longer a guest: change your pseudo from your profile.",
       "unknown_permission": "This right does not exist.",
       "permission_not_grantable": "This right cannot be granted from the screen.",
+      "last_admin": "This is the last admin: there must always be one.",
       "same_email": "That's already your current address."
     },
     "catalogue": {
@@ -695,6 +696,10 @@
         }
       },
       "players": {
+        "admin": {
+          "label": "Admin",
+          "description": "Runs the game and the players (granted in SQL, removed here)"
+        },
         "tester": {
           "label": "Tester",
           "description": "Access to Survival"

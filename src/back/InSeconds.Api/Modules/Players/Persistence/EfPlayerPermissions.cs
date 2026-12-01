@@ -11,6 +11,15 @@ public sealed class EfPlayerPermissionStore(InSecondsDbContext db) : IPlayerPerm
         db.Set<AccountPermission>().Local.FirstOrDefault(p => p.PlayerId == playerId && p.Key == key)
         ?? await db.Set<AccountPermission>().FirstOrDefaultAsync(p => p.PlayerId == playerId && p.Key == key, ct);
 
+    // « PADM » : un verrou consultatif de transaction, jamais pris en sens inverse d'un autre verrou.
+    private const int AdminLockNamespace = 0x50_41_44_4D;
+
+    public async Task<int> LockAndCountAdminsAsync(CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({AdminLockNamespace}, 0)", ct);
+        return await db.Set<AccountPermission>().CountAsync(p => p.Key == PlayerPermissionKeys.Admin, ct);
+    }
+
     public void Add(AccountPermission permission) => db.Set<AccountPermission>().Add(permission);
 
     public void Remove(AccountPermission permission) => db.Set<AccountPermission>().Remove(permission);

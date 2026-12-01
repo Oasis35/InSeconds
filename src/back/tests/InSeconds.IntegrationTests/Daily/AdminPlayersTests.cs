@@ -113,7 +113,7 @@ public class AdminPlayersTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task LeRoleAdmin_EstMontre()
     {
         var boss = await _game.NewPlayerAsync("Boss");
-        await _game.Api.ExecuteAsync($"UPDATE players.accounts SET is_admin = true WHERE player_id = '{boss.Id}'");
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{boss.Id}', 'players.admin', now())");
 
         Assert.True(Assert.Single(await ListAsync()).IsAdmin);
     }

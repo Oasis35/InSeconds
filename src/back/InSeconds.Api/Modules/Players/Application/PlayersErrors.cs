@@ -17,6 +17,7 @@ public static class PlayersErrorCodes
     public const string InvalidDate = "players.invalid_date";
     public const string UnknownPermission = "players.unknown_permission";
     public const string PermissionNotGrantable = "players.permission_not_grantable";
+    public const string LastAdmin = "players.last_admin";
 }
 
 internal static class PlayersProblems
@@ -58,6 +59,10 @@ internal static class PlayersProblems
     /// <summary>Un droit que l'écran ne donne pas (le retrait reste possible).</summary>
     public static ProblemDetails PermissionNotGrantable() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlayersErrorCodes.PermissionNotGrantable, "Ce droit ne se donne pas depuis l'écran.");
+
+    /// <summary>Le dernier admin ne se retire pas, ni ne s'efface : il ne resterait plus personne pour administrer.</summary>
+    public static ProblemDetails LastAdmin() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlayersErrorCodes.LastAdmin, "C'est le dernier admin : il en faut toujours un.");
 
     public static ProblemDetails DeviceNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Appareil introuvable.");

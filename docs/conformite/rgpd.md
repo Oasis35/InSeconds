@@ -6,7 +6,7 @@ Ce que l'application fait des données des joueurs, défi du jour, Survie (parti
 
 - **Admin réservé** : toute route `/api/admin*` reçoit la policy Admin d'office, `/jobs` aussi ; le rôle est relu en base (cache d'une minute) et posé uniquement en SQL (piège 5). `SecurityTests` vérifie le 401/403 de toutes les routes admin.
 - **Minimisation dans l'admin** : aucune réponse saisie, aucun appareil, aucune IP, aucun invité nominatif ; tableau de bord en agrégats. L'onglet Joueurs masque l'email (affiché au clic). Le pseudo est joint à la lecture et disparaît avec le joueur. `/privacy` dit ce que l'éditeur voit d'un compte (pseudo, email, série, 30 derniers jours). **Modération** : l'admin voit le nom de chaque groupe, son nombre de membres et le pseudo de son créateur, et en dépliant un groupe le pseudo, le rôle et la date d'adhésion de ses membres (jamais le code d'invitation ; la liste n'est lue qu'à la demande, sans journal de consultation), peut renommer ou supprimer un groupe, retirer un membre, changer le créateur et remettre à zéro un nom de groupe ou un pseudo inapproprié ; ces actions ne journalisent que des identifiants (groupe, joueur, admin), jamais un nom ni un pseudo.
-- **Droits des comptes** (`players.account_permissions`, piège 52) : une ligne par droit donné à un compte par l'admin (clé comme `players.tester`, date d'octroi), jamais pour un invité ; rien de personnel de plus. Journaux 1012 et 1013 : l'identifiant technique du joueur et la clé du droit, ni pseudo, ni email, ni identité de l'admin. Les droits sont exportés, effacés avec le compte (avant le joueur) ou à la purge d'un compte inactif depuis 3 ans (même chemin, `AccountErasure`), et retirés de la copie anonymisée du staging.
+- **Droits des comptes** (`players.account_permissions`, piège 52) : une ligne par droit donné à un compte par l'admin (clé comme `players.tester`, date d'octroi), jamais pour un invité ; rien de personnel de plus. Journaux 1012 et 1013 : l'identifiant technique du joueur et la clé du droit, ni pseudo, ni email, ni identité de l'admin. Le rôle admin en est un (`players.admin`, octroyé à la main) : il sort aussi dans l'export du compte, et l'effacement du dernier admin est refusé (piège 53). Les droits sont exportés, effacés avec le compte (avant le joueur) ou à la purge d'un compte inactif depuis 3 ans (même chemin, `AccountErasure`), et retirés de la copie anonymisée du staging.
 - **Aucun export de l'admin** : seul le joueur peut obtenir une copie de ses données.
 - **API en `Cache-Control: no-store`**.
 
@@ -82,7 +82,7 @@ Appliquées chaque nuit par `players-purge-expired-tokens` :
 
 ## Staging
 
-Copie de la prod anonymisée (`deploy/vps/staging-anonymize.sql`) : emails et pseudos remplacés, rôle admin retiré sauf `STAGING_KEEP_EMAIL` (avec les droits de tous les comptes sauf celui-là : ceux des ex-admins les mettraient au classement général), emails sortants redirigés (cf. [`exploitation/deploiement.md`](../exploitation/deploiement.md#staging-devinsecondscc--api-devinsecondscc)).
+Copie de la prod anonymisée (`deploy/vps/staging-anonymize.sql`) : emails et pseudos remplacés, droit admin retiré sauf `STAGING_KEEP_EMAIL` (avec les droits de tous les comptes sauf celui-là : ceux des ex-admins les mettraient au classement général), emails sortants redirigés (cf. [`exploitation/deploiement.md`](../exploitation/deploiement.md#staging-devinsecondscc--api-devinsecondscc)).
 
 ## Reste ouvert
 
