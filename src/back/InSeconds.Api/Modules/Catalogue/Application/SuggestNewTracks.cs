@@ -215,7 +215,7 @@ public sealed class SuggestNewTracksJob(IMessageBus bus) : IScheduledJob
     {
         var result = await bus.InvokeAsync<SuggestionRunResult>(new SuggestNewTracks(), cancellationToken);
         if (result is { Enabled: true, SasFull: false, ListsRead: 0 })
-            throw new InvalidOperationException("Aucune liste Deezer n'a répondu : rien n'a été suggéré.");
+            throw new InvalidOperationException("Aucune liste Deezer n'a pu être lue (sans réponse ou supprimée) : rien n'a été suggéré.");
         return result.ToReport();
     }
 }

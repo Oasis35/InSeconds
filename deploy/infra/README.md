@@ -190,6 +190,7 @@ d'échec (alerte immédiate). Le contrôle est créé au premier signal (`?creat
 | `daily-generate-challenge` | API, tâche Hangfire | 0 h 00 (un nouvel essai toutes les 10 min si le pool manque : chaque essai raté envoie `/fail`) |
 | `daily-close-day` | API, tâche Hangfire | 0 h 05 |
 | `catalogue-refresh` | API, tâche Hangfire | 23 h 00 |
+| `catalogue-suggest-new` | API, tâche Hangfire (hebdomadaire : le contrôle attend un signal par semaine) | lundi 9 h 00 |
 | `players-purge-expired-tokens` | API, tâche Hangfire (jetons, appareils, comptes inactifs) | 3 h 30 |
 | `inseconds-backup` | `backup.sh` (timer systemd) | 3 h 00 |
 | `inseconds-backup-restore` | `backup-verify.sh` (timer systemd), contrôle de restauration | 4 h 00 |
