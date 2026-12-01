@@ -207,6 +207,23 @@ describe('PlayersPage', () => {
       expect(switchOf(r, 'players.admin')).toBeNull();
     });
 
+    it('le seul admin ne peut pas se retirer le droit : interrupteur désactivé, avec l\'explication', async () => {
+      const lone = registeredPlayer({ id: 'b', pseudo: 'Bob', isAdmin: true, permissions: ['players.admin'] });
+      const r = await render({ players: [bob, lone], api: { listPermissionDefinitions: vi.fn(async () => [TESTER, SENSITIVE]) } });
+      await openRow(r, 1);
+      expect(switchOf(r, 'players.admin')?.disabled).toBe(true);
+      expect(r.element.querySelector('[data-testid="permission-locked"]')).not.toBeNull();
+    });
+
+    it('avec deux admins, chacun peut perdre son droit', async () => {
+      const lone = registeredPlayer({ id: 'b', pseudo: 'Bob', isAdmin: true, permissions: ['players.admin'] });
+      const second = registeredPlayer({ id: 'c', pseudo: 'Carol', isAdmin: true, permissions: ['players.admin'] });
+      const r = await render({ players: [alice, lone, second], api: { listPermissionDefinitions: vi.fn(async () => [TESTER, SENSITIVE]) } });
+      await openRow(r, 1);
+      expect(switchOf(r, 'players.admin')?.disabled).toBe(false);
+      expect(r.element.querySelector('[data-testid="permission-locked"]')).toBeNull();
+    });
+
     it('affiche l\'erreur de l\'API et laisse l\'interrupteur éteint', async () => {
       const r = await render({ api: { setPermission: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))) } });
       await openRow(r, 1);
