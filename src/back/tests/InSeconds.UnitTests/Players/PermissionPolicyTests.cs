@@ -44,7 +44,7 @@ public class PermissionPolicyTests
     {
         var catalogue = new PermissionCatalogue([new PlayersPermissionDeclaration(), new OtherModule()]);
 
-        Assert.Equal(["catalogue.contribute", "players.tester"], catalogue.All.Select(d => d.Key));
+        Assert.Equal(["catalogue.contribute", "players.admin", "players.tester"], catalogue.All.Select(d => d.Key));
         Assert.True(catalogue.Find("catalogue.contribute")!.Sensitive);
         Assert.Null(catalogue.Find("inconnu.droit"));
     }
