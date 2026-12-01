@@ -59,7 +59,7 @@ Une API (`InSeconds.Api`) découpée en modules (`Modules/<Module>/`), chacun av
 | `Daily` | le défi du jour, parties, score, série et gels, statistiques, admin du jeu | mode |
 | `Runs` | la Survie : défis sans fin tirés à la volée, vies, paliers, thèmes, fantôme, niveau, Hits ([`docs/runs/`](docs/runs/README.md)) | mode |
 
-Couches d'un module : `Domain/` (entités, politiques, store), `Application/` (endpoints, handlers, ports de lecture), `Persistence/` (EF), `Contracts/` (ce que les autres modules ont le droit d'utiliser ; Runs n'en a pas). Projets autour : `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, CORS, en-têtes ; ne connaît ni l'API ni les modules), `InSeconds.Deezer` (client Deezer en cinq ports, avec cache ; ne connaît rien d'autre), `InSeconds.Waveform` (décode un extrait MP3 en forme d'onde ; ne connaît rien d'autre), `InSeconds.Api.Testing` (hôte de test : faux email, faux Deezer, routes `/api/e2e`, documents OpenAPI ; jamais dans l'image de prod). Contrats entre modules : [`docs/architecture/contrats-entre-modules.md`](docs/architecture/contrats-entre-modules.md).
+Couches d'un module : `Domain/` (entités, politiques, store), `Application/` (endpoints, handlers, ports de lecture), `Persistence/` (EF), `Contracts/` (ce que les autres modules ont le droit d'utiliser ; Runs n'en a pas). Projets autour : `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, CORS, en-têtes ; ne connaît ni l'API ni les modules), `InSeconds.Deezer` (client Deezer en six ports, avec cache ; ne connaît rien d'autre), `InSeconds.Waveform` (décode un extrait MP3 en forme d'onde ; ne connaît rien d'autre), `InSeconds.Api.Testing` (hôte de test : faux email, faux Deezer, routes `/api/e2e`, documents OpenAPI ; jamais dans l'image de prod). Contrats entre modules : [`docs/architecture/contrats-entre-modules.md`](docs/architecture/contrats-entre-modules.md).
 
 ### Règles dures (vérifiées en CI)
 
@@ -82,11 +82,12 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 |---|---|---|
 | `catalogue-refresh` | `0 23 * * *`, jamais au staging (piège 16) | recontrôle extrait, rang et album du pool, formes d'onde manquantes, genres |
 | `catalogue-recheck-missing-previews` | jamais planifiée, lancée à la main depuis `/jobs` | revérifie chez Deezer les seuls morceaux actifs marqués sans extrait (même règle que le contrôle de la nuit) |
+| `catalogue-suggest-new` | `0 9 * * 1`, jamais au staging (piège 16), interrupteur `Catalogue:Suggestions:Enabled` fermé par défaut | lit des playlists éditoriales Deezer et dépose dans le sas « À valider » les morceaux neufs (plafonds par passage et par sas) |
 | `daily-generate-challenge` | `0 0 * * *` | le défi du jour ; pool insuffisant : réessai toutes les 10 min pendant 24 h |
 | `daily-close-day` | `5 0 * * *` | expire les parties restées en cours, fige les stats de J-2 et avant |
 | `players-purge-expired-tokens` | `30 3 * * *` | durées de conservation RGPD (jetons, appareils et pseudos d'invité à 91 jours, comptes inactifs à 3 ans, jamais un admin) |
 
-Au staging, les trois autres tournent 30 min après la prod (même Postgres, jamais en même temps) ; entre minuit et 0 h 30, le défi du staging se génère au premier « Commencer ». Lancer une tâche à la main : tableau de bord `/jobs` (admin seulement).
+Au staging, les trois dernières tournent 30 min après la prod (même Postgres, jamais en même temps) ; entre minuit et 0 h 30, le défi du staging se génère au premier « Commencer ». Lancer une tâche à la main : tableau de bord `/jobs` (admin seulement).
 
 ## Architecture front
 

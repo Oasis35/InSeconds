@@ -237,7 +237,7 @@ public sealed class WaveformOptions
     public int DelayMinutes { get; set; } = 15;
 }
 
-/// <summary>Journal du module. EventId 12xx (Deezer : 1210 à 1221).</summary>
+/// <summary>Journal du module. EventId 12xx (Deezer : 1210 à 1223).</summary>
 internal static partial class CatalogueLog
 {
     [LoggerMessage(EventId = 1200, Level = LogLevel.Information,
@@ -284,4 +284,16 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1230, Level = LogLevel.Information,
         Message = "Revérification des extraits manquants : {CheckedCount} contrôlé(s), {Recovered} redevenu(s) disponible(s), {StillMissing} toujours manquant(s), {Failed} sans réponse de Deezer.")]
     public static partial void MissingPreviewsRechecked(ILogger logger, int checkedCount, int recovered, int stillMissing, int failed);
+
+    [LoggerMessage(EventId = 1231, Level = LogLevel.Information,
+        Message = "Suggestions : interrupteur fermé, rien n'est lu.")]
+    public static partial void SuggestionsDisabled(ILogger logger);
+
+    [LoggerMessage(EventId = 1232, Level = LogLevel.Information,
+        Message = "Suggestions : le sas contient déjà {MaxToTreat} candidat(s) à traiter ou plus, rien n'est lu.")]
+    public static partial void SuggestionsSasFull(ILogger logger, int maxToTreat);
+
+    [LoggerMessage(EventId = 1233, Level = LogLevel.Information,
+        Message = "Suggestions : {ListsRead} liste(s) lue(s), {ListsFailed} sans réponse, {Seen} morceau(x) vu(s), {Added} déposé(s) dans le sas, {Known} déjà connu(s).")]
+    public static partial void SuggestionsRun(ILogger logger, int listsRead, int listsFailed, int seen, int added, int known);
 }

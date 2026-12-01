@@ -209,6 +209,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("release_year");
 
+                    b.Property<short>("Source")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("source");
+
                     b.Property<short>("Status")
                         .HasColumnType("smallint")
                         .HasColumnName("status");
@@ -229,6 +235,8 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_candidates_preview_status", "preview_status IN (0, 1, 2)");
 
                             t.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");
+
+                            t.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
 
                             t.HasCheckConstraint("ck_candidates_status", "status IN (0, 1, 2)");
                         });

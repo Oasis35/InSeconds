@@ -49,4 +49,20 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
                 .SetProperty(c => c.ReadAt, readAt), ct);
         }
     }
+
+    public async Task<IReadOnlySet<long>> DeezerIdsKnownAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
+        (await db.Set<Candidate>().AsNoTracking().Where(c => deezerTrackIds.Contains(c.DeezerTrackId)).Select(c => c.DeezerTrackId).ToListAsync(ct)).ToHashSet();
+
+    public Task<int> CountToTreatAsync(CancellationToken ct) =>
+        db.Set<Candidate>().CountAsync(c => c.DismissedAt == null && c.Status != CandidateStatus.NotFound, ct);
+
+    public async Task<IReadOnlyList<TrackName>> ListReadNamesAsync(CancellationToken ct) =>
+        await db.Set<Candidate>().AsNoTracking().Where(c => c.Status == CandidateStatus.Ready && c.Artist != null && c.Title != null)
+            .Select(c => new TrackName(c.Artist!, c.Title!)).ToListAsync(ct);
+
+    public async Task AddSuggestionsAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct)
+    {
+        await db.AddRangeAsync(candidates, ct);
+        await db.SaveChangesAsync(ct);
+    }
 }

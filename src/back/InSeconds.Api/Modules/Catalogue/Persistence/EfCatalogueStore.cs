@@ -204,4 +204,7 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
 
     public async Task<IReadOnlySet<long>> DeezerIdsInPoolAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
         (await db.Set<Track>().AsNoTracking().Where(t => deezerTrackIds.Contains(t.DeezerTrackId)).Select(t => t.DeezerTrackId).ToListAsync(ct)).ToHashSet();
+
+    public async Task<IReadOnlyList<TrackName>> ListPoolNamesAsync(CancellationToken ct) =>
+        await db.Set<Track>().AsNoTracking().Select(t => new TrackName(t.Artist, t.Title)).ToListAsync(ct);
 }

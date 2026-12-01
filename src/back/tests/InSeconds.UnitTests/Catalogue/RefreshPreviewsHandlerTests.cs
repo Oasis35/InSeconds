@@ -697,6 +697,7 @@ public class RefreshPreviewsHandlerTests
         public Task<IReadOnlyList<Candidate>> FindCandidatesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<IReadOnlySet<long>> DeezerIdsInPoolAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<TrackName>> ListPoolNamesAsync(CancellationToken ct) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<int>> ListPendingCandidateIdsAsync(CancellationToken ct) => throw new NotSupportedException();
 

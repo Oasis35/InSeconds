@@ -1,0 +1,166 @@
+using System.Net;
+using System.Text;
+using InSeconds.Api.Modules.Catalogue.Application;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace InSeconds.IntegrationTests.Catalogue;
+
+/// <summary>
+/// La tâche <c>catalogue-suggest-new</c> : elle lit des playlists Deezer et dépose dans le sas les morceaux qui ne sont pas déjà connus, dans la
+/// limite des plafonds. Le faux Deezer répond à <c>/playlist/777/tracks</c> par la liste que chaque test pose.
+/// </summary>
+public class SuggestNewTracksTests(PostgresFixture postgres)
+{
+    private const string Preview = "http://localhost/p.mp3";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static string Item(long id, string artist, string title, int rank, string? preview = Preview) =>
+        $$$"""{"id":{{{id}}},"title":"{{{title}}}","preview":"{{{preview}}}","rank":{{{rank}}},"artist":{"name":"{{{artist}}}"},"album":{"id":1}}""";
+
+    private async Task<CatalogueApi> CreateAsync(bool enabled, params (string Key, string Value)[] more)
+    {
+        var settings = new Dictionary<string, string> { ["Catalogue:Suggestions:PlaylistIds:0"] = "777" };
+        if (enabled)
+            settings["Catalogue:Suggestions:Enabled"] = "true";
+        foreach (var (key, value) in more)
+            settings[key] = value;
+        var app = CatalogueApi.Create(await postgres.CreateDatabaseAsync(), settings);
+        _ = app.Api.Server;
+        return app;
+    }
+
+    private static void ServePlaylist(CatalogueApi app, params string[] items) =>
+        app.Deezer.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
+            request.RequestUri!.AbsolutePath == "/playlist/777/tracks"
+                ? new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent($$"""{"data":[{{string.Join(",", items)}}],"total":{{items.Length}}}""", Encoding.UTF8, "application/json"),
+                }
+                : null);
+
+    private static async Task<Dictionary<string, int>> RunAsync(CatalogueApi app)
+    {
+        await using var scope = app.Api.Services.CreateAsyncScope();
+        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<SuggestNewTracksJob>().RunAsync(Ct));
+    }
+
+    private static Task<long> SuggestedAsync(CatalogueApi app) =>
+        app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1");
+
+    [Fact]
+    public async Task InterrupteurFerme_NeLitRienEtNeDeposeRien()
+    {
+        await using var app = await CreateAsync(enabled: false);
+        ServePlaylist(app, Item(101, "Art A", "Song One", 900_000));
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(0, report["enabled"]);
+        Assert.Equal(0, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
+        Assert.DoesNotContain(app.Deezer.Requests, r => r.StartsWith("/playlist/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Ouvert_DeposeLesMorceauxNeufs_EtEcarteLesAutres()
+    {
+        await using var app = await CreateAsync(enabled: true, ("Catalogue:Suggestions:MinRank", "100000"));
+        await app.AddAsync(106);
+        var pool = await app.AddAsync(110);
+        ServePlaylist(app,
+            Item(101, "Art A", "Song One", 900_000),
+            Item(102, "Art A", "Song One (Remastered 2011)", 800_000),
+            Item(103, "Art B", "Song Two", 700_000, preview: ""),
+            Item(104, "Art C", "Song Three", 50_000),
+            Item(105, "Art D", "Song Four", 600_000),
+            Item(106, "Art E", "Song Five", 600_000),
+            Item(111, "E2E Artist", $"{pool.Title} - Live", 600_000),
+            Item(105, "Art D", "Song Four", 600_000));
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(1, report["enabled"]);
+        Assert.Equal(1, report["listsRead"]);
+        Assert.Equal(7, report["seen"]);
+        Assert.Equal(2, report["added"]);
+        Assert.Equal(1, report["known"]);
+        Assert.Equal(1, report["noPreview"]);
+        Assert.Equal(1, report["belowRank"]);
+        Assert.Equal(2, report["otherVersion"]);
+        Assert.Equal(2L, await SuggestedAsync(app));
+        Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 101"));
+        Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 105"));
+    }
+
+    [Fact]
+    public async Task UnSecondPassage_NeRedeposeRien_EtUnEcarteNeRevientJamais()
+    {
+        await using var app = await CreateAsync(enabled: true);
+        ServePlaylist(app, Item(101, "Art A", "Song One", 900_000), Item(105, "Art D", "Song Four", 600_000));
+        await RunAsync(app);
+        await app.Api.ExecuteAsync("UPDATE catalogue.candidates SET dismissed_at = now() WHERE deezer_track_id = 101");
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(0, report["added"]);
+        Assert.Equal(2, report["known"]);
+        Assert.Equal(2L, await SuggestedAsync(app));
+    }
+
+    [Fact]
+    public async Task PlafondParPassage_GardeLesPlusPopulaires()
+    {
+        await using var app = await CreateAsync(enabled: true, ("Catalogue:Suggestions:PerRun", "2"));
+        ServePlaylist(app,
+            Item(101, "Art A", "One", 100_000), Item(102, "Art B", "Two", 900_000), Item(103, "Art C", "Three", 500_000), Item(104, "Art D", "Four", 800_000));
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(2, report["added"]);
+        Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE deezer_track_id = 102"));
+        Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE deezer_track_id = 104"));
+    }
+
+    [Fact]
+    public async Task SasPlein_NeLitRienChezDeezer()
+    {
+        await using var app = await CreateAsync(enabled: true, ("Catalogue:Suggestions:MaxToTreat", "1"));
+        await app.Api.ExecuteAsync(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, created_at) VALUES (nextval('catalogue.candidates_hilo'), 5, 0, 0, now())");
+        ServePlaylist(app, Item(101, "Art A", "Song One", 900_000));
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(1, report["sasFull"]);
+        Assert.Equal(0, report["added"]);
+        Assert.DoesNotContain(app.Deezer.Requests, r => r.StartsWith("/playlist/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Piege16_DeezerIndisponible_LaTacheEchoueSansRienDeposer()
+    {
+        await using var app = await CreateAsync(enabled: true);
+        app.Deezer.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
+            request.RequestUri!.AbsolutePath.StartsWith("/playlist/", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""", Encoding.UTF8, "application/json"),
+                }
+                : null);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(app));
+
+        Assert.Equal(0L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
+    }
+
+    [Theory]
+    [InlineData("Artiste", "Titre (Radio Edit)", "Artiste", "Titre")]
+    [InlineData("Artiste", "Titre - Remastered 2011", "ARTISTE", "titre")]
+    [InlineData("Beyoncé", "Halo", "Beyonce", "Halo!")]
+    public void CleDeNom_ReconnaitUneAutreVersion(string artistA, string titleA, string artistB, string titleB) =>
+        Assert.Equal(TrackNameKey.Of(artistA, titleA), TrackNameKey.Of(artistB, titleB));
+
+    [Fact]
+    public void CleDeNom_DistingueDeuxMorceaux() =>
+        Assert.NotEqual(TrackNameKey.Of("Artiste", "Un"), TrackNameKey.Of("Artiste", "Deux"));
+}

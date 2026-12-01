@@ -125,6 +125,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         {
             table.HasCheckConstraint("ck_candidates_status", "status IN (0, 1, 2)");
             table.HasCheckConstraint("ck_candidates_preview_status", "preview_status IN (0, 1, 2)");
+            table.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
             table.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");
         });
         builder.HasKey(c => c.Id);
@@ -135,6 +136,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Property(c => c.Priority).HasMaxLength(Candidate.MaxPriorityLength);
         builder.Property(c => c.Status).HasConversion<short>();
         builder.Property(c => c.PreviewStatus).HasConversion<short>();
+        builder.Property(c => c.Source).HasConversion<short>().HasDefaultValue(CandidateSource.Manual);
         builder.Property(c => c.CreatedAt).IsRequired();
         // Ignoré : calculé depuis DismissedAt.
         builder.Ignore(c => c.IsDismissed);

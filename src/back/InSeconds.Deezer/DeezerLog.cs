@@ -56,4 +56,12 @@ internal static partial class DeezerLog
     [LoggerMessage(EventId = 1221, Level = LogLevel.Warning,
         Message = "Échec du téléchargement de l'extrait depuis {Host}.")]
     public static partial void PreviewDownloadFailed(ILogger logger, Exception exception, string host);
+
+    [LoggerMessage(EventId = 1222, Level = LogLevel.Warning,
+        Message = "Deezer a renvoyé une erreur pour la liste {ListId} : code {DeezerCode} ({DeezerMessage}).")]
+    public static partial void TrackListError(ILogger logger, long listId, int deezerCode, string? deezerMessage);
+
+    [LoggerMessage(EventId = 1223, Level = LogLevel.Warning,
+        Message = "Lecture de la liste Deezer {ListId} impossible.")]
+    public static partial void TrackListRequestFailed(ILogger logger, Exception? exception, long listId);
 }
