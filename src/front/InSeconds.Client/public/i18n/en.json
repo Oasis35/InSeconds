@@ -44,6 +44,8 @@
       "pseudo_taken": "This pseudo is already taken.",
       "pseudo_reserved": "This pseudo is reserved. Pick another one.",
       "not_a_guest": "This account is no longer a guest: change your pseudo from your profile.",
+      "unknown_permission": "This right does not exist.",
+      "permission_not_grantable": "This right cannot be granted from the screen.",
       "same_email": "That's already your current address."
     },
     "catalogue": {
@@ -685,6 +687,14 @@
       "deleteConfirm": "Delete this group and its memberships?",
       "deleteYes": "Delete for good"
     },
+    "permissions": {
+      "players": {
+        "tester": {
+          "label": "Tester",
+          "description": "Access to Survival"
+        }
+      }
+    },
     "players": {
       "title": "Registered accounts ({{ count }})",
       "filterPlaceholder": "Filter by username or email",
@@ -696,8 +706,15 @@
       "emailReveal": "Show email",
       "emailHide": "Hide email",
       "colLastSeen": "Last visit",
-      "colRun": "Run",
-      "runAccessToggle": "Allow this account to play Run mode",
+      "colPermissions": "Rights",
+      "permissionsTitle": "Rights",
+      "permissionGrantTitle": "Grant this right?",
+      "permissionGrantBody": "{{ pseudo }} will have the « {{ permission }} » right.",
+      "permissionGrantYes": "Grant",
+      "permissionRevokeTitle": "Remove this right?",
+      "permissionRevokeBody": "{{ pseudo }} will lose the « {{ permission }} » right.",
+      "permissionRevokeYes": "Remove",
+      "permissionCancel": "Cancel",
       "resetPseudo": "Reset pseudo",
       "resetPseudoConfirm": "Replace the pseudo with a neutral one?",
       "resetPseudoYes": "Reset",

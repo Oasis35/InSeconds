@@ -44,6 +44,8 @@
       "pseudo_taken": "Ce pseudo est déjà pris.",
       "pseudo_reserved": "Ce pseudo est réservé. Choisis-en un autre.",
       "not_a_guest": "Ce compte n'est plus un invité : change ton pseudo depuis ton profil.",
+      "unknown_permission": "Ce droit n'existe pas.",
+      "permission_not_grantable": "Ce droit ne se donne pas depuis l'écran.",
       "same_email": "C'est déjà ton adresse actuelle."
     },
     "catalogue": {
@@ -685,6 +687,14 @@
       "deleteConfirm": "Supprimer ce groupe et ses adhésions ?",
       "deleteYes": "Supprimer pour de bon"
     },
+    "permissions": {
+      "players": {
+        "tester": {
+          "label": "Testeur",
+          "description": "Accès à Survie"
+        }
+      }
+    },
     "players": {
       "title": "Comptes inscrits ({{ count }})",
       "filterPlaceholder": "Filtrer par pseudo ou email",
@@ -696,8 +706,15 @@
       "emailReveal": "Afficher l'email",
       "emailHide": "Masquer l'email",
       "colLastSeen": "Dernière visite",
-      "colRun": "Run",
-      "runAccessToggle": "Autoriser ce compte à jouer au mode Run",
+      "colPermissions": "Droits",
+      "permissionsTitle": "Droits",
+      "permissionGrantTitle": "Donner ce droit ?",
+      "permissionGrantBody": "{{ pseudo }} aura le droit « {{ permission }} ».",
+      "permissionGrantYes": "Donner",
+      "permissionRevokeTitle": "Retirer ce droit ?",
+      "permissionRevokeBody": "{{ pseudo }} perdra le droit « {{ permission }} ».",
+      "permissionRevokeYes": "Retirer",
+      "permissionCancel": "Annuler",
       "resetPseudo": "Remettre le pseudo à zéro",
       "resetPseudoConfirm": "Remplacer le pseudo par un pseudo neutre ?",
       "resetPseudoYes": "Remettre à zéro",

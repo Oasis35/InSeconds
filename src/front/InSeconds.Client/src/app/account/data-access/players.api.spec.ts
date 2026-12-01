@@ -19,15 +19,15 @@ describe('PlayersApi', () => {
 
   describe('getMe', () => {
     it('rend l\'identité du joueur', async () => {
-      client.getMe.mockReturnValue(of({ playerId: 'p1', isGuest: false, email: 'a@example.com', pseudo: 'Alice', isAdmin: true }));
+      client.getMe.mockReturnValue(of({ playerId: 'p1', isGuest: false, email: 'a@example.com', pseudo: 'Alice', isAdmin: true, permissions: ['players.tester'] }));
 
-      expect(await api.getMe()).toEqual({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: true });
+      expect(await api.getMe()).toEqual({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: true, permissions: ['players.tester'] });
     });
 
     it('rend un invité sans pseudo ni email', async () => {
-      client.getMe.mockReturnValue(of({ playerId: 'p2', isGuest: true, email: null, pseudo: undefined, isAdmin: false }));
+      client.getMe.mockReturnValue(of({ playerId: 'p2', isGuest: true, email: null, pseudo: undefined, isAdmin: false, permissions: [] }));
 
-      expect(await api.getMe()).toEqual({ id: 'p2', pseudo: null, email: null, isGuest: true, isAdmin: false });
+      expect(await api.getMe()).toEqual({ id: 'p2', pseudo: null, email: null, isGuest: true, isAdmin: false, permissions: [] });
     });
 
     it('rend null quand le navigateur n\'a aucune identité (204, que le client NSwag lève comme une erreur)', async () => {

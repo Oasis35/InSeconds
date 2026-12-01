@@ -7,15 +7,13 @@ import { PlayerCardComponent } from './player-card.component';
 
 @Component({
   imports: [PlayerCardComponent],
-  template: `<ul><li appPlayerCard [player]="player()" [expanded]="expanded()" [runAccess]="runAccess()"
-    (toggled)="toggles = toggles + 1" (runAccessToggled)="requested = $event"><p data-testid="projected">historique</p></li></ul>`,
+  template: `<ul><li appPlayerCard [player]="player()" [expanded]="expanded()"
+    (toggled)="toggles = toggles + 1"><p data-testid="projected">historique</p></li></ul>`,
 })
 class HostComponent {
   readonly player = signal<RegisteredPlayer>(registeredPlayer({ id: 'a', pseudo: 'Alice', currentStreak: 4, streakFreezes: 1 }));
   readonly expanded = signal(false);
-  readonly runAccess = signal(false);
   toggles = 0;
-  requested: boolean | null = null;
 }
 
 describe('PlayerCardComponent', () => {
@@ -44,18 +42,21 @@ describe('PlayerCardComponent', () => {
     expect(card.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('demande le nouvel état de l\'interrupteur, pour un admin aussi', () => {
+  it('montre les droits en pastilles neutres, seulement carte fermée', () => {
     const { card, host, fixture } = render();
-    const toggle = card.querySelector('[data-testid="run-access"]') as HTMLButtonElement;
-    toggle.click();
-    expect(host.requested).toBe(true);
+    expect(card.querySelector('[data-testid="permission-chip"]')).toBeNull();
 
-    host.player.set(registeredPlayer({ id: 'a', pseudo: 'Alice', isAdmin: true }));
-    host.runAccess.set(true);
+    host.player.set(registeredPlayer({ id: 'a', pseudo: 'Alice', permissions: ['players.tester'] }));
     fixture.detectChanges();
-    expect(toggle.disabled).toBe(false);
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    toggle.click();
-    expect(host.requested).toBe(false);
+    expect(card.querySelectorAll('[data-testid="permission-chip"]')).toHaveLength(1);
+
+    host.expanded.set(true);
+    fixture.detectChanges();
+    expect(card.querySelector('[data-testid="permission-chip"]')).toBeNull();
+  });
+
+  it('n\'a plus d\'interrupteur : ils sont dans la zone dépliée', () => {
+    const { card } = render();
+    expect(card.querySelector('[role="switch"]')).toBeNull();
   });
 });

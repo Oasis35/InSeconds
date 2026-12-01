@@ -23,6 +23,19 @@ describe('SessionStore', () => {
     expect(store.isAdmin()).toBe(true);
   });
 
+  it('connaît les droits du joueur, aucun sans joueur ni sans droit', () => {
+    expect(store.has('players.tester')).toBe(false);
+    expect(store.permissions()).toEqual([]);
+
+    store.signedIn({ id: 'p1', pseudo: 'Clem', email: 'clem@example.com', isGuest: false, isAdmin: true });
+    expect(store.has('players.tester')).toBe(false);
+
+    store.signedIn({ id: 'p1', pseudo: 'Clem', email: 'clem@example.com', isGuest: false, isAdmin: false, permissions: ['players.tester'] });
+    expect(store.has('players.tester')).toBe(true);
+    expect(store.has('catalogue.contribute')).toBe(false);
+    expect(store.permissions()).toEqual(['players.tester']);
+  });
+
   it('sait si l’identité a été lue (un visiteur sans joueur n’est pas « pas encore lu »)', () => {
     expect(store.loaded()).toBe(false);
 

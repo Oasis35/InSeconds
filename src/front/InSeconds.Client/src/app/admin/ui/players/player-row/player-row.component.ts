@@ -2,18 +2,19 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RegisteredPlayer, maskEmail } from '../../../domain/registered-player';
+import { PermissionChipsComponent } from '../permission-chips/permission-chips.component';
 import { PlayerIconComponent } from '../player-icon/player-icon.component';
 
 /**
  * Une ligne du tableau des comptes inscrits. Le bouton chevron sur le pseudo déplie ou replie
  * l'historique (rendu par le tableau, sous cette ligne). Les instants s'affichent en heure locale
  * du navigateur : « JJ/MM/AA à HH:MM » pour la dernière visite, « JJ/MM/AAAA » pour l'inscription.
- * Un interrupteur donne ou retire l'accès au mode Run, à un admin comme à un autre compte. L'email est masqué (`c•••@gmail.com`) tant qu'on ne clique pas dessus (minimisation, RGPD) ;
+ * Ses droits sont en pastilles (les interrupteurs sont dans la zone dépliée, rendue par le tableau). L'email est masqué (`c•••@gmail.com`) tant qu'on ne clique pas dessus (minimisation, RGPD) ;
  * le filtre de la page cherche quand même dans l'adresse complète.
  */
 @Component({
   selector: 'tr[appPlayerRow]',
-  imports: [DatePipe, TranslatePipe, PlayerIconComponent],
+  imports: [DatePipe, TranslatePipe, PermissionChipsComponent, PlayerIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'data-testid': 'registered-player',
@@ -63,20 +64,8 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
         <app-player-icon name="snowflake" />{{ player().streakFreezes }}
       </span>
     </td>
-    <td class="px-3 py-2.5 text-center">
-      <!-- Le title est porté par un span : un bouton désactivé n'affiche pas son tooltip partout. -->
-      <span [title]="'admin.players.runAccessToggle' | translate">
-        <button type="button" role="switch" data-testid="run-access"
-          [attr.aria-checked]="runAccess()"
-          [attr.aria-label]="'admin.players.runAccessToggle' | translate"
-          [disabled]="runAccessPending()"
-          (click)="runAccessToggled.emit(!runAccess())"
-          class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-          [style.background]="runAccess() ? 'var(--color-success)' : 'var(--border-strong)'">
-          <span class="inline-block h-4 w-4 rounded-full bg-white transition-transform"
-            [style.transform]="runAccess() ? 'translateX(18px)' : 'translateX(2px)'"></span>
-        </button>
-      </span>
+    <td class="px-3 py-2.5">
+      <app-permission-chips [keys]="player().permissions" />
     </td>
     <td class="px-3 py-2.5 whitespace-nowrap">
       @if (player().lastSeenAt; as lastSeenAt) {
@@ -90,13 +79,7 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
 export class PlayerRowComponent {
   readonly player = input.required<RegisteredPlayer>();
   readonly expanded = input(false);
-  /** Le compte peut lancer un run (autorisé par l'interrupteur, admin compris). */
-  readonly runAccess = input(false);
-  /** L'API n'a pas encore répondu à un changement d'accès de ce compte. */
-  readonly runAccessPending = input(false);
   readonly toggled = output();
-  /** Le nouvel état demandé de l'interrupteur. */
-  readonly runAccessToggled = output<boolean>();
   protected readonly emailRevealed = signal(false);
   protected readonly mask = maskEmail;
 }
