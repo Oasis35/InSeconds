@@ -53,7 +53,7 @@ test.describe('Admin - joueurs', () => {
 
     const row = () => page.getByTestId('registered-player').filter({ hasText: 'JoueurRun' });
     await row().getByRole('button', { name: /JoueurRun/ }).click();
-    const toggle = () => row().locator('[data-testid="permission-switch"][data-permission="players.tester"]');
+    const toggle = () => page.getByTestId('player-permissions').locator('[data-permission="players.tester"]');
     await expect(toggle()).toHaveAttribute('aria-checked', 'false');
     const granted = page.waitForResponse(r => /\/api\/admin\/accounts\/[^/]+\/permissions\/players\.tester/.test(r.url()) && r.request().method() === 'PUT');
     await toggle().click();
