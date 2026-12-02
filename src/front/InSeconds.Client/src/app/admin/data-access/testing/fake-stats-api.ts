@@ -1,6 +1,5 @@
 import { Provider } from '@angular/core';
-import { PlayerBreakdown } from '../../domain/dashboard';
-import { todayUtc } from '../../domain/dashboard';
+import { PlayerBreakdown, todayUtc } from '../../domain/dashboard';
 import { Stats, shiftIsoDay } from '../../domain/stats';
 import { StatsApi } from '../stats.api';
 
