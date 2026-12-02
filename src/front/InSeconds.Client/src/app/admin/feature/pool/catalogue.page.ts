@@ -9,7 +9,7 @@ import { errorMessageKey } from '../../../core/errors/error-messages';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { TrackDetailComponent } from '../../ui/pool/track-detail/track-detail.component';
 import { injectDetailParam } from '../detail/detail-param';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
@@ -42,7 +42,7 @@ const DIALOG_MAX_WIDTH = '26rem';
 @Component({
   selector: 'app-catalogue-page',
   imports: [
-    TranslatePipe, ErrorMessageComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
+    TranslatePipe, AdminLoadErrorComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
     SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolSelectionBarComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
   ],
   providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
@@ -113,7 +113,7 @@ const DIALOG_MAX_WIDTH = '26rem';
       }
 
       @if (pool.error(); as error) {
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="pool.load()" />
       }
 
       <!-- Un chargement en échec n'est pas un pool vide : l'erreur est affichée au-dessus, sans « aucun morceau ». -->

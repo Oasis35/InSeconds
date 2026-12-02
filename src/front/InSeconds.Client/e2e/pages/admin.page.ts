@@ -62,7 +62,7 @@ export class AdminPage {
   }
 
   poolFilterPreview(): Locator {
-    return this.page.locator('select').filter({ hasText: 'Toutes les previews' });
+    return this.page.locator('select').filter({ hasText: 'Tous les extraits' });
   }
 
   poolFilterStatus(): Locator {
@@ -183,7 +183,7 @@ export class AdminPage {
 
   // Identifiant du navigateur (BrowserIdComponent) - visible sur l'écran de login et dans le shell.
   // Span (pas bouton) montrant les 8 premiers caractères du PlayerId (hex, sans tiret) - le
-  // filtre de tag distingue ce span des chips joueurs de l'Accueil, qui sont des <button>.
+  // filtre de tag distingue ce span des chips joueurs de Jour, qui sont des <button>.
   browserIdShort(): Locator {
     return this.page.locator('span.font-mono').filter({ hasText: /^[0-9a-f]{8}$/ });
   }
@@ -192,13 +192,13 @@ export class AdminPage {
     return this.page.getByRole('button', { name: /^Copier$|^Copié !$/ });
   }
 
-  // Chip joueur dans le détail du jour de l'Accueil - bouton contenant l'ID court.
+  // Chip joueur dans le détail du jour de Jour - bouton contenant l'ID court.
   playerChip(shortId: string): Locator {
     return this.page.getByRole('button', { name: new RegExp(shortId) });
   }
 
   /**
-   * Choisit un jour dans le calendrier de la date, sur l'Accueil (PC : les E2E tournent sur un écran large) ; le calendrier s'ouvre
+   * Choisit un jour dans le calendrier de la date, sur Jour (PC : les E2E tournent sur un écran large) ; le calendrier s'ouvre
    * sur le mois du jour affiché (aujourd'hui), et `dateIso` peut être du mois précédent (J-2 un 1er du mois).
    */
   async openDay(dateIso: string): Promise<void> {
@@ -214,7 +214,7 @@ export class AdminPage {
     await this.page.getByTestId('day-detail').waitFor({ state: 'visible' });
   }
 
-  /** Affiche un jour de l'Accueil et rend le détail du défi à droite (répartition, joueurs, morceaux du jour). */
+  /** Affiche un jour de Jour et rend le détail du défi à droite (répartition, joueurs, morceaux du jour). */
   async challengeRow(dateIso: string): Promise<Locator> {
     await this.openDay(dateIso);
     return this.page.getByTestId('day-detail');

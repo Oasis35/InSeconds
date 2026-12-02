@@ -237,6 +237,17 @@ describe('DashboardPage', () => {
     expect(element.querySelector('app-error-message')?.textContent).toContain('errors.common.unexpected');
     expect(element.querySelector('app-error-message')?.textContent).toContain('trace-1');
   });
+
+  it('« Réessayer » relit le tableau de bord', async () => {
+    const getDashboard = vi.fn(() => Promise.reject({ status: 500, code: 'common.unexpected', traceId: 'trace-1' }));
+    const { fixture, element } = await render({ api: { getDashboard } });
+    const before = getDashboard.mock.calls.length;
+
+    (element.querySelector('[data-testid="admin-retry"]') as HTMLElement).click();
+    await fixture.whenStable();
+
+    expect(getDashboard.mock.calls.length).toBeGreaterThan(before);
+  });
   describe('défis du mois, calendrier et recalcul', () => {
     const frozen = (overrides = {}) => challengeStats({
       id: 5, date: '2026-10-05', canRecompute: true, computedAt: '2026-10-07T08:05:00Z', players: october5.players, tracks: october5.tracks, ...overrides,

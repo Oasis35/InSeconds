@@ -6,7 +6,7 @@ import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.pl
 import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { AppError } from '../../../core/errors/app-error';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
@@ -31,7 +31,7 @@ type DeezerStatus = 'loading' | 'success' | 'error';
  */
 @Component({
   selector: 'app-themes-page',
-  imports: [TranslatePipe, ErrorMessageComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent, AdminDetailComponent],
+  imports: [TranslatePipe, AdminLoadErrorComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent, AdminDetailComponent],
   providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
@@ -42,7 +42,7 @@ type DeezerStatus = 'loading' | 'success' | 'error';
       </div>
 
       @if (pool.error(); as error) {
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="pool.load()" />
       }
 
       <div class="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-6 lg:items-start">

@@ -516,8 +516,8 @@
       "views": {
         "label": "Pool view",
         "pool": "Pool",
-        "daily": "Daily",
-        "runs": "Run"
+        "daily": "Daily challenge",
+        "runs": "Survival"
       },
       "filters": "Filters",
       "filtersActive": "Filters ({{ count }})",
@@ -539,7 +539,7 @@
         "playable": "Playable",
         "playableDefinition": "Preview available and track active.",
         "drawable": "Drawable tomorrow",
-        "drawableDefinition": "Playable and out of the Daily cooldown."
+        "drawableDefinition": "Playable and out of the daily challenge cooldown."
       },
       "checkPage": "Select all ({{ count }} on this page)",
       "uncheckPage": "Deselect all ({{ count }} on this page)",

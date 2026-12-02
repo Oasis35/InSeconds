@@ -5,6 +5,7 @@ import { MIN_PLAYABLE_TRACKS, THIN_UP_TO_TRACKS, ThemeFilter, ThemeRow, VARIED_F
 import { HEALTH_COLOR } from '../health-style';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.component';
+import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.component';
 
 /**
  * La liste des thèmes : une recherche par nom, des puces par état (tous, pas jouables, peu variés, variés), un formulaire pour en créer un,
@@ -12,7 +13,7 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
  */
 @Component({
   selector: 'app-theme-list',
-  imports: [TranslatePipe, ButtonComponent, ThemeIconComponent],
+  imports: [AdminEmptyStateComponent, TranslatePipe, ButtonComponent, ThemeIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-2">
@@ -64,7 +65,7 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
             </button>
           </li>
         } @empty {
-          <li class="text-sm" style="color:var(--text-muted)" data-testid="themes-empty">{{ 'admin.themes.empty' | translate }}</li>
+          <li><app-admin-empty-state testId="themes-empty" messageKey="admin.themes.empty" /></li>
         }
       </ul>
       <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.themes.legend' | translate: { min: minPlayable, thinMax: thinUpTo, varied: variedFrom } }}</p>

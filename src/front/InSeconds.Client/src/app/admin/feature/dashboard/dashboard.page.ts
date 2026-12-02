@@ -7,7 +7,7 @@ import { errorMessageKey } from '../../../core/errors/error-messages';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { SessionStore } from '../../../core/session/session.store';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { ChallengesStore } from '../../data-access/challenges.store';
 import { SystemStore } from '../../data-access/system.store';
@@ -42,7 +42,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 @Component({
   selector: 'app-admin-dashboard-page',
   imports: [
-    NgTemplateOutlet, TranslatePipe, ErrorMessageComponent, DashboardDayNavComponent, DashboardKpisComponent, DashboardActivityComponent,
+    NgTemplateOutlet, TranslatePipe, AdminLoadErrorComponent, DashboardDayNavComponent, DashboardKpisComponent, DashboardActivityComponent,
     ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent, DayActionsMenuComponent, TomorrowReadinessComponent,
   ],
   providers: [DashboardStore, ChallengesStore],
@@ -76,7 +76,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
     <section class="w-full max-w-2xl lg:max-w-none grid gap-4 lg:grid-cols-2 lg:items-start" data-testid="admin-dashboard-page">
       @if (store.error(); as error) {
-        <app-error-message class="lg:col-span-2" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <app-admin-load-error class="lg:col-span-2" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load(store.selectedDay() ?? undefined)" />
       }
 
       @if (store.dashboard(); as dashboard) {

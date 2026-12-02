@@ -6,6 +6,7 @@ import { ModeUsage, PoolTrack, answerCount, anyFoundRate, isSmallSample, missing
 import { POOL_VIEW, modeView } from '../../../domain/pool-views';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
 import { PoolTrackCardComponent } from '../pool-track-card/pool-track-card.component';
+import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.component';
 
 interface Column {
   readonly column: SortColumn;
@@ -53,7 +54,7 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
  */
 @Component({
   selector: 'app-pool-table',
-  imports: [TranslatePipe, PoolStatusComponent, PoolTrackCardComponent],
+  imports: [AdminEmptyStateComponent, TranslatePipe, PoolStatusComponent, PoolTrackCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -61,7 +62,7 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
       @if (loading()) {
         <p class="text-sm p-5" style="color:var(--text-muted)">{{ 'admin.pool.checkingPreviews' | translate }}</p>
       } @else if (totalCount() === 0) {
-        <p class="text-sm p-5" style="color:var(--text-muted)">{{ 'admin.pool.empty' | translate }}</p>
+        <app-admin-empty-state class="pt-4" messageKey="admin.pool.empty" />
       } @else if (wide()) {
         <div class="overflow-x-auto">
           <table class="w-full text-sm">

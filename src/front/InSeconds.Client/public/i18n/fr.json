@@ -32,7 +32,7 @@
       "invalid_date": "Date invalide : le format attendu est aaaa-mm-jj.",
       "invalid_month": "Mois invalide : le format attendu est aaaa-mm.",
       "invalid_period": "Période invalide : 7, 30 ou 90 jours.",
-      "pool_insufficient": "Pool insuffisant : ajoutez des morceaux avec preview.",
+      "pool_insufficient": "Pool insuffisant : ajoutez des morceaux avec extrait.",
       "recompute_in_progress": "Un recalcul de tous les jours est déjà en cours."
     },
     "players": {
@@ -459,8 +459,8 @@
       "add": "+ Ajouter",
       "close": "✕ Fermer",
       "searchPlaceholder": "Rechercher artiste ou titre...",
-      "allPreviews": "Toutes les previews",
-      "previewOk": "Preview OK",
+      "allPreviews": "Tous les extraits",
+      "previewOk": "Extrait OK",
       "previewMissing": "Manquante",
       "previewMissingActive": "Manquante, actifs seulement",
       "previewMissingLong": "Manquante depuis {{ days }} j ou plus",
@@ -477,11 +477,11 @@
       "available": "Disponible",
       "used": "Utilisé",
       "resetFilters": "✕ Réinitialiser",
-      "checkingPreviews": "Vérification des previews...",
+      "checkingPreviews": "Vérification des extraits...",
       "empty": "Aucun morceau dans le pool.",
       "colArtist": "Artiste",
       "colTitle": "Titre",
-      "colPreview": "Preview",
+      "colPreview": "Extrait",
       "colStatus": "Statut",
       "colLastUsed": "Dernière utilisation",
       "colUnlockDate": "Date de déblocage",
@@ -516,8 +516,8 @@
       "views": {
         "label": "Vue du pool",
         "pool": "Pool",
-        "daily": "Daily",
-        "runs": "Run"
+        "daily": "Défi du jour",
+        "runs": "Survie"
       },
       "filters": "Filtres",
       "filtersActive": "Filtres ({{ count }})",
