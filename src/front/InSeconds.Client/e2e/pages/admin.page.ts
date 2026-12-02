@@ -62,7 +62,7 @@ export class AdminPage {
   }
 
   poolFilterPreview(): Locator {
-    return this.page.locator('select').filter({ hasText: 'Toutes les previews' });
+    return this.page.locator('select').filter({ hasText: 'Tous les extraits' });
   }
 
   poolFilterStatus(): Locator {

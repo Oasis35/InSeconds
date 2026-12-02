@@ -166,6 +166,17 @@ describe('CataloguePage', () => {
     expect(element.querySelector('app-error-message')?.textContent).toContain('trace-1');
   });
 
+  it('« Réessayer » relit le pool', async () => {
+    const listTracks = vi.fn(async () => Promise.reject(problem(500, 'common.unexpected', 'trace-1')));
+    const { fixture, element } = await render({ api: { listTracks } });
+    const before = listTracks.mock.calls.length;
+
+    (element.querySelector('[data-testid="admin-retry"]') as HTMLElement).click();
+    await fixture.whenStable();
+
+    expect(listTracks.mock.calls.length).toBeGreaterThan(before);
+  });
+
   it('un chargement en échec n\'annonce pas un pool vide', async () => {
     const { element } = await render({ api: { listTracks: vi.fn(async () => Promise.reject(problem(500, 'common.unexpected'))) } });
 
