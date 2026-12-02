@@ -33,6 +33,28 @@ describe('AdminPlayersStore', () => {
     expect(TestBed.inject(AdminCounts).players()).toBeNull();
   });
 
+  it('un compteur de séries filtre la liste, le même clic ou « tous » la rend, et il se combine au texte', async () => {
+    const streaker = registeredPlayer({ id: 's', pseudo: 'Serie', email: 'serie@test.fr', currentStreak: 9 });
+    const store = create({ list: vi.fn(async () => playersPage([alice, bob, streaker])) });
+    await store.load();
+
+    store.toggleStreakFilter('long');
+    expect(store.filteredPlayers()).toEqual([streaker]);
+    expect(store.streakFilter()).toBe('long');
+
+    store.setFilter('nobody');
+    expect(store.filteredPlayers()).toEqual([]);
+    store.setFilter('');
+
+    store.toggleStreakFilter('long');
+    expect(store.streakFilter()).toBeNull();
+    expect(store.filteredPlayers()).toHaveLength(3);
+
+    store.toggleStreakFilter('short');
+    store.clearStreakFilter();
+    expect(store.filteredPlayers()).toHaveLength(3);
+  });
+
   it('filtre par pseudo ou email', async () => {
     const store = create();
     await store.load();

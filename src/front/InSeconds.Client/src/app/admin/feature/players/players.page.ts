@@ -30,7 +30,8 @@ import { PlayerRowComponent } from '../../ui/players/player-row/player-row.compo
   template: `
     <section class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" data-testid="admin-players-page">
       @if (store.isFulfilled() && store.players().length > 0) {
-        <app-players-loyalty [streaks]="store.streaks()" [nextDayReturnRate]="store.nextDayReturnRate()" />
+        <app-players-loyalty [streaks]="store.streaks()" [nextDayReturnRate]="store.nextDayReturnRate()" [activeBucket]="store.streakFilter()"
+          (bucketChange)="store.toggleStreakFilter($event)" (cleared)="store.clearStreakFilter()" />
       }
       <div class="rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">

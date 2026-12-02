@@ -1,13 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CooldownTone } from '../../../domain/cooldown';
+import { PreviewFilter, StatusFilter } from '../../../domain/pool-filters';
 import { POOL_VIEW } from '../../../domain/pool-views';
 import { PoolToolbarComponent } from './pool-toolbar.component';
 
 type Inputs = Partial<{
   view: string; selectedCount: number; selectionHasUsedTrack: boolean; totalCount: number; availableCount: number; usedCount: number;
   disabledCount: number; missingPreviewCount: number; cooldownDays: number | null; cooldownTone: CooldownTone | null;
-  addPanelOpen: boolean; rechecking: boolean; hardestFirst: boolean;
+  addPanelOpen: boolean; rechecking: boolean; hardestFirst: boolean; statusFilter: StatusFilter; previewFilter: PreviewFilter;
 }>;
 
 describe('PoolToolbarComponent', () => {
@@ -28,13 +29,21 @@ describe('PoolToolbarComponent', () => {
     set('addPanelOpen', inputs.addPanelOpen ?? false);
     if (inputs.rechecking !== undefined) set('rechecking', inputs.rechecking);
     if (inputs.hardestFirst !== undefined) set('hardestFirst', inputs.hardestFirst);
-    const emitted = { deselectAll: vi.fn(), deleteSelection: vi.fn(), recheckSelection: vi.fn(), toggleAdd: vi.fn(), sortHardest: vi.fn() };
+    if (inputs.statusFilter !== undefined) set('statusFilter', inputs.statusFilter);
+    if (inputs.previewFilter !== undefined) set('previewFilter', inputs.previewFilter);
+    const emitted = {
+      deselectAll: vi.fn(), deleteSelection: vi.fn(), recheckSelection: vi.fn(), toggleAdd: vi.fn(), sortHardest: vi.fn(),
+      statusChange: vi.fn(), previewChange: vi.fn(), showAll: vi.fn(),
+    };
     const component = fixture.componentInstance;
     component.deselectAll.subscribe(emitted.deselectAll);
     component.deleteSelection.subscribe(emitted.deleteSelection);
     component.recheckSelection.subscribe(emitted.recheckSelection);
     component.toggleAdd.subscribe(emitted.toggleAdd);
     component.sortHardest.subscribe(emitted.sortHardest);
+    component.statusChange.subscribe(emitted.statusChange);
+    component.previewChange.subscribe(emitted.previewChange);
+    component.showAll.subscribe(emitted.showAll);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const byTestId = (id: string) => element.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
@@ -128,7 +137,8 @@ describe('PoolToolbarComponent', () => {
       const { byTestId, buttonWith } = render({ view: 'daily', availableCount: 90, usedCount: 30, selectedCount: 5 });
 
       const counts = byTestId('pool-counts')!.textContent!;
-      expect(counts).toContain('admin.pool.availableUsed');
+      expect(counts).toContain('admin.pool.availableCount');
+      expect(counts).toContain('admin.pool.usedCount');
       expect(counts).not.toContain('admin.pool.totalCount');
       expect(buttonWith('admin.pool.add')).toBeUndefined();
       expect(buttonWith('admin.pool.delete')).toBeUndefined();
@@ -180,6 +190,57 @@ describe('PoolToolbarComponent', () => {
 
     it("est remplacé par la sélection : pas de tri pendant qu'on sélectionne", () => {
       expect(render({ selectedCount: 2 }).byTestId('sort-hardest')).toBeNull();
+    });
+  });
+
+  describe('compteurs filtres', () => {
+    it('« tous » est marqué tant qu\'aucun filtre de compteur n\'est posé', () => {
+      const { byTestId } = render({ disabledCount: 3, missingPreviewCount: 5 });
+
+      expect(byTestId('count-filter-all')!.getAttribute('aria-pressed')).toBe('true');
+      expect(byTestId('count-filter-disabled')!.getAttribute('aria-pressed')).toBe('false');
+      expect(byTestId('count-filter-missing')!.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('un clic sur « désactivés » ou « sans extrait » pose le filtre, un second le retire', () => {
+      const idle = render({ disabledCount: 3, missingPreviewCount: 5 });
+      idle.byTestId('count-filter-disabled')!.click();
+      idle.byTestId('count-filter-missing')!.click();
+      expect(idle.emitted.statusChange).toHaveBeenCalledWith('disabled');
+      expect(idle.emitted.previewChange).toHaveBeenCalledWith('missing');
+
+      TestBed.resetTestingModule();
+      const active = render({ disabledCount: 3, missingPreviewCount: 5, statusFilter: 'disabled', previewFilter: 'missing' });
+      active.byTestId('count-filter-disabled')!.click();
+      active.byTestId('count-filter-missing')!.click();
+      expect(active.byTestId('count-filter-disabled')!.getAttribute('aria-pressed')).toBe('true');
+      expect(active.byTestId('count-filter-all')!.getAttribute('aria-pressed')).toBe('false');
+      expect(active.emitted.statusChange).toHaveBeenCalledWith('all');
+      expect(active.emitted.previewChange).toHaveBeenCalledWith('all');
+    });
+
+    it('« tous » défait les filtres des compteurs', () => {
+      const { byTestId, emitted } = render({ statusFilter: 'disabled' });
+
+      byTestId('count-filter-all')!.click();
+
+      expect(emitted.showAll).toHaveBeenCalled();
+    });
+
+    it('un filtre actif garde son compteur affiché même à zéro, pour pouvoir le retirer', () => {
+      expect(render({ disabledCount: 0, statusFilter: 'disabled' }).byTestId('count-filter-disabled')).not.toBeNull();
+      TestBed.resetTestingModule();
+      expect(render({ disabledCount: 0 }).byTestId('count-filter-disabled')).toBeNull();
+    });
+
+    it('vue d\'un mode : disponibles et utilisés sont des filtres de statut', () => {
+      const { byTestId, emitted } = render({ view: 'daily', availableCount: 90, usedCount: 30 });
+
+      byTestId('count-filter-available')!.click();
+      byTestId('count-filter-used')!.click();
+
+      expect(emitted.statusChange).toHaveBeenNthCalledWith(1, 'available');
+      expect(emitted.statusChange).toHaveBeenNthCalledWith(2, 'used');
     });
   });
 });

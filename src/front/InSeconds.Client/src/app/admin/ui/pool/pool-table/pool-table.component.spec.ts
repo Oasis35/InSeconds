@@ -6,10 +6,8 @@ import { poolTrack as track } from '../../../domain/testing/pool-track.fixture';
 import { PoolTableComponent } from './pool-table.component';
 
 describe('PoolTableComponent', () => {
-  /** Un bouton d'action de la ligne, par son repère de test (pas par son glyphe). */
-  const action = (r: HTMLElement, id: string) => r.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`) ?? undefined;
   function render(tracks: PoolTrack[], inputs: Partial<{
-    selectedIds: number[]; togglingIds: number[]; sort: PoolSort | null; loading: boolean; totalCount: number;
+    selectedIds: number[]; sort: PoolSort | null; loading: boolean; totalCount: number;
     page: number; pages: number; filteredCount: number; view: string;
   }> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
@@ -18,7 +16,6 @@ describe('PoolTableComponent', () => {
     set('tracks', tracks);
     set('view', inputs.view ?? 'pool');
     set('selectedIds', inputs.selectedIds ?? []);
-    set('togglingIds', inputs.togglingIds ?? []);
     set('sort', inputs.sort ?? null);
     set('page', inputs.page ?? 0);
     set('pages', inputs.pages ?? 1);
@@ -28,18 +25,15 @@ describe('PoolTableComponent', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const row = (index = 0) => element.querySelectorAll('tbody tr')[index] as HTMLElement;
-    const button = (r: HTMLElement, text: string) =>
-      Array.from(r.querySelectorAll('button')).find(b => b.textContent?.trim().startsWith(text)) as HTMLButtonElement | undefined;
-    return { fixture, component: fixture.componentInstance, element, row, button };
+    return { fixture, component: fixture.componentInstance, element, row };
   }
 
   describe('extrait manquant', () => {
     const now = new Date('2026-11-24T12:00:00Z');
 
-    function renderMissing(overrides: Parameters<typeof track>[0], recheckingIds: number[] = []) {
+    function renderMissing(overrides: Parameters<typeof track>[0]) {
       const view = render([track({ preview: 'missing', ...overrides })]);
       view.fixture.componentRef.setInput('now', now);
-      view.fixture.componentRef.setInput('recheckingIds', recheckingIds);
       view.fixture.detectChanges();
       return view;
     }
@@ -55,139 +49,68 @@ describe('PoolTableComponent', () => {
     it('n\'affiche pas de durée sans date', () => {
       expect(renderMissing({ previewMissingSince: null }).row().querySelector('[data-testid="missing-since"]')).toBeNull();
     });
-
-    it('propose « Revérifier » sur un morceau manquant seulement, désactivé pendant le contrôle', () => {
-      const idle = renderMissing({});
-      expect(idle.row().querySelector<HTMLButtonElement>('[data-testid="recheck-track"]')?.disabled).toBe(false);
-
-      TestBed.resetTestingModule();
-      const busy = renderMissing({ id: 7 }, [7]);
-      expect(busy.row().querySelector<HTMLButtonElement>('[data-testid="recheck-track"]')?.disabled).toBe(true);
-
-      TestBed.resetTestingModule();
-      expect(render([track({ preview: 'available' })]).row().querySelector('[data-testid="recheck-track"]')).toBeNull();
-    });
-
-    it('propose « Remplacer » sur un morceau manquant, grisé s\'il est dans le défi du jour', () => {
-      const free = renderMissing({});
-      expect(free.row().querySelector<HTMLButtonElement>('[data-testid="replace-track"]')?.disabled).toBe(false);
-
-      TestBed.resetTestingModule();
-      expect(renderMissing({ id: 8, usageCount: 2, lastUsedDate: '2026-11-01' }).row().querySelector<HTMLButtonElement>('[data-testid="replace-track"]')?.disabled).toBe(false);
-
-      TestBed.resetTestingModule();
-      expect(renderMissing({ id: 9, usageCount: 1, inCurrentChallenge: true }).row().querySelector<HTMLButtonElement>('[data-testid="replace-track"]')?.disabled).toBe(true);
-
-      TestBed.resetTestingModule();
-      expect(render([track({ preview: 'available' })]).row().querySelector('[data-testid="replace-track"]')).toBeNull();
-    });
-
-    it('émet le morceau au clic sur « Remplacer »', () => {
-      const missing = track({ id: 3, preview: 'missing' });
-      const { fixture, row } = render([missing]);
-      const emitted: PoolTrack[] = [];
-      fixture.componentInstance.replace.subscribe(t => emitted.push(t));
-
-      row().querySelector<HTMLButtonElement>('[data-testid="replace-track"]')?.click();
-
-      expect(emitted).toEqual([missing]);
-    });
-
-    it('émet le morceau au clic sur « Revérifier »', () => {
-      const missing = track({ id: 3, preview: 'missing' });
-      const { fixture, row } = render([missing]);
-      const emitted: PoolTrack[] = [];
-      fixture.componentInstance.recheck.subscribe(t => emitted.push(t));
-
-      row().querySelector<HTMLButtonElement>('[data-testid="recheck-track"]')?.click();
-
-      expect(emitted).toEqual([missing]);
-    });
   });
 
-  describe('actions d\'une ligne', () => {
-    it('un morceau jamais utilisé se supprime, sans bouton de désactivation', () => {
-      const { row, button } = render([track()]);
+  describe('ouverture du détail', () => {
+    it('une ligne n\'a plus d\'action : seulement la case à cocher et le nom de l\'artiste qui ouvre le détail', () => {
+      const { row } = render([track({ id: 3 })]);
 
-      expect(action(row(), 'delete-track')).toBeDefined();
-      expect(button(row(), 'admin.pool.disable')).toBeUndefined();
+      expect(row().querySelectorAll('button')).toHaveLength(1);
+      expect(row().querySelector('[data-testid="open-track"]')?.textContent?.trim()).toBe('Artiste');
       expect(row().textContent).toContain('admin.pool.neverPlayed');
     });
 
-    it('un morceau utilisé se désactive à la place de la suppression', () => {
-      const { row, button } = render([track({ usageCount: 2 })]);
+    it('émet le morceau au clic sur la ligne et sur le nom de l\'artiste, mais pas sur la case à cocher', () => {
+      const { component, row } = render([track({ id: 3 })]);
+      const open = vi.fn(), toggle = vi.fn();
+      component.open.subscribe(open);
+      component.toggleSelection.subscribe(toggle);
 
-      expect(action(row(), 'delete-track')).toBeUndefined();
-      expect(button(row(), 'admin.pool.disable')?.disabled).toBe(false);
-      expect(row().querySelector('[data-testid="usage-badge"]')?.textContent).toContain('admin.pool.views.daily');
+      row().click();
+      row().querySelector<HTMLButtonElement>('[data-testid="open-track"]')!.click();
+      expect(open).toHaveBeenCalledTimes(2);
+      expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+
+      (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click();
+      expect(toggle).toHaveBeenCalledWith(3);
+      expect(open).toHaveBeenCalledTimes(2);
     });
 
-    it('un morceau joué seulement par un autre mode est utilisé : désactivation, pastille de ce mode, pas de suppression', () => {
-      const { row, button } = render([track({
-        usedByMode: true,
-        usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
-      })]);
+    it('marque la ligne dont le détail est ouvert', () => {
+      const { fixture, row } = render([track({ id: 3 }), track({ id: 4 })]);
+      fixture.componentRef.setInput('openId', 4);
+      fixture.detectChanges();
 
-      expect(action(row(), 'delete-track')).toBeUndefined();
-      expect(button(row(), 'admin.pool.disable')?.disabled).toBe(false);
-      expect(row().querySelector('[data-testid="usage-badge"]')?.textContent).toContain('autre');
+      expect(row(1).style.background).toContain('--bg-inactive');
+      expect(row(0).style.background).toBe('');
     });
 
-    it('un morceau du défi du jour ne se désactive pas (bouton grisé)', () => {
-      const { row, button } = render([track({ usageCount: 1, inCurrentChallenge: true })]);
+    it('un morceau désactivé est atténué', () => {
+      const { row } = render([track({ usageCount: 1, isDisabled: true })]);
 
-      expect(button(row(), 'admin.pool.disable')?.disabled).toBe(true);
-    });
-
-    it('un morceau désactivé se réactive, même dans le défi du jour', () => {
-      const { row, button } = render([track({ usageCount: 1, isDisabled: true, inCurrentChallenge: true })]);
-
-      expect(button(row(), 'admin.pool.enable')?.disabled).toBe(false);
       expect(row().textContent).toContain('admin.pool.disabled');
       expect(row().querySelector('td.opacity-50')).not.toBeNull();
     });
 
-    it('grise le bouton pendant que la désactivation est envoyée', () => {
-      const { row, button } = render([track({ id: 5, usageCount: 1 })], { togglingIds: [5] });
+    it('un morceau joué seulement par un autre mode est utilisé, avec la pastille de ce mode', () => {
+      const { row } = render([track({
+        usedByMode: true,
+        usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
+      })]);
 
-      expect(button(row(), 'admin.pool.disable')?.disabled).toBe(true);
-    });
-
-    it('le renommage reste possible sur toutes les lignes, défi du jour compris', () => {
-      const { row } = render([track({ usageCount: 1, inCurrentChallenge: true })]);
-
-      expect(action(row(), 'edit-track')?.disabled).toBe(false);
-    });
-
-    it('émet le morceau pour chaque action', () => {
-      const { component, row } = render([track({ id: 3 })]);
-      const listen = vi.fn(), edit = vi.fn(), remove = vi.fn(), toggle = vi.fn();
-      component.listen.subscribe(listen);
-      component.edit.subscribe(edit);
-      component.delete.subscribe(remove);
-      component.toggleSelection.subscribe(toggle);
-
-      action(row(), 'listen-track')!.click();
-      action(row(), 'edit-track')!.click();
-      action(row(), 'delete-track')!.click();
-      (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click();
-
-      expect(listen).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
-      expect(edit).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
-      expect(remove).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
-      expect(toggle).toHaveBeenCalledWith(3);
+      expect(row().querySelector('[data-testid="usage-badge"]')?.textContent).toContain('autre');
     });
   });
 
   describe('colonnes', () => {
-    it('pool général : sélection, actions, artiste, titre, genre, extrait, statut, usage, trouvé (aucune date)', () => {
+    it('pool général : sélection, artiste, titre, genre, extrait, statut, usage, trouvé (aucune date)', () => {
       const { row, element } = render([track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 })]);
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
-      expect(cells[2]).toBe('Artiste');
-      expect(cells[3]).toBe('Titre');
-      expect(cells).toHaveLength(9);
-      expect(cells[6]).toContain('admin.pool.used');
+      expect(cells[1]).toBe('Artiste');
+      expect(cells[2]).toBe('Titre');
+      expect(cells).toHaveLength(8);
+      expect(cells[5]).toContain('admin.pool.used');
       expect(element.textContent).not.toContain('2026-10-05');
     });
 
@@ -212,44 +135,32 @@ describe('PoolTableComponent', () => {
       expect(row(1).querySelector('[data-testid="genres"]')?.textContent?.trim()).toBe('');
     });
 
-    it('vue d\'un mode : ce que le mode en dit, sans extrait, statut, genre, case à cocher ni suppression', () => {
+    it('vue d\'un mode : ce que le mode en dit, sans extrait, statut, genre ni case à cocher', () => {
       const { row } = render([track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 })], { view: 'daily' });
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
-      expect(cells).toHaveLength(7);
-      expect(cells[1]).toBe('Artiste');
-      expect(cells[3]).toBe('2026-10-05');
-      expect(cells[4]).toBe('2026-11-04');
-      expect(cells[5]).toBe('3');
+      expect(cells).toHaveLength(6);
+      expect(cells[0]).toBe('Artiste');
+      expect(cells[2]).toBe('2026-10-05');
+      expect(cells[3]).toBe('2026-11-04');
+      expect(cells[4]).toBe('3');
       expect(row().querySelector('input[type="checkbox"]')).toBeNull();
-      expect(action(row(), 'edit-track')).toBeUndefined();
-      expect(action(row(), 'delete-track')).toBeUndefined();
     });
 
     it('vue d\'un mode : dates vides et zéro apparition pour un morceau que ce mode n\'a pas joué', () => {
       const { row } = render([track()], { view: 'daily' });
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
+      expect(cells[2]).toBe('');
       expect(cells[3]).toBe('');
-      expect(cells[4]).toBe('');
-      expect(cells[5]).toBe('0');
-    });
-
-    it('vue d\'un mode : « ↗ » demande à ouvrir le morceau dans le pool', () => {
-      const { component, row } = render([track({ id: 7 })], { view: 'daily' });
-      const open = vi.fn();
-      component.openInPool.subscribe(open);
-
-      action(row(), 'open-in-pool')!.click();
-
-      expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
+      expect(cells[4]).toBe('0');
     });
 
     it('montre l\'état de l\'extrait, rien tant qu\'il n\'a pas été contrôlé', () => {
       const { row } = render([track({ preview: 'missing' }), track({ id: 2, preview: 'unknown' })]);
 
-      expect(row(0).querySelectorAll('td')[5].textContent).toContain('admin.pool.previewMissing');
-      expect(row(1).querySelectorAll('td')[5].textContent?.trim()).toBe('');
+      expect(row(0).querySelectorAll('td')[4].textContent).toContain('admin.pool.previewMissing');
+      expect(row(1).querySelectorAll('td')[4].textContent?.trim()).toBe('');
     });
 
     it('émet la colonne triée et indique le sens', () => {

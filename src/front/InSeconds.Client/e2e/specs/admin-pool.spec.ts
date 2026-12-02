@@ -148,16 +148,18 @@ test.describe('Admin - pool', () => {
     await admin.poolSearchInput().fill('Sabrina Carpenter');
     await expect(page.getByRole('cell', { name: 'Sabrina Carpenter', exact: true })).toBeVisible();
 
-    // Clique sur la corbeille
-    await page.getByRole('button', { name: '🗑' }).first().click();
+    // Ouvre le détail du morceau, puis « Supprimer »
+    await admin.openTrack('Sabrina Carpenter');
+    await admin.trackDetail().getByTestId('detail-delete').click();
     await expect(admin.deleteModal()).toBeVisible();
     await expect(page.getByText('Sabrina Carpenter - Espresso')).toBeVisible();
 
     await admin.confirmDeleteButton().click();
     await expect(admin.deleteModal()).not.toBeVisible();
 
-    // Le morceau a disparu
+    // Le morceau a disparu, et sa feuille de détail s'est refermée
     await expect(page.getByRole('cell', { name: 'Sabrina Carpenter', exact: true })).not.toBeVisible();
+    await expect(admin.trackDetail()).toHaveCount(0);
   });
 
   test('annule une suppression', async ({ page }) => {
@@ -167,7 +169,8 @@ test.describe('Admin - pool', () => {
     await new AdminPage(page).clickTab('Morceaux');
 
     await admin.poolSearchInput().fill('Sabrina Carpenter');
-    await page.getByRole('button', { name: '🗑' }).first().click();
+    await admin.openTrack('Sabrina Carpenter');
+    await admin.trackDetail().getByTestId('detail-delete').click();
     await expect(admin.deleteModal()).toBeVisible();
 
     await admin.cancelDeleteButton().click();
@@ -185,9 +188,11 @@ test.describe('Admin - pool', () => {
     // Coldplay - Yellow fait partie du défi J-2 du seed : pas de corbeille, un bouton « Désactiver » à la place.
     await admin.poolSearchInput().fill('Coldplay');
     const row = admin.poolRow('Coldplay');
-    await expect(row.getByRole('button', { name: '🗑' })).toHaveCount(0);
-    await expect(row.getByRole('button', { name: 'Désactiver' })).toBeEnabled();
-    await expect(row.getByRole('button', { name: '▶' })).toBeEnabled();
+    await admin.openTrack('Coldplay');
+    const detail = admin.trackDetail();
+    await expect(detail.getByTestId('detail-delete')).toHaveCount(0);
+    await expect(detail.getByRole('button', { name: 'Désactiver' })).toBeEnabled();
+    await expect(detail.getByTestId('detail-listen')).toBeEnabled();
 
     await row.getByRole('checkbox').check();
     await expect(page.getByRole('button', { name: 'Supprimer (1)' })).toBeDisabled();
@@ -201,24 +206,29 @@ test.describe('Admin - pool', () => {
 
     // Eminem est dans le défi du jour : « Désactiver » grisé.
     await admin.poolSearchInput().fill('Eminem');
-    await expect(admin.poolRow('Eminem').getByRole('button', { name: 'Désactiver' })).toBeDisabled();
+    await admin.openTrack('Eminem');
+    await expect(admin.trackDetail().getByRole('button', { name: 'Désactiver' })).toBeDisabled();
+    // La raison est écrite dans la feuille (un tooltip ne se voit pas au doigt).
+    await expect(admin.trackDetail().getByText('désactivable à partir de demain')).toBeVisible();
 
     // Coldplay (défi J-2) : désactivable, reste dans le pool avec le badge « Désactivé ».
     await admin.poolSearchInput().fill('Coldplay');
-    await admin.poolRow('Coldplay').getByRole('button', { name: 'Désactiver' }).click();
-    await expect(admin.poolRow('Coldplay').getByRole('button', { name: 'Réactiver' })).toBeVisible();
+    await admin.openTrack('Coldplay');
+    await admin.trackDetail().getByRole('button', { name: 'Désactiver' }).click();
+    await expect(admin.trackDetail().getByRole('button', { name: 'Réactiver' })).toBeVisible();
     await expect(admin.poolRow('Coldplay').getByText('Désactivé', { exact: true })).toBeVisible();
 
-    // Retrouvable via le filtre « Désactivés », qui ne montre que lui.
+    // Retrouvable par le compteur « désactivés », qui ne montre que lui ; « tous » rend la liste.
     await admin.poolSearchInput().fill('');
-    await admin.poolFilterStatus().selectOption('disabled');
+    await page.getByTestId('count-filter-disabled').click();
+    await expect(page.getByTestId('count-filter-disabled')).toHaveAttribute('aria-pressed', 'true');
     await expect(admin.poolRow('Coldplay')).toBeVisible();
 
-    await admin.poolRow('Coldplay').getByRole('button', { name: 'Réactiver' }).click();
+    await admin.trackDetail().getByRole('button', { name: 'Réactiver' }).click();
     await expect(admin.poolRow('Coldplay')).not.toBeVisible();
-    await admin.poolFilterStatus().selectOption('all');
+    await page.getByTestId('count-filter-all').click();
     await admin.poolSearchInput().fill('Coldplay');
-    await expect(admin.poolRow('Coldplay').getByRole('button', { name: 'Désactiver' })).toBeEnabled();
+    await expect(admin.trackDetail().getByRole('button', { name: 'Désactiver' })).toBeEnabled();
   });
 
   test('renomme un morceau déjà utilisé, défi du jour compris', async ({ page, api }) => {
@@ -229,7 +239,8 @@ test.describe('Admin - pool', () => {
 
     // Eminem est dans le défi du jour : renommable lui aussi, avec un avertissement.
     await admin.poolSearchInput().fill('Eminem');
-    await admin.poolRow('Eminem').getByRole('button', { name: '✎' }).click();
+    await admin.openTrack('Eminem');
+    await admin.trackDetail().getByTestId('detail-edit').click();
     await expect(page.getByRole('alert').filter({ hasText: 'défi du jour' })).toBeVisible();
     await admin.editTitleInput().fill('Titre corrigé');
     await admin.editSaveButton().click();
@@ -238,13 +249,14 @@ test.describe('Admin - pool', () => {
 
     // Coldplay (défi J-2) : renommable. Échap referme la modale sans rien changer.
     await admin.poolSearchInput().fill('Coldplay');
-    await admin.poolRow('Coldplay').getByRole('button', { name: '✎' }).click();
+    await admin.openTrack('Coldplay');
+    await admin.trackDetail().getByTestId('detail-edit').click();
     await expect(admin.editModalTitle()).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'défi du jour' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(admin.editModalTitle()).not.toBeVisible();
 
-    await admin.poolRow('Coldplay').getByRole('button', { name: '✎' }).click();
+    await admin.trackDetail().getByTestId('detail-edit').click();
     await admin.editTitleInput().fill('Yellow (Live)');
     await admin.editSaveButton().click();
     await expect(admin.editModalTitle()).not.toBeVisible();
@@ -262,7 +274,8 @@ test.describe('Admin - pool', () => {
     await admin.poolSearchInput().fill('Coldplay');
     // Petit écran seulement une fois connecté : en mobile, « Se déconnecter » est replié dans le panneau technique.
     await page.setViewportSize({ width: 375, height: 420 });
-    await admin.poolRow('Coldplay').getByRole('button', { name: '✎' }).click();
+    await admin.openTrack('Coldplay');
+    await admin.trackDetail().getByTestId('detail-edit').click();
     await expect(admin.editModalTitle()).toBeVisible();
 
     // Le conteneur de la fenêtre défile : sa hauteur visible tient dans l'écran, son contenu est plus haut.
@@ -344,7 +357,8 @@ test.describe('Admin - pool', () => {
     await admin.login();
     await new AdminPage(page).clickTab('Morceaux');
 
-    await page.getByRole('button', { name: '▶', exact: true }).first().click();
+    await page.getByTestId('open-track').first().click();
+    await page.getByTestId('detail-listen').click();
 
     const modal = page.getByRole('dialog').filter({ hasText: 'Écouter l\'extrait' });
     await expect(modal).toBeVisible();
@@ -353,5 +367,95 @@ test.describe('Admin - pool', () => {
 
     await modal.getByRole('button', { name: 'Fermer' }).click();
     await expect(modal).not.toBeVisible();
+  });
+
+  test('la feuille de détail est dans l\'adresse : Retour la ferme, un lien la rouvre', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+    await expect(admin.trackDetail()).toHaveCount(0);
+
+    await admin.openTrack('Coldplay');
+    await expect(page).toHaveURL(/morceau=\d+/);
+    await expect(page.getByTestId('admin-detail-title')).toHaveText('Coldplay');
+
+    await page.goBack();
+    await expect(admin.trackDetail()).toHaveCount(0);
+    await expect(page).not.toHaveURL(/morceau=/);
+
+    await page.goForward();
+    await expect(admin.trackDetail()).toBeVisible();
+
+    // Un lien partagé rouvre la feuille ; la croix la ferme sans quitter l'admin.
+    await page.reload();
+    await expect(page.getByTestId('admin-detail-title')).toHaveText('Coldplay');
+    await page.getByTestId('admin-detail-close').click();
+    await expect(admin.trackDetail()).toHaveCount(0);
+    await expect(page).toHaveURL(/\/admin\/catalogue/);
+  });
+
+  test('Échap ferme la feuille de détail, et le focus y entre à l\'ouverture', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+
+    await admin.openTrack('Coldplay');
+    await expect(admin.trackDetail().locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+
+    await expect(admin.trackDetail()).toHaveCount(0);
+  });
+
+  test('sur téléphone, la feuille de détail prend tout l\'écran', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+    await page.setViewportSize({ width: 375, height: 700 });
+
+    await admin.openTrack('Coldplay');
+
+    const box = await admin.trackDetail().boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(375);
+    expect(box!.height).toBeGreaterThanOrEqual(700);
+    // Les actions font au moins 44 px de haut.
+    const action = await page.getByTestId('detail-listen').boundingBox();
+    expect(action!.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test('sur PC, la feuille de détail est un panneau à côté de la liste', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+
+    await admin.openTrack('Coldplay');
+
+    const box = await admin.trackDetail().boundingBox();
+    expect(box!.width).toBeLessThan(500);
+    // La liste reste visible et utilisable : on peut ouvrir un autre morceau sans fermer le panneau.
+    await admin.openTrack('Eminem');
+    await expect(page.getByTestId('admin-detail-title')).toHaveText('Eminem');
+  });
+
+  test('les compteurs du haut sont des filtres : « sans extrait » ne garde que les 5 morceaux sans extrait', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+    const all = page.getByTestId('count-filter-all');
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByTestId('count-filter-missing').click();
+
+    await expect(page.getByTestId('count-filter-missing')).toHaveAttribute('aria-pressed', 'true');
+    await expect(all).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('cell', { name: 'Manquante' })).toHaveCount(5);
+
+    await all.click();
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('tbody tr')).toHaveCount(15);
   });
 });

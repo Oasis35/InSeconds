@@ -440,7 +440,6 @@
       "selected": "{{ count }} selected",
       "deselectAll": "Deselect all",
       "delete": "Delete ({{ count }})",
-      "availableUsed": "{{ available }} available · {{ used }} used",
       "add": "+ Add",
       "close": "✕ Close",
       "searchPlaceholder": "Search artist or title...",
@@ -470,16 +469,13 @@
       "colLastUsed": "Last used",
       "colUnlockDate": "Unlock date",
       "colUsageCount": "Usage count",
-      "colActions": "Actions",
       "ok": "OK",
       "listenTitle": "Play the preview",
-      "deleteTitle": "Delete",
       "tracksCount": "track(s)",
       "page": "page {{ current }}/{{ total }}",
       "lastUsedFrom": "Used from",
       "lastUsedTo": "Used until",
       "deleteUsedSelection": "The selection includes a track already used in a challenge: can't be deleted",
-      "editTitle": "Edit artist or title",
       "disable": "Disable",
       "enable": "Enable",
       "disabled": "Disabled",
@@ -524,7 +520,16 @@
       "colFound": "Found",
       "foundHint": "Over {{ count }} answers",
       "hardestFirst": "Least found",
-      "noGenre": "No genre"
+      "noGenre": "No genre",
+      "countFilters": "Filter by count",
+      "availableCount": "{{ count }} available",
+      "usedCount": "{{ count }} used",
+      "detail": {
+        "listen": "Listen to the preview",
+        "edit": "Edit artist or title",
+        "delete": "Delete",
+        "year": "Year"
+      }
     },
     "deleteModal": {
       "title": "Confirm deletion",
@@ -768,7 +773,9 @@
         "long": "7 days or more"
       },
       "nextDayReturn": "Come back the next day:",
-      "nextDayReturnHint": "of a day's players (over the last 30 days)"
+      "nextDayReturnHint": "of a day's players (over the last 30 days)",
+      "streakFilters": "Filter by current streak",
+      "allAccounts": "All accounts"
     },
     "system": {
       "deployment": "Deployment",
@@ -1030,6 +1037,9 @@
         "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
         "started": "Run started: tracks reach \"To review\" in a few moments."
       }
+    },
+    "detail": {
+      "close": "Close details"
     }
   },
   "daily": {
