@@ -857,7 +857,7 @@
         "jobError": "Task failed: {{ subject }}",
         "jobWarn": "Task to watch: {{ subject }}",
         "jobLate": "Task not run for more than 26 h: {{ subject }}",
-        "ciFailure": "CI red: {{ subject }}",
+        "ciFailure": "CI failing: {{ subject }}",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
       }
     },

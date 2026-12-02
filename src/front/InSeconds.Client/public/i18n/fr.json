@@ -857,7 +857,7 @@
         "jobError": "Tâche en échec : {{ subject }}",
         "jobWarn": "Tâche à surveiller : {{ subject }}",
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
-        "ciFailure": "CI rouge : {{ subject }}",
+        "ciFailure": "CI en échec : {{ subject }}",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
       }
     },
