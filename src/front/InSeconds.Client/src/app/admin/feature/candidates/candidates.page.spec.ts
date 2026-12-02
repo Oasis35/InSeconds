@@ -97,8 +97,44 @@ describe('CandidatesPage', () => {
     expect(api.candidatePreviewUrl).toHaveBeenCalledWith(1);
   });
 
+  it('garde les filtres repliés, avec leur nombre, jusqu\'au clic', async () => {
+    const { q, settle } = await render();
+
+    expect(q('candidates-filters')).toBeNull();
+    expect(q('candidates-filters-toggle').getAttribute('aria-expanded')).toBe('false');
+
+    q('candidates-filters-toggle').click();
+    await settle();
+
+    expect(q('candidates-filters')).not.toBeNull();
+    expect(q('candidates-filters-toggle').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('filtre par origine', async () => {
+    const mixed = [
+      candidate({ id: 1, deezerTrackId: 11, source: 'suggestion' }), candidate({ id: 2, deezerTrackId: 12, source: 'contributor' }),
+      candidate({ id: 3, deezerTrackId: 13 }),
+    ];
+    const { rows, q, settle } = await render({ listCandidates: vi.fn(async () => mixed) });
+    q('candidates-filters-toggle').click();
+    await settle();
+
+    q('candidates-source-suggestion').click();
+    await settle();
+
+    expect(rows()).toHaveLength(1);
+    expect(q('candidates-filters-toggle').textContent).toContain('admin.candidates.filters');
+
+    q('candidates-source-all').click();
+    await settle();
+
+    expect(rows()).toHaveLength(3);
+  });
+
   it('filtre par priorité', async () => {
     const { rows, q, settle } = await render();
+    q('candidates-filters-toggle').click();
+    await settle();
     const select = q<HTMLSelectElement>('candidates-filter-priority');
 
     select.value = 'B';

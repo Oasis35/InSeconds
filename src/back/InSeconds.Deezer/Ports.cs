@@ -126,3 +126,51 @@ public interface IAlbumSource
 {
     Task<AlbumLookup> GetAlbumAsync(long albumId, CancellationToken ct = default);
 }
+
+/// <summary>
+/// Résultat de la lecture d'une liste de morceaux (playlist ou palmarès), avec les trois cas de <see cref="PreviewLookup"/> : une liste
+/// vide (<see cref="Found"/>) n'est pas une liste absente (<see cref="NotFound"/>, code 800) ni une réponse manquante (<see cref="Unavailable"/>).
+/// </summary>
+public abstract record TrackListLookup
+{
+    private TrackListLookup()
+    {
+    }
+
+    /// <summary>Les morceaux de la liste, dans l'ordre de Deezer. L'année n'est pas connue (Deezer ne la donne pas dans une liste) ; le rang et l'extrait le sont.</summary>
+    public sealed record Found(IReadOnlyList<DeezerTrack> Tracks) : TrackListLookup;
+
+    /// <summary>Réponse déterminée : cette liste n'existe pas (ou plus) chez Deezer.</summary>
+    public sealed record NotFound : TrackListLookup;
+
+    public sealed record Unavailable : TrackListLookup;
+}
+
+/// <summary>Ce que Deezer dit d'une playlist : son titre et le nombre de morceaux qu'elle annonce.</summary>
+public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int TrackCount);
+
+/// <summary>Résultat de la lecture d'une playlist (sans ses morceaux), avec les trois cas de <see cref="TrackListLookup"/>.</summary>
+public abstract record PlaylistInfoLookup
+{
+    private PlaylistInfoLookup()
+    {
+    }
+
+    public sealed record Found(DeezerPlaylistInfo Playlist) : PlaylistInfoLookup;
+
+    /// <summary>Réponse déterminée : cette playlist n'existe pas (ou plus) chez Deezer.</summary>
+    public sealed record NotFound : PlaylistInfoLookup;
+
+    public sealed record Unavailable : PlaylistInfoLookup;
+}
+
+/// <summary>Les morceaux d'une playlist éditoriale ou du palmarès du moment : la source des suggestions du sas « À valider ».</summary>
+public interface ITrackListSource
+{
+    /// <summary>Le titre et la taille d'une playlist, pour vérifier un lien collé dans l'admin avant de la suivre.</summary>
+    Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default);
+
+    Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default);
+
+    Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default);
+}

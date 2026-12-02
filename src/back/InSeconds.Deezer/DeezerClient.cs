@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace InSeconds.Deezer;
 
 /// <summary>
-/// Client HTTP de l'API Deezer, qui implémente les cinq ports. C'est l'état réel chez Deezer : le cache
+/// Client HTTP de l'API Deezer, qui implémente les six ports. C'est l'état réel chez Deezer : le cache
 /// des recherches publiques (<see cref="CachedTrackSearch"/>) est un décorateur, utilisé là où l'état exact
 /// n'est pas nécessaire. Les extraits n'ont pas de cache : leurs adresses sont signées pour 15 min (piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
 /// résilience), cf. <see cref="DeezerServiceCollectionExtensions"/>.
@@ -19,7 +19,7 @@ namespace InSeconds.Deezer;
 /// ou un code futur) est « indisponible ».
 /// </remarks>
 public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, IOptions<DeezerOptions>? options = null)
-    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource
+    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource, ITrackListSource
 {
     private const int NoDataErrorCode = 800;
 
@@ -192,6 +192,79 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         }
     }
 
+    public Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default) =>
+        GetTrackListAsync($"/playlist/{playlistId}/tracks?limit={limit}", playlistId, ct);
+
+    public async Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
+    {
+        try
+        {
+            var response = await http.GetFromJsonAsync<DeezerPlaylistResponse>($"/playlist/{playlistId}", JsonOptions, ct);
+
+            if (response?.Error is { } error)
+            {
+                DeezerLog.TrackListError(logger, playlistId, error.Code, error.Message);
+                return error.Code == NoDataErrorCode ? new PlaylistInfoLookup.NotFound() : new PlaylistInfoLookup.Unavailable();
+            }
+
+            // Une réponse sans titre ne dit rien de la playlist : indisponible, comme pour une liste de morceaux sans « data ».
+            if (response is not { Id: > 0, Title: { Length: > 0 } title })
+            {
+                DeezerLog.TrackListRequestFailed(logger, null, playlistId);
+                return new PlaylistInfoLookup.Unavailable();
+            }
+
+            return new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(response.Id, title, Math.Max(0, response.TrackCount)));
+        }
+        // Seule l'annulation demandée par l'appelant est relancée (piège 13).
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            DeezerLog.TrackListRequestFailed(logger, ex, playlistId);
+            return new PlaylistInfoLookup.Unavailable();
+        }
+    }
+
+    public Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default) =>
+        GetTrackListAsync($"/chart/0/tracks?limit={limit}", 0, ct);
+
+    private async Task<TrackListLookup> GetTrackListAsync(string path, long listId, CancellationToken ct)
+    {
+        try
+        {
+            var response = await http.GetFromJsonAsync<DeezerSearchResponse>(path, JsonOptions, ct);
+
+            if (response?.Error is { } error)
+            {
+                DeezerLog.TrackListError(logger, listId, error.Code, error.Message);
+                return error.Code == NoDataErrorCode ? new TrackListLookup.NotFound() : new TrackListLookup.Unavailable();
+            }
+
+            // Une réponse sans champ « data » (corps vide, tronqué) ne dit rien de la liste : indisponible. Seule une liste présente,
+            // même vide, permet de conclure. Un morceau sans identifiant, sans titre ou sans artiste est écarté.
+            if (response?.Data is not { } data)
+            {
+                DeezerLog.TrackListRequestFailed(logger, null, listId);
+                return new TrackListLookup.Unavailable();
+            }
+
+            return new TrackListLookup.Found(data.Where(t => t.Id > 0).Select(ToDeezerTrack).OfType<DeezerTrack>().ToList());
+        }
+        // Seule l'annulation demandée par l'appelant est relancée (piège 13).
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            DeezerLog.TrackListRequestFailed(logger, ex, listId);
+            return new TrackListLookup.Unavailable();
+        }
+    }
+
     private async Task<TrackFetch> FetchTrackAsync(long deezerTrackId, CancellationToken ct)
     {
         try
@@ -294,6 +367,21 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     {
         [JsonPropertyName("data")]
         public List<DeezerTrackResponse>? Data { get; set; }
+
+        [JsonPropertyName("error")]
+        public DeezerError? Error { get; set; }
+    }
+
+    private sealed class DeezerPlaylistResponse
+    {
+        [JsonPropertyName("id")]
+        public long Id { get; set; }
+
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("nb_tracks")]
+        public int TrackCount { get; set; }
 
         [JsonPropertyName("error")]
         public DeezerError? Error { get; set; }

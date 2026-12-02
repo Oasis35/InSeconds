@@ -19,10 +19,12 @@ public static class CatalogueModule
     {
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
+        services.AddOptions<SuggestionOptions>().BindConfiguration(SuggestionOptions.Section);
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
         services.AddSingleton<IPermissionDeclaration, CataloguePermissionDeclaration>();
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
+        services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();
         services.AddScoped<ITrackDirectory, EfTrackDirectory>();
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();
@@ -35,6 +37,7 @@ public static class CatalogueModule
         services.AddScoped<ITrackPoolUsage, TrackPoolUsage>();
         services.AddScheduledJob<RefreshPreviewsJob>(RefreshPreviewsJob.Id, RefreshPreviewsJob.DefaultCron);
         services.AddScheduledJob<RecheckMissingPreviewsJob>(RecheckMissingPreviewsJob.Id, RecheckMissingPreviewsJob.DefaultCron, signalHealthchecks: false);
+        services.AddScheduledJob<SuggestNewTracksJob>(SuggestNewTracksJob.Id, SuggestNewTracksJob.DefaultCron);
         services.AddExceptionHandler<TrackConflictExceptionHandler>();
         return services;
     }

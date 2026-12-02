@@ -29,6 +29,9 @@ public class HandlerRulesTests
         // Contrôle nocturne des genres (catalogue-refresh, NonTransactional : plusieurs minutes de lots espacés) : un album à la fois, son
         // propre enregistrement, jamais une transaction ouverte pendant les pauses.
         "InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore.SaveAlbumGenresAsync",
+        // Suggestions du sas (catalogue-suggest-new, NonTransactional : la lecture des playlists dure plusieurs secondes) : les candidats s'enregistrent
+        // d'un coup, une fois la liste lue, jamais dans une transaction ouverte pendant les appels à Deezer.
+        "InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore.AddSuggestionsAsync",
         // Commande en ligne --freeze-day-stats : ni serveur ni Wolverine, une transaction par jour.
         "InSeconds.Api.Modules.Daily.Application.FreezeDayStatsCommand.CloseOneAsync",
     ];

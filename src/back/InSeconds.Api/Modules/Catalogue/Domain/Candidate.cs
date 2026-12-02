@@ -13,6 +13,19 @@ public enum CandidateStatus : short
     NotFound = 2,
 }
 
+/// <summary>D'où vient un candidat du sas.</summary>
+public enum CandidateSource : short
+{
+    /// <summary>Importé ou posé à la main par l'admin.</summary>
+    Manual = 0,
+
+    /// <summary>Suggéré par la tâche <c>catalogue-suggest-new</c> (playlists éditoriales et palmarès Deezer).</summary>
+    Suggestion = 1,
+
+    /// <summary>Proposé par un contributeur (réservé : pas encore de route).</summary>
+    Contributor = 2,
+}
+
 /// <summary>
 /// Un morceau en attente de décision, dans le sas de l'admin : il n'est pas dans le pool, donc jamais tiré. L'admin l'écoute, puis l'ajoute au
 /// pool (il quitte alors le sas) ou l'écarte (il reste, écarté, pour ne pas être importé de nouveau). Seules les métadonnées de Deezer sont
@@ -54,6 +67,9 @@ public sealed class Candidate
 
     public long? AlbumId { get; private set; }
 
+    /// <summary>D'où vient le candidat ; l'écran de l'admin pourra filtrer dessus.</summary>
+    public CandidateSource Source { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset? ReadAt { get; private set; }
@@ -72,6 +88,14 @@ public sealed class Candidate
             throw new ArgumentOutOfRangeException(nameof(deezerTrackId));
         var candidate = new Candidate { DeezerTrackId = deezerTrackId, CreatedAt = now };
         candidate.SetPriority(priority);
+        return candidate;
+    }
+
+    /// <summary>Un candidat suggéré par la tâche : même chose qu'un import, avec son origine (lu ensuite chez Deezer, par lots espacés).</summary>
+    public static Candidate CreateSuggested(long deezerTrackId, DateTimeOffset now)
+    {
+        var candidate = Create(deezerTrackId, null, now);
+        candidate.Source = CandidateSource.Suggestion;
         return candidate;
     }
 

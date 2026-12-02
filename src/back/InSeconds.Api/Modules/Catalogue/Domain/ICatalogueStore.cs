@@ -106,4 +106,7 @@ public interface ICatalogueStore
 
     /// <summary>Parmi ces identifiants Deezer, ceux qui sont déjà ceux d'un morceau du pool.</summary>
     Task<IReadOnlySet<long>> DeezerIdsInPoolAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
+
+    /// <summary>Le nom de tous les morceaux du pool, désactivés compris (un morceau retiré du jeu n'est pas à resuggérer).</summary>
+    Task<IReadOnlyList<TrackName>> ListPoolNamesAsync(CancellationToken ct);
 }

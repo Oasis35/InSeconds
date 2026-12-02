@@ -720,6 +720,240 @@
         }
       }
     },
+    "/api/admin/catalogue/sources": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "getSources",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/sources/playlists/check": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "checkPlaylist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckedPlaylist"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/sources/playlists": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "followPlaylist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowedPlaylistItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/sources/playlists/{playlistId}": {
+      "delete": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "unfollowPlaylist",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/sources/settings": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "updateSourcesSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSourcesSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/sources/run": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "runSuggestions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSuggestionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogue/themes": {
       "get": {
         "tags": [
@@ -1158,7 +1392,8 @@
           "previewStatus",
           "inCatalogue",
           "isDismissed",
-          "isAdding"
+          "isAdding",
+          "source"
         ],
         "type": "object",
         "properties": {
@@ -1216,6 +1451,9 @@
           },
           "isAdding": {
             "type": "boolean"
+          },
+          "source": {
+            "type": "string"
           }
         }
       },
@@ -1244,6 +1482,31 @@
           "missingWaveformCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "CheckedPlaylist": {
+        "required": [
+          "playlistId",
+          "title",
+          "trackCount",
+          "alreadyFollowed"
+        ],
+        "type": "object",
+        "properties": {
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "trackCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alreadyFollowed": {
+            "type": "boolean"
           }
         }
       },
@@ -1316,6 +1579,43 @@
           }
         }
       },
+      "FollowedPlaylistItem": {
+        "required": [
+          "playlistId",
+          "title",
+          "trackCount",
+          "lastReadAt",
+          "lastAdded"
+        ],
+        "type": "object",
+        "properties": {
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "trackCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastReadAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastAdded": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -1355,6 +1655,74 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "PlaylistRequest": {
+        "required": [
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "string"
+          }
+        }
+      },
+      "PoolBalanceResponse": {
+        "required": [
+          "total",
+          "bands"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PoolBand"
+            }
+          }
+        }
+      },
+      "PoolBand": {
+        "required": [
+          "from",
+          "to",
+          "count",
+          "percent",
+          "targetPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "to": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "targetPercent": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -1498,6 +1866,17 @@
           }
         }
       },
+      "RunSuggestionsResponse": {
+        "required": [
+          "started"
+        ],
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetTrackDisabled": {
         "required": [
           "isDisabled"
@@ -1521,6 +1900,54 @@
               "type": "integer",
               "format": "int32"
             }
+          }
+        }
+      },
+      "SourcesResponse": {
+        "required": [
+          "enabled",
+          "perRun",
+          "maxPlaylists",
+          "playlists",
+          "pool"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "perRun": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxPlaylists": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowedPlaylistItem"
+            }
+          },
+          "pool": {
+            "$ref": "#/components/schemas/PoolBalanceResponse"
+          }
+        }
+      },
+      "SourcesSettingsResponse": {
+        "required": [
+          "enabled",
+          "perRun"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "perRun": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -1844,6 +2271,22 @@
           }
         }
       },
+      "UpdateSourcesSettings": {
+        "required": [
+          "enabled",
+          "perRun"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "perRun": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdateTrack": {
         "required": [
           "deezerTrackId"
@@ -1903,6 +2346,24 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.SetTrackDisabledEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.CheckPlaylistEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.FollowPlaylistEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.UnfollowPlaylistEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateSourcesSettingsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.RunSuggestionsEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.ListThemesEndpoint"

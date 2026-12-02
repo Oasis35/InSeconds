@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
@@ -8,7 +9,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CandidatesStore } from '../../data-access/candidates.store';
-import { Candidate, CANDIDATE_PRIORITIES, PriorityFilter } from '../../domain/candidates';
+import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { ContentTabsComponent } from '../../ui/content-tabs/content-tabs.component';
 
@@ -16,13 +17,13 @@ const DIALOG_MAX_WIDTH = '26rem';
 
 /**
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
- * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin écoute chaque extrait (▶ à gauche), coche ce qu'il garde et clique
+ * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin coche à gauche ce qu'il garde, écoute chaque extrait (▶ à côté) et clique
  * « Ajouter la sélection » : rien n'entre dans le pool sans ce clic. Ce qu'il ne veut pas est écarté, et peut être remis. Plus aucun écran
- * n'y dépose de morceaux : le sas se remplit par un import côté serveur, à venir.
+ * n'y dépose de morceaux : le sas se remplit par la tâche de suggestion (`catalogue-suggest-new`). Les filtres (origine, priorité) sont repliés derrière un bouton.
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [TranslatePipe, ButtonComponent, ErrorMessageComponent, ContentTabsComponent, CandidateListComponent],
+  imports: [RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, ContentTabsComponent, CandidateListComponent],
   providers: [CandidatesStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
@@ -30,26 +31,54 @@ const DIALOG_MAX_WIDTH = '26rem';
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
       <app-content-tabs [candidates]="store.isFulfilled() ? store.todoCount() : null" />
 
-      <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
+      <div class="flex items-start justify-between gap-3">
+        <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
+        <a appButton variant="neutral" size="sm" class="shrink-0" routerLink="/admin/sources" data-testid="candidates-sources-link">{{ 'admin.candidates.sourcesLink' | translate }} ›</a>
+      </div>
 
       @if (store.error(); as error) {
         <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
       }
 
       <div class="flex flex-wrap items-center gap-2" role="group">
+        <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-filters-toggle" [attr.aria-expanded]="filtersOpen()"
+          aria-controls="candidates-filters" [style.color]="store.activeFilterCount() > 0 ? 'var(--text-hi)' : 'var(--text-muted)'"
+          style="border:1px solid var(--border-neutral)" (click)="filtersOpen.set(!filtersOpen())">
+          {{ 'admin.candidates.filters' | translate: { count: store.activeFilterCount() } }} {{ filtersOpen() ? '▴' : '▾' }}
+        </button>
         <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-todo" [attr.aria-pressed]="store.view() === 'todo'"
           [style.color]="store.view() === 'todo' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'todo' ? 'var(--text-sep)' : 'transparent'"
           style="border:1px solid var(--border-neutral)" (click)="store.setView('todo')">{{ 'admin.candidates.viewTodo' | translate: { count: store.todoCount() } }}</button>
         <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-dismissed" [attr.aria-pressed]="store.view() === 'dismissed'"
           [style.color]="store.view() === 'dismissed' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'dismissed' ? 'var(--text-sep)' : 'transparent'"
           style="border:1px solid var(--border-neutral)" (click)="store.setView('dismissed')">{{ 'admin.candidates.viewDismissed' | translate: { count: store.dismissedCount() } }}</button>
-        <select class="app-input w-auto ml-auto" [value]="store.priority() ?? ''" (change)="setPriority($event)" [attr.aria-label]="'admin.candidates.filterPriority' | translate"
-          data-testid="candidates-filter-priority">
-          <option value="">{{ 'admin.candidates.priorityAll' | translate }}</option>
-          @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
-          <option value="none">{{ 'admin.candidates.priorityNone' | translate }}</option>
-        </select>
       </div>
+
+      @if (filtersOpen()) {
+        <div id="candidates-filters" class="flex flex-col gap-3 p-3" style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-card)" data-testid="candidates-filters">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.filterSource' | translate }}</span>
+            <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.candidates.filterSource' | translate">
+              <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-source-all" [attr.aria-pressed]="store.source() === null"
+                [style.color]="store.source() === null ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.source() === null ? 'var(--text-sep)' : 'transparent'"
+                style="border:1px solid var(--border-neutral)" (click)="store.setSource(null)">{{ 'admin.candidates.sourceAll' | translate }}</button>
+              @for (s of sources; track s) {
+                <button type="button" class="text-sm px-3 min-h-11 rounded-full" [attr.data-testid]="'candidates-source-' + s" [attr.aria-pressed]="store.source() === s"
+                  [style.color]="store.source() === s ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.source() === s ? 'var(--text-sep)' : 'transparent'"
+                  style="border:1px solid var(--border-neutral)" (click)="store.setSource(s)">{{ 'admin.candidates.source.' + s | translate }}</button>
+              }
+            </div>
+          </div>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.filterPriority' | translate }}</span>
+            <select class="app-input w-auto self-start" [value]="store.priority() ?? ''" (change)="setPriority($event)" data-testid="candidates-filter-priority">
+              <option value="">{{ 'admin.candidates.priorityAll' | translate }}</option>
+              @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
+              <option value="none">{{ 'admin.candidates.priorityNone' | translate }}</option>
+            </select>
+          </label>
+        </div>
+      }
 
       @if (store.pendingCount() > 0) {
         <p class="text-xs flex flex-wrap items-center gap-x-3" style="color:var(--text-muted)" role="status" data-testid="candidates-reading">
@@ -97,6 +126,8 @@ export class CandidatesPage {
   private readonly injector = inject(Injector);
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly priorities = CANDIDATE_PRIORITIES;
+  protected readonly sources: readonly CandidateSource[] = CANDIDATE_SOURCES;
+  protected readonly filtersOpen = signal(false);
   protected readonly actionErrorKey = signal<string | null>(null);
 
   constructor() {

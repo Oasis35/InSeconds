@@ -51,6 +51,75 @@ public class DeezerClientTests
         Assert.Null(Assert.IsType<TrackMetadataLookup.Found>(withoutAlbum).Track.AlbumId);
     }
 
+    // ---------- Listes (ITrackListSource) : playlists et palmarès ----------
+
+    [Fact]
+    public async Task Playlist_LitLesMorceaux_AvecRangEtExtrait_EtEcarteLesInexploitables()
+    {
+        var lookup = await Create(Ok("""
+            {"data":[
+              {"id":1,"title":"T1","preview":"https://p/1.mp3","rank":900,"artist":{"name":"A"},"album":{"id":7}},
+              {"id":2,"title":"","preview":"","rank":1,"artist":{"name":"A"}},
+              {"id":0,"title":"T3","artist":{"name":"A"}}
+            ],"total":3}
+            """)).GetPlaylistTracksAsync(42, 100, Ct);
+
+        var track = Assert.Single(Assert.IsType<TrackListLookup.Found>(lookup).Tracks);
+        Assert.Equal((1L, "A", "T1", 900, 7L), (track.DeezerTrackId, track.Artist, track.Title, track.Rank, track.AlbumId));
+        Assert.Equal("https://p/1.mp3", track.PreviewUrl);
+        Assert.Null(track.ReleaseYear);
+    }
+
+    [Fact]
+    public async Task Playlist_Vide_EstTrouveeVide() =>
+        Assert.Empty(Assert.IsType<TrackListLookup.Found>(await Create(Ok("""{"data":[],"total":0}""")).GetPlaylistTracksAsync(42, 100, Ct)).Tracks);
+
+    [Fact]
+    public async Task Playlist_Erreur800_Absente() =>
+        Assert.IsType<TrackListLookup.NotFound>(await Create(Ok(NoData)).GetPlaylistTracksAsync(42, 100, Ct));
+
+    [Theory]
+    [InlineData(Quota)]
+    [InlineData(Busy)]
+    [InlineData("{}")]
+    public async Task Piege16_Playlist_ErreurOuCorpsSansData_Indisponible(string body) =>
+        Assert.IsType<TrackListLookup.Unavailable>(await Create(Ok(body)).GetPlaylistTracksAsync(42, 100, Ct));
+
+    [Fact]
+    public async Task InfoPlaylist_LitLeTitreEtLaTaille()
+    {
+        var lookup = await Create(Ok("""{"id":42,"title":"Top Hits 2015","nb_tracks":60}""")).GetPlaylistInfoAsync(42, Ct);
+
+        Assert.Equal(new DeezerPlaylistInfo(42, "Top Hits 2015", 60), Assert.IsType<PlaylistInfoLookup.Found>(lookup).Playlist);
+    }
+
+    [Fact]
+    public async Task InfoPlaylist_Erreur800_Absente() =>
+        Assert.IsType<PlaylistInfoLookup.NotFound>(await Create(Ok(NoData)).GetPlaylistInfoAsync(42, Ct));
+
+    [Theory]
+    [InlineData(Quota)]
+    [InlineData(Busy)]
+    [InlineData("{}")]
+    [InlineData("""{"id":42,"title":"","nb_tracks":3}""")]
+    public async Task Piege16_InfoPlaylist_ErreurOuReponseSansTitre_Indisponible(string body) =>
+        Assert.IsType<PlaylistInfoLookup.Unavailable>(await Create(Ok(body)).GetPlaylistInfoAsync(42, Ct));
+
+    [Fact]
+    public async Task Palmares_AppelleLaBonneRouteEtLimite()
+    {
+        string? path = null;
+        var handler = new StubHttpHandler((request, _) =>
+        {
+            path = request.RequestUri!.PathAndQuery;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"data":[]}""", Encoding.UTF8, "application/json") });
+        });
+
+        await Create(handler).GetChartTracksAsync(25, Ct);
+
+        Assert.Equal("/chart/0/tracks?limit=25", path);
+    }
+
     // ---------- Album (IAlbumSource) : les genres ----------
 
     [Fact]

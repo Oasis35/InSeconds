@@ -6,11 +6,17 @@ export const CANDIDATE_PRIORITIES: readonly CandidatePriority[] = ['A', 'B', 'C'
 /** Où en est la lecture chez Deezer : pas encore lu, lu, ou inconnu de Deezer. */
 export type CandidateStatus = 'pending' | 'ready' | 'not_found';
 
+/** D'où vient un candidat : l'admin, la tâche de suggestion (Deezer) ou un contributeur. */
+export type CandidateSource = 'manual' | 'suggestion' | 'contributor';
+
+export const CANDIDATE_SOURCES: readonly CandidateSource[] = ['suggestion', 'contributor', 'manual'];
+
 /** Un morceau du sas « À valider » : pas dans le pool, donc jamais tiré, tant que l'admin ne l'a pas ajouté. */
 export interface Candidate {
   readonly id: number;
   readonly deezerTrackId: number;
   readonly priority: CandidatePriority | null;
+  readonly source: CandidateSource;
   readonly status: CandidateStatus;
   readonly artist: string | null;
   readonly title: string | null;
@@ -35,10 +41,16 @@ export type CandidateView = 'todo' | 'dismissed';
 
 export type PriorityFilter = CandidatePriority | 'none' | null;
 
+/** Le filtre d'origine : une origine, ou toutes (`null`). */
+export type SourceFilter = CandidateSource | null;
+
 /** Les candidats d'une vue (les ajoutés quittent le sas : la liste n'en a plus). */
-export function candidatesOf(candidates: readonly Candidate[], view: CandidateView, priority: PriorityFilter): Candidate[] {
+export function candidatesOf(
+  candidates: readonly Candidate[], view: CandidateView, priority: PriorityFilter, source: SourceFilter = null,
+): Candidate[] {
   return candidates
     .filter(c => c.isDismissed === (view === 'dismissed'))
+    .filter(c => source === null || c.source === source)
     .filter(c => priority === null || (priority === 'none' ? c.priority === null : c.priority === priority));
 }
 

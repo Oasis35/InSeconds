@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  Candidate, CandidateView, PriorityFilter, candidatesOf, isAddable, sortCandidates,
+  Candidate, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, sortCandidates,
 } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
@@ -17,6 +17,7 @@ interface CandidatesState {
   candidates: readonly Candidate[];
   view: CandidateView;
   priority: PriorityFilter;
+  source: SourceFilter;
   selectedIds: readonly number[];
   /** Ce que la dernière demande d'ajout a donné (message sous la liste) ; `null` : rien à dire. */
   lastAdd: { queued: number; skipped: number } | null;
@@ -32,12 +33,14 @@ interface CandidatesState {
 export const CandidatesStore = signalStore(
   withRequestStatus(),
   withState<CandidatesState>({
-    candidates: [], view: 'todo', priority: null, selectedIds: [], lastAdd: null, busy: false,
+    candidates: [], view: 'todo', priority: null, source: null, selectedIds: [], lastAdd: null, busy: false,
   }),
-  withComputed(({ candidates, view, priority, selectedIds }) => {
-    const shown = computed(() => sortCandidates(candidatesOf(candidates(), view(), priority())));
+  withComputed(({ candidates, view, priority, source, selectedIds }) => {
+    const shown = computed(() => sortCandidates(candidatesOf(candidates(), view(), priority(), source())));
     return {
       shown,
+      /** Les filtres posés (priorité, origine) : le chiffre du bouton « Filtres ». */
+      activeFilterCount: computed(() => (priority() === null ? 0 : 1) + (source() === null ? 0 : 1)),
       /** Ceux qui restent à traiter (ni écartés, ni ajoutés) : le chiffre de l'onglet. */
       todoCount: computed(() => candidates().filter(c => !c.isDismissed).length),
       dismissedCount: computed(() => candidates().filter(c => c.isDismissed).length),
@@ -111,6 +114,9 @@ export const CandidatesStore = signalStore(
       },
       setPriority(priority: PriorityFilter): void {
         patchState(store, { priority });
+      },
+      setSource(source: SourceFilter): void {
+        patchState(store, { source });
       },
 
       toggleSelection(id: number): void {

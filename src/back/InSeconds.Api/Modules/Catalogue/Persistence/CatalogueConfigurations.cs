@@ -125,6 +125,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         {
             table.HasCheckConstraint("ck_candidates_status", "status IN (0, 1, 2)");
             table.HasCheckConstraint("ck_candidates_preview_status", "preview_status IN (0, 1, 2)");
+            table.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
             table.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");
         });
         builder.HasKey(c => c.Id);
@@ -135,8 +136,26 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Property(c => c.Priority).HasMaxLength(Candidate.MaxPriorityLength);
         builder.Property(c => c.Status).HasConversion<short>();
         builder.Property(c => c.PreviewStatus).HasConversion<short>();
+        builder.Property(c => c.Source).HasConversion<short>().HasDefaultValue(CandidateSource.Manual);
         builder.Property(c => c.CreatedAt).IsRequired();
         // Ignoré : calculé depuis DismissedAt.
         builder.Ignore(c => c.IsDismissed);
+    }
+}
+
+internal sealed class FollowedPlaylistConfiguration : IEntityTypeConfiguration<FollowedPlaylist>
+{
+    /// <summary>Clé primaire : une playlist n'est suivie qu'une fois.</summary>
+    public const string PrimaryKey = "pk_followed_playlists";
+
+    public void Configure(EntityTypeBuilder<FollowedPlaylist> builder)
+    {
+        builder.ToTable("followed_playlists", DbSchemas.Catalogue);
+        builder.HasKey(p => p.DeezerPlaylistId).HasName(PrimaryKey);
+        // L'identifiant est celui de Deezer : jamais généré par la base.
+        builder.Property(p => p.DeezerPlaylistId).ValueGeneratedNever();
+        builder.Property(p => p.Title).IsRequired().HasMaxLength(FollowedPlaylist.MaxTitleLength);
+        builder.Property(p => p.TrackCount).IsRequired();
+        builder.Property(p => p.AddedAt).IsRequired();
     }
 }

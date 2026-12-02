@@ -21,14 +21,22 @@ describe('CandidateListComponent', () => {
     return { el, rows, toggled, listened };
   }
 
-  it('met le ▶ à gauche de la ligne, avant le titre, et la case à droite', () => {
+  it('met la case à gauche, puis le ▶, puis le titre, et la priorité à droite', () => {
     const { rows } = render([candidate({ id: 1, priority: 'A' })]);
-    const [first, last] = [rows()[0].firstElementChild!, rows()[0].lastElementChild!];
+    const children = Array.from(rows()[0].children);
 
-    expect(first.getAttribute('data-testid')).toBe('candidate-listen');
-    expect(last.querySelector('[data-testid="candidate-check"]')).not.toBeNull();
+    expect(children[0].querySelector('[data-testid="candidate-check"]')).not.toBeNull();
+    expect(children[1].getAttribute('data-testid')).toBe('candidate-listen');
     expect(rows()[0].textContent).toContain('Titre');
-    expect(rows()[0].querySelector('[data-testid="candidate-priority"]')?.textContent).toBe('A');
+    expect(rows()[0].lastElementChild!.getAttribute('data-testid')).toBe('candidate-priority');
+    expect(rows()[0].lastElementChild!.textContent).toBe('A');
+  });
+
+  it('dit l\'origine de chaque candidat', () => {
+    const { rows } = render([candidate({ id: 1, source: 'suggestion' }), candidate({ id: 2, source: 'contributor' }), candidate({ id: 3 })]);
+
+    expect(rows().map(r => r.querySelector('[data-testid="candidate-source"]')?.textContent?.trim()))
+      .toEqual(['admin.candidates.source.suggestion', 'admin.candidates.source.contributor', 'admin.candidates.source.manual']);
   });
 
   it('émet l\'écoute et la case cochée', () => {

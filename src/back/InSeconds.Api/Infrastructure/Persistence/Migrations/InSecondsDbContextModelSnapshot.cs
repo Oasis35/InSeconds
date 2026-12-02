@@ -209,6 +209,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("release_year");
 
+                    b.Property<short>("Source")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("source");
+
                     b.Property<short>("Status")
                         .HasColumnType("smallint")
                         .HasColumnName("status");
@@ -230,8 +236,44 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");
 
+                            t.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
+
                             t.HasCheckConstraint("ck_candidates_status", "status IN (0, 1, 2)");
                         });
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.FollowedPlaylist", b =>
+                {
+                    b.Property<long>("DeezerPlaylistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deezer_playlist_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<int?>("LastAdded")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_added");
+
+                    b.Property<DateTimeOffset?>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("TrackCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("track_count");
+
+                    b.HasKey("DeezerPlaylistId")
+                        .HasName("pk_followed_playlists");
+
+                    b.ToTable("followed_playlists", "catalogue");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.Genre", b =>
