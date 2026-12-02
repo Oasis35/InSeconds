@@ -17,7 +17,7 @@ describe('StatsAnswersComponent', () => {
     const text = element.querySelector('[data-testid="stats-answers"]')!.textContent!;
     expect(text).toContain('60 %');
     expect(text).toContain('50 %');
-    expect(element.querySelectorAll('[data-testid="listened-tiers"] > div')).toHaveLength(2);
+    expect(element.querySelectorAll('[data-testid="listened-tiers"] tbody tr')).toHaveLength(2);
   });
 
   it('rien sans réponse', () => {
