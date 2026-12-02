@@ -420,13 +420,19 @@
     "accessDeniedBody": "This account doesn't have admin rights.",
     "backToGame": "Back to the game",
     "logout": "Sign out",
-    "tabs": {
-      "dashboard": "Home",
-      "playersPlain": "Players",
-      "groupsPlain": "Groups",
-      "players": "Players ({{ count }})",
-      "content": "Content",
-      "stats": "Stats"
+    "nav": {
+      "label": "Admin navigation",
+      "pilotage": "Control",
+      "contenu": "Content",
+      "communaute": "Community",
+      "day": "Day",
+      "stats": "Stats",
+      "system": "System",
+      "candidates": "To review",
+      "pool": "Tracks",
+      "themes": "Themes",
+      "players": "Players",
+      "groups": "Groups"
     },
     "pool": {
       "cooldown": "cooldown {{ days }} d",
@@ -568,8 +574,6 @@
       "addTrack": "Add"
     },
     "deployedAt": "Deployed {{ date }} at {{ time }}",
-    "deployedShort": "deployed {{ date }} at {{ time }}",
-    "tabsLabel": "Admin tabs",
     "dashboard": {
       "loading": "Loading stats...",
       "noChallengeForDay": "No challenge for this day.",
@@ -832,7 +836,9 @@
       "nextChallengeInsufficient": "{{ count }} eligible, {{ required }} needed",
       "nextChallengeRetryAt": "failed · next try at {{ time }}",
       "nextChallengeFailed": "failed",
-      "todayChallenge": "Today's challenge"
+      "todayChallenge": "Today's challenge",
+      "summaryOpen": "Technical details",
+      "alertsLabel": "Alerts"
     },
     "stats": {
       "period": "Period",
@@ -868,12 +874,6 @@
       "direct": "Direct",
       "other": "Other sites",
       "rest": "Others"
-    },
-    "content": {
-      "label": "Content",
-      "pool": "Tracks",
-      "themes": "Themes",
-      "candidates": "To review"
     },
     "candidates": {
       "title": "To review",

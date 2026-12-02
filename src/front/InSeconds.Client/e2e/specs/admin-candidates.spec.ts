@@ -92,17 +92,18 @@ test.describe('Admin - sas À valider', () => {
     await expect(rows(page)).toHaveCount(2);
   });
 
-  test('la barre du contenu relie Morceaux, Thèmes et À valider, l\'onglet Contenu reste allumé', async ({ page, api }) => {
+  test('le rail relie À valider, Morceaux et Thèmes, la page ouverte reste allumée (les Sources allument À valider)', async ({ page, api }) => {
     const admin = await openCandidates(page, api);
-    const content = page.getByTestId('content-tabs');
 
-    await expect(admin.tab('Contenu')).toHaveAttribute('aria-current', 'page');
-    await content.getByRole('link', { name: 'Thèmes' }).click();
+    await expect(admin.tab('À valider')).toHaveAttribute('aria-current', 'page');
+    await admin.tab('Thèmes').click();
     await expect(page).toHaveURL(/\/admin\/themes/);
-    await expect(admin.tab('Contenu')).toHaveAttribute('aria-current', 'page');
-    await page.getByTestId('content-tabs').getByRole('link', { name: 'Morceaux' }).click();
+    await expect(admin.tab('Thèmes')).toHaveAttribute('aria-current', 'page');
+    await admin.tab('Morceaux').click();
     await expect(page).toHaveURL(/\/admin\/catalogue/);
-    await expect(admin.tab('Contenu')).toHaveAttribute('aria-current', 'page');
+    await expect(admin.tab('Morceaux')).toHaveAttribute('aria-current', 'page');
+    await page.goto('/admin/sources');
+    await expect(admin.tab('À valider')).toHaveAttribute('aria-current', 'page');
   });
 
   test('une route du sas refuse un joueur sans le rôle admin', async ({ page }) => {

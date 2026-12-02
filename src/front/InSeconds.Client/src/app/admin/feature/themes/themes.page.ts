@@ -9,11 +9,9 @@ import { ErrorMessageComponent } from '../../../ui/error-message/error-message.c
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
-import { AdminCounts } from '../../data-access/admin-counts';
 import { PoolStore } from '../../data-access/pool.store';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
 import { themeRows } from '../../domain/themes';
-import { ContentTabsComponent } from '../../ui/content-tabs/content-tabs.component';
 import { ThemeAddComponent } from '../../ui/themes/theme-add/theme-add.component';
 import { ThemeIconPickerComponent } from '../../ui/themes/theme-icon-picker/theme-icon-picker.component';
 import { ThemeDetailComponent } from '../../ui/themes/theme-detail/theme-detail.component';
@@ -31,14 +29,13 @@ type DeezerStatus = 'loading' | 'success' | 'error';
  */
 @Component({
   selector: 'app-themes-page',
-  imports: [TranslatePipe, ErrorMessageComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent, ContentTabsComponent],
+  imports: [TranslatePipe, ErrorMessageComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent],
   providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
     <div class="w-full max-w-2xl lg:max-w-none mx-auto flex flex-col gap-3">
       <div class="flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:flex" [class.flex]="!selected()" [class.hidden]="selected()">
-        <app-content-tabs [candidates]="candidateCount()" class="w-full lg:w-auto" />
         <h1 class="text-xl font-semibold lg:sr-only" style="color:var(--text-hi)">{{ 'admin.themes.title' | translate }}</h1>
       </div>
 
@@ -83,9 +80,6 @@ export class ThemesPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly errorMessageKey = errorMessageKey;
-  /** Les candidats du sas à traiter, connus une fois le sas ouvert ; `null` avant. */
-  protected readonly candidateCount = inject(AdminCounts).candidates;
-
   protected readonly selectedId = signal<number | null>(null);
   /** La page des morceaux du thème ouvert, à partir de 0. */
   protected readonly page = signal(0);

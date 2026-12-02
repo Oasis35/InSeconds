@@ -2,7 +2,7 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { SessionStore } from '../../core/session/session.store';
 
 /**
- * Les effectifs que la barre des onglets de l'admin affiche (« Joueurs (12) »).
+ * Les effectifs que la navigation de l'admin affiche (« Joueurs · 12 »).
  * Chaque onglet les renseigne quand il a chargé ses données : **avant sa première ouverture le libellé
  * reste nu** (rien n'est chargé tant que l'onglet n'est pas ouvert). Les pages sont
  * détruites quand on change d'onglet, la coquille reste : d'où un service de la racine. Les effectifs

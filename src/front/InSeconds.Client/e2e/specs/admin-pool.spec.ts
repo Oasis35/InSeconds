@@ -10,7 +10,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     // En-têtes du tableau
     await expect(page.getByRole('columnheader', { name: 'Artiste' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Titre' })).toBeVisible();
@@ -25,7 +25,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await admin.poolSearchInput().fill('Eminem');
     await expect(page.getByRole('cell', { name: 'Eminem', exact: true })).toBeVisible();
     // Les autres artistes ne doivent pas apparaître
@@ -36,7 +36,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await admin.poolFilterPreview().selectOption('missing');
     // 5 morceaux sans preview dans le seed
     await expect(page.getByRole('cell', { name: 'Manquante' })).toHaveCount(5);
@@ -46,7 +46,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await expect(page.getByRole('columnheader', { name: 'Genre' })).toBeVisible();
 
     // Le seed range les morceaux sous les albums du faux Deezer : Pop, Rap/Hip Hop et Dance, Rock, ou aucun genre.
@@ -62,7 +62,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     // Pool général : « Disponible » écarte les morceaux utilisés (Coldplay est dans un défi du seed), garde les autres.
     await admin.poolFilterStatus().selectOption('available');
@@ -85,7 +85,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await expect(page).not.toHaveURL(/view=/);
 
     await admin.poolView('Daily').click();
@@ -102,7 +102,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     // Coldplay est dans un défi du seed, Michael Jackson n'a jamais été joué. Le texte cherché restreint la grille
     // (paginée par 15) au morceau regardé : le filtre « Joué par » s'y combine.
@@ -123,7 +123,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await admin.addButton().click();
 
     // Cherche dans le panneau (placeholder distinct du filtre pool)
@@ -142,7 +142,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     // Filtre sur un morceau disponible connu
     await admin.poolSearchInput().fill('Sabrina Carpenter');
@@ -164,7 +164,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     await admin.poolSearchInput().fill('Sabrina Carpenter');
     await page.getByRole('button', { name: '🗑' }).first().click();
@@ -180,7 +180,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     // Coldplay - Yellow fait partie du défi J-2 du seed : pas de corbeille, un bouton « Désactiver » à la place.
     await admin.poolSearchInput().fill('Coldplay');
@@ -197,7 +197,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     // Eminem est dans le défi du jour : « Désactiver » grisé.
     await admin.poolSearchInput().fill('Eminem');
@@ -225,7 +225,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     // Eminem est dans le défi du jour : renommable lui aussi, avec un avertissement.
     await admin.poolSearchInput().fill('Eminem');
@@ -258,7 +258,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await admin.poolSearchInput().fill('Coldplay');
     // Petit écran seulement une fois connecté : en mobile, « Se déconnecter » est replié dans le panneau technique.
     await page.setViewportSize({ width: 375, height: 420 });
@@ -282,7 +282,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await admin.poolView('Daily').click();
 
     await expect(admin.poolColumnHeader('Dernière utilisation')).toBeVisible();
@@ -309,7 +309,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await admin.poolView('Daily').click();
 
     // Ed Sheeran (index 20, -15j) tombe dans la plage ; Queen (-5j) et Adele (-90j) en dehors.
@@ -328,7 +328,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
     await admin.poolView('Daily').click();
 
     // Adele (index 19) a le UsageCount le plus élevé du seed (7) - tri desc doit la faire remonter.
@@ -342,7 +342,7 @@ test.describe('Admin - pool', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await new AdminPage(page).clickTab('Morceaux');
 
     await page.getByRole('button', { name: '▶', exact: true }).first().click();
 

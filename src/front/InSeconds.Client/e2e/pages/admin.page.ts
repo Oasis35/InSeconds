@@ -38,21 +38,22 @@ export class AdminPage {
     if (!res.ok()) throw new Error(`login-as-admin failed: ${res.status()}`);
 
     await this.page.goto('/admin');
-    await this.logoutButton.waitFor({ state: 'visible' });
+    await this.page.getByTestId('admin-rail').waitFor({ state: 'visible' });
   }
 
+  /** Une page de la navigation (le rail de gauche, sur PC : les E2E tournent à 1280 px), avec ou sans son effectif (« Joueurs · 12 »). */
   tab(name: string): Locator {
-    return this.page.getByRole('link', { name, exact: true });
+    return this.page.getByTestId('admin-rail').getByRole('link', { name: new RegExp(`^${name}( ·|$)`) });
   }
 
-  /** Les pages de l'onglet Contenu : on ouvre l'onglet, puis la page dans sa barre de puces (Morceaux est celle d'arrivée). */
   async clickTab(name: string): Promise<void> {
-    if (name === 'Morceaux' || name === 'Thèmes' || name === 'À valider') {
-      await this.tab('Contenu').click();
-      if (name !== 'Morceaux') await this.page.getByTestId('content-tabs').getByRole('link', { name: new RegExp(`^${name}`) }).click();
-      return;
-    }
     await this.tab(name).click();
+  }
+
+  /** La page Système : le panneau technique complet, l'identifiant du navigateur et la déconnexion. */
+  async openSystem(): Promise<void> {
+    await this.tab('Système').click();
+    await this.techPanel().waitFor({ state: 'visible' });
   }
 
   // Pool
@@ -153,7 +154,7 @@ export class AdminPage {
     return this.page.getByRole('button', { name: 'Enregistrer' });
   }
 
-  // Panneau technique (barre de gauche sur PC)
+  // Panneau technique (page Système)
   techPanel(): Locator {
     return this.page.getByTestId('admin-tech-panel');
   }
