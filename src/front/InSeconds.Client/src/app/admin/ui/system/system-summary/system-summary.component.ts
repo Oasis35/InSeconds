@@ -71,6 +71,8 @@ export class SystemSummaryComponent {
     return this.backup() === 'stale' ? '✗' : '✓';
   });
 
-  protected readonly backupColor = computed(() =>
-    this.backup() === 'stale' || this.backup() === 'failed' ? 'var(--text-error)' : this.backupAt() ? 'var(--color-success)' : 'var(--text-faint)');
+  protected readonly backupColor = computed(() => {
+    if (this.backup() === 'stale' || this.backup() === 'failed') return 'var(--text-error)';
+    return this.backupAt() ? 'var(--color-success)' : 'var(--text-faint)';
+  });
 }
