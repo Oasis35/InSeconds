@@ -1,6 +1,6 @@
 // Les jours sont des textes `aaaa-mm-jj` (jour UTC), comme dans `dashboard.ts`.
 
-/** Une ligne de l'onglet Stats : un groupe de joueurs (une source d'arrivée, une classe d'appareil, ou tous) et ses retours. */
+/** Une ligne des pages Audience et Jeu : un groupe de joueurs (une source d'arrivée, une classe d'appareil, ou tous) et ses retours. */
 export interface CohortRow {
   /** La source (`instagram`, un domaine…), la classe d'appareil (`phone`, `tablet`, `desktop`), `unknown`, ou `all`. */
   key: string;

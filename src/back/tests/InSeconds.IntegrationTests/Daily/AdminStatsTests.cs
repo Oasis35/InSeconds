@@ -5,7 +5,7 @@ using static InSeconds.IntegrationTests.Daily.DailyApi;
 
 namespace InSeconds.IntegrationTests.Daily;
 
-/// <summary>L'onglet Stats de l'admin : parties par jour, réponses, arrivées par source et par appareil, retour à J+1 et J+7.</summary>
+/// <summary>Les pages Audience et Jeu de l'admin : parties par jour, réponses, arrivées par source et par appareil, retour à J+1 et J+7.</summary>
 public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string Route = "/api/admin/daily/stats";

@@ -19,7 +19,7 @@ public sealed record ChallengeListRow(int Id, DateOnly Date, IReadOnlyList<Chall
 /// <summary>Une partie d'un joueur, pour son historique dans l'admin.</summary>
 public sealed record PlayerHistoryRow(DateOnly Date, SessionStatus Status, int TotalScore, int FreezesUsed, bool FreezeEarned);
 
-/// <summary>Les parties d'un jour de défi pour l'onglet Stats : par statut, et les joueurs du jour (toute partie, tout statut) dont la toute première.</summary>
+/// <summary>Les parties d'un jour de défi pour les pages Audience et Jeu de l'admin : par statut, et les joueurs du jour (toute partie, tout statut) dont la toute première.</summary>
 public sealed record DaySessionCounts(DateOnly Date, int Completed, int Abandoned, int Expired, int Players, int FirstTimePlayers);
 
 /// <summary>Le score d'une partie terminée et le jour de son défi : de quoi sortir une médiane par jour et une médiane de la période.</summary>
@@ -90,7 +90,7 @@ public interface IDailyStatsQueries
     /// <summary>Parties **terminées** par jour de défi, depuis <paramref name="since"/> (les jours sans partie sont absents).</summary>
     Task<IReadOnlyDictionary<DateOnly, int>> GetCompletedCountsByDayAsync(DateOnly since, CancellationToken ct);
 
-    /// <summary>Les parties de chaque jour de défi depuis <paramref name="since"/> (les jours sans partie sont absents), pour l'onglet Stats.</summary>
+    /// <summary>Les parties de chaque jour de défi depuis <paramref name="since"/> (les jours sans partie sont absents), pour les pages Audience et Jeu de l'admin.</summary>
     Task<IReadOnlyList<DaySessionCounts>> GetSessionCountsByDayAsync(DateOnly since, CancellationToken ct);
 
     /// <summary>Les scores des parties **terminées** des défis depuis <paramref name="since"/>, avec le jour de leur défi.</summary>

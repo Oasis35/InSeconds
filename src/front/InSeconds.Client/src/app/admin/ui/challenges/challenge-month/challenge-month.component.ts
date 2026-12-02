@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ButtonComponent } from '../../../../ui/button/button.component';
 import { ChallengeStats } from '../../../domain/challenge';
 import { ChallengeTableComponent } from '../challenge-table/challenge-table.component';
 
@@ -9,18 +10,16 @@ import { ChallengeTableComponent } from '../challenge-table/challenge-table.comp
  */
 @Component({
   selector: 'app-challenge-month',
-  imports: [TranslatePipe, ChallengeTableComponent],
+  imports: [TranslatePipe, ButtonComponent, ChallengeTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="rounded-(--radius-card) p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="month-challenges">
       <div class="flex items-center justify-between gap-2">
-        <button type="button" (click)="previous.emit()" [disabled]="!canGoToPrevious()" [attr.aria-label]="'admin.challenges.previousMonth' | translate"
-          class="w-11 h-11 flex items-center justify-center rounded-lg text-sm disabled:opacity-30 disabled:cursor-not-allowed touch-manipulation"
-          style="background:var(--bg-inactive);color:var(--text-hi)" data-testid="month-previous">‹</button>
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 min-w-11" (click)="previous.emit()" [disabled]="!canGoToPrevious()"
+          [attr.aria-label]="'admin.challenges.previousMonth' | translate" data-testid="month-previous">‹</button>
         <h2 class="text-sm font-semibold text-center" style="color:var(--text-hi)" data-testid="month-label">{{ 'admin.game.monthChallenges' | translate: { month: label() } }}</h2>
-        <button type="button" (click)="next.emit()" [disabled]="!canGoToNext()" [attr.aria-label]="'admin.challenges.nextMonth' | translate"
-          class="w-11 h-11 flex items-center justify-center rounded-lg text-sm disabled:opacity-30 disabled:cursor-not-allowed touch-manipulation"
-          style="background:var(--bg-inactive);color:var(--text-hi)" data-testid="month-next">›</button>
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 min-w-11" (click)="next.emit()" [disabled]="!canGoToNext()"
+          [attr.aria-label]="'admin.challenges.nextMonth' | translate" data-testid="month-next">›</button>
       </div>
       @if (loading()) {
         <p class="text-sm" style="color:var(--text-muted)" data-testid="month-loading">{{ 'admin.game.monthLoading' | translate }}</p>

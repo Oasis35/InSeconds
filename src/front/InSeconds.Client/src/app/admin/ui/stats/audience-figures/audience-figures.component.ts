@@ -12,7 +12,7 @@ import { PlayerBreakdown } from '../../../domain/dashboard';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-xl p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="audience-figures">
+    <div class="rounded-(--radius-card) p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="audience-figures">
       <h2 class="text-sm font-semibold">{{ 'admin.audience.figuresTitle' | translate: { days: days() } }}</h2>
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="rounded-lg py-2 px-1" style="background:var(--bg-inactive)" data-testid="figure-arrived">

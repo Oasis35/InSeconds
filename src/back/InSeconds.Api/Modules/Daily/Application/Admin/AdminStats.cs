@@ -44,7 +44,7 @@ public static class GetStatsEndpoint
             : ApiProblem.Of(StatusCodes.Status400BadRequest, DailyAdminErrorCodes.InvalidPeriod, "La période doit être de 7, 30 ou 90 jours.");
 
     /// <summary>
-    /// <c>GET /api/admin/daily/stats?days=30</c> : l'onglet Stats de l'admin. Les parties par jour, la médiane des scores, les réponses, et les
+    /// <c>GET /api/admin/daily/stats?days=30</c> : les pages Audience et Jeu de l'admin. Les parties par jour, la médiane des scores, les réponses, et les
     /// joueurs arrivés sur la période par source et par appareil avec leur retour à J+1 et J+7. Tout est lu en direct, en comptes : jamais un joueur,
     /// ni un texte saisi. Les joueurs effacés n'y figurent pas.
     /// </summary>

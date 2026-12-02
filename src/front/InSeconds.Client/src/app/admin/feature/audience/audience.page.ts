@@ -72,7 +72,7 @@ const DEVICE_KEYS = ['phone', 'tablet', 'desktop', 'unknown'];
           </div>
         </div>
       } @else if (store.isPending()) {
-        <p class="lg:col-span-2 rounded-xl p-5 text-sm text-center" style="background:var(--bg-surface);color:var(--text-muted)" data-testid="stats-loading">{{ 'admin.stats.loading' | translate }}</p>
+        <p class="lg:col-span-2 rounded-(--radius-card) p-5 text-sm text-center" style="background:var(--bg-surface);color:var(--text-muted)" data-testid="stats-loading">{{ 'admin.stats.loading' | translate }}</p>
       }
     </section>
   `,
