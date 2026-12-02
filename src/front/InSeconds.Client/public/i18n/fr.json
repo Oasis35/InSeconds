@@ -920,6 +920,11 @@
       "other": "Autres sites",
       "rest": "Autres"
     },
+    "actionBar": {
+      "label": "Actions sur la sélection",
+      "clear": "Annuler la sélection",
+      "count": "{{ count }} coché(s)"
+    },
     "candidates": {
       "title": "À valider",
       "help": "Les morceaux candidats sont lus chez Deezer ; rien n'entre dans le pool sans ton clic.",
@@ -941,7 +946,15 @@
       "filterPriority": "Priorité",
       "selectAll": "Tout cocher",
       "clearAll": "Tout décocher",
-      "addSelected": "Ajouter la sélection ({{ count }})",
+      "addBar": "Ajouter ({{ count }})",
+      "addOne": "Ajouter",
+      "restoreOne": "Remettre",
+      "pauseTitle": "Mettre en pause",
+      "loadingPreview": "Chargement de l'extrait…",
+      "progress": "Avancement de l'extrait",
+      "listenFailed": "Extrait illisible, réessaie",
+      "priorityLabel": "Priorité {{ priority }}",
+      "legend": "Priorité : A d'abord, puis B, puis C ; sans lettre, en dernier.",
       "dismiss": "Écarter",
       "restore": "Remettre dans la liste",
       "reading": "Lecture chez Deezer…",

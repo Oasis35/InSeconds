@@ -1,18 +1,14 @@
-import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
-import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
 import { AppError } from '../../../core/errors/app-error';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { ButtonComponent } from '../../../ui/button/button.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
-import { ModalService } from '../../../ui/modal/modal.service';
+import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { CandidatesStore } from '../../data-access/candidates.store';
 import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
-
-const DIALOG_MAX_WIDTH = '26rem';
 
 /**
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
@@ -22,15 +18,15 @@ const DIALOG_MAX_WIDTH = '26rem';
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, CandidateListComponent],
+  imports: [RouterLink, TranslatePipe, ErrorMessageComponent, CandidateListComponent],
   providers: [CandidatesStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
       <div class="flex items-start justify-between gap-3">
-        <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
-        <a appButton variant="neutral" size="sm" class="shrink-0" routerLink="/admin/sources" data-testid="candidates-sources-link">{{ 'admin.candidates.sourcesLink' | translate }} ›</a>
+        <p class="text-sm self-center" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
+        <a routerLink="/admin/sources" class="shrink-0 min-h-11 inline-flex items-center text-sm underline" style="color:var(--text-muted)" data-testid="candidates-sources-link">{{ 'admin.candidates.sourcesLink' | translate }} ›</a>
       </div>
 
       @if (store.error(); as error) {
@@ -84,19 +80,13 @@ const DIALOG_MAX_WIDTH = '26rem';
         </p>
       }
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <button type="button" class="text-sm underline min-h-11 px-1" style="color:var(--text-muted)" (click)="store.toggleAllShown()" data-testid="candidates-toggle-all"
           [disabled]="store.view() === 'todo' && store.addableShownIds().length === 0">
           {{ (store.selectedIds().length > 0 ? 'admin.candidates.clearAll' : 'admin.candidates.selectAll') | translate }}
         </button>
-        @if (store.view() === 'todo') {
-          <button type="button" appButton size="sm" class="ml-auto" [disabled]="store.busy() || store.addableSelectedIds().length === 0" (click)="addSelected()"
-            data-testid="candidates-add">{{ 'admin.candidates.addSelected' | translate: { count: store.addableSelectedIds().length } }}</button>
-          <button type="button" appButton variant="neutral" size="sm" [disabled]="store.busy() || store.selectedIds().length === 0" (click)="dismiss()"
-            data-testid="candidates-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
-        } @else {
-          <button type="button" appButton variant="neutral" size="sm" class="ml-auto" [disabled]="store.busy() || store.selectedIds().length === 0" (click)="restore()"
-            data-testid="candidates-restore">{{ 'admin.candidates.restore' | translate }}</button>
+        @if (hasPriority()) {
+          <p class="text-xs" style="color:var(--text-muted)" data-testid="candidates-legend">{{ 'admin.candidates.legend' | translate }}</p>
         }
       </div>
 
@@ -108,7 +98,8 @@ const DIALOG_MAX_WIDTH = '26rem';
       }
 
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
-        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" />
+        [activeId]="activeId()" [playing]="player.playing()" [progress]="player.progress()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()"
+        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
         <p class="text-sm" style="color:var(--text-muted)" data-testid="candidates-empty">
           {{ (store.view() === 'todo' ? 'admin.candidates.empty' : 'admin.candidates.emptyDismissed') | translate }}
@@ -119,16 +110,56 @@ const DIALOG_MAX_WIDTH = '26rem';
 })
 export class CandidatesPage {
   protected readonly store = inject(CandidatesStore);
-  private readonly modal = inject(ModalService);
-  private readonly injector = inject(Injector);
+  protected readonly player = inject(AudioPreviewPlayer);
+  private readonly actionBar = inject(AdminActionBar);
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly priorities = CANDIDATE_PRIORITIES;
   protected readonly sources: readonly CandidateSource[] = CANDIDATE_SOURCES;
   protected readonly filtersOpen = signal(false);
   protected readonly actionErrorKey = signal<string | null>(null);
+  /** La ligne ouverte : celle dont le lecteur a la clé (l'identifiant du candidat). */
+  protected readonly activeId = computed(() => {
+    const key = this.player.key();
+    return key === null ? null : Number(key);
+  });
+  /** Son adresse d'extrait est en cours de demande : rien n'est encore chargé dans le lecteur. */
+  protected readonly loadingPreview = computed(() => this.activeId() !== null && this.player.url() === null);
+  /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai. */
+  protected readonly failedId = signal<number | null>(null);
+  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
+  protected readonly hasPriority = computed(() => this.store.shown().some(c => c.priority !== null));
 
   constructor() {
     void this.store.load();
+    // Un seul lecteur : la ligne ouverte qui quitte la liste (ajoutée, écartée, autre vue) coupe le son.
+    effect(() => {
+      const id = this.activeId();
+      if (id !== null && !this.store.shown().some(c => c.id === id)) untracked(() => this.player.stop());
+    });
+    // Une sélection remplace la barre de segments de la coque par ses actions groupées.
+    effect(() => {
+      const count = this.store.selectedIds().length;
+      const todo = this.store.view() === 'todo';
+      const busy = this.store.busy();
+      const addable = this.store.addableSelectedIds().length;
+      untracked(() => {
+        if (count === 0) {
+          this.actionBar.clear();
+          return;
+        }
+        this.actionBar.set({
+          count,
+          clear: () => this.store.clearSelection(),
+          actions: todo
+            ? [
+              { id: 'add', labelKey: 'admin.candidates.addBar', labelParams: { count: addable }, variant: 'primary', disabled: busy || addable === 0, run: () => void this.addSelected() },
+              { id: 'dismiss', labelKey: 'admin.candidates.dismiss', variant: 'neutral', disabled: busy, run: () => void this.dismiss() },
+            ]
+            : [{ id: 'restore', labelKey: 'admin.candidates.restore', variant: 'neutral', disabled: busy, run: () => void this.restore() }],
+        });
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.actionBar.clear());
   }
 
   protected async addSelected(): Promise<void> {
@@ -143,19 +174,38 @@ export class CandidatesPage {
     this.actionErrorKey.set(this.keyOf(await this.store.restoreSelected()));
   }
 
+  protected async addOne(id: number): Promise<void> {
+    this.player.stop();
+    this.actionErrorKey.set(this.keyOf(await this.store.addOne(id)));
+  }
+
+  protected async dismissOne(id: number): Promise<void> {
+    this.player.stop();
+    this.actionErrorKey.set(this.keyOf(await this.store.dismissOne(id)));
+  }
+
+  protected async restoreOne(id: number): Promise<void> {
+    this.player.stop();
+    this.actionErrorKey.set(this.keyOf(await this.store.restoreOne(id)));
+  }
+
   protected setPriority(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.store.setPriority(value === 'A' || value === 'B' || value === 'C' || value === 'none' ? (value as PriorityFilter) : null);
   }
 
-  /** La fenêtre d'écoute de l'admin ; l'adresse de l'extrait est demandée à l'ouverture, elle expire au bout de 15 min (piège 14). */
-  protected listen(candidate: Candidate): void {
-    const data: PreviewTrackData = {
-      artist: candidate.artist ?? '',
-      title: candidate.title ?? '',
-      loadPreviewUrl: () => this.store.previewUrl(candidate.id),
-    };
-    this.modal.open(PreviewTrackDialog, { data, maxWidth: DIALOG_MAX_WIDTH, injector: this.injector });
+  /**
+   * Écoute dans la ligne : l'adresse de l'extrait est demandée à chaque écoute, elle expire au bout de 15 min (piège 14). Un second clic
+   * met en pause, une autre ligne coupe la première. Sans adresse (Deezer ne répond pas, plus d'extrait), la ligne le dit.
+   */
+  protected async listen(candidate: Candidate): Promise<void> {
+    const key = String(candidate.id);
+    this.failedId.set(null);
+    await this.player.listen(key, () => this.store.previewUrl(candidate.id));
+    if (this.player.key() === key && this.player.url() === null) {
+      this.player.stop();
+      this.failedId.set(candidate.id);
+    }
   }
 
   private keyOf(error: AppError | null): string | null {

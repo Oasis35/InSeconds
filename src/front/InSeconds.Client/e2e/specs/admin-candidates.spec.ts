@@ -50,17 +50,23 @@ test.describe('Admin - sas À valider', () => {
     await expect(rowOf(page, '9000000101').getByTestId('candidate-check')).toBeDisabled();
   });
 
-  test('écoute un candidat, puis ajoute la sélection au pool : le morceau quitte le sas', async ({ page, api }) => {
+  test('écoute un candidat dans sa ligne, sans fenêtre, puis l\'ajoute au pool sur place : il quitte le sas', async ({ page, api }) => {
     await openCandidates(page, api, [{ deezerTrackId: 6000001, priority: 'A' }, { deezerTrackId: 6000002, priority: 'B' }]);
     await expect(rows(page)).toHaveCount(2);
+    await expect(page.getByTestId('candidates-legend')).toBeVisible();
 
-    // Le ▶ est à gauche de la ligne et ouvre la fenêtre d'écoute.
+    // Le ▶ est à gauche de la ligne : elle s'ouvre en carte (le son), sans fenêtre.
     await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-listen').click();
-    await expect(page.getByRole('dialog')).toContainText('E2E Track 6000001');
-    await page.keyboard.press('Escape');
+    await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-card')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-check').check();
-    await page.getByTestId('candidates-add').click();
+    // Un seul lecteur : écouter l'autre ligne ferme la première carte.
+    await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-listen').click();
+    await expect(page.getByTestId('candidate-card')).toHaveCount(1);
+    await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-card')).toHaveCount(0);
+
+    await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-listen').click();
+    await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-add').click();
     await expect(page.getByTestId('candidates-add-result')).toBeVisible();
 
     await expect(rows(page)).toHaveCount(1);
@@ -74,22 +80,66 @@ test.describe('Admin - sas À valider', () => {
     expect(tracks.some(t => t.deezerTrackId === 6000002)).toBe(false);
   });
 
-  test('écarte un candidat, le retrouve dans les écartés, le remet', async ({ page, api }) => {
+  test('coche des candidats : la barre d\'action contextuelle ajoute la sélection au pool', async ({ page, api }) => {
+    await openCandidates(page, api, [{ deezerTrackId: 6000001 }, { deezerTrackId: 6000002 }, { deezerTrackId: 6000003 }]);
+    await expect(rows(page)).toHaveCount(3);
+    await expect(page.getByTestId('admin-action-bar')).toHaveCount(0);
+
+    await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-check').check();
+    await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-check').check();
+    await expect(page.getByTestId('admin-action-bar-count')).toContainText('2');
+    await page.getByTestId('admin-action-add').click();
+    await expect(page.getByTestId('candidates-add-result')).toBeVisible();
+
+    await expect(rows(page)).toHaveCount(1);
+    await expect(page.getByTestId('admin-action-bar')).toHaveCount(0);
+  });
+
+  test('écarte un candidat sur place, le retrouve dans les écartés, le remet', async ({ page, api }) => {
     await openCandidates(page, api, [{ deezerTrackId: 6000001 }, { deezerTrackId: 6000002 }]);
     await expect(rows(page)).toHaveCount(2);
 
-    await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-check').check();
-    await page.getByTestId('candidates-dismiss').click();
+    await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-listen').click();
+    await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-dismiss').click();
     await expect(rows(page)).toHaveCount(1);
 
     await page.getByTestId('candidates-view-dismissed').click();
     await expect(rows(page)).toHaveCount(1);
+    // Remis par la barre contextuelle (case cochée), puis la liste à traiter a de nouveau les deux.
     await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-check').check();
-    await page.getByTestId('candidates-restore').click();
+    await page.getByTestId('admin-action-restore').click();
     await expect(page.getByTestId('candidates-empty')).toBeVisible();
 
     await page.getByTestId('candidates-view-todo').click();
     await expect(rows(page)).toHaveCount(2);
+  });
+
+  test('le segment « À valider » compte les candidats dès l\'ouverture du domaine, sans ouvrir le sas', async ({ page, api }) => {
+    await api.seedCandidates([{ deezerTrackId: 6000001 }, { deezerTrackId: 6000002 }]);
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+
+    await page.goto('/admin/catalogue');
+    await expect(admin.tab('À valider')).toContainText('2');
+  });
+
+  test('téléphone : cocher un candidat remplace le contrôle segmenté par la barre d\'action', async ({ page, api }) => {
+    await api.seedCandidates([{ deezerTrackId: 6000001 }]);
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/admin/a-valider');
+    await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('admin-segments')).toBeVisible();
+
+    await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-check').check();
+
+    await expect(page.getByTestId('admin-action-bar')).toBeVisible();
+    await expect(page.getByTestId('admin-segments')).toHaveCount(0);
+    await page.getByTestId('admin-action-bar-clear').click();
+    await expect(page.getByTestId('admin-segments')).toBeVisible();
   });
 
   test('le rail relie À valider, Morceaux et Thèmes, la page ouverte reste allumée (les Sources allument À valider)', async ({ page, api }) => {

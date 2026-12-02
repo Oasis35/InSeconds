@@ -6,6 +6,7 @@ import { RUNS_API_BASE_URL, RunsClient } from '../../api/runs/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
 import { CooldownApi } from './cooldown.api';
+import { CandidateCount } from './candidate-count';
 import { CatalogueApi } from './catalogue.api';
 import { ChallengesApi } from './challenges.api';
 import { DashboardApi } from './dashboard.api';
@@ -37,6 +38,6 @@ export function provideAdminApi(): Provider[] {
     { provide: SOCIAL_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
     AdminClient, CatalogueClient, DailyClient, RunsClient, SocialClient,
-    CooldownApi, CatalogueApi, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, GithubCiApi,
+    CooldownApi, CatalogueApi, CandidateCount, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, GithubCiApi,
   ];
 }

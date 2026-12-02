@@ -920,6 +920,11 @@
       "other": "Other sites",
       "rest": "Others"
     },
+    "actionBar": {
+      "label": "Actions on the selection",
+      "clear": "Clear the selection",
+      "count": "{{ count }} checked"
+    },
     "candidates": {
       "title": "To review",
       "help": "Candidate tracks are read from Deezer; nothing enters the pool without your click.",
@@ -941,7 +946,15 @@
       "filterPriority": "Priority",
       "selectAll": "Check all",
       "clearAll": "Uncheck all",
-      "addSelected": "Add selection ({{ count }})",
+      "addBar": "Add ({{ count }})",
+      "addOne": "Add",
+      "restoreOne": "Put back",
+      "pauseTitle": "Pause",
+      "loadingPreview": "Loading the preview…",
+      "progress": "Preview progress",
+      "listenFailed": "Preview unreadable, try again",
+      "priorityLabel": "Priority {{ priority }}",
+      "legend": "Priority: A first, then B, then C; no letter comes last.",
       "dismiss": "Dismiss",
       "restore": "Put back in the list",
       "reading": "Reading from Deezer…",

@@ -11,7 +11,9 @@ import {
   FakePlayersApi, fakePlayersApi, linkedPlayer, providePlayersApiFake,
 } from '../../../account/data-access/testing/fake-players-api';
 import { SessionStore, SessionPlayer } from '../../../core/session/session.store';
+import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { AdminCounts } from '../../data-access/admin-counts';
+import { FakeCatalogueApi, candidate, fakeCatalogueApi, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
 import { ADMIN_ALERTS_LOADER } from '../../data-access/admin-status';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { FRONT_BUILD } from '../../data-access/system.store';
@@ -40,12 +42,12 @@ describe('AdminShellPage', () => {
 
   async function open(
     player: SessionPlayer | null, url = '/admin',
-    options: { wide?: boolean; systemOverrides?: Partial<FakeSystemApi> } = {},
+    options: { wide?: boolean; systemOverrides?: Partial<FakeSystemApi>; catalogue?: FakeCatalogueApi } = {},
   ) {
     api = fakePlayersApi({ getMe: vi.fn(async () => player) });
     system = fakeSystemApi(options.systemOverrides);
     // Les fournisseurs de la route passent avant ceux du module de test : les faux de l'état technique sont ajoutés à la route.
-    const shell = { ...ADMIN_ROUTES[0], providers: [...(ADMIN_ROUTES[0].providers ?? []), provideSystemApisFake(system), provideJobsApiFake(fakeJobsApi())] };
+    const shell = { ...ADMIN_ROUTES[0], providers: [...(ADMIN_ROUTES[0].providers ?? []), provideSystemApisFake(system), provideJobsApiFake(fakeJobsApi()), ...(options.catalogue ? [provideCatalogueApiFake(options.catalogue)] : [])] };
     const routes = [{ ...shell, children: [{ path: '**', component: ChildComponent }] }];
     TestBed.configureTestingModule({
       providers: [
@@ -157,6 +159,65 @@ describe('AdminShellPage', () => {
     counts.setCandidates(0);
     harness.detectChanges();
     expect(candidates()).not.toMatch(/\d/);
+  });
+
+  it('le domaine Contenu lit en silence le nombre de candidats à son ouverture, sans ouvrir le sas', async () => {
+    const catalogue = fakeCatalogueApi({
+      listCandidates: vi.fn(async () => [candidate({ id: 1 }), candidate({ id: 2 }), candidate({ id: 3, isDismissed: true })]),
+    });
+    const { harness, element } = await open(admin, '/admin/themes', { wide: false, catalogue });
+    harness.detectChanges();
+
+    expect(catalogue.listCandidates).toHaveBeenCalledTimes(1);
+    expect(segments(element)[0].textContent).toContain('2');
+    expect(TestBed.inject(AdminCounts).candidates()).toBe(2);
+  });
+
+  it('un autre domaine ne lit pas le sas, et un échec de lecture laisse le segment nu', async () => {
+    const quiet = fakeCatalogueApi();
+    await open(admin, '/admin/dashboard', { wide: false, catalogue: quiet });
+    expect(quiet.listCandidates).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+
+    const failing = fakeCatalogueApi({ listCandidates: vi.fn(async () => { throw new Error('boom'); }) });
+    const { element } = await open(admin, '/admin/catalogue', { wide: false, catalogue: failing });
+    expect(failing.listCandidates).toHaveBeenCalledTimes(1);
+    expect(segments(element)[0].textContent).not.toMatch(/\d/);
+  });
+
+  it('téléphone : une sélection remplace le contrôle segmenté par la barre d\'action, qui lance ses actions', async () => {
+    const { harness, element } = await open(admin, '/admin/catalogue', { wide: false });
+    const run = vi.fn();
+    const clear = vi.fn();
+
+    TestBed.inject(AdminActionBar).set({
+      count: 2, clear,
+      actions: [{ id: 'add', labelKey: 'admin.candidates.addBar', variant: 'primary', disabled: false, run }],
+    });
+    harness.detectChanges();
+
+    expect(element.querySelector('[data-testid="admin-segments"]')).toBeNull();
+    expect(element.querySelector('[data-testid="admin-action-bar"]')).not.toBeNull();
+    (element.querySelector('[data-testid="admin-action-add"]') as HTMLElement).click();
+    expect(run).toHaveBeenCalledTimes(1);
+    (element.querySelector('[data-testid="admin-action-bar-clear"]') as HTMLElement).click();
+    expect(clear).toHaveBeenCalledTimes(1);
+
+    TestBed.inject(AdminActionBar).clear();
+    harness.detectChanges();
+    expect(element.querySelector('[data-testid="admin-action-bar"]')).toBeNull();
+    expect(element.querySelector('[data-testid="admin-segments"]')).not.toBeNull();
+  });
+
+  it('PC : la barre d\'action se colle en haut du contenu, sans rail modifié', async () => {
+    const { harness, element } = await open(admin, '/admin/catalogue');
+
+    TestBed.inject(AdminActionBar).set({ count: 1, clear: vi.fn(), actions: [] });
+    harness.detectChanges();
+
+    const bar = element.querySelector('[data-testid="admin-action-bar"]')!;
+    expect(bar.closest('.sticky')).not.toBeNull();
+    expect(element.querySelector('[data-testid="admin-rail"]')).not.toBeNull();
   });
 
   it('l\'adresse n\'est remplacée qu\'entre pages d\'un même domaine : changer de domaine l\'empile', async () => {
