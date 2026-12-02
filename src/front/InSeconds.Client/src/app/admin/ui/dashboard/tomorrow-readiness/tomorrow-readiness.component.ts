@@ -4,6 +4,13 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TomorrowReadiness } from '../../../domain/day-view';
 
+const TONES: Record<TomorrowReadiness['kind'], string> = {
+  ready: 'var(--color-success)',
+  low: 'var(--color-warn)',
+  insufficient: 'var(--color-fail)',
+  retrying: 'var(--color-fail)',
+};
+
 /**
  * « Demain » : le défi de demain est-il prêt, et avec quelle marge (les morceaux tirables au-delà de ceux du défi). Marge faible ou pool
  * insuffisant : des liens vers À valider (en ajouter) et Morceaux (en réactiver). Rien tant que la lecture n'est pas faite.
@@ -48,6 +55,6 @@ export class TomorrowReadinessComponent {
   readonly readiness = input.required<TomorrowReadiness | null>();
 
   protected tone(kind: TomorrowReadiness['kind']): string {
-    return kind === 'ready' ? 'var(--color-success)' : kind === 'low' ? 'var(--color-warn)' : 'var(--color-fail)';
+    return TONES[kind];
   }
 }

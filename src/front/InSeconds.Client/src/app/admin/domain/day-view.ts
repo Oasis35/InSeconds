@@ -22,7 +22,7 @@ export function isFrozenDay(day: string, now: Date): boolean {
  * « nouveaux » et les habitués ne sont pas dans la photo : ils restent ceux du direct.
  */
 export function kpisFromPhoto(kpis: DayKpis, challenge: ChallengeStats | null): DayKpis {
-  if (challenge === null || challenge.computedAt === null) return kpis;
+  if (!challenge?.computedAt) return kpis;
   const total = challenge.playerCount + challenge.pendingCount + challenge.abandonedCount + challenge.expiredCount;
   return {
     ...kpis,
@@ -83,10 +83,12 @@ export function rankTracks(tracks: readonly ChallengeTrackStats[]): RankedTrack[
   return tracks
     .map(track => ({ track, successRate: successRate(track), small: isSmallSample(track.totalAnswers) }))
     .sort((a, b) => {
-      if (a.successRate === null || b.successRate === null) {
-        return a.successRate === b.successRate ? a.track.position - b.track.position : a.successRate === null ? 1 : -1;
-      }
-      return a.successRate - b.successRate || a.track.position - b.track.position;
+      const byPosition = a.track.position - b.track.position;
+      if (a.successRate === null && b.successRate === null) return byPosition;
+      // Sans réponse, un morceau passe après ceux qui en ont.
+      if (a.successRate === null) return 1;
+      if (b.successRate === null) return -1;
+      return a.successRate - b.successRate || byPosition;
     });
 }
 
