@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
-import { SecondsPipe } from '../../../../ui/format/seconds.pipe';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { map } from 'rxjs';
+import { BarChartComponent, BarChartSeries } from '../../../../ui/charts/bar-chart/bar-chart.component';
+import { formatSeconds } from '../../../../ui/format/format-seconds';
 import { StatsAnswers, percentOf } from '../../../domain/stats';
 
 /** Les réponses de la période : part d'artistes et de titres trouvés, et combien de réponses à chaque palier d'écoute. */
 @Component({
   selector: 'app-stats-answers',
-  imports: [TranslatePipe, SecondsPipe],
+  imports: [TranslatePipe, BarChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (answers().total > 0) {
@@ -19,17 +22,7 @@ import { StatsAnswers, percentOf } from '../../../domain/stats';
             </div>
           }
         </div>
-        <div class="flex flex-col gap-1" data-testid="listened-tiers">
-          @for (bucket of answers().byListened; track bucket.seconds) {
-            <div class="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-2 text-xs">
-              <span class="tabular-nums" style="color:var(--text-muted)">{{ bucket.seconds | appSeconds }}</span>
-              <div class="h-2 rounded-full overflow-hidden" style="background:var(--text-sep)">
-                <div class="h-full rounded-full" style="background:var(--color-accent-2)" [style.width.%]="(bucket.count / maxCount()) * 100"></div>
-              </div>
-              <span class="text-right tabular-nums">{{ bucket.count }}</span>
-            </div>
-          }
-        </div>
+        <app-bar-chart data-testid="listened-tiers" [labels]="tierLabels()" [series]="tierSeries()" ariaLabel="admin.stats.listenedTitle" />
       </div>
     }
   `,
@@ -37,7 +30,13 @@ import { StatsAnswers, percentOf } from '../../../domain/stats';
 export class StatsAnswersComponent {
   readonly answers = input.required<StatsAnswers>();
 
-  protected readonly maxCount = computed(() => this.answers().byListened.reduce((max, b) => Math.max(max, b.count), 1));
+  private readonly translate = inject(TranslateService);
+  private readonly language = toSignal(this.translate.onLangChange.pipe(map(event => event.lang)), { initialValue: this.translate.getCurrentLang() ?? 'fr' });
+
+  /** Un palier d'écoute par barre, en cyan (le temps) : combien de réponses sont tombées à ce palier. */
+  protected readonly tierLabels = computed(() => this.answers().byListened.map(b => formatSeconds(b.seconds, this.language())));
+  protected readonly tierSeries = computed<BarChartSeries[]>(() =>
+    [{ labelKey: 'admin.stats.listenedTitle', color: 'var(--color-accent-2)', values: this.answers().byListened.map(b => b.count) }]);
 
   protected readonly tiles = computed(() => {
     const a = this.answers();

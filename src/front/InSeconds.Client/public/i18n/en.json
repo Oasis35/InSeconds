@@ -885,6 +885,7 @@
       "abandoned": "Abandoned",
       "expired": "Expired",
       "answersTitle": "Answers",
+      "listenedTitle": "Answers by listening tier",
       "artistFound": "Artist found",
       "titleFound": "Title found"
     },
