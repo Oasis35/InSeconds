@@ -13,8 +13,8 @@ describe('StatsDayBarsComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('un jour par ligne du tableau, en jj/mm, une part absente comptée à zéro', () => {
+  it('un jour par ligne du tableau, en jj/mm, une part absente sans donnée (« - », jamais un zéro inventé)', () => {
     const rows = Array.from(render().querySelectorAll('[data-testid="bar-chart-table"] tbody tr'));
-    expect(rows.map(r => Array.from(r.children).map(c => c.textContent).join(' '))).toEqual(['24/11 2 2', '25/11 1 0']);
+    expect(rows.map(r => Array.from(r.children).map(c => c.textContent).join(' '))).toEqual(['24/11 2 2', '25/11 1 -']);
   });
 });
