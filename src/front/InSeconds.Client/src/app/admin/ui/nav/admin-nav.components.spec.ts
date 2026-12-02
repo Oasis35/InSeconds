@@ -57,6 +57,27 @@ describe('rail de l\'admin', () => {
     expect(lit).toEqual(['/admin/groupes']);
   });
 
+  it('l\'entrée Système porte la pastille de l\'état : verte, ou rouge avec le nombre d\'alertes ; rien tant que l\'état n\'est pas lu', () => {
+    const status = (systemAlerts: number | null) => {
+      const { links } = render(AdminRailComponent, { counts: { players: null, candidates: null }, systemAlerts });
+      const found = links.find(a => a.getAttribute('href') === '/admin/systeme')?.querySelector<HTMLElement>('[data-testid="rail-system-status"]') ?? null;
+      return found ? { color: found.style.color, text: found.textContent ?? '' } : null;
+    };
+
+    expect(status(null)).toBeNull();
+    TestBed.resetTestingModule();
+    const calm = status(0);
+    TestBed.resetTestingModule();
+    const alarmed = status(3);
+
+    expect(calm?.color).toBe('var(--color-success)');
+    expect(calm?.text).not.toMatch(/\d/);
+    expect(alarmed?.color).toBe('var(--text-error)');
+    expect(alarmed?.text).toContain('3');
+    expect(calm?.text).toContain('admin.system.statusOk');
+    expect(alarmed?.text).toContain('admin.system.statusAlerts');
+  });
+
   it('l\'effectif des joueurs est à côté de leur libellé', () => {
     const { links } = render(AdminRailComponent, { counts: { players: 12, candidates: null } });
 

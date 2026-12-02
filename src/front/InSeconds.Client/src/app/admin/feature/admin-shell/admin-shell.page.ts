@@ -85,11 +85,10 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
             @if (wide()) {
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
               <aside class="sticky top-0 h-dvh w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
-                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="section()?.path ?? null" [counts]="sectionCounts()" (searchRequested)="openSearch()">
+                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="section()?.path ?? null" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" (searchRequested)="openSearch()">
                   <app-system-summary
                     [apiDown]="system.health.state() === 'ko'" [latencyMs]="system.health.latencyMs()"
                     [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupExpected]="system.backupExpected()"
-                    [missingPreviews]="system.catalogue()?.missingPreviewCount ?? null" [alerts]="system.alerts()"
                     [replaceUrl]="domain()?.id === 'pilotage'" />
                 </app-admin-rail>
               </aside>
@@ -171,6 +170,8 @@ export class AdminShellPage {
   /** Le domaine de la page ouverte ; `null` hors de la navigation (l'adresse est en cours de redirection). */
   protected readonly domain = computed(() => this.active()?.domain ?? null);
   protected readonly section = computed(() => this.active()?.section ?? null);
+  /** Les alertes pour la pastille du rail ; `null` tant que l'état de l'API et les tâches ne sont pas lus (pas de faux « tout va bien »). */
+  protected readonly railAlerts = computed(() => (this.system.info() !== null && this.system.jobs() !== null ? this.system.alerts() : null));
   protected readonly sectionCounts = computed<AdminSectionCounts>(() => ({ players: this.counts.players(), candidates: this.counts.candidates() }));
 
   constructor() {

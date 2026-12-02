@@ -17,13 +17,13 @@ describe('SystemSummaryComponent', () => {
     expect(render().byTestId('system-summary')?.getAttribute('href')).toBe('/admin/systeme');
   });
 
-  it('dit l\'API, la sauvegarde, le catalogue sans extrait et les alertes', () => {
-    const { byTestId } = render({ latencyMs: 42, backup: 'ok', backupAt: '2026-11-04T03:00:00Z', missingPreviews: 3, alerts: 2 });
+  it('dit l\'API et la sauvegarde, rien d\'autre (les alertes sont sur l\'entrée Système du rail)', () => {
+    const { byTestId } = render({ latencyMs: 42, backup: 'ok', backupAt: '2026-11-04T03:00:00Z' });
 
     expect(byTestId('summary-api')?.textContent).toContain('admin.system.latency');
     expect(byTestId('summary-backup')?.textContent).not.toContain('admin.system.noBackup');
-    expect(byTestId('summary-catalogue')?.textContent).toContain('3');
-    expect(byTestId('summary-alerts')?.textContent).toContain('2');
+    expect(byTestId('summary-catalogue')).toBeNull();
+    expect(byTestId('summary-alerts')).toBeNull();
   });
 
   it('API injoignable et sauvegarde jamais faite : le dit, en rouge pour l\'API', () => {
@@ -31,12 +31,6 @@ describe('SystemSummaryComponent', () => {
 
     expect(byTestId('summary-api')?.textContent).toContain('admin.system.apiDown');
     expect(byTestId('summary-backup')?.textContent).toContain('admin.system.noBackup');
-  });
-
-  it('rien sur le catalogue tant qu\'il n\'est pas lu ; zéro extrait manquant montré', () => {
-    expect(render().byTestId('summary-catalogue')).toBeNull();
-    TestBed.resetTestingModule();
-    expect(render({ missingPreviews: 0 }).byTestId('summary-catalogue')?.textContent).toContain('0');
   });
 
   it('sauvegarde attendue et jamais réussie : « jamais réussie », en rouge', () => {
