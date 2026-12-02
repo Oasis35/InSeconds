@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AdminGroupsStore } from '../../data-access/groups.store';
+import { AdminSearchStore } from '../../data-access/admin-search.store';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { GroupDetailComponent } from '../../ui/groups/group-detail/group-detail.component';
 import { GroupRowComponent } from '../../ui/groups/group-row/group-row.component';
@@ -74,13 +76,15 @@ import { injectDetailParam } from '../detail/detail-param';
           [pending]="store.pendingIds().includes(group.id)" [errorKey]="errorKeyOf(group.id)"
           (renamed)="store.renameGroup(group.id, $event)" (resetNameRequested)="store.resetGroupName(group.id)"
           (removeRequested)="store.removeGroup(group.id)"
-          (ownerChanged)="store.transferOwner(group.id, $event)" (memberRemoved)="store.removeMember(group.id, $event.pseudo, $event.successor)" />
+          (memberOpened)="openMember($event)" (ownerChanged)="store.transferOwner(group.id, $event)" (memberRemoved)="store.removeMember(group.id, $event.pseudo, $event.successor)" />
       </app-admin-detail>
     }
   `,
 })
 export class GroupsPage {
   protected readonly store = inject(AdminGroupsStore);
+  private readonly search = inject(AdminSearchStore);
+  private readonly router = inject(Router);
   protected readonly messageKey = errorMessageKey;
   /** PC : le panneau à droite, la liste reste visible ; téléphone : la feuille plein écran. */
   protected readonly wide = inject(WIDE_SCREEN);
@@ -105,6 +109,12 @@ export class GroupsPage {
     });
 
     void this.store.load();
+  }
+
+  /** Un membre ouvre sa fiche (page Joueurs, feuille `?joueur=`) : l'adresse s'empile, Retour revient à la feuille du groupe. Pseudo introuvable : rien ne se passe. */
+  protected async openMember(pseudo: string): Promise<void> {
+    const player = await this.search.playerByPseudo(pseudo);
+    if (player) await this.router.navigate(['/admin', 'joueurs'], { queryParams: { joueur: player.id } });
   }
 
   /** La clé de traduction du refus de la dernière action sur ce groupe, `null` si elle n'a pas été refusée. */

@@ -30,7 +30,7 @@ type ModerationMode = 'idle' | 'rename' | 'reset' | 'delete';
     </dl>
 
     <app-group-members [members]="members()" [status]="membersStatus()" [pending]="pending()" [errorKey]="errorKey()"
-      (ownerChanged)="ownerChanged.emit($event)" (removed)="memberRemoved.emit($event)" />
+      (memberOpened)="memberOpened.emit($event)" (ownerChanged)="ownerChanged.emit($event)" (removed)="memberRemoved.emit($event)" />
 
     <div class="flex flex-col gap-2" data-testid="group-moderation">
       <p class="text-xs font-medium" style="color:var(--text-muted)">{{ 'admin.groups.moderationTitle' | translate }}</p>
@@ -85,6 +85,8 @@ export class GroupDetailComponent {
   readonly errorKey = input<string | null>(null);
   /** Le nom saisi (rogné par l'API). */
   readonly renamed = output<string>();
+  /** Un membre ouvre sa fiche (son pseudo). */
+  readonly memberOpened = output<string>();
   /** Le pseudo du membre à qui l'admin confie le groupe. */
   readonly ownerChanged = output<string>();
   /** Un membre retiré, avec le successeur désigné s'il était créateur. */

@@ -24,6 +24,7 @@ export function playerGame(overrides: Partial<PlayerGame> = {}): PlayerGame {
 function defaults() {
   return {
     list: vi.fn<() => Promise<RegisteredPlayersPage>>(() => Promise.resolve(playersPage([]))),
+    listPseudos: vi.fn<() => Promise<{ id: string; pseudo: string }[]>>(() => Promise.resolve([])),
     history: vi.fn<(playerId: string) => Promise<PlayerGame[]>>(() => Promise.resolve([])),
     listPermissionDefinitions: vi.fn<() => Promise<PermissionDefinition[]>>(() => Promise.resolve([TESTER])),
     setPermission: vi.fn<(playerId: string, key: string, enabled: boolean) => Promise<void>>(() => Promise.resolve()),

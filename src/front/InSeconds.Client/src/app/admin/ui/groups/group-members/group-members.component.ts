@@ -36,7 +36,12 @@ export interface MemberRemoval {
         <ul class="flex flex-col text-sm" style="width:min(36rem, calc(100vw - 4rem))">
           @for (member of list; track $index) {
             <li data-testid="group-member" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5" style="border-top:1px solid var(--border-subtle)">
-              <span class="flex-1 min-w-24 truncate" style="color:var(--text-hi)">{{ member.pseudo ?? '-' }}</span>
+              @if (member.pseudo; as name) {
+                <button type="button" data-testid="member-open" (click)="memberOpened.emit(name)" [attr.aria-label]="'admin.groups.openPlayer' | translate: { pseudo: name }"
+                  class="flex-1 min-w-24 min-h-11 lg:min-h-0 truncate text-left underline decoration-dotted underline-offset-2" style="color:var(--text-hi)">{{ name }}</button>
+              } @else {
+                <span class="flex-1 min-w-24 truncate" style="color:var(--text-hi)">-</span>
+              }
               <span class="text-xs" style="color:var(--text-muted)">
                 @if (member.isOwner) {
                   {{ 'admin.groups.owner' | translate }}
@@ -122,6 +127,8 @@ export class GroupMembersComponent {
   readonly pending = input(false);
   /** La clé de traduction du refus de la dernière action sur ce groupe, sinon `null`. */
   readonly errorKey = input<string | null>(null);
+  /** Ouvre la fiche du joueur de ce pseudo (page Joueurs). */
+  readonly memberOpened = output<string>();
   /** Le pseudo du membre à qui l'admin confie le groupe. */
   readonly ownerChanged = output<string>();
   readonly removed = output<MemberRemoval>();
