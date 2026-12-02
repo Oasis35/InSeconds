@@ -94,16 +94,18 @@ export function shiftIsoDay(day: string, delta: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Le premier jour de jeu : avant lui, pas de défi, donc ni point ni « jour sans partie » (les données d'avant ont été purgées). */
+export const GAME_LAUNCH_DAY = '2026-09-15';
+
 /**
  * Un point par jour de la période, de `today - (days - 1)` à `today` : un jour sans partie, absent de la réponse, revient à zéro (et sans
  * médiane) au lieu de disparaître du graphique, ce qui ferait croire à une activité continue.
  */
 export function fillDays(daily: readonly StatsDay[], days: number, today: string): StatsDay[] {
   const byDay = new Map(daily.map(d => [d.day, d]));
-  return Array.from({ length: days }, (_, index) => {
-    const day = shiftIsoDay(today, index - (days - 1));
-    return byDay.get(day) ?? { day, completed: 0, abandoned: 0, expired: 0, players: 0, firstTimePlayers: 0, medianScore: null };
-  });
+  return Array.from({ length: days }, (_, index) => shiftIsoDay(today, index - (days - 1)))
+    .filter(day => day >= GAME_LAUNCH_DAY)
+    .map(day => byDay.get(day) ?? { day, completed: 0, abandoned: 0, expired: 0, players: 0, firstTimePlayers: 0, medianScore: null });
 }
 
 /** Le bilan des parties d'une période. */

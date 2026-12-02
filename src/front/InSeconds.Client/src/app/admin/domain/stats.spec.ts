@@ -38,6 +38,12 @@ describe('stats', () => {
     expect(filled[0].completed).toBe(2);
   });
 
+  it('aucun point avant le premier jour de jeu (15/09/2026)', () => {
+    const filled = fillDays([], 5, '2026-09-17');
+
+    expect(filled.map(d => d.day)).toEqual(['2026-09-15', '2026-09-16', '2026-09-17']);
+  });
+
   it('le bilan des parties : le taux est terminées sur commencées, les parties en cours exclues du dénominateur', () => {
     const totals = gameTotals([day(6, 2, 2), day(3, 0, 0, 5), day(0, 0, 0, 0)]);
 
