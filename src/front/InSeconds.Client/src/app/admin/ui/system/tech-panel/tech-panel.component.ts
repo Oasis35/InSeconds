@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
-  BackupFailure, BackupTone, CatalogueHealth, CiRun, DeploymentVerdict, JobTone, NextChallengeState, NightlyJob, shortCommit,
+  BackupFailure, BackupTone, CatalogueHealth, CiRun, DeploymentVerdict, JobTone, NextChallengeState, NightlyJob, SystemAlert, shortCommit,
 } from '../../../domain/system';
 
 const JOB_ICON: Record<JobTone, { icon: string; color: string }> = {
@@ -12,6 +12,7 @@ const JOB_ICON: Record<JobTone, { icon: string; color: string }> = {
   error: { icon: '✗', color: 'var(--text-error)' },
   running: { icon: '…', color: 'var(--text-body)' },
   none: { icon: '·', color: 'var(--text-faint)' },
+  late: { icon: '✗', color: 'var(--text-error)' },
 };
 
 const VERDICT_COLOR: Record<DeploymentVerdict, string> = {
@@ -51,9 +52,9 @@ export interface CiLine {
 
 /**
  * Le panneau technique de l'admin, en blocs titrés et compacts (une information par ligne, l'indicateur à gauche comme pour les
- * tâches) : Déploiement (la date, le verdict en couleur ; les commits du front, de l'API et le dernier de la branche se déplient au
- * clic, d'office quand le déploiement est en retard ou désaligné), Santé (API, dernière sauvegarde, contrôle de restauration),
- * Catalogue (morceaux sans extrait, avec le lien vers les morceaux filtrés, et formes d'onde manquantes), Tâches de la nuit (avec le
+ * tâches) : Alertes (en tête : chacune dit ce qui cloche, ou « rien à signaler »), Déploiement (la date, le verdict en couleur ; les commits du front, de l'API et le dernier de la branche se déplient au
+ * clic, d'office quand le déploiement est en retard ou désaligné), API, Sauvegardes (dernière sauvegarde, contrôle de restauration),
+ * Catalogue (morceaux actifs sans extrait, avec le lien vers les morceaux filtrés, et formes d'onde manquantes), Tâches de la nuit (avec le
  * lien vers Hangfire, puis le défi de demain), Intégration continue (prod et staging côte à côte, avec le lien vers Grafana). Ce que
  * la page projette (l'identifiant du navigateur, la déconnexion) vient à la fin. Colonne de gauche sur PC, menu déplié sous
  * l'en-tête sur téléphone : le même contenu.
@@ -64,6 +65,21 @@ export interface CiLine {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-3 text-xs" style="color:var(--text-muted)" data-testid="admin-tech-panel">
+      <section data-testid="system-alerts">
+        <h2 class="tech-title">{{ 'admin.system.alertsLabel' | translate }}</h2>
+        @for (alert of alerts(); track $index) {
+          <p class="tech-row alert-row" data-testid="system-alert">
+            <span class="tech-icon" aria-hidden="true" style="color:var(--text-error)">✗</span>
+            <span style="color:var(--text-error)">{{ 'admin.system.alert.' + alert.key | translate: { subject: subjectLabel(alert) | translate } }}</span>
+          </p>
+        } @empty {
+          <p class="tech-row" data-testid="system-no-alert">
+            <span class="tech-icon" aria-hidden="true" style="color:var(--color-success)">✓</span>
+            <span class="tech-label">{{ 'admin.system.noAlert' | translate }}</span>
+          </p>
+        }
+      </section>
+
       <section>
         <h2 class="tech-title">{{ 'admin.system.deployment' | translate }}</h2>
         @if (deployedAt(); as at) {
@@ -92,7 +108,7 @@ export interface CiLine {
 
       <!-- Une ligne par information, comme les tâches : l'indicateur à gauche, le libellé, la valeur à droite. -->
       <section>
-        <h2 class="tech-title">{{ 'admin.system.health' | translate }}</h2>
+        <h2 class="tech-title">{{ 'admin.system.apiTitle' | translate }}</h2>
         <p class="tech-row">
           <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="apiDown() ? 'var(--text-error)' : 'var(--color-success)'">{{ apiDown() ? '✗' : '✓' }}</span>
           <span class="tech-label">{{ 'admin.system.api' | translate }}</span>
@@ -100,11 +116,15 @@ export interface CiLine {
             @if (apiDown()) { {{ 'admin.system.apiDown' | translate }} } @else if (latencyMs() !== null) { {{ 'admin.system.latency' | translate: { ms: latencyMs() } }} }
           </span>
         </p>
+      </section>
+
+      <section>
+        <h2 class="tech-title">{{ 'admin.system.backups' | translate }}</h2>
         <p class="tech-row">
           <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="backupIcon(backup(), backupAt()).color">{{ backupIcon(backup(), backupAt()).icon }}</span>
           <span class="tech-label">{{ 'admin.system.backup' | translate }}</span>
-          <span class="tech-value" [style.color]="stale(backup()) ? 'var(--text-error)' : null" data-testid="backup">
-            @if (backupAt(); as at) { {{ at | date: 'dd/MM HH:mm' }} } @else if (!backupFailure()) { {{ 'admin.system.noBackup' | translate }} }
+          <span class="tech-value" [style.color]="late(backup()) ? 'var(--text-error)' : null" data-testid="backup">
+            @if (backupAt(); as at) { {{ at | date: 'dd/MM HH:mm' }} } @else if (!backupFailure()) { {{ (backupExpected() ? 'admin.system.neverBackedUp' : 'admin.system.noBackup') | translate }} }
           </span>
         </p>
         <!-- « Hors site » (copiée sur R2) est la normale : seul son contraire s'affiche. -->
@@ -119,7 +139,7 @@ export interface CiLine {
         <p class="tech-row">
           <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="backupIcon(restoreTest(), restoreTestAt()).color">{{ backupIcon(restoreTest(), restoreTestAt()).icon }}</span>
           <span class="tech-label">{{ 'admin.system.restoreTest' | translate }}</span>
-          <span class="tech-value" [style.color]="stale(restoreTest()) ? 'var(--text-error)' : null" data-testid="restore-test">
+          <span class="tech-value" [style.color]="late(restoreTest()) ? 'var(--text-error)' : null" data-testid="restore-test">
             @if (restoreTestAt(); as at) { {{ at | date: 'dd/MM HH:mm' }} } @else if (!restoreTestFailure()) { {{ 'admin.system.noRestoreTest' | translate }} }
           </span>
         </p>
@@ -137,7 +157,7 @@ export interface CiLine {
             <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="countColor(pool.missingPreviewCount)">{{ countIcon(pool.missingPreviewCount) }}</span>
             <span class="tech-label">{{ 'admin.system.missingPreviews' | translate }}</span>
             @if (pool.missingPreviewCount > 0) {
-              <a routerLink="/admin/catalogue" [queryParams]="{ extrait: 'absent' }" class="tech-value underline hover:text-(--text-hi)" style="color:var(--color-warn)"
+              <a routerLink="/admin/catalogue" [queryParams]="{ extrait: 'absent' }" class="tech-value tap-link underline hover:text-(--text-hi)" style="color:var(--color-warn)"
                 data-testid="missing-previews">{{ (pool.missingPreviewCount > 1 ? 'admin.system.tracksCount' : 'admin.system.trackCount') | translate: { count: pool.missingPreviewCount } }}</a>
             } @else {
               <span class="tech-value" data-testid="missing-previews">0</span>
@@ -153,7 +173,7 @@ export interface CiLine {
 
       <section>
         <h2 class="tech-title flex items-center justify-between">{{ 'admin.system.nightlyJobs' | translate }}
-          <a [href]="jobsUrl()" class="normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.hangfire' | translate }}</a>
+          <a [href]="jobsUrl()" class="tap-link normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.hangfire' | translate }}</a>
         </h2>
         @if (jobsFailed()) {
           <p style="color:var(--text-error)">{{ 'admin.system.jobsLoadError' | translate }}</p>
@@ -195,12 +215,12 @@ export interface CiLine {
 
       <section>
         <h2 class="tech-title flex items-center justify-between">{{ 'admin.system.ci' | translate }}
-          <a [href]="grafanaUrl()" target="_blank" rel="noopener" class="normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.grafana' | translate }}</a>
+          <a [href]="grafanaUrl()" target="_blank" rel="noopener" class="tap-link normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.grafana' | translate }}</a>
         </h2>
         <!-- La prod et le staging côte à côte, chacun avec son indicateur. -->
-        <div class="flex items-center gap-4 py-0.5">
+        <div class="flex items-center gap-4">
           @for (line of ci(); track line.labelKey) {
-            <a [href]="line.run?.url ?? line.url" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 hover:text-(--text-hi)" data-testid="ci-line"
+            <a [href]="line.run?.url ?? line.url" target="_blank" rel="noopener" class="tap-link inline-flex items-center gap-1.5 hover:text-(--text-hi)" data-testid="ci-line"
               [title]="'admin.system.ciState.' + (line.run?.state ?? 'none') | translate">
               <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="ciColor(line)">{{ ciIcon(line) }}</span>
               <span style="color:var(--text-light)">{{ line.labelKey | translate }}</span>
@@ -214,6 +234,9 @@ export interface CiLine {
     </div>
   `,
   styles: `
+    /* Un lien se touche du doigt : 44 px de haut au moins, sans agrandir la ligne autour (marges négatives). */
+    .tap-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.75rem; }
+    .alert-row { white-space: normal; align-items: flex-start; }
     .tech-title { font-size: 12px; font-weight: 600; margin-bottom: 0.25rem; color: var(--text-faint); }
     /* Une information par ligne, sans retour à la ligne : le libellé se coupe avant la valeur. */
     .tech-row { display: flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0; white-space: nowrap; }
@@ -235,6 +258,10 @@ export class TechPanelComponent {
   readonly backup = input<BackupTone>('none');
   readonly backupAt = input<string | null>(null);
   readonly backupOffSite = input<boolean | null>(null);
+  /** La sauvegarde est attendue ici (la prod) : « aucune » est alors une alerte, pas la normale. */
+  readonly backupExpected = input(false);
+  /** Les alertes en cours, en tête de page. */
+  readonly alerts = input<readonly SystemAlert[]>([]);
   /** Le dernier passage de la sauvegarde, s'il a échoué : son message s'affiche sous la ligne. */
   readonly backupFailure = input<BackupFailure | null>(null);
   /** Le contrôle de restauration de la sauvegarde (`backup-verify.sh`). */
@@ -257,8 +284,19 @@ export class TechPanelComponent {
   protected readonly commitsToggled = signal<boolean | null>(null);
   protected readonly commitsOpen = computed(() => this.commitsToggled() ?? VERDICTS_SHOWING_COMMITS.has(this.verdict()));
 
-  /** La date affichée est celle du dernier succès : elle ne passe en rouge que trop vieille ; un échec a sa propre ligne. */
-  protected readonly stale = (tone: BackupTone): boolean => tone === 'stale';
+  /**
+   * La date affichée est celle du dernier succès : elle ne passe en rouge que trop vieille (ou absente là où une sauvegarde est attendue) ;
+   * un échec a sa propre ligne.
+   */
+  protected late(tone: BackupTone): boolean {
+    return tone === 'stale' || (tone === 'none' && this.backupExpected());
+  }
+
+  /** Le sujet d'une alerte, comme une clé i18n : la tâche, ou la CI de la branche. */
+  protected subjectLabel(alert: SystemAlert): string {
+    if (alert.key === 'ciFailure') return alert.subject === 'main' ? 'admin.system.ciProd' : 'admin.system.ciStaging';
+    return alert.subject ? 'admin.system.jobs.' + alert.subject : '';
+  }
 
   protected short(sha: string | null): string {
     return shortCommit(sha) ?? '-';
@@ -270,7 +308,7 @@ export class TechPanelComponent {
 
   /** Sauvegarde ou contrôle de restauration : ✓ pour le dernier succès (un échec a sa ligne dessous), ✗ trop vieux, · jamais. */
   protected backupIcon(tone: BackupTone, at: string | null): { icon: string; color: string } {
-    if (tone === 'stale') return { icon: '✗', color: 'var(--text-error)' };
+    if (this.late(tone)) return { icon: '✗', color: 'var(--text-error)' };
     return at ? { icon: '✓', color: 'var(--color-success)' } : { icon: '·', color: 'var(--text-faint)' };
   }
 

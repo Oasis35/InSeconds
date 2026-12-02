@@ -2,8 +2,11 @@ import { PoolTrack, foundRate, isLongMissing, isUsed, isUsedByMode, usageOf } fr
 import { POOL_VIEW } from './pool-views';
 
 export type StatusFilter = 'all' | 'available' | 'used' | 'disabled';
-/** `missingLong` : manquant depuis `LONG_MISSING_DAYS` jours ou plus (le couac d'une nuit n'y figure pas). */
-export type PreviewFilter = 'all' | 'ok' | 'missing' | 'missingLong';
+/**
+ * `missingActive` : sans extrait et pas désactivé, le nombre de la santé du catalogue (Système) ; `missing` : sans extrait, désactivés compris ;
+ * `missingLong` : manquant depuis `LONG_MISSING_DAYS` jours ou plus (le couac d'une nuit n'y figure pas).
+ */
+export type PreviewFilter = 'all' | 'ok' | 'missing' | 'missingActive' | 'missingLong';
 
 /** Le filtre « Sans genre » : les morceaux dont aucun genre n'est connu (jamais lus chez Deezer, ou album sans genre). */
 export const GENRE_NONE = 'none';
@@ -95,6 +98,7 @@ function matchesGenre(track: PoolTrack, genre: string): boolean {
 function matchesPreview(track: PoolTrack, preview: PreviewFilter, now: Date): boolean {
   if (preview === 'ok') return track.preview === 'available';
   if (preview === 'missing') return track.preview === 'missing';
+  if (preview === 'missingActive') return track.preview === 'missing' && !track.isDisabled;
   if (preview === 'missingLong') return isLongMissing(track, now);
   return true;
 }
