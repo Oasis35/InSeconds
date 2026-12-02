@@ -47,7 +47,7 @@ paths:
 | `Catalogue:CoverUrlTemplate` | `https://cdn-images.dzcdn.net/images/cover/{hash}/250x250-000000-80-0-0.jpg` | pochette reconstruite depuis `cover_hash` |
 | `Catalogue:Refresh:BatchSize` / `BatchDelay` | `10` / `00:00:01.5` | cadence du contrôle nocturne et des candidats (Deezer : ~50 requêtes / 5 s) |
 | `Catalogue:Suggestions:Enabled` | `false` | interrupteur de la tâche `catalogue-suggest-new` (fermé : rien n'est lu chez Deezer) |
-| `Catalogue:Suggestions:PlaylistIds` | liste vide : `5310238702` (Top Hits 2015) | playlists suivies (liste : pas de valeur initiale, propriété `EffectivePlaylistIds`) |
+| `Catalogue:Suggestions:YearTargetPercents` | liste vide : `15, 25, 30, 20, 10` | part visée du pool par tranche d'années (≤ 2009, 2010-2014, 2015-2019, 2020-2022, 2023 et +), 5 valeurs qui font 100, pour la jauge de l'écran « Sources » ; autrement : défaut (liste : pas de valeur initiale, propriété `EffectiveYearTargets`). Les playlists suivies ne sont plus un réglage : table `catalogue.followed_playlists` |
 | `Catalogue:Suggestions:PerRun` / `MaxToTreat` / `PerListFetch` | `20` / `40` / `100` | candidats déposés au plus par passage ; le sas ne reçoit rien tant qu'il a déjà autant de candidats à traiter ; morceaux lus par liste (1 à 500) |
 | `Catalogue:Suggestions:MinRank` / `IncludeChart` | `0` / `false` | rang Deezer minimal d'un morceau suggéré (à calibrer) ; lire aussi le palmarès du moment |
 | `Catalogue:Waveform:ComputeOnAdd` / `DelayMinutes` | `true` / `15` | `false` au staging (piège 50) |

@@ -195,6 +195,39 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     public Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default) =>
         GetTrackListAsync($"/playlist/{playlistId}/tracks?limit={limit}", playlistId, ct);
 
+    public async Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
+    {
+        try
+        {
+            var response = await http.GetFromJsonAsync<DeezerPlaylistResponse>($"/playlist/{playlistId}", JsonOptions, ct);
+
+            if (response?.Error is { } error)
+            {
+                DeezerLog.TrackListError(logger, playlistId, error.Code, error.Message);
+                return error.Code == NoDataErrorCode ? new PlaylistInfoLookup.NotFound() : new PlaylistInfoLookup.Unavailable();
+            }
+
+            // Une réponse sans titre ne dit rien de la playlist : indisponible, comme pour une liste de morceaux sans « data ».
+            if (response is not { Id: > 0, Title: { Length: > 0 } title })
+            {
+                DeezerLog.TrackListRequestFailed(logger, null, playlistId);
+                return new PlaylistInfoLookup.Unavailable();
+            }
+
+            return new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(response.Id, title, Math.Max(0, response.TrackCount)));
+        }
+        // Seule l'annulation demandée par l'appelant est relancée (piège 13).
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            DeezerLog.TrackListRequestFailed(logger, ex, playlistId);
+            return new PlaylistInfoLookup.Unavailable();
+        }
+    }
+
     public Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default) =>
         GetTrackListAsync($"/chart/0/tracks?limit={limit}", 0, ct);
 
@@ -334,6 +367,21 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     {
         [JsonPropertyName("data")]
         public List<DeezerTrackResponse>? Data { get; set; }
+
+        [JsonPropertyName("error")]
+        public DeezerError? Error { get; set; }
+    }
+
+    private sealed class DeezerPlaylistResponse
+    {
+        [JsonPropertyName("id")]
+        public long Id { get; set; }
+
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("nb_tracks")]
+        public int TrackCount { get; set; }
 
         [JsonPropertyName("error")]
         public DeezerError? Error { get; set; }

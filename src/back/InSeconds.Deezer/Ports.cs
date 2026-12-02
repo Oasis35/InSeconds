@@ -146,9 +146,30 @@ public abstract record TrackListLookup
     public sealed record Unavailable : TrackListLookup;
 }
 
+/// <summary>Ce que Deezer dit d'une playlist : son titre et le nombre de morceaux qu'elle annonce.</summary>
+public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int TrackCount);
+
+/// <summary>Résultat de la lecture d'une playlist (sans ses morceaux), avec les trois cas de <see cref="TrackListLookup"/>.</summary>
+public abstract record PlaylistInfoLookup
+{
+    private PlaylistInfoLookup()
+    {
+    }
+
+    public sealed record Found(DeezerPlaylistInfo Playlist) : PlaylistInfoLookup;
+
+    /// <summary>Réponse déterminée : cette playlist n'existe pas (ou plus) chez Deezer.</summary>
+    public sealed record NotFound : PlaylistInfoLookup;
+
+    public sealed record Unavailable : PlaylistInfoLookup;
+}
+
 /// <summary>Les morceaux d'une playlist éditoriale ou du palmarès du moment : la source des suggestions du sas « À valider ».</summary>
 public interface ITrackListSource
 {
+    /// <summary>Le titre et la taille d'une playlist, pour vérifier un lien collé dans l'admin avant de la suivre.</summary>
+    Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default);
+
     Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default);
 
     Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default);

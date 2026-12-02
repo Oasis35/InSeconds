@@ -32,6 +32,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efFollowedPlaylistStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfFollowedPlaylistStore(inSecondsDbContext);
             var efCatalogueStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore(inSecondsDbContext);
             var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
@@ -43,7 +44,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracksHandler");
             
             // The actual message execution
-            (var outgoing1, var outgoing2) = await InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracksHandler.Handle(suggestNewTracks, efCandidateStore, efCatalogueStore, trackListSource, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfRefreshOptions, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
+            (var outgoing1, var outgoing2) = await InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracksHandler.Handle(suggestNewTracks, efCandidateStore, efCatalogueStore, efFollowedPlaylistStore, trackListSource, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfRefreshOptions, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

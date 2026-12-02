@@ -1,0 +1,102 @@
+import { TestBed } from '@angular/core/testing';
+import { SourcesStore } from './sources.store';
+import { FakeCatalogueApi, checkedPlaylist, fakeCatalogueApi, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
+
+describe('SourcesStore', () => {
+  let api: FakeCatalogueApi;
+  let store: InstanceType<typeof SourcesStore>;
+
+  async function setup(overrides: Partial<FakeCatalogueApi> = {}) {
+    api = fakeCatalogueApi(overrides);
+    TestBed.configureTestingModule({ providers: [SourcesStore, provideCatalogueApiFake(api)] });
+    store = TestBed.inject(SourcesStore);
+    await store.load();
+  }
+
+  it('lit l\'écran : playlists, pool par années, rythme', async () => {
+    await setup();
+
+    expect(store.isFulfilled()).toBe(true);
+    expect(store.sources()?.playlists).toHaveLength(1);
+    expect(store.sources()?.pool.bands).toHaveLength(5);
+    expect(store.sources()?.enabled).toBe(false);
+  });
+
+  it('dit l\'erreur de lecture quand l\'écran ne charge pas', async () => {
+    await setup({ getSources: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+
+    expect(store.error()?.code).toBe('common.unavailable');
+    expect(store.sources()).toBeNull();
+  });
+
+  it('vérifie une playlist sans la suivre, ni relire l\'écran', async () => {
+    await setup();
+
+    const error = await store.check('888');
+
+    expect(error).toBeNull();
+    expect(api.checkPlaylist).toHaveBeenCalledWith('888');
+    expect(store.checked()).toEqual(checkedPlaylist());
+    expect(api.followPlaylist).not.toHaveBeenCalled();
+    expect(api.getSources).toHaveBeenCalledTimes(1);
+  });
+
+  it('rend l\'erreur d\'une vérification et ne garde rien de vérifié', async () => {
+    await setup({ checkPlaylist: vi.fn(async () => { throw problem(422, 'catalogue.playlist_not_found'); }) });
+
+    const error = await store.check('888');
+
+    expect(error?.code).toBe('catalogue.playlist_not_found');
+    expect(store.checked()).toBeNull();
+    expect(store.busy()).toBe(false);
+  });
+
+  it('suit une playlist puis relit l\'écran', async () => {
+    await setup();
+    await store.check('888');
+
+    const error = await store.follow('888');
+
+    expect(error).toBeNull();
+    expect(api.followPlaylist).toHaveBeenCalledWith('888');
+    expect(store.checked()).toBeNull();
+    expect(api.getSources).toHaveBeenCalledTimes(2);
+  });
+
+  it('rend le refus d\'un doublon et relit quand même l\'écran', async () => {
+    await setup({ followPlaylist: vi.fn(async () => { throw problem(409, 'catalogue.playlist_already_followed'); }) });
+
+    const error = await store.follow('888');
+
+    expect(error?.code).toBe('catalogue.playlist_already_followed');
+    expect(api.getSources).toHaveBeenCalledTimes(2);
+  });
+
+  it('retire une playlist', async () => {
+    await setup();
+
+    await store.unfollow(5310238702);
+
+    expect(api.unfollowPlaylist).toHaveBeenCalledWith(5310238702);
+    expect(api.getSources).toHaveBeenCalledTimes(2);
+  });
+
+  it('enregistre l\'interrupteur et le nombre par passage', async () => {
+    await setup();
+
+    await store.saveSettings(true, 12);
+
+    expect(api.updateSourcesSettings).toHaveBeenCalledWith(true, 12);
+  });
+
+  it('retient si le passage est parti ou si l\'interrupteur est fermé', async () => {
+    await setup({ getSources: vi.fn(async () => sources({ enabled: true })) });
+
+    await store.run();
+    expect(store.lastRun()).toBe(true);
+
+    api.runSuggestions.mockResolvedValueOnce(false);
+    await store.run();
+    expect(store.lastRun()).toBe(false);
+  });
+});

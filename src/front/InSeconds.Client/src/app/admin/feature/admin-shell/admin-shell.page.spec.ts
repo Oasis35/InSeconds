@@ -114,8 +114,8 @@ describe('AdminShellPage', () => {
     }
   });
 
-  it('laisse l\'onglet Contenu allumé sur les Thèmes et sur le sas À valider, avec ou sans paramètres d\'adresse', async () => {
-    for (const url of ['/admin/themes?theme=3', '/admin/a-valider']) {
+  it('laisse l\'onglet Contenu allumé sur les Thèmes, le sas À valider et les Sources, avec ou sans paramètres d\'adresse', async () => {
+    for (const url of ['/admin/themes?theme=3', '/admin/a-valider', '/admin/sources']) {
       const { element } = await open(admin, url);
 
       for (const links of [sideTabs(element), bottomTabs(element)]) {

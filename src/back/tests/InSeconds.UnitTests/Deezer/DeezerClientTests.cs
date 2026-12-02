@@ -86,6 +86,26 @@ public class DeezerClientTests
         Assert.IsType<TrackListLookup.Unavailable>(await Create(Ok(body)).GetPlaylistTracksAsync(42, 100, Ct));
 
     [Fact]
+    public async Task InfoPlaylist_LitLeTitreEtLaTaille()
+    {
+        var lookup = await Create(Ok("""{"id":42,"title":"Top Hits 2015","nb_tracks":60}""")).GetPlaylistInfoAsync(42, Ct);
+
+        Assert.Equal(new DeezerPlaylistInfo(42, "Top Hits 2015", 60), Assert.IsType<PlaylistInfoLookup.Found>(lookup).Playlist);
+    }
+
+    [Fact]
+    public async Task InfoPlaylist_Erreur800_Absente() =>
+        Assert.IsType<PlaylistInfoLookup.NotFound>(await Create(Ok(NoData)).GetPlaylistInfoAsync(42, Ct));
+
+    [Theory]
+    [InlineData(Quota)]
+    [InlineData(Busy)]
+    [InlineData("{}")]
+    [InlineData("""{"id":42,"title":"","nb_tracks":3}""")]
+    public async Task Piege16_InfoPlaylist_ErreurOuReponseSansTitre_Indisponible(string body) =>
+        Assert.IsType<PlaylistInfoLookup.Unavailable>(await Create(Ok(body)).GetPlaylistInfoAsync(42, Ct));
+
+    [Fact]
     public async Task Palmares_AppelleLaBonneRouteEtLimite()
     {
         string? path = null;

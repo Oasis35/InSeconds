@@ -14,7 +14,7 @@ export interface AdminTab {
 /** Les onglets de l'admin, dans leur ordre d'affichage. */
 export const ADMIN_TABS: readonly AdminTab[] = [
   { path: 'dashboard', label: 'admin.tabs.dashboard' },
-  { path: 'catalogue', label: 'admin.tabs.content', alsoActive: ['themes', 'a-valider'] },
+  { path: 'catalogue', label: 'admin.tabs.content', alsoActive: ['themes', 'a-valider', 'sources'] },
   { path: 'stats', label: 'admin.tabs.stats' },
   { path: 'groupes', label: 'admin.tabs.groupsPlain' },
   { path: 'joueurs', label: 'admin.tabs.playersPlain', counted: { label: 'admin.tabs.players', source: 'players' } },

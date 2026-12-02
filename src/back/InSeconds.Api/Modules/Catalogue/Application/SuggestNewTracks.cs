@@ -19,9 +19,6 @@ public sealed class SuggestionOptions
 {
     public const string Section = "Catalogue:Suggestions";
 
-    /// <summary>Playlist Deezer « Top Hits 2015 » : la source de départ.</summary>
-    public const long DefaultPlaylistId = 5310238702;
-
     public const int DefaultPerRun = 20;
     public const int DefaultMaxToTreat = 40;
     public const int DefaultPerListFetch = 100;
@@ -44,11 +41,16 @@ public sealed class SuggestionOptions
     /// <summary>Lire aussi le palmarès du moment de Deezer.</summary>
     public bool IncludeChart { get; set; }
 
-    /// <summary>Identifiants des playlists suivies. Pas de valeur initiale (le binder ajouterait aux éléments lus) : vide, <see cref="EffectivePlaylistIds"/> rend la playlist de départ.</summary>
-    public List<long>? PlaylistIds { get; set; }
+    /// <summary>
+    /// Part visée de chaque tranche d'années du pool (en %, une par tranche de <see cref="PoolBalance.Bands"/>, 100 au total), pour la jauge de l'écran
+    /// « Sources ». Pas de valeur initiale (le binder ajouterait aux éléments lus) : vide ou incohérent, <see cref="EffectiveYearTargets"/> rend le défaut.
+    /// </summary>
+    public List<int>? YearTargetPercents { get; set; }
 
-    public IReadOnlyList<long> EffectivePlaylistIds =>
-        PlaylistIds is { Count: > 0 } ids ? [.. ids.Where(i => i > 0).Distinct()] : [DefaultPlaylistId];
+    public IReadOnlyList<int> EffectiveYearTargets =>
+        YearTargetPercents is { } t && t.Count == PoolBalance.DefaultTargets.Count && t.All(p => p >= 0) && t.Sum() == 100
+            ? [.. t]
+            : PoolBalance.DefaultTargets;
 
     public int EffectivePerRun => PerRun > 0 ? PerRun : DefaultPerRun;
 
@@ -127,7 +129,7 @@ public static class SuggestNewTracksHandler
     // Pas de transaction Wolverine : la lecture des listes appelle Deezer (plusieurs secondes), et les candidats s'enregistrent d'un coup par le store.
     [NonTransactional]
     public static async Task<(SuggestionRunResult, OutgoingMessages)> Handle(
-        SuggestNewTracks command, ICandidateStore candidates, ICatalogueStore catalogue, ITrackListSource deezer,
+        SuggestNewTracks command, ICandidateStore candidates, ICatalogueStore catalogue, IFollowedPlaylistStore followed, ITrackListSource deezer,
         IOptionsMonitor<SuggestionOptions> suggestions, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
         ILogger<SuggestNewTracks> logger, CancellationToken ct)
     {
@@ -148,10 +150,23 @@ public static class SuggestNewTracksHandler
 
         var limit = options.EffectivePerListFetch;
         var lookups = new List<TrackListLookup>();
-        foreach (var playlistId in options.EffectivePlaylistIds)
-            lookups.Add(await deezer.GetPlaylistTracksAsync(playlistId, limit, ct));
+        var playlistLookups = new List<(long PlaylistId, TrackListLookup Lookup)>();
+        foreach (var playlist in await followed.ListAsync(ct))
+        {
+            var lookup = await deezer.GetPlaylistTracksAsync(playlist.DeezerPlaylistId, limit, ct);
+            lookups.Add(lookup);
+            playlistLookups.Add((playlist.DeezerPlaylistId, lookup));
+        }
+
         if (options.IncludeChart)
             lookups.Add(await deezer.GetChartTracksAsync(limit, ct));
+
+        // Pour chaque morceau, la première playlist qui le contient : c'est à elle qu'on compte le morceau déposé.
+        var origin = new Dictionary<long, long>();
+        foreach (var (playlistId, lookup) in playlistLookups)
+            if (lookup is TrackListLookup.Found found)
+                foreach (var track in found.Tracks)
+                    origin.TryAdd(track.DeezerTrackId, playlistId);
 
         var tracks = lookups.OfType<TrackListLookup.Found>().SelectMany(l => l.Tracks)
             .GroupBy(t => t.DeezerTrackId).Select(g => g.First()).ToList();
@@ -192,6 +207,13 @@ public static class SuggestNewTracksHandler
             // Lus ensuite chez Deezer (année, album), par lots espacés comme les imports : le quota reste respecté.
             CandidateBatches.Schedule(outgoing, [.. created.Select(c => c.Id)], refresh.CurrentValue, ids => new ReadCandidates(ids));
         }
+
+        // Les playlists lues avec succès notent leur passage (même à zéro) ; celles qui n'ont pas répondu gardent leur dernier succès.
+        var addedByPlaylist = playlistLookups.Where(l => l.Lookup is TrackListLookup.Found).ToDictionary(l => l.PlaylistId, _ => 0);
+        foreach (var track in chosen)
+            if (origin.TryGetValue(track.DeezerTrackId, out var playlistId) && addedByPlaylist.ContainsKey(playlistId))
+                addedByPlaylist[playlistId]++;
+        await followed.RecordRunAsync(addedByPlaylist, now, ct);
 
         var result = new SuggestionRunResult(
             true, listsRead, lookups.Count - listsRead, tracks.Count, created.Count, skippedKnown, noPreview, belowRank, otherVersion, false);

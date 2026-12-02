@@ -1,7 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CandidateItem, CatalogueClient, DeezerTrackResult, RecheckedTrack, TrackListItem, TrackModeUsage } from '../../api/catalogue/api.generated';
+import {
+  CandidateItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, DeezerTrackResult, FollowedPlaylistItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
+} from '../../api/catalogue/api.generated';
 import { Candidate, CandidatePriority, CandidateSource, CandidateStatus } from '../domain/candidates';
+import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
 
 /**
@@ -100,6 +103,33 @@ export class CatalogueApi {
   }
 
   /** Une adresse d'extrait toute fraîche (elle est signée et expire au bout de 15 min). */
+  /** Tout l'écran « Sources » : playlists suivies, répartition du pool par années, rythme. */
+  async getSources(): Promise<Sources> {
+    return toSources(await firstValueFrom(this.client.getSources()));
+  }
+
+  /** Lit la playlist collée (lien ou identifiant) chez Deezer, sans la suivre. */
+  async checkPlaylist(input: string): Promise<CheckedPlaylist> {
+    return toCheckedPlaylist(await firstValueFrom(this.client.checkPlaylist({ input })));
+  }
+
+  async followPlaylist(input: string): Promise<FollowedPlaylist> {
+    return toFollowedPlaylist(await firstValueFrom(this.client.followPlaylist({ input })));
+  }
+
+  async unfollowPlaylist(playlistId: number): Promise<void> {
+    await firstValueFrom(this.client.unfollowPlaylist(playlistId));
+  }
+
+  async updateSourcesSettings(enabled: boolean, perRun: number): Promise<void> {
+    await firstValueFrom(this.client.updateSourcesSettings({ enabled, perRun }));
+  }
+
+  /** Lance un passage de suggestion en arrière-plan ; rend faux si l'interrupteur est fermé (rien n'est parti). */
+  async runSuggestions(): Promise<boolean> {
+    return (await firstValueFrom(this.client.runSuggestions())).started;
+  }
+
   async candidatePreviewUrl(id: number): Promise<string> {
     return (await firstValueFrom(this.client.getCandidatePreview(id))).url;
   }
@@ -213,4 +243,22 @@ function toDay(value: Date | string | undefined | null): string | null {
 function toInstant(value: Date | string | undefined | null): string | null {
   if (value === undefined || value === null) return null;
   return typeof value === 'string' ? value : value.toISOString();
+}
+
+function toFollowedPlaylist(p: FollowedPlaylistItem): FollowedPlaylist {
+  return { playlistId: p.playlistId, title: p.title, trackCount: p.trackCount, lastReadAt: p.lastReadAt ?? null, lastAdded: p.lastAdded ?? null };
+}
+
+function toCheckedPlaylist(p: ApiCheckedPlaylist): CheckedPlaylist {
+  return { playlistId: p.playlistId, title: p.title, trackCount: p.trackCount, alreadyFollowed: p.alreadyFollowed };
+}
+
+function toSources(r: SourcesResponse): Sources {
+  return {
+    enabled: r.enabled,
+    perRun: r.perRun,
+    maxPlaylists: r.maxPlaylists,
+    playlists: r.playlists.map(toFollowedPlaylist),
+    pool: { total: r.pool.total, bands: r.pool.bands.map(b => ({ from: b.from ?? null, to: b.to ?? null, count: b.count, percent: b.percent, targetPercent: b.targetPercent })) },
+  };
 }
