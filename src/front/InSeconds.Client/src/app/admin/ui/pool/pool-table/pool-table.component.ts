@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { PoolSort, SortColumn } from '../../../domain/pool-filters';
 import { rateColor } from '../../../domain/challenge';
-import { ModeUsage, PoolTrack, answerCount, foundRate, missingDays, trackLabel, usageOf } from '../../../domain/pool-track';
+import { ModeUsage, PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel, usageOf } from '../../../domain/pool-track';
 import { POOL_VIEW, modeView } from '../../../domain/pool-views';
+import { PoolStatusComponent } from '../pool-status/pool-status.component';
+import { PoolTrackCardComponent } from '../pool-track-card/pool-track-card.component';
 
 interface Column {
   readonly column: SortColumn;
@@ -19,7 +21,7 @@ const POOL_COLUMNS: readonly Column[] = [
   { column: 'preview', labelKey: 'admin.pool.colPreview', widthClass: 'w-28' },
   { column: 'status', labelKey: 'admin.pool.colStatus', widthClass: 'w-24' },
   { column: 'usage', labelKey: 'admin.pool.colUsage' },
-  { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-24' },
+  { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-32' },
 ];
 
 /** La vue d'un mode : le morceau et ce que ce mode en a fait (dernier jour, déblocage, apparitions), sans extrait ni statut. */
@@ -29,18 +31,29 @@ const MODE_COLUMNS: readonly Column[] = [
   { column: 'lastUsedDate', labelKey: 'admin.pool.colLastUsed', widthClass: 'w-28' },
   { column: 'unlockDate', labelKey: 'admin.pool.colUnlockDate', widthClass: 'w-28' },
   { column: 'usageCount', labelKey: 'admin.pool.colUsageCount', widthClass: 'w-20' },
-  { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-24' },
+  { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-32' },
 ];
 
+/** Les tris du sélecteur du téléphone (les en-têtes de colonnes n'y sont pas) : ceux de la vue, dans l'ordre de ses colonnes. */
+const POOL_CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found'];
+const MODE_CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'lastUsedDate', 'usageCount', 'found'];
+const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
+  artist: 'admin.pool.colArtist', title: 'admin.pool.colTitle', genre: 'admin.pool.colGenre', preview: 'admin.pool.colPreview',
+  status: 'admin.pool.colStatus', usage: 'admin.pool.colUsage', lastUsedDate: 'admin.pool.colLastUsed', unlockDate: 'admin.pool.colUnlockDate',
+  usageCount: 'admin.pool.colUsageCount', found: 'admin.pool.colFound',
+};
+
 /**
- * Le tableau du pool et sa pagination. Toutes les colonnes sont triables ; la dernière, « Trouvé », donne la part des réponses qui ont
- * trouvé l'artiste ou le titre (rouge, orange, vert comme les taux d'un défi). Une ligne ne porte plus d'action : la choisir (le nom
- * de l'artiste, ou la ligne entière à la souris) ouvre la feuille de détail du morceau, où sont ses actions (`TrackDetailComponent`). Seule la
- * case à cocher, pour la sélection groupée, reste sur la ligne.
+ * Le pool et sa pagination, en deux mises en page (`wide`, que la page lit sur `WIDE_SCREEN`) : le tableau sur PC (colonnes triables, case
+ * « tout cocher » dans l'en-tête, en-têtes en casse normale) et une liste de cartes sur téléphone (`PoolTrackCardComponent`, avec un
+ * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). La dernière
+ * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses. Une
+ * ligne ne porte plus d'action : la choisir (le nom de l'artiste, ou la ligne entière à la souris) ouvre la feuille de détail du morceau,
+ * où sont ses actions (`TrackDetailComponent`). Seule la case à cocher, pour la sélection groupée, reste sur la ligne.
  */
 @Component({
   selector: 'app-pool-table',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PoolStatusComponent, PoolTrackCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -49,18 +62,21 @@ const MODE_COLUMNS: readonly Column[] = [
         <p class="text-sm p-5" style="color:var(--text-muted)">{{ 'admin.pool.checkingPreviews' | translate }}</p>
       } @else if (totalCount() === 0) {
         <p class="text-sm p-5" style="color:var(--text-muted)">{{ 'admin.pool.empty' | translate }}</p>
-      } @else {
+      } @else if (wide()) {
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
-              <tr class="text-left text-xs uppercase tracking-wide" style="border-bottom:1px solid var(--border-medium);color:var(--text-muted)">
+              <tr class="text-left text-xs" style="border-bottom:1px solid var(--border-medium);color:var(--text-muted)">
                 @if (isPool()) {
-                  <th class="pl-4 pr-2 py-2.5 w-8"></th>
+                  <th class="pl-4 pr-2 py-2.5 w-8">
+                    <input type="checkbox" [checked]="pageSelected()" (change)="togglePage.emit()" [disabled]="tracks().length === 0"
+                      [attr.aria-label]="'admin.pool.checkPageLabel' | translate" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" data-testid="check-page" />
+                  </th>
                 }
                 @for (col of columns(); track col.column) {
                   <th class="p-0" [class]="col.widthClass ?? ''" [attr.aria-sort]="ariaSort(col.column)">
                     <button type="button" (click)="sortBy.emit(col.column)"
-                      class="w-full px-3 py-2.5 cursor-pointer select-none bg-transparent border-0 text-inherit uppercase tracking-wide inline-flex items-center gap-1">
+                      class="w-full px-3 py-2.5 cursor-pointer select-none bg-transparent border-0 text-inherit text-left font-medium inline-flex items-center gap-1">
                       {{ col.labelKey | translate }}
                       @if (sort()?.column === col.column) {
                         <span class="text-[10px]">{{ sort()?.direction === 'asc' ? '▲' : '▼' }}</span>
@@ -77,7 +93,7 @@ const MODE_COLUMNS: readonly Column[] = [
                   @if (isPool()) {
                     <td class="pl-4 pr-2 py-2.5">
                       <input type="checkbox" (click)="$event.stopPropagation()" [checked]="selectedIds().includes(t.id)" (change)="toggleSelection.emit(t.id)"
-                        [attr.aria-label]="label(t)" class="w-4 h-4 cursor-pointer" />
+                        [attr.aria-label]="label(t)" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" />
                     </td>
                   }
                   <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.pl-4]="!isPool()" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)"><button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full min-h-11 inline-flex items-center truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button></td>
@@ -99,23 +115,15 @@ const MODE_COLUMNS: readonly Column[] = [
                         </span>
                       }
                     </td>
-                    <td class="px-3 py-2.5">
-                      @if (t.isDisabled) {
-                        <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" style="color:var(--color-fail);background:var(--bg-inactive)">{{ 'admin.pool.disabled' | translate }}</span>
-                      } @else if (t.isUsed) {
-                        <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);background:var(--bg-inactive)">{{ 'admin.pool.used' | translate }}</span>
-                      } @else {
-                        <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-indigo);background:rgb(var(--rgb-violet) / 0.12)">{{ 'admin.pool.available' | translate }}</span>
-                      }
-                    </td>
+                    <td class="px-3 py-2.5"><app-pool-status [track]="t" /></td>
                     <td class="px-3 py-2.5">
                       <div class="flex flex-wrap items-center gap-1" data-testid="usage-badges">
                         @for (usage of t.usages; track usage.mode) {
                           <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" data-testid="usage-badge"
-                            style="color:var(--text-indigo);background:rgb(var(--rgb-violet) / 0.12)">{{ modeLabelKey(usage) | translate }}</span>
+                            style="color:var(--text-light);border:1px solid var(--border-neutral)">{{ modeLabelKey(usage) | translate }}</span>
                         }
                         @if (!t.isUsed) {
-                          <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.neverPlayed' | translate }}</span>
+                          <span class="text-xs whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.pool.neverPlayed' | translate }}</span>
                         }
                       </div>
                     </td>
@@ -126,17 +134,50 @@ const MODE_COLUMNS: readonly Column[] = [
                     <td class="px-3 py-2.5" style="color:var(--text-muted)">{{ usage?.usageCount ?? 0 }}</td>
                   }
                   @let rate = found(t);
-                  <td class="px-3 py-2.5 tabular-nums whitespace-nowrap" data-testid="found-rate"
-                    [style.color]="rate === null ? 'var(--text-muted)' : rateColorOf(rate)"
-                    [title]="rate === null ? '' : ('admin.pool.foundHint' | translate: { count: answers(t) })">
-                    {{ rate === null ? '' : rate + ' %' }}
+                  <td class="px-3 py-2.5 tabular-nums whitespace-nowrap" [class.opacity-60]="rate !== null && small(t)">
+                    <span data-testid="found-rate" [style.color]="rate === null ? 'var(--text-muted)' : (small(t) ? 'var(--text-faint)' : rateColorOf(rate))"
+                      [title]="rate === null ? '' : ('admin.pool.foundHint' | translate: { count: answers(t) })">{{ rate === null ? '' : rate + ' %' }}</span>
+                    @if (rate !== null) {
+                      <span class="text-xs ml-1" style="color:var(--text-faint)" data-testid="found-count">({{ answers(t) }})</span>
+                    }
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+      } @else {
+        <div class="flex items-center gap-2 px-4 py-2" style="border-bottom:1px solid var(--border-medium)">
+          @if (isPool()) {
+            <button type="button" (click)="togglePage.emit()" [disabled]="tracks().length === 0" data-testid="check-page"
+              class="min-h-11 inline-flex items-center text-sm underline underline-offset-2 bg-transparent border-0 p-0 disabled:opacity-40" style="color:var(--text-hi)">
+              {{ (pageSelected() ? 'admin.pool.uncheckPage' : 'admin.pool.checkPage') | translate: { count: tracks().length } }}
+            </button>
+          }
+          <span class="flex-1"></span>
+          <label for="pool-card-sort" class="sr-only">{{ 'admin.pool.sortBy' | translate }}</label>
+          <select id="pool-card-sort" [value]="sort()?.column ?? ''" (change)="sortBy.emit($any($event.target).value)" data-testid="card-sort"
+            class="min-h-11 text-sm rounded-lg px-3 outline-none cursor-pointer" style="background:var(--bg-surface);color:var(--text-light);border:1px solid var(--border-neutral)">
+            <option value="" disabled>{{ 'admin.pool.sortBy' | translate }}</option>
+            @for (column of cardSorts(); track column) {
+              <option [value]="column">{{ columnLabel(column) | translate }}</option>
+            }
+          </select>
+          @if (sort(); as current) {
+            <button type="button" (click)="sortBy.emit(current.column)" data-testid="card-sort-direction"
+              class="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-lg" style="color:var(--text-light);border:1px solid var(--border-neutral)"
+              [attr.aria-label]="'admin.pool.sortDirection' | translate">{{ current.direction === 'asc' ? '▲' : '▼' }}</button>
+          }
+        </div>
+        <ul>
+          @for (t of tracks(); track t.id) {
+            <li appPoolTrackCard [track]="t" [view]="view()" [selected]="selectedIds().includes(t.id)" [opened]="openId() === t.id" [now]="now()"
+              (toggleSelection)="toggleSelection.emit(t.id)" (open)="open.emit(t)"></li>
+          }
+        </ul>
+      }
 
+      @if (!loading() && totalCount() > 0) {
         <div class="flex items-center justify-between gap-2 px-4 py-3" style="border-top:1px solid var(--border-medium)">
           <span class="text-xs" style="color:var(--text-muted)">
             {{ filteredCount() }}
@@ -147,10 +188,10 @@ const MODE_COLUMNS: readonly Column[] = [
           @if (pages() > 1) {
             <div class="flex items-center gap-1">
               <button type="button" (click)="previousPage.emit()" [disabled]="page() === 0"
-                class="px-2.5 py-1 text-xs rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                class="px-2.5 py-1 min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 text-xs rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                 style="background:var(--bg-inactive);color:var(--text-hi)">←</button>
               <button type="button" (click)="nextPage.emit()" [disabled]="page() >= pages() - 1"
-                class="px-2.5 py-1 text-xs rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                class="px-2.5 py-1 min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 text-xs rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                 style="background:var(--bg-inactive);color:var(--text-hi)">→</button>
             </div>
           }
@@ -165,6 +206,8 @@ export class PoolTableComponent {
   /** La vue affichée : `pool` (le catalogue, avec ses actions) ou l'identifiant d'un mode (lecture seule). */
   readonly view = input<string>(POOL_VIEW);
   readonly selectedIds = input.required<readonly number[]>();
+  /** PC (`lg` et plus) : le tableau ; sinon la liste de cartes. La page le lit sur `WIDE_SCREEN` (la présentation n'a pas accès à `core`). */
+  readonly wide = input(true);
   /** L'instant d'« aujourd'hui » pour dire depuis combien de jours un extrait manque : celui de l'affichage, que les tests remplacent. */
   readonly now = input<Date>(new Date());
   readonly sort = input.required<PoolSort | null>();
@@ -180,6 +223,8 @@ export class PoolTableComponent {
 
   readonly sortBy = output<SortColumn>();
   readonly toggleSelection = output<number>();
+  /** « Tout cocher » : la page entière, ou la décocher si elle l'est déjà. */
+  readonly togglePage = output();
   /** Une ligne choisie : la page ouvre la feuille de détail du morceau, où sont ses actions. */
   readonly open = output<PoolTrack>();
   readonly previousPage = output();
@@ -187,22 +232,34 @@ export class PoolTableComponent {
 
   protected readonly isPool = computed(() => this.view() === POOL_VIEW);
   protected readonly columns = computed(() => (this.isPool() ? POOL_COLUMNS : MODE_COLUMNS));
+  protected readonly cardSorts = computed(() => (this.isPool() ? POOL_CARD_SORTS : MODE_CARD_SORTS));
+  /** Tous les morceaux de la page sont cochés (faux sur une page vide). */
+  protected readonly pageSelected = computed(() => this.tracks().length > 0 && this.tracks().every(t => this.selectedIds().includes(t.id)));
   protected readonly label = trackLabel;
+
+  protected columnLabel(column: SortColumn): string {
+    return COLUMN_LABELS[column];
+  }
 
   /** Le morceau dont la feuille est ouverte, puis les morceaux cochés : un fond chacun. */
   protected rowBackground(track: PoolTrack): string | null {
     if (this.openId() === track.id) return 'var(--bg-inactive)';
-    return this.isPool() && this.selectedIds().includes(track.id) ? 'rgb(var(--rgb-violet) / 0.08)' : null;
+    return this.isPool() && this.selectedIds().includes(track.id) ? 'rgb(var(--rgb-accent-3) / 0.08)' : null;
   }
   protected readonly rateColorOf = rateColor;
 
-  /** Taux de réussite du morceau : tous modes dans le pool, ce mode dans sa vue. */
+  /** Part des réponses qui ont trouvé l'artiste ou le titre : tous modes dans le pool, ce mode dans sa vue. */
   protected found(track: PoolTrack): number | null {
-    return foundRate(track, this.isPool() ? null : this.view());
+    return anyFoundRate(track, this.isPool() ? null : this.view());
   }
 
   protected answers(track: PoolTrack): number {
     return answerCount(track, this.isPool() ? null : this.view());
+  }
+
+  /** Le taux repose sur trop peu de réponses : il est grisé. */
+  protected small(track: PoolTrack): boolean {
+    return isSmallSample(this.answers(track));
   }
 
   /** Ce que le mode de la vue dit du morceau. */

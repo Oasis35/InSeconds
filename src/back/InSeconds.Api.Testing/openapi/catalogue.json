@@ -1148,6 +1148,57 @@
         }
       }
     },
+    "/api/admin/catalogue/themes/{id}/tracks": {
+      "delete": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "clearTheme",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearThemeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogue/themes/{id}/icon": {
       "put": {
         "tags": [
@@ -1507,6 +1558,18 @@
           },
           "alreadyFollowed": {
             "type": "boolean"
+          }
+        }
+      },
+      "ClearThemeResult": {
+        "required": [
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2376,6 +2439,9 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.DeleteThemeEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.ClearThemeEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.SetThemeIconEndpoint"

@@ -20,10 +20,12 @@ const PAGE_SIZE = 50;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-3">
-        <h3 class="text-base font-semibold" style="color:var(--text-hi)">{{ 'admin.themes.addTracks' | translate }}</h3>
-        <button type="button" class="text-sm underline min-h-11 px-2" style="color:var(--text-muted)" (click)="closed.emit()" data-testid="theme-add-close">{{ 'admin.themes.close' | translate }}</button>
-      </div>
+      @if (!sheet()) {
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-base font-semibold" style="color:var(--text-hi)">{{ 'admin.themes.addTracks' | translate }}</h3>
+          <button type="button" class="text-sm underline min-h-11 px-2" style="color:var(--text-muted)" (click)="closed.emit()" data-testid="theme-add-close">{{ 'admin.themes.close' | translate }}</button>
+        </div>
+      }
 
       <div class="flex gap-2" role="group">
         @for (s of sources; track s) {
@@ -131,6 +133,8 @@ export class ThemeAddComponent {
   readonly searchErrorKey = input<string | null>(null);
   readonly statuses = input<Readonly<Record<number, AddStatus>>>({});
 
+  /** Posé dans une feuille de détail (`AdminDetailComponent`) : la feuille porte déjà le titre et la croix, l'en-tête propre est masqué. */
+  readonly sheet = input(false);
   readonly closed = output();
   readonly listen = output<PoolTrack>();
   readonly previewResult = output<DeezerResult>();

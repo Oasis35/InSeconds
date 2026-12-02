@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { rateColor } from '../../../domain/challenge';
-import { ModeUsage, PoolTrack, answerCount, foundRate, missingDays, usageOf } from '../../../domain/pool-track';
+import { ModeUsage, PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, usageOf } from '../../../domain/pool-track';
 import { POOL_VIEW, modeView } from '../../../domain/pool-views';
 import { ButtonComponent } from '../../../../ui/button/button.component';
+import { PoolStatusComponent } from '../pool-status/pool-status.component';
 
 /**
  * Le contenu de la feuille de détail d'un morceau : son état (statut, extrait, genres, modes qui l'ont joué, taux de réussite) puis
@@ -14,20 +15,14 @@ import { ButtonComponent } from '../../../../ui/button/button.component';
  */
 @Component({
   selector: 'app-track-detail',
-  imports: [TranslatePipe, ButtonComponent],
+  imports: [TranslatePipe, ButtonComponent, PoolStatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-1">
       <p class="text-sm break-words" style="color:var(--text-light)" data-testid="track-detail-title">{{ track().title }}</p>
       <div class="flex flex-wrap items-center gap-2 mt-1">
         @if (isPool()) {
-          @if (track().isDisabled) {
-            <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--color-fail);background:var(--bg-inactive)">{{ 'admin.pool.disabled' | translate }}</span>
-          } @else if (track().isUsed) {
-            <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);background:var(--bg-inactive)">{{ 'admin.pool.used' | translate }}</span>
-          } @else {
-            <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-indigo);background:rgb(var(--rgb-violet) / 0.12)">{{ 'admin.pool.available' | translate }}</span>
-          }
+          <app-pool-status [track]="track()" />
           @if (track().preview === 'available') {
             <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-success)">
               <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-success)"></span> {{ 'admin.pool.ok' | translate }}
@@ -43,7 +38,7 @@ import { ButtonComponent } from '../../../../ui/button/button.component';
         }
         @for (usage of track().usages; track usage.mode) {
           <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" data-testid="detail-usage-badge"
-            style="color:var(--text-indigo);background:rgb(var(--rgb-violet) / 0.12)">{{ modeLabelKey(usage) | translate }}</span>
+            style="color:var(--text-light);border:1px solid var(--border-neutral)">{{ modeLabelKey(usage) | translate }}</span>
         }
         @if (!track().isUsed) {
           <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.neverPlayed' | translate }}</span>
@@ -68,8 +63,9 @@ import { ButtonComponent } from '../../../../ui/button/button.component';
       @if (rate !== null) {
         <div>
           <dt class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.colFound' | translate }}</dt>
-          <dd class="tabular-nums" [style.color]="rateColorOf(rate)" data-testid="detail-found-rate"
-            [title]="'admin.pool.foundHint' | translate: { count: answers() }">{{ rate }} %</dd>
+          <dd class="tabular-nums" [style.color]="small() ? 'var(--text-faint)' : rateColorOf(rate)" data-testid="detail-found-rate"
+            [title]="'admin.pool.foundHint' | translate: { count: answers() }">{{ rate }} %
+            <span class="text-xs" style="color:var(--text-faint)" data-testid="detail-found-count">({{ 'admin.pool.answersCount' | translate: { count: answers() } }})</span></dd>
         </div>
       }
       @if (!isPool()) {
@@ -153,8 +149,9 @@ export class TrackDetailComponent {
 
   protected readonly isPool = computed(() => this.view() === POOL_VIEW);
   protected readonly rateColorOf = rateColor;
-  protected readonly found = computed(() => foundRate(this.track(), this.isPool() ? null : this.view()));
+  protected readonly found = computed(() => anyFoundRate(this.track(), this.isPool() ? null : this.view()));
   protected readonly answers = computed(() => answerCount(this.track(), this.isPool() ? null : this.view()));
+  protected readonly small = computed(() => isSmallSample(this.answers()));
   protected readonly usageIn = computed(() => usageOf(this.track(), this.view()));
   protected readonly missingFor = computed(() => {
     const days = missingDays(this.track(), this.now());

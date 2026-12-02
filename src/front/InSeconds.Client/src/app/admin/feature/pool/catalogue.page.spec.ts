@@ -548,6 +548,40 @@ describe('CataloguePage', () => {
     });
   });
 
+  describe("effectifs, tout cocher et barre d'actions", () => {
+    it('affiche la tuile des jouables et des tirables, seulement dans la vue générale', async () => {
+      const { element, pool, detect } = await render();
+
+      expect(element.querySelector('[data-testid="summary-playable"]')?.textContent?.trim()).toBe('3');
+      pool.setView('daily');
+      await detect();
+      expect(element.querySelector('[data-testid="pool-summary"]')).toBeNull();
+    });
+
+    it("« Tout cocher » de l'en-tête coche la page, et la barre d'actions apparaît avec le nombre", async () => {
+      const { element, pool, detect } = await render();
+      expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
+
+      element.querySelector<HTMLInputElement>('[data-testid="check-page"]')!.click();
+      await detect();
+
+      expect(pool.selectedIds()).toHaveLength(3);
+      expect(element.querySelector('[data-testid="selection-count"]')?.textContent).toContain('admin.pool.selected');
+    });
+
+    it('« Tout déselectionner » de la barre vide la sélection et la barre disparaît', async () => {
+      const { element, pool, click, detect } = await render();
+      pool.toggleSelection(2);
+      await detect();
+
+      click(b => b.getAttribute('data-testid') === 'deselect-all');
+      await detect();
+
+      expect(pool.selectedIds()).toEqual([]);
+      expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
+    });
+  });
+
   describe('désactivation', () => {
     it('montre pourquoi une désactivation est refusée, puis l\'efface seule', async () => {
       const used = poolTrack({ id: 5, deezerTrackId: 55, usageCount: 2 });

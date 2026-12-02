@@ -25,8 +25,12 @@ export const THEME_PAGE_SIZE = 10;
 
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         @if (editing()) {
-          <input type="text" class="app-input flex-1 min-w-48" [value]="theme().name" [attr.maxlength]="maxLength" [attr.aria-label]="'admin.themes.name' | translate"
-            (change)="renameTo(valueOf($event))" data-testid="theme-name-input" />
+          <form class="flex flex-wrap items-center gap-2 flex-1 min-w-48" (submit)="saveName($event)" (keydown.escape)="cancelRename()">
+            <input type="text" class="app-input flex-1 min-w-40" [value]="draft()" (input)="draft.set(valueOf($event))" [attr.maxlength]="maxLength"
+              [attr.aria-label]="'admin.themes.name' | translate" data-testid="theme-name-input" />
+            <button type="submit" appButton size="sm" class="touch-target" [disabled]="!canSave()" data-testid="theme-rename-save">{{ 'admin.themes.save' | translate }}</button>
+            <button type="button" appButton variant="neutral" size="sm" class="touch-target" (click)="cancelRename()" data-testid="theme-rename-cancel">{{ 'admin.themes.cancel' | translate }}</button>
+          </form>
         } @else {
           <h2 class="text-xl font-semibold flex flex-wrap items-center gap-3" style="color:var(--text-hi)">
             <span class="inline-flex items-center gap-2">
@@ -43,13 +47,15 @@ export const THEME_PAGE_SIZE = 10;
         <button type="button" appButton variant="neutral" size="sm" class="touch-target" (click)="pickIcon.emit()" data-testid="theme-icon-open">{{ 'admin.themes.changeIcon' | translate }}</button>
         <span class="flex flex-wrap items-center gap-2 lg:ml-auto">
           <button type="button" appButton (click)="addTracks.emit()" data-testid="theme-add-open">{{ 'admin.themes.addTracks' | translate }}</button>
-          <button type="button" appButton variant="neutral" size="sm" class="touch-target" (click)="editing.set(!editing())" data-testid="theme-rename">{{ 'admin.themes.rename' | translate }}</button>
+          <button type="button" appButton variant="neutral" size="sm" class="touch-target" (click)="startRename()" data-testid="theme-rename">{{ 'admin.themes.rename' | translate }}</button>
+          <button type="button" appButton variant="danger" size="sm" class="touch-target" [disabled]="theme().total === 0" (click)="clear.emit()" data-testid="theme-clear">{{ 'admin.themes.clear' | translate }}</button>
           <button type="button" appButton variant="neutral" size="sm" class="touch-target" [disabled]="theme().total > 0"
             [title]="(theme().total > 0 ? 'admin.themes.deleteBlocked' : 'admin.themes.delete') | translate"
             (click)="remove.emit()" data-testid="theme-delete">{{ 'admin.themes.delete' | translate }}</button>
         </span>
       </div>
       <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.themes.counts' | translate: { total: theme().total, playable: theme().playable } }}</p>
+      <p class="text-xs" style="color:var(--text-muted)" data-testid="theme-clear-hint">{{ 'admin.themes.clearHint' | translate }}</p>
 
       @if (theme().health === 'unplayable') {
         <p class="rounded-(--radius-button) px-3 py-2 text-sm" role="status" data-testid="theme-warning"
@@ -125,6 +131,8 @@ export class ThemeDetailComponent {
   readonly back = output();
   readonly rename = output<string>();
   readonly remove = output();
+  /** « Vider le thème » : la page demande la confirmation, puis le retire de tous ses morceaux. */
+  readonly clear = output();
   readonly addTracks = output();
   readonly pickIcon = output();
   readonly listen = output<PoolTrack>();
@@ -133,6 +141,9 @@ export class ThemeDetailComponent {
   protected readonly color = HEALTH_COLOR;
   protected readonly maxLength = THEME_MAX_LENGTH;
   protected readonly editing = signal(false);
+  /** Le nom en cours de saisie : rien n'est envoyé avant « Enregistrer ». */
+  protected readonly draft = signal('');
+  protected readonly canSave = computed(() => this.draft().trim() !== '' && this.draft().trim() !== this.theme().name);
   protected readonly text = signal('');
   protected readonly shown = computed(() => filterByLabel(this.tracks(), this.text()));
   protected readonly pages = computed(() => Math.max(1, Math.ceil(this.shown().length / THEME_PAGE_SIZE)));
@@ -159,10 +170,21 @@ export class ThemeDetailComponent {
     this.pageChange.emit(0);
   }
 
-  /** Un nom vide ou inchangé n'est pas envoyé. */
-  protected renameTo(name: string): void {
+  protected startRename(): void {
+    this.draft.set(this.theme().name);
+    this.editing.set(true);
+  }
+
+  protected cancelRename(): void {
     this.editing.set(false);
-    if (name && name !== this.theme().name) this.rename.emit(name);
+  }
+
+  /** « Enregistrer » (ou Entrée) : un nom vide ou inchangé n'est pas envoyé. */
+  protected saveName(event: Event): void {
+    event.preventDefault();
+    if (!this.canSave()) return;
+    this.editing.set(false);
+    this.rename.emit(this.draft().trim());
   }
 
   protected valueOf(event: Event): string {

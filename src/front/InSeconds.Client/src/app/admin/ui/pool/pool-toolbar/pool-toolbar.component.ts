@@ -11,8 +11,8 @@ const COOLDOWN_COLOR: Record<CooldownTone, string> = {
 };
 
 /**
- * Barre d'outils du pool. Dans la vue générale : les compteurs (morceaux, désactivés, sans extrait), qui sont des filtres cliquables (le compteur actif est marqué, « tous » les défait) ou, quand des
- * morceaux sont sélectionnés, leur nombre et la suppression groupée ; et le bouton qui ouvre ou ferme le panneau d'ajout.
+ * Barre d'outils du pool. Dans la vue générale : les compteurs (morceaux, désactivés, sans extrait), qui sont des filtres cliquables (le compteur actif est marqué, « tous » les défait),
+ * et le bouton qui ouvre ou ferme le panneau d'ajout. Les actions groupées sont dans la barre contextuelle `PoolSelectionBarComponent`.
  * Dans la vue d'un mode (lecture seule) : disponibles et utilisés par ce mode, désactivés et, pour le Daily, le
  * cooldown appliqué aujourd'hui, coloré selon le seuil d'alerte.
  */
@@ -22,28 +22,7 @@ const COOLDOWN_COLOR: Record<CooldownTone, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-wrap items-center justify-between gap-3">
-      @if (isPool() && selectedCount() > 0) {
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="text-xs" style="color:var(--text-light)">{{ 'admin.pool.selected' | translate: { count: selectedCount() } }}</span>
-          <button type="button" (click)="deselectAll.emit()" class="text-xs transition-colors" style="color:var(--text-muted)">
-            {{ 'admin.pool.deselectAll' | translate }}
-          </button>
-          <button type="button" (click)="recheckSelection.emit()" [disabled]="rechecking()" data-testid="recheck-selection"
-            class="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            style="background:var(--bg-inactive);color:var(--text-light);border:1px solid var(--border-strong)"
-            [title]="'admin.pool.recheckSelectionTitle' | translate">
-            {{ (rechecking() ? 'admin.pool.rechecking' : 'admin.pool.recheck') | translate: { count: selectedCount() } }}
-          </button>
-          <span [title]="selectionHasUsedTrack() ? ('admin.pool.deleteUsedSelection' | translate) : ''">
-            <button type="button" (click)="deleteSelection.emit()" [disabled]="selectionHasUsedTrack()"
-              class="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              style="background:var(--bg-danger);color:var(--text-on-primary)">
-              {{ 'admin.pool.delete' | translate: { count: selectedCount() } }}
-            </button>
-          </span>
-        </div>
-      } @else {
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div class="flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'admin.pool.countFilters' | translate" data-testid="pool-counts">
           @if (isPool()) {
             <button type="button" data-testid="count-filter-all" [attr.aria-pressed]="noCountFilter()" (click)="showAll.emit()"
@@ -100,10 +79,9 @@ const COOLDOWN_COLOR: Record<CooldownTone, string> = {
           {{ 'admin.pool.hardestFirst' | translate }}@if (hardestFirst()) { <span class="text-[10px]" aria-hidden="true">▲</span> }
         </button>
         </div>
-      }
       @if (isPool()) {
         <button type="button" (click)="toggleAdd.emit()"
-          class="text-sm font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 shrink-0"
+          class="text-sm font-medium px-3 py-1.5 min-h-11 lg:min-h-0 rounded-lg transition-colors flex items-center gap-1 shrink-0"
           style="background:var(--bg-inactive);color:var(--text-light);border:1px solid var(--border-strong)">
           {{ (addPanelOpen() ? 'admin.pool.close' : 'admin.pool.add') | translate }}
         </button>
@@ -114,8 +92,6 @@ const COOLDOWN_COLOR: Record<CooldownTone, string> = {
 export class PoolToolbarComponent {
   /** La vue affichée : `pool`, ou l'identifiant d'un mode. */
   readonly view = input.required<string>();
-  readonly selectedCount = input.required<number>();
-  readonly selectionHasUsedTrack = input.required<boolean>();
   readonly totalCount = input.required<number>();
   readonly availableCount = input.required<number>();
   readonly usedCount = input.required<number>();
@@ -125,17 +101,12 @@ export class PoolToolbarComponent {
   readonly cooldownDays = input.required<number | null>();
   readonly cooldownTone = input.required<CooldownTone | null>();
   readonly addPanelOpen = input.required<boolean>();
-  /** Un contrôle d'extraits est en cours pour la sélection. */
-  readonly rechecking = input(false);
   /** Le tri « Les moins trouvés » est celui en cours. */
   readonly hardestFirst = input(false);
   /** Les filtres que les compteurs posent : un compteur actif est un filtre en cours, « tous » les défait. */
   readonly statusFilter = input<StatusFilter>('all');
   readonly previewFilter = input<PreviewFilter>('all');
 
-  readonly deselectAll = output();
-  readonly deleteSelection = output();
-  readonly recheckSelection = output();
   readonly toggleAdd = output();
   readonly sortHardest = output();
   readonly statusChange = output<StatusFilter>();

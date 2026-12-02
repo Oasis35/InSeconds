@@ -88,7 +88,17 @@ describe('TrackDetailComponent', () => {
       const { element } = render(track({ genres: ['Pop', 'Dance'], usageCount: 2, answers: [10, 8] }));
 
       expect(element.querySelector('[data-testid="detail-genres"]')?.textContent).toContain('Pop, Dance');
-      expect(element.querySelector('[data-testid="detail-found-rate"]')?.textContent?.trim()).toBe('80 %');
+      expect(element.querySelector('[data-testid="detail-found-rate"]')?.textContent).toContain('80 %');
+    });
+
+    it('dit « artiste ou titre trouvé » avec son effectif, grisé sous un petit effectif', () => {
+      const small = render(track({ usageCount: 1, answers: [3, 3] }));
+      TestBed.resetTestingModule();
+      const large = render(track({ usageCount: 1, answers: [20, 10] }));
+
+      expect(small.element.querySelector<HTMLElement>('[data-testid="detail-found-rate"]')!.style.color).toBe('var(--text-faint)');
+      expect(small.element.querySelector('[data-testid="detail-found-count"]')?.textContent).toContain('admin.pool.answersCount');
+      expect(large.element.querySelector<HTMLElement>('[data-testid="detail-found-rate"]')!.style.color).not.toBe('var(--text-faint)');
     });
 
     it('chaque action émet le morceau', () => {

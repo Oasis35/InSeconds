@@ -272,6 +272,16 @@ public sealed class Track
         return added;
     }
 
+    /// <summary>Retire ce thème du morceau (il garde les autres) ; vrai s'il l'avait.</summary>
+    public bool RemoveTheme(int themeId, DateTimeOffset now)
+    {
+        if (_themes.RemoveAll(t => t.Id == themeId) == 0)
+            return false;
+
+        UpdatedAt = now;
+        return true;
+    }
+
     /// <summary>Remplace les thèmes du morceau par ceux-ci (des thèmes de la liste de l'admin, chacun une fois) ; aucun : le morceau n'en a plus.</summary>
     public void SetThemes(IEnumerable<Theme> themes, DateTimeOffset now)
     {

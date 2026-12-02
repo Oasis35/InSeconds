@@ -32,6 +32,9 @@ public interface ICatalogueStore
     /// <summary>Les morceaux de ces identifiants avec leurs thèmes, suivis (un identifiant inconnu est absent du résultat).</summary>
     Task<IReadOnlyList<Track>> FindManyWithThemesAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
 
+    /// <summary>Les morceaux qui ont ce thème, avec leurs thèmes, suivis pour être modifiés.</summary>
+    Task<IReadOnlyList<Track>> FindWithThemeAsync(int themeId, CancellationToken ct);
+
     /// <summary>Les thèmes de ces identifiants, suivis (un identifiant inconnu est absent du résultat).</summary>
     Task<IReadOnlyList<Theme>> FindThemesAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
 

@@ -68,6 +68,7 @@ function defaults() {
     renameTheme: vi.fn<(id: number, name: string) => Promise<void>>(() => Promise.resolve()),
     setThemeIcon: vi.fn<(id: number, icon: string | null) => Promise<void>>(() => Promise.resolve()),
     deleteTheme: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
+    clearTheme: vi.fn<(id: number) => Promise<number>>(() => Promise.resolve(0)),
     setTrackThemes: vi.fn<(id: number, themeIds: readonly number[]) => Promise<void>>(() => Promise.resolve()),
     assignTracksToThemes: vi.fn<(assignments: readonly ThemeAssignment[]) => Promise<number>>(a => Promise.resolve(a.reduce((n, x) => n + x.trackIds.length, 0))),
     listCandidates: vi.fn<() => Promise<Candidate[]>>(() => Promise.resolve([])),

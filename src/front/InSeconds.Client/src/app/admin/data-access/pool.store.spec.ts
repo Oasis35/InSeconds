@@ -47,8 +47,10 @@ describe('PoolStore', () => {
       expect(api.addTheme).toHaveBeenCalledWith('Films');
       expect(api.renameTheme).toHaveBeenCalledWith(1, 'Eighties');
       expect(api.deleteTheme).toHaveBeenCalledWith(1);
+      expect(await store.clearTheme(1)).toBeNull();
+      expect(api.clearTheme).toHaveBeenCalledWith(1);
       expect(api.setTrackThemes).toHaveBeenCalledWith(1, [1, 2]);
-      expect(api.listThemes).toHaveBeenCalledTimes(5);
+      expect(api.listThemes).toHaveBeenCalledTimes(6);
     });
 
     it('rend l\'erreur (nom déjà pris) sans rien relire', async () => {
@@ -284,6 +286,62 @@ describe('PoolStore', () => {
       expect(store.existingDeezerIds().get(13)).toBe(true);
       expect(store.existingDeezerIds().get(11)).toBe(false);
       expect(store.existingDeezerIds().has(5)).toBe(false);
+    });
+  });
+
+  describe('effectifs', () => {
+    it('compte tout le pool : jouables (extrait et pas désactivé), pas la page filtrée', async () => {
+      await setup([eminem, coldplay, sabrina, beatles, poolTrack({ id: 5, deezerTrackId: 15, isDisabled: true })]);
+      store.setText('eminem');
+
+      expect(store.headcounts().total).toBe(5);
+      expect(store.headcounts().playable).toBe(3);
+    });
+  });
+
+  describe('jour des effectifs', () => {
+    it('« tirables demain » se recalcule à chaque lecture, sur le jour de la lecture', async () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date('2026-12-02T23:00:00Z'));
+        await setup([poolTrack({ id: 1, usageCount: 1, unlockDate: '2026-12-04' })]);
+        expect(store.headcounts().drawableTomorrow).toBe(0);
+
+        vi.setSystemTime(new Date('2026-12-03T01:00:00Z'));
+        await store.load();
+
+        expect(store.headcounts().drawableTomorrow).toBe(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('tout cocher', () => {
+    it('coche la page affichée, puis la décoche, sans toucher au reste de la sélection', async () => {
+      const many = Array.from({ length: 20 }, (_, i) => poolTrack({ id: 100 + i, deezerTrackId: 200 + i, artist: `A${String(i).padStart(2, '0')}`, title: 'T' }));
+      await setup(many);
+      const onPage = store.pageTracks().map(t => t.id);
+      const elsewhere = many.map(t => t.id).find(id => !onPage.includes(id))!;
+      store.toggleSelection(elsewhere);
+
+      expect(store.pageSelected()).toBe(false);
+      store.togglePageSelection();
+      expect(store.pageSelected()).toBe(true);
+      expect(store.selectedIds()).toEqual([elsewhere, ...onPage]);
+
+      store.togglePageSelection();
+      expect(store.pageSelected()).toBe(false);
+      expect(store.selectedIds()).toEqual([elsewhere]);
+    });
+
+    it('ne coche que les morceaux filtrés de la page', async () => {
+      await setup();
+      store.setText('eminem');
+
+      store.togglePageSelection();
+
+      expect(store.selectedIds()).toEqual([1]);
     });
   });
 

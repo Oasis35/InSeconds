@@ -3,7 +3,7 @@ import {
   HARDEST_FIRST, NO_FILTERS, PoolFilters, activeFieldFilterCount, clampPage, filterTracks, hasActiveFilters, nextSort, pageOf,
   sortTracks, totalPages,
 } from './pool-filters';
-import { answerCount, foundRate, isValidTrackName, trackLabel } from './pool-track';
+import { answerCount, anyFoundRate, isValidTrackName, trackLabel } from './pool-track';
 import { poolTrack as track } from './testing/pool-track.fixture';
 
 const filters = (overrides: Partial<PoolFilters>): PoolFilters => ({ ...NO_FILTERS, ...overrides });
@@ -260,11 +260,11 @@ describe('taux « Trouvé »', () => {
 
   it('tous modes réunis dans le pool, un seul mode dans sa vue ; vide sans réponse', () => {
     const t = track({ usages: [daily(8, 2), runs(2, 2)] });
-    expect(foundRate(t)).toBe(40);
+    expect(anyFoundRate(t)).toBe(40);
     expect(answerCount(t)).toBe(10);
-    expect(foundRate(t, 'daily')).toBe(25);
-    expect(foundRate(t, 'runs')).toBe(100);
-    expect(foundRate(track())).toBeNull();
+    expect(anyFoundRate(t, 'daily')).toBe(25);
+    expect(anyFoundRate(t, 'runs')).toBe(100);
+    expect(anyFoundRate(track())).toBeNull();
   });
 
   it('« Les moins trouvés » : du plus bas au plus haut, les morceaux sans réponse en dernier', () => {

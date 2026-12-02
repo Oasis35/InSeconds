@@ -6,9 +6,9 @@ import { POOL_VIEW } from '../../../domain/pool-views';
 import { PoolToolbarComponent } from './pool-toolbar.component';
 
 type Inputs = Partial<{
-  view: string; selectedCount: number; selectionHasUsedTrack: boolean; totalCount: number; availableCount: number; usedCount: number;
+  view: string; totalCount: number; availableCount: number; usedCount: number;
   disabledCount: number; missingPreviewCount: number; cooldownDays: number | null; cooldownTone: CooldownTone | null;
-  addPanelOpen: boolean; rechecking: boolean; hardestFirst: boolean; statusFilter: StatusFilter; previewFilter: PreviewFilter;
+  addPanelOpen: boolean; hardestFirst: boolean; statusFilter: StatusFilter; previewFilter: PreviewFilter;
 }>;
 
 describe('PoolToolbarComponent', () => {
@@ -17,8 +17,6 @@ describe('PoolToolbarComponent', () => {
     const fixture = TestBed.createComponent(PoolToolbarComponent);
     const set = (name: string, value: unknown) => fixture.componentRef.setInput(name, value);
     set('view', inputs.view ?? POOL_VIEW);
-    set('selectedCount', inputs.selectedCount ?? 0);
-    set('selectionHasUsedTrack', inputs.selectionHasUsedTrack ?? false);
     set('totalCount', inputs.totalCount ?? 120);
     set('availableCount', inputs.availableCount ?? 0);
     set('usedCount', inputs.usedCount ?? 0);
@@ -27,18 +25,14 @@ describe('PoolToolbarComponent', () => {
     set('cooldownDays', inputs.cooldownDays ?? null);
     set('cooldownTone', inputs.cooldownTone ?? null);
     set('addPanelOpen', inputs.addPanelOpen ?? false);
-    if (inputs.rechecking !== undefined) set('rechecking', inputs.rechecking);
     if (inputs.hardestFirst !== undefined) set('hardestFirst', inputs.hardestFirst);
     if (inputs.statusFilter !== undefined) set('statusFilter', inputs.statusFilter);
     if (inputs.previewFilter !== undefined) set('previewFilter', inputs.previewFilter);
     const emitted = {
-      deselectAll: vi.fn(), deleteSelection: vi.fn(), recheckSelection: vi.fn(), toggleAdd: vi.fn(), sortHardest: vi.fn(),
+      toggleAdd: vi.fn(), sortHardest: vi.fn(),
       statusChange: vi.fn(), previewChange: vi.fn(), showAll: vi.fn(),
     };
     const component = fixture.componentInstance;
-    component.deselectAll.subscribe(emitted.deselectAll);
-    component.deleteSelection.subscribe(emitted.deleteSelection);
-    component.recheckSelection.subscribe(emitted.recheckSelection);
     component.toggleAdd.subscribe(emitted.toggleAdd);
     component.sortHardest.subscribe(emitted.sortHardest);
     component.statusChange.subscribe(emitted.statusChange);
@@ -73,48 +67,6 @@ describe('PoolToolbarComponent', () => {
       expect(render({ cooldownDays: 14, cooldownTone: 'high' }).byTestId('pool-cooldown')).toBeNull();
     });
 
-    it('avec une sélection : leur nombre, désélectionner, revérifier et supprimer remplacent le décompte', () => {
-      const { byTestId, buttonWith, element, emitted } = render({ selectedCount: 4 });
-
-      expect(byTestId('pool-counts')).toBeNull();
-      expect(element.textContent).toContain('admin.pool.selected');
-      buttonWith('admin.pool.deselectAll')!.click();
-      byTestId('recheck-selection')!.click();
-      buttonWith('admin.pool.delete')!.click();
-      expect(emitted.deselectAll).toHaveBeenCalledTimes(1);
-      expect(emitted.recheckSelection).toHaveBeenCalledTimes(1);
-      expect(emitted.deleteSelection).toHaveBeenCalledTimes(1);
-    });
-
-    it('la suppression est refusée quand la sélection contient un morceau déjà utilisé, et dit pourquoi', () => {
-      const { buttonWith, emitted } = render({ selectedCount: 2, selectionHasUsedTrack: true });
-
-      const remove = buttonWith('admin.pool.delete')!;
-      expect(remove.disabled).toBe(true);
-      expect(remove.parentElement!.getAttribute('title')).toBe('admin.pool.deleteUsedSelection');
-      remove.click();
-      expect(emitted.deleteSelection).not.toHaveBeenCalled();
-    });
-
-    it('sans morceau utilisé dans la sélection, la suppression est permise et sans infobulle', () => {
-      const remove = render({ selectedCount: 2, selectionHasUsedTrack: false }).buttonWith('admin.pool.delete')!;
-
-      expect(remove.disabled).toBe(false);
-      expect(remove.parentElement!.getAttribute('title')).toBe('');
-    });
-
-    it('pendant un contrôle d\'extraits, « Revérifier » est grisé et change de libellé', () => {
-      const idle = render({ selectedCount: 1, rechecking: false }).byTestId('recheck-selection')!;
-      expect(idle.disabled).toBe(false);
-      expect(idle.textContent).toContain('admin.pool.recheck');
-      expect(idle.textContent).not.toContain('admin.pool.rechecking');
-
-      TestBed.resetTestingModule();
-      const busy = render({ selectedCount: 1, rechecking: true }).byTestId('recheck-selection')!;
-      expect(busy.disabled).toBe(true);
-      expect(busy.textContent).toContain('admin.pool.rechecking');
-    });
-
     it('le bouton d\'ajout ouvre ou ferme le panneau, et dit lequel des deux', () => {
       const closed = render({ addPanelOpen: false });
       expect(closed.buttonWith('admin.pool.add')).toBeDefined();
@@ -127,14 +79,17 @@ describe('PoolToolbarComponent', () => {
       expect(open.buttonWith('admin.pool.add')).toBeUndefined();
     });
 
-    it('le bouton d\'ajout reste proposé quand une sélection remplace le décompte', () => {
-      expect(render({ selectedCount: 3 }).buttonWith('admin.pool.add')).toBeDefined();
+    it('les actions groupées ne sont pas ici : une barre contextuelle les porte', () => {
+      const { element } = render();
+
+      expect(element.querySelector('[data-testid="recheck-selection"]')).toBeNull();
+      expect(element.textContent).not.toContain('admin.pool.delete');
     });
   });
 
   describe('vue d\'un mode', () => {
     it('disponibles et utilisés à la place du total, sans bouton d\'ajout ni suppression groupée', () => {
-      const { byTestId, buttonWith } = render({ view: 'daily', availableCount: 90, usedCount: 30, selectedCount: 5 });
+      const { byTestId, buttonWith } = render({ view: 'daily', availableCount: 90, usedCount: 30 });
 
       const counts = byTestId('pool-counts')!.textContent!;
       expect(counts).toContain('admin.pool.availableCount');
@@ -188,9 +143,6 @@ describe('PoolToolbarComponent', () => {
       expect(on.textContent).toContain('▲');
     });
 
-    it("est remplacé par la sélection : pas de tri pendant qu'on sélectionne", () => {
-      expect(render({ selectedCount: 2 }).byTestId('sort-hardest')).toBeNull();
-    });
   });
 
   describe('compteurs filtres', () => {

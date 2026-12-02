@@ -8,7 +8,7 @@ import { PoolTableComponent } from './pool-table.component';
 describe('PoolTableComponent', () => {
   function render(tracks: PoolTrack[], inputs: Partial<{
     selectedIds: number[]; sort: PoolSort | null; loading: boolean; totalCount: number;
-    page: number; pages: number; filteredCount: number; view: string;
+    page: number; pages: number; filteredCount: number; view: string; wide: boolean;
   }> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PoolTableComponent);
@@ -22,6 +22,7 @@ describe('PoolTableComponent', () => {
     set('filteredCount', inputs.filteredCount ?? tracks.length);
     set('totalCount', inputs.totalCount ?? tracks.length);
     set('loading', inputs.loading ?? false);
+    set('wide', inputs.wide ?? true);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const row = (index = 0) => element.querySelectorAll('tbody tr')[index] as HTMLElement;
@@ -116,7 +117,7 @@ describe('PoolTableComponent', () => {
 
     it('trouvé : la part des réponses qui ont trouvé, colorée comme les taux d\'un défi, vide sans réponse', () => {
       const { row } = render([
-        track({ usageCount: 2, answers: [10, 2] }), track({ id: 2, usageCount: 1, answers: [4, 3] }), track({ id: 3 }),
+        track({ usageCount: 2, answers: [10, 2] }), track({ id: 2, usageCount: 1, answers: [8, 6] }), track({ id: 3 }),
       ]);
 
       const found = (i: number) => row(i).querySelector<HTMLElement>('[data-testid="found-rate"]')!;
@@ -215,6 +216,72 @@ describe('PoolTableComponent', () => {
       const { element } = render([track()], { pages: 1 });
 
       expect(Array.from(element.querySelectorAll('button')).some(b => b.textContent!.trim() === '→')).toBe(false);
+    });
+  });
+
+  describe('effectif du taux, tout cocher et cartes', () => {
+    it('grise le taux et dit son effectif sous un petit nombre de réponses', () => {
+      const { row } = render([track({ usageCount: 1, answers: [3, 3] }), track({ id: 2, usageCount: 1, answers: [20, 10] })]);
+
+      expect(row(0).querySelector<HTMLElement>('[data-testid="found-rate"]')!.style.color).toBe('var(--text-faint)');
+      expect(row(0).querySelector('[data-testid="found-count"]')?.textContent).toContain('3');
+      expect(row(1).querySelector<HTMLElement>('[data-testid="found-rate"]')!.style.color).not.toBe('var(--text-faint)');
+    });
+
+    it('les en-têtes sont en casse normale', () => {
+      const { element } = render([track()]);
+
+      expect(element.querySelector('thead')!.innerHTML).not.toContain('uppercase');
+    });
+
+    it("la case de l'en-tête coche la page, et dit quand elle l'est", () => {
+      const { component, element, fixture } = render([track({ id: 1 }), track({ id: 2 })]);
+      const toggle = vi.fn();
+      component.togglePage.subscribe(toggle);
+      const box = () => element.querySelector<HTMLInputElement>('[data-testid="check-page"]')!;
+
+      expect(box().checked).toBe(false);
+      box().click();
+      expect(toggle).toHaveBeenCalledTimes(1);
+
+      fixture.componentRef.setInput('selectedIds', [1, 2]);
+      fixture.detectChanges();
+      expect(box().checked).toBe(true);
+    });
+
+    it('sur téléphone : des cartes à la place du tableau, « Tout cocher » et un tri', () => {
+      const { component, element } = render([track({ id: 1 }), track({ id: 2 })], { wide: false });
+      const toggle = vi.fn(), sorted = vi.fn();
+      component.togglePage.subscribe(toggle);
+      component.sortBy.subscribe(sorted);
+
+      expect(element.querySelector('table')).toBeNull();
+      expect(element.querySelectorAll('[data-testid="pool-card"]')).toHaveLength(2);
+      element.querySelector<HTMLButtonElement>('button[data-testid="check-page"]')!.click();
+      expect(toggle).toHaveBeenCalledTimes(1);
+      const select = element.querySelector<HTMLSelectElement>('[data-testid="card-sort"]')!;
+      select.value = 'title';
+      select.dispatchEvent(new Event('change'));
+      expect(sorted).toHaveBeenCalledWith('title');
+    });
+
+    it("sur téléphone : une carte ouvre le détail et coche sans l'ouvrir", () => {
+      const { component, element } = render([track({ id: 5 })], { wide: false });
+      const open = vi.fn(), select = vi.fn();
+      component.open.subscribe(open);
+      component.toggleSelection.subscribe(select);
+
+      element.querySelector<HTMLInputElement>('[data-testid="card-select"]')!.click();
+      expect(select).toHaveBeenCalledWith(5);
+      expect(open).not.toHaveBeenCalled();
+      element.querySelector<HTMLElement>('[data-testid="open-track"]')!.click();
+      expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
+    });
+
+    it("sur téléphone, la vue d'un mode n'a pas de « Tout cocher »", () => {
+      const { element } = render([track({ usageCount: 1 })], { wide: false, view: 'daily' });
+
+      expect(element.querySelector('[data-testid="check-page"]')).toBeNull();
     });
   });
 });

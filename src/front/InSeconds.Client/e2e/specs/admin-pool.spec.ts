@@ -12,8 +12,8 @@ test.describe('Admin - pool', () => {
     await admin.login();
     await new AdminPage(page).clickTab('Morceaux');
     // En-têtes du tableau
-    await expect(page.getByRole('columnheader', { name: 'Artiste' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Titre' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Artiste', exact: true })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Titre', exact: true })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Preview' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Statut' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Joué par' })).toBeVisible();
@@ -426,6 +426,43 @@ test.describe('Admin - pool', () => {
     // Les actions font au moins 44 px de haut.
     const action = await page.getByTestId('detail-listen').boundingBox();
     expect(action!.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test("sur téléphone, le pool est une liste de cartes : cibles de 44 px, « Tout cocher » et barre d'actions", async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+    await page.setViewportSize({ width: 375, height: 700 });
+
+    await expect(page.locator('table')).toHaveCount(0);
+    await expect(page.getByTestId('pool-card').first()).toBeVisible();
+    const box = await page.getByTestId('card-select').first().locator('xpath=ancestor::label').boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByTestId('selection-bar')).toHaveCount(0);
+
+    await page.getByTestId('check-page').click();
+
+    await expect(page.getByTestId('selection-bar')).toBeVisible();
+    await expect(page.getByTestId('card-select').first()).toBeChecked();
+    await page.getByTestId('deselect-all').click();
+    await expect(page.getByTestId('selection-bar')).toHaveCount(0);
+  });
+
+  test("« Tout cocher » de l'en-tête coche la page et la barre d'actions le dit, la tuile donne jouables et tirables", async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+
+    await expect(page.getByTestId('summary-playable')).toHaveText(/^[0-9]+$/);
+    await expect(page.getByTestId('summary-drawable')).toHaveText(/^[0-9]+$/);
+    await page.getByTestId('check-page').click();
+
+    await expect(page.getByTestId('selection-bar')).toBeVisible();
+    await expect(page.getByTestId('selection-count')).toBeVisible();
+    await expect(page.locator('tbody input[type="checkbox"]:checked')).toHaveCount(15);
   });
 
   test('sur PC, la feuille de détail est un panneau à côté de la liste', async ({ page }) => {
