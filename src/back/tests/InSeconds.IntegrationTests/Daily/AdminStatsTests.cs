@@ -122,6 +122,58 @@ public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MedianeParJour_EtMedianeDeLaPeriode()
+    {
+        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
+        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        var carol = await _game.NewPlayerAsync("Carol");
+        await _game.AddSessionAsync(alice.Id, Today.AddDays(-1), 1, (1m, true, true, false, 800));
+        await _game.AddSessionAsync(bob.Id, Today.AddDays(-1), 1, (1m, true, true, false, 400));
+        await _game.AddSessionAsync(carol.Id, Today, 3, (1m, false, false, false, 0));
+
+        var stats = await ReadAsync();
+
+        Assert.Equal(600, stats.Daily[0].MedianScore);
+        // Aucune partie terminée ce jour-là : pas de médiane (jamais un 0 trompeur).
+        Assert.Null(stats.Daily[1].MedianScore);
+        Assert.Equal(600, stats.MedianScore);
+    }
+
+    [Fact]
+    public async Task Actifs_SontLesJoueursQuiOntJoue_UneSeuleFoisChacun()
+    {
+        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
+        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        await _game.NewPlayerAsync("Carol");
+        await _game.AddSessionAsync(alice.Id, Today.AddDays(-1), 1, (1m, true, true, false, 850));
+        await _game.AddSessionAsync(alice.Id, Today, 1, (1m, true, true, false, 850));
+        await _game.AddSessionAsync(bob.Id, Today, 2, (1m, true, false, false, 425));
+
+        var stats = await ReadAsync();
+
+        // Alice a joué deux jours, Bob un : deux joueurs ; Carol est connue mais n'a jamais joué.
+        Assert.Equal(2, stats.ActivePlayers);
+    }
+
+    [Fact]
+    public async Task Arrives_DontCeuxQuiOntJoue()
+    {
+        await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
+        var played = await NewArrivalAsync(Today, "share", "phone");
+        await NewArrivalAsync(Today, "share", "phone");
+        await _game.AddSessionAsync(played.Id, Today, 1, (1m, true, true, false, 850));
+
+        var stats = await ReadAsync();
+
+        Assert.Equal(2, stats.Overall.New);
+        Assert.Equal(1, stats.ArrivedWhoPlayed);
+    }
+
+    [Fact]
     public async Task JoueurEfface_NeFigurePlusNullePart()
     {
         await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);

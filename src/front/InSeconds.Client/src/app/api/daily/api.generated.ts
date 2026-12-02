@@ -2000,6 +2000,7 @@ export interface StatsDayResponse {
     expired: number;
     players: number;
     firstTimePlayers: number;
+    medianScore: number | undefined;
 
     [key: string]: any;
 }
@@ -2015,6 +2016,8 @@ export interface StatsResponse {
     days: number;
     daily: StatsDayResponse[];
     medianScore: number | undefined;
+    activePlayers: number;
+    arrivedWhoPlayed: number;
     overall: StatsCohortResponse;
     sources: StatsCohortResponse[];
     devices: StatsCohortResponse[];

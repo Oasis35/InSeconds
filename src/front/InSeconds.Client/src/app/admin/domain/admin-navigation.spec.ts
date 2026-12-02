@@ -10,7 +10,7 @@ describe('navigation de l\'admin', () => {
   it('trois domaines : Pilotage, Contenu, Communauté', () => {
     expect(ADMIN_DOMAINS.map(d => d.id)).toEqual(['pilotage', 'contenu', 'communaute']);
     expect(ADMIN_DOMAINS.map(d => d.sections.map(s => s.path))).toEqual([
-      ['dashboard', 'stats', 'systeme'], ['a-valider', 'catalogue', 'themes'], ['joueurs', 'groupes'],
+      ['dashboard', 'audience', 'jeu', 'systeme'], ['a-valider', 'catalogue', 'themes'], ['joueurs', 'groupes'],
     ]);
   });
 
