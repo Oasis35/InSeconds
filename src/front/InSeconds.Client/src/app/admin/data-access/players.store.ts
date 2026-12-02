@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
-import { PermissionDefinition, PlayerGame, RegisteredPlayer, filterPlayers, streakBuckets } from '../domain/registered-player';
+import { PermissionDefinition, PlayerGame, RegisteredPlayer, StreakBucketKey, filterPlayers, inStreakBucket, streakBuckets } from '../domain/registered-player';
 import { AdminCounts } from './admin-counts';
 import { AdminPlayersApi } from './players.api';
 
@@ -18,6 +18,8 @@ interface PlayersState {
   /** Part des joueurs d'un jour revenus le lendemain (30 jours), `null` sans joueur sur la période. */
   nextDayReturnRate: number | null;
   filter: string;
+  /** La tranche de séries posée par un compteur de l'onglet, `null` : tous les comptes. */
+  streakFilter: StreakBucketKey | null;
   /** Ligne dépliée (une seule à la fois). */
   expandedId: string | null;
   /** Dernier historique lu par joueur : reste affiché pendant un rechargement et si celui-ci échoue. */
@@ -43,10 +45,14 @@ interface PlayersState {
 export const AdminPlayersStore = signalStore(
   withRequestStatus(),
   withState<PlayersState>({
-    players: [], nextDayReturnRate: null, filter: '', expandedId: null, histories: {}, historyStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
+    players: [], nextDayReturnRate: null, filter: '', streakFilter: null, expandedId: null, histories: {}, historyStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
   }),
-  withComputed(({ players, filter, expandedId, histories, historyStatus }) => ({
-    filteredPlayers: computed(() => filterPlayers(players(), filter())),
+  withComputed(({ players, filter, streakFilter, expandedId, histories, historyStatus }) => ({
+    filteredPlayers: computed(() => {
+      const bucket = streakFilter();
+      const byText = filterPlayers(players(), filter());
+      return bucket === null ? byText : byText.filter(p => inStreakBucket(p, bucket));
+    }),
     /** Les séries en cours des comptes, par longueur. */
     streaks: computed(() => streakBuckets(players())),
     /** Historique à montrer pour la ligne dépliée : les parties connues (ou `null`) et l'état de la lecture. */
@@ -75,6 +81,9 @@ export const AdminPlayersStore = signalStore(
       },
 
       setFilter: (filter: string) => patchState(store, { filter }),
+      /** Pose la tranche de séries d'un compteur ; la même tranche une seconde fois la retire (tous les comptes). */
+      toggleStreakFilter: (key: StreakBucketKey) => patchState(store, { streakFilter: store.streakFilter() === key ? null : key }),
+      clearStreakFilter: () => patchState(store, { streakFilter: null }),
 
       /**
        * Donne (ou retire) un droit à un compte. L'état affiché ne change qu'une fois l'API d'accord ; un refus se lit dans `permissionError`.

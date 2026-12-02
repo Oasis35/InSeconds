@@ -55,6 +55,21 @@ describe('PlayersPage', () => {
     expect(element.querySelector('[data-testid="next-day-return"]')?.textContent).toContain('48 %');
   });
 
+  it('un compteur de séries filtre la liste, « Tous les comptes » la rend', async () => {
+    const { element, settle, rows } = await render({ players: [registeredPlayer({ id: 'a', currentStreak: 1 }), registeredPlayer({ id: 'b', currentStreak: 9 })] });
+    const click = (id: string) => (element.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement).click();
+
+    click('streak-long');
+    await settle();
+    expect(rows()).toHaveLength(1);
+    expect(element.querySelector('[data-testid="streak-long"]')?.getAttribute('aria-pressed')).toBe('true');
+
+    click('streak-clear');
+    await settle();
+    expect(rows()).toHaveLength(2);
+    expect(element.querySelector('[data-testid="streak-clear"]')).toBeNull();
+  });
+
   it('affiche l\'état vide', async () => {
     const { element } = await render({ players: [] });
     expect(element.textContent).toContain('admin.players.empty');

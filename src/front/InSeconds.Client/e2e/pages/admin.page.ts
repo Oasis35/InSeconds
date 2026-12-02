@@ -98,6 +98,17 @@ export class AdminPage {
     return this.page.getByRole('columnheader', { name: new RegExp(name) });
   }
 
+  /** La feuille de détail d'un morceau (plein écran sur téléphone, panneau à droite sur PC). */
+  trackDetail(): Locator {
+    return this.page.getByTestId('admin-detail');
+  }
+
+  /** Ouvre la feuille d'un morceau du tableau par le nom de son artiste ; les actions du morceau sont dedans. */
+  async openTrack(artist: string): Promise<void> {
+    await this.poolRow(artist).getByTestId('open-track').click();
+    await this.trackDetail().waitFor({ state: 'visible' });
+  }
+
   poolRow(artist: string): Locator {
     return this.page.getByRole('row').filter({ has: this.page.getByRole('cell', { name: artist, exact: true }) });
   }

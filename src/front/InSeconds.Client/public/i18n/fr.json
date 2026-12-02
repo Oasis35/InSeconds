@@ -440,7 +440,6 @@
       "selected": "{{ count }} sélectionné(s)",
       "deselectAll": "Tout déselectionner",
       "delete": "Supprimer ({{ count }})",
-      "availableUsed": "{{ available }} disponible(s) · {{ used }} utilisé(s)",
       "add": "+ Ajouter",
       "close": "✕ Fermer",
       "searchPlaceholder": "Rechercher artiste ou titre...",
@@ -471,16 +470,13 @@
       "colLastUsed": "Dernière utilisation",
       "colUnlockDate": "Date de déblocage",
       "colUsageCount": "Nb. utilisations",
-      "colActions": "Actions",
       "ok": "OK",
       "listenTitle": "Écouter l'extrait",
-      "deleteTitle": "Supprimer",
       "tracksCount": "morceau(x)",
       "page": "page {{ current }}/{{ total }}",
       "lastUsedFrom": "Utilisé depuis le",
       "lastUsedTo": "Utilisé jusqu'au",
       "deleteUsedSelection": "La sélection contient un morceau déjà utilisé dans un défi : suppression impossible",
-      "editTitle": "Modifier l'artiste ou le titre",
       "disable": "Désactiver",
       "enable": "Réactiver",
       "disabled": "Désactivé",
@@ -525,7 +521,16 @@
       "colFound": "Trouvé",
       "foundHint": "Sur {{ count }} réponses",
       "hardestFirst": "Les moins trouvés",
-      "noGenre": "Sans genre"
+      "noGenre": "Sans genre",
+      "countFilters": "Filtrer par compteur",
+      "availableCount": "{{ count }} disponible(s)",
+      "usedCount": "{{ count }} utilisé(s)",
+      "detail": {
+        "listen": "Écouter l'extrait",
+        "edit": "Modifier l'artiste ou le titre",
+        "delete": "Supprimer",
+        "year": "Année"
+      }
     },
     "deleteModal": {
       "title": "Confirmer la suppression",
@@ -769,7 +774,9 @@
         "long": "7 jours et plus"
       },
       "nextDayReturn": "Reviennent le lendemain :",
-      "nextDayReturnHint": "des joueurs d'un jour (sur les 30 derniers jours)"
+      "nextDayReturnHint": "des joueurs d'un jour (sur les 30 derniers jours)",
+      "streakFilters": "Filtrer par série en cours",
+      "allAccounts": "Tous les comptes"
     },
     "system": {
       "deployment": "Déploiement",
@@ -1052,6 +1059,9 @@
         "offHelp": "Fermées : la tâche du lundi ne dépose rien et « Lancer maintenant » est inactif.",
         "started": "Passage lancé : les morceaux arrivent dans « À valider » dans quelques instants."
       }
+    },
+    "detail": {
+      "close": "Fermer le détail"
     }
   },
   "daily": {
