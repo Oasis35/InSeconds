@@ -662,7 +662,7 @@
       "recomputeAllFailedDays": "Failed: {{ days }}."
     },
     "groups": {
-      "title": "Groups ({{ count }})",
+      "title": "Groups",
       "filterPlaceholder": "Filter by name or creator",
       "loading": "Loading groups...",
       "empty": "No groups yet.",
@@ -671,7 +671,6 @@
       "colMembers": "Members",
       "colOwner": "Creator",
       "colCreated": "Created",
-      "toggle": "Show members and moderate",
       "membersTitle": "Members ({{ count }})",
       "membersEmpty": "No members.",
       "membersLoading": "Loading members...",
@@ -721,7 +720,7 @@
       }
     },
     "players": {
-      "title": "Registered accounts ({{ count }})",
+      "title": "Registered accounts",
       "filterPlaceholder": "Filter by username or email",
       "loading": "Loading players...",
       "empty": "No registered account yet.",
@@ -751,7 +750,6 @@
       "colStreak": "Streak",
       "colFreezes": "Freezes",
       "streakProtected": "Streak protected by a freeze",
-      "historyToggle": "Show the last 30 days",
       "historyTitle": "Last 30 days",
       "historyLoading": "Loading history...",
       "historyError": "Couldn't load the history.",
@@ -776,7 +774,16 @@
       "nextDayReturn": "Come back the next day:",
       "nextDayReturnHint": "of a day's players (over the last 30 days)",
       "streakFilters": "Filter by current streak",
-      "allAccounts": "All accounts"
+      "allAccounts": "All accounts",
+      "totalCount": "All · {{ count }}",
+      "recentCount": "Recent · {{ count }}",
+      "testerCount": "Testers · {{ count }}",
+      "countFilters": "Filter accounts",
+      "sortCreated": "Newest sign-ups",
+      "colCreated": "Signed up",
+      "createdLabel": "Signed up on",
+      "createdOn": "signed up {{ date }}",
+      "adminNote": "Runs the game and the players. This right is granted in SQL and removed here, never from the last admin."
     },
     "system": {
       "deployment": "Deployment",
@@ -1062,6 +1069,9 @@
     },
     "detail": {
       "close": "Close details"
+    },
+    "common": {
+      "clearFilters": "Clear filters"
     }
   },
   "daily": {

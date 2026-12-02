@@ -1,5 +1,10 @@
+import { Location } from '@angular/common';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { BehaviorSubject } from 'rxjs';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { FakeAdminGroupsApi, adminGroup, adminGroupMember, fakeAdminGroupsApi, provideAdminGroupsApiFake } from '../../data-access/testing/fake-admin-groups-api';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
 import { AdminGroup } from '../../domain/admin-group';
@@ -10,10 +15,33 @@ describe('GroupsPage', () => {
   const voisins = adminGroup({ id: 2, name: 'Les voisins', ownerPseudo: 'Bob' });
 
   let api: FakeAdminGroupsApi;
+  let router: { navigate: ReturnType<typeof vi.fn> };
+  let location: { back: ReturnType<typeof vi.fn> };
+  let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
-  async function render(options: { groups?: AdminGroup[]; api?: Partial<FakeAdminGroupsApi> } = {}) {
+  async function render(options: { groups?: AdminGroup[]; api?: Partial<FakeAdminGroupsApi>; wide?: boolean; query?: Record<string, string> } = {}) {
     api = fakeAdminGroupsApi({ list: vi.fn(async () => options.groups ?? [copains, voisins]), ...options.api });
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideAdminGroupsApiFake(api)] });
+    // Le routeur de test applique `?groupe=` à l'adresse, comme le vrai : la page le relit par `queryParamMap`.
+    const query = new Map(Object.entries(options.query ?? {}));
+    params$ = new BehaviorSubject(convertToParamMap(options.query ?? {}));
+    router = {
+      navigate: vi.fn(async (_commands: unknown, extras: { queryParams?: Record<string, unknown> }) => {
+        if (extras.queryParams && 'groupe' in extras.queryParams) {
+          const value = extras.queryParams['groupe'];
+          if (value === null) query.delete('groupe'); else query.set('groupe', String(value));
+          params$.next(convertToParamMap(Object.fromEntries(query)));
+        }
+        return true;
+      }),
+    };
+    location = { back: vi.fn(() => { query.delete('groupe'); params$.next(convertToParamMap(Object.fromEntries(query))); }) };
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(), provideAdminGroupsApiFake(api), { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
+        { provide: Router, useValue: router }, { provide: Location, useValue: location },
+        { provide: ActivatedRoute, useValue: { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
+      ],
+    });
     const fixture = TestBed.createComponent(GroupsPage);
     const element = fixture.nativeElement as HTMLElement;
     const settle = async () => {
@@ -24,31 +52,57 @@ describe('GroupsPage', () => {
     fixture.detectChanges();
     await settle();
     const rows = () => element.querySelectorAll('[data-testid="admin-group"]');
-    /** Déplie la ligne `index` : la modération ne se montre qu'ainsi. */
-    const expand = async (index: number) => {
-      (rows()[index].querySelector('[data-testid="group-toggle"]') as HTMLElement).click();
+    /** Ouvre la feuille du groupe `index` par son nom, comme au clic : la modération ne se montre qu'ainsi. */
+    const open = async (index: number) => {
+      (rows()[index].querySelector('[data-testid="open-group"]') as HTMLElement).click();
       await settle();
     };
-    return { element, settle, rows, expand };
+    const inSheet = (testId: string) => element.querySelector(`app-admin-detail [data-testid="${testId}"]`) as HTMLElement | null;
+    return { fixture, element, settle, rows, open, inSheet };
   }
 
   it('charge la liste à l\'ouverture et montre une ligne par groupe', async () => {
-    const { rows } = await render();
+    const { rows, element } = await render();
     expect(api.list).toHaveBeenCalledTimes(1);
     expect(rows()).toHaveLength(2);
     expect(rows()[0].textContent).toContain('Les copains');
+    expect(element.querySelector('[data-testid="groups-count"]')?.textContent).toContain('2');
   });
 
-  it('affiche l\'état vide', async () => {
-    expect((await render({ groups: [] })).element.textContent).toContain('admin.groups.empty');
+  it('pendant le chargement : un état de chargement, ni compte ni état vide', async () => {
+    let release!: () => void;
+    const { element, settle } = await render({ api: { list: vi.fn(() => new Promise(resolve => { release = () => resolve([copains]); })) } });
+    expect(element.querySelector('[data-testid="groups-loading"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="groups-count"]')).toBeNull();
+    expect(element.querySelector('[data-testid="admin-empty-state"]')).toBeNull();
+
+    release();
+    await settle();
+    expect(element.querySelector('[data-testid="groups-loading"]')).toBeNull();
+    expect(element.querySelector('[data-testid="groups-count"]')?.textContent).toContain('1');
   });
 
-  it('affiche l\'erreur de chargement', async () => {
-    const failed = await render({ api: { list: vi.fn(() => Promise.reject(problem(500, 'common.unexpected'))) } });
-    expect(failed.element.querySelector('[role="alert"]')).not.toBeNull();
+  it('affiche l\'état vide, sans compte', async () => {
+    const { element } = await render({ groups: [] });
+    expect(element.querySelector('[data-testid="admin-empty-state"]')?.textContent).toContain('admin.groups.empty');
+    expect(element.querySelector('[data-testid="groups-count"]')).toBeNull();
   });
 
-  it('filtre par nom ou par créateur', async () => {
+  it('affiche l\'erreur de chargement avec « Réessayer », qui relit la liste', async () => {
+    const list = vi.fn().mockRejectedValueOnce(problem(500, 'common.unexpected')).mockResolvedValueOnce([copains, voisins]);
+    const { element, settle, rows } = await render({ api: { list } });
+    expect(element.querySelector('[data-testid="admin-load-error"] [role="alert"]')).not.toBeNull();
+    expect(rows()).toHaveLength(0);
+
+    (element.querySelector('[data-testid="admin-retry"]') as HTMLButtonElement).click();
+    await settle();
+
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('[data-testid="admin-load-error"]')).toBeNull();
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('filtre par nom ou par créateur, et sans résultat propose d\'effacer le filtre', async () => {
     const { element, settle, rows } = await render();
     const input = element.querySelector('#groups-filter-text') as HTMLInputElement;
     input.value = 'bob';
@@ -60,60 +114,146 @@ describe('GroupsPage', () => {
     input.value = 'zzz';
     input.dispatchEvent(new Event('input'));
     await settle();
-    expect(element.textContent).toContain('admin.groups.noMatch');
+    expect(element.querySelector('[data-testid="admin-empty-state"]')?.textContent).toContain('admin.groups.noMatch');
+
+    (element.querySelector('[data-testid="admin-empty-action"]') as HTMLButtonElement).click();
+    await settle();
+    expect(rows()).toHaveLength(2);
+    expect(input.value).toBe('');
   });
 
-  it('ne montre aucun bouton de modération tant qu\'aucun groupe n\'est déplié', async () => {
+  it('ne montre aucune feuille ni modération tant qu\'aucun groupe n\'est ouvert', async () => {
     const { element } = await render();
+    expect(element.querySelector('app-admin-detail')).toBeNull();
     for (const id of ['rename-group', 'reset-group-name', 'delete-group']) expect(element.querySelector(`[data-testid="${id}"]`)).toBeNull();
     expect(api.members).not.toHaveBeenCalled();
   });
 
-  it('déplier un groupe lit et montre ses membres, un seul groupe à la fois', async () => {
-    const { element, rows, expand } = await render({
-      api: { members: vi.fn(async (id: number) => (id === 1 ? [adminGroupMember({ pseudo: 'Alice', isOwner: true }), adminGroupMember({ pseudo: 'Bob' })] : [adminGroupMember({ pseudo: 'Carol' })])) },
+  describe('feuille de détail', () => {
+    it('s\'ouvre sur un groupe, lit ses membres et pose son identifiant dans l\'adresse', async () => {
+      const { inSheet, open, element } = await render({ api: { members: vi.fn(async () => [adminGroupMember({ pseudo: 'Alice', isOwner: true }), adminGroupMember({ pseudo: 'Bob' })]) } });
+      await open(0);
+
+      expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { groupe: '1' }, replaceUrl: false }));
+      expect(api.members).toHaveBeenCalledWith(1);
+      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Les copains');
+      expect(element.querySelectorAll('app-admin-detail [data-testid="group-member"]')).toHaveLength(2);
+      expect(inSheet('rename-group')).not.toBeNull();
     });
-    await expand(0);
-    expect(api.members).toHaveBeenCalledWith(1);
-    expect(rows()[0].querySelectorAll('[data-testid="group-member"]')).toHaveLength(2);
-    expect(rows()[0].textContent).toContain('Bob');
 
-    await expand(1);
-    expect(rows()[0].querySelector('[data-testid="group-panel"]')).toBeNull();
-    expect(rows()[1].textContent).toContain('Carol');
-    expect(element.querySelectorAll('[data-testid="group-panel"]')).toHaveLength(1);
+    it('s\'ouvre depuis un lien (`?groupe=`) sans clic', async () => {
+      const { element } = await render({ query: { groupe: '2' } });
+      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Les voisins');
+      expect(api.members).toHaveBeenCalledWith(2);
+    });
+
+    it('passer d\'un groupe à l\'autre remplace l\'adresse, un seul groupe est ouvert', async () => {
+      const { element, open } = await render({
+        api: { members: vi.fn(async (id: number) => (id === 1 ? [adminGroupMember({ pseudo: 'Alice', isOwner: true })] : [adminGroupMember({ pseudo: 'Carol' })])) },
+      });
+      await open(0);
+      await open(1);
+
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { groupe: '2' }, replaceUrl: true }));
+      expect(element.querySelectorAll('app-admin-detail')).toHaveLength(1);
+      expect(element.querySelector('app-admin-detail')?.textContent).toContain('Carol');
+    });
+
+    it('la croix revient en arrière quand la page a ouvert la feuille, et la referme', async () => {
+      const { element, settle, open } = await render();
+      await open(0);
+
+      (element.querySelector('[data-testid="admin-detail-close"]') as HTMLButtonElement).click();
+      await settle();
+
+      expect(location.back).toHaveBeenCalledTimes(1);
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+    });
+
+    it('un identifiant inconnu (groupe supprimé, lien périmé) referme la feuille', async () => {
+      const { element, settle } = await render({ query: { groupe: '99' } });
+      await settle();
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+      expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { groupe: null } }));
+    });
+
+    it('sur PC la liste reste visible à côté, la page se rétrécit de la largeur du panneau', async () => {
+      const { element, open } = await render();
+      const section = element.querySelector('[data-testid="admin-groups-page"]') as HTMLElement;
+      expect(section.style.paddingRight).toBe('');
+
+      await open(0);
+
+      expect(section.style.paddingRight).toBe('27rem');
+      expect(element.querySelector('app-admin-detail [role="complementary"]')).not.toBeNull();
+      expect(element.querySelectorAll('[data-testid="admin-group"]')).toHaveLength(2);
+    });
+
+    it('sur téléphone, la feuille est un dialogue plein écran', async () => {
+      const { element, open } = await render({ wide: false });
+      await open(0);
+      const sheet = element.querySelector('[data-testid="admin-detail"]') as HTMLElement;
+      expect(sheet.getAttribute('role')).toBe('dialog');
+      expect(sheet.getAttribute('aria-modal')).toBe('true');
+      expect((element.querySelector('[data-testid="admin-detail"]') as HTMLElement).textContent).toContain('admin.groups.moderationTitle');
+    });
   });
 
-  it('supprime un groupe après confirmation', async () => {
-    const { element, settle, rows, expand } = await render();
-    await expand(0);
-    (rows()[0].querySelector('[data-testid="delete-group"]') as HTMLElement).click();
-    await settle();
-    (element.querySelector('[data-testid="confirm-delete"]') as HTMLElement).click();
-    await settle();
-    expect(api.remove).toHaveBeenCalledWith(1);
-    expect(rows()).toHaveLength(1);
-  });
+  describe('modération', () => {
+    it('supprime un groupe après confirmation, puis relit la liste : la feuille se referme', async () => {
+      const list = vi.fn().mockResolvedValueOnce([copains, voisins]).mockResolvedValueOnce([voisins]);
+      const { element, settle, rows, open, inSheet } = await render({ api: { list } });
+      await open(0);
+      inSheet('delete-group')!.click();
+      await settle();
+      (element.querySelector('[data-testid="confirm-delete"]') as HTMLElement).click();
+      await settle();
 
-  it('renomme un groupe et montre le refus de l\'API sous la ligne', async () => {
-    const { element, settle, rows, expand } = await render({ api: { rename: vi.fn(() => Promise.reject(problem(400, 'social.invalid_name'))) } });
-    await expand(0);
-    (rows()[0].querySelector('[data-testid="rename-group"]') as HTMLElement).click();
-    await settle();
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await settle();
-    expect(api.rename).toHaveBeenCalledWith(1, 'Les copains');
-    expect(rows()[0].querySelector('[data-testid="group-error"]')).not.toBeNull();
-  });
+      expect(api.remove).toHaveBeenCalledWith(1);
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(rows()).toHaveLength(1);
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+    });
 
-  it('remet un nom à zéro après confirmation', async () => {
-    const { element, settle, rows, expand } = await render();
-    await expand(1);
-    (rows()[1].querySelector('[data-testid="reset-group-name"]') as HTMLElement).click();
-    await settle();
-    (element.querySelector('[data-testid="confirm-reset"]') as HTMLElement).click();
-    await settle();
-    expect(api.resetName).toHaveBeenCalledWith(2);
-    expect(rows()[1].textContent).toContain('Groupe 2');
+    it('renomme un groupe, relit, et montre le refus de l\'API dans la feuille', async () => {
+      const { element, settle, open, inSheet } = await render({ api: { rename: vi.fn(() => Promise.reject(problem(400, 'social.invalid_name'))) } });
+      await open(0);
+      inSheet('rename-group')!.click();
+      await settle();
+      element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle();
+      expect(api.rename).toHaveBeenCalledWith(1, 'Les copains');
+      expect(inSheet('group-error')).not.toBeNull();
+      expect(api.list).toHaveBeenCalledTimes(1);
+    });
+
+    it('renomme un groupe : le nouveau nom vient de la liste relue, dans la liste et le titre de la feuille', async () => {
+      const list = vi.fn().mockResolvedValueOnce([copains, voisins]).mockResolvedValueOnce([adminGroup({ id: 1, name: 'Les amis' }), voisins]);
+      const { element, settle, rows, open, inSheet } = await render({ api: { list } });
+      await open(0);
+      inSheet('rename-group')!.click();
+      await settle();
+      const input = element.querySelector('app-admin-detail input') as HTMLInputElement;
+      input.value = 'Les amis';
+      input.dispatchEvent(new Event('input'));
+      element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle();
+
+      expect(api.rename).toHaveBeenCalledWith(1, 'Les amis');
+      expect(rows()[0].textContent).toContain('Les amis');
+      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Les amis');
+    });
+
+    it('remet un nom à zéro après confirmation et montre le nom relu', async () => {
+      const list = vi.fn().mockResolvedValueOnce([copains, voisins]).mockResolvedValueOnce([copains, adminGroup({ id: 2, name: 'Groupe 2', ownerPseudo: 'Bob' })]);
+      const { element, settle, rows, open, inSheet } = await render({ api: { list } });
+      await open(1);
+      inSheet('reset-group-name')!.click();
+      await settle();
+      (element.querySelector('[data-testid="confirm-reset"]') as HTMLElement).click();
+      await settle();
+      expect(api.resetName).toHaveBeenCalledWith(2);
+      expect(rows()[1].textContent).toContain('Groupe 2');
+    });
   });
 });

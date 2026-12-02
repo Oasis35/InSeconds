@@ -14,25 +14,26 @@ interface GroupsState {
   pendingIds: readonly number[];
   /** La dernière action refusée par l'API (l'état affiché n'a pas changé) : le code à traduire, avec le groupe visé. */
   actionError: { groupId: number; error: AppError } | null;
-  /** Le groupe déplié (un seul à la fois) : ses membres et la modération s'affichent sous sa ligne. */
-  expandedId: number | null;
+  /** Le groupe dont la feuille de détail est ouverte (un seul à la fois) : ses membres et la modération s'y affichent. */
+  selectedId: number | null;
   /** Les membres déjà lus, par groupe : ils restent affichés pendant une relecture. */
   members: Readonly<Record<number, readonly AdminGroupMember[]>>;
   membersStatus: MembersStatus;
 }
 
 /**
- * L'onglet Groupes de l'admin : tous les groupes (lus à l'ouverture), filtre texte, le groupe déplié avec ses membres (lus à chaque dépliage),
- * et la modération : renommer, remettre le nom à zéro, supprimer. L'état affiché ne change qu'une fois l'API d'accord ; un refus se lit dans `actionError`.
+ * La page Groupes de l'admin : tous les groupes (lus à l'ouverture), filtre texte, le groupe ouvert avec ses membres (lus à chaque ouverture),
+ * et la modération : renommer, remettre le nom à zéro, supprimer. Aucune mutation locale : après chaque action acceptée par l'API, la liste et
+ * les membres sont relus ; un refus se lit dans `actionError` (rien n'a changé à l'écran).
  */
 export const AdminGroupsStore = signalStore(
   withRequestStatus(),
-  withState<GroupsState>({ groups: [], filter: '', pendingIds: [], actionError: null, expandedId: null, members: {}, membersStatus: 'idle' }),
-  withComputed(({ groups, filter, expandedId, members, membersStatus }) => ({
+  withState<GroupsState>({ groups: [], filter: '', pendingIds: [], actionError: null, selectedId: null, members: {}, membersStatus: 'idle' }),
+  withComputed(({ groups, filter, selectedId, members, membersStatus }) => ({
     filteredGroups: computed(() => filterGroups(groups(), filter())),
-    /** Les membres du groupe déplié (`null` tant qu'aucune lecture n'a abouti) et l'état de leur lecture. */
-    expandedMembers: computed(() => {
-      const id = expandedId();
+    /** Les membres du groupe ouvert (`null` tant qu'aucune lecture n'a abouti) et l'état de leur lecture. */
+    selectedMembers: computed(() => {
+      const id = selectedId();
       return id === null ? null : { members: members()[id] ?? null, status: membersStatus() };
     }),
   })),
@@ -40,12 +41,16 @@ export const AdminGroupsStore = signalStore(
     let latestLoad = 0;
     let latestMembers = 0;
 
-    /** Joue une action sur un groupe : pose son attente, rend si elle a réussi, garde l'erreur sinon. */
+    /**
+     * Joue une action sur un groupe : pose son attente, rend si elle a réussi, garde l'erreur sinon. Une fois l'API d'accord, la liste et les membres
+     * sont relus ; si cette relecture échoue, l'action reste réussie (`true`) et l'échec de lecture s'affiche comme celui d'un chargement.
+     */
     async function act(groupId: number, action: () => Promise<void>): Promise<boolean> {
       if (store.pendingIds().includes(groupId)) return false;
       patchState(store, { pendingIds: [...store.pendingIds(), groupId], actionError: null });
       try {
         await action();
+        await refreshAfterAction();
         return true;
       } catch (error) {
         patchState(store, { actionError: { groupId, error: await toAppError(error) } });
@@ -56,26 +61,31 @@ export const AdminGroupsStore = signalStore(
     }
 
     /**
-     * Relit les groupes (effectifs, créateurs) et les membres du groupe déplié, sans repasser par l'état de chargement : la liste reste à l'écran.
-     * Si le groupe déplié a disparu, il se replie.
+     * Relit les groupes (noms, effectifs, créateurs) et les membres du groupe ouvert, sans repasser par l'état de chargement : la liste reste à
+     * l'écran. Si le groupe ouvert a disparu, la feuille se vide (la page referme son adresse).
      */
     async function refresh(): Promise<void> {
+      latestLoad++;
       const groups = await api.list();
       patchState(store, { groups });
-      const expanded = store.expandedId();
-      if (expanded === null) return;
-      if (!groups.some(g => g.id === expanded)) {
+      const selected = store.selectedId();
+      if (selected === null) return;
+      if (!groups.some(g => g.id === selected)) {
         latestMembers++;
-        patchState(store, { expandedId: null, membersStatus: 'idle' });
+        patchState(store, { selectedId: null, membersStatus: 'idle' });
         return;
       }
       const mine = ++latestMembers;
-      const members = await api.members(expanded);
-      if (mine === latestMembers) patchState(store, { members: { ...store.members(), [expanded]: members }, membersStatus: 'idle' });
+      const members = await api.members(selected);
+      if (mine === latestMembers) patchState(store, { members: { ...store.members(), [selected]: members }, membersStatus: 'idle' });
     }
 
-    function rename(groupId: number, name: string): void {
-      patchState(store, { groups: store.groups().map(g => (g.id === groupId ? { ...g, name } : g)) });
+    async function refreshAfterAction(): Promise<void> {
+      try {
+        await refresh();
+      } catch (error) {
+        patchState(store, { membersStatus: store.selectedId() === null ? 'idle' : 'error' }, setError(await toAppError(error)));
+      }
     }
 
     return {
@@ -93,35 +103,30 @@ export const AdminGroupsStore = signalStore(
 
       setFilter: (filter: string) => patchState(store, { filter }),
 
-      /** Donne un autre nom au groupe ; rend `true` si l'API l'a accepté (400 `social.invalid_name` sinon). */
+      /** Donne un autre nom au groupe, puis relit ; rend `true` si l'API l'a accepté (400 `social.invalid_name` sinon). */
       renameGroup: (groupId: number, name: string): Promise<boolean> =>
-        act(groupId, async () => rename(groupId, await api.rename(groupId, name))),
+        act(groupId, () => api.rename(groupId, name).then(() => undefined)),
 
-      /** Remplace le nom par le nom de remplacement que choisit l'API. */
+      /** Remplace le nom par le nom de remplacement que choisit l'API, puis relit. */
       resetGroupName: (groupId: number): Promise<boolean> =>
-        act(groupId, async () => rename(groupId, await api.resetName(groupId))),
+        act(groupId, () => api.resetName(groupId).then(() => undefined)),
 
-      /** Supprime le groupe et le retire de la liste une fois l'API d'accord. */
+      /** Supprime le groupe, puis relit : il disparaît de la liste et la feuille se vide. */
       removeGroup: (groupId: number): Promise<boolean> =>
         act(groupId, async () => {
           await api.remove(groupId);
-          patchState(store, { groups: store.groups().filter(g => g.id !== groupId) });
-          if (store.expandedId() === groupId) {
-            latestMembers++;
-            patchState(store, { expandedId: null, membersStatus: 'idle' });
-          }
         }),
 
-      /** Déplie le groupe (et relit ses membres), ou le replie s'il l'était. */
-      async toggle(groupId: number): Promise<void> {
+      /** Ouvre la feuille d'un groupe (et relit ses membres), ou la ferme avec `null`. */
+      async show(groupId: number | null): Promise<void> {
+        if (groupId === store.selectedId()) return;
+        const mine = ++latestMembers;
         patchState(store, { actionError: null });
-        if (store.expandedId() === groupId) {
-          latestMembers++;
-          patchState(store, { expandedId: null, membersStatus: 'idle' });
+        if (groupId === null) {
+          patchState(store, { selectedId: null, membersStatus: 'idle' });
           return;
         }
-        const mine = ++latestMembers;
-        patchState(store, { expandedId: groupId, membersStatus: 'loading' });
+        patchState(store, { selectedId: groupId, membersStatus: 'loading' });
         try {
           const members = await api.members(groupId);
           if (mine !== latestMembers) return;
@@ -135,17 +140,15 @@ export const AdminGroupsStore = signalStore(
       transferOwner: (groupId: number, pseudo: string): Promise<boolean> =>
         act(groupId, async () => {
           await api.transferOwner(groupId, pseudo);
-          await refresh();
         }),
 
       /**
        * Retire le membre, avec le successeur désigné quand c'est le créateur, puis relit la liste et les membres. Le dernier membre retiré supprime le
-       * groupe : il disparaît de la liste et se replie.
+       * groupe : il disparaît de la liste et la feuille se vide.
        */
       removeMember: (groupId: number, pseudo: string, successor: string | null): Promise<boolean> =>
         act(groupId, async () => {
           await api.removeMember(groupId, pseudo, successor);
-          await refresh();
         }),
 
       clearActionError: () => patchState(store, { actionError: null }),
