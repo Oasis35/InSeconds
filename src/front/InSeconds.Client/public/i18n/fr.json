@@ -446,6 +446,7 @@
       "allPreviews": "Toutes les previews",
       "previewOk": "Preview OK",
       "previewMissing": "Manquante",
+      "previewMissingActive": "Manquante, actifs seulement",
       "previewMissingLong": "Manquante depuis {{ days }} j ou plus",
       "missingSince": "· {{ days }} j",
       "recheck": "Revérifier ({{ count }})",
@@ -791,7 +792,10 @@
         "mismatch": "Front et API désalignés",
         "unknown": "Commits inconnus (build local)"
       },
-      "health": "Santé",
+      "apiTitle": "API",
+      "backups": "Sauvegardes",
+      "noAlert": "Rien à signaler",
+      "neverBackedUp": "jamais réussie",
       "apiDown": "injoignable",
       "latency": "{{ ms }} ms",
       "backup": "Sauvegarde",
@@ -815,7 +819,8 @@
         "warn": "à surveiller",
         "error": "en échec",
         "running": "en cours",
-        "none": "jamais lancée"
+        "none": "jamais lancée",
+        "late": "en retard"
       },
       "ci": "Intégration continue",
       "grafana": "Grafana",
@@ -833,7 +838,7 @@
       "statusAlerts": "{{ count }} alerte(s), voir le détail",
       "alerts": "{{ count }} alerte(s)",
       "catalogue": "Catalogue",
-      "missingPreviews": "Sans extrait",
+      "missingPreviews": "Actifs sans extrait",
       "trackCount": "{{ count }} morceau",
       "tracksCount": "{{ count }} morceaux",
       "missingWaveforms": "Sans forme d'onde",
@@ -845,7 +850,23 @@
       "nextChallengeFailed": "échec",
       "todayChallenge": "Défi du jour",
       "summaryOpen": "Détail technique",
-      "alertsLabel": "Alertes"
+      "alertsLabel": "Alertes",
+      "alert": {
+        "deployMismatch": "Front et API ne viennent pas du même commit",
+        "deployPending": "Déploiement en retard sur la branche",
+        "apiDown": "API injoignable",
+        "backupFailed": "Dernière sauvegarde en échec",
+        "backupStale": "Pas de sauvegarde depuis plus de 26 h",
+        "backupNever": "Aucune sauvegarde n'a jamais réussi",
+        "restoreFailed": "Dernier contrôle de restauration en échec",
+        "restoreStale": "Pas de contrôle de restauration depuis plus de 26 h",
+        "restoreNever": "Aucun contrôle de restauration n'a jamais réussi",
+        "jobError": "Tâche en échec : {{ subject }}",
+        "jobWarn": "Tâche à surveiller : {{ subject }}",
+        "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
+        "ciFailure": "CI en échec : {{ subject }}",
+        "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
+      }
     },
     "stats": {
       "period": "Période",
@@ -871,6 +892,7 @@
       "abandoned": "Abandonnées",
       "expired": "Expirées",
       "answersTitle": "Réponses",
+      "listenedTitle": "Réponses par palier d'écoute",
       "artistFound": "Artiste trouvé",
       "titleFound": "Titre trouvé"
     },

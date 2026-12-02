@@ -44,7 +44,7 @@ Les choix déjà faits, avec leur raison, pour ne pas les rediscuter ni les réi
 - **NgRx SignalStore** ; NgRx Store classique écarté.
 - **Domaines calqués sur les modules du back**, frontières vérifiées par Sheriff.
 - **Son sur un simple élément audio HTML** : Howler.js essayé puis retiré après la recette sur iPhone.
-- **Chart.js pour les graphiques de l'admin** (décidé le 02/12/2026, pas encore posé) : il sera la seule bibliothèque de graphiques, derrière une façade `ui/charts` (comme GSAP derrière `ui/motion`). Écartés : Material UI et AG Grid (deux langages visuels, des données petites, mobile first). TanStack Table reporté : l'admin n'a qu'un seul tableau complexe, le pool.
+- **Chart.js pour les graphiques de l'admin** (décidé le 02/12/2026) : la seule bibliothèque de graphiques, importée par le seul `ui/charts/chart.ts` (comme GSAP par `ui/motion`, vérifié par `check-library-facades.mjs`), selon le principe des bibliothèques éprouvées plutôt que du code maison pour ce qui est générique. Écartés : Material UI et AG Grid (deux langages visuels, des données petites, mobile first). TanStack Table reporté : l'admin n'a qu'un seul tableau complexe, le pool.
 - **GSAP pour les animations des écrans de jeu** : version épinglée, importé par la seule façade `ui/motion/motion.ts`, coupé en mouvement réduit ; les animations simples restent en CSS.
 - **La Survie s'enchaîne seule** : 2 s après une réponse, le morceau suivant démarre sans clic (exception à « le son ne démarre que sur un clic », l'élément audio ayant déjà joué dans un geste du joueur) ; coupé en mouvement réduit, où « Morceau suivant » attend le clic. À recetter sur iPhone, avec le tic du chrono (Web Audio) qui joue à côté de l'élément audio.
 

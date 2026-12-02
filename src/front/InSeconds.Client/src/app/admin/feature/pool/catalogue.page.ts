@@ -200,8 +200,9 @@ export class CataloguePage {
     if (MODE_VIEWS.some(mode => mode.id === view)) this.pool.setView(view as string);
     const page = Number(this.route.snapshot.queryParamMap.get('page'));
     if (Number.isInteger(page) && page >= 1) this.pool.goToPage(page - 1);
-    // Le lien « Sans extrait » du panneau technique (`?extrait=absent`) ouvre le pool filtré ; le paramètre est retiré ensuite.
-    if (this.route.snapshot.queryParamMap.get('extrait') === 'absent') this.pool.setPreview('missing');
+    // Le lien « Actifs sans extrait » de la page Système (`?extrait=absent`) ouvre le pool filtré sur le même nombre que la santé du catalogue
+    // (actifs seulement) ; le paramètre est retiré ensuite.
+    if (this.route.snapshot.queryParamMap.get('extrait') === 'absent') this.pool.setPreview('missingActive');
 
     // Vue et page → adresse, seulement une fois le pool chargé (avant, la grille n'a qu'une page et celle de
     // l'adresse serait effacée). `replaceUrl` : « précédent » ne revient pas page par page, ni vue par vue.

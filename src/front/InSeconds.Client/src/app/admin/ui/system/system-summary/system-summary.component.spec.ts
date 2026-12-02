@@ -38,4 +38,11 @@ describe('SystemSummaryComponent', () => {
     TestBed.resetTestingModule();
     expect(render({ missingPreviews: 0 }).byTestId('summary-catalogue')?.textContent).toContain('0');
   });
+
+  it('sauvegarde attendue et jamais réussie : « jamais réussie », en rouge', () => {
+    const { byTestId } = render({ backup: 'none', backupExpected: true });
+
+    expect(byTestId('summary-backup')?.textContent).toContain('admin.system.neverBackedUp');
+    expect(byTestId('summary-backup')?.textContent).toContain('✗');
+  });
 });

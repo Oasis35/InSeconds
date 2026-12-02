@@ -5,7 +5,7 @@ import { HealthService } from '../../core/health/health.service';
 import { DEPLOYED_AT, FRONT_COMMIT } from '../../core/build/deployed-at';
 import { JobLastRun } from '../domain/job';
 import {
-  CI_BRANCHES, CatalogueHealth, CiRun, DeployedBranch, NextChallenge, SystemInfo, alertCount, backupTone, deployedBranch, deploymentVerdict,
+  CI_BRANCHES, CatalogueHealth, CiRun, DeployedBranch, NextChallenge, SystemInfo, alertList, backupExpected, backupTone, expectedNightlyJobs, deployedBranch, deploymentVerdict,
   nextChallengeState, nightlyJobs,
 } from '../domain/system';
 import { GithubCiApi } from './github-ci.api';
@@ -55,7 +55,9 @@ export const SystemStore = signalStore(
   withComputed(({ info, infoFailed, lastRuns, lastRunsFailed, ci, readAt, build, health, nextChallenge }) => {
     const branchRun = computed(() => (build.branch ? ci()[build.branch] ?? null : null));
     const verdict = computed(() => deploymentVerdict(build.commit, info()?.commit ?? null, branchRun()?.headSha ?? null, branchRun()?.state === 'running'));
-    const jobs = computed(() => (lastRuns() ? nightlyJobs(lastRuns() ?? []) : null));
+    const jobs = computed(() => (lastRuns() ? nightlyJobs(lastRuns() ?? [], readAt(), expectedNightlyJobs(build.branch)) : null));
+    // Sans l'état de l'API lu, « aucune sauvegarde » ne prouve rien.
+    const backupDue = computed(() => backupExpected(build.branch) && info() !== null);
     const backup = computed(() => backupTone(info()?.lastBackupAt ?? null, readAt(), info()?.backupFailure ?? null));
     const restoreTest = computed(() => backupTone(info()?.lastRestoreTestAt ?? null, readAt(), info()?.restoreTestFailure ?? null));
     const ciRuns = computed(() => CI_BRANCHES.map(branch => ({ branch, run: ci()[branch] ?? null })));
@@ -63,6 +65,10 @@ export const SystemStore = signalStore(
       const value = nextChallenge();
       return value ? nextChallengeState(value, lastRuns()) : null;
     });
+    const alerts = computed(() => alertList({
+      verdict: verdict(), apiDown: health.state() === 'ko', backup: backup(), restoreTest: restoreTest(), backupExpected: backupDue(),
+      jobs: jobs() ?? [], ci: ciRuns().map(c => c.run), nextChallenge: next(),
+    }));
     return {
       /**
        * Une lecture qui fonde le nombre d'alertes a échoué (l'état de l'API ou les tâches) : sans elles, `alerts` vaut 0 sans que ce soit une
@@ -79,10 +85,11 @@ export const SystemStore = signalStore(
       ciRuns,
       /** La ligne « Défi de demain » ; `null` tant que ce n'est pas lu. */
       nextChallengeState: next,
-      alerts: computed(() => alertCount({
-        verdict: verdict(), apiDown: health.state() === 'ko', backup: backup(), restoreTest: restoreTest(), jobs: jobs() ?? [], ci: ciRuns().map(c => c.run),
-        nextChallenge: next(),
-      })),
+      /** Une sauvegarde est attendue ici (la prod, état de l'API lu) : sans réussite connue, la ligne et l'alerte le disent. */
+      backupExpected: backupDue,
+      /** Les alertes une à une (clé et sujet) : la liste de la page Système ; `alerts` en est le nombre. */
+      alertList: alerts,
+      alerts: computed(() => alerts().length),
     };
   }),
   withMethods((store, system = inject(SystemApi), jobs = inject(JobsApi), github = inject(GithubCiApi)) => ({

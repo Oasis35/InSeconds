@@ -166,4 +166,38 @@ describe('TechPanelComponent', () => {
     const short = render({ nextChallenge: { kind: 'insufficient', eligibleCount: 2, requiredCount: 5 } }).byTestId('next-challenge')!;
     expect(short.textContent).toContain('admin.system.nextChallengeInsufficient');
   });
+
+  it('les alertes en tête : une ligne par alerte avec son sujet, ou « rien à signaler »', () => {
+    const none = render();
+    expect(none.byTestId('system-no-alert')).not.toBeNull();
+    expect(none.element.querySelectorAll('[data-testid="system-alert"]')).toHaveLength(0);
+    TestBed.resetTestingModule();
+
+    const { element, byTestId } = render({ alerts: [{ key: 'backupNever' }, { key: 'jobLate', subject: 'daily-close-day' }] });
+    const rows = element.querySelectorAll('[data-testid="system-alert"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('admin.system.alert.backupNever');
+    expect(rows[1].textContent).toContain('admin.system.alert.jobLate');
+    expect(byTestId('system-no-alert')).toBeNull();
+  });
+
+  it("une sauvegarde attendue et jamais réussie s'affiche en rouge, « jamais réussie » ; non attendue, c'est la normale", () => {
+    const due = render({ backup: 'none', backupExpected: true });
+    expect(due.byTestId('backup')?.textContent).toContain('admin.system.neverBackedUp');
+    expect(due.byTestId('backup')?.style.color).toBe('var(--text-error)');
+    expect(due.byTestId('backup')?.parentElement?.querySelector('[data-testid="tech-icon"]')?.textContent).toBe('✗');
+    TestBed.resetTestingModule();
+
+    const staging = render({ backup: 'none' });
+    expect(staging.byTestId('backup')?.textContent).toContain('admin.system.noBackup');
+    expect(staging.byTestId('backup')?.style.color).toBe('');
+  });
+
+  it("une tâche en retard : ✗ en rouge et « en retard » pour les lecteurs d'écran", () => {
+    const { element } = render({ jobs: [{ id: 'daily-close-day', tone: 'late', at: '2026-11-02T00:05:00Z' }] });
+
+    const row = element.querySelector('[data-testid="nightly-job"]')!;
+    expect(row.textContent).toContain('admin.system.jobTone.late');
+    expect(row.querySelector<HTMLElement>('[data-testid="tech-icon"]')?.style.color).toBe('var(--text-error)');
+  });
 });

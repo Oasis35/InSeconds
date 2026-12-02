@@ -8,7 +8,7 @@ import { SystemStore } from '../../data-access/system.store';
 import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-panel.component';
 
 /**
- * Système (`/admin/systeme`, domaine Pilotage) : le panneau technique complet (déploiement, santé, tâches de la nuit, CI), puis
+ * Système (`/admin/systeme`, domaine Pilotage) : les alertes en tête, puis le panneau technique complet (déploiement, API, sauvegardes, catalogue, tâches de la nuit, CI) et
  * l'identifiant du navigateur et la déconnexion. Le `SystemStore` et le `ProfileStore` sont ceux de la coque, qui lit l'état une fois
  * l'admin reconnu : la page ne charge rien elle-même.
  */
@@ -24,7 +24,7 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
         [deployedAt]="system.build.deployedAt" [frontCommit]="system.build.commit" [apiCommit]="system.info()?.commit ?? null"
         [branch]="system.build.branch" [branchHead]="system.branchHead()" [verdict]="system.verdict()"
         [apiDown]="system.health.state() === 'ko'" [latencyMs]="system.health.latencyMs()"
-        [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupOffSite]="system.info()?.lastBackupOffSite ?? null"
+        [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupOffSite]="system.info()?.lastBackupOffSite ?? null" [backupExpected]="system.backupExpected()" [alerts]="system.alertList()"
         [backupFailure]="system.info()?.backupFailure ?? null" [restoreTest]="system.restoreTest()"
         [restoreTestAt]="system.info()?.lastRestoreTestAt ?? null" [restoreTestFailure]="system.info()?.restoreTestFailure ?? null"
         [jobs]="system.jobs()" [jobsFailed]="system.lastRunsFailed()" [ci]="ciLines()" [jobsUrl]="jobsUrl" [grafanaUrl]="grafanaUrl"

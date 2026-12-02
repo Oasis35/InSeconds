@@ -80,7 +80,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
                 <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="section()?.path ?? null" [counts]="sectionCounts()">
                   <app-system-summary
                     [apiDown]="system.health.state() === 'ko'" [latencyMs]="system.health.latencyMs()"
-                    [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null"
+                    [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupExpected]="system.backupExpected()"
                     [missingPreviews]="system.catalogue()?.missingPreviewCount ?? null" [alerts]="system.alerts()"
                     [replaceUrl]="domain()?.id === 'pilotage'" />
                 </app-admin-rail>

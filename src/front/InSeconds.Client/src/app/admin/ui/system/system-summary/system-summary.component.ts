@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BackupTone } from '../../../domain/system';
+import { BackupTone, backupAlert } from '../../../domain/system';
 
 /**
  * Le résumé technique du rail (PC) : l'API, la sauvegarde, le catalogue sans extrait et les alertes, quatre lignes qui renvoient à la page
@@ -25,8 +25,8 @@ import { BackupTone } from '../../../domain/system';
       <span class="summary-row" data-testid="summary-backup">
         <span aria-hidden="true" [style.color]="backupColor()">{{ backupIcon() }}</span>
         <span class="summary-label">{{ 'admin.system.backup' | translate }}</span>
-        <span class="summary-value" [style.color]="backup() === 'stale' || backup() === 'failed' ? 'var(--text-error)' : null">
-          @if (backupAt(); as at) { {{ at | date: 'dd/MM HH:mm' }} } @else { {{ 'admin.system.noBackup' | translate }} }
+        <span class="summary-value" [style.color]="backupAlert() ? 'var(--text-error)' : null">
+          @if (backupAt(); as at) { {{ at | date: 'dd/MM HH:mm' }} } @else { {{ (backupExpected() ? 'admin.system.neverBackedUp' : 'admin.system.noBackup') | translate }} }
         </span>
       </span>
       @if (missingPreviews(); as missing) {
@@ -60,19 +60,24 @@ export class SystemSummaryComponent {
   readonly latencyMs = input<number | null>(null);
   readonly backup = input<BackupTone>('none');
   readonly backupAt = input<string | null>(null);
+  /** La sauvegarde est attendue ici (la prod) : sans réussite connue, la ligne passe en rouge. */
+  readonly backupExpected = input(false);
   /** Les morceaux actifs sans extrait ; `null` tant que le catalogue n'est pas lu. */
   readonly missingPreviews = input<number | null>(null);
   readonly alerts = input(0);
   /** L'adresse est remplacée plutôt qu'empilée quand on est déjà dans le domaine Pilotage. */
   readonly replaceUrl = input(false);
 
+  /** En échec, en retard ou jamais réussie là où elle est attendue. */
+  protected readonly backupAlert = computed(() => backupAlert(this.backup(), this.backupExpected()));
+
   protected readonly backupIcon = computed(() => {
-    if (!this.backupAt()) return '·';
-    return this.backup() === 'stale' ? '✗' : '✓';
+    if (this.backupAlert()) return '✗';
+    return this.backupAt() ? '✓' : '·';
   });
 
   protected readonly backupColor = computed(() => {
-    if (this.backup() === 'stale' || this.backup() === 'failed') return 'var(--text-error)';
+    if (this.backupAlert()) return 'var(--text-error)';
     return this.backupAt() ? 'var(--color-success)' : 'var(--text-faint)';
   });
 }

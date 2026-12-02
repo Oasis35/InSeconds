@@ -51,6 +51,7 @@ const FIELD_STYLE = 'background:var(--bg-surface);color:var(--text-light)';
           <option value="all">{{ 'admin.pool.allPreviews' | translate }}</option>
           <option value="ok">{{ 'admin.pool.previewOk' | translate }}</option>
           <option value="missing">{{ 'admin.pool.previewMissing' | translate }}</option>
+          <option value="missingActive">{{ 'admin.pool.previewMissingActive' | translate }}</option>
           <option value="missingLong">{{ 'admin.pool.previewMissingLong' | translate: { days: longMissingDays } }}</option>
         </select>
 

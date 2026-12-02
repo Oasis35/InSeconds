@@ -97,8 +97,18 @@ export const NIGHTLY_JOBS = ['catalogue-refresh', 'daily-generate-challenge', 'd
 /** Code d'erreur de la génération quand le pool n'a pas assez de morceaux avec extrait (elle réessaie toutes les 10 minutes). */
 export const POOL_INSUFFICIENT_CODE = 'admin.pool_insufficient';
 
-/** La couleur d'une tâche : réussie, à surveiller (pool insuffisant, extraits que Deezer n'a pas rendus), en échec, en cours, ou jamais lancée. */
-export type JobTone = 'ok' | 'warn' | 'error' | 'running' | 'none';
+/**
+ * Fenêtre d'une tâche de la nuit, en heures : elles tournent toutes une fois par jour, donc sans passage depuis plus de 26 heures (la
+ * même marge que la sauvegarde), la nuit dernière n'a pas eu lieu. Hangfire ne garde pas plus de 7 jours : une tâche attendue et sans
+ * aucun passage connu est aussi en retard.
+ */
+export const NIGHTLY_JOB_MAX_AGE_HOURS = 26;
+
+/**
+ * La couleur d'une tâche : réussie, à surveiller (pool insuffisant, extraits que Deezer n'a pas rendus), en échec, en cours, jamais lancée,
+ * ou en retard (attendue dans cet environnement, pas relancée dans sa fenêtre).
+ */
+export type JobTone = 'ok' | 'warn' | 'error' | 'running' | 'none' | 'late';
 
 export function jobTone(run: JobLastRun | undefined): JobTone {
   if (run?.state == null || run.state === 'deleted' || run.at === null) return 'none';
@@ -115,11 +125,35 @@ export interface NightlyJob {
   readonly at: string | null;
 }
 
-export function nightlyJobs(runs: readonly JobLastRun[]): NightlyJob[] {
+/**
+ * Les tâches de la nuit dans l'ordre. `expected` : celles que cet environnement planifie ; une tâche attendue qui n'a pas réussi dans sa
+ * fenêtre (`NIGHTLY_JOB_MAX_AGE_HOURS`) ou n'a aucun passage connu passe en `late`. Sans `now`, aucune n'est jugée en retard.
+ */
+export function nightlyJobs(runs: readonly JobLastRun[], now: Date | null = null, expected: readonly string[] = []): NightlyJob[] {
   return NIGHTLY_JOBS.map(id => {
     const run = runs.find(r => r.id === id);
-    return { id, tone: jobTone(run), at: run?.at ?? null };
+    let tone = jobTone(run);
+    if (now && expected.includes(id) && isLate(tone, run?.at ?? null, now)) tone = 'late';
+    return { id, tone, at: run?.at ?? null };
   });
+}
+
+function isLate(tone: JobTone, at: string | null, now: Date): boolean {
+  if (tone === 'none') return true;
+  if (tone !== 'ok' || !at) return false;
+  return (now.getTime() - new Date(at).getTime()) / 3_600_000 > NIGHTLY_JOB_MAX_AGE_HOURS;
+}
+
+/** `catalogue-refresh` ne tourne jamais au staging (même IP, même quota Deezer : piège 16) ; rien n'est attendu en local ni en E2E. */
+export function expectedNightlyJobs(branch: DeployedBranch | null): readonly string[] {
+  if (branch === 'main') return NIGHTLY_JOBS;
+  if (branch === 'env/staging') return NIGHTLY_JOBS.filter(id => id !== 'catalogue-refresh');
+  return [];
+}
+
+/** La sauvegarde et son contrôle de restauration n'existent qu'en prod : ailleurs, « aucun passage » est la normale. */
+export function backupExpected(branch: DeployedBranch | null): boolean {
+  return branch === 'main';
 }
 
 /**
@@ -141,9 +175,12 @@ export function backupTone(lastSuccessAt: string | null, now: Date, failure: Bac
   return ageHours > BACKUP_MAX_AGE_HOURS ? 'stale' : 'ok';
 }
 
-/** Une sauvegarde ou un contrôle à signaler : en échec, ou en retard. */
-export function backupAlert(tone: BackupTone): boolean {
-  return tone === 'stale' || tone === 'failed';
+/**
+ * Une sauvegarde ou un contrôle à signaler : en échec, en retard, ou (là où elle est attendue, `expected`) jamais réussie : l'absence de
+ * sauvegarde est la pire des alertes, elle ne doit pas passer pour « rien à signaler ».
+ */
+export function backupAlert(tone: BackupTone, expected = false): boolean {
+  return tone === 'stale' || tone === 'failed' || (expected && tone === 'none');
 }
 
 /** Le pool vu du panneau technique : morceaux actifs sans extrait, et avec un extrait mais sans forme d'onde. */
@@ -190,22 +227,45 @@ export interface AlertInputs {
   readonly backup: BackupTone;
   /** Le contrôle de restauration de la sauvegarde. */
   readonly restoreTest: BackupTone;
+  /** Une sauvegarde est attendue dans cet environnement (la prod, état de l'API lu) : sans réussite connue, c'est une alerte. */
+  readonly backupExpected?: boolean;
   readonly jobs: readonly NightlyJob[];
   readonly ci: readonly (CiRun | null)[];
   /** Le défi de demain, s'il est lu ; un échec de la génération compte déjà par sa tâche. */
   readonly nextChallenge?: NextChallengeState | null;
 }
 
+/** Une alerte : sa clé (`admin.system.alert.<key>`) et son sujet (la tâche, la branche) quand il y en a un. */
+export interface SystemAlert {
+  readonly key: string;
+  readonly subject?: string;
+}
+
+const JOB_ALERT_KEY: Partial<Record<JobTone, string>> = { error: 'jobError', warn: 'jobWarn', late: 'jobLate' };
+
+function backupAlertOf(prefix: 'backup' | 'restore', tone: BackupTone, expected: boolean): SystemAlert[] {
+  if (tone === 'failed') return [{ key: `${prefix}Failed` }];
+  if (tone === 'stale') return [{ key: `${prefix}Stale` }];
+  return expected && tone === 'none' ? [{ key: `${prefix}Never` }] : [];
+}
+
 /**
- * Le nombre d'alertes : déploiement désaligné ou en retard, API injoignable, sauvegarde ou contrôle de restauration en échec ou manqué, tâche en échec ou à surveiller, CI rouge,
- * pas assez de morceaux pour le défi de demain.
+ * Les alertes : déploiement désaligné ou en retard, API injoignable, sauvegarde ou contrôle de restauration en échec, manqué ou jamais
+ * réussi (en prod), tâche en échec, à surveiller ou en retard, CI rouge, pas assez de morceaux pour le défi de demain.
  */
-export function alertCount({ verdict, apiDown, backup, restoreTest, jobs, ci, nextChallenge }: AlertInputs): number {
-  return (verdict === 'mismatch' || verdict === 'pending' ? 1 : 0)
-    + (apiDown ? 1 : 0)
-    + (backupAlert(backup) ? 1 : 0)
-    + (restoreTest && backupAlert(restoreTest) ? 1 : 0)
-    + jobs.filter(job => job.tone === 'error' || job.tone === 'warn').length
-    + ci.filter(run => run?.state === 'failure').length
-    + (nextChallenge?.kind === 'insufficient' ? 1 : 0);
+export function alertList({ verdict, apiDown, backup, restoreTest, backupExpected: expected = false, jobs, ci, nextChallenge }: AlertInputs): SystemAlert[] {
+  return [
+    ...(verdict === 'mismatch' ? [{ key: 'deployMismatch' }] : []),
+    ...(verdict === 'pending' ? [{ key: 'deployPending' }] : []),
+    ...(apiDown ? [{ key: 'apiDown' }] : []),
+    ...backupAlertOf('backup', backup, expected),
+    ...backupAlertOf('restore', restoreTest, expected),
+    ...jobs.flatMap(job => { const key = JOB_ALERT_KEY[job.tone]; return key ? [{ key, subject: job.id }] : []; }),
+    ...ci.flatMap(run => (run?.state === 'failure' ? [{ key: 'ciFailure', subject: run.branch }] : [])),
+    ...(nextChallenge?.kind === 'insufficient' ? [{ key: 'nextChallengeInsufficient' }] : []),
+  ];
+}
+
+export function alertCount(inputs: AlertInputs): number {
+  return alertList(inputs).length;
 }
