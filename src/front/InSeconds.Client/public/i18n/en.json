@@ -447,6 +447,7 @@
       "allPreviews": "All previews",
       "previewOk": "Preview OK",
       "previewMissing": "Missing",
+      "previewMissingActive": "Missing, active only",
       "previewMissingLong": "Missing for {{ days }} days or more",
       "missingSince": "· {{ days }} d",
       "recheck": "Recheck ({{ count }})",
@@ -784,7 +785,10 @@
         "mismatch": "Front and API out of sync",
         "unknown": "Unknown commits (local build)"
       },
-      "health": "Health",
+      "apiTitle": "API",
+      "backups": "Backups",
+      "noAlert": "Nothing to report",
+      "neverBackedUp": "never succeeded",
       "apiDown": "unreachable",
       "latency": "{{ ms }} ms",
       "backup": "Backup",
@@ -808,7 +812,8 @@
         "warn": "to watch",
         "error": "failed",
         "running": "running",
-        "none": "never run"
+        "none": "never run",
+        "late": "late"
       },
       "ci": "Continuous integration",
       "grafana": "Grafana",
@@ -826,7 +831,7 @@
       "statusAlerts": "{{ count }} alert(s), see details",
       "alerts": "{{ count }} alert(s)",
       "catalogue": "Catalogue",
-      "missingPreviews": "No preview",
+      "missingPreviews": "Active, no preview",
       "trackCount": "{{ count }} track",
       "tracksCount": "{{ count }} tracks",
       "missingWaveforms": "No waveform",
@@ -838,7 +843,23 @@
       "nextChallengeFailed": "failed",
       "todayChallenge": "Today's challenge",
       "summaryOpen": "Technical details",
-      "alertsLabel": "Alerts"
+      "alertsLabel": "Alerts",
+      "alert": {
+        "deployMismatch": "Front and API are not on the same commit",
+        "deployPending": "Deployment behind the branch",
+        "apiDown": "API unreachable",
+        "backupFailed": "Last backup failed",
+        "backupStale": "No backup for more than 26 h",
+        "backupNever": "No backup has ever succeeded",
+        "restoreFailed": "Last restore check failed",
+        "restoreStale": "No restore check for more than 26 h",
+        "restoreNever": "No restore check has ever succeeded",
+        "jobError": "Task failed: {{ subject }}",
+        "jobWarn": "Task to watch: {{ subject }}",
+        "jobLate": "Task not run for more than 26 h: {{ subject }}",
+        "ciFailure": "CI failing: {{ subject }}",
+        "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
+      }
     },
     "stats": {
       "period": "Period",

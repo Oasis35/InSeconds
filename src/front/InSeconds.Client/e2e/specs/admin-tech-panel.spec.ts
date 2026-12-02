@@ -24,6 +24,9 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await expect(panel.getByTestId('nightly-job').first()).toContainText('Extraits');
     await expect(panel.getByRole('link', { name: 'Hangfire' })).toHaveAttribute('href', /\/jobs$/);
     await expect(panel.getByTestId('ci-line')).toHaveCount(2);
+    // Build local : ni sauvegarde ni tâche attendues, donc rien à signaler en tête de page.
+    await expect(panel.getByTestId('system-no-alert')).toBeVisible();
+    await expect(panel.getByTestId('system-alert')).toHaveCount(0);
     await expect(admin.tab('Actions')).toHaveCount(0);
   });
 
@@ -34,7 +37,7 @@ test.describe('Admin - panneau technique et cooldown', () => {
 
     await admin.openSystem();
     const panel = admin.techPanel();
-    await expect(panel.getByTestId('tech-catalogue')).toContainText('Sans extrait');
+    await expect(panel.getByTestId('tech-catalogue')).toContainText('Actifs sans extrait');
     await expect(panel.getByTestId('tech-catalogue')).toContainText("Sans forme d'onde");
     // Le pool des E2E a 50 morceaux jouables et 7 jours de cooldown : le défi de demain a de quoi être tiré.
     await expect(panel.getByTestId('next-challenge')).toContainText(/Demain\s*prêt · \d+ tirables/);

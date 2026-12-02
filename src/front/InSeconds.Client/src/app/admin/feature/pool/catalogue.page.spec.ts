@@ -166,10 +166,10 @@ describe('CataloguePage', () => {
     });
   });
 
-  it('?extrait=absent (lien du panneau technique) ouvre le pool filtré sur les morceaux sans extrait', async () => {
+  it('?extrait=absent (lien du panneau technique) ouvre le pool filtré sur les actifs sans extrait', async () => {
     const { pool } = await render({ query: { extrait: 'absent' } });
 
-    expect(pool.filters().preview).toBe('missing');
+    expect(pool.filters().preview).toBe('missingActive');
   });
 
   describe('page de la grille dans l\'adresse', () => {

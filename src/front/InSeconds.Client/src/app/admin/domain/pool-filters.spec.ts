@@ -40,6 +40,12 @@ describe('filterTracks', () => {
     expect(filterTracks(all, filters({ preview: 'ok' }))).toEqual([eminem, queen]);
   });
 
+  it('« Actifs sans extrait » : le nombre de la santé du catalogue, sans les morceaux désactivés', () => {
+    const offMissing = track({ id: 20, preview: 'missing', isDisabled: true });
+    expect(filterTracks([nicki, offMissing, eminem], filters({ preview: 'missing' })).map(t => t.id)).toEqual([2, 20]);
+    expect(filterTracks([nicki, offMissing, eminem], filters({ preview: 'missingActive' })).map(t => t.id)).toEqual([2]);
+  });
+
   it('filtre les extraits manquants depuis trois jours ou plus (le couac d\'une nuit n\'y figure pas)', () => {
     const now = new Date('2026-11-24T12:00:00Z');
     const longMissing = track({ id: 10, preview: 'missing', previewMissingSince: '2026-11-20T08:00:00Z' });
