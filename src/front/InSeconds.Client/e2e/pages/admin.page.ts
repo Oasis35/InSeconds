@@ -95,7 +95,7 @@ export class AdminPage {
   }
 
   poolColumnHeader(name: string): Locator {
-    return this.page.getByRole('columnheader', { name: new RegExp(name) });
+    return this.page.getByRole('columnheader', { name: new RegExp(name, 'i') });
   }
 
   /** La feuille de détail d'un morceau (plein écran sur téléphone, panneau à droite sur PC). */

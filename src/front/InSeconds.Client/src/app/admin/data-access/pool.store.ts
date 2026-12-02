@@ -61,8 +61,8 @@ interface PoolState {
   cooldownSave: CooldownSaveStatus;
   /** La liste des thèmes de l'admin ; vide tant qu'elle n'est pas lue. */
   themes: readonly PoolTheme[];
-  /** L'instant de la dernière lecture du pool : « tirables demain » se calcule sur lui, pas sur une horloge figée à la première évaluation. */
-  readAt: Date;
+  /** L'instant de la dernière lecture du pool (millisecondes, jamais un objet `Date` dans l'état) : « tirables demain » se calcule sur lui, pas sur une horloge figée à la première évaluation. */
+  readAt: number;
 }
 
 /**
@@ -76,7 +76,7 @@ export const PoolStore = signalStore(
   withRequestStatus(),
   withState<PoolState>({
     tracks: [], view: POOL_VIEW, filters: NO_FILTERS, sort: null, requestedPage: 0, selectedIds: [], togglingIds: [], toggleError: null,
-    recheckingIds: [], recheckSummary: null, recheckFailed: false, cooldown: null, cooldownSave: 'idle', themes: [], readAt: new Date(),
+    recheckingIds: [], recheckSummary: null, recheckFailed: false, cooldown: null, cooldownSave: 'idle', themes: [], readAt: Date.now(),
   }),
   withComputed(({ tracks, view, filters, sort, requestedPage, selectedIds, readAt }) => {
     const filtered = computed(() => filterTracks(tracks(), filters(), view()));
@@ -92,7 +92,7 @@ export const PoolStore = signalStore(
       /** Tous les morceaux de la page affichée sont cochés (faux sur une page vide) : l'état de « Tout cocher ». */
       pageSelected: computed(() => pageTracks().length > 0 && pageTracks().every(t => selectedIds().includes(t.id))),
       /** Jouables et tirables demain, définis une fois (`domain/pool-headcounts.ts`) : calculés sur tout le pool, pas sur la page filtrée. */
-      headcounts: computed<PoolHeadcounts>(() => poolHeadcounts(tracks(), readAt())),
+      headcounts: computed<PoolHeadcounts>(() => poolHeadcounts(tracks(), new Date(readAt()))),
       /** Disponibles et utilisés, vus de la vue : tous modes confondus dans le pool, ce mode seul dans sa vue. */
       availableCount: computed(() => tracks().filter(t => statusOf(t, view()) === 'available').length),
       usedCount: computed(() => tracks().filter(t => statusOf(t, view()) === 'used').length),
@@ -160,7 +160,7 @@ export const PoolStore = signalStore(
         const known = new Set(tracks.map(t => t.id));
         patchState(
           store,
-          { tracks, readAt: new Date(), selectedIds: store.selectedIds().filter(id => known.has(id)) },
+          { tracks, readAt: Date.now(), selectedIds: store.selectedIds().filter(id => known.has(id)) },
           setFulfilled(),
         );
       } catch (error) {
