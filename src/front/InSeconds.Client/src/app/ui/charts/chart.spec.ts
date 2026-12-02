@@ -43,6 +43,19 @@ describe('chart (façade Chart.js)', () => {
     handle.destroy();
   });
 
+  it("l'infobulle s'ouvre sur la colonne du jour (index, sans viser la barre) et ajoute un total aux barres empilées", () => {
+    flag.__disableAnimations = true;
+    const series = [{ label: 'x', color: 'var(--color-test)', values: [1, 0] }, { label: 'y', color: 'var(--color-test)', values: [2, null] }];
+    const handle = mountBarChart(canvas, { labels: ['a', 'b'], stacked: true, totalLabel: 'Total', series });
+    const chart = Chart.getChart(canvas)!;
+    const tooltip = chart.options.plugins!.tooltip as { callbacks: { footer: (items: unknown[]) => string } };
+
+    expect(chart.options.interaction).toEqual({ mode: 'index', intersect: false });
+    expect(tooltip.callbacks.footer([{ parsed: { y: 1 } }, { parsed: { y: 2 } }])).toBe('Total : 3');
+    expect(tooltip.callbacks.footer([{ parsed: { y: 1 } }])).toBe('');
+    handle.destroy();
+  });
+
   it('monte, met à jour et détruit le graphique sans erreur', () => {
     flag.__disableAnimations = true;
     const handle = mountBarChart(canvas, { labels: ['a', 'b'], stacked: true, series: [{ label: 'x', color: 'var(--color-test)', values: [1, 2] }] });

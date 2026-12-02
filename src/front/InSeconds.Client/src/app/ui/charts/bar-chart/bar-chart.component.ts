@@ -8,7 +8,8 @@ import { BarChartSpec, ChartHandle, mountBarChart } from '../chart';
 export interface BarChartSeries {
   labelKey: string;
   color: string;
-  values: readonly number[];
+  /** Une valeur par étiquette ; `null` : pas de donnée (aucune barre, « - » dans le tableau lisible). */
+  values: readonly (number | null)[];
 }
 
 /**
@@ -50,7 +51,7 @@ export interface BarChartSeries {
             <tr>
               <th scope="row">{{ label }}</th>
               @for (item of series(); track $index) {
-                <td>{{ item.values[row] }}</td>
+                <td>{{ item.values[row] ?? '-' }}</td>
               }
             </tr>
           }
@@ -66,6 +67,8 @@ export class BarChartComponent {
   readonly stacked = input(false);
   /** Clé i18n de la description du graphique. */
   readonly ariaLabel = input.required<string>();
+  /** Clé i18n de la ligne « total » de l'infobulle d'une barre empilée ; sans elle, pas de total. */
+  readonly totalKey = input<string | null>(null);
 
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -78,6 +81,7 @@ export class BarChartComponent {
     return {
       labels: this.labels(),
       stacked: this.stacked(),
+      totalLabel: this.totalKey() ? this.translate.instant(this.totalKey()!) : undefined,
       series: this.series().map(s => ({ label: this.translate.instant(s.labelKey), color: s.color, values: s.values })),
     };
   });

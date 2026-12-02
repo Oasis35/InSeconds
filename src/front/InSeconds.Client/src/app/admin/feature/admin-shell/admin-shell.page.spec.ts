@@ -110,7 +110,7 @@ describe('AdminShellPage', () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
-      '/', '/admin/dashboard', '/admin/stats', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes',
+      '/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes',
       '/admin/systeme',
     ]);
     expect(current(railLinks(element))).toEqual(['/admin/catalogue']);

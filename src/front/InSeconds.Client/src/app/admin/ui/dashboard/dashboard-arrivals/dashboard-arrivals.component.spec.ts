@@ -4,10 +4,11 @@ import { ArrivalCount } from '../../../domain/dashboard';
 import { DashboardArrivalsComponent } from './dashboard-arrivals.component';
 
 describe('DashboardArrivalsComponent', () => {
-  function render(arrivals: ArrivalCount[]) {
+  function render(arrivals: ArrivalCount[], unknown = 0) {
     TestBed.configureTestingModule({ imports: [DashboardArrivalsComponent], providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(DashboardArrivalsComponent);
     fixture.componentRef.setInput('arrivals', arrivals);
+    fixture.componentRef.setInput('unknown', unknown);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -21,6 +22,12 @@ describe('DashboardArrivalsComponent', () => {
     expect(element.textContent).toContain('10');
     const legend = Array.from(element.querySelectorAll('[data-testid="arrival-share"]')).map(e => e.textContent!.replace(/\s+/g, ' ').trim());
     expect(legend).toEqual(['admin.sources.instagram 50 %', 'admin.sources.share 20 %', 'google.com 10 %', 'admin.sources.rest 20 %']);
+  });
+
+  it('dit combien d\'arrivés n\'ont aucune source notée, hors des pourcentages ; rien à zéro', () => {
+    expect(render([{ source: 'instagram', count: 5 }], 3).querySelector('[data-testid="arrivals-unknown"]')?.textContent).toContain('admin.audience.originUnknown');
+    TestBed.resetTestingModule();
+    expect(render([{ source: 'instagram', count: 5 }]).querySelector('[data-testid="arrivals-unknown"]')).toBeNull();
   });
 
   it('rien sans arrivée', () => {

@@ -239,12 +239,20 @@ public sealed class EfDailyStatsQueries(InSecondsDbContext db) : IDailyStatsQuer
         return rows.OrderBy(r => r.Date).Select(r => new DaySessionCounts(r.Date, r.Completed, r.Abandoned, r.Expired, r.Players, r.First)).ToList();
     }
 
-    public async Task<IReadOnlyList<int>> GetCompletedScoresSinceAsync(DateOnly since, CancellationToken ct) =>
+    public async Task<IReadOnlyList<DayScore>> GetCompletedScoresSinceAsync(DateOnly since, CancellationToken ct) =>
         await (from s in db.Set<DailySession>().AsNoTracking()
                join c in db.Set<DailyChallenge>().AsNoTracking() on s.ChallengeId equals c.Id
                where c.Date >= since && s.Status == SessionStatus.Completed
-               select s.TotalScore)
+               select new DayScore(c.Date, s.TotalScore))
             .ToListAsync(ct);
+
+    public async Task<int> CountPlayersSinceAsync(DateOnly since, CancellationToken ct) =>
+        await (from s in db.Set<DailySession>().AsNoTracking()
+               join c in db.Set<DailyChallenge>().AsNoTracking() on s.ChallengeId equals c.Id
+               where c.Date >= since
+               select s.PlayerId)
+            .Distinct()
+            .CountAsync(ct);
 
     public async Task<AnswerTotals> GetAnswerTotalsSinceAsync(DateOnly since, CancellationToken ct)
     {

@@ -25,6 +25,19 @@ describe('StatsStore', () => {
     expect(store.period()).toBe(7);
   });
 
+  it('lit les joueurs connus et vus ; un échec les laisse absents sans erreur de page', async () => {
+    const { api, store } = setup();
+    await store.loadPlayers();
+    expect(api.getPlayers).toHaveBeenCalledTimes(1);
+    expect(store.players()?.totalGuests).toBe(40);
+
+    TestBed.resetTestingModule();
+    const failing = setup(fakeStatsApi({ getPlayers: vi.fn(() => Promise.reject(new Error('x'))) }));
+    await failing.store.loadPlayers();
+    expect(failing.store.players()).toBeNull();
+    expect(failing.store.error()).toBeNull();
+  });
+
   it('un échec garde l\'erreur', async () => {
     const { store } = setup(fakeStatsApi({ getStats: vi.fn(() => Promise.reject(new Error('x'))) }));
     await store.load(30);

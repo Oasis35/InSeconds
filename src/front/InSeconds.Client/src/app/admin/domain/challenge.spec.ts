@@ -1,6 +1,6 @@
 import {
   ChallengePlayer, ChallengeStats, accountPlayerCount, completeMonths, guestPlayerCount, mergeChallenges, availableMonths, chipColors, formatMonth, inMonth, monthOf, playerLabel,
-  rateColor, resolveMonth, shortId, statusDotColor, statusLabelKey, unfinishedCount,
+  rateColor, resolveMonth, shortId, statusDotColor, statusLabelKey, neighbourMonth,
 } from './challenge';
 
 const player = (overrides: Partial<ChallengePlayer> = {}): ChallengePlayer =>
@@ -55,10 +55,14 @@ describe('challenge (domaine)', () => {
     expect(playerLabel(player({ pseudo: 'Alice' }))).toBe('Alice');
   });
 
-  it('additionne abandons et parties inachevées', () => {
-    const challenge = { abandonedCount: 2, expiredCount: 3 } as ChallengeStats;
+  it('le mois voisin dans la liste des mois (du plus récent au plus ancien), null au bout ou hors liste', () => {
+    const months = ['2026-11', '2026-10', '2026-08'];
 
-    expect(unfinishedCount(challenge)).toBe(5);
+    expect(neighbourMonth(months, '2026-10', -1)).toBe('2026-08');
+    expect(neighbourMonth(months, '2026-10', 1)).toBe('2026-11');
+    expect(neighbourMonth(months, '2026-11', 1)).toBeNull();
+    expect(neighbourMonth(months, '2026-08', -1)).toBeNull();
+    expect(neighbourMonth(months, '2026-09', 1)).toBeNull();
   });
 
   it('compte les joueurs du défi qui ont un compte', () => {

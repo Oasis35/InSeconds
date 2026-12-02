@@ -18,6 +18,7 @@ const defaultTab: RedirectFunction = ({ queryParams }) => {
 function legacyTabTarget(tab: unknown): string {
   if (tab === 'pool' || tab === 'actions') return 'catalogue';
   if (tab === 'defis') return DEFAULT_TAB;
+  if (tab === 'stats') return 'audience';
   if (typeof tab === 'string' && LEGACY_TAB_NAMES.has(tab)) return tab;
   return DEFAULT_TAB;
 }
@@ -28,6 +29,9 @@ const poolToCatalogue: RedirectFunction = ({ queryParams, fragment }) =>
 
 /** L'ancien onglet Défis n'existe plus : ses défis sont dans l'accueil (le calendrier de la date, le tableau du mois). Un `?mois=aaaa-mm` s'ouvre sur le dernier jour de l'accueil, sans jour précis. */
 const challengesToDashboard: RedirectFunction = () => inject(Router).createUrlTree(['/admin', DEFAULT_TAB]);
+
+/** L'ancien onglet Stats est coupé en Audience (qui vient, s'il revient) et Jeu (ce qu'on fait du défi) : on arrive sur Audience, sa première moitié. */
+const statsToAudience: RedirectFunction = () => inject(Router).createUrlTree(['/admin/audience']);
 
 /** L'ancien onglet Actions n'existe plus : son réglage (le cooldown) est en tête des Morceaux, ses témoins dans le panneau technique. */
 const actionsToCatalogue: RedirectFunction = () => inject(Router).createUrlTree(['/admin/catalogue']);
@@ -51,7 +55,9 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'a-valider', loadComponent: () => import('./candidates/candidates.page').then(m => m.CandidatesPage) },
       { path: 'sources', loadComponent: () => import('./sources/sources.page').then(m => m.SourcesPage) },
       { path: 'systeme', loadComponent: () => import('./system/system.page').then(m => m.SystemPage) },
-      { path: 'stats', loadComponent: () => import('./stats/stats.page').then(m => m.StatsPage) },
+      { path: 'audience', loadComponent: () => import('./audience/audience.page').then(m => m.AudiencePage) },
+      { path: 'jeu', loadComponent: () => import('./jeu/jeu.page').then(m => m.JeuPage) },
+      { path: 'stats', pathMatch: 'full', redirectTo: statsToAudience },
       { path: 'groupes', loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
       { path: 'joueurs', loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
       { path: 'actions', pathMatch: 'full', redirectTo: actionsToCatalogue },

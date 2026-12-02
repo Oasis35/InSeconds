@@ -2342,7 +2342,8 @@
           "abandoned",
           "expired",
           "players",
-          "firstTimePlayers"
+          "firstTimePlayers",
+          "medianScore"
         ],
         "type": "object",
         "properties": {
@@ -2369,6 +2370,13 @@
           "firstTimePlayers": {
             "type": "integer",
             "format": "int32"
+          },
+          "medianScore": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -2394,6 +2402,8 @@
           "days",
           "daily",
           "medianScore",
+          "activePlayers",
+          "arrivedWhoPlayed",
           "overall",
           "sources",
           "devices",
@@ -2417,6 +2427,14 @@
               "number"
             ],
             "format": "double"
+          },
+          "activePlayers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "arrivedWhoPlayed": {
+            "type": "integer",
+            "format": "int32"
           },
           "overall": {
             "$ref": "#/components/schemas/StatsCohortResponse"

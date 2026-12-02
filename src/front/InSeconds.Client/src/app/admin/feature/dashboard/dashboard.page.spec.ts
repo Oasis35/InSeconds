@@ -117,12 +117,13 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'day-card')?.querySelector('[data-testid="challenge-score-chart"]')).toBeNull();
   });
 
-  it('les joueurs du jour sous les chiffres, puis l\'activité et les totaux', async () => {
+  it('les joueurs du jour sous les chiffres, puis l\'activité ; les totaux de joueurs et le tableau du mois ne sont plus ici (Audience, Jeu)', async () => {
     const { element } = await render();
 
     expect(byTestId(element, 'day-players')?.textContent).toContain('Alice');
     expect(element.querySelectorAll('[data-testid="dashboard-activity-bar"]')).toHaveLength(2);
-    expect(byTestId(element, 'dashboard-totals')?.textContent).toContain('13');
+    expect(byTestId(element, 'dashboard-totals')).toBeNull();
+    expect(byTestId(element, 'month-challenges')).toBeNull();
   });
 
   it('téléphone : les morceaux du jour sont repliés sous la carte, et se déplient', async () => {
@@ -219,25 +220,8 @@ describe('DashboardPage', () => {
     expect(element.querySelector('app-error-message')?.textContent).toContain('trace-1');
   });
   describe('défis du mois, calendrier et recalcul', () => {
-    const october4 = challengeStats({ id: 4, date: '2026-10-04' });
     const frozen = (overrides = {}) => challengeStats({
       id: 5, date: '2026-10-05', canRecompute: true, computedAt: '2026-10-07T08:05:00Z', players: october5.players, tracks: october5.tracks, ...overrides,
-    });
-
-    it('le tableau des défis du mois est replié d\'office, s\'ouvre au clic, et une ligne change le jour affiché', async () => {
-      const { element, detect } = await render({ stats: [october5, october4] });
-      expect(byTestId(element, 'month-challenges-toggle')).not.toBeNull();
-      expect(byTestId(element, 'challenge-table')).toBeNull();
-
-      byTestId(element, 'month-challenges-toggle')!.click();
-      await detect();
-      const rows = element.querySelectorAll('[data-testid="challenge-table-row"]');
-      expect(rows).toHaveLength(2);
-
-      (rows[1] as HTMLElement).click();
-      await detect();
-
-      expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-04');
     });
 
     it('un clic sur la date ouvre le calendrier, un jour qui a un défi le sélectionne et le referme', async () => {
