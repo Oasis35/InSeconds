@@ -302,20 +302,20 @@ test.describe('Admin - pool', () => {
     await expect(admin.poolColumnHeader('Date de déblocage')).toBeVisible();
     await expect(admin.poolColumnHeader('Nb. utilisations')).toBeVisible();
 
-    // Colonnes de la vue Daily (en lecture seule, sans case à cocher, sans Preview ni Statut) : 0=Actions, 1=Artiste, 2=Titre,
-    // 3=Dernière utilisation, 4=Date de déblocage, 5=Nb. utilisations.
+    // Colonnes de la vue Daily (en lecture seule, sans case à cocher, sans Preview ni Statut, sans action : on ouvre le détail) :
+    // 0=Artiste, 1=Titre, 2=Dernière utilisation, 3=Date de déblocage, 4=Nb. utilisations.
     // Le pool des E2E a 50 morceaux jouables : 75 % du pool, 5 par défi, soit 7 jours de cooldown, sous le seuil d'alerte.
     await expect(page.getByTestId('pool-cooldown')).toHaveText('cooldown 7 j');
     // Queen (index 16 du seed) a été mise en cooldown récent (-5j, 7 j de cooldown) : dates non vides.
     await admin.poolSearchInput().fill('Queen');
     const queenRow = admin.poolRow('Queen');
+    await expect(queenRow.getByRole('cell').nth(2)).not.toHaveText('');
     await expect(queenRow.getByRole('cell').nth(3)).not.toHaveText('');
-    await expect(queenRow.getByRole('cell').nth(4)).not.toHaveText('');
 
     // Michael Jackson (index 15) n'a jamais été utilisé : date de déblocage vide.
     await admin.poolSearchInput().fill('Michael Jackson');
     const mjRow = admin.poolRow('Michael Jackson');
-    await expect(mjRow.getByRole('cell').nth(4)).toHaveText('');
+    await expect(mjRow.getByRole('cell').nth(3)).toHaveText('');
   });
 
   test('vue Daily : filtre par plage de dates sur la dernière utilisation', async ({ page }) => {
@@ -347,8 +347,8 @@ test.describe('Admin - pool', () => {
     // Adele (index 19) a le UsageCount le plus élevé du seed (7) - tri desc doit la faire remonter.
     await admin.poolColumnHeader('Nb. utilisations').click();
     await admin.poolColumnHeader('Nb. utilisations').click(); // 2e clic → desc
-    // Colonne Artiste = cell index 1 de la vue Daily (0=Actions, 1=Artiste).
-    await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText('Adele');
+    // Colonne Artiste = cell index 0 de la vue Daily.
+    await expect(page.getByRole('row').nth(1).getByRole('cell').nth(0)).toHaveText('Adele');
   });
 
   test('le bouton ▶ ouvre la modale d\'écoute de l\'extrait', async ({ page }) => {
@@ -376,6 +376,7 @@ test.describe('Admin - pool', () => {
     await new AdminPage(page).clickTab('Morceaux');
     await expect(admin.trackDetail()).toHaveCount(0);
 
+    await admin.poolSearchInput().fill('Coldplay');
     await admin.openTrack('Coldplay');
     await expect(page).toHaveURL(/morceau=\d+/);
     await expect(page.getByTestId('admin-detail-title')).toHaveText('Coldplay');
@@ -401,6 +402,7 @@ test.describe('Admin - pool', () => {
     await admin.login();
     await new AdminPage(page).clickTab('Morceaux');
 
+    await admin.poolSearchInput().fill('Coldplay');
     await admin.openTrack('Coldplay');
     await expect(admin.trackDetail().locator(':focus')).toHaveCount(1);
     await page.keyboard.press('Escape');
@@ -415,6 +417,7 @@ test.describe('Admin - pool', () => {
     await new AdminPage(page).clickTab('Morceaux');
     await page.setViewportSize({ width: 375, height: 700 });
 
+    await admin.poolSearchInput().fill('Coldplay');
     await admin.openTrack('Coldplay');
 
     const box = await admin.trackDetail().boundingBox();
@@ -431,11 +434,13 @@ test.describe('Admin - pool', () => {
     await admin.login();
     await new AdminPage(page).clickTab('Morceaux');
 
+    await admin.poolSearchInput().fill('Coldplay');
     await admin.openTrack('Coldplay');
 
     const box = await admin.trackDetail().boundingBox();
     expect(box!.width).toBeLessThan(500);
     // La liste reste visible et utilisable : on peut ouvrir un autre morceau sans fermer le panneau.
+    await admin.poolSearchInput().fill('Eminem');
     await admin.openTrack('Eminem');
     await expect(page.getByTestId('admin-detail-title')).toHaveText('Eminem');
   });
