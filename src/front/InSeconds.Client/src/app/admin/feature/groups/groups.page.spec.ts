@@ -8,6 +8,7 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { FakeAdminGroupsApi, adminGroup, adminGroupMember, fakeAdminGroupsApi, provideAdminGroupsApiFake } from '../../data-access/testing/fake-admin-groups-api';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
 import { AdminGroup } from '../../domain/admin-group';
+import { AdminSearchStore } from '../../data-access/admin-search.store';
 import { GroupsPage } from './groups.page';
 
 describe('GroupsPage', () => {
@@ -15,6 +16,7 @@ describe('GroupsPage', () => {
   const voisins = adminGroup({ id: 2, name: 'Les voisins', ownerPseudo: 'Bob' });
 
   let api: FakeAdminGroupsApi;
+  const playerByPseudo = vi.fn(async (pseudo: string) => (pseudo === 'Bob' ? { id: 'p-bob', pseudo: 'Bob' } : null));
   let router: { navigate: ReturnType<typeof vi.fn> };
   let location: { back: ReturnType<typeof vi.fn> };
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
@@ -37,7 +39,7 @@ describe('GroupsPage', () => {
     location = { back: vi.fn(() => { query.delete('groupe'); params$.next(convertToParamMap(Object.fromEntries(query))); }) };
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideAdminGroupsApiFake(api), { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
+        provideTranslateService(), provideAdminGroupsApiFake(api), { provide: AdminSearchStore, useValue: { playerByPseudo } }, { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
         { provide: Router, useValue: router }, { provide: Location, useValue: location },
         { provide: ActivatedRoute, useValue: { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
       ],
@@ -139,6 +141,20 @@ describe('GroupsPage', () => {
       expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Les copains');
       expect(element.querySelectorAll('app-admin-detail [data-testid="group-member"]')).toHaveLength(2);
       expect(inSheet('rename-group')).not.toBeNull();
+    });
+
+    it('un membre ouvre sa fiche dans la page Joueurs (l\'adresse s\'empile), un pseudo introuvable ne fait rien', async () => {
+      const { element, open, settle } = await render({ api: { members: vi.fn(async () => [adminGroupMember({ pseudo: 'Bob' }), adminGroupMember({ pseudo: 'Zoe' })]) } });
+      await open(0);
+      const names = element.querySelectorAll<HTMLElement>('app-admin-detail [data-testid="member-open"]');
+
+      names[1].click();
+      await settle();
+      expect(router.navigate).not.toHaveBeenCalledWith(['/admin', 'joueurs'], expect.anything());
+
+      names[0].click();
+      await settle();
+      expect(router.navigate).toHaveBeenCalledWith(['/admin', 'joueurs'], { queryParams: { joueur: 'p-bob' } });
     });
 
     it('s\'ouvre depuis un lien (`?groupe=`) sans clic', async () => {

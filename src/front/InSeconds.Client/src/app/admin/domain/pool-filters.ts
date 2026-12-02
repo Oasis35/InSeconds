@@ -65,7 +65,7 @@ export function isUsedIn(track: PoolTrack, view: string): boolean {
  * collée (« nicki minaj starships », piège 28) ne se trouve ni dans l'un ni dans l'autre pris à
  * part, et faisait disparaître un morceau pourtant bien présent dans le pool.
  */
-function matchesText(track: PoolTrack, text: string): boolean {
+export function matchesText(track: Pick<PoolTrack, 'artist' | 'title'>, text: string): boolean {
   if (!text) return true;
   const artist = track.artist.toLowerCase();
   const title = track.title.toLowerCase();

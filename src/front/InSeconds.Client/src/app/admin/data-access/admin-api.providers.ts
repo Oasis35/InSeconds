@@ -15,6 +15,7 @@ import { AdminGroupsApi } from './groups.api';
 import { GithubCiApi } from './github-ci.api';
 import { JobsApi } from './jobs.api';
 import { AdminPlayersApi } from './players.api';
+import { AdminSearchApi } from './admin-search.api';
 import { SystemApi } from './system.api';
 
 /** Adresse du tableau de bord des tâches planifiées (Hangfire), servi par l'API et réservé aux admins (`/jobs`, S3). */
@@ -38,6 +39,6 @@ export function provideAdminApi(): Provider[] {
     { provide: SOCIAL_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
     AdminClient, CatalogueClient, DailyClient, RunsClient, SocialClient,
-    CooldownApi, CatalogueApi, CandidateCount, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, GithubCiApi,
+    CooldownApi, CatalogueApi, CandidateCount, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminSearchApi, SystemApi, GithubCiApi,
   ];
 }

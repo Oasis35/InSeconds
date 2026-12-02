@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, sectionCount } from '../../../domain/admin-navigation';
@@ -18,6 +18,10 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
         class="px-3 font-extrabold uppercase text-base tracking-[0.14em]" style="font-family:var(--font-display);color:var(--text-hi)">
         IN<span class="brand-slash">//</span>SECONDS
       </a>
+      <button type="button" (click)="searchRequested.emit()" data-testid="search-open"
+        class="admin-rail-link min-h-9 flex items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium" style="border:1px solid var(--border-subtle)">
+        <span>{{ 'admin.search.open' | translate }}</span><kbd class="text-xs" style="color:var(--text-faint)">Ctrl K</kbd>
+      </button>
       @for (domain of domains; track domain.id) {
         <div class="flex flex-col gap-0.5" [attr.data-testid]="'rail-domain-' + domain.id">
           <p class="px-3 pb-1 text-xs font-semibold" style="color:var(--text-faint)">{{ domain.label | translate }}</p>
@@ -44,6 +48,8 @@ export class AdminRailComponent {
   /** La page allumée (`AdminSection.path`). */
   readonly page = input<string | null>(null);
   readonly counts = input.required<AdminSectionCounts>();
+  /** Le champ de recherche globale est demandé. */
+  readonly searchRequested = output<void>();
   protected readonly domains = ADMIN_DOMAINS;
 
   protected countOf(section: AdminSection): number | null {

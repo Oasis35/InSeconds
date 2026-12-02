@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, firstValueFrom, map } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BrowserIdComponent } from '../../../account/feature/browser-id/browser-id.component';
 import { ProfileStore } from '../../../account/data-access/profile.store';
@@ -15,6 +15,11 @@ import { AdminCounts } from '../../data-access/admin-counts';
 import { CandidateCount } from '../../data-access/candidate-count';
 import { AdminStatus } from '../../data-access/admin-status';
 import { SystemStore } from '../../data-access/system.store';
+import { AdminSearchStore } from '../../data-access/admin-search.store';
+import { ModalService } from '../../../ui/modal/modal.service';
+import { SearchPick } from '../../ui/search/search-results/search-results.component';
+import { AdminSearchDialog } from '../search/admin-search.dialog';
+import { searchTarget } from '../search/search-target';
 import { AdminActionBarComponent } from '../../ui/nav/admin-action-bar/admin-action-bar.component';
 import { AdminBottomNavComponent } from '../../ui/nav/admin-bottom-nav/admin-bottom-nav.component';
 import { AdminRailComponent } from '../../ui/nav/admin-rail/admin-rail.component';
@@ -49,12 +54,13 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
     RouterOutlet, RouterLink, TranslatePipe, BrowserIdComponent, DecorBackgroundComponent, ButtonComponent,
     AdminBottomNavComponent, AdminRailComponent, AdminSegmentsComponent, AdminActionBarComponent, SystemSummaryComponent,
   ],
-  providers: [ProfileStore, SystemStore],
+  providers: [ProfileStore, SystemStore, AdminSearchStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(focusin)': 'editing.set(isTextField($event.target))',
     '(focusout)': 'onFocusOut($event)',
     '(document:visibilitychange)': 'onVisibilityChange()',
+    '(document:keydown)': 'onKeydown($event)',
   },
   template: `
     <main class="da-bg relative min-h-dvh" [class.admin-with-bottom-nav]="session.loaded() && session.isAdmin() && !wide()" style="color:var(--text-body)">
@@ -80,7 +86,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
             @if (wide()) {
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
               <aside class="sticky top-0 h-dvh w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
-                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="section()?.path ?? null" [counts]="sectionCounts()">
+                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="section()?.path ?? null" [counts]="sectionCounts()" (searchRequested)="openSearch()">
                   <app-system-summary
                     [apiDown]="system.health.state() === 'ko'" [latencyMs]="system.health.latencyMs()"
                     [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupExpected]="system.backupExpected()"
@@ -94,6 +100,10 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
               <div class="flex items-center justify-between gap-2">
                 <a routerLink="/" [attr.aria-label]="'admin.backToGame' | translate" [title]="'admin.backToGame' | translate"
                   class="shrink-0 min-h-11 inline-flex items-center font-extrabold uppercase text-base tracking-[0.14em] px-1" style="font-family:var(--font-display);color:var(--text-hi)">IN<span class="brand-slash">//</span></a>
+                <button type="button" (click)="openSearch()" data-testid="search-open" [attr.aria-label]="'admin.search.open' | translate" [title]="'admin.search.open' | translate"
+                  class="ml-auto shrink-0 inline-flex items-center justify-center min-h-11 min-w-11" style="color:var(--text-light)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                </button>
                 <a routerLink="/admin/systeme" [replaceUrl]="domain()?.id === 'pilotage'" data-testid="status-pill"
                   [attr.aria-label]="(system.alerts() > 0 ? 'admin.system.statusAlerts' : 'admin.system.statusOk') | translate: { count: system.alerts() }"
                   class="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 text-xs" [style.color]="system.alerts() > 0 ? 'var(--text-error)' : 'var(--text-light)'">
@@ -141,6 +151,8 @@ export class AdminShellPage {
   protected readonly actionBar = inject(AdminActionBar);
   private readonly status = inject(AdminStatus);
   private readonly router = inject(Router);
+  private readonly modal = inject(ModalService);
+  private readonly injector = inject(Injector);
   /** L'adresse courante, pour allumer le domaine et la page ouverts. */
   private readonly url = toSignal(
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)),
@@ -175,6 +187,26 @@ export class AdminShellPage {
       untracked(() => void this.candidateCount.load());
     });
     rememberTabScroll();
+  }
+
+  /** Ouvre la recherche globale ; le choix mène à la page du résultat, feuille de détail ouverte (l'adresse s'empile : Retour revient où l'on était). */
+  protected async openSearch(): Promise<void> {
+    if (!this.session.isAdmin()) return;
+    const ref = this.modal.open<SearchPick | undefined>(AdminSearchDialog, { injector: this.injector, maxWidth: '32rem' });
+    const pick = await firstValueFrom(ref.closed);
+    if (!pick) return;
+    const target = searchTarget(pick);
+    await this.router.navigate([...target.commands], { queryParams: target.queryParams });
+  }
+
+  /** Ctrl+K ou Cmd+K ouvre la recherche (PC) ; « / » aussi hors d'un champ de texte. */
+  protected onKeydown(event: KeyboardEvent): void {
+    if (!this.wide() || event.defaultPrevented) return;
+    const combo = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+    const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !this.isTextField(event.target);
+    if (!combo && !slash) return;
+    event.preventDefault();
+    void this.openSearch();
   }
 
   /** De retour sur l'onglet : l'état technique est relu (un admin laisse souvent l'onglet ouvert d'un jour à l'autre). */
