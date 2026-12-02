@@ -80,20 +80,26 @@ export interface StreakBuckets {
   readonly total: number;
 }
 
+/** Les bornes (incluses) de chaque tranche : un compteur et le filtre qu'il pose lisent la même table. */
+const STREAK_RANGES: Readonly<Record<StreakBucketKey, { readonly min: number; readonly max: number }>> = {
+  oneDay: { min: 1, max: 1 },
+  short: { min: 2, max: 6 },
+  long: { min: 7, max: Number.POSITIVE_INFINITY },
+};
+
 /** Une tranche de séries : le compteur de l'onglet Joueurs, qui sert aussi de filtre. */
 export type StreakBucketKey = 'oneDay' | 'short' | 'long';
 
 /** Le compte est dans cette tranche de série en cours (une série de 0 n'est dans aucune). */
 export function inStreakBucket(player: Pick<RegisteredPlayer, 'currentStreak'>, key: StreakBucketKey): boolean {
-  if (key === 'oneDay') return player.currentStreak === 1;
-  if (key === 'short') return player.currentStreak >= 2 && player.currentStreak <= 6;
-  return player.currentStreak >= 7;
+  const { min, max } = STREAK_RANGES[key];
+  return player.currentStreak >= min && player.currentStreak <= max;
 }
 
 export function streakBuckets(players: readonly Pick<RegisteredPlayer, 'currentStreak'>[]): StreakBuckets {
-  const oneDay = players.filter(p => p.currentStreak === 1).length;
-  const short = players.filter(p => p.currentStreak >= 2 && p.currentStreak <= 6).length;
-  const long = players.filter(p => p.currentStreak >= 7).length;
+  const oneDay = players.filter(p => inStreakBucket(p, 'oneDay')).length;
+  const short = players.filter(p => inStreakBucket(p, 'short')).length;
+  const long = players.filter(p => inStreakBucket(p, 'long')).length;
   return { oneDay, short, long, total: oneDay + short + long };
 }
 

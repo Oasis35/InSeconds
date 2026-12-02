@@ -20,7 +20,7 @@ let nextTitleId = 0;
       style="background:var(--bg-surface-2);border-color:var(--border-medium)"
       [attr.role]="modal() ? 'dialog' : 'complementary'" [attr.aria-modal]="modal() ? 'true' : null" [attr.aria-labelledby]="titleId"
       data-testid="admin-detail" (keydown.escape)="closed.emit()">
-      <header class="flex items-center justify-between gap-3 px-4 py-3 shrink-0" style="border-bottom:1px solid var(--border-medium)">
+      <header class="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] shrink-0" style="border-bottom:1px solid var(--border-medium)">
         <h2 [id]="titleId" class="min-w-0 truncate text-base font-semibold" style="color:var(--text-hi)" data-testid="admin-detail-title">{{ heading() }}</h2>
         <button type="button" (click)="closed.emit()" data-testid="admin-detail-close" [attr.aria-label]="'admin.detail.close' | translate"
           class="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-(--radius-button) text-lg transition-colors hover:text-(--text-hi)"

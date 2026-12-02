@@ -80,7 +80,7 @@ const MODE_COLUMNS: readonly Column[] = [
                         [attr.aria-label]="label(t)" class="w-4 h-4 cursor-pointer" />
                     </td>
                   }
-                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.pl-4]="!isPool()" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)"><button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button></td>
+                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.pl-4]="!isPool()" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)"><button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full min-h-11 inline-flex items-center truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button></td>
                   <td class="px-3 py-2.5 max-w-[150px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)">{{ t.title }}</td>
                   @if (isPool()) {
                     <td class="px-3 py-2.5 max-w-[140px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)"
