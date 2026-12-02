@@ -1,131 +1,60 @@
 import { Component, signal } from '@angular/core';
-import { adminGroup, adminGroupMember } from '../../../data-access/testing/fake-admin-groups-api';
-import { finishPending, renderHost } from '../../testing/host';
+import { adminGroup } from '../../../data-access/testing/fake-admin-groups-api';
+import { renderHost } from '../../testing/host';
 import { GroupRowComponent } from './group-row.component';
 
 @Component({
   imports: [GroupRowComponent],
-  template: `<ul><li appGroupRow [group]="group" [expanded]="expanded()" [members]="members" (toggled)="expanded.set(!expanded())"
-    [pending]="pending()" [errorKey]="errorKey()" (renamed)="renamed.push($event)" (ownerChanged)="owners.push($event)" (memberRemoved)="memberRemovals.push($event)" (resetNameRequested)="resets = resets + 1" (removeRequested)="removals = removals + 1"></li></ul>`,
+  template: `<ul><li appGroupRow [group]="group()" [open]="open()" (opened)="opens = opens + 1"></li></ul>`,
 })
 class HostComponent {
-  group = adminGroup({ id: 4, name: 'Les copains', memberCount: 3, ownerPseudo: 'Alice' });
-  expanded = signal(false);
-  members = [adminGroupMember({ pseudo: 'Alice', isOwner: true }), adminGroupMember({ pseudo: 'Bob' })];
-  pending = signal(false);
-  errorKey = signal<string | null>(null);
-  renamed: string[] = [];
-  owners: string[] = [];
-  memberRemovals: { pseudo: string; successor: string | null }[] = [];
-  resets = 0;
-  removals = 0;
+  group = signal(adminGroup({ id: 4, name: 'Les copains', memberCount: 3, ownerPseudo: 'Alice', createdAt: '2026-11-01T10:00:00Z' }));
+  open = signal(false);
+  opens = 0;
 }
 
 describe('GroupRowComponent', () => {
-  /** Monte la ligne dépliée : la modération n'existe qu'ainsi. */
-  const render = () => {
-    const rendered = renderHost(HostComponent);
-    rendered.click('group-toggle');
-    return rendered;
-  };
-
-  it('montre le nom et le créateur', () => {
-    const { element } = render();
-    expect(element.textContent).toContain('Les copains');
-    expect(element.textContent).toContain('Alice');
-  });
-
-  it('replié, ne montre ni les membres ni aucun bouton de modération', () => {
+  it('montre le nom, le nombre de membres, le créateur et la création', () => {
     const { element } = renderHost(HostComponent);
-    expect(element.querySelector('[data-testid="group-panel"]')).toBeNull();
-    for (const id of ['rename-group', 'reset-group-name', 'delete-group']) expect(element.querySelector(`[data-testid="${id}"]`)).toBeNull();
+    const row = element.querySelector('[data-testid="admin-group"]')!;
+    expect(row.querySelector('[data-testid="admin-group-name"]')?.textContent).toBe('Les copains');
+    expect(row.textContent).toContain('Alice');
+    expect(row.textContent).toContain('01/11/2026');
+    expect(row.querySelector('[data-testid="admin-group-members"]')?.textContent).toBe('3');
   });
 
-  it('un clic sur le nom ou sur le nombre de membres déplie, puis replie', () => {
-    const { element, click } = renderHost(HostComponent);
-    click('group-toggle');
-    expect(element.querySelector('[data-testid="group-panel"]')).not.toBeNull();
-    expect(element.querySelectorAll('[data-testid="group-member"]')).toHaveLength(2);
-    click('group-members-toggle');
-    expect(element.querySelector('[data-testid="group-panel"]')).toBeNull();
-    click('group-members-toggle');
-    expect(element.querySelector('[data-testid="group-panel"]')).not.toBeNull();
-  });
-
-  it('replier annule une confirmation en cours : en rouvrant, la suppression n\'est plus armée', () => {
-    const { element, host, click } = render();
-    click('delete-group');
-    expect(element.querySelector('[data-testid="confirm-delete"]')).not.toBeNull();
-    click('group-toggle');
-    click('group-toggle');
-    expect(element.querySelector('[data-testid="confirm-delete"]')).toBeNull();
-    expect(element.querySelector('[data-testid="delete-group"]')).not.toBeNull();
-    expect(host.removals).toBe(0);
-  });
-
-  it('remonte le changement de créateur confirmé', () => {
-    const { host, click } = render();
-    click('member-make-owner');
-    click('confirm-make-owner');
-    expect(host.owners).toEqual(['Bob']);
-  });
-
-  it('remonte le retrait confirmé d\'un membre', () => {
-    const { host, element, fixture, click } = render();
-    element.querySelectorAll<HTMLElement>('[data-testid="member-remove"]')[1].click();
+  it('un trait quand le créateur est introuvable', () => {
+    const { element, host, fixture } = renderHost(HostComponent);
+    host.group.set(adminGroup({ id: 4, ownerPseudo: null, memberCount: 3 }));
     fixture.detectChanges();
-    click('confirm-remove-member');
-    expect(host.memberRemovals).toEqual([{ pseudo: 'Bob', successor: null }]);
+    expect(element.querySelector('[data-testid="admin-group"]')?.textContent).not.toContain('Alice');
+    expect(element.querySelector('[data-testid="admin-group"]')?.textContent).toContain('-');
   });
 
-  it('renomme sur place avec le nom rogné', () => {
-    const { fixture, element, host, click } = render();
-    click('rename-group');
-    const input = element.querySelector('input') as HTMLInputElement;
-    expect(input.value).toBe('Les copains');
-    input.value = '  Les amis ';
-    input.dispatchEvent(new Event('input'));
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+  it('n\'a aucune modération : elle est dans la feuille', () => {
+    const { element } = renderHost(HostComponent);
+    for (const id of ['rename-group', 'reset-group-name', 'delete-group', 'group-panel']) expect(element.querySelector(`[data-testid="${id}"]`)).toBeNull();
+  });
+
+  it('le nom comme la ligne entière ouvrent la feuille, une fois par clic', () => {
+    const { element, host, click } = renderHost(HostComponent);
+    click('open-group');
+    expect(host.opens).toBe(1);
+    (element.querySelector('[data-testid="admin-group"]') as HTMLElement).click();
+    expect(host.opens).toBe(2);
+  });
+
+  it('la ligne dont la feuille est ouverte a un fond, le bouton le dit', () => {
+    const { element, host, fixture } = renderHost(HostComponent);
+    const row = element.querySelector('[data-testid="admin-group"]') as HTMLElement;
+    const button = element.querySelector('[data-testid="open-group"]')!;
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(row.style.background).toBe('');
+
+    host.open.set(true);
     fixture.detectChanges();
-    expect(host.renamed).toEqual(['Les amis']);
-  });
 
-  it('ne renomme pas avec un nom vide', () => {
-    const { fixture, element, host, click } = render();
-    click('rename-group');
-    const input = element.querySelector('input') as HTMLInputElement;
-    input.value = '   ';
-    input.dispatchEvent(new Event('input'));
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-    expect(host.renamed).toEqual([]);
-  });
-
-  it('demande confirmation avant de remettre le nom à zéro', () => {
-    const { host, click } = render();
-    click('reset-group-name');
-    expect(host.resets).toBe(0);
-    click('confirm-reset');
-    expect(host.resets).toBe(1);
-  });
-
-  it('demande confirmation avant de supprimer, et peut renoncer', () => {
-    const { element, host, click } = render();
-    click('delete-group');
-    expect(host.removals).toBe(0);
-    expect(element.querySelector('[data-testid="confirm-delete"]')).not.toBeNull();
-    (Array.from(element.querySelectorAll('button')).find(b => b.textContent?.includes('admin.groups.cancel')) as HTMLElement).click();
-    expect(host.removals).toBe(0);
-  });
-
-  it('se referme quand l\'attente se termine sans refus, et reste ouverte avec un refus', () => {
-    const { fixture, element, host, click } = render();
-    click('delete-group');
-    finishPending(fixture, host, 'errors.social.group_not_found');
-    expect(element.querySelector('[data-testid="group-error"]')).not.toBeNull();
-    expect(element.querySelector('[data-testid="confirm-delete"]')).not.toBeNull();
-
-    finishPending(fixture, host, null);
-    expect(element.querySelector('[data-testid="confirm-delete"]')).toBeNull();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(row.style.background).toContain('var(--bg-inactive)');
   });
 });

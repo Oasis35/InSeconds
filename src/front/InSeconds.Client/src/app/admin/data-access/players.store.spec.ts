@@ -33,26 +33,105 @@ describe('AdminPlayersStore', () => {
     expect(TestBed.inject(AdminCounts).players()).toBeNull();
   });
 
+  it('un nouveau chargement après une erreur repasse par l\'état de chargement puis réussit', async () => {
+    const list = vi.fn()
+      .mockRejectedValueOnce(problem(500, 'common.unexpected'))
+      .mockResolvedValueOnce(playersPage([alice]));
+    const store = create({ list });
+    await store.load();
+    expect(store.error()).not.toBeNull();
+
+    const retry = store.load();
+    expect(store.isPending()).toBe(true);
+    await retry;
+
+    expect(store.error()).toBeNull();
+    expect(store.players()).toEqual([alice]);
+  });
+
   it('un compteur de séries filtre la liste, le même clic ou « tous » la rend, et il se combine au texte', async () => {
     const streaker = registeredPlayer({ id: 's', pseudo: 'Serie', email: 'serie@test.fr', currentStreak: 9 });
     const store = create({ list: vi.fn(async () => playersPage([alice, bob, streaker])) });
     await store.load();
 
-    store.toggleStreakFilter('long');
+    store.toggleCountFilter('long');
     expect(store.filteredPlayers()).toEqual([streaker]);
-    expect(store.streakFilter()).toBe('long');
+    expect(store.countFilter()).toBe('long');
 
     store.setFilter('nobody');
     expect(store.filteredPlayers()).toEqual([]);
+    expect(store.isNarrowed()).toBe(true);
     store.setFilter('');
 
-    store.toggleStreakFilter('long');
-    expect(store.streakFilter()).toBeNull();
+    store.toggleCountFilter('long');
+    expect(store.countFilter()).toBeNull();
     expect(store.filteredPlayers()).toHaveLength(3);
+    expect(store.isNarrowed()).toBe(false);
 
-    store.toggleStreakFilter('short');
-    store.clearStreakFilter();
+    store.toggleCountFilter('short');
+    store.clearCountFilter();
     expect(store.filteredPlayers()).toHaveLength(3);
+  });
+
+  describe('récents, testeurs et tri', () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const fresh = registeredPlayer({ id: 'f', pseudo: 'Fresh', email: 'fresh@test.fr', createdAt: daysAgo(1) });
+    const old = registeredPlayer({ id: 'o', pseudo: 'Old', email: 'old@test.fr', createdAt: daysAgo(60), permissions: ['players.tester'] });
+    const middle = registeredPlayer({ id: 'm', pseudo: 'Middle', email: 'middle@test.fr', createdAt: daysAgo(20) });
+
+    async function loaded() {
+      const store = create({ list: vi.fn(async () => playersPage([old, middle, fresh])) });
+      await store.load();
+      return store;
+    }
+
+    it('compte les inscrits récents et les testeurs sur tous les comptes, même une fois filtrée', async () => {
+      const store = await loaded();
+      expect(store.recentCount()).toBe(1);
+      expect(store.testerCount()).toBe(1);
+
+      store.toggleCountFilter('recent');
+      store.setFilter('Old');
+      expect(store.filteredPlayers()).toEqual([]);
+      expect(store.recentCount()).toBe(1);
+      expect(store.testerCount()).toBe(1);
+    });
+
+    it('« récents » ne garde que les inscrits de la semaine, « testeurs » ceux qui ont le droit', async () => {
+      const store = await loaded();
+      store.toggleCountFilter('recent');
+      expect(store.filteredPlayers()).toEqual([fresh]);
+      store.toggleCountFilter('testers');
+      expect(store.filteredPlayers()).toEqual([old]);
+      expect(store.countFilter()).toBe('testers');
+    });
+
+    it('un seul filtre de compteur à la fois : en poser un remplace l\'autre', async () => {
+      const store = await loaded();
+      store.toggleCountFilter('recent');
+      store.toggleCountFilter('long');
+      expect(store.countFilter()).toBe('long');
+    });
+
+    it('le tri « inscrits » met les derniers arrivés en tête, un second clic rend l\'ordre de l\'API', async () => {
+      const store = await loaded();
+      expect(store.filteredPlayers().map(p => p.id)).toEqual(['o', 'm', 'f']);
+      store.toggleCreatedSort();
+      expect(store.sort()).toBe('created');
+      expect(store.filteredPlayers().map(p => p.id)).toEqual(['f', 'm', 'o']);
+      store.toggleCreatedSort();
+      expect(store.filteredPlayers().map(p => p.id)).toEqual(['o', 'm', 'f']);
+    });
+
+    it('« tout effacer » retire le texte et le filtre de compteur', async () => {
+      const store = await loaded();
+      store.toggleCountFilter('recent');
+      store.setFilter('zzz');
+      store.clearFilters();
+      expect(store.countFilter()).toBeNull();
+      expect(store.filter()).toBe('');
+      expect(store.filteredPlayers()).toHaveLength(3);
+    });
   });
 
   it('filtre par pseudo ou email', async () => {
@@ -62,34 +141,42 @@ describe('AdminPlayersStore', () => {
     expect(store.filteredPlayers()).toEqual([bob]);
   });
 
-  it('déplie une ligne et lit son historique', async () => {
+  it('ouvre un compte et lit son historique', async () => {
     const games = [playerGame()];
     const store = create({ history: vi.fn(async () => games) });
     await store.load();
-    const pending = store.toggle('a');
-    expect(store.expandedHistory()).toEqual({ games: null, status: 'loading' });
+    const pending = store.show('a');
+    expect(store.selectedHistory()).toEqual({ games: null, status: 'loading' });
     await pending;
-    expect(store.expandedId()).toBe('a');
-    expect(store.expandedHistory()).toEqual({ games, status: 'idle' });
+    expect(store.selectedId()).toBe('a');
+    expect(store.selectedHistory()).toEqual({ games, status: 'idle' });
   });
 
-  it('replie la ligne au second clic, et relit l\'historique à chaque dépliage', async () => {
+  it('ferme la feuille avec null, et relit l\'historique à chaque ouverture', async () => {
     const store = create({ history: vi.fn(async () => [playerGame()]) });
     await store.load();
-    await store.toggle('a');
-    await store.toggle('a');
-    expect(store.expandedId()).toBeNull();
-    expect(store.expandedHistory()).toBeNull();
-    await store.toggle('a');
+    await store.show('a');
+    await store.show(null);
+    expect(store.selectedId()).toBeNull();
+    expect(store.selectedHistory()).toBeNull();
+    await store.show('a');
     expect(api.history).toHaveBeenCalledTimes(2);
   });
 
-  it('une seule ligne dépliée à la fois', async () => {
+  it('rouvrir le compte déjà ouvert ne relit rien', async () => {
+    const store = create({ history: vi.fn(async () => [playerGame()]) });
+    await store.load();
+    await store.show('a');
+    await store.show('a');
+    expect(api.history).toHaveBeenCalledTimes(1);
+  });
+
+  it('un seul compte ouvert à la fois', async () => {
     const store = create();
     await store.load();
-    await store.toggle('a');
-    await store.toggle('b');
-    expect(store.expandedId()).toBe('b');
+    await store.show('a');
+    await store.show('b');
+    expect(store.selectedId()).toBe('b');
     expect(api.history).toHaveBeenLastCalledWith('b');
   });
 
@@ -98,18 +185,18 @@ describe('AdminPlayersStore', () => {
     const history = vi.fn(async () => games);
     const store = create({ history });
     await store.load();
-    await store.toggle('a');
-    await store.toggle('a');
+    await store.show('a');
+    await store.show(null);
     history.mockRejectedValueOnce(problem(500, 'common.unexpected'));
-    await store.toggle('a');
-    expect(store.expandedHistory()).toEqual({ games, status: 'error' });
+    await store.show('a');
+    expect(store.selectedHistory()).toEqual({ games, status: 'error' });
   });
 
   it('signale l\'erreur quand rien n\'a encore été lu', async () => {
     const store = create({ history: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))) });
     await store.load();
-    await store.toggle('a');
-    expect(store.expandedHistory()).toEqual({ games: null, status: 'error' });
+    await store.show('a');
+    expect(store.selectedHistory()).toEqual({ games: null, status: 'error' });
   });
 
   it('ignore la réponse d\'un historique devenu inutile', async () => {
@@ -119,12 +206,12 @@ describe('AdminPlayersStore', () => {
       .mockResolvedValue([]);
     const store = create({ history });
     await store.load();
-    const first = store.toggle('a');
-    await store.toggle('b');
+    const first = store.show('a');
+    await store.show('b');
     resolveFirst([playerGame()]);
     await first;
-    expect(store.expandedId()).toBe('b');
-    expect(store.expandedHistory()).toEqual({ games: [], status: 'idle' });
+    expect(store.selectedId()).toBe('b');
+    expect(store.selectedHistory()).toEqual({ games: [], status: 'idle' });
     expect(store.histories()['a']).toBeUndefined();
   });
 
@@ -136,14 +223,19 @@ describe('AdminPlayersStore', () => {
       expect(store.definitions()).toEqual([TESTER]);
     });
 
-    it('donne un droit puis le retire, sans changer l\'état avant la réponse de l\'API', async () => {
-      const store = create({ list: vi.fn(async () => playersPage([registeredPlayer({ id: 'b' })])) });
+    it('donne un droit puis relit la liste : l\'état affiché est celui du serveur', async () => {
+      const list = vi.fn()
+        .mockResolvedValueOnce(playersPage([registeredPlayer({ id: 'b' })]))
+        .mockResolvedValueOnce(playersPage([registeredPlayer({ id: 'b', permissions: ['players.tester'] })]))
+        .mockResolvedValueOnce(playersPage([registeredPlayer({ id: 'b' })]));
+      const store = create({ list });
       await store.load();
       const pending = store.setPermission('b', 'players.tester', true);
       expect(store.permissionPending()).toEqual([permissionId('b', 'players.tester')]);
       expect(store.players()[0].permissions).toEqual([]);
       expect(await pending).toBe(true);
       expect(api.setPermission).toHaveBeenCalledWith('b', 'players.tester', true);
+      expect(list).toHaveBeenCalledTimes(2);
       expect(store.players()[0].permissions).toEqual(['players.tester']);
       expect(store.permissionPending()).toEqual([]);
 
@@ -152,11 +244,23 @@ describe('AdminPlayersStore', () => {
       expect(store.players()[0].permissions).toEqual([]);
     });
 
-    it('garde les droits triés et ceux des autres comptes', async () => {
-      const store = create({ list: vi.fn(async () => playersPage([registeredPlayer({ id: 'a', permissions: ['players.tester'] }), registeredPlayer({ id: 'b', permissions: ['catalogue.contribute'] })])) });
+    it('la relecture après un droit garde la liste affichée (pas de retour au chargement)', async () => {
+      const store = create({ list: vi.fn(async () => playersPage([registeredPlayer({ id: 'b' })])) });
       await store.load();
-      await store.setPermission('b', 'players.tester', true);
-      expect(store.players().map(p => p.permissions)).toEqual([['players.tester'], ['catalogue.contribute', 'players.tester']]);
+      const pending = store.setPermission('b', 'players.tester', true);
+      expect(store.isFulfilled()).toBe(true);
+      await pending;
+      expect(store.isFulfilled()).toBe(true);
+    });
+
+    it('si la relecture échoue, l\'erreur est montrée avec la possibilité de réessayer', async () => {
+      const list = vi.fn()
+        .mockResolvedValueOnce(playersPage([registeredPlayer({ id: 'b' })]))
+        .mockRejectedValueOnce(problem(500, 'common.unexpected'));
+      const store = create({ list });
+      await store.load();
+      expect(await store.setPermission('b', 'players.tester', true)).toBe(true);
+      expect(store.error()?.code).toBe('common.unexpected');
     });
 
     it('garde l\'état d\'avant et signale l\'erreur quand l\'API refuse', async () => {
@@ -169,9 +273,21 @@ describe('AdminPlayersStore', () => {
       expect(store.players()[0].permissions).toEqual([]);
       expect(store.permissionError()?.code).toBe('common.not_found');
       expect(store.permissionPending()).toEqual([]);
+      expect(api.list).toHaveBeenCalledTimes(1);
 
       await store.setPermission('b', 'players.tester', true);
       expect(api.setPermission).toHaveBeenCalledTimes(2);
+    });
+
+    it('le refus du dernier admin (409) est gardé tel quel', async () => {
+      const store = create({
+        list: vi.fn(async () => playersPage([registeredPlayer({ id: 'a', isAdmin: true, permissions: ['players.admin'] })])),
+        setPermission: vi.fn(() => Promise.reject(problem(409, 'players.last_admin'))),
+      });
+      await store.load();
+      expect(await store.setPermission('a', 'players.admin', false)).toBe(false);
+      expect(store.permissionError()?.code).toBe('players.last_admin');
+      expect(store.players()[0].permissions).toEqual(['players.admin']);
     });
 
     it('ignore un second clic pendant que le premier attend', async () => {
@@ -186,19 +302,31 @@ describe('AdminPlayersStore', () => {
       resolve();
       await first;
       expect(api.setPermission).toHaveBeenCalledTimes(1);
-      expect(store.players()[0].permissions).toEqual(['players.tester']);
+    });
+
+    it('changer de compte efface le refus du précédent', async () => {
+      const store = create({ setPermission: vi.fn(() => Promise.reject(problem(404, 'common.not_found'))) });
+      await store.load();
+      await store.setPermission('a', 'players.tester', true);
+      expect(store.permissionError()).not.toBeNull();
+      await store.show('b');
+      expect(store.permissionError()).toBeNull();
     });
   });
 
   describe('remise à zéro d\'un pseudo', () => {
-    it('montre le pseudo attribué par l\'API, seulement après sa réponse', async () => {
-      const store = create();
+    it('relit la liste après la réponse de l\'API : le pseudo montré est celui du serveur', async () => {
+      const list = vi.fn()
+        .mockResolvedValueOnce(playersPage([alice, bob]))
+        .mockResolvedValueOnce(playersPage([alice, registeredPlayer({ id: 'b', pseudo: 'Joueur4242' })]));
+      const store = create({ list });
       await store.load();
       const pending = store.resetPseudo('b');
       expect(store.pseudoResetPending()).toEqual(['b']);
       expect(store.players().find(p => p.id === 'b')?.pseudo).toBe('Bob');
       expect(await pending).toBe(true);
       expect(api.resetPseudo).toHaveBeenCalledWith('b');
+      expect(list).toHaveBeenCalledTimes(2);
       expect(store.players().find(p => p.id === 'b')?.pseudo).toBe('Joueur4242');
       expect(store.pseudoResetPending()).toEqual([]);
     });

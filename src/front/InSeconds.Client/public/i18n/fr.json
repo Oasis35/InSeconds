@@ -674,7 +674,7 @@
       "colExpiredShort": "Inach."
     },
     "groups": {
-      "title": "Groupes ({{ count }})",
+      "title": "Groupes",
       "filterPlaceholder": "Filtrer par nom ou créateur",
       "loading": "Chargement des groupes...",
       "empty": "Aucun groupe pour l'instant.",
@@ -683,7 +683,6 @@
       "colMembers": "Membres",
       "colOwner": "Créateur",
       "colCreated": "Créé le",
-      "toggle": "Voir les membres et modérer",
       "membersTitle": "Membres ({{ count }})",
       "membersEmpty": "Aucun membre.",
       "membersLoading": "Chargement des membres...",
@@ -733,7 +732,7 @@
       }
     },
     "players": {
-      "title": "Comptes inscrits ({{ count }})",
+      "title": "Comptes inscrits",
       "filterPlaceholder": "Filtrer par pseudo ou email",
       "loading": "Chargement des joueurs...",
       "empty": "Aucun compte inscrit pour l'instant.",
@@ -763,7 +762,6 @@
       "colStreak": "Série",
       "colFreezes": "Gels",
       "streakProtected": "Série protégée par un gel",
-      "historyToggle": "Afficher l'historique des 30 derniers jours",
       "historyTitle": "30 derniers jours",
       "historyLoading": "Chargement de l'historique...",
       "historyError": "Impossible de charger l'historique.",
@@ -788,7 +786,16 @@
       "nextDayReturn": "Reviennent le lendemain :",
       "nextDayReturnHint": "des joueurs d'un jour (sur les 30 derniers jours)",
       "streakFilters": "Filtrer par série en cours",
-      "allAccounts": "Tous les comptes"
+      "allAccounts": "Tous les comptes",
+      "totalCount": "Tous · {{ count }}",
+      "recentCount": "Récents · {{ count }}",
+      "testerCount": "Testeurs · {{ count }}",
+      "countFilters": "Filtrer les comptes",
+      "sortCreated": "Inscrits récemment",
+      "colCreated": "Inscrit le",
+      "createdLabel": "Inscrit le",
+      "createdOn": "inscrit le {{ date }}",
+      "adminNote": "Gère le jeu et les joueurs. Ce droit se donne en SQL et se retire ici, jamais au dernier admin."
     },
     "system": {
       "deployment": "Déploiement",
@@ -1123,6 +1130,9 @@
       "monthLoading": "Chargement du mois...",
       "monthEmpty": "Aucun défi ce mois-ci.",
       "monthHint": "Un toucher sur une ligne ouvre Jour sur ce jour."
+    },
+    "common": {
+      "clearFilters": "Effacer les filtres"
     }
   },
   "daily": {

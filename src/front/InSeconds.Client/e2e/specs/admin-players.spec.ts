@@ -34,13 +34,15 @@ test.describe('Admin - joueurs', () => {
     await expect(row.getByText('Admin', { exact: true })).toBeHidden();
     await expect(page.getByTestId('registered-player').filter({ hasText: 'AdminE2E' }).getByText('Admin', { exact: true })).toBeVisible();
 
-    await row.getByRole('button', { name: /JoueurTab/ }).click();
-    const history = page.getByTestId('player-history');
+    await expect(row.getByTestId('player-created')).toBeVisible();
+    await row.getByTestId('open-player').click();
+    await expect(page).toHaveURL(/joueur=/);
+    const history = page.getByTestId('admin-detail').getByTestId('player-history');
     await expect(history).toContainText('Terminée');
 
-    // Re-cliquer replie la ligne.
-    await row.getByRole('button', { name: /JoueurTab/ }).click();
-    await expect(history).not.toBeVisible();
+    // La croix referme la feuille.
+    await page.getByTestId('admin-detail-close').click();
+    await expect(page.getByTestId('admin-detail')).toHaveCount(0);
   });
 
   test('donne le droit « testeur » à un compte (ouvre Survie), gardé au rechargement', async ({ page, api }) => {
@@ -52,7 +54,7 @@ test.describe('Admin - joueurs', () => {
     await admin.clickTab('Joueurs');
 
     const row = () => page.getByTestId('registered-player').filter({ hasText: 'JoueurRun' });
-    await row().getByRole('button', { name: /JoueurRun/ }).click();
+    await row().getByTestId('open-player').click();
     const toggle = () => page.getByTestId('player-permissions').locator('[data-permission="players.tester"]');
     await expect(toggle()).toHaveAttribute('aria-checked', 'false');
     const granted = page.waitForResponse(r => /\/api\/admin\/accounts\/[^/]+\/permissions\/players\.tester/.test(r.url()) && r.request().method() === 'PUT');
@@ -61,7 +63,7 @@ test.describe('Admin - joueurs', () => {
     await expect(toggle()).toHaveAttribute('aria-checked', 'true');
 
     await page.reload();
-    await row().getByRole('button', { name: /JoueurRun/ }).click();
+    await row().getByTestId('open-player').click();
     await expect(toggle()).toHaveAttribute('aria-checked', 'true');
   });
 });
