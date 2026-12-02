@@ -420,13 +420,19 @@
     "accessDeniedBody": "Ce compte n'a pas les droits admin.",
     "backToGame": "Retour au jeu",
     "logout": "Se déconnecter",
-    "tabs": {
-      "dashboard": "Accueil",
-      "playersPlain": "Joueurs",
-      "groupsPlain": "Groupes",
-      "players": "Joueurs ({{ count }})",
-      "content": "Contenu",
-      "stats": "Stats"
+    "nav": {
+      "label": "Navigation de l'admin",
+      "pilotage": "Pilotage",
+      "contenu": "Contenu",
+      "communaute": "Communauté",
+      "day": "Jour",
+      "stats": "Stats",
+      "system": "Système",
+      "candidates": "À valider",
+      "pool": "Morceaux",
+      "themes": "Thèmes",
+      "players": "Joueurs",
+      "groups": "Groupes"
     },
     "pool": {
       "cooldown": "cooldown {{ days }} j",
@@ -568,8 +574,6 @@
       "addTrack": "Ajouter"
     },
     "deployedAt": "Déployé le {{ date }} à {{ time }}",
-    "deployedShort": "déployé le {{ date }} à {{ time }}",
-    "tabsLabel": "Onglets de l'admin",
     "dashboard": {
       "loading": "Chargement des stats...",
       "noChallengeForDay": "Aucun défi pour ce jour.",
@@ -832,7 +836,9 @@
       "nextChallengeInsufficient": "{{ count }} tirables sur {{ required }}",
       "nextChallengeRetryAt": "échec · nouvel essai à {{ time }}",
       "nextChallengeFailed": "échec",
-      "todayChallenge": "Défi du jour"
+      "todayChallenge": "Défi du jour",
+      "summaryOpen": "Détail technique",
+      "alertsLabel": "Alertes"
     },
     "stats": {
       "period": "Période",
@@ -868,12 +874,6 @@
       "direct": "Direct",
       "other": "Autres sites",
       "rest": "Autres"
-    },
-    "content": {
-      "label": "Contenu",
-      "pool": "Morceaux",
-      "themes": "Thèmes",
-      "candidates": "À valider"
     },
     "candidates": {
       "title": "À valider",

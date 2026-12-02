@@ -11,7 +11,6 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import { CandidatesStore } from '../../data-access/candidates.store';
 import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
-import { ContentTabsComponent } from '../../ui/content-tabs/content-tabs.component';
 
 const DIALOG_MAX_WIDTH = '26rem';
 
@@ -23,14 +22,12 @@ const DIALOG_MAX_WIDTH = '26rem';
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, ContentTabsComponent, CandidateListComponent],
+  imports: [RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, CandidateListComponent],
   providers: [CandidatesStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
-      <app-content-tabs [candidates]="store.isFulfilled() ? store.todoCount() : null" />
-
       <div class="flex items-start justify-between gap-3">
         <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
         <a appButton variant="neutral" size="sm" class="shrink-0" routerLink="/admin/sources" data-testid="candidates-sources-link">{{ 'admin.candidates.sourcesLink' | translate }} ›</a>

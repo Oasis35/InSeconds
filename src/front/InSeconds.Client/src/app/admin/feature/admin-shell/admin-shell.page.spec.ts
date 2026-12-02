@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SessionLoader } from '../../../account/data-access/session-loader';
@@ -40,7 +40,7 @@ describe('AdminShellPage', () => {
 
   async function open(
     player: SessionPlayer | null, url = '/admin',
-    options: { deployedAt?: string | null; wide?: boolean; systemOverrides?: Partial<FakeSystemApi> } = {},
+    options: { wide?: boolean; systemOverrides?: Partial<FakeSystemApi> } = {},
   ) {
     api = fakePlayersApi({ getMe: vi.fn(async () => player) });
     system = fakeSystemApi(options.systemOverrides);
@@ -52,7 +52,7 @@ describe('AdminShellPage', () => {
         provideTranslateService(),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FRONT_BUILD, useValue: { deployedAt: options.deployedAt ?? null, commit: null, branch: null } },
+        { provide: FRONT_BUILD, useValue: { deployedAt: null, commit: null, branch: null } },
         providePlayersApiFake(api),
         provideRouter([{ path: 'admin', children: routes }]),
         versionFake,
@@ -92,53 +92,109 @@ describe('AdminShellPage', () => {
     expect(element.querySelector('#child')).toBeNull();
   });
 
-  it('montre les onglets et le contenu à un admin', async () => {
+  it('montre la navigation et le contenu à un admin', async () => {
     const { element } = await open(admin, '/admin/catalogue');
 
-    expect(element.querySelector('[data-testid="admin-top-nav"] a[href="/admin/catalogue"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="admin-rail"] a[href="/admin/catalogue"]')).not.toBeNull();
     expect(element.querySelector('#child')).not.toBeNull();
-    expect(text(element)).toContain('admin.logout');
     expect(text(element)).not.toContain('admin.accessDenied');
   });
 
-  /** Les onglets du haut (PC) ; la barre du bas (téléphone) a les mêmes, sans effectif. */
-  const sideTabs = (element: HTMLElement) => Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-top-nav"] a'));
-  const bottomTabs = (element: HTMLElement) => Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-bottom-nav"] a'));
+  /** Les pages du rail (PC), du contrôle segmenté et les domaines de la barre du bas (téléphone). */
+  const railLinks = (element: HTMLElement) => Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-rail"] a'));
+  const segments = (element: HTMLElement) => Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-segments"] a'));
+  const domains = (element: HTMLElement) => Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-bottom-nav"] a'));
+  const current = (links: HTMLAnchorElement[]) => links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href'));
 
-  it('montre les cinq onglets dans leur ordre, en haut sur PC et en bas sur téléphone, le Contenu actif', async () => {
+  it('PC : le rail montre le logo, les trois domaines et leurs pages dans l\'ordre, la page ouverte allumée', async () => {
     const { element } = await open(admin, '/admin/catalogue');
 
-    for (const links of [sideTabs(element), bottomTabs(element)]) {
-      expect(links.map(a => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/catalogue', '/admin/stats', '/admin/groupes', '/admin/joueurs']);
-      expect(links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href'))).toEqual(['/admin/catalogue']);
-    }
+    expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
+      '/', '/admin/dashboard', '/admin/stats', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes',
+      '/admin/systeme',
+    ]);
+    expect(current(railLinks(element))).toEqual(['/admin/catalogue']);
+    expect(element.querySelector('[data-testid="admin-bottom-nav"]')).toBeNull();
+    expect(element.querySelector('[data-testid="admin-segments"]')).toBeNull();
   });
 
-  it('laisse l\'onglet Contenu allumé sur les Thèmes, le sas À valider et les Sources, avec ou sans paramètres d\'adresse', async () => {
-    for (const url of ['/admin/themes?theme=3', '/admin/a-valider', '/admin/sources']) {
+  it('PC : le rail laisse « À valider » allumé sur les Sources', async () => {
+    for (const url of ['/admin/a-valider', '/admin/sources']) {
       const { element } = await open(admin, url);
 
-      for (const links of [sideTabs(element), bottomTabs(element)]) {
-        expect(links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href'))).toEqual(['/admin/catalogue']);
-      }
+      expect(current(railLinks(element))).toEqual(['/admin/a-valider']);
       TestBed.resetTestingModule();
     }
   });
 
-  it('le logo mène au jeu : « IN// » sur téléphone, IN//SECONDS au-dessus des onglets sur PC ; aucun titre « Admin »', async () => {
-    const { element } = await open(admin, '/admin/catalogue');
+  it('téléphone : la barre du bas a trois domaines, celui de la page ouverte allumé ; les segments sont ceux du domaine', async () => {
+    const { element } = await open(admin, '/admin/themes?theme=3', { wide: false });
 
-    const logos = Array.from(element.querySelectorAll<HTMLAnchorElement>('a[href="/"]')).map(a => text(a).trim());
-    expect(logos).toEqual(['IN//', 'IN//SECONDS']);
-    expect(element.querySelector('h1')).toBeNull();
+    expect(domains(element).map(a => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/catalogue', '/admin/joueurs']);
+    expect(current(domains(element))).toEqual(['/admin/catalogue']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes']);
+    expect(current(segments(element))).toEqual(['/admin/themes']);
+    expect(element.querySelector('[data-testid="admin-rail"]')).toBeNull();
   });
 
-  it('le panneau technique (déploiement, santé, tâches, CI) est dans la barre de gauche sur PC', async () => {
+  it('téléphone : la page Système allume Pilotage et son segment', async () => {
+    const { element } = await open(admin, '/admin/systeme', { wide: false });
+
+    expect(current(domains(element))).toEqual(['/admin/dashboard']);
+    expect(current(segments(element))).toEqual(['/admin/systeme']);
+  });
+
+  it('téléphone : le segment « À valider » montre le nombre de candidats quand il est connu et non nul', async () => {
+    const { harness, element } = await open(admin, '/admin/catalogue', { wide: false });
+    const counts = TestBed.inject(AdminCounts);
+    const candidates = () => segments(element)[0].textContent ?? '';
+    expect(candidates()).not.toMatch(/\d/);
+
+    counts.setCandidates(7);
+    harness.detectChanges();
+    expect(candidates()).toContain('7');
+
+    counts.setCandidates(0);
+    harness.detectChanges();
+    expect(candidates()).not.toMatch(/\d/);
+  });
+
+  it('l\'adresse n\'est remplacée qu\'entre pages d\'un même domaine : changer de domaine l\'empile', async () => {
+    const { element } = await open(admin, '/admin/catalogue', { wide: false });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+    segments(element)[2].click();
+    domains(element)[2].click();
+
+    expect(navigate.mock.calls.map(([, extras]) => extras?.replaceUrl)).toEqual([true, false]);
+  });
+
+  it('le logo mène au jeu : « IN// » sur téléphone, IN//SECONDS dans le rail sur PC ; aucun titre « Admin »', async () => {
+    for (const [wide, logo] of [[false, 'IN//'], [true, 'IN//SECONDS']] as const) {
+      const { element } = await open(admin, '/admin/catalogue', { wide });
+
+      expect(Array.from(element.querySelectorAll<HTMLAnchorElement>('a[href="/"]')).map(a => text(a).trim())).toEqual([logo]);
+      expect(element.querySelector('h1')).toBeNull();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('PC : le rail finit par un résumé technique qui renvoie à Système ; le panneau complet n\'y est pas', async () => {
     const { element } = await open(admin, '/admin/catalogue');
 
-    expect(element.querySelector('aside [data-testid="admin-tech-panel"]')).not.toBeNull();
-    expect(element.querySelectorAll('[data-testid="admin-tech-panel"]')).toHaveLength(1);
+    const summary = element.querySelector('[data-testid="admin-rail"] [data-testid="system-summary"]');
+    expect(summary?.getAttribute('href')).toBe('/admin/systeme');
+    expect(element.querySelector('[data-testid="admin-tech-panel"]')).toBeNull();
     expect(system.getInfo).toHaveBeenCalledTimes(1);
+  });
+
+  it('téléphone : la pastille d\'état ouvre la page Système et dit le nombre d\'alertes', async () => {
+    const { element } = await open(admin, '/admin/catalogue', { wide: false });
+
+    const pill = element.querySelector('[data-testid="status-pill"]')!;
+    expect(pill.getAttribute('href')).toBe('/admin/systeme');
+    expect(pill.getAttribute('aria-label')).toContain('admin.system.status');
+    expect(element.querySelector('[data-testid="admin-tech-panel"]')).toBeNull();
   });
 
   it("dit au bouton « Admin » de l'en-tête le nombre d'alertes qu'il vient de lire, sans le lire une seconde fois", async () => {
@@ -159,88 +215,10 @@ describe('AdminShellPage', () => {
     expect(TestBed.inject(ShellChromeStore).adminAlerts()).toBeNull();
   });
 
-  it('sur téléphone, le panneau technique n\'est rendu qu\'une fois déplié sous la ligne du haut', async () => {
-    const { harness, element } = await open(admin, '/admin/catalogue', { wide: false });
-
-    expect(element.querySelector('[data-testid="admin-tech-panel"]')).toBeNull();
-
-    (element.querySelector('[data-testid="tech-toggle"]') as HTMLButtonElement).click();
-    harness.detectChanges();
-
-    expect(element.querySelector('header [data-testid="admin-tech-panel"]')).not.toBeNull();
-    expect(element.querySelectorAll('[data-testid="admin-tech-panel"]')).toHaveLength(1);
-  });
-
   it('ne lit l\'état technique que pour un admin', async () => {
     await open(linkedPlayer);
 
     expect(system.getInfo).not.toHaveBeenCalled();
-  });
-
-  it('montre la date du déploiement en haut sur téléphone, et en grand dans le panneau', async () => {
-    const { element } = await open(admin, '/admin/catalogue', { deployedAt: '2026-11-04T09:12:00Z' });
-
-    expect(element.querySelector('[data-testid="deployed-at-short"]')?.textContent).toContain('admin.deployedShort');
-    expect(element.querySelector('aside [data-testid="deployed-at"]')).not.toBeNull();
-  });
-
-  it('PC : la colonne de gauche reste en place tant qu\'elle tient dans la fenêtre, sinon elle défile avec la page', async () => {
-    const { harness, element } = await open(admin, '/admin/catalogue');
-    const aside = element.querySelector('[data-testid="admin-aside"]')!;
-    expect(element.querySelector('[data-testid="admin-top-bar"]')?.classList).toContain('sticky');
-    expect(aside.classList).toContain('lg:sticky');
-
-    const height = Object.getOwnPropertyDescriptor(window, 'innerHeight')!;
-    Object.defineProperty(window, 'innerHeight', { value: 40, configurable: true });
-    try {
-      window.dispatchEvent(new Event('resize'));
-      harness.detectChanges();
-      expect(aside.classList).not.toContain('lg:sticky');
-    } finally {
-      Object.defineProperty(window, 'innerHeight', height);
-    }
-  });
-
-  it('montre l\'identifiant du navigateur sur une ligne, avec un libellé court', async () => {
-    const { element } = await open(admin, '/admin/catalogue');
-
-    const panel = element.querySelector('aside [data-testid="admin-tech-panel"]')!;
-    expect(panel.querySelector('app-browser-id')?.textContent).toContain('admin.system.browser');
-  });
-
-  it('met la déconnexion à la fin du panneau technique', async () => {
-    const { element } = await open(admin, '/admin/catalogue');
-
-    const panel = element.querySelector('aside [data-testid="admin-tech-panel"]')!;
-    expect(Array.from(panel.querySelectorAll('button')).some(b => b.textContent?.includes('admin.logout'))).toBe(true);
-  });
-
-  it('montre le libellé nu de Joueurs avant leur première ouverture', async () => {
-    const { element } = await open(admin, '/admin/catalogue');
-
-    expect(sideTabs(element).map(a => a.textContent?.trim())).toEqual([
-      'admin.tabs.dashboard', 'admin.tabs.content', 'admin.tabs.stats', 'admin.tabs.groupsPlain', 'admin.tabs.playersPlain',
-    ]);
-  });
-
-  it('montre l\'effectif d\'un onglet dès qu\'il a chargé ses données', async () => {
-    const { harness, element } = await open(admin, '/admin/catalogue');
-    const counts = TestBed.inject(AdminCounts);
-
-    counts.setPlayers(12);
-    harness.detectChanges();
-
-    expect(sideTabs(element).map(a => a.textContent?.trim()))
-      .toEqual(['admin.tabs.dashboard', 'admin.tabs.content', 'admin.tabs.stats', 'admin.tabs.groupsPlain', 'admin.tabs.players']);
-    // La barre du bas, étroite, garde les libellés nus.
-    expect(bottomTabs(element).map(a => a.textContent?.trim()))
-      .toEqual(['admin.tabs.dashboard', 'admin.tabs.content', 'admin.tabs.stats', 'admin.tabs.groupsPlain', 'admin.tabs.playersPlain']);
-  });
-
-  it('ne montre pas l\'heure de déploiement quand le build ne la connaît pas', async () => {
-    const { element } = await open(admin, '/admin/catalogue');
-
-    expect(element.querySelector('[data-testid="deployed-at"]')).toBeNull();
   });
 
   it('ne montre rien d\'une décision tant que l\'identité n\'est pas lue', async () => {
@@ -309,17 +287,4 @@ describe('AdminShellPage', () => {
     expect(system.getInfo).toHaveBeenCalledTimes(2);
   });
 
-  it('se déconnecte : la session est vidée et l\'écran d\'accès revient', async () => {
-    const { harness, element, session } = await open(admin, '/admin/catalogue');
-    // Déconnecté, le navigateur n'a plus d'identité : l'écran d'accès (qui montre l'identifiant du navigateur) crée l'invité et relit.
-    api.getMe.mockResolvedValue(null);
-
-    Array.from(element.querySelectorAll('button')).find(b => b.textContent?.includes('admin.logout'))!.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    expect(api.logout).toHaveBeenCalled();
-    expect(session.player()).toBeNull();
-    expect(text(element)).toContain('admin.notLoggedIn');
-  });
 });

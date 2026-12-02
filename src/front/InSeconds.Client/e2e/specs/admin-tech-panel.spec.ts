@@ -11,6 +11,7 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await admin.goto();
     await admin.login();
 
+    await admin.openSystem();
     const panel = admin.techPanel();
     // Build local : aucun commit connu, le verdict le dit.
     await expect(panel.getByTestId('deployment-verdict')).toContainText('Commits inconnus (build local)');
@@ -31,13 +32,14 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await admin.goto();
     await admin.login();
 
+    await admin.openSystem();
     const panel = admin.techPanel();
     await expect(panel.getByTestId('tech-catalogue')).toContainText('Sans extrait');
     await expect(panel.getByTestId('tech-catalogue')).toContainText("Sans forme d'onde");
     // Le pool des E2E a 50 morceaux jouables et 7 jours de cooldown : le défi de demain a de quoi être tiré.
     await expect(panel.getByTestId('next-challenge')).toContainText(/Demain\s*prêt · \d+ tirables/);
 
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await admin.clickTab('Morceaux');
     await page.getByTestId('sort-hardest').click();
     await expect(page.getByTestId('sort-hardest')).toHaveAttribute('aria-pressed', 'true');
     await expect(admin.poolColumnHeader('Trouvé')).toHaveAttribute('aria-sort', 'ascending');

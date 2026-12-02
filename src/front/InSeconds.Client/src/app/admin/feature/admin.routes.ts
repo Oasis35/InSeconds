@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { RedirectFunction, Router, Routes } from '@angular/router';
 import { provideAdminApi } from '../data-access/admin-api.providers';
 import { AdminShellPage } from './admin-shell/admin-shell.page';
-import { DEFAULT_TAB, LEGACY_TAB_NAMES } from './admin-tabs';
+import { DEFAULT_TAB, LEGACY_TAB_NAMES } from '../domain/admin-navigation';
 
 /**
  * `/admin` n'a pas de contenu : il mène à l'onglet d'arrivée (l'accueil, `dashboard`). Les anciennes adresses
@@ -50,6 +50,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'themes', loadComponent: () => import('./themes/themes.page').then(m => m.ThemesPage) },
       { path: 'a-valider', loadComponent: () => import('./candidates/candidates.page').then(m => m.CandidatesPage) },
       { path: 'sources', loadComponent: () => import('./sources/sources.page').then(m => m.SourcesPage) },
+      { path: 'systeme', loadComponent: () => import('./system/system.page').then(m => m.SystemPage) },
       { path: 'stats', loadComponent: () => import('./stats/stats.page').then(m => m.StatsPage) },
       { path: 'groupes', loadComponent: () => import('./groups/groups.page').then(m => m.GroupsPage) },
       { path: 'joueurs', loadComponent: () => import('./players/players.page').then(m => m.PlayersPage) },
