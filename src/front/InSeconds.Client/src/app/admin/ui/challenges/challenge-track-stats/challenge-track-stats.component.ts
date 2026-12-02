@@ -20,7 +20,7 @@ import { RankedTrack } from '../../../domain/day-view';
       <div class="flex items-start justify-between gap-2">
         <p class="text-xs font-medium" style="color:var(--text-hi)">{{ rank() }}. {{ t.artist }} - {{ t.title }}</p>
         <button type="button" (click)="showChart.emit(t)"
-          class="shrink-0 -my-0.5 w-6 h-6 flex items-center justify-center rounded-md transition-colors hover:bg-white/[0.06]"
+          class="shrink-0 -my-2 -mr-2 w-11 h-11 flex items-center justify-center rounded-md transition-colors hover:bg-white/[0.06]"
           style="color:var(--text-muted)" [attr.aria-label]="'admin.challenges.showChart' | translate">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
             <path d="M4 20V10M12 20V4M20 20v-7" />

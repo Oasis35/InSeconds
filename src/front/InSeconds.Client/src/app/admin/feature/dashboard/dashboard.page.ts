@@ -29,17 +29,15 @@ const NOT_FOUND = 'common.not_found';
 const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
 /**
- * `/admin/dashboard` (onglet « Accueil ») : tout ce qu'on regarde dans la journée, sans changer d'onglet.
- * - La carte du jour : ‹ jour › (« Aujourd'hui · en direct »), trois tuiles (ont fini, nouveaux joueurs, score médian) et leur
- *   détail déplié d'office sur PC, replié sur téléphone (en cours, abandons, part qui finit, comptes créés, arrivés, habitués et nouveaux).
- * - Le détail du défi du jour, rangé comme dans l'onglet Défis : sur PC, une colonne à droite (la répartition des scores, les joueurs
- *   du jour, puis les morceaux du jour, dépliés) ; sur téléphone, dans la carte (les joueurs, puis les morceaux, repliés ; pas de
- *   répartition).
- * - Un clic sur la date ouvre le calendrier du mois : n'importe quel jour qui a un défi (ses joueurs et ses morceaux sont lus à la demande
- *   au-delà des 30 derniers). Un jour figé en base (J-2 et avant) montre, en bas du « Détail », sa date de calcul et un lien « Recalculer » (avec confirmation).
- * - L'activité des 30 derniers jours (un clic sur une barre change de jour). Les totaux des joueurs sont dans Audience, le tableau des défis du
- *   mois dans Jeu (un toucher sur une ligne y ouvre ce jour).
- * Le jour affiché vit dans l'adresse (`?jour=2026-11-03`, absent pour aujourd'hui) : un F5 rouvre le même jour.
+ * `/admin/dashboard` (page « Jour » de Pilotage) : tout ce qu'on regarde dans la journée, sans changer de page.
+ * - La carte du jour : ‹ jour › (« Aujourd'hui · en direct ») et le menu « ⋯ » des recalculs, trois tuiles (ont fini, nouveaux joueurs, score
+ *   médian) et leur détail, déplié d'office sur PC : l'entonnoir des parties, les comptes créés, les arrivés, les habitués et les nouveaux, et
+ *   d'où viennent les chiffres (figés à une date, ou en direct). Les chiffres d'un jour figé (J-2 et avant) sont ceux de sa photo.
+ * - Le détail du défi du jour : sur PC, une colonne à droite (la répartition des scores, les joueurs du jour, puis les morceaux du plus dur
+ *   au plus facile) ; sur téléphone, dans la carte (les joueurs, puis les morceaux, repliés ; pas de répartition).
+ * - « Demain » : le défi de demain est-il prêt, avec sa marge, puis l'activité des 30 derniers jours (un clic sur une barre change de jour).
+ *   Les totaux des joueurs sont dans Audience, le tableau des défis du mois dans Jeu (un toucher sur une ligne y ouvre ce jour).
+ * Le jour affiché vit dans l'adresse (`?jour=2026-11-03`, absent pour aujourd'hui) : en changer empile l'adresse, Retour revient au jour d'avant.
  */
 @Component({
   selector: 'app-admin-dashboard-page',

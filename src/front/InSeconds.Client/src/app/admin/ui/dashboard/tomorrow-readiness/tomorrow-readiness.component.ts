@@ -32,7 +32,7 @@ import { TomorrowReadiness } from '../../../domain/day-view';
           }
         </p>
         @if (r.kind === 'low' || r.kind === 'insufficient') {
-          <p class="flex flex-wrap gap-x-4 text-xs" data-testid="tomorrow-actions">
+          <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs" data-testid="tomorrow-actions">
             <a routerLink="/admin/a-valider" class="py-3 -my-2 underline underline-offset-2" style="color:var(--text-hi)" data-testid="tomorrow-link-candidates">{{ 'admin.dashboard.tomorrow.toCandidates' | translate }}</a>
             <a routerLink="/admin/catalogue" class="py-3 -my-2 underline underline-offset-2" style="color:var(--text-hi)" data-testid="tomorrow-link-pool">{{ 'admin.dashboard.tomorrow.toPool' | translate }}</a>
           </p>

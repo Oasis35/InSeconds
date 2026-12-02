@@ -21,19 +21,19 @@ type Confirming = 'day' | 'all' | null;
   template: `
     <button type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-haspopup="menu"
       [attr.aria-label]="'admin.dashboard.actions.menu' | translate" data-testid="day-actions-toggle"
-      class="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-lg leading-none" style="background:var(--bg-inactive);color:var(--text-hi)">
+      class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-lg leading-none" style="background:var(--bg-inactive);color:var(--text-hi)">
       <span aria-hidden="true">⋯</span>
     </button>
     @if (open()) {
-      <div role="menu" class="absolute right-0 top-12 z-20 w-64 rounded-lg p-1 flex flex-col shadow-lg"
+      <div role="menu" class="absolute right-0 top-12 z-20 w-[min(16rem,calc(100vw-2rem))] rounded-(--radius-button) p-1 flex flex-col shadow-lg"
         style="background:var(--bg-surface-2);border:1px solid var(--border-medium)" data-testid="day-actions-menu">
         @switch (confirming()) {
           @case ('day') {
             <div class="p-2 flex flex-col gap-2 text-xs" role="alertdialog" data-testid="recompute-confirm">
               <p style="color:var(--text-hi)">{{ 'admin.challenges.recomputeConfirm' | translate }}</p>
               <div class="flex flex-wrap gap-2">
-                <button type="button" appButton variant="primary" size="sm" (click)="confirmDay()" data-testid="recompute-yes">{{ 'admin.challenges.recomputeYes' | translate }}</button>
-                <button type="button" appButton variant="neutral" size="sm" (click)="confirming.set(null)" data-testid="recompute-no">{{ 'admin.challenges.recomputeNo' | translate }}</button>
+                <button type="button" appButton variant="danger" size="md" (click)="confirmDay()" data-testid="recompute-yes">{{ 'admin.challenges.recomputeYes' | translate }}</button>
+                <button type="button" appButton variant="neutral" size="md" (click)="confirming.set(null)" data-testid="recompute-no">{{ 'admin.challenges.recomputeNo' | translate }}</button>
               </div>
             </div>
           }
@@ -41,8 +41,8 @@ type Confirming = 'day' | 'all' | null;
             <div class="p-2 flex flex-col gap-2 text-xs" role="alertdialog" data-testid="recompute-all-confirm">
               <p style="color:var(--text-hi)">{{ 'admin.challenges.recomputeAllConfirm' | translate }}</p>
               <div class="flex flex-wrap gap-2">
-                <button type="button" appButton variant="primary" size="sm" (click)="confirmAll()" data-testid="recompute-all-yes">{{ 'admin.challenges.recomputeAllYes' | translate }}</button>
-                <button type="button" appButton variant="neutral" size="sm" (click)="confirming.set(null)" data-testid="recompute-all-no">{{ 'admin.challenges.recomputeNo' | translate }}</button>
+                <button type="button" appButton variant="danger" size="md" (click)="confirmAll()" data-testid="recompute-all-yes">{{ 'admin.challenges.recomputeAllYes' | translate }}</button>
+                <button type="button" appButton variant="neutral" size="md" (click)="confirming.set(null)" data-testid="recompute-all-no">{{ 'admin.challenges.recomputeNo' | translate }}</button>
               </div>
             </div>
           }

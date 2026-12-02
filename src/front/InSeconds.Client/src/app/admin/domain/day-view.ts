@@ -2,7 +2,7 @@ import { ChallengeStats, ChallengeTrackStats } from './challenge';
 import { DayKpis } from './dashboard';
 import { isSmallSample } from './pool-track';
 import { JobLastRun } from './job';
-import { NextChallenge } from './system';
+import { NextChallenge, nextChallengeState } from './system';
 
 const DAY_MS = 86_400_000;
 
@@ -90,10 +90,8 @@ export function rankTracks(tracks: readonly ChallengeTrackStats[]): RankedTrack[
     });
 }
 
-/** Sous cette marge (un défi entier de morceaux en plus), « demain » est prêt mais sans réserve : on propose d'en ajouter. */
-export function lowMarginBelow(requiredCount: number): number {
-  return requiredCount;
-}
+/** Sous cette marge, en défis entiers de morceaux en plus, « demain » est prêt mais sans réserve : on propose d'en ajouter. */
+const LOW_MARGIN_BELOW_CHALLENGES = 1;
 
 export type TomorrowReadiness =
   | { readonly kind: 'ready'; readonly margin: number; readonly requiredCount: number }
@@ -106,11 +104,9 @@ export type TomorrowReadiness =
  * pas tiré, `eligible` une fois tiré (ses morceaux sont déjà sortis du compte).
  */
 export function tomorrowReadiness(next: NextChallenge, runs: readonly JobLastRun[] | null): TomorrowReadiness {
-  const generation = runs?.find(run => run.id === 'daily-generate-challenge');
-  if (generation?.state === 'failed' || generation?.state === 'retry_scheduled') return { kind: 'retrying', retryAt: generation.retryAt };
-  if (!next.generated && next.eligibleCount < next.requiredCount) {
-    return { kind: 'insufficient', eligibleCount: next.eligibleCount, requiredCount: next.requiredCount };
-  }
-  const margin = next.generated ? next.eligibleCount : next.eligibleCount - next.requiredCount;
-  return { kind: margin < lowMarginBelow(next.requiredCount) ? 'low' : 'ready', margin, requiredCount: next.requiredCount };
+  // Les cas « génération en échec » et « pas assez de morceaux » sont ceux de la ligne du panneau technique : une seule règle.
+  const state = nextChallengeState(next, runs);
+  if (state.kind !== 'ready') return state;
+  const margin = state.generated ? state.eligibleCount : state.eligibleCount - next.requiredCount;
+  return { kind: margin < LOW_MARGIN_BELOW_CHALLENGES * next.requiredCount ? 'low' : 'ready', margin, requiredCount: next.requiredCount };
 }
