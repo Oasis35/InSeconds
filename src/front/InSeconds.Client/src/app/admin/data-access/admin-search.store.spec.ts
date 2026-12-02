@@ -57,4 +57,13 @@ describe('AdminSearchStore', () => {
 
     expect(api.load).toHaveBeenCalledTimes(1);
   });
+
+  it("un pseudo absent des listes lues plus tôt déclenche une relecture, puis rend null s'il manque encore", async () => {
+    const { store, api } = create(async () => ({ index, failed: false }));
+    await store.open();
+
+    expect(await store.playerByPseudo('Zoe')).toBeNull();
+
+    expect(api.load).toHaveBeenCalledTimes(2);
+  });
 });

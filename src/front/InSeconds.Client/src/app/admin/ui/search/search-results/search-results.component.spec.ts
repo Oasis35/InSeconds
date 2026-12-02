@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
-import { SearchResults } from '../../../domain/admin-search';
+import { SearchPick, SearchResults } from '../../../domain/admin-search';
 import { renderHost } from '../../testing/host';
-import { SearchPick, SearchResultsComponent } from './search-results.component';
+import { SearchResultsComponent } from './search-results.component';
 
 @Component({
   imports: [SearchResultsComponent],

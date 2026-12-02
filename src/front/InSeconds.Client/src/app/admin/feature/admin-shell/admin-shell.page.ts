@@ -17,9 +17,8 @@ import { AdminStatus } from '../../data-access/admin-status';
 import { SystemStore } from '../../data-access/system.store';
 import { AdminSearchStore } from '../../data-access/admin-search.store';
 import { ModalService } from '../../../ui/modal/modal.service';
-import { SearchPick } from '../../ui/search/search-results/search-results.component';
+import { SearchPick, searchTarget } from '../../domain/admin-search';
 import { AdminSearchDialog } from '../search/admin-search.dialog';
-import { searchTarget } from '../search/search-target';
 import { AdminActionBarComponent } from '../../ui/nav/admin-action-bar/admin-action-bar.component';
 import { AdminBottomNavComponent } from '../../ui/nav/admin-bottom-nav/admin-bottom-nav.component';
 import { AdminRailComponent } from '../../ui/nav/admin-rail/admin-rail.component';
@@ -152,6 +151,8 @@ export class AdminShellPage {
   private readonly status = inject(AdminStatus);
   private readonly router = inject(Router);
   private readonly modal = inject(ModalService);
+  /** La recherche est ouverte : Ctrl+K ou « / » n'en empile pas une seconde. */
+  private searchOpen = false;
   private readonly injector = inject(Injector);
   /** L'adresse courante, pour allumer le domaine et la page ouverts. */
   private readonly url = toSignal(
@@ -191,9 +192,11 @@ export class AdminShellPage {
 
   /** Ouvre la recherche globale ; le choix mène à la page du résultat, feuille de détail ouverte (l'adresse s'empile : Retour revient où l'on était). */
   protected async openSearch(): Promise<void> {
-    if (!this.session.isAdmin()) return;
+    if (!this.session.isAdmin() || this.searchOpen) return;
+    this.searchOpen = true;
     const ref = this.modal.open<SearchPick | undefined>(AdminSearchDialog, { injector: this.injector, maxWidth: '32rem' });
     const pick = await firstValueFrom(ref.closed);
+    this.searchOpen = false;
     if (!pick) return;
     const target = searchTarget(pick);
     await this.router.navigate([...target.commands], { queryParams: target.queryParams });

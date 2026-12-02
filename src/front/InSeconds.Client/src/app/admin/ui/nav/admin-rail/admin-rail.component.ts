@@ -19,7 +19,7 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
         IN<span class="brand-slash">//</span>SECONDS
       </a>
       <button type="button" (click)="searchRequested.emit()" data-testid="search-open"
-        class="admin-rail-link min-h-9 flex items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium" style="border:1px solid var(--border-subtle)">
+        class="admin-rail-link min-h-9 flex items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium" style="border:1px solid var(--border-neutral)">
         <span>{{ 'admin.search.open' | translate }}</span><kbd class="text-xs" style="color:var(--text-faint)">Ctrl K</kbd>
       </button>
       @for (domain of domains; track domain.id) {

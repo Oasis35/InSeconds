@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DialogRef } from '@angular/cdk/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
-import { MIN_QUERY_LENGTH } from '../../domain/admin-search';
+import { MIN_QUERY_LENGTH, SearchPick } from '../../domain/admin-search';
 import { AdminSearchStore } from '../../data-access/admin-search.store';
-import { SearchPick, SearchResultsComponent } from '../../ui/search/search-results/search-results.component';
+import { SearchResultsComponent } from '../../ui/search/search-results/search-results.component';
 
 /**
  * La fenêtre de la recherche globale de l'admin (`AdminShellPage` l'ouvre par `ModalService`, avec son injecteur pour retrouver le store de la coque) :

@@ -127,9 +127,9 @@ export class GroupMembersComponent {
   readonly pending = input(false);
   /** La clé de traduction du refus de la dernière action sur ce groupe, sinon `null`. */
   readonly errorKey = input<string | null>(null);
-  /** Le pseudo du membre à qui l'admin confie le groupe. */
   /** Ouvre la fiche du joueur de ce pseudo (page Joueurs). */
   readonly memberOpened = output<string>();
+  /** Le pseudo du membre à qui l'admin confie le groupe. */
   readonly ownerChanged = output<string>();
   readonly removed = output<MemberRemoval>();
 

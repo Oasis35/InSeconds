@@ -23,8 +23,9 @@ export const AdminSearchStore = signalStore(
   })),
   withMethods((store, api = inject(AdminSearchApi)) => {
     let latest = 0;
+    let reading: Promise<void> | null = null;
 
-    async function read(): Promise<void> {
+    async function readNow(): Promise<void> {
       const mine = ++latest;
       patchState(store, { status: store.status() === 'ready' ? 'ready' : 'loading' });
       try {
@@ -33,6 +34,12 @@ export const AdminSearchStore = signalStore(
       } catch {
         if (mine === latest) patchState(store, { status: 'error' });
       }
+    }
+
+    /** Une seule lecture à la fois : qui la demande pendant qu'elle court attend la même. */
+    function read(): Promise<void> {
+      reading ??= readNow().finally(() => { reading = null; });
+      return reading;
     }
 
     return {
@@ -46,7 +53,12 @@ export const AdminSearchStore = signalStore(
       },
       /** Le joueur de ce pseudo, les listes lues au besoin (un membre de groupe qui ouvre sa fiche) ; `null` s'il est introuvable. */
       async playerByPseudo(pseudo: string): Promise<PlayerHit | null> {
-        if (store.status() === 'idle' || store.status() === 'error') await read();
+        if (reading) await reading;
+        else if (store.status() === 'idle' || store.status() === 'error') await read();
+        const known = findPlayerByPseudo(store.index().players, pseudo);
+        if (known) return known;
+        // Introuvable dans des listes lues plus tôt : un compte a pu s'inscrire depuis, une relecture tranche.
+        await read();
         return findPlayerByPseudo(store.index().players, pseudo);
       },
     };

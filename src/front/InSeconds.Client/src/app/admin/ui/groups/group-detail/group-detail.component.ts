@@ -85,8 +85,9 @@ export class GroupDetailComponent {
   readonly errorKey = input<string | null>(null);
   /** Le nom saisi (rogné par l'API). */
   readonly renamed = output<string>();
-  /** Le pseudo du membre à qui l'admin confie le groupe. */
+  /** Un membre ouvre sa fiche (son pseudo). */
   readonly memberOpened = output<string>();
+  /** Le pseudo du membre à qui l'admin confie le groupe. */
   readonly ownerChanged = output<string>();
   /** Un membre retiré, avec le successeur désigné s'il était créateur. */
   readonly memberRemoved = output<MemberRemoval>();

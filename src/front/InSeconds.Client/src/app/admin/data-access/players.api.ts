@@ -26,6 +26,11 @@ export class AdminPlayersApi {
     return { players: accounts.players.map(a => toPlayer(a, stats.get(a.id))), nextDayReturnRate: daily.nextDayReturnRate ?? null };
   }
 
+  /** Les comptes qui ont un pseudo, réduits à l'identifiant et au pseudo (la recherche globale) : jamais l'email. */
+  async listPseudos(): Promise<{ id: string; pseudo: string }[]> {
+    return (await firstValueFrom(this.players.listRegisteredPlayers())).players.flatMap(p => (p.pseudo ? [{ id: p.id, pseudo: p.pseudo }] : []));
+  }
+
   /** Les parties des 30 derniers jours ; 404 `common.not_found` si le joueur n'existe plus. */
   async history(playerId: string): Promise<PlayerGame[]> {
     return (await firstValueFrom(this.client.getPlayerHistory(playerId))).games.map(toGame);

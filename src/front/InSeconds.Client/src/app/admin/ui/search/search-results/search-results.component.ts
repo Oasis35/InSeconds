@@ -1,12 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { GroupHit, PlayerHit, SearchResults, TrackHit } from '../../../domain/admin-search';
+import { SearchPick, SearchResults } from '../../../domain/admin-search';
 
-/** Ce que la recherche ouvre : un joueur, un groupe ou un morceau. */
-export type SearchPick =
-  | { readonly kind: 'player'; readonly hit: PlayerHit }
-  | { readonly kind: 'group'; readonly hit: GroupHit }
-  | { readonly kind: 'track'; readonly hit: TrackHit };
+export type { SearchPick };
 
 /**
  * Les résultats de la recherche globale, groupés par type (Joueurs, Groupes, Morceaux) : chaque ligne est un bouton de 44 px qui émet son
@@ -60,7 +56,7 @@ export type SearchPick =
     }
   `,
   styles: `
-    .search-row { display: flex; width: 100%; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.5rem; border-radius: 0.5rem; text-align: left; font-size: 0.875rem; }
+    .search-row { display: flex; width: 100%; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.5rem; border-radius: var(--radius-button); text-align: left; font-size: 0.875rem; }
     .search-row:hover, .search-row:focus-visible { background: var(--bg-inactive); }
   `,
 })

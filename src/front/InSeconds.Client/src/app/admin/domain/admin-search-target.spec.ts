@@ -1,4 +1,4 @@
-import { searchTarget } from './search-target';
+import { searchTarget } from './admin-search';
 
 describe('searchTarget', () => {
   it('mène chaque résultat à sa page, feuille de détail ouverte', () => {
