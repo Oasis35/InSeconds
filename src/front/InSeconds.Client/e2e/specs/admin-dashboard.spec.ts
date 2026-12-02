@@ -143,15 +143,18 @@ test.describe('Admin - Jour : navigation et demain', () => {
     await admin.login();
     const before = daysAgo(2);
     await admin.openDay(before);
-    const first = await page.getByTestId('dashboard-selected-day').textContent();
+    // Un jour passé affiche sa date `aaaa-mm-jj` sous son nom : c'est elle qu'on lit, une fois le jour chargé.
+    const selected = page.getByTestId('dashboard-selected-day');
+    await expect(selected).toContainText(before);
 
     await page.getByTestId('day-previous').click();
     await expect(page).toHaveURL(/[?&]jour=\d{4}-\d{2}-\d{2}/);
-    await expect(page.getByTestId('dashboard-selected-day')).not.toHaveText(first ?? '');
+    await expect(page).not.toHaveURL(new RegExp(`[?&]jour=${before}`));
+    await expect(selected).not.toContainText(before);
 
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`[?&]jour=${before}`));
-    await expect(page.getByTestId('dashboard-selected-day')).toHaveText(first ?? '');
+    await expect(selected).toContainText(before);
   });
 
   test('« Demain » dit si le défi est prêt et avec quelle marge', async ({ page }) => {
