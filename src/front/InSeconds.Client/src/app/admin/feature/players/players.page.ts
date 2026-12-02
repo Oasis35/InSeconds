@@ -17,7 +17,7 @@ import { PlayersFiltersComponent } from '../../ui/players/players-filters/player
 import { PlayersLoyaltyComponent } from '../../ui/players/players-loyalty/players-loyalty.component';
 import { injectDetailParam } from '../detail/detail-param';
 
-const STREAK_BUCKETS: readonly string[] = ['oneDay', 'short', 'long'];
+const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long']);
 
 /**
  * `/admin/joueurs` : les comptes inscrits, les plus récemment vus d'abord (ou les derniers inscrits, au choix), avec un filtre texte et des
@@ -137,7 +137,7 @@ export class PlayersPage {
   /** La tranche de séries posée par le filtre en cours, pour le bloc des séries ; `null` si le filtre est autre. */
   protected readonly activeBucket = computed(() => {
     const filter = this.store.countFilter();
-    return filter !== null && STREAK_BUCKETS.includes(filter) ? (filter as StreakBucketKey) : null;
+    return filter !== null && STREAK_BUCKETS.has(filter) ? (filter as StreakBucketKey) : null;
   });
 
   constructor() {
