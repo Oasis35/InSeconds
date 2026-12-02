@@ -27,7 +27,7 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
         class="flex-1 min-w-0 min-h-11 inline-flex items-center gap-1.5 text-left">
         <span class="font-medium truncate" style="color:var(--text-hi)">{{ player().pseudo ?? '-' }}</span>
         @if (player().isAdmin) {
-          <span class="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-full"
+          <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
             style="color:var(--color-violet);background:rgb(var(--rgb-violet) / 0.15)">{{ 'admin.players.adminBadge' | translate }}</span>
         }
       </button>

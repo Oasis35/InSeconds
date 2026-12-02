@@ -3,12 +3,12 @@ import { AdminPage } from '../pages/admin.page';
 import { GamePage } from '../pages/game.page';
 import { BlindRoundPage } from '../pages/blind-round.page';
 
-test.describe('Admin - défis de l\'Accueil', () => {
+test.describe('Admin - défis de Jour', () => {
   test.beforeEach(async ({ api }) => {
     await api.reseed();
   });
 
-  test('le calendrier liste les défis existants, le tableau du mois est dans Jeu ; l\'ancien onglet Défis mène à l\'Accueil', async ({ page }) => {
+  test('le calendrier liste les défis existants, le tableau du mois est dans Jeu ; l\'ancien onglet Défis mène à Jour', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
@@ -188,7 +188,7 @@ test.describe('Admin - indicateur joueurs / ID navigateur', () => {
     expect(clipText.slice(0, 8)).toBe(shortId);
   });
 
-  test('le joueur qui vient de jouer apparaît en surbrillance "toi" dans le détail du jour de l\'Accueil', async ({ page, api }) => {
+  test('le joueur qui vient de jouer apparaît en surbrillance "toi" dans le détail du jour de Jour', async ({ page, api }) => {
     await api.reset();
     await page.clock.install({ time: Date.now() });
 

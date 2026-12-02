@@ -5,11 +5,12 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AppError } from '../../../core/errors/app-error';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { SourcesStore } from '../../data-access/sources.store';
 import { PER_RUN_MAX, PER_RUN_MIN, biggestShortfall, bandShape, isValidPerRun } from '../../domain/sources';
 import { PoolBalanceComponent } from '../../ui/sources/pool-balance/pool-balance.component';
 import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.component';
+import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 
 /**
  * `/admin/sources` (depuis « À valider ») : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
@@ -18,7 +19,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
  */
 @Component({
   selector: 'app-sources-page',
-  imports: [DatePipe, RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, PoolBalanceComponent, SourceTileComponent],
+  imports: [AdminEmptyStateComponent, DatePipe, RouterLink, TranslatePipe, ButtonComponent, AdminLoadErrorComponent, PoolBalanceComponent, SourceTileComponent],
   providers: [SourcesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
@@ -31,7 +32,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
       </div>
 
       @if (store.error(); as error) {
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
       }
 
       @if (store.sources(); as sources) {
@@ -47,7 +48,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
           <app-source-tile testId="sources-playlists" [heading]="'admin.sasSources.playlists.title' | translate"
             [summary]="'admin.sasSources.playlists.count' | translate: { count: sources.playlists.length }">
             @if (sources.playlists.length === 0) {
-              <p class="text-sm" style="color:var(--text-muted)" data-testid="playlists-empty">{{ 'admin.sasSources.playlists.none' | translate }}</p>
+              <app-admin-empty-state testId="playlists-empty" messageKey="admin.sasSources.playlists.none" />
             }
             <ul class="flex flex-col">
               @for (p of sources.playlists; track p.playlistId) {

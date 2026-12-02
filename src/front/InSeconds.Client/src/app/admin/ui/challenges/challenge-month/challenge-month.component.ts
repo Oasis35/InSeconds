@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { ChallengeStats } from '../../../domain/challenge';
 import { ChallengeTableComponent } from '../challenge-table/challenge-table.component';
+import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.component';
 
 /**
  * « Les défis de <mois> » : une carte avec ‹ › pour changer de mois et le tableau des défis du mois. Un toucher sur une ligne annonce le
@@ -10,7 +11,7 @@ import { ChallengeTableComponent } from '../challenge-table/challenge-table.comp
  */
 @Component({
   selector: 'app-challenge-month',
-  imports: [TranslatePipe, ButtonComponent, ChallengeTableComponent],
+  imports: [AdminEmptyStateComponent, TranslatePipe, ButtonComponent, ChallengeTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="rounded-(--radius-card) p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="month-challenges">
@@ -24,7 +25,7 @@ import { ChallengeTableComponent } from '../challenge-table/challenge-table.comp
       @if (loading()) {
         <p class="text-sm" style="color:var(--text-muted)" data-testid="month-loading">{{ 'admin.game.monthLoading' | translate }}</p>
       } @else if (challenges().length === 0) {
-        <p class="text-sm" style="color:var(--text-muted)" data-testid="month-empty">{{ 'admin.game.monthEmpty' | translate }}</p>
+        <app-admin-empty-state testId="month-empty" messageKey="admin.game.monthEmpty" />
       } @else {
         <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.game.monthHint' | translate }}</p>
         <div class="overflow-x-auto">

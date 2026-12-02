@@ -3,8 +3,7 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { LanguageService } from '../../../core/i18n/language.service';
-import { ButtonComponent } from '../../../ui/button/button.component';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ChallengesStore } from '../../data-access/challenges.store';
 import { StatsStore } from '../../data-access/stats.store';
 import { formatMonth, neighbourMonth } from '../../domain/challenge';
@@ -26,7 +25,7 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
 @Component({
   selector: 'app-admin-game-page',
   imports: [
-    TranslatePipe, ButtonComponent, ErrorMessageComponent, StatsPeriodComponent, GameSummaryComponent, StatsDayBarsComponent, StatsAnswersComponent,
+    TranslatePipe, AdminLoadErrorComponent, StatsPeriodComponent, GameSummaryComponent, StatsDayBarsComponent, StatsAnswersComponent,
     ChallengeMonthComponent,
   ],
   providers: [StatsStore, ChallengesStore],
@@ -37,10 +36,7 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
       <app-stats-period class="lg:col-span-2" [period]="store.period()" (periodSelected)="store.selectPeriod($event)" />
 
       @if (store.error(); as error) {
-        <div class="lg:col-span-2 flex flex-col items-start gap-2">
-          <app-error-message class="w-full" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
-          <button type="button" appButton variant="secondary" size="sm" (click)="store.load(store.period())" data-testid="stats-retry">{{ 'common.retry' | translate }}</button>
-        </div>
+        <app-admin-load-error class="lg:col-span-2" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load(store.period())" />
       }
 
       @if (store.stats(); as stats) {

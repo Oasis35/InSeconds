@@ -92,7 +92,7 @@ describe('JeuPage', () => {
     const { fixture, element } = await setup(fakeStatsApi({ getStats: failing }));
 
     expect(element.querySelector('app-error-message')?.textContent).toContain('trace-7');
-    byId(element, 'stats-retry')!.click();
+    byId(element, 'admin-retry')!.click();
     await settle(fixture);
 
     expect(element.querySelector('app-error-message')).toBeNull();

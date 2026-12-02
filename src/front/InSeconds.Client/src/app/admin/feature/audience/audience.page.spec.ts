@@ -69,7 +69,7 @@ describe('AudiencePage', () => {
     const { fixture, element } = await setup(fakeStatsApi({ getStats: failing }));
 
     expect(element.querySelector('app-error-message')?.textContent).toContain('trace-9');
-    byId(element, 'stats-retry')!.click();
+    byId(element, 'admin-retry')!.click();
     await settle(fixture);
 
     expect(failing).toHaveBeenCalledTimes(2);

@@ -4,11 +4,12 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { AppError } from '../../../core/errors/app-error';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { CandidatesStore } from '../../data-access/candidates.store';
 import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
+import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 
 /**
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
@@ -18,7 +19,7 @@ import { CandidateListComponent } from '../../ui/candidates/candidate-list/candi
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [RouterLink, TranslatePipe, ErrorMessageComponent, CandidateListComponent],
+  imports: [AdminEmptyStateComponent, RouterLink, TranslatePipe, AdminLoadErrorComponent, CandidateListComponent],
   providers: [CandidatesStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
@@ -30,7 +31,7 @@ import { CandidateListComponent } from '../../ui/candidates/candidate-list/candi
       </div>
 
       @if (store.error(); as error) {
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
       }
 
       <div class="flex flex-wrap items-center gap-2" role="group">
@@ -101,9 +102,7 @@ import { CandidateListComponent } from '../../ui/candidates/candidate-list/candi
         [activeId]="activeId()" [playing]="player.playing()" [progress]="player.progress()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()"
         (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
-        <p class="text-sm" style="color:var(--text-muted)" data-testid="candidates-empty">
-          {{ (store.view() === 'todo' ? 'admin.candidates.empty' : 'admin.candidates.emptyDismissed') | translate }}
-        </p>
+        <app-admin-empty-state testId="candidates-empty" [messageKey]="store.view() === 'todo' ? 'admin.candidates.empty' : 'admin.candidates.emptyDismissed'" />
       }
     </div>
   `,

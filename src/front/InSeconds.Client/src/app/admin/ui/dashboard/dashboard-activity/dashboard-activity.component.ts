@@ -10,7 +10,7 @@ import { DayActivity, activityBarHeightPx, formatDayShort } from '../../../domai
   template: `
     <div class="rounded-xl p-5 flex flex-col gap-3" style="background:var(--bg-surface)">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold uppercase tracking-wide" style="color:var(--text-muted)">{{ 'admin.dashboard.activity30d' | translate }}</h2>
+        <h2 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.dashboard.activity30d' | translate }}</h2>
         <p class="text-xs" style="color:var(--text-faint)">
           {{ 'admin.dashboard.total' | translate }} <span class="font-medium" style="color:var(--text-hi)">{{ total() }}</span> -
           {{ 'admin.dashboard.peak' | translate }} <span class="font-medium" style="color:var(--text-hi)">{{ peak() }}</span>{{ 'admin.dashboard.perDay' | translate }}

@@ -17,7 +17,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await admin.goto();
     await admin.login();
 
-    // Accueil = onglet d'atterrissage → ses stats et celles des défis (joueurs et morceaux du jour) se chargent...
+    // Jour = onglet d'atterrissage → ses stats et celles des défis (joueurs et morceaux du jour) se chargent...
     await expect.poll(() => adminCalls.some(u => u.includes('/api/admin/daily/dashboard'))).toBe(true);
     await expect.poll(() => adminCalls.some(u => u.includes('/api/admin/daily/challenges/stats'))).toBe(true);
     // ...mais pas les morceaux, ni la liste des joueurs

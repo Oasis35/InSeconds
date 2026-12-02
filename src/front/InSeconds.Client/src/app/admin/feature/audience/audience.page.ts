@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { ButtonComponent } from '../../../ui/button/button.component';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { StatsStore } from '../../data-access/stats.store';
 import { todayUtc } from '../../domain/dashboard';
 import { fillDays, unknownSourceCount } from '../../domain/stats';
@@ -25,7 +24,7 @@ const DEVICE_KEYS = ['phone', 'tablet', 'desktop', 'unknown'];
 @Component({
   selector: 'app-admin-audience-page',
   imports: [
-    TranslatePipe, ButtonComponent, ErrorMessageComponent, StatsPeriodComponent, AudienceFiguresComponent, DashboardArrivalsComponent,
+    TranslatePipe, AdminLoadErrorComponent, StatsPeriodComponent, AudienceFiguresComponent, DashboardArrivalsComponent,
     StatsCohortTableComponent, StatsDayBarsComponent,
   ],
   providers: [StatsStore],
@@ -36,10 +35,7 @@ const DEVICE_KEYS = ['phone', 'tablet', 'desktop', 'unknown'];
       <app-stats-period class="lg:col-span-2" [period]="store.period()" (periodSelected)="store.selectPeriod($event)" />
 
       @if (store.error(); as error) {
-        <div class="lg:col-span-2 flex flex-col items-start gap-2">
-          <app-error-message class="w-full" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
-          <button type="button" appButton variant="secondary" size="sm" (click)="store.load(store.period())" data-testid="stats-retry">{{ 'common.retry' | translate }}</button>
-        </div>
+        <app-admin-load-error class="lg:col-span-2" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load(store.period())" />
       }
 
       @if (store.stats(); as stats) {
