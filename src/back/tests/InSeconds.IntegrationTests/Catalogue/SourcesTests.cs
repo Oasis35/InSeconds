@@ -148,6 +148,30 @@ public class SourcesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("catalogue.too_many_playlists", await ProblemCode(response));
     }
 
+    [Fact]
+    public async Task Suivre_DeuxFoisAuMemeMoment_LeSecondEst409PasUn500()
+    {
+        ServePlaylistInfo(888, """{"id":888,"title":"Hits France 2020","nb_tracks":50}""");
+
+        var responses = await Task.WhenAll(PostAsync($"{Sources}/playlists", "888"), PostAsync($"{Sources}/playlists", "888"));
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], responses.Select(r => r.StatusCode).Order());
+        Assert.Equal(2, (await GetAsync()).Playlists.Count);
+    }
+
+    [Fact]
+    public async Task Lancer_InterrupteurOuvert_LanceUnPassageEnArrierePlan()
+    {
+        await _app.Admin().PutAsJsonAsync($"{Sources}/settings", new UpdateSourcesSettings(true, 20), Ct);
+
+        var response = await _app.Admin().PostAsync($"{Sources}/run", null, Ct);
+
+        Assert.True((await response.Content.ReadFromJsonAsync<RunSuggestionsResponse>(Ct))!.Started);
+        await Waiting.UntilAsync(
+            () => _app.Deezer.Requests.Any(r => r.StartsWith("/playlist/5310238702/tracks", StringComparison.Ordinal)),
+            "Le passage lancé à la main n'a pas lu la playlist suivie.", Ct);
+    }
+
     private const int FollowedPlaylistLimit = InSeconds.Api.Modules.Catalogue.Domain.FollowedPlaylist.MaxFollowed;
 
     [Fact]

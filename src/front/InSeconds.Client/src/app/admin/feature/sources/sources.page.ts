@@ -62,7 +62,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
                       }
                     </span>
                   </span>
-                  <button type="button" class="text-sm underline min-h-11 px-1 shrink-0" [disabled]="store.busy()" (click)="unfollow(p.playlistId)"
+                  <button type="button" appButton variant="ghost" size="sm" class="shrink-0" [disabled]="store.busy()" (click)="unfollow(p.playlistId)"
                     [attr.aria-label]="'admin.sasSources.playlists.unfollow' | translate: { title: p.title }" data-testid="playlist-unfollow">{{ 'admin.sasSources.playlists.unfollowShort' | translate }}</button>
                 </li>
               }
@@ -77,7 +77,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
                   [placeholder]="'admin.sasSources.playlists.placeholder' | translate" data-testid="playlist-input" />
               </label>
               @if (store.checked(); as checked) {
-                <p class="mt-2 text-sm" style="color:var(--color-accent-2)" role="status" data-testid="playlist-checked">
+                <p class="mt-2 text-sm" style="color:var(--color-success)" role="status" data-testid="playlist-checked">
                   ✓ {{ (checked.alreadyFollowed ? 'admin.sasSources.playlists.checkedFollowed' : 'admin.sasSources.playlists.checked') | translate: { title: checked.title, count: checked.trackCount } }}
                 </p>
               }
@@ -104,7 +104,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
                 [value]="perRunShown(sources.perRun)" (input)="setPerRun($event)" data-testid="rhythm-per-run" />
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
-              <button type="button" appButton size="sm" [disabled]="store.busy() || !perRunChanged(sources.perRun)" (click)="savePerRun(sources.enabled)" data-testid="rhythm-save">{{ 'admin.sasSources.rhythm.save' | translate }}</button>
+              <button type="button" appButton variant="neutral" size="sm" [disabled]="store.busy() || !perRunChanged(sources.perRun)" (click)="savePerRun(sources.enabled)" data-testid="rhythm-save">{{ 'admin.sasSources.rhythm.save' | translate }}</button>
               <button type="button" appButton variant="neutral" size="sm" [disabled]="store.busy() || !sources.enabled" (click)="run()" data-testid="rhythm-run">{{ 'admin.sasSources.rhythm.run' | translate }}</button>
             </div>
             @if (!sources.enabled) {

@@ -54,6 +54,8 @@ public static class WolverineSetup
         // Le sas des candidats : un lot après l'autre (quota de Deezer, et deux ajouts en même temps ne doivent pas créer le même genre neuf).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ReadCandidates>().Sequential();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.AddCandidatesToCatalogue>().Sequential();
+        // Un passage de suggestion à la fois (« Lancer maintenant » pendant celui du lundi, ou un double clic) : deux passages liraient les mêmes listes et se disputeraient les mêmes candidats.
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks>().Sequential();
 
         opts.CodeGeneration.TypeLoadMode = TypeLoadModeFor(environment);
         // En test, rien n'est écrit dans Internal/Generated : seuls les handlers propres aux tests y sont compilés.

@@ -109,6 +109,23 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task UnePlaylistSansReponse_GardeSonDernierPassage()
+    {
+        await using var app = await CreateAsync(enabled: true);
+        await app.Api.ExecuteAsync(
+            "INSERT INTO catalogue.followed_playlists (deezer_playlist_id, title, track_count, added_at, last_read_at, last_added) " +
+            "VALUES (778, 'Muette', 10, now(), '2026-11-24T09:00:00Z', 5)");
+        ServePlaylist(app, Item(101, "Art A", "Song One", 900_000));
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(1, report["listsRead"]);
+        Assert.Equal(1, report["listsFailed"]);
+        Assert.Equal(5, await app.Api.ScalarAsync<int>("SELECT last_added FROM catalogue.followed_playlists WHERE deezer_playlist_id = 778"));
+        Assert.Equal(1, await app.Api.ScalarAsync<int>("SELECT last_added FROM catalogue.followed_playlists WHERE deezer_playlist_id = 777"));
+    }
+
+    [Fact]
     public async Task UnSecondPassage_NeRedeposeRien_EtUnEcarteNeRevientJamais()
     {
         await using var app = await CreateAsync(enabled: true);

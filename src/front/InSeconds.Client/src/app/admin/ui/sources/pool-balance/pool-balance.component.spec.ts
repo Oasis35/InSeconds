@@ -22,8 +22,8 @@ describe('PoolBalanceComponent', () => {
 
     const fills = fixture.nativeElement.querySelectorAll('[data-testid="balance-fill"]') as NodeListOf<HTMLElement>;
     const targets = fixture.nativeElement.querySelectorAll('[data-testid="balance-target"]') as NodeListOf<HTMLElement>;
-    expect(fills.length).toBe(5);
-    expect(targets.length).toBe(5);
+    expect(fills).toHaveLength(5);
+    expect(targets).toHaveLength(5);
     expect(fills[0].style.width).toBe('38%');
     expect(targets[2].style.left).toBe('30%');
   });

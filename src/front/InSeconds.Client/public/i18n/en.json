@@ -1003,9 +1003,9 @@
       },
       "playlists": {
         "title": "Followed playlists",
-        "count": "{{ count }} followed",
+        "count": "Followed: {{ count }}",
         "none": "No followed playlist: nothing is suggested.",
-        "lastRun": "{{ count }} tracks · run of {{ date }}, {{ added }} added",
+        "lastRun": "{{ count }} tracks · run of {{ date }}: {{ added }} added",
         "neverRead": "{{ count }} tracks · not read yet",
         "unfollowShort": "Remove",
         "unfollow": "Stop following {{ title }}",

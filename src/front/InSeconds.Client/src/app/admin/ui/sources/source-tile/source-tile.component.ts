@@ -11,12 +11,14 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
   template: `
     <section class="px-4" style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-card)">
       <h2 class="m-0">
-        <button type="button" class="w-full min-h-14 flex items-center justify-between gap-3 text-left lg:cursor-default" [attr.aria-expanded]="open()"
+        <button type="button" class="w-full min-h-14 py-2 flex items-center justify-between gap-3 text-left lg:cursor-default" [attr.aria-expanded]="open()"
           [attr.aria-controls]="bodyId()" (click)="open.set(!open())" [attr.data-testid]="testId() + '-toggle'">
-          <span class="text-base font-semibold" style="color:var(--text-hi)">{{ heading() }}</span>
-          <span class="flex-1 text-right text-xs min-w-0 truncate" [style.color]="summaryWarn() ? 'var(--text-accent)' : 'var(--text-muted)'"
-            [attr.data-testid]="testId() + '-summary'">{{ summary() }}</span>
-          <span class="lg:hidden w-4 text-center text-sm" style="color:var(--text-muted)" aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>
+          <span class="min-w-0 flex flex-col">
+            <span class="text-base font-semibold" style="color:var(--text-hi)">{{ heading() }}</span>
+            <span class="text-xs" [style.color]="summaryWarn() ? 'var(--text-accent)' : 'var(--text-muted)'"
+              [attr.data-testid]="testId() + '-summary'">{{ summary() }}</span>
+          </span>
+          <span class="lg:hidden w-4 text-center text-sm shrink-0" style="color:var(--text-muted)" aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>
         </button>
       </h2>
       <div [id]="bodyId()" class="pb-4 pt-3 lg:block" [class.hidden]="!open()" style="border-top:1px solid var(--border-subtle)" [attr.data-testid]="testId() + '-body'">
