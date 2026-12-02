@@ -14,7 +14,7 @@ import { DashboardDayCalendarComponent } from '../dashboard-day-calendar/dashboa
   host: { class: 'flex flex-col gap-3' },
   template: `
     <div class="flex items-center justify-between gap-2">
-      <button type="button" (click)="previous.emit()" [disabled]="!canGoToPrevious()" [attr.aria-label]="'admin.dashboard.previousDay' | translate"
+      <button type="button" (click)="previous.emit()" [disabled]="!canGoToPrevious()" [attr.aria-label]="'admin.dashboard.previousDay' | translate" data-testid="day-previous"
         class="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg transition-colors text-sm disabled:opacity-30 disabled:cursor-not-allowed"
         style="background:var(--bg-inactive);color:var(--text-hi)">
         ‹
@@ -30,7 +30,7 @@ import { DashboardDayCalendarComponent } from '../dashboard-day-calendar/dashboa
           <span class="text-xs" style="color:var(--text-muted)">{{ day() }}</span>
         }
       </div>
-      <button type="button" (click)="next.emit()" [disabled]="!canGoToNext()" [attr.aria-label]="'admin.dashboard.nextDay' | translate"
+      <button type="button" (click)="next.emit()" [disabled]="!canGoToNext()" [attr.aria-label]="'admin.dashboard.nextDay' | translate" data-testid="day-next"
         class="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg transition-colors text-sm disabled:opacity-30 disabled:cursor-not-allowed"
         style="background:var(--bg-inactive);color:var(--text-hi)">
         ›

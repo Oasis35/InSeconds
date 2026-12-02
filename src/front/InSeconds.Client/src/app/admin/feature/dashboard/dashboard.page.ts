@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
@@ -9,13 +10,17 @@ import { SessionStore } from '../../../core/session/session.store';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { ChallengesStore } from '../../data-access/challenges.store';
+import { SystemStore } from '../../data-access/system.store';
 import { DashboardStore } from '../../data-access/dashboard.store';
 import { ChallengeTrackStats, monthOf } from '../../domain/challenge';
-import { parseDay, todayUtc } from '../../domain/dashboard';
+import { parseDay, shiftDay, todayUtc } from '../../domain/dashboard';
+import { isFrozenDay, kpisFromPhoto, rankTracks, tomorrowReadiness } from '../../domain/day-view';
 import { ChallengePlayerChipsComponent } from '../../ui/challenges/challenge-player-chips/challenge-player-chips.component';
 import { ChallengeScoreChartComponent } from '../../ui/challenges/challenge-score-chart/challenge-score-chart.component';
 import { ChallengeTrackStatsComponent } from '../../ui/challenges/challenge-track-stats/challenge-track-stats.component';
 import { DashboardActivityComponent } from '../../ui/dashboard/dashboard-activity/dashboard-activity.component';
+import { DayActionsMenuComponent } from '../../ui/dashboard/day-actions-menu/day-actions-menu.component';
+import { TomorrowReadinessComponent } from '../../ui/dashboard/tomorrow-readiness/tomorrow-readiness.component';
 import { DashboardDayNavComponent } from '../../ui/dashboard/dashboard-day-nav/dashboard-day-nav.component';
 import { DashboardKpisComponent } from '../../ui/dashboard/dashboard-kpis/dashboard-kpis.component';
 import { TrackChartDialog } from './track-chart/track-chart.dialog';
@@ -40,7 +45,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
   selector: 'app-admin-dashboard-page',
   imports: [
     NgTemplateOutlet, TranslatePipe, ErrorMessageComponent, DashboardDayNavComponent, DashboardKpisComponent, DashboardActivityComponent,
-    ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent,
+    ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent, DayActionsMenuComponent, TomorrowReadinessComponent,
   ],
   providers: [DashboardStore, ChallengesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,8 +59,8 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
       </button>
       @if (tracksOpen()) {
         <div class="flex flex-col gap-2" data-testid="day-tracks">
-          @for (t of list; track t.position) {
-            <app-challenge-track-stats [track]="t" (showChart)="openChart($event)" />
+          @for (t of rankTracks(list); track t.track.position; let i = $index) {
+            <app-challenge-track-stats [ranked]="t" [rank]="i + 1" (showChart)="openChart($event)" />
           }
         </div>
       }
@@ -79,16 +84,36 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
       @if (store.dashboard(); as dashboard) {
         <div class="flex flex-col gap-4 min-w-0">
           <div class="rounded-xl p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="day-card">
-            <app-dashboard-day-nav
-              [day]="store.selectedDay()" [locale]="locale()" [isToday]="store.isSelectedDayToday()"
-              [canGoToPrevious]="store.canGoToPreviousDay()" [canGoToNext]="store.canGoToNextDay()"
-              [availableDays]="dashboard.availableDays"
-              (previous)="store.shiftDay(-1)" (next)="store.shiftDay(1)" (daySelected)="store.selectDay($event)" />
-            <app-dashboard-kpis class="flex flex-col gap-3" [kpis]="dashboard.kpis" [openByDefault]="wide()"
-              [canRecompute]="dayChallenge()?.canRecompute ?? false" [computedAt]="dayChallenge()?.computedAt ?? null"
-              [recomputing]="recomputing()" [recomputeErrorKey]="recomputeErrorKey()" (recompute)="recompute()"
-              [recomputingAll]="challenges.recomputingAll()" [recomputeAllResult]="challenges.recomputeAllResult()"
-              [recomputeAllErrorKey]="recomputeAllErrorKey()" (recomputeAll)="recomputeAll()" />
+            <div class="flex items-start gap-2">
+              <app-dashboard-day-nav class="flex-1 min-w-0"
+                [day]="store.selectedDay()" [locale]="locale()" [isToday]="store.isSelectedDayToday()"
+                [canGoToPrevious]="store.canGoToPreviousDay()" [canGoToNext]="store.canGoToNextDay()"
+                [availableDays]="dashboard.availableDays"
+                (previous)="go(-1)" (next)="go(1)" (daySelected)="goTo($event)" />
+              <app-day-actions-menu
+                [canRecompute]="dayChallenge()?.canRecompute ?? false" [recomputing]="recomputing()" [recomputingAll]="challenges.recomputingAll()"
+                (recompute)="recompute()" (recomputeAll)="recomputeAll()" />
+            </div>
+            @if (recomputeErrorKey(); as key) {
+              <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="recompute-error">{{ key | translate }}</p>
+            }
+            @if (recomputeAllErrorKey(); as key) {
+              <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="recompute-all-error">{{ key | translate }}</p>
+            }
+            @if (challenges.recomputeAllResult(); as result) {
+              <p role="status" class="text-xs" data-testid="recompute-all-result" [style.color]="result.failed.length > 0 ? 'var(--text-error)' : 'var(--text-muted)'">
+                {{ doneKey(result.recomputed) | translate: { count: result.recomputed, failed: result.failed.length } }}
+                @if (result.failed.length > 0) {
+                  <span data-testid="recompute-all-failed-days">{{ 'admin.challenges.recomputeAllFailedDays' | translate: { days: result.failed.join(', ') } }}</span>
+                }
+              </p>
+            }
+            @if (photoPending()) {
+              <p class="text-sm text-center" style="color:var(--text-muted)" data-testid="day-photo-loading">{{ 'admin.dashboard.loading' | translate }}</p>
+            } @else {
+              <app-dashboard-kpis class="flex flex-col gap-3" [kpis]="kpisView()" [openByDefault]="wide()"
+                [frozen]="dayChallenge()?.computedAt != null" [computedAt]="dayChallenge()?.computedAt ?? null" />
+            }
 
             <!-- Téléphone : les joueurs puis les morceaux du jour dans la carte (sur PC, dans la colonne de droite). -->
             @if (!wide()) {
@@ -101,9 +126,11 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
             }
           </div>
 
+          <app-tomorrow-readiness [readiness]="tomorrow()" />
+
           <app-dashboard-activity
             [activity]="dashboard.activity" [selectedDay]="store.selectedDay()" [total]="store.totalPlayers()"
-            [peak]="store.maxDailyPlayers()" [locale]="locale()" (daySelected)="store.selectDay($event)" />
+            [peak]="store.maxDailyPlayers()" [locale]="locale()" (daySelected)="goTo($event)" />
         </div>
 
         @if (wide()) {
@@ -137,6 +164,9 @@ export class DashboardPage {
   private readonly modal = inject(ModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly system = inject(SystemStore);
+  protected readonly rankTracks = rankTracks;
+  private readonly params = toSignal(this.route.queryParamMap);
 
   protected readonly locale = computed(() => this.language.current());
   protected readonly youId = computed(() => this.session.player()?.id ?? null);
@@ -144,6 +174,23 @@ export class DashboardPage {
   protected readonly tracksOpen = linkedSignal(() => this.wide());
   /** Le défi du jour affiché, s'il est parmi les 30 derniers (ses joueurs et ses morceaux) ; sinon rien. */
   protected readonly dayChallenge = computed(() => this.challenges.stats().find(c => c.date === this.store.selectedDay()) ?? null);
+
+  /** Un jour figé se lit dans sa photo : tant qu'elle n'est pas arrivée, les chiffres du direct ne s'affichent pas (ils pourraient différer). */
+  protected readonly photoPending = computed(() => {
+    const day = this.store.selectedDay();
+    if (day === null || this.store.dashboard()?.kpis == null || this.dayChallenge() !== null || !isFrozenDay(day, new Date())) return false;
+    return !this.challenges.error() && (!this.challenges.isFulfilled() || this.challenges.loadingMonth() !== null);
+  });
+  /** Les chiffres du jour : ceux de la photo figée pour un jour figé, sinon ceux du direct. */
+  protected readonly kpisView = computed(() => {
+    const kpis = this.store.dashboard()?.kpis ?? null;
+    return kpis === null ? null : kpisFromPhoto(kpis, this.dayChallenge());
+  });
+  /** Demain : prêt ou non, et la marge ; rien tant que la lecture de la coque n'est pas faite. */
+  protected readonly tomorrow = computed(() => {
+    const next = this.system.nextChallenge();
+    return next ? tomorrowReadiness(next, this.system.lastRuns()) : null;
+  });
 
   protected readonly recomputing = computed(() => {
     const day = this.store.selectedDay();
@@ -165,16 +212,26 @@ export class DashboardPage {
 
   constructor() {
     const day = parseDay(this.route.snapshot.queryParamMap.get('jour'));
-    // Le jour affiché → adresse, une fois lu ; aujourd'hui n'y est pas écrit. `replaceUrl` : « précédent » ne revient pas jour par jour.
+    // L'adresse → le jour affiché : Retour et Avancer rejouent les jours visités (un changement de jour empile l'adresse). La première
+    // valeur est celle de l'ouverture (lue par `load`) ; seul un changement d'adresse relit.
+    let seen: string | null | undefined;
+    effect(() => {
+      const params = this.params();
+      if (!params) return;
+      const raw = params.get('jour');
+      const first = seen === undefined;
+      const changed = raw !== seen;
+      seen = raw;
+      if (first || !changed) return;
+      const wanted = parseDay(raw) ?? todayUtc(new Date());
+      untracked(() => void this.store.selectDay(wanted));
+    });
+    // Le jour affiché → adresse, quand elle ne le dit pas déjà (jour par défaut de l'API, adresse invalide) : sans empiler.
     effect(() => {
       const selected = this.store.selectedDay();
       if (selected === null) return;
-      untracked(() => void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { jour: selected === todayUtc(new Date()) ? null : selected },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      }));
+      const current = untracked(() => parseDay(this.params()?.get('jour')) ?? todayUtc(new Date()));
+      if (current !== selected) untracked(() => void this.navigateTo(selected, true));
     });
     // Le mois du jour affiché est lu à la demande : un jour de plus de 30 défis a ses joueurs et ses morceaux après un instant.
     effect(() => {
@@ -184,6 +241,32 @@ export class DashboardPage {
     });
     void this.store.load(day ?? undefined);
     void this.challenges.load();
+  }
+
+  /** Change de jour en empilant l'adresse : Retour revient au jour d'avant. */
+  private navigateTo(day: string, replaceUrl = false): Promise<boolean> {
+    return this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { jour: day === todayUtc(new Date()) ? null : day },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
+
+  /** Jour voisin (`delta` > 0 vers le futur) ; sans effet au bout de la liste. */
+  protected go(delta: number): void {
+    const next = shiftDay(this.store.dashboard()?.availableDays ?? [], this.store.selectedDay(), delta);
+    if (next !== null) void this.navigateTo(next);
+  }
+
+  protected goTo(day: string): void {
+    if (day !== this.store.selectedDay()) void this.navigateTo(day);
+  }
+
+  /** « Aucun jour », « 1 jour », « N jours » recalculés : trois libellés, « 0 jour » étant faux. */
+  protected doneKey(recomputed: number): string {
+    if (recomputed === 0) return 'admin.challenges.recomputeAllDoneNone';
+    return recomputed === 1 ? 'admin.challenges.recomputeAllDoneOne' : 'admin.challenges.recomputeAllDone';
   }
 
   /** Recalcule le jour affiché, puis relit l'accueil : les chiffres du jour viennent de la photo figée, que le recalcul vient de refaire. */

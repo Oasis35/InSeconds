@@ -532,7 +532,9 @@
       "sortBy": "Sort by",
       "sortDirection": "Reverse the sort",
       "answersCount": "{{ count }} answer(s)",
-      "selectionBar": { "label": "Actions on the selection" },
+      "selectionBar": {
+        "label": "Actions on the selection"
+      },
       "colFound": "Artist or title found",
       "foundHint": "Over {{ count }} answers",
       "hardestFirst": "Least found",
@@ -607,8 +609,6 @@
       "peak": "Peak",
       "perDay": "/day",
       "noCompletedInPeriod": "No completed game in this period.",
-      "abandon": "give-up",
-      "abandons": "give-ups",
       "median": "Median",
       "min": "Min",
       "avg": "Avg.",
@@ -624,22 +624,50 @@
       "nextDay": "Next day",
       "kpiNew": "New",
       "kpiNewHint": "Players whose very first game was today's",
-      "pending": "in progress",
-      "expiredOne": "unfinished",
-      "expired": "unfinished",
-      "rate": "{{ rate }}%",
-      "completionRate": "finish",
       "accountCreated": "account created",
       "accountsCreated": "accounts created",
-      "dayTracks": "Today's tracks",
+      "dayTracks": "Tracks of the day, hardest first",
       "details": "Details",
       "arrived": "Arrived:",
       "amongFinishers": "Finished:",
       "regulars": "regulars",
       "newcomer": "newcomer",
       "newcomers": "newcomers",
-      "frozenAt": "Stats frozen on {{ date }}",
-      "frozen": "Stats frozen"
+      "frozenAt": "Figures frozen on {{ date }}",
+      "frozen": "Frozen figures",
+      "live": "Live figures",
+      "trackSuccess": "found (artist or title)",
+      "trackAnswers": "{{ count }} answers",
+      "trackOfDay": "track {{ n }} of the challenge",
+      "funnel": {
+        "started": "Games started",
+        "none": "No game started that day.",
+        "of": "of {{ total }}",
+        "completed": "Completed",
+        "abandoned": "Abandoned",
+        "unfinished": "Unfinished",
+        "pending": "In progress"
+      },
+      "actions": {
+        "menu": "Day actions",
+        "liveDay": "Available from D-2: yesterday and today are computed live."
+      },
+      "tomorrow": {
+        "title": "Tomorrow",
+        "badge": {
+          "ready": "ready",
+          "low": "low margin",
+          "insufficient": "not ready",
+          "retrying": "check"
+        },
+        "margin": "{{ margin }} playable tracks beyond the {{ required }} of the challenge.",
+        "insufficient": "{{ count }} drawable tracks for {{ required }} needed: the midnight draw will fail.",
+        "retryAt": "Generation failed, next try at {{ time }}.",
+        "failed": "Generation failed.",
+        "toCandidates": "Add from To review",
+        "toPool": "See tracks",
+        "toSystem": "See System"
+      }
     },
     "challenges": {
       "previousMonth": "Previous month",

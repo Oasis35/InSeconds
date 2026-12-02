@@ -220,19 +220,31 @@ export class AdminPage {
     return this.page.getByTestId('day-detail');
   }
 
-  /** La ligne « Stats figées … · Recalculer » du détail des chiffres du jour (jour figé seulement). */
+  /** La ligne « Chiffres figés le … » (ou « en direct ») du détail des chiffres du jour. */
   frozenLine(): Locator {
     return this.page.getByTestId('kpi-frozen');
   }
 
-  /** Lance le recalcul du jour affiché : le lien, puis la confirmation. */
+  /** L'erreur du dernier recalcul du jour affiché, sous la date. */
+  recomputeError(): Locator {
+    return this.page.getByTestId('recompute-error');
+  }
+
+  /** Ouvre le menu « ⋯ » de la carte du jour. */
+  async openDayMenu(): Promise<void> {
+    await this.page.getByTestId('day-actions-toggle').click();
+  }
+
+  /** Lance le recalcul du jour affiché : le menu « ⋯ », l'entrée, puis la confirmation. */
   async recomputeDay(): Promise<void> {
+    await this.openDayMenu();
     await this.page.getByTestId('recompute-link').click();
     await this.page.getByTestId('recompute-yes').click();
   }
 
-  /** Lance le recalcul de tous les jours figés : le lien, puis la confirmation. */
+  /** Lance le recalcul de tous les jours figés : le menu « ⋯ », l'entrée, puis la confirmation. */
   async recomputeAllDays(): Promise<void> {
+    await this.openDayMenu();
     await this.page.getByTestId('recompute-all-link').click();
     await this.page.getByTestId('recompute-all-yes').click();
   }
