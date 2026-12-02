@@ -32,6 +32,12 @@ describe('BarChartComponent', () => {
     expect(render([two[0]]).nativeElement.querySelector('[data-testid="bar-chart-legend"]')).toBeNull();
   });
 
+  it('une valeur absente est « - » dans le tableau, pas un zéro', () => {
+    const element = render([{ labelKey: 'a', color: 'var(--color-violet)', values: [2, null] }]).nativeElement as HTMLElement;
+    const rows = Array.from(element.querySelectorAll('[data-testid="bar-chart-table"] tbody tr'));
+    expect(rows.map(r => r.lastElementChild!.textContent)).toEqual(['2', '-']);
+  });
+
   it('suit un changement de valeurs sans casser', async () => {
     const fixture = render(two);
     await fixture.whenStable();

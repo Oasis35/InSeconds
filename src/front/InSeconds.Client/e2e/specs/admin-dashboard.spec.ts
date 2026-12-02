@@ -8,7 +8,7 @@ test.describe('Admin - défis de l\'Accueil', () => {
     await api.reseed();
   });
 
-  test('le calendrier et le tableau du mois listent les défis existants ; l\'ancien onglet Défis mène à l\'Accueil', async ({ page }) => {
+  test('le calendrier liste les défis existants, le tableau du mois est dans Jeu ; l\'ancien onglet Défis mène à l\'Accueil', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
@@ -23,11 +23,15 @@ test.describe('Admin - défis de l\'Accueil', () => {
     await expect(page.getByTestId('calendar-day')).toHaveCount(expectedCount);
     await page.getByTestId('day-picker-toggle').click();
 
-    // Le tableau du mois est replié d'office ; ouvert, il a une ligne par défi du mois.
-    await expect(page.getByTestId('challenge-table-row')).toHaveCount(0);
-    await page.getByTestId('month-challenges-toggle').click();
-    await expect(page.getByTestId('challenge-table-row')).toHaveCount(expectedCount);
+    // Le tableau du mois n'est plus sur Jour : il est dans Jeu.
+    await expect(page.getByTestId('month-challenges')).toHaveCount(0);
     await expect(page.getByTestId('day-detail')).toBeVisible();
+
+    // Jeu : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
+    await page.goto('/admin/jeu');
+    await expect(page.getByTestId('challenge-table-row')).toHaveCount(expectedCount);
+    await page.getByTestId('challenge-table-row').first().click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\?jour=\d{4}-\d{2}-\d{2}$/);
 
     await page.goto('/admin/defis?mois=' + monthPrefix);
     await expect(page).toHaveURL(/\/admin\/dashboard$/);

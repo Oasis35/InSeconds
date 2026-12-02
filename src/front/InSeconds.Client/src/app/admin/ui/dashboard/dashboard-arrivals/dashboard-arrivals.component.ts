@@ -11,8 +11,9 @@ const SHARE_STYLES = [
 const REST_STYLE = 'background:var(--text-sep)';
 
 /**
- * « D'où viennent les nouveaux · N jours », en tête de l'onglet Stats : les joueurs créés ces 30 jours, une barre empilée des trois
- * sources les plus fréquentes et du reste, et la légende en pourcentages. Rien sans arrivée.
+ * « D'où viennent les arrivés · N jours », sur la page Audience : les joueurs créés sur la période, une barre empilée des trois sources
+ * les plus fréquentes et du reste, et la légende en pourcentages ; dessous, combien d'arrivés n'ont aucune source notée (`unknown`, hors
+ * des pourcentages). Rien sans arrivée.
  */
 @Component({
   selector: 'app-dashboard-arrivals',
@@ -22,8 +23,8 @@ const REST_STYLE = 'background:var(--text-sep)';
     @if (shares().length > 0) {
       <div class="rounded-xl p-4 flex flex-col gap-2" style="background:var(--bg-surface)" data-testid="dashboard-arrivals">
         <div class="flex items-baseline justify-between gap-2 text-xs" style="color:var(--text-muted)">
-          <span class="font-semibold">{{ 'admin.dashboard.arrivalsTitle' | translate: { days: days() } }}</span>
-          <span><span class="font-semibold tabular-nums" style="color:var(--text-hi)">{{ total() }}</span> {{ 'admin.dashboard.arrivalsCount' | translate }}</span>
+          <h2 class="font-semibold">{{ 'admin.audience.originTitle' | translate: { days: days() } }}</h2>
+          <span><span class="font-semibold tabular-nums" style="color:var(--text-hi)">{{ total() }}</span> {{ 'admin.audience.originCount' | translate }}</span>
         </div>
         <div class="flex h-3 gap-0.5 rounded-full overflow-hidden" aria-hidden="true">
           @for (share of shares(); track share.source; let i = $index) {
@@ -39,6 +40,9 @@ const REST_STYLE = 'background:var(--text-sep)';
             </span>
           }
         </div>
+        @if (unknown() > 0) {
+          <p class="text-xs" style="color:var(--text-muted)" data-testid="arrivals-unknown">{{ 'admin.audience.originUnknown' | translate: { count: unknown() } }}</p>
+        }
       </div>
     }
   `,
@@ -47,6 +51,8 @@ export class DashboardArrivalsComponent {
   readonly arrivals = input.required<readonly ArrivalCount[]>();
   /** La période comptée, dans le titre. */
   readonly days = input(30);
+  /** Les arrivés sans source notée : dits sous la barre, jamais dans ses pourcentages. */
+  readonly unknown = input(0);
 
   protected readonly shares = computed(() => arrivalShares(this.arrivals()));
   protected readonly total = computed(() => this.arrivals().reduce((sum, a) => sum + a.count, 0));
