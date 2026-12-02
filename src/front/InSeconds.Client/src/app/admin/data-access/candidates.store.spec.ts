@@ -84,6 +84,24 @@ describe('CandidatesStore', () => {
     expect(api.dismissCandidates).toHaveBeenLastCalledWith([4], false);
   });
 
+  it('agit sur un seul candidat sans toucher aux autres cases cochées', async () => {
+    await setup();
+    store.toggleSelection(1);
+    store.toggleSelection(2);
+
+    await store.addOne(1);
+    expect(api.addCandidates).toHaveBeenCalledWith([1]);
+    expect(store.selectedIds()).toEqual([2]);
+
+    await store.dismissOne(2);
+    expect(api.dismissCandidates).toHaveBeenCalledWith([2], true);
+    expect(store.selectedIds()).toEqual([]);
+
+    await store.restoreOne(4);
+    expect(api.dismissCandidates).toHaveBeenLastCalledWith([4], false);
+    expect(api.listCandidates).toHaveBeenCalledTimes(4);
+  });
+
   it('rend l\'erreur d\'une action et relit quand même la liste', async () => {
     await setup([a], { addCandidates: vi.fn(() => Promise.reject(problem(422, 'catalogue.candidate_preview_missing'))) });
     store.toggleSelection(1);

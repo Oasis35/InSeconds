@@ -1,9 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
 import { AudioPreviewPlayer, PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../../core/audio-preview/audio-preview.player';
-import { ModalService } from '../../../ui/modal/modal.service';
+import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
 import { Candidate } from '../../domain/candidates';
 import { CandidatesPage } from './candidates.page';
@@ -24,15 +23,12 @@ describe('CandidatesPage', () => {
   ];
 
   let api: FakeCatalogueApi;
-  let modal: { open: ReturnType<typeof vi.fn> };
 
   async function render(overrides: Partial<FakeCatalogueApi> = {}) {
     api = fakeCatalogueApi({ listCandidates: vi.fn(async () => list), ...overrides });
-    modal = { open: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), provideCatalogueApiFake(api),
-        { provide: ModalService, useValue: modal },
         { provide: PREVIEW_AUDIO_FACTORY, useValue: () => new FakeAudio() },
       ],
     });
@@ -43,7 +39,7 @@ describe('CandidatesPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     const q = <T extends HTMLElement>(testid: string) => el.querySelector<T>(`[data-testid="${testid}"]`)!;
     const rows = () => Array.from(el.querySelectorAll('[data-testid="candidate"]'));
-    return { fixture, el, q, rows, settle, player: fixture.debugElement.injector.get(AudioPreviewPlayer) };
+    return { fixture, el, q, rows, settle, player: fixture.debugElement.injector.get(AudioPreviewPlayer), bar: TestBed.inject(AdminActionBar) };
   }
 
   it('montre les candidats à traiter, A d\'abord, et leur nombre', async () => {
@@ -51,27 +47,43 @@ describe('CandidatesPage', () => {
 
     expect(rows().map(r => r.textContent)).toEqual([expect.stringContaining('Lose Yourself'), expect.stringContaining('Drill FR'), expect.anything()]);
     expect(q('candidates-view-todo').textContent).toContain('admin.candidates.viewTodo');
-    expect(q<HTMLButtonElement>('candidates-add').disabled).toBe(true);
+    expect(q('candidates-add')).toBeNull();
   });
 
-  it('ajoute la sélection cochée au pool, puis le dit', async () => {
-    const { rows, q, settle } = await render();
+  it('ajoute la sélection cochée au pool depuis la barre contextuelle, puis le dit', async () => {
+    const { rows, q, settle, bar } = await render();
+    expect(bar.state()).toBeNull();
     rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
-    expect(q<HTMLButtonElement>('candidates-add').disabled).toBe(false);
 
-    q('candidates-add').click();
+    expect(bar.state()?.count).toBe(1);
+    expect(bar.state()?.actions.map(a => [a.id, a.variant, a.disabled])).toEqual([['add', 'primary', false], ['dismiss', 'neutral', false]]);
+    bar.run('add');
     await settle();
 
     expect(api.addCandidates).toHaveBeenCalledWith([1]);
     expect(q('candidates-add-result')).not.toBeNull();
+    expect(bar.state()).toBeNull();
+  });
+
+  it('ne propose que « Remettre » dans la vue des écartés', async () => {
+    const { q, settle, bar } = await render();
+    q('candidates-view-dismissed').click();
+    await settle();
+    expect(bar.state()).toBeNull();
+
+    const check = () => (q('candidates-list') as HTMLElement).querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!;
+    check().click();
+    await settle();
+
+    expect(bar.state()?.actions.map(a => a.id)).toEqual(['restore']);
   });
 
   it('écarte la sélection, et la remet depuis la vue des écartés', async () => {
-    const { rows, q, settle } = await render();
+    const { rows, q, settle, bar } = await render();
     rows()[1].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
-    q('candidates-dismiss').click();
+    bar.run('dismiss');
     await settle();
     expect(api.dismissCandidates).toHaveBeenCalledWith([2], true);
 
@@ -79,22 +91,130 @@ describe('CandidatesPage', () => {
     await settle();
     rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
     await settle();
-    q('candidates-restore').click();
+    bar.run('restore');
     await settle();
     expect(api.dismissCandidates).toHaveBeenLastCalledWith([4], false);
   });
 
-  it('écoute un extrait tout frais dans la fenêtre d\'écoute', async () => {
-    const { rows } = await render();
+  it('sortir de la sélection efface la barre', async () => {
+    const { rows, settle, bar } = await render();
+    rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
+    await settle();
+
+    bar.state()!.clear();
+    await settle();
+
+    expect(bar.state()).toBeNull();
+  });
+
+  it('retire la barre quand la page est détruite', async () => {
+    const { rows, settle, bar, fixture } = await render();
+    rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
+    await settle();
+
+    fixture.destroy();
+
+    expect(bar.state()).toBeNull();
+  });
+
+  it('écoute dans la ligne : elle s\'ouvre en carte, sans fenêtre, avec Ajouter et Écarter', async () => {
+    const { rows, el, q, settle, player } = await render();
 
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
 
-    const [component, config] = modal.open.mock.calls[0];
-    expect(component).toBe(PreviewTrackDialog);
-    const data = config.data as PreviewTrackData;
-    expect([data.artist, data.title]).toEqual(['Eminem', 'Lose Yourself']);
-    expect(await data.loadPreviewUrl!()).toBe('https://preview/candidate.mp3');
     expect(api.candidatePreviewUrl).toHaveBeenCalledWith(1);
+    expect(player.key()).toBe('1');
+    expect(player.url()).toBe('https://preview/candidate.mp3');
+    expect(rows()[0].getAttribute('data-active')).toBe('true');
+    expect(rows()[0].querySelector('[data-testid="candidate-progress"]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(1);
+    expect(q('candidate-add')).not.toBeNull();
+    expect(q('candidate-dismiss')).not.toBeNull();
+  });
+
+  it('un seul lecteur : écouter une autre ligne ferme la première', async () => {
+    const { rows, el, settle, player } = await render();
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
+
+    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
+
+    expect(player.key()).toBe('2');
+    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(1);
+    expect(rows()[0].getAttribute('data-active')).toBeNull();
+    expect(rows()[1].getAttribute('data-active')).toBe('true');
+  });
+
+  it('dit quand l\'extrait est illisible et referme la ligne', async () => {
+    const { rows, el, settle, player } = await render({ candidatePreviewUrl: vi.fn(() => Promise.reject(problem(502, 'catalogue.deezer_unavailable'))) });
+
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
+
+    expect(player.key()).toBeNull();
+    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(0);
+    expect(rows()[0].querySelector('[data-testid="candidate-note"]')?.textContent).toContain('admin.candidates.listenFailed');
+  });
+
+  it('ajoute le candidat de la ligne ouverte sans toucher aux cases cochées, et coupe le son', async () => {
+    const { rows, q, settle, player } = await render();
+    rows()[1].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
+
+    q('candidate-add').click();
+    await settle();
+
+    expect(api.addCandidates).toHaveBeenCalledWith([1]);
+    expect(player.key()).toBeNull();
+    expect(q('candidates-add-result')).not.toBeNull();
+  });
+
+  it('écarte le candidat de la ligne ouverte, et le remet depuis les écartés', async () => {
+    const { rows, q, settle } = await render();
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
+    q('candidate-dismiss').click();
+    await settle();
+    expect(api.dismissCandidates).toHaveBeenCalledWith([1], true);
+
+    q('candidates-view-dismissed').click();
+    await settle();
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
+    q('candidate-restore').click();
+    await settle();
+    expect(api.dismissCandidates).toHaveBeenLastCalledWith([4], false);
+  });
+
+  it('coupe le son quand la ligne ouverte quitte la liste (autre vue)', async () => {
+    const { rows, q, settle, player } = await render();
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+    await settle();
+
+    q('candidates-view-dismissed').click();
+    await settle();
+
+    expect(player.key()).toBeNull();
+  });
+
+  it('montre la légende des priorités quand la liste en contient, pas sinon', async () => {
+    const { q, settle } = await render();
+    expect(q('candidates-legend')).not.toBeNull();
+
+    q('candidates-view-dismissed').click();
+    await settle();
+    expect(q('candidates-legend')).toBeNull();
+  });
+
+  it('garde « Sources » en lien discret vers /admin/sources', async () => {
+    const { q } = await render();
+
+    const link = q<HTMLAnchorElement>('candidates-sources-link');
+    expect(link.getAttribute('href')).toBe('/admin/sources');
+    expect(link.classList.contains('app-button')).toBe(false);
   });
 
   it('garde les filtres repliés, avec leur nombre, jusqu\'au clic', async () => {

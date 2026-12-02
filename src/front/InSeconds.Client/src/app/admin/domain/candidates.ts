@@ -36,6 +36,11 @@ export function isAddable(candidate: Candidate): boolean {
   return candidate.status === 'ready' && candidate.preview === 'available' && !candidate.inCatalogue && !candidate.isAdding;
 }
 
+/** Ceux qui restent à traiter (ni écartés, ni ajoutés) : le chiffre de l'onglet et du segment « À valider ». */
+export function todoCount(candidates: readonly Candidate[]): number {
+  return candidates.filter(c => !c.isDismissed).length;
+}
+
 /** Le filtre de la liste : à traiter, ou écartés. */
 export type CandidateView = 'todo' | 'dismissed';
 

@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  Candidate, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, sortCandidates,
+  Candidate, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, sortCandidates, todoCount,
 } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
@@ -42,7 +42,7 @@ export const CandidatesStore = signalStore(
       /** Les filtres posés (priorité, origine) : le chiffre du bouton « Filtres ». */
       activeFilterCount: computed(() => (priority() === null ? 0 : 1) + (source() === null ? 0 : 1)),
       /** Ceux qui restent à traiter (ni écartés, ni ajoutés) : le chiffre de l'onglet. */
-      todoCount: computed(() => candidates().filter(c => !c.isDismissed).length),
+      todoCount: computed(() => todoCount(candidates())),
       dismissedCount: computed(() => candidates().filter(c => c.isDismissed).length),
       /** Pas encore lus chez Deezer : leur lecture est en cours. */
       pendingCount: computed(() => candidates().filter(c => c.status === 'pending' && !c.isDismissed).length),
@@ -79,7 +79,7 @@ export const CandidatesStore = signalStore(
         const candidates = await api.listCandidates();
         if (mine !== latest) return;
         const known = new Set(candidates.map(c => c.id));
-        counts.setCandidates(candidates.filter(c => !c.isDismissed).length);
+        counts.setCandidates(todoCount(candidates));
         patchState(store, { candidates, selectedIds: store.selectedIds().filter(id => known.has(id)) }, setFulfilled());
       } catch (error) {
         const appError = await toAppError(error);
@@ -101,6 +101,27 @@ export const CandidatesStore = signalStore(
       patchState(store, { busy: false });
       await load(false);
       return error;
+    }
+
+    /** Ce qu'une action décoche : toute la sélection (action groupée) ou seulement les cases traitées (action d'une ligne). */
+    function unselect(ids: readonly number[], all: boolean): void {
+      patchState(store, { selectedIds: all ? [] : store.selectedIds().filter(id => !ids.includes(id)) });
+    }
+
+    function addIds(ids: readonly number[], all: boolean): Promise<AppError | null> {
+      patchState(store, { lastAdd: null });
+      return act(async () => {
+        patchState(store, { lastAdd: await api.addCandidates(ids) });
+        unselect(ids, all);
+      });
+    }
+
+    function dismissIds(ids: readonly number[], dismissed: boolean, all: boolean): Promise<AppError | null> {
+      if (dismissed) patchState(store, { lastAdd: null });
+      return act(async () => {
+        await api.dismissCandidates(ids, dismissed);
+        unselect(ids, all);
+      });
     }
 
     return {
@@ -132,29 +153,16 @@ export const CandidatesStore = signalStore(
       clearSelection: () => patchState(store, { selectedIds: [] }),
 
       /** Ajoute au pool les candidats cochés (ceux qu'on peut ajouter) ; l'ajout se fait en arrière-plan, par lots espacés. */
-      addSelected(): Promise<AppError | null> {
-        const ids = store.addableSelectedIds();
-        patchState(store, { lastAdd: null });
-        return act(async () => {
-          patchState(store, { lastAdd: await api.addCandidates(ids), selectedIds: [] });
-        });
-      },
-      dismissSelected(): Promise<AppError | null> {
-        const ids = store.selectedIds();
-        patchState(store, { lastAdd: null });
-        return act(async () => {
-          await api.dismissCandidates(ids, true);
-          patchState(store, { selectedIds: [] });
-        });
-      },
+      addSelected: () => addIds(store.addableSelectedIds(), true),
+      /** Écarte les candidats cochés. */
+      dismissSelected: () => dismissIds(store.selectedIds(), true, true),
       /** Remet les candidats cochés (vue « Écartés ») dans la liste à traiter. */
-      restoreSelected(): Promise<AppError | null> {
-        const ids = store.selectedIds();
-        return act(async () => {
-          await api.dismissCandidates(ids, false);
-          patchState(store, { selectedIds: [] });
-        });
-      },
+      restoreSelected: () => dismissIds(store.selectedIds(), false, true),
+      /** Les mêmes actions pour un seul candidat, sur place dans sa ligne (la sélection garde les autres cases). */
+      addOne: (id: number) => addIds([id], false),
+      dismissOne: (id: number) => dismissIds([id], true, false),
+      restoreOne: (id: number) => dismissIds([id], false, false),
+
       /** Relance la lecture des candidats que Deezer n'a pas encore rendus. */
       reread: () => act(async () => { await api.rereadCandidates(); }),
 

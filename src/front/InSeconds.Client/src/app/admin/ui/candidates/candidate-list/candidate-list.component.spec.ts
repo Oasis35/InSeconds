@@ -5,20 +5,27 @@ import { candidate } from '../../../data-access/testing/fake-catalogue-api';
 import { CandidateListComponent } from './candidate-list.component';
 
 describe('CandidateListComponent', () => {
-  function render(candidates: Candidate[], selectedIds: number[] = [], dismissedView = false) {
+  function render(candidates: Candidate[], selectedIds: number[] = [], dismissedView = false, inputs: Record<string, unknown> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(CandidateListComponent);
     fixture.componentRef.setInput('candidates', candidates);
     fixture.componentRef.setInput('selectedIds', selectedIds);
     fixture.componentRef.setInput('dismissedView', dismissedView);
+    for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const toggled: number[] = [];
     const listened: number[] = [];
+    const added: number[] = [];
+    const dismissed: number[] = [];
+    const restored: number[] = [];
     fixture.componentInstance.selectionToggle.subscribe(id => toggled.push(id));
     fixture.componentInstance.listen.subscribe(c => listened.push(c.id));
+    fixture.componentInstance.add.subscribe(id => added.push(id));
+    fixture.componentInstance.dismiss.subscribe(id => dismissed.push(id));
+    fixture.componentInstance.restore.subscribe(id => restored.push(id));
     const rows = () => Array.from(el.querySelectorAll('[data-testid="candidate"]'));
-    return { el, rows, toggled, listened };
+    return { el, rows, toggled, listened, added, dismissed, restored, fixture };
   }
 
   it('met la case à gauche, puis le ▶, puis le titre, et la priorité à droite', () => {
@@ -64,6 +71,59 @@ describe('CandidateListComponent', () => {
     ]);
     expect(rows().every(r => r.querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.disabled)).toBe(true);
     expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.disabled).toBe(true);
+  });
+
+  it('n\'ouvre en carte que la ligne écoutée, avec sa progression', () => {
+    const { rows, el } = render([candidate({ id: 1 }), candidate({ id: 2 })], [], false, { activeId: 2, playing: true, progress: 40 });
+
+    expect(rows()[0].getAttribute('data-active')).toBeNull();
+    expect(rows()[1].getAttribute('data-active')).toBe('true');
+    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(1);
+    expect(rows()[1].querySelector('[data-testid="candidate-listen"]')!.textContent).toContain('❚❚');
+    expect(rows()[1].querySelector('[data-testid="candidate-progress"]')!.getAttribute('aria-valuenow')).toBe('40');
+    expect(rows()[0].querySelector('[data-testid="candidate-listen"]')!.textContent).toContain('▶');
+  });
+
+  it('dit que l\'extrait se charge, sans barre de progression', () => {
+    const { rows } = render([candidate({ id: 1 })], [], false, { activeId: 1, loading: true });
+
+    expect(rows()[0].querySelector('[data-testid="candidate-loading"]')).not.toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-progress"]')).toBeNull();
+  });
+
+  it('émet Ajouter et Écarter de la ligne ouverte', () => {
+    const { rows, added, dismissed } = render([candidate({ id: 5 })], [], false, { activeId: 5 });
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.click();
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-dismiss"]')!.click();
+    expect(added).toEqual([5]);
+    expect(dismissed).toEqual([5]);
+  });
+
+  it('grise Ajouter pour un candidat déjà au pool', () => {
+    const { rows } = render([candidate({ id: 6, inCatalogue: true })], [], false, { activeId: 6 });
+
+    expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.disabled).toBe(true);
+  });
+
+  it('grise les boutons pendant une action', () => {
+    const { rows } = render([candidate({ id: 5 })], [], false, { activeId: 5, busy: true });
+
+    expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.disabled).toBe(true);
+    expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-dismiss"]')!.disabled).toBe(true);
+  });
+
+  it('propose « Remettre » seulement, dans la vue des écartés', () => {
+    const { rows, restored } = render([candidate({ id: 8, isDismissed: true })], [], true, { activeId: 8 });
+
+    expect(rows()[0].querySelector('[data-testid="candidate-add"]')).toBeNull();
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-restore"]')!.click();
+    expect(restored).toEqual([8]);
+  });
+
+  it('dit que l\'extrait n\'a pas pu être lu', () => {
+    const { rows } = render([candidate({ id: 3 })], [], false, { failedId: 3 });
+
+    expect(rows()[0].querySelector('[data-testid="candidate-note"]')!.textContent).toContain('admin.candidates.listenFailed');
   });
 
   it('laisse tout cocher dans la vue des écartés, pour les remettre', () => {

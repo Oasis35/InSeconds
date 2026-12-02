@@ -10,9 +10,12 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { SessionStore } from '../../../core/session/session.store';
 import { VersionService } from '../../../core/version/version.service';
 import { AdminSectionCounts, adminPageOf, sectionOfPage } from '../../domain/admin-navigation';
+import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { AdminCounts } from '../../data-access/admin-counts';
+import { CandidateCount } from '../../data-access/candidate-count';
 import { AdminStatus } from '../../data-access/admin-status';
 import { SystemStore } from '../../data-access/system.store';
+import { AdminActionBarComponent } from '../../ui/nav/admin-action-bar/admin-action-bar.component';
 import { AdminBottomNavComponent } from '../../ui/nav/admin-bottom-nav/admin-bottom-nav.component';
 import { AdminRailComponent } from '../../ui/nav/admin-rail/admin-rail.component';
 import { AdminSegmentsComponent } from '../../ui/nav/admin-segments/admin-segments.component';
@@ -44,7 +47,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
   selector: 'app-admin-shell-page',
   imports: [
     RouterOutlet, RouterLink, TranslatePipe, BrowserIdComponent, DecorBackgroundComponent, ButtonComponent,
-    AdminBottomNavComponent, AdminRailComponent, AdminSegmentsComponent, SystemSummaryComponent,
+    AdminBottomNavComponent, AdminRailComponent, AdminSegmentsComponent, AdminActionBarComponent, SystemSummaryComponent,
   ],
   providers: [ProfileStore, SystemStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,12 +101,25 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
                   @if (system.alerts() > 0) { <span aria-hidden="true">{{ 'admin.system.alerts' | translate: { count: system.alerts() } }}</span> }
                 </a>
               </div>
-              @if (domain(); as current) {
+              <!-- Une sélection dans la page remplace le contrôle segmenté par ses actions groupées. -->
+              @if (actionBar.state(); as bar) {
+                <div class="pt-1">
+                  <app-admin-action-bar [count]="bar.count" [actions]="bar.actions" (cleared)="bar.clear()" (actionRun)="actionBar.run($event)" />
+                </div>
+              } @else if (domain(); as current) {
                 <div class="pt-1"><app-admin-segments [domain]="current" [page]="section()?.path ?? null" [counts]="sectionCounts()" /></div>
               }
             </header>
             }
-            <div [class]="wide() ? 'min-w-0 flex-1 px-6 pt-4 pb-10' : 'relative w-full max-w-2xl mx-auto px-4 pt-2 pb-4'"><router-outlet /></div>
+            <div [class]="wide() ? 'min-w-0 flex-1 px-6 pt-4 pb-10' : 'relative w-full max-w-2xl mx-auto px-4 pt-2 pb-4'">
+              @if (wide() && actionBar.state(); as bar) {
+                <!-- PC : pas de contrôle segmenté, la barre contextuelle se colle en haut du contenu. -->
+                <div class="sticky top-0 z-10 pb-3">
+                  <app-admin-action-bar [count]="bar.count" [actions]="bar.actions" (cleared)="bar.clear()" (actionRun)="actionBar.run($event)" />
+                </div>
+              }
+              <router-outlet />
+            </div>
             @if (!wide()) {
               <app-admin-bottom-nav [active]="domain()?.id ?? null" />
             }
@@ -120,6 +136,9 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
 export class AdminShellPage {
   protected readonly session = inject(SessionStore);
   private readonly counts = inject(AdminCounts);
+  private readonly candidateCount = inject(CandidateCount);
+  /** La barre d'action contextuelle que la page ouverte pose quand elle a une sélection. */
+  protected readonly actionBar = inject(AdminActionBar);
   private readonly status = inject(AdminStatus);
   private readonly router = inject(Router);
   /** L'adresse courante, pour allumer le domaine et la page ouverts. */
@@ -149,6 +168,11 @@ export class AdminShellPage {
       if (!this.session.isAdmin() || loaded) return;
       loaded = true;
       untracked(() => void this.loadSystem());
+    });
+    // Le domaine Contenu s'ouvre : le compte « À valider » se lit en silence, sans attendre l'ouverture du sas (qui le relit ensuite).
+    effect(() => {
+      if (!this.session.isAdmin() || this.domain()?.id !== 'contenu' || this.counts.candidates() !== null) return;
+      untracked(() => void this.candidateCount.load());
     });
     rememberTabScroll();
   }

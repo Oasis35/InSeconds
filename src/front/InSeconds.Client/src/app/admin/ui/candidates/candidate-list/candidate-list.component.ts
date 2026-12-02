@@ -1,20 +1,28 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ButtonComponent } from '../../../../ui/button/button.component';
 import { Candidate, isAddable } from '../../../domain/candidates';
 
 /**
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
- * un extrait tout frais (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre, l'artiste, l'année,
- * l'origine du candidat et ce qui empêche l'ajout le cas échéant, à droite la priorité (A, B, C si l'import en donnait une).
+ * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
+ * l'artiste, l'année, l'origine du candidat et ce qui empêche l'ajout le cas échéant, à droite la priorité (A, B, C).
+ * La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) avec sa progression, et « Ajouter » et « Écarter » (« Remettre » dans les
+ * écartés) pour décider sur place. La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
  */
 @Component({
   selector: 'app-candidate-list',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="flex items-center gap-3 py-2.5" style="border-top:1px solid var(--border-subtle)" data-testid="candidate">
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+          style="border-width:1px;border-style:solid"
+          [style.border-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'transparent'"
+          [style.border-top-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'var(--border-subtle)'"
+          [style.border-radius]="c.id === activeId() ? 'var(--radius-card)' : '0'"
+          [style.background]="c.id === activeId() ? 'var(--bg-surface)' : 'transparent'">
           <label class="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="!addable(c) && !dismissedView()"
               [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
@@ -22,7 +30,9 @@ import { Candidate, isAddable } from '../../../domain/candidates';
           <button type="button" (click)="listen.emit(c)" [disabled]="c.status !== 'ready' || c.preview === 'missing'"
             class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 disabled:opacity-30"
             style="color:var(--color-accent-2);border:1px solid rgb(var(--rgb-accent-2) / 0.4)"
-            [title]="'admin.pool.listenTitle' | translate" [attr.aria-label]="'admin.pool.listenTitle' | translate" data-testid="candidate-listen">▶</button>
+            [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
+            [attr.aria-label]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
+            data-testid="candidate-listen">{{ c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
           <span class="flex-1 min-w-0 flex flex-col">
             @if (c.status === 'ready') {
               <span class="truncate text-sm" style="color:var(--text-hi)">{{ c.title }}</span>
@@ -38,7 +48,28 @@ import { Candidate, isAddable } from '../../../domain/candidates';
             }
           </span>
           @if (c.priority) {
-            <span class="shrink-0 text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority">{{ c.priority }}</span>
+            <span class="shrink-0 text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+              [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
+          }
+          @if (c.id === activeId()) {
+            <div class="basis-full flex flex-col gap-2.5 pb-1" data-testid="candidate-card">
+              @if (loading()) {
+                <p class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</p>
+              } @else {
+                <div class="w-full rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
+                  [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
+                  <div class="h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></div>
+                </div>
+              }
+              <div class="flex gap-2">
+                @if (dismissedView()) {
+                  <button type="button" appButton variant="neutral" class="flex-1" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
+                } @else {
+                  <button type="button" appButton variant="accent" class="flex-1" [disabled]="busy() || !addable(c)" (click)="add.emit(c.id)" data-testid="candidate-add">{{ 'admin.candidates.addOne' | translate }}</button>
+                  <button type="button" appButton variant="neutral" class="flex-1" [disabled]="busy()" (click)="dismiss.emit(c.id)" data-testid="candidate-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
+                }
+              </div>
+            </div>
           }
         </li>
       }
@@ -50,8 +81,23 @@ export class CandidateListComponent {
   readonly selectedIds = input<readonly number[]>([]);
   /** La vue « Écartés » : tout se coche (pour les remettre), même ce qui n'est pas ajoutable. */
   readonly dismissedView = input(false);
+  /** Le candidat dont la ligne est ouverte (celui qu'on écoute), `null` si aucun. */
+  readonly activeId = input<number | null>(null);
+  /** Le son de la ligne ouverte joue (sinon il est en pause, ou pas encore chargé). */
+  readonly playing = input(false);
+  /** L'avancement de l'extrait de la ligne ouverte, de 0 à 100. */
+  readonly progress = input(0);
+  /** L'adresse de l'extrait de la ligne ouverte est en cours de demande. */
+  readonly loading = input(false);
+  /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai, `null` si aucun. */
+  readonly failedId = input<number | null>(null);
+  /** Une action est en cours d'envoi : les boutons attendent. */
+  readonly busy = input(false);
   readonly selectionToggle = output<number>();
   readonly listen = output<Candidate>();
+  readonly add = output<number>();
+  readonly dismiss = output<number>();
+  readonly restore = output<number>();
 
   protected addable = isAddable;
 
@@ -66,10 +112,11 @@ export class CandidateListComponent {
     if (candidate.status === 'pending') return 'admin.candidates.reading';
     if (candidate.status === 'not_found') return 'admin.candidates.notFound';
     if (candidate.preview === 'missing') return 'admin.candidates.noPreview';
+    if (candidate.id === this.failedId()) return 'admin.candidates.listenFailed';
     return null;
   }
 
   protected warning(candidate: Candidate): boolean {
-    return candidate.status === 'not_found' || candidate.preview === 'missing';
+    return candidate.status === 'not_found' || candidate.preview === 'missing' || candidate.id === this.failedId();
   }
 }
