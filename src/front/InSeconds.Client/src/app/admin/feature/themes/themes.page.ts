@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
 import { errorMessageKey } from '../../../core/errors/error-messages';
@@ -11,7 +12,8 @@ import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
 import { PoolStore } from '../../data-access/pool.store';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
-import { themeRows } from '../../domain/themes';
+import { ThemeRow, themeRows } from '../../domain/themes';
+import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { ThemeAddComponent } from '../../ui/themes/theme-add/theme-add.component';
 import { ThemeIconPickerComponent } from '../../ui/themes/theme-icon-picker/theme-icon-picker.component';
 import { ThemeDetailComponent } from '../../ui/themes/theme-detail/theme-detail.component';
@@ -29,12 +31,12 @@ type DeezerStatus = 'loading' | 'success' | 'error';
  */
 @Component({
   selector: 'app-themes-page',
-  imports: [TranslatePipe, ErrorMessageComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent],
+  imports: [TranslatePipe, ErrorMessageComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent, AdminDetailComponent],
   providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
-    <div class="w-full max-w-2xl lg:max-w-none mx-auto flex flex-col gap-3">
+    <div class="w-full max-w-2xl lg:max-w-none mx-auto flex flex-col gap-3" [style.padding-right]="wide() && adding() && selected() ? '27rem' : null">
       <div class="flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:flex" [class.flex]="!selected()" [class.hidden]="selected()">
         <h1 class="text-xl font-semibold lg:sr-only" style="color:var(--text-hi)">{{ 'admin.themes.title' | translate }}</h1>
       </div>
@@ -53,14 +55,9 @@ type DeezerStatus = 'loading' | 'success' | 'error';
           @if (selected(); as theme) {
             @if (pickingIcon()) {
               <app-theme-icon-picker [themeName]="theme.name" [current]="theme.icon" [errorKey]="detailErrorKey()" (closed)="pickingIcon.set(false)" (choose)="setIcon(theme.id, $event)" />
-            } @else if (adding()) {
-              <app-theme-add [poolTracks]="pool.tracks()" [themeId]="theme.id" [deezerQuery]="search.query()" [deezerResults]="search.results()"
-                [searching]="search.searching()" [searchErrorKey]="searchErrorKey()" [statuses]="deezerStatuses()"
-                (closed)="adding.set(false)" (listen)="listen($event)" (previewResult)="previewResult($event)"
-                (deezerQueryChange)="search.setQuery($event)" (addPicked)="addPicked(theme.id, $event)" (addDeezer)="addDeezer(theme.id, $event)" />
             } @else {
               <app-theme-detail [theme]="theme" [tracks]="themeTracks()" [errorKey]="detailErrorKey()" [page]="page()" [ready]="pool.isFulfilled()" (pageChange)="page.set($event)" (back)="closeDetail()"
-                (rename)="renameTheme(theme.id, $event)" (remove)="deleteTheme(theme.id)" (addTracks)="adding.set(true)" (pickIcon)="pickingIcon.set(true)" (listen)="listen($event)"
+                (rename)="renameTheme(theme.id, $event)" (remove)="deleteTheme(theme.id)" (clear)="clearTheme(theme)" (addTracks)="adding.set(true)" (pickIcon)="pickingIcon.set(true)" (listen)="listen($event)"
                 (removeTrack)="removeTrack(theme.id, $event)" />
             }
           } @else {
@@ -69,6 +66,15 @@ type DeezerStatus = 'loading' | 'success' | 'error';
         </section>
       </div>
     </div>
+
+    @if (adding() && selected(); as theme) {
+      <app-admin-detail [heading]="'admin.themes.addTracks' | translate" [modal]="!wide()" (closed)="adding.set(false)">
+        <app-theme-add [sheet]="true" [poolTracks]="pool.tracks()" [themeId]="theme.id" [deezerQuery]="search.query()" [deezerResults]="search.results()"
+          [searching]="search.searching()" [searchErrorKey]="searchErrorKey()" [statuses]="deezerStatuses()"
+          (closed)="adding.set(false)" (listen)="listen($event)" (previewResult)="previewResult($event)"
+          (deezerQueryChange)="search.setQuery($event)" (addPicked)="addPicked(theme.id, $event)" (addDeezer)="addDeezer(theme.id, $event)" />
+      </app-admin-detail>
+    }
   `,
 })
 export class ThemesPage {
@@ -79,6 +85,8 @@ export class ThemesPage {
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
+  protected readonly wide = inject(WIDE_SCREEN);
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly selectedId = signal<number | null>(null);
   /** La page des morceaux du thème ouvert, à partir de 0. */
@@ -158,6 +166,24 @@ export class ThemesPage {
       this.page.set(0);
       this.selectedId.set(null);
     }
+  }
+
+  /**
+   * « Vider le thème » : le retire de tous ses morceaux, après confirmation. Les morceaux restent dans le pool avec leurs autres thèmes, le thème
+   * reste dans la liste. Rien n'est modifié sur place : la liste est relue après l'action.
+   */
+  protected async clearTheme(theme: ThemeRow): Promise<void> {
+    const confirmed = await this.modal.confirm({
+      title: this.translate.instant('admin.themes.clearConfirmTitle', { name: theme.name }),
+      body: this.translate.instant('admin.themes.clearConfirmBody', { name: theme.name, count: theme.total }),
+      confirmLabel: this.translate.instant('admin.themes.clearConfirm'),
+      cancelLabel: this.translate.instant('admin.themes.cancel'),
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    const error = await this.pool.clearTheme(theme.id);
+    if (!error) this.page.set(0);
+    this.detailErrorKey.set(this.keyOf(error));
   }
 
   protected async removeTrack(themeId: number, track: PoolTrack): Promise<void> {

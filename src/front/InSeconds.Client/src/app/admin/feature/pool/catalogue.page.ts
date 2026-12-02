@@ -17,6 +17,8 @@ import { PoolStore } from '../../data-access/pool.store';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
 import { MODE_VIEWS, POOL_VIEW } from '../../domain/pool-views';
 import { PoolCooldownComponent } from '../../ui/pool/pool-cooldown/pool-cooldown.component';
+import { PoolSelectionBarComponent } from '../../ui/pool/pool-selection-bar/pool-selection-bar.component';
+import { PoolSummaryComponent } from '../../ui/pool/pool-summary/pool-summary.component';
 import { PoolFilterBarComponent } from '../../ui/pool/pool-filter-bar/pool-filter-bar.component';
 import { PoolTableComponent } from '../../ui/pool/pool-table/pool-table.component';
 import { PoolToolbarComponent } from '../../ui/pool/pool-toolbar/pool-toolbar.component';
@@ -41,7 +43,7 @@ const DIALOG_MAX_WIDTH = '26rem';
   selector: 'app-catalogue-page',
   imports: [
     TranslatePipe, ErrorMessageComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
-    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
+    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolSelectionBarComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
   ],
   providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,10 +56,12 @@ const DIALOG_MAX_WIDTH = '26rem';
 
       <app-pool-view-selector [view]="pool.view()" (viewChange)="setView($event)" />
 
+      @if (isPool() && pool.tracks().length > 0) {
+        <app-pool-summary [headcounts]="pool.headcounts()" />
+      }
+
       <app-pool-toolbar
         [view]="pool.view()"
-        [selectedCount]="pool.selectedIds().length"
-        [selectionHasUsedTrack]="pool.selectionHasUsedTrack()"
         [totalCount]="pool.tracks().length"
         [availableCount]="pool.availableCount()"
         [usedCount]="pool.usedCount()"
@@ -71,12 +75,8 @@ const DIALOG_MAX_WIDTH = '26rem';
         (previewChange)="pool.setPreview($event)"
         (showAll)="showAllTracks()"
         [addPanelOpen]="search.open()"
-        [rechecking]="pool.recheckingIds().length > 0"
         [hardestFirst]="pool.sort()?.column === 'found' && pool.sort()?.direction === 'asc'"
         (sortHardest)="pool.sortByHardest()"
-        (deselectAll)="pool.clearSelection()"
-        (deleteSelection)="deleteSelection()"
-        (recheckSelection)="pool.recheckPreviews(pool.selectedIds())"
         (toggleAdd)="togglePanel()" />
 
       @if (isPool() && search.open()) {
@@ -122,6 +122,7 @@ const DIALOG_MAX_WIDTH = '26rem';
         [tracks]="pool.pageTracks()"
         [view]="pool.view()"
         [selectedIds]="pool.selectedIds()"
+        [wide]="wide()"
         [openId]="selected()?.id ?? null"
         [sort]="pool.sort()"
         [page]="pool.page()"
@@ -131,9 +132,16 @@ const DIALOG_MAX_WIDTH = '26rem';
         [loading]="pool.isPending() && pool.tracks().length === 0"
         (sortBy)="pool.sortBy($event)"
         (toggleSelection)="pool.toggleSelection($event)"
+        (togglePage)="pool.togglePageSelection()"
         (open)="detail.open($event.id.toString())"
         (previousPage)="pool.previousPage()"
         (nextPage)="pool.nextPage()" />
+      }
+
+      @if (isPool() && pool.selectedIds().length > 0) {
+        <app-pool-selection-bar [count]="pool.selectedIds().length" [hasUsedTrack]="pool.selectionHasUsedTrack()"
+          [rechecking]="pool.recheckingIds().length > 0" (deselectAll)="pool.clearSelection()" (delete)="deleteSelection()"
+          (recheck)="pool.recheckPreviews(pool.selectedIds())" />
       }
     </div>
 

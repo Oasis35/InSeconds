@@ -237,7 +237,9 @@ test.describe('Admin - thèmes', () => {
     await card(page, 'Vide').click();
     await page.getByTestId('theme-rename').click();
     await page.getByTestId('theme-name-input').fill('Vide renommé');
-    await page.getByTestId('theme-name-input').press('Enter');
+    // Rien n'est envoyé avant « Enregistrer ».
+    await expect(page.getByTestId('theme-card').filter({ hasText: 'Vide renommé' })).toHaveCount(0);
+    await page.getByTestId('theme-rename-save').click();
     await expect(page.getByTestId('theme-panel')).toContainText('Vide renommé');
 
     await page.getByTestId('theme-delete').click();
@@ -245,6 +247,37 @@ test.describe('Admin - thèmes', () => {
 
     await card(page, 'Plein').click();
     await expect(page.getByTestId('theme-delete')).toBeDisabled();
+  });
+});
+
+test.describe('Admin - vider un thème', () => {
+  test.beforeEach(async ({ api }) => {
+    await api.reseed();
+  });
+
+  test('« Vider le thème » demande confirmation, retire les liens et garde les morceaux et le thème', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    const id = await createTheme(page, 'À vider', 2);
+    const poolSize = (await listTracks(page)).length;
+    await admin.clickTab('Thèmes');
+    await card(page, 'À vider').click();
+    await expect(page.getByTestId('theme-track')).toHaveCount(2);
+
+    // Refusée : rien ne change.
+    await page.getByTestId('theme-clear').click();
+    await page.getByTestId('confirm-no').click();
+    await expect(page.getByTestId('theme-track')).toHaveCount(2);
+
+    await page.getByTestId('theme-clear').click();
+    await page.getByTestId('confirm-yes').click();
+
+    await expect(page.getByTestId('theme-tracks-empty')).toBeVisible();
+    await expect(page.getByTestId('theme-clear')).toBeDisabled();
+    expect((await listTracks(page)).filter(t => t.themeIds.includes(id))).toHaveLength(0);
+    expect(await listTracks(page)).toHaveLength(poolSize);
+    expect((await listThemes(page)).map(t => t.name)).toContain('À vider');
   });
 });
 

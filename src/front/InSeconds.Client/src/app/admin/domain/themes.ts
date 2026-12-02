@@ -9,6 +9,12 @@ import { PoolTrack } from './pool-track';
 export const MIN_PLAYABLE_TRACKS = 7;
 /** À partir de combien de morceaux jouables un thème est assez varié pour que deux parties ne se ressemblent pas trop. */
 export const VARIED_FROM_TRACKS = 14;
+/**
+ * Les trois bandes d'un thème, sans recouvrement (le 14 n'appartient qu'au vert) : rouge de 0 à `MIN_PLAYABLE_TRACKS - 1`, jaune de
+ * `MIN_PLAYABLE_TRACKS` à `THIN_UP_TO_TRACKS`, vert à partir de `VARIED_FROM_TRACKS`. La légende de la liste en lit les trois bornes.
+ * Ces seuils sont des constantes du front, volontairement non liées aux réglages : le serveur décide seul s'il propose un thème.
+ */
+export const THIN_UP_TO_TRACKS = VARIED_FROM_TRACKS - 1;
 
 /** Rouge : sous le seuil de prudence de l'admin ; orange : jouable mais peu varié ; vert : jouable et varié. */
 export type ThemeHealth = 'unplayable' | 'thin' | 'varied';

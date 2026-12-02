@@ -1,4 +1,4 @@
-import { PoolTrack, foundRate, isLongMissing, isUsed, isUsedByMode, usageOf } from './pool-track';
+import { PoolTrack, anyFoundRate, isLongMissing, isUsed, isUsedByMode, usageOf } from './pool-track';
 import { POOL_VIEW } from './pool-views';
 
 export type StatusFilter = 'all' | 'available' | 'used' | 'disabled';
@@ -146,7 +146,7 @@ function sortValue(track: PoolTrack, column: SortColumn, view: string): string |
     case 'lastUsedDate': return usage?.lastUsedDate ?? null;
     case 'unlockDate': return usage?.unlockDate ?? null;
     case 'usageCount': return usage?.usageCount ?? null;
-    case 'found': return foundRate(track, view === POOL_VIEW ? null : view);
+    case 'found': return anyFoundRate(track, view === POOL_VIEW ? null : view);
   }
 }
 

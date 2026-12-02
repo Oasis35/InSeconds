@@ -1,4 +1,5 @@
-import { LONG_MISSING_DAYS, isLongMissing, missingDays, summarizeRecheck } from './pool-track';
+import { LONG_MISSING_DAYS, SMALL_SAMPLE_ANSWERS, anyFoundRate, isLongMissing, isSmallSample, missingDays, summarizeRecheck } from './pool-track';
+import { poolTrack } from './testing/pool-track.fixture';
 
 describe('missingDays', () => {
   const now = new Date('2026-11-24T12:00:00Z');
@@ -32,5 +33,28 @@ describe('summarizeRecheck', () => {
       { id: 2, preview: 'missing', previewMissingSince: '2026-11-20T00:00:00Z', answered: true },
       { id: 3, preview: 'missing', previewMissingSince: '2026-11-20T00:00:00Z', answered: false },
     ])).toEqual({ available: 1, stillMissing: 1, noAnswer: 1 });
+  });
+});
+
+describe('anyFoundRate et petit effectif', () => {
+  it('compte les réponses qui ont trouvé l\'artiste ou le titre, sur tous les modes ou sur un seul', () => {
+    const track = poolTrack({
+      usages: [
+        { mode: 'daily', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 10, foundCount: 6 },
+        { mode: 'runs', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 10, foundCount: 2 },
+      ],
+    });
+    expect(anyFoundRate(track)).toBe(40);
+    expect(anyFoundRate(track, 'daily')).toBe(60);
+    expect(anyFoundRate(track, 'runs')).toBe(20);
+  });
+
+  it('sans réponse, pas de taux', () => {
+    expect(anyFoundRate(poolTrack())).toBeNull();
+  });
+
+  it(`sous ${SMALL_SAMPLE_ANSWERS} réponses, l'effectif est petit`, () => {
+    expect(isSmallSample(SMALL_SAMPLE_ANSWERS - 1)).toBe(true);
+    expect(isSmallSample(SMALL_SAMPLE_ANSWERS)).toBe(false);
   });
 });

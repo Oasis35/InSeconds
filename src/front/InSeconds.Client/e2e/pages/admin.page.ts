@@ -105,8 +105,14 @@ export class AdminPage {
 
   /** Ouvre la feuille d'un morceau du tableau par le nom de son artiste ; les actions du morceau sont dedans. */
   async openTrack(artist: string): Promise<void> {
-    await this.poolRow(artist).getByTestId('open-track').click();
+    await this.poolItem(artist).getByTestId('open-track').click();
     await this.trackDetail().waitFor({ state: 'visible' });
+  }
+
+  /** Le morceau dans la liste : une ligne du tableau sur PC (`lg`, 1024 px), une carte sur téléphone. */
+  poolItem(artist: string): Locator {
+    const phone = (this.page.viewportSize()?.width ?? 1280) < 1024;
+    return phone ? this.page.getByTestId('pool-card').filter({ hasText: artist }) : this.poolRow(artist);
   }
 
   poolRow(artist: string): Locator {

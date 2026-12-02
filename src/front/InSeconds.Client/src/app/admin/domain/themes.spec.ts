@@ -1,6 +1,6 @@
 import { poolTrack } from './testing/pool-track.fixture';
 import {
-  MIN_PLAYABLE_TRACKS, VARIED_FROM_TRACKS, filterByLabel, filterThemes, isPlayableTrack, missingTracks, themeHealth, themeRows,
+  MIN_PLAYABLE_TRACKS, THIN_UP_TO_TRACKS, VARIED_FROM_TRACKS, filterByLabel, filterThemes, isPlayableTrack, missingTracks, themeHealth, themeRows,
 } from './themes';
 
 describe('themes', () => {
@@ -54,5 +54,14 @@ describe('themes', () => {
 
     expect(filterByLabel(tracks, 'beyonce halo').map(t => t.id)).toEqual([1]);
     expect(filterByLabel(tracks, '')).toHaveLength(2);
+  });
+});
+
+describe("bandes de santé d'un thème", () => {
+  it("les trois bandes ne se recouvrent pas : le seuil de variété n'appartient qu'au vert", () => {
+    expect(THIN_UP_TO_TRACKS).toBe(VARIED_FROM_TRACKS - 1);
+    expect(themeHealth(MIN_PLAYABLE_TRACKS)).toBe('thin');
+    expect(themeHealth(THIN_UP_TO_TRACKS)).toBe('thin');
+    expect(themeHealth(VARIED_FROM_TRACKS)).toBe('varied');
   });
 });

@@ -105,6 +105,36 @@ public static class DeleteThemeEndpoint
     public static void Delete([NotBody] ThemeDeletion plan, ICatalogueStore store) => store.RemoveTheme(plan.Theme!);
 }
 
+/// <param name="Removed">Les liens retirés : les morceaux qui avaient le thème (0 : le thème était déjà vide).</param>
+public sealed record ClearThemeResult(int Removed);
+
+/// <summary>Le thème à vider et les morceaux qui l'ont ; les morceaux sont vides si le thème n'existe pas.</summary>
+public sealed record ThemeClearing(Theme? Theme, IReadOnlyList<Track> Tracks);
+
+public static class ClearThemeEndpoint
+{
+    public static async Task<ThemeClearing> LoadAsync(int id, ICatalogueStore store, CancellationToken ct)
+    {
+        var theme = await store.FindThemeAsync(id, ct);
+        return new ThemeClearing(theme, theme is null ? [] : await store.FindWithThemeAsync(id, ct));
+    }
+
+    public static ProblemDetails Validate(ThemeClearing plan) => plan.Theme is null ? CatalogueProblems.ThemeNotFound() : WolverineContinue.NoProblems;
+
+    /// <summary>
+    /// <c>DELETE /api/admin/catalogue/themes/{id}/tracks</c> : retire le thème de tous les morceaux qui l'ont, en une seule transaction ; les morceaux
+    /// restent dans le pool avec leurs autres thèmes, le thème reste dans la liste (il se supprime ensuite). Un thème déjà vide : <c>removed</c> à 0.
+    /// 404 si le thème n'existe pas.
+    /// </summary>
+    [WolverineDelete("/api/admin/catalogue/themes/{id}/tracks", OperationId = "clearTheme")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public static ClearThemeResult Delete(int id, [NotBody] ThemeClearing plan, TimeProvider time)
+    {
+        var now = time.GetUtcNow();
+        return new ClearThemeResult(plan.Tracks.Count(track => track.RemoveTheme(id, now)));
+    }
+}
+
 /// <param name="Icon">Le nom de l'icône (Lucide, minuscules et tirets), vide ou absent : le thème n'a plus d'icône.</param>
 public sealed record ThemeIcon(string? Icon);
 

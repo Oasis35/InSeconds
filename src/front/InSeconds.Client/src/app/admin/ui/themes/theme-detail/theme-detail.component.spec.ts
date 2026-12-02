@@ -82,35 +82,72 @@ describe('ThemeDetailComponent', () => {
     expect(empty.el.querySelector<HTMLButtonElement>('[data-testid="theme-delete"]')!.disabled).toBe(false);
   });
 
-  it('renomme à la sortie du champ', () => {
+  function rename(el: HTMLElement, fixture: { detectChanges(): void }, value: string, submit = true) {
+    el.querySelector<HTMLButtonElement>('[data-testid="theme-rename"]')!.click();
+    fixture.detectChanges();
+    const input = el.querySelector<HTMLInputElement>('[data-testid="theme-name-input"]')!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    if (submit) el.querySelector<HTMLButtonElement>('[data-testid="theme-rename-save"]')!.click();
+    fixture.detectChanges();
+  }
+
+  it('renomme au clic sur « Enregistrer », pas avant', () => {
     const { el, fixture, cmp } = render();
     const renamed: string[] = [];
     cmp.rename.subscribe(v => renamed.push(v));
 
-    el.querySelector<HTMLButtonElement>('[data-testid="theme-rename"]')!.click();
-    fixture.detectChanges();
-    const input = el.querySelector<HTMLInputElement>('[data-testid="theme-name-input"]')!;
-    input.value = '  Eighties ';
-    input.dispatchEvent(new Event('change'));
+    rename(el, fixture, '  Eighties ', false);
+    el.querySelector<HTMLInputElement>('[data-testid="theme-name-input"]')!.dispatchEvent(new Event('change'));
+    expect(renamed).toEqual([]);
 
+    el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     expect(renamed).toEqual(['Eighties']);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="theme-name-input"]')).toBeNull();
   });
 
-  it('n\'envoie pas un nom vide ou inchangé', () => {
+  it('« Annuler » referme le champ sans rien envoyer', () => {
+    const { el, fixture, cmp } = render();
+    const renamed: string[] = [];
+    cmp.rename.subscribe(v => renamed.push(v));
+
+    rename(el, fixture, 'Autre', false);
+    el.querySelector<HTMLButtonElement>('[data-testid="theme-rename-cancel"]')!.click();
+    fixture.detectChanges();
+
+    expect(renamed).toEqual([]);
+    expect(el.querySelector('[data-testid="theme-name-input"]')).toBeNull();
+  });
+
+  it("n'envoie pas un nom vide ou inchangé : « Enregistrer » est grisé", () => {
     const { el, fixture, cmp } = render();
     const renamed: string[] = [];
     cmp.rename.subscribe(v => renamed.push(v));
 
     for (const value of ['   ', 'Années 80']) {
-      el.querySelector<HTMLButtonElement>('[data-testid="theme-rename"]')!.click();
-      fixture.detectChanges();
-      const input = el.querySelector<HTMLInputElement>('[data-testid="theme-name-input"]')!;
-      input.value = value;
-      input.dispatchEvent(new Event('change'));
+      rename(el, fixture, value, false);
+      expect(el.querySelector<HTMLButtonElement>('[data-testid="theme-rename-save"]')!.disabled).toBe(true);
+      el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
       fixture.detectChanges();
     }
 
     expect(renamed).toEqual([]);
+  });
+
+  it('« Vider le thème » émet, grisé quand le thème est déjà vide, et rappelle que les morceaux restent', () => {
+    const { el, cmp } = render();
+    let cleared = 0;
+    cmp.clear.subscribe(() => cleared++);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="theme-clear"]')!.click();
+
+    expect(cleared).toBe(1);
+    expect(el.querySelector('[data-testid="theme-clear-hint"]')?.textContent).toContain('admin.themes.clearHint');
+    TestBed.resetTestingModule();
+    const empty = render({ id: 2, name: 'Vide', icon: null, total: 0, playable: 0, health: 'unplayable' });
+    expect(empty.el.querySelector<HTMLButtonElement>('[data-testid="theme-clear"]')!.disabled).toBe(true);
   });
 
   describe('pagination', () => {

@@ -13,6 +13,7 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
   const client = {
     searchDeezer: vi.fn(() => of(results)),
     updateTrack: vi.fn(() => of({})),
+    clearTheme: vi.fn(() => of({ removed: 7 })),
   };
   let api: CatalogueApi;
 
@@ -44,5 +45,10 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
     await api.replaceSource(645, 4091932171);
 
     expect(client.updateTrack).toHaveBeenCalledWith(645, { deezerTrackId: 4091932171 });
+  });
+
+  it('vide un thème en une requête et rend le nombre de liens retirés', async () => {
+    expect(await api.clearTheme(3)).toBe(7);
+    expect(client.clearTheme).toHaveBeenCalledWith(3);
   });
 });

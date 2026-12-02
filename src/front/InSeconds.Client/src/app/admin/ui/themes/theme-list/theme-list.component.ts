@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { THEME_MAX_LENGTH } from '../../../domain/pool-track';
-import { MIN_PLAYABLE_TRACKS, ThemeFilter, ThemeRow, VARIED_FROM_TRACKS, filterThemes, missingTracks } from '../../../domain/themes';
+import { MIN_PLAYABLE_TRACKS, THIN_UP_TO_TRACKS, ThemeFilter, ThemeRow, VARIED_FROM_TRACKS, filterThemes, missingTracks } from '../../../domain/themes';
 import { HEALTH_COLOR } from '../health-style';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.component';
@@ -67,7 +67,7 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
           <li class="text-sm" style="color:var(--text-muted)" data-testid="themes-empty">{{ 'admin.themes.empty' | translate }}</li>
         }
       </ul>
-      <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.themes.legend' | translate: { min: minPlayable, varied: variedFrom } }}</p>
+      <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.themes.legend' | translate: { min: minPlayable, thinMax: thinUpTo, varied: variedFrom } }}</p>
     </div>
   `,
 })
@@ -83,6 +83,7 @@ export class ThemeListComponent {
   protected readonly maxLength = THEME_MAX_LENGTH;
   protected readonly minPlayable = MIN_PLAYABLE_TRACKS;
   protected readonly variedFrom = VARIED_FROM_TRACKS;
+  protected readonly thinUpTo = THIN_UP_TO_TRACKS;
   protected readonly text = signal('');
   protected readonly filter = signal<ThemeFilter>('all');
   protected readonly draft = signal('');
