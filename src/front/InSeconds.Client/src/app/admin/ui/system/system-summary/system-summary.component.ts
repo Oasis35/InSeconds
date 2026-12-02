@@ -23,7 +23,7 @@ import { BackupTone } from '../../../domain/system';
         </span>
       </span>
       <span class="summary-row" data-testid="summary-backup">
-        <span aria-hidden="true" [style.color]="backupColor()">{{ backupAt() ? (backup() === 'stale' ? '✗' : '✓') : '·' }}</span>
+        <span aria-hidden="true" [style.color]="backupColor()">{{ backupIcon() }}</span>
         <span class="summary-label">{{ 'admin.system.backup' | translate }}</span>
         <span class="summary-value" [style.color]="backup() === 'stale' || backup() === 'failed' ? 'var(--text-error)' : null">
           @if (backupAt(); as at) { {{ at | date: 'dd/MM HH:mm' }} } @else { {{ 'admin.system.noBackup' | translate }} }
@@ -65,6 +65,11 @@ export class SystemSummaryComponent {
   readonly alerts = input(0);
   /** L'adresse est remplacée plutôt qu'empilée quand on est déjà dans le domaine Pilotage. */
   readonly replaceUrl = input(false);
+
+  protected readonly backupIcon = computed(() => {
+    if (!this.backupAt()) return '·';
+    return this.backup() === 'stale' ? '✗' : '✓';
+  });
 
   protected readonly backupColor = computed(() =>
     this.backup() === 'stale' || this.backup() === 'failed' ? 'var(--text-error)' : this.backupAt() ? 'var(--color-success)' : 'var(--text-faint)');
