@@ -24,6 +24,7 @@ public static class CatalogueModule
         services.AddSingleton<IPermissionDeclaration, CataloguePermissionDeclaration>();
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
+        services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();
         services.AddScoped<ITrackDirectory, EfTrackDirectory>();
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();

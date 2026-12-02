@@ -20,6 +20,10 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
             .AsSplitQuery()
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<YearCount>> ListPoolYearCountsAsync(CancellationToken ct) =>
+        await db.Set<Track>().AsNoTracking().Where(t => t.DisabledAt == null && t.ReleaseYear != null)
+            .GroupBy(t => t.ReleaseYear!.Value).Select(g => new YearCount(g.Key, g.Count())).ToListAsync(ct);
+
     public async Task<IReadOnlyList<ThemeItem>> ListThemesAsync(CancellationToken ct) =>
         await db.Set<Theme>().AsNoTracking()
             .OrderBy(t => t.Name)

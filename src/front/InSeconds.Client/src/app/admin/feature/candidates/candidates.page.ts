@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Injector, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
@@ -22,7 +23,7 @@ const DIALOG_MAX_WIDTH = '26rem';
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [TranslatePipe, ButtonComponent, ErrorMessageComponent, ContentTabsComponent, CandidateListComponent],
+  imports: [RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, ContentTabsComponent, CandidateListComponent],
   providers: [CandidatesStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
@@ -30,7 +31,10 @@ const DIALOG_MAX_WIDTH = '26rem';
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
       <app-content-tabs [candidates]="store.isFulfilled() ? store.todoCount() : null" />
 
-      <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
+      <div class="flex items-start justify-between gap-3">
+        <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
+        <a appButton variant="accent" size="sm" class="shrink-0" routerLink="/admin/sources" data-testid="candidates-sources-link">{{ 'admin.candidates.sourcesLink' | translate }} ›</a>
+      </div>
 
       @if (store.error(); as error) {
         <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />

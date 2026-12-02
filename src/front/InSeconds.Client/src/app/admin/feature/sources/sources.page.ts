@@ -1,0 +1,213 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { AppError } from '../../../core/errors/app-error';
+import { errorMessageKey } from '../../../core/errors/error-messages';
+import { ButtonComponent } from '../../../ui/button/button.component';
+import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { SourcesStore } from '../../data-access/sources.store';
+import { PER_RUN_MAX, PER_RUN_MIN, biggestShortfall, bandShape, isValidPerRun } from '../../domain/sources';
+import { PoolBalanceComponent } from '../../ui/sources/pool-balance/pool-balance.component';
+import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.component';
+
+/**
+ * `/admin/sources` (depuis « À valider ») : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
+ * les playlists Deezer suivies (coller un lien ou un identifiant, vérifier, suivre, retirer) et le rythme (interrupteur, candidats par passage, « Lancer
+ * maintenant »). Rien n'entre dans le pool sans le clic de l'admin dans « À valider ».
+ */
+@Component({
+  selector: 'app-sources-page',
+  imports: [DatePipe, RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, PoolBalanceComponent, SourceTileComponent],
+  providers: [SourcesStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block w-full min-w-0' },
+  template: `
+    <div class="flex flex-col gap-3 w-full max-w-2xl lg:max-w-none">
+      <a routerLink="/admin/a-valider" class="text-sm min-h-11 inline-flex items-center self-start" style="color:var(--text-muted)" data-testid="sources-back">‹ {{ 'admin.sasSources.back' | translate }}</a>
+      <div>
+        <h1 class="text-2xl font-semibold m-0" style="color:var(--text-hi)">{{ 'admin.sasSources.title' | translate }}</h1>
+        <p class="text-sm mt-1" style="color:var(--text-muted)">{{ 'admin.sasSources.help' | translate }}</p>
+      </div>
+
+      @if (store.error(); as error) {
+        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+      }
+
+      @if (store.sources(); as sources) {
+        <div class="grid gap-3 lg:grid-cols-3 lg:items-start">
+          <app-source-tile testId="sources-pool" [heading]="'admin.sasSources.balance.title' | translate" [summaryWarn]="shortfall() !== null"
+            [summary]="(shortfall() ? 'admin.sasSources.balance.summaryShort' : 'admin.sasSources.balance.summaryOk') | translate: shortfallParams()">
+            <app-pool-balance [pool]="sources.pool" />
+            @if (shortfall()) {
+              <p class="mt-3 text-sm" style="color:var(--text-accent)" data-testid="sources-shortfall">{{ 'admin.sasSources.balance.shortfall' | translate: shortfallParams() }}</p>
+            }
+          </app-source-tile>
+
+          <app-source-tile testId="sources-playlists" [heading]="'admin.sasSources.playlists.title' | translate"
+            [summary]="'admin.sasSources.playlists.count' | translate: { count: sources.playlists.length }">
+            @if (sources.playlists.length === 0) {
+              <p class="text-sm" style="color:var(--text-muted)" data-testid="playlists-empty">{{ 'admin.sasSources.playlists.none' | translate }}</p>
+            }
+            <ul class="flex flex-col">
+              @for (p of sources.playlists; track p.playlistId) {
+                <li class="flex items-center justify-between gap-3 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="playlist">
+                  <span class="min-w-0 flex flex-col">
+                    <span class="text-sm truncate" style="color:var(--text-hi)">{{ p.title }}</span>
+                    <span class="text-xs" style="color:var(--text-muted)">
+                      @if (p.lastReadAt) {
+                        {{ 'admin.sasSources.playlists.lastRun' | translate: { count: p.trackCount, date: (p.lastReadAt | date: 'dd/MM'), added: p.lastAdded ?? 0 } }}
+                      } @else {
+                        {{ 'admin.sasSources.playlists.neverRead' | translate: { count: p.trackCount } }}
+                      }
+                    </span>
+                  </span>
+                  <button type="button" class="text-sm underline min-h-11 px-1 shrink-0" [disabled]="store.busy()" (click)="unfollow(p.playlistId)"
+                    [attr.aria-label]="'admin.sasSources.playlists.unfollow' | translate: { title: p.title }" data-testid="playlist-unfollow">{{ 'admin.sasSources.playlists.unfollowShort' | translate }}</button>
+                </li>
+              }
+            </ul>
+
+            @if (sources.playlists.length >= sources.maxPlaylists) {
+              <p class="mt-2 text-xs" style="color:var(--text-muted)" data-testid="playlists-full">{{ 'admin.sasSources.playlists.full' | translate: { max: sources.maxPlaylists } }}</p>
+            } @else {
+              <label class="mt-3 flex flex-col gap-1.5">
+                <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.playlists.inputLabel' | translate }}</span>
+                <input type="text" class="app-input" inputmode="url" autocomplete="off" [value]="input()" (input)="setInput($event)" (keydown.enter)="follow()"
+                  [placeholder]="'admin.sasSources.playlists.placeholder' | translate" data-testid="playlist-input" />
+              </label>
+              @if (store.checked(); as checked) {
+                <p class="mt-2 text-sm" style="color:var(--color-accent-2)" role="status" data-testid="playlist-checked">
+                  ✓ {{ (checked.alreadyFollowed ? 'admin.sasSources.playlists.checkedFollowed' : 'admin.sasSources.playlists.checked') | translate: { title: checked.title, count: checked.trackCount } }}
+                </p>
+              }
+              @if (playlistErrorKey(); as key) {
+                <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="playlist-error">{{ key | translate }}</p>
+              }
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" appButton size="sm" [disabled]="store.busy() || input().trim() === ''" (click)="follow()" data-testid="playlist-follow">{{ 'admin.sasSources.playlists.follow' | translate }}</button>
+                <button type="button" appButton variant="neutral" size="sm" [disabled]="store.busy() || input().trim() === ''" (click)="check()" data-testid="playlist-check">{{ 'admin.sasSources.playlists.check' | translate }}</button>
+              </div>
+            }
+          </app-source-tile>
+
+          <app-source-tile testId="sources-rhythm" [heading]="'admin.sasSources.rhythm.title' | translate"
+            [summary]="(sources.enabled ? 'admin.sasSources.rhythm.summaryOn' : 'admin.sasSources.rhythm.summaryOff') | translate: { count: sources.perRun }">
+            <div class="flex items-center justify-between gap-3 min-h-11">
+              <span class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.rhythm.enabled' | translate }}</span>
+              <button type="button" appButton size="sm" [variant]="sources.enabled ? 'accent' : 'neutral'" role="switch" [attr.aria-checked]="sources.enabled" [disabled]="store.busy()"
+                (click)="toggleEnabled(sources.enabled, sources.perRun)" data-testid="rhythm-enabled">{{ (sources.enabled ? 'admin.sasSources.rhythm.on' : 'admin.sasSources.rhythm.off') | translate }}</button>
+            </div>
+            <div class="flex items-center justify-between gap-3 min-h-11">
+              <label for="sources-per-run" class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.rhythm.perRun' | translate }}</label>
+              <input id="sources-per-run" type="number" inputmode="numeric" class="app-input w-24 text-center" [min]="perRunMin" [max]="perRunMax" step="1"
+                [value]="perRunShown(sources.perRun)" (input)="setPerRun($event)" data-testid="rhythm-per-run" />
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" appButton size="sm" [disabled]="store.busy() || !perRunChanged(sources.perRun)" (click)="savePerRun(sources.enabled)" data-testid="rhythm-save">{{ 'admin.sasSources.rhythm.save' | translate }}</button>
+              <button type="button" appButton variant="neutral" size="sm" [disabled]="store.busy() || !sources.enabled" (click)="run()" data-testid="rhythm-run">{{ 'admin.sasSources.rhythm.run' | translate }}</button>
+            </div>
+            @if (!sources.enabled) {
+              <p class="mt-2 text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.rhythm.offHelp' | translate }}</p>
+            }
+            @if (store.lastRun() === true) {
+              <p class="mt-2 text-sm" style="color:var(--text-hi)" role="status" data-testid="rhythm-started">{{ 'admin.sasSources.rhythm.started' | translate }}</p>
+            }
+            @if (rhythmErrorKey(); as key) {
+              <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="rhythm-error">{{ key | translate }}</p>
+            }
+          </app-source-tile>
+        </div>
+      }
+    </div>
+  `,
+})
+export class SourcesPage {
+  protected readonly store = inject(SourcesStore);
+  protected readonly errorMessageKey = errorMessageKey;
+  protected readonly perRunMin = PER_RUN_MIN;
+  protected readonly perRunMax = PER_RUN_MAX;
+
+  protected readonly input = signal('');
+  /** Ce que l'admin a tapé dans « candidats par passage » ; `null` : il n'a pas touché au champ (on montre la valeur enregistrée). */
+  private readonly perRunDraft = signal<string | null>(null);
+  protected readonly playlistErrorKey = signal<string | null>(null);
+  protected readonly rhythmErrorKey = signal<string | null>(null);
+
+  protected readonly shortfall = computed(() => {
+    const sources = this.store.sources();
+    return sources ? biggestShortfall(sources.pool) : null;
+  });
+  protected readonly shortfallParams = computed(() => {
+    const band = this.shortfall();
+    return band ? { band: this.bandText(band) } : {};
+  });
+
+  constructor() {
+    void this.store.load();
+  }
+
+  protected setInput(event: Event): void {
+    this.input.set((event.target as HTMLInputElement).value);
+    this.playlistErrorKey.set(null);
+    this.store.clearChecked();
+  }
+
+  protected async check(): Promise<void> {
+    this.playlistErrorKey.set(this.keyOf(await this.store.check(this.input().trim())));
+  }
+
+  protected async follow(): Promise<void> {
+    const value = this.input().trim();
+    if (value === '' || this.store.busy()) return;
+    const error = await this.store.follow(value);
+    this.playlistErrorKey.set(this.keyOf(error));
+    if (!error) this.input.set('');
+  }
+
+  protected async unfollow(playlistId: number): Promise<void> {
+    this.playlistErrorKey.set(this.keyOf(await this.store.unfollow(playlistId)));
+  }
+
+  protected async toggleEnabled(enabled: boolean, perRun: number): Promise<void> {
+    this.rhythmErrorKey.set(this.keyOf(await this.store.saveSettings(!enabled, perRun)));
+  }
+
+  protected perRunShown(saved: number): string {
+    return this.perRunDraft() ?? String(saved);
+  }
+
+  protected setPerRun(event: Event): void {
+    this.perRunDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected perRunChanged(saved: number): boolean {
+    const draft = this.perRunDraft();
+    return draft !== null && isValidPerRun(Number(draft)) && Number(draft) !== saved;
+  }
+
+  protected async savePerRun(enabled: boolean): Promise<void> {
+    const error = await this.store.saveSettings(enabled, Number(this.perRunDraft()));
+    this.rhythmErrorKey.set(this.keyOf(error));
+    if (!error) this.perRunDraft.set(null);
+  }
+
+  protected async run(): Promise<void> {
+    this.rhythmErrorKey.set(this.keyOf(await this.store.run()));
+  }
+
+  private bandText(band: { from: number | null; to: number | null }): string {
+    switch (bandShape(band)) {
+      case 'upTo':
+        return `≤ ${band.to}`;
+      case 'from':
+        return `${band.from}+`;
+      default:
+        return `${band.from}-${band.to}`;
+    }
+  }
+
+  private keyOf(error: AppError | null): string | null {
+    return error ? errorMessageKey(error.code) : null;
+  }
+}

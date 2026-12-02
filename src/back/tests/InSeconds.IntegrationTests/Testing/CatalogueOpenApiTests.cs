@@ -13,9 +13,10 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
 
         Assert.Equal(
             [
-                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "deleteTheme", "deleteTrack", "dismissCandidates", "getCandidatePreview",
-                "getCatalogueHealth", "listCandidates", "listThemes", "listTracks", "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates",
-                "searchDeezer", "searchTracks", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "updateTrack",
+                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "deleteTheme", "deleteTrack", "dismissCandidates",
+                "followPlaylist", "getCandidatePreview", "getCatalogueHealth", "getSources", "listCandidates", "listThemes", "listTracks",
+                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks",
+                "setThemeIcon", "setTrackDisabled", "setTrackThemes", "unfollowPlaylist", "updateSourcesSettings", "updateTrack",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni Players, ni /api/e2e, ni les routes de tâches.

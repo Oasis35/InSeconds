@@ -1,6 +1,7 @@
 import { Provider } from '@angular/core';
 import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignment } from '../../domain/pool-track';
 import { Candidate } from '../../domain/candidates';
+import { CheckedPlaylist, FollowedPlaylist, Sources } from '../../domain/sources';
 import { CatalogueApi } from '../catalogue.api';
 
 /** Erreur telle que la lève le client NSwag quand l'API répond par un `ProblemDetails` (cf. `toAppError`). */
@@ -21,6 +22,35 @@ export function candidate(overrides: Partial<Candidate> = {}): Candidate {
     id: 1, deezerTrackId: 1001, priority: null, source: 'manual', status: 'ready', artist: 'Artiste', title: 'Titre', releaseYear: 2024, rank: 500_000,
     preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, ...overrides,
   };
+}
+
+/** Les « Sources » pour les tests : une playlist suivie, un pool qui manque de morceaux récents, suggestions fermées. */
+export function sources(overrides: Partial<Sources> = {}): Sources {
+  return {
+    enabled: false,
+    perRun: 20,
+    maxPlaylists: 10,
+    playlists: [followedPlaylist()],
+    pool: {
+      total: 100,
+      bands: [
+        { from: null, to: 2009, count: 38, percent: 38, targetPercent: 15 },
+        { from: 2010, to: 2014, count: 21, percent: 21, targetPercent: 25 },
+        { from: 2015, to: 2019, count: 19, percent: 19, targetPercent: 30 },
+        { from: 2020, to: 2022, count: 8, percent: 8, targetPercent: 20 },
+        { from: 2023, to: null, count: 5, percent: 5, targetPercent: 10 },
+      ],
+    },
+    ...overrides,
+  };
+}
+
+export function followedPlaylist(overrides: Partial<FollowedPlaylist> = {}): FollowedPlaylist {
+  return { playlistId: 5310238702, title: 'Top Hits 2015', trackCount: 60, lastReadAt: null, lastAdded: null, ...overrides };
+}
+
+export function checkedPlaylist(overrides: Partial<CheckedPlaylist> = {}): CheckedPlaylist {
+  return { playlistId: 888, title: 'Hits France 2020', trackCount: 50, alreadyFollowed: false, ...overrides };
 }
 
 function defaults() {
@@ -46,6 +76,12 @@ function defaults() {
     addCandidates: vi.fn<(ids: readonly number[]) => Promise<{ queued: number; skipped: number }>>(
       ids => Promise.resolve({ queued: ids.length, skipped: 0 }),
     ),
+    getSources: vi.fn<() => Promise<Sources>>(() => Promise.resolve(sources())),
+    checkPlaylist: vi.fn<(input: string) => Promise<CheckedPlaylist>>(() => Promise.resolve(checkedPlaylist())),
+    followPlaylist: vi.fn<(input: string) => Promise<FollowedPlaylist>>(() => Promise.resolve(followedPlaylist({ playlistId: 888, title: 'Hits France 2020', trackCount: 50 }))),
+    unfollowPlaylist: vi.fn<(playlistId: number) => Promise<void>>(() => Promise.resolve()),
+    updateSourcesSettings: vi.fn<(enabled: boolean, perRun: number) => Promise<void>>(() => Promise.resolve()),
+    runSuggestions: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
     candidatePreviewUrl: vi.fn<(id: number) => Promise<string>>(() => Promise.resolve('https://preview/candidate.mp3')),
     searchDeezer: vi.fn<(query: string) => Promise<DeezerResult[]>>(() => Promise.resolve([])),
     findReplacements: vi.fn<(track: Pick<PoolTrack, 'artist' | 'title' | 'deezerTrackId'>) => Promise<DeezerResult[]>>(() => Promise.resolve([])),

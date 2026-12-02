@@ -60,7 +60,11 @@
       "track_in_use": "This track has already been used in a challenge: it cannot be deleted (disable it instead).",
       "track_in_today_challenge": "This track is in a challenge in progress: try again once it is over.",
       "candidate_not_found": "This track is no longer in the list: reload the list.",
-      "candidate_preview_missing": "Deezer no longer has a preview for this track."
+      "candidate_preview_missing": "Deezer no longer has a preview for this track.",
+      "playlist_invalid": "Paste a Deezer playlist link (deezer.com/…/playlist/…) or its id.",
+      "playlist_not_found": "This playlist can't be found on Deezer.",
+      "playlist_already_followed": "This playlist is already followed.",
+      "too_many_playlists": "The maximum number of followed playlists is reached: remove one first."
     },
     "daily": {
       "abandoned": "You abandoned today's challenge.",
@@ -884,7 +888,11 @@
       "filters": "Filters · {{ count }}",
       "filterSource": "Origin",
       "sourceAll": "All",
-      "source": {"suggestion": "Deezer", "contributor": "Contributor", "manual": "Manual"},
+      "source": {
+        "suggestion": "Deezer",
+        "contributor": "Contributor",
+        "manual": "Manual"
+      },
       "filterPriority": "Priority",
       "selectAll": "Check all",
       "clearAll": "Uncheck all",
@@ -897,7 +905,8 @@
       "notFound": "Not found on Deezer",
       "noPreview": "No preview on Deezer",
       "empty": "Nothing to review right now.",
-      "emptyDismissed": "No dismissed track."
+      "emptyDismissed": "No dismissed track.",
+      "sourcesLink": "Sources"
     },
     "themes": {
       "title": "Themes",
@@ -973,6 +982,54 @@
       "genre": "Genre",
       "allGenres": "All genres",
       "pickAll": "Select the {{count}} filtered tracks"
+    },
+    "sasSources": {
+      "back": "To review",
+      "title": "Sources",
+      "help": "Where the proposed tracks come from. Nothing enters the pool without your click.",
+      "balance": {
+        "title": "Pool by years",
+        "summaryOk": "Pool balanced",
+        "summaryShort": "Missing {{ band }}",
+        "shortfall": "Mostly missing tracks from {{ band }}.",
+        "empty": "No active track with a year.",
+        "legend": "White mark: the target share. Amber: below target.",
+        "aria": "{{ percent }}% of the pool, {{ target }}% targeted",
+        "band": {
+          "upTo": "≤ {{ to }}",
+          "range": "{{ from }}-{{ to }}",
+          "from": "{{ from }} and +"
+        }
+      },
+      "playlists": {
+        "title": "Followed playlists",
+        "count": "{{ count }} followed",
+        "none": "No followed playlist: nothing is suggested.",
+        "lastRun": "{{ count }} tracks · run of {{ date }}, {{ added }} added",
+        "neverRead": "{{ count }} tracks · not read yet",
+        "unfollowShort": "Remove",
+        "unfollow": "Stop following {{ title }}",
+        "inputLabel": "Add a playlist",
+        "placeholder": "Paste a link or an id",
+        "check": "Check",
+        "follow": "Follow",
+        "checked": "\"{{ title }}\", {{ count }} tracks",
+        "checkedFollowed": "\"{{ title }}\", {{ count }} tracks: already followed",
+        "full": "At most {{ max }} followed playlists: remove one to add another."
+      },
+      "rhythm": {
+        "title": "Pace",
+        "summaryOn": "{{ count }} per run · on",
+        "summaryOff": "Suggestions off",
+        "enabled": "Automatic suggestions",
+        "on": "On",
+        "off": "Off",
+        "perRun": "Candidates per run",
+        "save": "Save",
+        "run": "Run now",
+        "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
+        "started": "Run started: tracks reach \"To review\" in a few moments."
+      }
     }
   },
   "daily": {

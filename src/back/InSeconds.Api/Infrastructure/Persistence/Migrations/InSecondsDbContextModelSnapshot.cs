@@ -242,6 +242,40 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.FollowedPlaylist", b =>
+                {
+                    b.Property<long>("DeezerPlaylistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deezer_playlist_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<int?>("LastAdded")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_added");
+
+                    b.Property<DateTimeOffset?>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("TrackCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("track_count");
+
+                    b.HasKey("DeezerPlaylistId")
+                        .HasName("pk_followed_playlists");
+
+                    b.ToTable("followed_playlists", "catalogue");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.Genre", b =>
                 {
                     b.Property<long>("Id")

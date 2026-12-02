@@ -20,13 +20,17 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
 
     private async Task<CatalogueApi> CreateAsync(bool enabled, params (string Key, string Value)[] more)
     {
-        var settings = new Dictionary<string, string> { ["Catalogue:Suggestions:PlaylistIds:0"] = "777" };
+        var settings = new Dictionary<string, string>();
         if (enabled)
             settings["Catalogue:Suggestions:Enabled"] = "true";
         foreach (var (key, value) in more)
             settings[key] = value;
         var app = CatalogueApi.Create(await postgres.CreateDatabaseAsync(), settings);
         _ = app.Api.Server;
+        // La migration suit « Top Hits 2015 » : ces tests lisent la playlist 777 du faux Deezer à la place.
+        await app.Api.ExecuteAsync(
+            "DELETE FROM catalogue.followed_playlists; " +
+            "INSERT INTO catalogue.followed_playlists (deezer_playlist_id, title, track_count, added_at) VALUES (777, 'Test', 10, now())");
         return app;
     }
 
@@ -90,6 +94,18 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
         Assert.Equal(2L, await SuggestedAsync(app));
         Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 101"));
         Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 105"));
+    }
+
+    [Fact]
+    public async Task LePassage_NoteSurChaquePlaylistCeQuIlEnADepose()
+    {
+        await using var app = await CreateAsync(enabled: true);
+        ServePlaylist(app, Item(101, "Art A", "Song One", 900_000), Item(105, "Art D", "Song Four", 600_000));
+
+        await RunAsync(app);
+
+        Assert.Equal(2, await app.Api.ScalarAsync<int>("SELECT last_added FROM catalogue.followed_playlists WHERE deezer_playlist_id = 777"));
+        Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.followed_playlists WHERE last_read_at IS NOT NULL"));
     }
 
     [Fact]

@@ -60,7 +60,11 @@
       "track_in_use": "Ce morceau a déjà servi dans un défi : il ne peut pas être supprimé (désactive-le).",
       "track_in_today_challenge": "Ce morceau est dans un défi en cours : réessaie une fois ce défi terminé.",
       "candidate_not_found": "Ce morceau n'est plus dans la liste : recharge la liste.",
-      "candidate_preview_missing": "Deezer n'a plus d'extrait pour ce morceau."
+      "candidate_preview_missing": "Deezer n'a plus d'extrait pour ce morceau.",
+      "playlist_invalid": "Colle un lien de playlist Deezer (deezer.com/…/playlist/…) ou son identifiant.",
+      "playlist_not_found": "Cette playlist est introuvable chez Deezer.",
+      "playlist_already_followed": "Cette playlist est déjà suivie.",
+      "too_many_playlists": "Le nombre maximal de playlists suivies est atteint : retires-en une d'abord."
     },
     "daily": {
       "abandoned": "Tu as abandonné le défi d'aujourd'hui.",
@@ -884,7 +888,11 @@
       "filters": "Filtres · {{ count }}",
       "filterSource": "Origine",
       "sourceAll": "Toutes",
-      "source": {"suggestion": "Deezer", "contributor": "Contributeur", "manual": "Manuel"},
+      "source": {
+        "suggestion": "Deezer",
+        "contributor": "Contributeur",
+        "manual": "Manuel"
+      },
       "filterPriority": "Priorité",
       "selectAll": "Tout cocher",
       "clearAll": "Tout décocher",
@@ -897,7 +905,8 @@
       "notFound": "Introuvable chez Deezer",
       "noPreview": "Pas d'extrait chez Deezer",
       "empty": "Rien à valider pour l'instant.",
-      "emptyDismissed": "Aucun morceau écarté."
+      "emptyDismissed": "Aucun morceau écarté.",
+      "sourcesLink": "Sources"
     },
     "themes": {
       "title": "Thèmes",
@@ -973,6 +982,54 @@
       "genre": "Genre",
       "allGenres": "Tous les genres",
       "pickAll": "Cocher les {{count}} morceaux filtrés"
+    },
+    "sasSources": {
+      "back": "À valider",
+      "title": "Sources",
+      "help": "D'où viennent les morceaux proposés. Rien n'entre dans le pool sans ton clic.",
+      "balance": {
+        "title": "Pool par années",
+        "summaryOk": "Pool équilibré",
+        "summaryShort": "Il manque {{ band }}",
+        "shortfall": "Il manque surtout des morceaux de {{ band }}.",
+        "empty": "Aucun morceau actif avec une année.",
+        "legend": "Trait blanc : la part visée. Ambre : sous la cible.",
+        "aria": "{{ percent }} % du pool, {{ target }} % visés",
+        "band": {
+          "upTo": "≤ {{ to }}",
+          "range": "{{ from }}-{{ to }}",
+          "from": "{{ from }} et +"
+        }
+      },
+      "playlists": {
+        "title": "Playlists suivies",
+        "count": "{{ count }} suivie(s)",
+        "none": "Aucune playlist suivie : rien n'est suggéré.",
+        "lastRun": "{{ count }} morceaux · passage du {{ date }}, {{ added }} déposé(s)",
+        "neverRead": "{{ count }} morceaux · pas encore lue",
+        "unfollowShort": "Retirer",
+        "unfollow": "Ne plus suivre {{ title }}",
+        "inputLabel": "Ajouter une playlist",
+        "placeholder": "Colle un lien ou un identifiant",
+        "check": "Vérifier",
+        "follow": "Suivre",
+        "checked": "« {{ title }} », {{ count }} morceaux",
+        "checkedFollowed": "« {{ title }} », {{ count }} morceaux : déjà suivie",
+        "full": "{{ max }} playlists suivies au plus : retires-en une pour en ajouter."
+      },
+      "rhythm": {
+        "title": "Rythme",
+        "summaryOn": "{{ count }} par passage · activé",
+        "summaryOff": "Suggestions fermées",
+        "enabled": "Suggestions automatiques",
+        "on": "Activées",
+        "off": "Fermées",
+        "perRun": "Candidats par passage",
+        "save": "Enregistrer",
+        "run": "Lancer maintenant",
+        "offHelp": "Fermées : la tâche du lundi ne dépose rien et « Lancer maintenant » est inactif.",
+        "started": "Passage lancé : les morceaux arrivent dans « À valider » dans quelques instants."
+      }
     }
   },
   "daily": {

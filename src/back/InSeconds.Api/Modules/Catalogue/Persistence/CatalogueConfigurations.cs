@@ -142,3 +142,17 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Ignore(c => c.IsDismissed);
     }
 }
+
+internal sealed class FollowedPlaylistConfiguration : IEntityTypeConfiguration<FollowedPlaylist>
+{
+    public void Configure(EntityTypeBuilder<FollowedPlaylist> builder)
+    {
+        builder.ToTable("followed_playlists", DbSchemas.Catalogue);
+        builder.HasKey(p => p.DeezerPlaylistId);
+        // L'identifiant est celui de Deezer : jamais généré par la base.
+        builder.Property(p => p.DeezerPlaylistId).ValueGeneratedNever();
+        builder.Property(p => p.Title).IsRequired().HasMaxLength(FollowedPlaylist.MaxTitleLength);
+        builder.Property(p => p.TrackCount).IsRequired();
+        builder.Property(p => p.AddedAt).IsRequired();
+    }
+}

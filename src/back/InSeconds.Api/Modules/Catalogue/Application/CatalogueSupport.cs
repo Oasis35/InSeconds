@@ -20,6 +20,10 @@ public static class CatalogueErrorCodes
     public const string ThemeInUse = "catalogue.theme_in_use";
     public const string CandidateNotFound = "catalogue.candidate_not_found";
     public const string CandidatePreviewMissing = "catalogue.candidate_preview_missing";
+    public const string PlaylistInvalid = "catalogue.playlist_invalid";
+    public const string PlaylistNotFound = "catalogue.playlist_not_found";
+    public const string PlaylistAlreadyFollowed = "catalogue.playlist_already_followed";
+    public const string TooManyPlaylists = "catalogue.too_many_playlists";
 }
 
 internal static class CatalogueProblems
@@ -58,6 +62,18 @@ internal static class CatalogueProblems
     /// <summary>Un identifiant que Deezer ne connaît pas : 422 (la requête est bien formée, son contenu inexploitable).</summary>
     public static ProblemDetails NotFoundOnDeezer() =>
         ApiProblem.Of(StatusCodes.Status422UnprocessableEntity, CatalogueErrorCodes.NotFoundOnDeezer, "Ce morceau est introuvable chez Deezer.");
+
+    public static ProblemDetails PlaylistInvalid() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, CatalogueErrorCodes.PlaylistInvalid, "Colle un lien de playlist Deezer ou son identifiant.");
+
+    public static ProblemDetails PlaylistNotFound() =>
+        ApiProblem.Of(StatusCodes.Status422UnprocessableEntity, CatalogueErrorCodes.PlaylistNotFound, "Cette playlist est introuvable chez Deezer.");
+
+    public static ProblemDetails PlaylistAlreadyFollowed() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.PlaylistAlreadyFollowed, "Cette playlist est déjà suivie.");
+
+    public static ProblemDetails TooManyPlaylists() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.TooManyPlaylists, $"Au plus {FollowedPlaylist.MaxFollowed} playlists suivies : retires-en une d'abord.");
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, CatalogueErrorCodes.DeezerUnavailable, "Deezer est momentanément indisponible, réessaie.");
@@ -194,7 +210,12 @@ public interface ICatalogueQueries
 
     /// <summary>Les morceaux actifs sans extrait chez Deezer, et ceux qui ont un extrait mais pas encore de forme d'onde.</summary>
     Task<CatalogueHealthResponse> GetHealthAsync(CancellationToken ct);
+
+    /// <summary>Les morceaux actifs (non désactivés) du pool qui ont une année, groupés par année de sortie : la jauge d'équilibre de l'écran « Sources ».</summary>
+    Task<IReadOnlyList<YearCount>> ListPoolYearCountsAsync(CancellationToken ct);
 }
+
+public sealed record YearCount(int Year, int Count);
 
 /// <summary>Un candidat du sas, tel que l'écran de l'admin le montre.</summary>
 /// <param name="Priority">« A », « B » ou « C » si l'import en donnait une, vide sinon.</param>
