@@ -61,8 +61,10 @@ test.describe('Admin - recalcul des stats', () => {
     // Le seed fige peut-être déjà ce jour : c'est la date du calcul, aujourd'hui (heure locale du navigateur), qui compte.
     const now = new Date();
     const today = [now.getDate(), now.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('/');
-    await expect(admin.frozenLine()).toContainText(`Stats figées le ${today}`);
-    await expect(admin.frozenLine().getByRole('alert')).toHaveCount(0);
+    await expect(admin.frozenLine()).toContainText(`Chiffres figés le ${today}`);
+    await expect(admin.recomputeError()).toHaveCount(0);
+    // L'entonnoir du jour, lu dans la photo figée, a son dénominateur écrit.
+    await expect(page.getByTestId('funnel-started')).toBeVisible();
   });
 
   test('recalcule tous les jours figés d\'un clic et en donne le compte rendu', async ({ page }) => {
@@ -112,7 +114,58 @@ test.describe('Admin - recalcul des stats', () => {
     expect(recompute?.status).toBe(409);
     expect((JSON.parse(recompute?.body ?? '{}') as { code?: string }).code).toBe('admin.day_not_over');
 
-    await expect(admin.frozenLine().getByRole('alert')).toHaveText("Ce jour n'est pas encore fini : les stats seront figées demain.");
+    await expect(admin.recomputeError()).toHaveText("Ce jour n'est pas encore fini : les stats seront figées demain.");
+  });
+
+  test('la veille et le jour même n\'ont pas de recalcul du jour : l\'entrée du menu est grisée, avec sa raison', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.openDay(daysAgo(1));
+
+    await admin.openDayMenu();
+    await expect(page.getByTestId('recompute-link')).toBeDisabled();
+    await expect(page.getByTestId('recompute-disabled-reason')).toBeVisible();
+    await expect(page.getByTestId('recompute-all-link')).toBeEnabled();
+  });
+});
+
+test.describe('Admin - Jour : navigation et demain', () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+  test.beforeEach(async ({ api }) => {
+    await api.reseed();
+  });
+
+  test('changer de jour empile l\'adresse : Retour revient au jour d\'avant', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    const before = daysAgo(2);
+    await admin.openDay(before);
+    // Un jour passé affiche sa date `aaaa-mm-jj` sous son nom : c'est elle qu'on lit, une fois le jour chargé.
+    const selected = page.getByTestId('dashboard-selected-day');
+    await expect(selected).toContainText(before);
+
+    await page.getByTestId('day-previous').click();
+    await expect(page).toHaveURL(/[?&]jour=\d{4}-\d{2}-\d{2}/);
+    await expect(page).not.toHaveURL(new RegExp(`[?&]jour=${before}`));
+    await expect(selected).not.toContainText(before);
+
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`[?&]jour=${before}`));
+    await expect(selected).toContainText(before);
+  });
+
+  test('« Demain » dit si le défi est prêt et avec quelle marge', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+
+    const tomorrow = page.getByTestId('tomorrow-readiness');
+    await expect(tomorrow).toBeVisible();
+    await expect(page.getByTestId('tomorrow-text')).toBeVisible();
+    await expect(page.getByTestId('tomorrow-badge')).toBeVisible();
   });
 });
 

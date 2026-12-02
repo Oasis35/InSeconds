@@ -547,7 +547,9 @@
       "sortBy": "Trier par",
       "sortDirection": "Inverser le tri",
       "answersCount": "{{ count }} réponse(s)",
-      "selectionBar": { "label": "Actions sur la sélection" },
+      "selectionBar": {
+        "label": "Actions sur la sélection"
+      },
       "colFound": "Artiste ou titre trouvé",
       "foundHint": "Sur {{ count }} réponses",
       "hardestFirst": "Les moins trouvés",
@@ -622,8 +624,6 @@
       "peak": "Pic",
       "perDay": "/j",
       "noCompletedInPeriod": "Aucune partie complétée sur cette période.",
-      "abandon": "abandon",
-      "abandons": "abandons",
       "median": "Médiane",
       "min": "Min",
       "avg": "Moy.",
@@ -639,22 +639,50 @@
       "nextDay": "Jour suivant",
       "kpiNew": "Nouveaux",
       "kpiNewHint": "Joueurs dont c'est la toute première partie du jour",
-      "pending": "en cours",
-      "expiredOne": "inachevée",
-      "expired": "inachevées",
-      "rate": "{{ rate }} %",
-      "completionRate": "finissent",
       "accountCreated": "compte créé",
       "accountsCreated": "comptes créés",
-      "dayTracks": "Morceaux du jour",
+      "dayTracks": "Morceaux du jour, du plus dur au plus facile",
       "details": "Détail",
       "arrived": "Arrivés :",
       "amongFinishers": "Ont fini :",
       "regulars": "habitués",
       "newcomer": "nouveau",
       "newcomers": "nouveaux",
-      "frozenAt": "Stats figées le {{ date }}",
-      "frozen": "Stats figées"
+      "frozenAt": "Chiffres figés le {{ date }}",
+      "frozen": "Chiffres figés",
+      "live": "Chiffres en direct",
+      "trackSuccess": "trouvé (artiste ou titre)",
+      "trackAnswers": "{{ count }} réponses",
+      "trackOfDay": "morceau {{ n }} du défi",
+      "funnel": {
+        "started": "Parties commencées",
+        "none": "Aucune partie commencée ce jour-là.",
+        "of": "sur {{ total }}",
+        "completed": "Terminées",
+        "abandoned": "Abandonnées",
+        "unfinished": "Inachevées",
+        "pending": "En cours"
+      },
+      "actions": {
+        "menu": "Actions du jour",
+        "liveDay": "Disponible à partir de J-2 : la veille et le jour même se calculent en direct."
+      },
+      "tomorrow": {
+        "title": "Demain",
+        "badge": {
+          "ready": "prêt",
+          "low": "marge faible",
+          "insufficient": "pas prêt",
+          "retrying": "à surveiller"
+        },
+        "margin": "{{ margin }} morceaux jouables au-delà des {{ required }} du défi.",
+        "insufficient": "{{ count }} morceaux tirables pour {{ required }} nécessaires : le tirage de minuit échouera.",
+        "retryAt": "La génération a échoué, nouvel essai à {{ time }}.",
+        "failed": "La génération a échoué.",
+        "toCandidates": "Ajouter depuis À valider",
+        "toPool": "Voir les morceaux",
+        "toSystem": "Voir Système"
+      }
     },
     "challenges": {
       "previousMonth": "Mois précédent",
