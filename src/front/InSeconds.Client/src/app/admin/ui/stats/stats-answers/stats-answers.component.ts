@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { map } from 'rxjs';
 import { BarChartComponent, BarChartSeries } from '../../../../ui/charts/bar-chart/bar-chart.component';
 import { formatSeconds } from '../../../../ui/format/format-seconds';
 import { StatsAnswers, percentOf } from '../../../domain/stats';
@@ -29,9 +31,10 @@ export class StatsAnswersComponent {
   readonly answers = input.required<StatsAnswers>();
 
   private readonly translate = inject(TranslateService);
+  private readonly language = toSignal(this.translate.onLangChange.pipe(map(event => event.lang)), { initialValue: this.translate.getCurrentLang() ?? 'fr' });
 
   /** Un palier d'écoute par barre, en cyan (le temps) : combien de réponses sont tombées à ce palier. */
-  protected readonly tierLabels = computed(() => this.answers().byListened.map(b => formatSeconds(b.seconds, this.translate.getCurrentLang() ?? 'fr')));
+  protected readonly tierLabels = computed(() => this.answers().byListened.map(b => formatSeconds(b.seconds, this.language())));
   protected readonly tierSeries = computed<BarChartSeries[]>(() =>
     [{ labelKey: 'admin.stats.listenedTitle', color: 'var(--color-accent-2)', values: this.answers().byListened.map(b => b.count) }]);
 

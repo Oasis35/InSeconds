@@ -62,7 +62,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 
 ## Graphiques
 
-- Chart.js passe **uniquement** par la façade `ui/charts/chart.ts` (seul fichier qui l'importe) et le composant `app-bar-chart` : couleurs lues dans les tokens (`var(--color-…)`, jamais de hex, relues au changement de thème), animation coupée en mouvement réduit (`motionReduced()`), `aria-label` et tableau `sr-only` des valeurs, légende seulement avec plusieurs séries. Une couleur = un sens, choisie par l'appelant (cyan pour le temps, violet pour les autres joueurs ; vert, jaune, rouge seulement pour l'état technique de l'admin). Un nouveau type de graphique s'ajoute à la façade.
+- Chart.js passe **uniquement** par la façade `ui/charts/chart.ts` (seul fichier qui l'importe) et le composant `app-bar-chart` : couleurs lues dans les tokens (`var(--color-…)`, jamais de hex ; relues si le navigateur change de jeu de couleurs, le jeu n'ayant pas de thème clair aujourd'hui), animation coupée en mouvement réduit (`motionReduced()`), `aria-label` et tableau `sr-only` des valeurs, légende seulement avec plusieurs séries. Une couleur = un sens, choisie par l'appelant (cyan pour le temps, violet pour les autres joueurs ; vert, jaune, rouge seulement pour l'état technique de l'admin). Un nouveau type de graphique s'ajoute à la façade.
 
 ## Ce qui fait « généré par IA » (à éviter)
 

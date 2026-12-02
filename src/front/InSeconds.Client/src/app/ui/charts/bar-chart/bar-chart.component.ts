@@ -28,7 +28,7 @@ export interface BarChartSeries {
       </div>
       @if (series().length > 1) {
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs" style="color:var(--text-muted)" data-testid="bar-chart-legend">
-          @for (item of series(); track item.labelKey) {
+          @for (item of series(); track $index) {
             <span class="inline-flex items-center gap-1.5">
               <i class="inline-block w-2 h-2 rounded-sm" [style.background]="item.color"></i>{{ item.labelKey | translate }}
             </span>
@@ -40,7 +40,7 @@ export interface BarChartSeries {
         <thead>
           <tr>
             <th scope="col"></th>
-            @for (item of series(); track item.labelKey) {
+            @for (item of series(); track $index) {
               <th scope="col">{{ item.labelKey | translate }}</th>
             }
           </tr>
@@ -49,7 +49,7 @@ export interface BarChartSeries {
           @for (label of labels(); track $index; let row = $index) {
             <tr>
               <th scope="row">{{ label }}</th>
-              @for (item of series(); track item.labelKey) {
+              @for (item of series(); track $index) {
                 <td>{{ item.values[row] }}</td>
               }
             </tr>
