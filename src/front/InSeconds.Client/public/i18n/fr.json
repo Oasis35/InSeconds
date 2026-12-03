@@ -445,6 +445,8 @@
       "day": "Jour",
       "system": "Système",
       "candidates": "À valider",
+      "sources": "Sources",
+      "sourcesAlert": "Sources, une playlist n'a jamais été lue",
       "pool": "Morceaux",
       "themes": "Thèmes",
       "players": "Joueurs",
@@ -1037,8 +1039,7 @@
       "notFound": "Introuvable chez Deezer",
       "noPreview": "Pas d'extrait chez Deezer",
       "empty": "Rien à valider pour l'instant.",
-      "emptyDismissed": "Aucun morceau écarté.",
-      "sourcesLink": "Sources"
+      "emptyDismissed": "Aucun morceau écarté."
     },
     "themes": {
       "title": "Thèmes",
@@ -1123,7 +1124,6 @@
       "pickAll": "Cocher les {{count}} morceaux filtrés"
     },
     "sasSources": {
-      "back": "À valider",
       "title": "Sources",
       "help": "D'où viennent les morceaux proposés. Rien n'entre dans le pool sans ton clic.",
       "balance": {
