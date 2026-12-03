@@ -77,7 +77,13 @@
       "track_lock_not_released": "Answer the current track first.",
       "track_not_found": "This track isn't in today's challenge.",
       "invalid_replay_query": "This filter doesn't exist.",
-      "invalid_period": "This period doesn't exist."
+      "invalid_period": "This period doesn't exist.",
+      "challenge_exists": "Today's challenge already exists.",
+      "challenge_missing": "There's no challenge today: nothing to repair.",
+      "pool_insufficient": "Not enough playable tracks outside cooldown for this draw.",
+      "repair_sessions_in_progress": "Games are in progress on this challenge: no track can change under them.",
+      "repair_sessions_started": "Games have already started on this challenge: it can't be redone.",
+      "repair_track_played": "Players already have this track (answer or listen): it can't be replaced."
     },
     "runs": {
       "abandoned": "You abandoned this playlist.",
@@ -685,6 +691,39 @@
         "toCandidates": "Add from To review",
         "toPool": "See tracks",
         "toSystem": "See System"
+      },
+      "repair": {
+        "generate": "Generate the challenge now",
+        "generating": "Generating…",
+        "regenerate": "Redo the whole challenge",
+        "regenerating": "Redoing…",
+        "replace": "Replace a track",
+        "replacing": "Replacing…",
+        "replacePick": "Which track to replace?",
+        "back": "Back",
+        "blocked": {
+          "played": "Players already have this track.",
+          "in_progress": "Games are in progress.",
+          "sessions_started": "{{count}} game(s) already started."
+        },
+        "confirm": {
+          "no": "Cancel",
+          "generate": {
+            "title": "Generate today's challenge",
+            "body": "There's no challenge today. One will be drawn now with the usual rules (playable pool, cooldown). Nobody has played yet.",
+            "yes": "Generate"
+          },
+          "regenerate": {
+            "title": "Redo the whole challenge",
+            "body": "These tracks will be replaced by a new draw (the same ones won't come back):\n{{tracks}}\nNo game has started. This can't be undone.",
+            "yes": "Redo the challenge"
+          },
+          "replace": {
+            "title": "Replace a track",
+            "body": "This track will be replaced by another one from the pool, at the same position:\n{{track}}\nNobody has played it yet. This can't be undone.",
+            "yes": "Replace"
+          }
+        }
       }
     },
     "challenges": {

@@ -77,7 +77,13 @@
       "track_lock_not_released": "Réponds d'abord au morceau en cours.",
       "track_not_found": "Ce morceau n'existe pas dans le défi du jour.",
       "invalid_replay_query": "Ce filtre n'existe pas.",
-      "invalid_period": "Cette période n'existe pas."
+      "invalid_period": "Cette période n'existe pas.",
+      "challenge_exists": "Le défi du jour existe déjà.",
+      "challenge_missing": "Il n'y a pas de défi aujourd'hui : rien à réparer.",
+      "pool_insufficient": "Pas assez de morceaux jouables hors cooldown pour ce tirage.",
+      "repair_sessions_in_progress": "Des parties sont en cours sur ce défi : aucun morceau ne peut changer sous elles.",
+      "repair_sessions_started": "Des parties ont déjà commencé sur ce défi : il ne se refait plus.",
+      "repair_track_played": "Des joueurs ont déjà ce morceau (réponse ou écoute) : il ne se remplace plus."
     },
     "runs": {
       "abandoned": "Tu as abandonné cette playlist.",
@@ -685,6 +691,39 @@
         "toCandidates": "Ajouter depuis À valider",
         "toPool": "Voir les morceaux",
         "toSystem": "Voir Système"
+      },
+      "repair": {
+        "generate": "Générer le défi maintenant",
+        "generating": "Génération…",
+        "regenerate": "Refaire tout le défi",
+        "regenerating": "Régénération…",
+        "replace": "Remplacer un morceau",
+        "replacing": "Remplacement…",
+        "replacePick": "Quel morceau remplacer ?",
+        "back": "Retour",
+        "blocked": {
+          "played": "Des joueurs ont déjà ce morceau.",
+          "in_progress": "Des parties sont en cours.",
+          "sessions_started": "{{count}} partie(s) déjà commencée(s)."
+        },
+        "confirm": {
+          "no": "Annuler",
+          "generate": {
+            "title": "Générer le défi du jour",
+            "body": "Il n'y a pas de défi aujourd'hui. Un défi va être tiré maintenant avec les règles habituelles (pool jouable, cooldown). Personne n'a encore joué.",
+            "yes": "Générer"
+          },
+          "regenerate": {
+            "title": "Refaire tout le défi",
+            "body": "Ces morceaux vont être remplacés par un nouveau tirage (les mêmes ne reviennent pas) :\n{{tracks}}\nAucune partie n'a commencé. Cette action n'est pas annulable.",
+            "yes": "Refaire le défi"
+          },
+          "replace": {
+            "title": "Remplacer un morceau",
+            "body": "Ce morceau va être remplacé par un autre tiré du pool, à la même position :\n{{track}}\nPersonne ne l'a encore joué. Cette action n'est pas annulable.",
+            "yes": "Remplacer"
+          }
+        }
       }
     },
     "challenges": {

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -15,6 +16,9 @@ import {
   FakeDashboardApi, dashboard, fakeDashboardApi, provideDashboardApiFake,
 } from '../../data-access/testing/fake-dashboard-api';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
+import {
+  FakeTodayRepairApi, fakeTodayRepairApi, provideTodayRepairApiFake,
+} from '../../data-access/testing/fake-today-repair-api';
 import { Dashboard } from '../../domain/dashboard';
 import { DashboardActivityComponent } from '../../ui/dashboard/dashboard-activity/dashboard-activity.component';
 import { DashboardPage } from './dashboard.page';
@@ -22,6 +26,8 @@ import { DashboardPage } from './dashboard.page';
 describe('DashboardPage', () => {
   let api: FakeDashboardApi;
   let challenges: FakeChallengesApi;
+  let repairApi: FakeTodayRepairApi;
+  let confirm: ReturnType<typeof vi.fn>;
   let router: { navigate: ReturnType<typeof vi.fn> };
   let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
@@ -34,6 +40,8 @@ describe('DashboardPage', () => {
   async function render(options: { api?: Partial<FakeDashboardApi>; wide?: boolean; query?: Record<string, string>; stalled?: boolean; stats?: ReturnType<typeof challengeStats>[]; months?: string[] } = {}) {
     api = fakeDashboardApi(options.api);
     challenges = fakeChallengesApi({ loadStats: options.stalled ? vi.fn(() => new Promise<never>(() => undefined)) : vi.fn(async () => statsPage(options.stats ?? [october5], options.months ? { months: options.months, totalCount: 2 } : {})) });
+    repairApi = fakeTodayRepairApi();
+    confirm = vi.fn(async () => true);
     router = { navigate: vi.fn(async () => true) };
     queryParams = new BehaviorSubject(convertToParamMap(options.query ?? {}));
     TestBed.configureTestingModule({
@@ -41,8 +49,9 @@ describe('DashboardPage', () => {
         provideTranslateService(),
         provideDashboardApiFake(api),
         provideChallengesApiFake(challenges),
+        provideTodayRepairApiFake(repairApi),
         { provide: ClipboardService, useValue: { copy: vi.fn(async () => true) } },
-        { provide: ModalService, useValue: { open: vi.fn() } },
+        { provide: ModalService, useValue: { open: vi.fn(), confirm } },
         { provide: WIDE_SCREEN, useValue: signal(options.wide ?? false) },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
@@ -65,6 +74,55 @@ describe('DashboardPage', () => {
 
   const buttons = (element: HTMLElement) => Array.from(element.querySelectorAll('button'));
   const byTestId = (element: HTMLElement, id: string) => element.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+
+  it('réparer le défi du jour : lu à l\'ouverture, mais jamais offert sur un jour qui n\'est pas aujourd\'hui', async () => {
+    const { element, detect } = await render();
+
+    expect(repairApi.load).toHaveBeenCalledTimes(1);
+    byTestId(element, 'day-actions-toggle')!.click();
+    await detect();
+    expect(byTestId(element, 'recompute-all-link')).not.toBeNull();
+    expect(byTestId(element, 'repair-regenerate')).toBeNull();
+    expect(byTestId(element, 'repair-generate')).toBeNull();
+  });
+
+  it('remplacer un morceau confirmé : l\'action part avec la position, puis l\'écran relit (défi, jour, état)', async () => {
+    const { fixture, detect } = await render();
+    const page = fixture.componentInstance as unknown as { requestReplace(position: number): Promise<void> };
+    const loads = { dashboard: api.getDashboard.mock.calls.length, stats: challenges.loadStats.mock.calls.length, repair: repairApi.load.mock.calls.length };
+
+    await page.requestReplace(2);
+    await detect();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(repairApi.replaceTrack).toHaveBeenCalledWith(2);
+    expect(api.getDashboard.mock.calls.length).toBeGreaterThan(loads.dashboard);
+    expect(challenges.loadStats.mock.calls.length).toBeGreaterThan(loads.stats);
+    expect(repairApi.load.mock.calls.length).toBeGreaterThan(loads.repair);
+  });
+
+  it('une confirmation refusée ne lance rien', async () => {
+    const { fixture } = await render();
+    confirm.mockResolvedValueOnce(false);
+    const page = fixture.componentInstance as unknown as { requestRepair(action: 'generate' | 'regenerate'): Promise<void> };
+
+    await page.requestRepair('regenerate');
+
+    expect(repairApi.regenerate).not.toHaveBeenCalled();
+    expect(repairApi.generate).not.toHaveBeenCalled();
+  });
+
+  it('refaire tout le défi confirmé : l\'action part, un refus du serveur s\'affiche avec son message', async () => {
+    const { fixture, element, detect } = await render();
+    repairApi.regenerate.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'daily.repair_sessions_started' } }));
+    const page = fixture.componentInstance as unknown as { requestRepair(action: 'generate' | 'regenerate'): Promise<void> };
+
+    await page.requestRepair('regenerate');
+    await detect();
+
+    expect(repairApi.regenerate).toHaveBeenCalledTimes(1);
+    expect(byTestId(element, 'repair-error')?.textContent).toContain('errors.daily.repair_sessions_started');
+  });
 
   it('charge le tableau de bord et les défis à l\'ouverture, une seule fois, sans jour', async () => {
     await render();

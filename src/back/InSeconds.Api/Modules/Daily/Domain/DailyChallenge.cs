@@ -9,7 +9,7 @@ public enum ChallengeOrigin : short
     /// <summary>Le secours : un joueur arrive alors que la tâche de minuit n'a rien généré.</summary>
     OnTheFly = 2,
 
-    /// <summary>Généré par <c>/api/e2e/generate-today</c> (hôte de test). La valeur reste : elle est stockée dans des défis existants.</summary>
+    /// <summary>Généré ou refait par l'admin (<c>/api/admin/daily/today/*</c>), ou par <c>/api/e2e/generate-today</c> (hôte de test). La valeur reste : elle est stockée dans des défis existants.</summary>
     Admin = 3,
 }
 
@@ -54,6 +54,39 @@ public sealed class DailyChallenge
             challenge._tracks.Add(new ChallengeTrack((short)(i + 1), trackIds[i]));
         return challenge;
     }
+
+    /// <summary>
+    /// Met un autre morceau à cette position (réparation par l'admin, **avant** que personne ne l'ait joué : la règle est dans
+    /// <see cref="ChallengeRepairPolicy"/>). Le défi garde son identifiant, sa date et sa graine ; son origine devient « admin ».
+    /// </summary>
+    public void ReplaceTrack(int position, int newTrackId)
+    {
+        var track = _tracks.FirstOrDefault(t => t.Position == position)
+            ?? throw new ArgumentOutOfRangeException(nameof(position), "Ce défi n'a pas de morceau à cette position.");
+        if (_tracks.Any(t => t.TrackId == newTrackId))
+            throw new ArgumentException("Un morceau ne figure qu'une fois dans un défi.", nameof(newTrackId));
+        track.Reassign(newTrackId);
+        Origin = ChallengeOrigin.Admin;
+    }
+
+    /// <summary>
+    /// Refait tout le défi avec ces morceaux (réparation par l'admin, **avant** que personne n'ait joué). Le défi garde son identifiant, sa date
+    /// et sa graine ; le nombre de morceaux suit le tirage.
+    /// </summary>
+    public void ReplaceAllTracks(IReadOnlyList<int> trackIds)
+    {
+        if (trackIds.Count == 0)
+            throw new ArgumentException("Un défi a au moins un morceau.", nameof(trackIds));
+        if (trackIds.Distinct().Count() != trackIds.Count)
+            throw new ArgumentException("Un morceau ne figure qu'une fois dans un défi.", nameof(trackIds));
+
+        _tracks.RemoveAll(t => t.Position > trackIds.Count);
+        for (var i = 0; i < _tracks.Count; i++)
+            _tracks[i].Reassign(trackIds[i]);
+        for (var i = _tracks.Count; i < trackIds.Count; i++)
+            _tracks.Add(new ChallengeTrack((short)(i + 1), trackIds[i]));
+        Origin = ChallengeOrigin.Admin;
+    }
 }
 
 /// <summary>Un morceau d'un défi, à sa position. Il désigne le morceau par son identifiant, sans le connaître (Catalogue).</summary>
@@ -68,6 +101,8 @@ public sealed class ChallengeTrack
         Position = position;
         TrackId = trackId;
     }
+
+    internal void Reassign(int trackId) => TrackId = trackId;
 
     public int ChallengeId { get; private set; }
 

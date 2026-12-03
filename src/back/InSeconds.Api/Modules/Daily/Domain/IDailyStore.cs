@@ -22,6 +22,16 @@ public interface IDailyStore
     ValueTask AddAsync(DailyChallenge challenge, CancellationToken ct);
 
     /// <summary>
+    /// Gèle les écritures sur les parties jusqu'à la fin de la transaction (verrou de table en lecture seule) : une partie qui démarre ou une réponse
+    /// qui arrive attend. Prise par la réparation du défi du jour **avant** de lire <see cref="GetChallengeUsageAsync"/>, pour que l'éligibilité
+    /// lue soit celle de l'écriture qui suit.
+    /// </summary>
+    Task LockSessionWritesAsync(CancellationToken ct);
+
+    /// <summary>Ce que les parties ont pris de ce défi (nombre de parties, en cours, positions touchées), tout statut, sans rien suivre.</summary>
+    Task<ChallengeUsage> GetChallengeUsageAsync(int challengeId, CancellationToken ct);
+
+    /// <summary>
     /// Réserve le démarrage d'une partie de ce joueur jusqu'à la fin de la transaction : deux démarrages simultanés (double clic, deux onglets)
     /// se suivent, le second voit la partie du premier et la reprend, au lieu d'échouer sur l'index unique <c>(joueur, défi)</c>.
     /// </summary>

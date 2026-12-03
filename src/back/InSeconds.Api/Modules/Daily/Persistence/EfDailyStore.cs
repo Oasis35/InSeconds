@@ -50,6 +50,25 @@ public sealed class EfDailyStore(InSecondsDbContext db) : IDailyStore
 
     public async ValueTask AddAsync(DailyChallenge challenge, CancellationToken ct) => await db.AddAsync(challenge, ct);
 
+    public async Task LockSessionWritesAsync(CancellationToken ct)
+    {
+        RequireTransaction("La réparation d'un défi");
+        // SHARE : bloque INSERT/UPDATE/DELETE des parties (ROW EXCLUSIVE) et attend celles en cours ; les lectures et FOR UPDATE passent.
+        await db.Database.ExecuteSqlRawAsync("LOCK TABLE daily.sessions IN SHARE MODE", ct);
+    }
+
+    public async Task<ChallengeUsage> GetChallengeUsageAsync(int challengeId, CancellationToken ct)
+    {
+        var sessions = db.Set<DailySession>().AsNoTracking().Where(s => s.ChallengeId == challengeId);
+        var started = await sessions.CountAsync(ct);
+        var pending = await sessions.CountAsync(s => s.Status == SessionStatus.Pending, ct);
+        var answered = await db.Set<SessionAnswer>().AsNoTracking()
+            .Where(a => sessions.Any(s => s.Id == a.SessionId))
+            .Select(a => (int)a.Position).Distinct().ToListAsync(ct);
+        var locked = await sessions.Where(s => s.CurrentPosition != null).Select(s => (int)s.CurrentPosition!.Value).Distinct().ToListAsync(ct);
+        return new ChallengeUsage(started, pending, answered.Concat(locked).ToHashSet());
+    }
+
     public async Task ExpireStaleSessionsAsync(Guid playerId, DateOnly today, DateTimeOffset now, CancellationToken ct)
     {
         // Un seul UPDATE conditionnel, pas une lecture puis une écriture : une partie que le joueur termine au même moment (sa transaction tient
