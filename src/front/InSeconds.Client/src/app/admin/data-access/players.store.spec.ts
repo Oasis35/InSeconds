@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { AdminCounts } from './admin-counts';
 import { AdminPlayersStore, permissionId } from './players.store';
 import {
   FakeAdminPlayersApi, TESTER, fakeAdminPlayersApi, playerGame, provideAdminPlayersApiFake, registeredPlayer, playersPage,
@@ -23,14 +22,12 @@ describe('AdminPlayersStore', () => {
     await store.load();
     expect(store.players()).toEqual([alice, bob]);
     expect(store.isFulfilled()).toBe(true);
-    expect(TestBed.inject(AdminCounts).players()).toBe(2);
   });
 
   it('garde l\'erreur de chargement', async () => {
     const store = create({ list: vi.fn(() => Promise.reject(problem(500, 'common.unexpected'))) });
     await store.load();
     expect(store.error()?.code).toBe('common.unexpected');
-    expect(TestBed.inject(AdminCounts).players()).toBeNull();
   });
 
   it('un nouveau chargement après une erreur repasse par l\'état de chargement puis réussit', async () => {

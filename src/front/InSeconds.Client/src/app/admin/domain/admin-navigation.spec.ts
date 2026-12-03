@@ -70,12 +70,11 @@ describe('navigation de l\'admin', () => {
     expect(sectionOfPage('inconnue')).toBeNull();
   });
 
-  it('l\'effectif : rien avant la lecture, les joueurs même à zéro, les candidats seulement s\'il en reste', () => {
-    const [players, candidates] = [sections.find(s => s.path === 'joueurs')!, sections.find(s => s.path === 'a-valider')!];
-    expect(sectionCount(players, { players: null, candidates: null })).toBeNull();
-    expect(sectionCount(players, { players: 0, candidates: null })).toBe(0);
-    expect(sectionCount(candidates, { players: null, candidates: 0 })).toBeNull();
-    expect(sectionCount(candidates, { players: null, candidates: 4 })).toBe(4);
-    expect(sectionCount(sections[0], { players: 3, candidates: 4 })).toBeNull();
+  it('l\'effectif : rien avant la lecture, les candidats seulement s\'il en reste', () => {
+    const candidates = sections.find(s => s.path === 'a-valider')!;
+    expect(sectionCount(candidates, { candidates: null })).toBeNull();
+    expect(sectionCount(candidates, { candidates: 0 })).toBeNull();
+    expect(sectionCount(candidates, { candidates: 4 })).toBe(4);
+    expect(sectionCount(sections.find(s => s.path === 'joueurs')!, { candidates: 4 })).toBeNull();
   });
 });
