@@ -41,9 +41,14 @@ public static class ListCandidatesEndpoint
     /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui).
     /// </summary>
     [WolverineGet("/api/admin/catalogue/candidates", OperationId = "listCandidates")]
-    public static async Task<IReadOnlyList<CandidateItem>> Get(ICatalogueQueries queries, IPlayerDirectory directory, CancellationToken ct)
+    public static async Task<IReadOnlyList<CandidateItem>> Get(
+        ICatalogueQueries queries, IPlayerDirectory directory, IOptionsMonitor<VoteOptions> votes, CancellationToken ct)
     {
-        var items = await queries.ListCandidatesAsync(ct);
+        var minVotes = votes.CurrentValue.EffectiveMinVotes;
+        // Un résultat de vote n'est assez solide qu'à partir du minimum réglé de voix.
+        var items = (await queries.ListCandidatesAsync(ct))
+            .Select(i => i with { VoteResultReady = i.VotesYes + i.VotesNo + i.VotesUnknown >= minVotes })
+            .ToList();
         var summaries = await queries.SummarizeProposalsAsync([.. items.Where(i => i.Source == "contributor").Select(i => i.DeezerTrackId)], ct);
         if (summaries.Count == 0)
             return items;
@@ -129,15 +134,17 @@ public sealed class DismissCandidatesValidator : AbstractValidator<DismissCandid
     }
 }
 
-/// <summary>Ce que l'écart a chargé : les candidats, et les propositions des contributeurs pour leurs morceaux.</summary>
-public sealed record DismissPlan(IReadOnlyList<Candidate> Candidates, IReadOnlyList<CandidateProposal> Proposals);
+/// <summary>Ce que l'écart a chargé : les candidats, et les propositions et les votes des contributeurs pour leurs morceaux.</summary>
+public sealed record DismissPlan(IReadOnlyList<Candidate> Candidates, IReadOnlyList<CandidateProposal> Proposals, IReadOnlyList<CandidateVoteHistory> Votes);
 
 public static class DismissCandidatesEndpoint
 {
-    public static async Task<DismissPlan> LoadAsync(DismissCandidates request, ICandidateStore store, ICandidateProposalStore proposals, CancellationToken ct)
+    public static async Task<DismissPlan> LoadAsync(
+        DismissCandidates request, ICandidateStore store, ICandidateProposalStore proposals, ICandidateVoteStore votes, CancellationToken ct)
     {
         var candidates = await store.FindCandidatesAsync(request.CandidateIds.Distinct().ToList(), ct);
-        return new DismissPlan(candidates, await proposals.FindByDeezerIdsAsync([.. candidates.Select(c => c.DeezerTrackId)], ct));
+        var deezerIds = candidates.Select(c => c.DeezerTrackId).ToList();
+        return new DismissPlan(candidates, await proposals.FindByDeezerIdsAsync(deezerIds, ct), await votes.FindHistoryByDeezerIdsAsync(deezerIds, ct));
     }
 
     /// <summary>
@@ -152,9 +159,15 @@ public static class DismissCandidatesEndpoint
         foreach (var candidate in plan.Candidates.Where(c => !c.IsAdding(now)))
         {
             candidate.SetDismissed(request.Dismissed, now);
-            // Les propositions des contributeurs pour ce morceau suivent la décision (écart annulé : de nouveau en attente).
+            // Un candidat écarté n'est plus à voter (ses voix sont gardées : l'admin le remet au vote s'il revient).
+            if (request.Dismissed)
+                candidate.CloseVote();
+            // Les propositions et les votes des contributeurs pour ce morceau suivent la décision (écart annulé : de nouveau en attente).
+            var outcome = request.Dismissed ? ProposalOutcome.Dismissed : ProposalOutcome.Pending;
             foreach (var proposal in plan.Proposals.Where(p => p.DeezerTrackId == candidate.DeezerTrackId))
-                proposal.Decide(request.Dismissed ? ProposalOutcome.Dismissed : ProposalOutcome.Pending, now);
+                proposal.Decide(outcome, now);
+            foreach (var vote in plan.Votes.Where(v => v.DeezerTrackId == candidate.DeezerTrackId))
+                vote.Decide(outcome, now);
         }
     }
 }
@@ -217,8 +230,9 @@ public static class AddCandidatesToCatalogueHandler
     // La transaction est celle de Wolverine : les morceaux ajoutés et les candidats retirés s'enregistrent ensemble. Un lot, c'est 10 lectures
     // d'album au plus (quelques secondes).
     public static async Task<OutgoingMessages> Handle(
-        AddCandidatesToCatalogue message, ICatalogueStore store, ICandidateStore candidateStore, ICandidateProposalStore proposals, IAlbumSource albums,
-        IOptionsMonitor<WaveformOptions> waveformOptions, TimeProvider time, ILogger<AddCandidatesToCatalogue> logger, CancellationToken ct)
+        AddCandidatesToCatalogue message, ICatalogueStore store, ICandidateStore candidateStore, ICandidateProposalStore proposals,
+        ICandidateVoteStore votes, IAlbumSource albums, IOptionsMonitor<WaveformOptions> waveformOptions, TimeProvider time,
+        ILogger<AddCandidatesToCatalogue> logger, CancellationToken ct)
     {
         var outgoing = new OutgoingMessages();
         var requested = (await candidateStore.FindCandidatesAsync(message.CandidateIds, ct)).Where(c => c.AddRequestedAt is not null).ToList();
@@ -235,6 +249,9 @@ public static class AddCandidatesToCatalogueHandler
         var decidedAt = time.GetUtcNow();
         foreach (var proposal in proposed)
             proposal.Decide(ProposalOutcome.Added, decidedAt);
+        // Les votes de ces morceaux : leur historique note « ajouté » (les voix du sas partent avec le candidat).
+        foreach (var vote in await votes.FindHistoryByDeezerIdsAsync([.. requested.Select(c => c.DeezerTrackId)], ct))
+            vote.Decide(ProposalOutcome.Added, decidedAt);
 
         // Les genres se lisent sur l'album : une réponse indisponible n'empêche pas l'ajout, le contrôle nocturne les rattrape.
         var lookups = await Task.WhenAll(toAdd.Select(c => c.AlbumId is { } albumId ? albums.GetAlbumAsync(albumId, ct) : Task.FromResult<AlbumLookup?>(null)!));

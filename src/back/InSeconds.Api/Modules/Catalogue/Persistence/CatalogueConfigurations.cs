@@ -137,9 +137,12 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Property(c => c.Status).HasConversion<short>();
         builder.Property(c => c.PreviewStatus).HasConversion<short>();
         builder.Property(c => c.Source).HasConversion<short>().HasDefaultValue(CandidateSource.Manual);
+        // Vide : pas au vote des contributeurs.
+        builder.Property(c => c.VoteOpenedAt);
         builder.Property(c => c.CreatedAt).IsRequired();
         // Ignoré : calculé depuis DismissedAt.
         builder.Ignore(c => c.IsDismissed);
+        builder.Ignore(c => c.IsInVote);
     }
 }
 
@@ -182,5 +185,56 @@ internal sealed class CandidateProposalConfiguration : IEntityTypeConfiguration<
         // La clé étrangère vers le joueur est déclarée par le nom du type : Catalogue n'utilise de Players que son dossier Contracts.
         builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
             .HasForeignKey(nameof(CandidateProposal.PlayerId)).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class CandidateVoteConfiguration : IEntityTypeConfiguration<CandidateVote>
+{
+    /// <summary>Clé primaire (candidat, joueur) : une voix par joueur et par candidat.</summary>
+    public const string PrimaryKey = "pk_candidate_votes";
+
+    public void Configure(EntityTypeBuilder<CandidateVote> builder)
+    {
+        builder.ToTable("candidate_votes", DbSchemas.Catalogue, table =>
+            table.HasCheckConstraint("ck_candidate_votes_choice", "choice IN (0, 1, 2)"));
+        builder.HasKey(v => new { v.CandidateId, v.PlayerId }).HasName(PrimaryKey);
+        builder.Property(v => v.Choice).HasConversion<short>();
+        builder.Property(v => v.VotedAt).IsRequired();
+        builder.Property(v => v.UpdatedAt).IsRequired();
+        // Les voix partent avec le candidat (ajouté au pool ou retiré) ; l'historique garde ce qui doit rester.
+        builder.HasOne<Candidate>().WithMany().HasForeignKey(v => v.CandidateId).OnDelete(DeleteBehavior.Cascade);
+        // Clé vers le joueur déclarée par le nom du type (Catalogue n'utilise de Players que son dossier Contracts) ; les voix sont effacées avant le joueur.
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(CandidateVote.PlayerId)).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(v => v.PlayerId);
+    }
+}
+
+internal sealed class CandidateVoteHistoryConfiguration : IEntityTypeConfiguration<CandidateVoteHistory>
+{
+    /// <summary>Index unique (joueur, morceau Deezer) : un joueur n'a qu'une ligne d'historique par morceau.</summary>
+    public const string PlayerTrackIndex = "ix_candidate_vote_history_player_track";
+
+    public void Configure(EntityTypeBuilder<CandidateVoteHistory> builder)
+    {
+        builder.ToTable("candidate_vote_history", DbSchemas.Catalogue, table =>
+        {
+            table.HasCheckConstraint("ck_candidate_vote_history_choice", "choice IN (0, 1, 2)");
+            table.HasCheckConstraint("ck_candidate_vote_history_outcome", "outcome IN (0, 1, 2)");
+        });
+        builder.HasKey(h => h.Id);
+        builder.Property(h => h.Id).UseHiLo("candidate_vote_history_hilo", DbSchemas.Catalogue);
+        builder.Property(h => h.PlayerId).IsRequired();
+        builder.Property(h => h.DeezerTrackId).IsRequired();
+        builder.HasIndex(h => new { h.PlayerId, h.DeezerTrackId }).IsUnique().HasDatabaseName(PlayerTrackIndex);
+        builder.HasIndex(h => h.DeezerTrackId);
+        builder.Property(h => h.Artist).IsRequired().HasMaxLength(CandidateVoteHistory.MaxTextLength);
+        builder.Property(h => h.Title).IsRequired().HasMaxLength(CandidateVoteHistory.MaxTextLength);
+        builder.Property(h => h.Choice).HasConversion<short>();
+        builder.Property(h => h.VotedAt).IsRequired();
+        // Aucune clé vers catalogue.candidates : l'ajout au pool supprime le candidat, l'historique reste.
+        builder.Property(h => h.Outcome).HasConversion<short>();
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(CandidateVoteHistory.PlayerId)).OnDelete(DeleteBehavior.Restrict);
     }
 }

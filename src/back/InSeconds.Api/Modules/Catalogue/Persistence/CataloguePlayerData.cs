@@ -8,11 +8,14 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence;
 /// <summary>Une proposition dans la copie des données du joueur : le morceau (artiste, titre), la date et ce que l'admin en a fait.</summary>
 public sealed record ProposalExport(string Artist, string Title, DateTimeOffset ProposedAt, string Outcome, DateTimeOffset? DecidedAt);
 
-public sealed record CatalogueDataExport(IReadOnlyList<ProposalExport> Proposals);
+/// <summary>Un vote dans la copie des données du joueur : le morceau (artiste, titre), son dernier avis, la date du premier vote et ce que l'admin en a fait.</summary>
+public sealed record VoteExport(string Artist, string Title, string Choice, DateTimeOffset VotedAt, string Outcome, DateTimeOffset? DecidedAt);
+
+public sealed record CatalogueDataExport(IReadOnlyList<ProposalExport> Proposals, IReadOnlyList<VoteExport> Votes);
 
 /// <summary>
-/// Catalogue comme contributeur aux droits d'un joueur (RGPD, piège 48) : sa section « catalogue » de la copie (ses propositions de morceaux) et
-/// l'effacement de ces propositions. Appelé par Players dans sa propre transaction, avant la suppression du joueur.
+/// Catalogue comme contributeur aux droits d'un joueur (RGPD, piège 48) : sa section « catalogue » de la copie (ses propositions de morceaux et ses
+/// votes) et l'effacement de ces données. Appelé par Players dans sa propre transaction, avant la suppression du joueur.
 /// </summary>
 public sealed class CataloguePlayerData(InSecondsDbContext db) : IPlayerDataContributor
 {
@@ -24,9 +27,18 @@ public sealed class CataloguePlayerData(InSecondsDbContext db) : IPlayerDataCont
     {
         var rows = await db.Set<CandidateProposal>().AsNoTracking()
             .Where(p => p.PlayerId == playerId).OrderBy(p => p.ProposedAt).ThenBy(p => p.Id).ToListAsync(ct);
-        return new CatalogueDataExport([.. rows.Select(p => new ProposalExport(p.Artist, p.Title, p.ProposedAt, p.Outcome.ToString(), p.DecidedAt))]);
+        // L'historique porte tous les votes du joueur, y compris ceux des morceaux déjà décidés (les voix du sas partent avec le candidat).
+        var votes = await db.Set<CandidateVoteHistory>().AsNoTracking()
+            .Where(v => v.PlayerId == playerId).OrderBy(v => v.VotedAt).ThenBy(v => v.Id).ToListAsync(ct);
+        return new CatalogueDataExport(
+            [.. rows.Select(p => new ProposalExport(p.Artist, p.Title, p.ProposedAt, p.Outcome.ToString(), p.DecidedAt))],
+            [.. votes.Select(v => new VoteExport(v.Artist, v.Title, v.Choice.ToString(), v.VotedAt, v.Outcome.ToString(), v.DecidedAt))]);
     }
 
-    public Task<int> DeleteAsync(Guid playerId, CancellationToken ct) =>
-        db.Set<CandidateProposal>().Where(p => p.PlayerId == playerId).ExecuteDeleteAsync(ct);
+    public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)
+    {
+        var deleted = await db.Set<CandidateVote>().Where(v => v.PlayerId == playerId).ExecuteDeleteAsync(ct);
+        deleted += await db.Set<CandidateVoteHistory>().Where(v => v.PlayerId == playerId).ExecuteDeleteAsync(ct);
+        return deleted + await db.Set<CandidateProposal>().Where(p => p.PlayerId == playerId).ExecuteDeleteAsync(ct);
+    }
 }

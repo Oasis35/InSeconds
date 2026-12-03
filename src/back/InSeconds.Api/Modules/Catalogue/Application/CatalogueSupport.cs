@@ -226,7 +226,23 @@ public interface ICatalogueQueries
 
     /// <summary>Les propositions faites depuis cet instant (tous contributeurs).</summary>
     Task<int> CountProposalsSinceAsync(DateTimeOffset since, CancellationToken ct);
+
+    /// <summary>
+    /// Les candidats que ce joueur peut voir au vote : soumis au vote, lus, avec un extrait, ni écartés, ni en cours d'ajout, ni déjà au pool, dans
+    /// l'ordre de soumission. Chacun porte la voix du joueur, jamais un total.
+    /// </summary>
+    Task<IReadOnlyList<VoteItem>> ListVotableAsync(Guid playerId, CancellationToken ct);
+
+    /// <summary>Combien de candidats votables ce joueur n'a pas encore votés (la pastille « À voter »).</summary>
+    Task<int> CountToVoteAsync(Guid playerId, CancellationToken ct);
+
+    /// <summary>Les candidats soumis au vote en ce moment (pour le plafond).</summary>
+    Task<int> CountOpenVotesAsync(CancellationToken ct);
 }
+
+/// <summary>Un candidat au vote, tel que le contributeur le voit : jamais de pochette (piège 47), jamais de total de voix.</summary>
+/// <param name="MyChoice"><c>yes</c>, <c>no</c> ou <c>unknown</c> ; vide si le joueur n'a pas encore voté.</param>
+public sealed record VoteItem(int CandidateId, string Artist, string Title, int? ReleaseYear, string? MyChoice);
 
 /// <summary>Les propositions d'un même morceau : leur nombre, et le contributeur qui l'a proposé en premier.</summary>
 public sealed record ProposalSummary(int Count, Guid FirstPlayerId);
@@ -249,9 +265,15 @@ public sealed record YearCount(int Year, int Count);
 /// <param name="Source">D'où vient le candidat : <c>manual</c>, <c>suggestion</c> (tâche Deezer) ou <c>contributor</c>.</param>
 /// <param name="ProposalCount">Combien de contributeurs l'ont proposé (0 pour un candidat d'une autre origine, ou si tous les comptes ont été effacés).</param>
 /// <param name="ProposedBy">Le pseudo du premier contributeur qui l'a proposé ; vide si son compte a été effacé ou s'il n'a pas été proposé.</param>
+/// <param name="InVote">Soumis au vote des contributeurs en ce moment.</param>
+/// <param name="VotesYes">Les voix « oui » (aussi pour un candidat retiré du vote : ses voix sont gardées). Ne sortent que vers l'admin.</param>
+/// <param name="VotesNo">Les voix « non ».</param>
+/// <param name="VotesUnknown">Les voix « ne connaît pas ».</param>
+/// <param name="VoteResultReady">Le total des voix atteint le minimum réglé (<c>Catalogue:Votes:MinVotes</c>) : le résultat est assez solide pour être montré.</param>
 public sealed record CandidateItem(
     int Id, long DeezerTrackId, string? Priority, string Status, string? Artist, string? Title, int? ReleaseYear, int? Rank, string PreviewStatus,
-    bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null);
+    bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null, bool InVote = false,
+    int VotesYes = 0, int VotesNo = 0, int VotesUnknown = 0, bool VoteResultReady = false);
 
 /// <summary>Un thème de la liste de l'admin.</summary>
 /// <param name="TrackCount">Les morceaux du pool qui ont ce thème (désactivés compris) ; la suppression n'est permise qu'à zéro.</param>
@@ -352,4 +374,9 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1235, Level = LogLevel.Information,
         Message = "Proposition d'un contributeur ignorée sans le dire ({Reason}).")]
     public static partial void ProposalIgnored(ILogger logger, string reason);
+
+    // Jamais l'identifiant du joueur ni le morceau : seulement si la voix est neuve ou change d'avis.
+    [LoggerMessage(EventId = 1236, Level = LogLevel.Information,
+        Message = "Voix d'un contributeur enregistrée ({Kind}).")]
+    public static partial void VoteRecorded(ILogger logger, string kind);
 }

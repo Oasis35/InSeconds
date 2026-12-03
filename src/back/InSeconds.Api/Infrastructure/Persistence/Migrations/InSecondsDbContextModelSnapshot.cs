@@ -27,6 +27,9 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence("candidate_proposals_hilo", "catalogue")
                 .IncrementsBy(10);
 
+            modelBuilder.HasSequence("candidate_vote_history_hilo", "catalogue")
+                .IncrementsBy(10);
+
             modelBuilder.HasSequence("candidates_hilo", "catalogue")
                 .IncrementsBy(10);
 
@@ -226,6 +229,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("title");
 
+                    b.Property<DateTimeOffset?>("VoteOpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vote_opened_at");
+
                     b.HasKey("Id")
                         .HasName("pk_candidates");
 
@@ -300,6 +307,103 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("candidate_proposals", "catalogue", t =>
                         {
                             t.HasCheckConstraint("ck_candidate_proposals_outcome", "outcome IN (0, 1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.CandidateVote", b =>
+                {
+                    b.Property<int>("CandidateId")
+                        .HasColumnType("integer")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<short>("Choice")
+                        .HasColumnType("smallint")
+                        .HasColumnName("choice");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset>("VotedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voted_at");
+
+                    b.HasKey("CandidateId", "PlayerId")
+                        .HasName("pk_candidate_votes");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_candidate_votes_player_id");
+
+                    b.ToTable("candidate_votes", "catalogue", t =>
+                        {
+                            t.HasCheckConstraint("ck_candidate_votes_choice", "choice IN (0, 1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.CandidateVoteHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "candidate_vote_history_hilo", "catalogue");
+
+                    b.Property<string>("Artist")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("artist");
+
+                    b.Property<short>("Choice")
+                        .HasColumnType("smallint")
+                        .HasColumnName("choice");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<long>("DeezerTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deezer_track_id");
+
+                    b.Property<short>("Outcome")
+                        .HasColumnType("smallint")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("VotedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voted_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_candidate_vote_history");
+
+                    b.HasIndex("DeezerTrackId")
+                        .HasDatabaseName("ix_candidate_vote_history_deezer_track_id");
+
+                    b.HasIndex("PlayerId", "DeezerTrackId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_candidate_vote_history_player_track");
+
+                    b.ToTable("candidate_vote_history", "catalogue", t =>
+                        {
+                            t.HasCheckConstraint("ck_candidate_vote_history_choice", "choice IN (0, 1, 2)");
+
+                            t.HasCheckConstraint("ck_candidate_vote_history_outcome", "outcome IN (0, 1, 2)");
                         });
                 });
 
@@ -1485,6 +1589,33 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_candidate_proposals_players_player_id");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.CandidateVote", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_votes_candidates_candidate_id");
+
+                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_votes_players_player_id");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.CandidateVoteHistory", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_vote_history_players_player_id");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ChallengeTrack", b =>

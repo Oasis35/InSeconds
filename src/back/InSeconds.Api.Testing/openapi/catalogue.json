@@ -1597,6 +1597,322 @@
           }
         }
       }
+    },
+    "/api/admin/catalogue/votes/settings": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "getVotesSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VotesSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "updateVotesSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVotesSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VotesSwitchResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/candidates/vote": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "submitCandidatesToVote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCandidatesToVote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitCandidatesToVoteResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/votes": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribListVotes",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VoteItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/votes/count": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribCountVotes",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoteCountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/votes/{candidateId}": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribCastVote",
+        "parameters": [
+          {
+            "name": "candidateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastVote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/votes/{candidateId}/preview": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribVotePreview",
+        "parameters": [
+          {
+            "name": "candidateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1757,6 +2073,29 @@
               "null",
               "string"
             ]
+          },
+          "inVote": {
+            "type": "boolean",
+            "default": false
+          },
+          "votesYes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "votesNo": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "votesUnknown": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "voteResultReady": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -1767,6 +2106,17 @@
         "type": "object",
         "properties": {
           "url": {
+            "type": "string"
+          }
+        }
+      },
+      "CastVote": {
+        "required": [
+          "choice"
+        ],
+        "type": "object",
+        "properties": {
+          "choice": {
             "type": "string"
           }
         }
@@ -2446,6 +2796,42 @@
           }
         }
       },
+      "SubmitCandidatesToVote": {
+        "required": [
+          "candidateIds",
+          "open"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "open": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubmitCandidatesToVoteResult": {
+        "required": [
+          "changed",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ThemeAssignment": {
         "required": [
           "themeId",
@@ -2809,6 +3195,121 @@
             "format": "int64"
           }
         }
+      },
+      "UpdateVotesSettings": {
+        "required": [
+          "enabled",
+          "maxOpen",
+          "minVotes"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxOpen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minVotes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VoteCountResponse": {
+        "required": [
+          "toVote"
+        ],
+        "type": "object",
+        "properties": {
+          "toVote": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VoteItem": {
+        "required": [
+          "candidateId",
+          "artist",
+          "title",
+          "releaseYear",
+          "myChoice"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "releaseYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "myChoice": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "VotesSettingsResponse": {
+        "required": [
+          "enabled",
+          "maxOpen",
+          "minVotes",
+          "open"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxOpen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minVotes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VotesSwitchResponse": {
+        "required": [
+          "enabled",
+          "maxOpen",
+          "minVotes"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxOpen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minVotes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       }
     }
   },
@@ -2914,6 +3415,27 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.AssignTracksToThemesEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.GetVotesSettingsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateVotesSettingsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.SubmitCandidatesToVoteEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.ListVotesEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.CountVotesEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.CastVoteEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.GetVotePreviewEndpoint"
     }
   ]
 }
