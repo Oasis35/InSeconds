@@ -65,7 +65,9 @@ test.describe('Admin - sas À valider', () => {
     await expect(page.getByTestId('candidate-card')).toHaveCount(1);
     await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-card')).toHaveCount(0);
 
-    await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-listen').click();
+    // Ajouter est sur la ligne fermée : pas besoin d'écouter d'abord.
+    await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-add')).toBeVisible();
+    await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-dismiss')).toBeVisible();
     await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-add').click();
     await expect(page.getByTestId('candidates-add-result')).toBeVisible();
 
@@ -99,7 +101,6 @@ test.describe('Admin - sas À valider', () => {
     await openCandidates(page, api, [{ deezerTrackId: 6000001 }, { deezerTrackId: 6000002 }]);
     await expect(rows(page)).toHaveCount(2);
 
-    await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-listen').click();
     await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-dismiss').click();
     await expect(rows(page)).toHaveCount(1);
 

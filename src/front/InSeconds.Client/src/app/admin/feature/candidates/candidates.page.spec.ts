@@ -172,6 +172,17 @@ describe('CandidatesPage', () => {
     expect(q('candidates-add-result')).not.toBeNull();
   });
 
+  it('ajoute un candidat directement depuis sa ligne, sans l\'avoir écouté', async () => {
+    const { rows, settle, player } = await render();
+
+    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.click();
+    await settle();
+
+    expect(api.addCandidates).toHaveBeenCalledWith([2]);
+    expect(api.candidatePreviewUrl).not.toHaveBeenCalled();
+    expect(player.key()).toBeNull();
+  });
+
   it('écarte le candidat de la ligne ouverte, et le remet depuis les écartés', async () => {
     const { rows, q, settle } = await render();
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
