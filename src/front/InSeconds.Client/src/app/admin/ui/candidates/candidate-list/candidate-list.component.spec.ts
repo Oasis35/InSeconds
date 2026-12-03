@@ -38,7 +38,7 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector('[data-testid="candidate-priority"]')!.textContent).toBe('A');
   });
 
-  it('dit le temps écoulé sous le texte, sur une barre courte', () => {
+  it('dit le temps écoulé à côté de la barre courte', () => {
     const { rows } = render([candidate({ id: 1 })], [], false, { activeId: 1, playing: true, progress: 40 });
 
     expect(rows()[0].querySelector('[data-testid="candidate-elapsed"]')!.textContent).toBe('0:12');

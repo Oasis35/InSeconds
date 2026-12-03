@@ -20,23 +20,23 @@ const PREVIEW_SECONDS = 30;
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-1 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_11rem_auto] items-center gap-x-3 gap-y-1 lg:gap-y-0 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-width:1px;border-style:solid"
           [style.border-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'transparent'"
           [style.border-top-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'var(--border-subtle)'"
           [style.border-radius]="c.id === activeId() ? 'var(--radius-card)' : '0'"
           [style.background]="c.id === activeId() ? 'var(--bg-surface)' : 'transparent'">
-          <label class="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+          <label class="shrink-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="!addable(c) && !dismissedView()"
               [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
           </label>
           <button type="button" (click)="listen.emit(c)" [disabled]="c.status !== 'ready' || c.preview === 'missing'"
-            class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 disabled:opacity-30"
+            class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 disabled:opacity-30"
             style="color:var(--color-accent-2);border:1px solid rgb(var(--rgb-accent-2) / 0.4)"
             [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             [attr.aria-label]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             data-testid="candidate-listen">{{ c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
-          <span class="flex-1 min-w-0 flex flex-col">
+          <span class="flex-1 min-w-0 flex flex-col lg:col-start-3 lg:row-start-1">
             @if (c.status === 'ready') {
               <span class="text-sm lg:truncate" style="color:var(--text-hi)">{{ c.title }}</span>
               <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear) { · {{ c.releaseYear }}}</span>
@@ -46,8 +46,30 @@ const PREVIEW_SECONDS = 30;
             <span class="mt-0.5 flex">
               <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-source">{{ 'admin.candidates.source.' + c.source | translate }}</span>
             </span>
-            @if (c.id === activeId()) {
-              <span class="mt-1.5 flex gap-2">
+            @if (note(c); as key) {
+              <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
+            }
+          </span>
+          @if (c.priority) {
+            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-5 lg:row-start-1 lg:row-span-2 lg:self-center" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+              [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
+          } @else {
+            <span class="hidden lg:block shrink-0 w-7 lg:col-start-5 lg:row-start-1 lg:row-span-2 lg:self-center" aria-hidden="true"></span>
+          }
+          @if (c.id === activeId()) {
+            <div class="basis-full flex items-center gap-2 lg:contents">
+              <div class="flex-1 min-w-0 flex items-center gap-2 lg:col-start-4 lg:row-start-1 lg:row-span-2" data-testid="candidate-card">
+                @if (loading()) {
+                  <span class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
+                } @else {
+                  <span class="w-20 lg:w-32 shrink-0 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
+                    [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
+                    <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
+                  </span>
+                  <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
+                }
+              </div>
+              <span class="ml-auto flex gap-2 lg:ml-0 lg:mt-1.5 lg:col-start-3 lg:row-start-2">
                 @if (dismissedView()) {
                   <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
                 } @else {
@@ -55,33 +77,9 @@ const PREVIEW_SECONDS = 30;
                   <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="dismiss.emit(c.id)" data-testid="candidate-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
                 }
               </span>
-            }
-            @if (note(c); as key) {
-              <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
-            }
-          </span>
-          @if (c.priority) {
-            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:order-last" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
-              [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
-          } @else {
-            <span class="hidden lg:block shrink-0 w-7 lg:order-last" aria-hidden="true"></span>
-          }
-          @if (c.id === activeId()) {
-            <div class="basis-full lg:basis-auto lg:w-[11rem] lg:shrink-0 flex items-center gap-2" data-testid="candidate-card">
-              @if (loading()) {
-                <span class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
-              } @else {
-                <span class="flex items-center gap-2">
-                  <span class="w-32 shrink-0 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
-                    [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
-                    <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
-                  </span>
-                  <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
-                </span>
-              }
             </div>
           } @else {
-            <span class="hidden lg:block lg:w-[11rem] lg:shrink-0" aria-hidden="true"></span>
+            <span class="hidden lg:block lg:col-start-4 lg:row-start-1" aria-hidden="true"></span>
           }
         </li>
       }
