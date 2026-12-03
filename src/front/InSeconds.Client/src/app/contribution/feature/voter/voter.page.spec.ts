@@ -1,0 +1,169 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../../core/audio-preview/audio-preview.player';
+import { settle } from '../../../core/testing/settle';
+import { VoteCountService } from '../../data-access/vote-count.service';
+import { FakeContributionApi, VOTE_A, VOTE_B, VOTE_C, apiProblem, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
+import { VoterPage } from './voter.page';
+
+class FakeAudio implements PreviewAudio {
+  paused = true;
+  currentTime = 0;
+  duration = 30;
+  onended: ((event: Event) => unknown) | null = null;
+  readonly play = vi.fn<() => Promise<void>>(() => { this.paused = false; return Promise.resolve(); });
+  readonly pause = vi.fn(() => { this.paused = true; });
+  constructor(readonly url: string) {}
+}
+
+describe('VoterPage', () => {
+  let api: FakeContributionApi;
+  let played: FakeAudio[];
+
+  beforeEach(() => {
+    api = new FakeContributionApi();
+    played = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]), provideTranslateService(), provideFakeContributionApi(api),
+        { provide: PREVIEW_AUDIO_FACTORY, useValue: (url: string) => { const audio = new FakeAudio(url); played.push(audio); return audio; } },
+      ],
+    });
+  });
+
+  async function render() {
+    const fixture = TestBed.createComponent(VoterPage);
+    fixture.detectChanges();
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    const q = (testId: string) => el.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+    const click = async (testId: string) => { q(testId)!.click(); await settle(fixture); };
+    return { fixture, el, q, click };
+  }
+
+  it('montre le premier morceau sans voix, sa question, ses trois réponses et ce qui reste, sans pochette', async () => {
+    const { el, q } = await render();
+
+    expect(q('voter-title')!.textContent).toContain('One More Time');
+    expect(el.textContent).toContain('Daft Punk · 2000');
+    expect(el.textContent).toContain('contribution.vote.question');
+    expect(['vote-yes', 'vote-no', 'vote-unknown'].every(id => q(id) !== null)).toBe(true);
+    expect(el.querySelector('img')).toBeNull();
+    expect(q('voter-remaining')!.textContent).toContain('contribution.vote.remaining');
+  });
+
+  it('un tap enregistre la voix et passe au morceau suivant, et le nombre à voter baisse', async () => {
+    const { q, click } = await render();
+    const count = TestBed.inject(VoteCountService);
+    expect(count.toVote()).toBe(3);
+
+    await click('vote-yes');
+
+    expect(api.calls).toContain(`castVote:${VOTE_A.candidateId}:yes`);
+    expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+    expect(count.toVote()).toBe(2);
+    expect(q('voter-voted-21')).not.toBeNull();
+  });
+
+  it('chaque réponse part avec son nom : yes, no, unknown', async () => {
+    const { click } = await render();
+
+    await click('vote-no');
+    await click('vote-unknown');
+
+    expect(api.calls.filter(call => call.startsWith('castVote'))).toEqual([`castVote:${VOTE_A.candidateId}:no`, `castVote:${VOTE_B.candidateId}:unknown`]);
+  });
+
+  it('« Annuler » rouvre le morceau qu\'on vient de voter', async () => {
+    const { q, click } = await render();
+    await click('vote-yes');
+    expect(q('voter-undo')).not.toBeNull();
+
+    await click('voter-undo');
+
+    expect(q('voter-title')!.textContent).toContain('One More Time');
+    expect(q('voter-undo')).toBeNull();
+  });
+
+  it('« Changer mon vote » rouvre un morceau déjà voté et la nouvelle voix remplace l\'ancienne', async () => {
+    api.votes = [{ ...VOTE_A, myChoice: 'yes' }, VOTE_B];
+    const { q, click } = await render();
+    expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+
+    await click('voter-change');
+    expect(q('voter-title')!.textContent).toContain('One More Time');
+    expect(q('voter-current-choice')!.textContent).toContain('contribution.vote.yourVote');
+
+    await click('vote-no');
+    expect(api.calls).toContain(`castVote:${VOTE_A.candidateId}:no`);
+    expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+  });
+
+  it('quand tout est voté : « Tu as tout voté, merci »', async () => {
+    api.votes = [{ ...VOTE_A, myChoice: 'no' }, { ...VOTE_C, myChoice: 'unknown' }];
+    const { q } = await render();
+
+    expect(q('voter-done')).not.toBeNull();
+    expect(q('voter-card')).toBeNull();
+    expect(q('voter-voted-21')).not.toBeNull();
+  });
+
+  it('une liste vide le dit simplement', async () => {
+    api.votes = [];
+    const { q } = await render();
+
+    expect(q('voter-empty')).not.toBeNull();
+    expect(q('voter-card')).toBeNull();
+  });
+
+  it('une panne de lecture se dit, avec « Réessayer »', async () => {
+    api.listError = apiProblem(500, 'common.internal_error');
+    const { q, click } = await render();
+    expect(q('voter-error')).not.toBeNull();
+
+    api.listError = null;
+    await click('voter-retry');
+    expect(q('voter-card')).not.toBeNull();
+  });
+
+  it('un échec d\'enregistrement se dit et garde la carte, sans rien changer', async () => {
+    api.castError = apiProblem(500, 'common.internal_error');
+    const { q, click } = await render();
+
+    await click('vote-yes');
+
+    expect(q('voter-vote-error')).not.toBeNull();
+    expect(q('voter-title')!.textContent).toContain('One More Time');
+    expect(TestBed.inject(VoteCountService).toVote()).toBe(3);
+  });
+
+  it('un morceau qui n\'est plus au vote (404) sort de la liste sans message', async () => {
+    api.castError = apiProblem(404, 'catalogue.candidate_not_found');
+    const { q, click } = await render();
+
+    await click('vote-yes');
+
+    expect(q('voter-vote-error')).toBeNull();
+    expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+    expect(TestBed.inject(VoteCountService).toVote()).toBe(2);
+  });
+
+  it('le ▶ demande une adresse fraîche à chaque écoute (piège 14) et joue cet extrait', async () => {
+    const { q, click } = await render();
+
+    await click('voter-play');
+
+    expect(api.calls).toContain(`votePreview:${VOTE_A.candidateId}`);
+    expect(played.at(-1)!.url).toBe('https://cdn.example/vote-21.mp3');
+  });
+
+  it('un extrait introuvable (404) retire le morceau de la liste', async () => {
+    api.previewError = apiProblem(404, 'catalogue.candidate_not_found');
+    const { q, click } = await render();
+
+    await click('voter-play');
+
+    expect(q('voter-title')!.textContent).toContain('Sexy Boy');
+  });
+});

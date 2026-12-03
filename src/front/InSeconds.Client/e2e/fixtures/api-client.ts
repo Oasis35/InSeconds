@@ -190,6 +190,30 @@ export class ApiTestClient {
     await this.grantPermission(playerId, 'players.tester');
   }
 
+  /**
+   * Met ces morceaux du faux Deezer au vote des contributeurs : ils entrent dans le sas, attendent leur lecture, puis l'admin les soumet au vote
+   * (l'interrupteur `Catalogue:Votes:Enabled` est ouvert dans `appsettings.Testing.json`).
+   */
+  async openVote(deezerTrackIds: readonly number[]): Promise<void> {
+    await this.seedCandidates(deezerTrackIds.map(deezerTrackId => ({ deezerTrackId })));
+    const login = await fetch(`${BASE}/api/e2e/login-as-admin`, { method: 'POST' });
+    if (!login.ok) throw new Error(`login-as-admin failed: ${login.status}`);
+    const Cookie = login.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+    let ids: number[] = [];
+    for (let attempt = 0; attempt < 50 && ids.length < deezerTrackIds.length; attempt++) {
+      const list = await fetch(`${BASE}/api/admin/catalogue/candidates`, { headers: { Cookie } });
+      if (!list.ok) throw new Error(`candidates failed: ${list.status}`);
+      const items = (await list.json()) as { id: number; deezerTrackId: number; status: string }[];
+      ids = deezerTrackIds.map(id => items.find(item => item.deezerTrackId === id && item.status === 'ready')?.id).filter((id): id is number => id !== undefined);
+      if (ids.length < deezerTrackIds.length) await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    if (ids.length < deezerTrackIds.length) throw new Error('openVote: candidates never became ready');
+    const res = await fetch(`${BASE}/api/admin/catalogue/candidates/vote`, {
+      method: 'PUT', headers: { Cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ candidateIds: ids, open: true }),
+    });
+    if (!res.ok) throw new Error(`openVote failed: ${res.status}`);
+  }
+
   /** L'admin donne ce droit (`module.droit`, par exemple `catalogue.contribute`) à ce joueur. */
   async grantPermission(playerId: string, key: string): Promise<void> {
     // Le compte admin des tests, connecté hors du navigateur : son cookie ne touche pas celui de la page.

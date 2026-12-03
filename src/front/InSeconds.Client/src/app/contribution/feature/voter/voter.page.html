@@ -1,0 +1,84 @@
+<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+  <app-decor-background />
+
+  <main class="relative flex-1 flex flex-col gap-5 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+    <app-brand [homeLink]="true">
+      <div brandRight class="flex items-center gap-2">
+        <app-account-link />
+        <app-instagram-link />
+      </div>
+    </app-brand>
+
+    <app-contrib-tabs />
+
+    @if (store.loadError(); as error) {
+      <div class="flex flex-col gap-3" data-testid="voter-error">
+        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <button appButton type="button" variant="secondary" data-testid="voter-retry" (click)="store.load()">{{ 'common.retry' | translate }}</button>
+      </div>
+    } @else if (store.empty()) {
+      <p class="text-sm" style="color:var(--text-muted)" data-testid="voter-empty">{{ 'contribution.vote.empty' | translate }}</p>
+    } @else {
+      @if (store.current(); as track) {
+        <section class="voter-card" style="background:var(--bg-surface)" data-testid="voter-card" [attr.data-candidate]="track.candidateId">
+          <h1 class="text-xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'contribution.vote.question' | translate }}</h1>
+          <div class="flex items-center gap-3">
+            <button type="button" class="voter-play" data-testid="voter-play"
+                    [attr.aria-label]="(player.playingKey() === '' + track.candidateId ? 'contribution.proposer.pause' : 'contribution.proposer.listen') | translate"
+                    [attr.aria-pressed]="player.playingKey() === '' + track.candidateId" (click)="listen(track)">
+              @if (player.playingKey() === '' + track.candidateId) {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              } @else {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+              }
+            </button>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-base font-semibold" style="color:var(--text-hi)" data-testid="voter-title">{{ track.title }}</p>
+              <p class="truncate text-sm" style="color:var(--text-light)">{{ subtitle(track) }}</p>
+            </div>
+          </div>
+          <div class="voter-progress" aria-hidden="true"><span [style.width.%]="player.playingKey() === '' + track.candidateId ? player.progress() * 100 : 0"></span></div>
+
+          @if (track.myChoice !== null) {
+            <p class="text-sm" style="color:var(--text-light)" data-testid="voter-current-choice">{{ 'contribution.vote.yourVote' | translate: { choice: (choiceKey(track.myChoice) | translate) } }}</p>
+          }
+          <div class="flex flex-col gap-2">
+            <button appButton type="button" size="lg" [block]="true" data-testid="vote-yes" [disabled]="store.sending()" (click)="answer(track, 'yes')">{{ 'contribution.vote.yes' | translate }}</button>
+            <button appButton type="button" variant="neutral" size="lg" [block]="true" data-testid="vote-no" [disabled]="store.sending()" (click)="answer(track, 'no')">{{ 'contribution.vote.no' | translate }}</button>
+            <button appButton type="button" variant="neutral" size="lg" [block]="true" data-testid="vote-unknown" [disabled]="store.sending()" (click)="answer(track, 'unknown')">{{ 'contribution.vote.unknown' | translate }}</button>
+          </div>
+          @if (store.voteError(); as error) {
+            <p class="text-sm" role="alert" style="color:var(--text-error)" data-testid="voter-vote-error">{{ errorMessageKey(error.code) | translate }}</p>
+          }
+        </section>
+        @if (store.remaining() > 0) {
+          <p class="text-sm" style="color:var(--text-muted)" data-testid="voter-remaining">{{ 'contribution.vote.remaining' | translate: { count: store.remaining() } }}</p>
+        }
+      } @else if (store.allVoted()) {
+        <p class="text-base font-semibold" style="color:var(--text-hi)" data-testid="voter-done">{{ 'contribution.vote.done' | translate }}</p>
+      }
+
+      @if (store.undoId() !== null) {
+        <div class="flex items-center justify-between gap-3" role="status" data-testid="voter-undo-bar">
+          <span class="text-sm" style="color:var(--text-light)">{{ 'contribution.vote.saved' | translate }}</span>
+          <button appButton type="button" variant="neutral" size="sm" data-testid="voter-undo" (click)="store.undo()">{{ 'contribution.vote.undo' | translate }}</button>
+        </div>
+      }
+
+      @if (store.voted().length > 0) {
+        <ul class="flex flex-col" data-testid="voter-voted">
+          @for (track of store.voted(); track track.candidateId) {
+            <li class="flex items-center gap-3 py-3" style="border-bottom:1px solid var(--border-subtle)" [attr.data-testid]="'voter-voted-' + track.candidateId">
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-base font-semibold" style="color:var(--text-hi)">{{ track.title }}</p>
+                <p class="truncate text-sm" style="color:var(--text-light)">{{ subtitle(track) }}</p>
+                <p class="text-sm" style="color:var(--text-muted)">{{ 'contribution.vote.yourVote' | translate: { choice: (choiceKey(track.myChoice) | translate) } }}</p>
+              </div>
+              <button appButton type="button" variant="neutral" size="sm" data-testid="voter-change" (click)="store.edit(track.candidateId)">{{ 'contribution.vote.change' | translate }}</button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </main>
+</div>
