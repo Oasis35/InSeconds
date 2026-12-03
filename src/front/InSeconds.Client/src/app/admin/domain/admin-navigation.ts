@@ -5,8 +5,6 @@ export type SectionCount = 'players' | 'candidates';
 export interface AdminSection {
   readonly path: string;
   readonly label: string;
-  /** D'autres chemins qui laissent la page allumée (les Sources du sas allument « À valider »). */
-  readonly alsoActive?: readonly string[];
   /** L'effectif montré à côté du libellé dès qu'il est connu (pas avant : rien ne se charge avant l'ouverture de la page). */
   readonly counted?: SectionCount;
   /** Pas d'effectif à zéro (« À valider » ne dit rien quand le sas est vide). */
@@ -16,6 +14,12 @@ export interface AdminSection {
 /** Les trois domaines de l'admin. */
 export type AdminDomainId = 'pilotage' | 'contenu' | 'communaute';
 
+/** Une page d'outil d'un domaine : hors de ses segments, atteinte par un bouton icône à droite de la barre (les Sources du sas, dans Contenu). */
+export interface AdminTool {
+  readonly path: string;
+  readonly label: string;
+}
+
 /** Un domaine : une entrée de la barre du bas (téléphone) ou un titre du rail (PC), et ses pages. */
 export interface AdminDomain {
   readonly id: AdminDomainId;
@@ -23,6 +27,8 @@ export interface AdminDomain {
   /** La page où mène l'entrée du domaine. */
   readonly landing: string;
   readonly sections: readonly AdminSection[];
+  /** L'outil du domaine, s'il en a un : une page qui n'est pas un segment. */
+  readonly tool?: AdminTool;
 }
 
 /** Les domaines de l'admin et leurs pages, dans leur ordre d'affichage. */
@@ -38,8 +44,9 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
   },
   {
     id: 'contenu', label: 'admin.nav.contenu', landing: 'catalogue',
+    tool: { path: 'sources', label: 'admin.nav.sources' },
     sections: [
-      { path: 'a-valider', label: 'admin.nav.candidates', alsoActive: ['sources'], counted: 'candidates', hideZero: true },
+      { path: 'a-valider', label: 'admin.nav.candidates', counted: 'candidates', hideZero: true },
       { path: 'catalogue', label: 'admin.nav.pool' },
       { path: 'themes', label: 'admin.nav.themes' },
     ],
@@ -64,13 +71,22 @@ export function adminPageOf(url: string): string {
   return url.split(/[?#]/)[0].split('/')[2] ?? '';
 }
 
-/** La page de la navigation qu'un chemin allume, directement ou par `alsoActive` ; `null` si le chemin n'en allume aucune. */
-export function sectionOfPage(page: string): { domain: AdminDomain; section: AdminSection } | null {
+/**
+ * Le domaine qu'un chemin allume, et sa page ; `section` est `null` pour l'outil d'un domaine (les Sources : le bouton est allumé, aucun
+ * segment). `null` si le chemin n'allume rien.
+ */
+export function sectionOfPage(page: string): { domain: AdminDomain; section: AdminSection | null } | null {
   for (const domain of ADMIN_DOMAINS) {
-    const section = domain.sections.find(s => s.path === page || (s.alsoActive?.includes(page) ?? false));
+    const section = domain.sections.find(s => s.path === page);
     if (section) return { domain, section };
+    if (domain.tool?.path === page) return { domain, section: null };
   }
   return null;
+}
+
+/** La page où revient l'outil d'un domaine : celle d'où l'on est venu (`?depuis=`) si c'est un segment du domaine, sinon son premier segment. */
+export function toolReturnPage(domain: AdminDomain, from: string | null | undefined): AdminSection {
+  return domain.sections.find(s => s.path === from) ?? domain.sections[0];
 }
 
 /** Les effectifs connus des pages qui en montrent un ; `null` tant que la page n'a pas chargé ses données. */

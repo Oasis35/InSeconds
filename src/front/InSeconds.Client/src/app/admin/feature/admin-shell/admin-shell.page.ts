@@ -13,6 +13,7 @@ import { AdminSectionCounts, adminPageOf, sectionOfPage } from '../../domain/adm
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { AdminCounts } from '../../data-access/admin-counts';
 import { CandidateCount } from '../../data-access/candidate-count';
+import { SourcesAttention } from '../../data-access/sources-attention';
 import { AdminStatus } from '../../data-access/admin-status';
 import { SystemStore } from '../../data-access/system.store';
 import { AdminSearchStore } from '../../data-access/admin-search.store';
@@ -85,7 +86,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
             @if (wide()) {
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
               <aside class="sticky top-0 h-dvh w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
-                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="section()?.path ?? null" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" (searchRequested)="openSearch()">
+                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [toolAlert]="sourcesAlert()" (searchRequested)="openSearch()">
                   <app-system-summary
                     [apiDown]="system.health.state() === 'ko'" [latencyMs]="system.health.latencyMs()"
                     [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupExpected]="system.backupExpected()"
@@ -115,7 +116,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
                   <app-admin-action-bar [count]="bar.count" [actions]="bar.actions" (cleared)="bar.clear()" (actionRun)="actionBar.run($event)" />
                 </div>
               } @else if (domain(); as current) {
-                <div class="pt-1"><app-admin-segments [domain]="current" [page]="section()?.path ?? null" [counts]="sectionCounts()" /></div>
+                <div class="pt-1"><app-admin-segments [domain]="current" [page]="page()" [counts]="sectionCounts()" [toolAlert]="sourcesAlert()" /></div>
               }
             </header>
             }
@@ -145,6 +146,7 @@ export class AdminShellPage {
   protected readonly session = inject(SessionStore);
   private readonly counts = inject(AdminCounts);
   private readonly candidateCount = inject(CandidateCount);
+  private readonly sourcesAttention = inject(SourcesAttention);
   /** La barre d'action contextuelle que la page ouverte pose quand elle a une sélection. */
   protected readonly actionBar = inject(AdminActionBar);
   private readonly status = inject(AdminStatus);
@@ -169,7 +171,10 @@ export class AdminShellPage {
   private readonly active = computed(() => sectionOfPage(adminPageOf(this.url())));
   /** Le domaine de la page ouverte ; `null` hors de la navigation (l'adresse est en cours de redirection). */
   protected readonly domain = computed(() => this.active()?.domain ?? null);
-  protected readonly section = computed(() => this.active()?.section ?? null);
+  /** La page ouverte sous `/admin` (un segment, ou l'outil du domaine : les Sources) ; `null` hors de la navigation. */
+  protected readonly page = computed(() => (this.active() ? adminPageOf(this.url()) : null));
+  /** Une source du sas demande un coup d'œil (point du bouton « Sources ») ; faux tant qu'on ne le sait pas. */
+  protected readonly sourcesAlert = computed(() => this.counts.sourcesAttention() === true);
   /** Les alertes pour la pastille du rail ; `null` tant que l'état de l'API et les tâches ne sont pas lus (pas de faux « tout va bien »). */
   protected readonly railAlerts = computed(() => (this.system.info() !== null && this.system.jobs() !== null ? this.system.alerts() : null));
   protected readonly sectionCounts = computed<AdminSectionCounts>(() => ({ players: this.counts.players(), candidates: this.counts.candidates() }));
@@ -187,6 +192,11 @@ export class AdminShellPage {
     effect(() => {
       if (!this.session.isAdmin() || this.domain()?.id !== 'contenu' || this.counts.candidates() !== null) return;
       untracked(() => void this.candidateCount.load());
+    });
+    // Idem pour le point du bouton « Sources » (une lecture silencieuse de l'écran Sources, une fois par compte).
+    effect(() => {
+      if (!this.session.isAdmin() || this.domain()?.id !== 'contenu' || this.counts.sourcesAttention() !== null) return;
+      untracked(() => void this.sourcesAttention.load());
     });
     rememberTabScroll();
   }

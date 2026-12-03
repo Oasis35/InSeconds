@@ -209,12 +209,10 @@ describe('CandidatesPage', () => {
     expect(q('candidates-legend')).toBeNull();
   });
 
-  it('garde « Sources » en lien discret vers /admin/sources', async () => {
+  it('n\'a plus de lien « Sources » : il est dans la barre de segments de la coque', async () => {
     const { q } = await render();
 
-    const link = q<HTMLAnchorElement>('candidates-sources-link');
-    expect(link.getAttribute('href')).toBe('/admin/sources');
-    expect(link.classList.contains('app-button')).toBe(false);
+    expect(q('candidates-sources-link')).toBeNull();
   });
 
   it('garde les filtres repliés, avec leur nombre, jusqu\'au clic', async () => {

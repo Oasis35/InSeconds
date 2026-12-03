@@ -34,7 +34,7 @@ describe('contrôle segmenté de l\'admin', () => {
   it('les pages du domaine, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'themes', counts: { players: null, candidates: null } });
 
-    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes']);
+    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources?depuis=themes']);
     expect(lit).toEqual(['/admin/themes']);
   });
 
@@ -49,11 +49,39 @@ describe('contrôle segmenté de l\'admin', () => {
   });
 });
 
+describe('bouton des Sources dans le contrôle segmenté', () => {
+  const contenu = ADMIN_DOMAINS[1];
+  const counts = { players: null, candidates: null };
+  const tool = (inputs: Record<string, unknown>) => {
+    const { links } = render(AdminSegmentsComponent, { domain: contenu, counts, ...inputs });
+    return links.find(a => a.getAttribute('data-testid') === 'tool-sources')!;
+  };
+
+  it('vient après les segments, avec le segment d\'origine dans l\'adresse, et ne remplace aucun segment', () => {
+    const link = tool({ page: 'themes' });
+
+    expect(link.getAttribute('href')).toBe('/admin/sources?depuis=themes');
+  });
+
+  it('les autres domaines n\'ont pas de bouton', () => {
+    const { links } = render(AdminSegmentsComponent, { domain: ADMIN_DOMAINS[2], counts });
+
+    expect(links.some(a => a.getAttribute('data-testid') === 'tool-sources')).toBe(false);
+  });
+
+  it('allumé sur les Sources, avec ses segments éteints', () => {
+    const { links, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'sources', counts });
+
+    expect(lit).toEqual(['/admin/sources']);
+    expect(links[0].getAttribute('aria-current')).toBeNull();
+  });
+});
+
 describe('rail de l\'admin', () => {
   it('le logo puis les pages des trois domaines, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminRailComponent, { activeDomain: 'communaute', page: 'groupes', counts: { players: 12, candidates: null } });
 
-    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes']);
+    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/sources', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes']);
     expect(lit).toEqual(['/admin/groupes']);
   });
 

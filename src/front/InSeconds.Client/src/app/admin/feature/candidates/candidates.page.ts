@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { AppError } from '../../../core/errors/app-error';
@@ -19,16 +18,13 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [AdminEmptyStateComponent, RouterLink, TranslatePipe, AdminLoadErrorComponent, CandidateListComponent],
+  imports: [AdminEmptyStateComponent, TranslatePipe, AdminLoadErrorComponent, CandidateListComponent],
   providers: [CandidatesStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
-      <div class="flex items-start justify-between gap-3">
-        <p class="text-sm self-center" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
-        <a routerLink="/admin/sources" class="shrink-0 min-h-11 inline-flex items-center text-sm underline" style="color:var(--text-muted)" data-testid="candidates-sources-link">{{ 'admin.candidates.sourcesLink' | translate }} ›</a>
-      </div>
+      <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.help' | translate }}</p>
 
       @if (store.error(); as error) {
         <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
