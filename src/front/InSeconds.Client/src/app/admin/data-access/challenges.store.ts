@@ -40,7 +40,7 @@ function currentMonth(): string {
 
 /**
  * Les stats des défis : les 30 derniers à l'ouverture, puis chaque mois plus ancien quand on y navigue, rangées par mois ; les défis dépliés, le joueur mis en surbrillance, et le recalcul des stats d'un
- * jour fini. Servent l'onglet Défis et, sur l'accueil, les joueurs et les morceaux du jour affiché. Lues à l'ouverture de la page.
+ * jour fini. Servent, sur la page Jour, les joueurs et les morceaux du jour affiché. Lues à l'ouverture de la page.
  */
 export const ChallengesStore = signalStore(
   withRequestStatus(),

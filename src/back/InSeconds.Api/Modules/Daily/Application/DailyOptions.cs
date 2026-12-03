@@ -15,6 +15,9 @@ public sealed class DailyOptions
 {
     public const string Section = "Daily";
 
+    /// <summary>Une copie superficielle (les listes et dictionnaires sont partagés, jamais modifiés) : de quoi essayer une valeur sans toucher aux réglages en vigueur.</summary>
+    public DailyOptions Copy() => (DailyOptions)MemberwiseClone();
+
     /// <summary>Morceaux d'un nouveau défi. Un défi déjà généré garde les siens (la fin de partie compte les morceaux réels, piège 38).</summary>
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
 

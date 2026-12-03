@@ -4,7 +4,7 @@ import { ScoreDistributionChartComponent } from '../../../../ui/score-distributi
 import { ChallengeStats, challengeScoreChart } from '../../../domain/challenge';
 
 /**
- * « Répartition des scores » d'un défi (PC seulement, Jour et détail de l'onglet Défis, au même endroit : avant les joueurs) : un titre,
+ * « Répartition des scores » d'un défi (PC seulement, page Jour, au même endroit : avant les joueurs) : un titre,
  * la moyenne, puis l'égaliseur du joueur, tout en violet (l'admin connecté n'y est pas mis en valeur). Rien tant que personne n'a fini.
  */
 @Component({
