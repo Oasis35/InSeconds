@@ -126,7 +126,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
             <div [class]="wide() ? 'min-w-0 flex-1 px-6 pt-4 pb-10' : 'relative w-full max-w-2xl mx-auto px-4 pt-2 pb-4'">
               @if (wide() && actionBar.state(); as bar) {
                 <!-- PC : pas de contrôle segmenté, la barre contextuelle se colle en haut du contenu. -->
-                <div class="sticky top-0 z-10 pb-3">
+                <div class="sticky-below-banner z-10 pb-3">
                   <app-admin-action-bar [count]="bar.count" [actions]="bar.actions" (cleared)="bar.clear()" (actionRun)="actionBar.run($event)" />
                 </div>
               }
