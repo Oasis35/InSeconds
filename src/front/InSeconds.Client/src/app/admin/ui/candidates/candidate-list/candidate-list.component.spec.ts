@@ -148,10 +148,30 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.disabled).toBe(true);
     add.click();
     expect(added).toEqual([1]);
+    // La garde de `press` elle-même, hors bouton désactivé.
+    (fixture.componentInstance as unknown as { press(id: number, kind: 'add'): void }).press(1, 'add');
+    expect(added).toEqual([1]);
 
     fixture.componentRef.setInput('busy', false);
     fixture.detectChanges();
     expect(rows()[0].querySelector('[data-testid="candidate-add"]')!.textContent).toContain('admin.candidates.addOne');
+  });
+
+  it('« Écarter » pressé passe en cours, « Ajouter » garde son libellé', () => {
+    const { rows, fixture } = render([candidate({ id: 1 })]);
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-dismiss"]')!.click();
+    fixture.componentRef.setInput('busy', true);
+    fixture.detectChanges();
+    expect(rows()[0].querySelector('[data-testid="candidate-add"]')!.textContent).toContain('admin.candidates.addOne');
+    expect(rows()[0].querySelector('[data-testid="candidate-dismiss"]')!.textContent).toContain('admin.candidates.working');
+  });
+
+  it('« Remettre » pressé passe en cours', () => {
+    const { rows, fixture } = render([candidate({ id: 2, isDismissed: true })], [], true);
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-restore"]')!.click();
+    fixture.componentRef.setInput('busy', true);
+    fixture.detectChanges();
+    expect(rows()[0].querySelector('[data-testid="candidate-restore"]')!.textContent).toContain('admin.candidates.working');
   });
 
   it('grise Ajouter pour un candidat déjà au pool', () => {

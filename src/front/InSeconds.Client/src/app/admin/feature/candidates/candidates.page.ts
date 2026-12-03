@@ -12,8 +12,8 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 
 /**
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
- * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin coche à gauche ce qu'il garde, écoute chaque extrait (▶ à côté) et clique
- * « Ajouter la sélection » : rien n'entre dans le pool sans ce clic. Ce qu'il ne veut pas est écarté, et peut être remis. Plus aucun écran
+ * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin écoute chaque extrait (▶ à côté), puis ajoute ou écarte **depuis la ligne** (« Ajouter », « Écarter » toujours là), ou coche
+ * ce qu'il garde et clique « Ajouter la sélection » : rien n'entre dans le pool sans un clic. Ce qu'il ne veut pas est écarté, et peut être remis. Plus aucun écran
  * n'y dépose de morceaux : le sas se remplit par la tâche de suggestion (`catalogue-suggest-new`). Les filtres (origine, priorité) sont repliés derrière un bouton.
  */
 @Component({
