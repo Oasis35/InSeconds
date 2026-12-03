@@ -9,8 +9,9 @@ const PREVIEW_SECONDS = 30;
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
  * l'artiste, l'année, l'origine du candidat et ce qui empêche l'ajout le cas échéant, la priorité (A, B, C).
- * La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) avec sa progression, et « Ajouter » et « Écarter » (« Remettre » dans les
- * écartés) pour décider sur place. La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
+ * La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) : « Ajouter » et « Écarter » (« Remettre » dans les écartés) au contenu, jamais
+ * étirés, sous le texte ; la progression (une barre courte de 8 rem et le temps écoulé) est dans la colonne de droite sur PC, sur une seconde rangée
+ * à gauche sous `lg`. Sur PC tout tient sur une rangée aux colonnes alignées. La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
  */
 @Component({
   selector: 'app-candidate-list',
@@ -46,17 +47,14 @@ const PREVIEW_SECONDS = 30;
               <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-source">{{ 'admin.candidates.source.' + c.source | translate }}</span>
             </span>
             @if (c.id === activeId()) {
-              @if (loading()) {
-                <span class="mt-1 text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
-              } @else {
-                <span class="mt-1 flex items-center gap-2">
-                  <span class="w-32 shrink-0 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
-                    [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
-                    <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
-                  </span>
-                  <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
-                </span>
-              }
+              <span class="mt-1.5 flex gap-2">
+                @if (dismissedView()) {
+                  <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
+                } @else {
+                  <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="add.emit(c.id)" data-testid="candidate-add">{{ 'admin.candidates.addOne' | translate }}</button>
+                  <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="dismiss.emit(c.id)" data-testid="candidate-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
+                }
+              </span>
             }
             @if (note(c); as key) {
               <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
@@ -69,16 +67,21 @@ const PREVIEW_SECONDS = 30;
             <span class="hidden lg:block shrink-0 w-7 lg:order-last" aria-hidden="true"></span>
           }
           @if (c.id === activeId()) {
-            <div class="basis-full lg:basis-auto lg:w-[14rem] lg:shrink-0 flex items-center justify-end gap-2" data-testid="candidate-card">
-              @if (dismissedView()) {
-                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
+            <div class="basis-full lg:basis-auto lg:w-[11rem] lg:shrink-0 flex items-center gap-2" data-testid="candidate-card">
+              @if (loading()) {
+                <span class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
               } @else {
-                <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="add.emit(c.id)" data-testid="candidate-add">{{ 'admin.candidates.addOne' | translate }}</button>
-                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="dismiss.emit(c.id)" data-testid="candidate-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
+                <span class="flex items-center gap-2">
+                  <span class="w-32 shrink-0 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
+                    [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
+                    <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
+                  </span>
+                  <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
+                </span>
               }
             </div>
           } @else {
-            <span class="hidden lg:block lg:w-[14rem] lg:shrink-0" aria-hidden="true"></span>
+            <span class="hidden lg:block lg:w-[11rem] lg:shrink-0" aria-hidden="true"></span>
           }
         </li>
       }
