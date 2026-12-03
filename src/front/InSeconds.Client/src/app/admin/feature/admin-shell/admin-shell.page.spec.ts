@@ -123,7 +123,8 @@ describe('AdminShellPage', () => {
   it('PC : les Sources allument leur bouton à côté du titre Contenu, aucune page', async () => {
     const { element } = await open(admin, '/admin/sources?depuis=themes');
 
-    expect(current(railLinks(element))).toEqual(['/admin/sources']);
+    // Sur l'outil, le bouton garde le `?depuis=` courant : un second clic ne perd pas la page d'origine du Retour.
+    expect(current(railLinks(element))).toEqual(['/admin/sources?depuis=themes']);
     expect(element.querySelector('[data-testid="rail-domain-contenu"] [data-testid="tool-sources"]')).not.toBeNull();
   });
 
