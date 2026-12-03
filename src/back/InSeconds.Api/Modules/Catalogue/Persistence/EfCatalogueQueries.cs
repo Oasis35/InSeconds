@@ -66,10 +66,10 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
             return new Dictionary<long, ProposalSummary>();
         var rows = await db.Set<CandidateProposal>().AsNoTracking()
             .Where(p => deezerTrackIds.Contains(p.DeezerTrackId))
-            .Select(p => new { p.DeezerTrackId, p.PlayerId, p.ProposedAt })
+            .Select(p => new { p.DeezerTrackId, p.PlayerId, p.ProposedAt, p.Id })
             .ToListAsync(ct);
         return rows.GroupBy(r => r.DeezerTrackId).ToDictionary(
-            g => g.Key, g => new ProposalSummary(g.Count(), g.OrderBy(r => r.ProposedAt).First().PlayerId));
+            g => g.Key, g => new ProposalSummary(g.Count(), g.OrderBy(r => r.ProposedAt).ThenBy(r => r.Id).First().PlayerId));
     }
 
     public async Task<ContributorHistory> GetContributorHistoryAsync(Guid playerId, int limit, CancellationToken ct)
