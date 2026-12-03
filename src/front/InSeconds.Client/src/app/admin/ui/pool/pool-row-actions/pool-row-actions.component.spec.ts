@@ -31,8 +31,8 @@ describe('PoolRowActionsComponent', () => {
   });
 
   it('chargement : « … » ; lecture : pause ; échec : le dit', () => {
-    expect(render(poolTrack(), { active: true, loading: true }).find('listen-track')?.textContent?.trim()).toBe('…');
-    expect(render(poolTrack(), { active: true, playing: true }).find('listen-track')?.textContent?.trim()).toBe('❚❚');
+    expect(render(poolTrack(), { active: true, loading: true }).find('listen-track')?.getAttribute('data-state')).toBe('loading');
+    expect(render(poolTrack(), { active: true, playing: true }).find('listen-track')?.getAttribute('data-state')).toBe('pause');
     expect(render(poolTrack(), { failed: true }).find('listen-track')?.getAttribute('aria-label')).toBe('admin.candidates.listenFailed');
   });
 

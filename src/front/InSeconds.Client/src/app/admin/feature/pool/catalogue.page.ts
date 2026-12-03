@@ -249,6 +249,12 @@ export class CataloguePage {
       if (this.pool.isFulfilled() && this.detail.value() !== null && this.selected() === null) untracked(() => this.detail.close());
     });
 
+    // L'échec d'un morceau s'efface dès qu'un autre extrait est chargé (autre ligne ou fenêtre d'écoute de la feuille).
+    effect(() => {
+      const id = this.activeId();
+      if (id !== null) untracked(() => { if (this.failedId() !== id) this.failedId.set(null); });
+    });
+
     // Un seul lecteur : la ligne en lecture qui quitte le pool (supprimée) coupe le son.
     effect(() => {
       const id = this.activeId();

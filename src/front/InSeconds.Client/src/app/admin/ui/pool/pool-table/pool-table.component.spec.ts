@@ -115,8 +115,8 @@ describe('PoolTableComponent', () => {
       fixture.componentRef.setInput('playing', true);
       fixture.detectChanges();
 
-      expect(row(1).querySelector('[data-testid="listen-track"]')?.textContent?.trim()).toBe('❚❚');
-      expect(row(0).querySelector('[data-testid="listen-track"]')?.textContent?.trim()).toBe('▶');
+      expect(row(1).querySelector('[data-testid="listen-track"]')?.getAttribute('data-state')).toBe('pause');
+      expect(row(0).querySelector('[data-testid="listen-track"]')?.getAttribute('data-state')).toBe('play');
     });
 
     it('vue d\'un mode : seule l\'écoute reste sur la ligne', () => {
