@@ -1270,6 +1270,23 @@
       "clearFilters": "Effacer les filtres"
     }
   },
+  "contribution": {
+    "header": {
+      "label": "Contribuer"
+    },
+    "proposer": {
+      "title": "Proposer un morceau",
+      "subtitle": "Cherche un morceau que tu aimerais voir dans le jeu, écoute-le, puis propose-le.",
+      "searchLabel": "Rechercher un morceau",
+      "searchPlaceholder": "Artiste ou titre",
+      "listen": "Écouter l'extrait",
+      "pause": "Mettre l'extrait en pause",
+      "submit": "Proposer",
+      "received": "Reçu",
+      "empty": "Deezer ne trouve rien pour cette recherche.",
+      "note": "Aucune pochette : « Reçu » est la seule réponse, que le morceau soit nouveau ou non."
+    }
+  },
   "daily": {
     "header": {
       "track": "Piste {{ current }} / {{ total }}"
