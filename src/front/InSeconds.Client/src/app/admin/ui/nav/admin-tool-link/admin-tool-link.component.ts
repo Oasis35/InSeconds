@@ -14,7 +14,7 @@ import { AdminTool } from '../../../domain/admin-navigation';
   imports: [RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a [routerLink]="['/admin', tool().path]" [queryParams]="queryParams()" [replaceUrl]="true" [attr.data-testid]="'tool-' + tool().path"
+    <a [routerLink]="['/admin', tool().path]" [queryParams]="queryParams()" [queryParamsHandling]="active() ? 'preserve' : ''" [replaceUrl]="true" [attr.data-testid]="'tool-' + tool().path"
       [attr.aria-label]="(alert() ? tool().label + 'Alert' : tool().label) | translate" [title]="tool().label | translate"
       [attr.aria-current]="active() ? 'page' : null" [class.is-active]="active()"
       class="admin-tool relative shrink-0 inline-flex items-center justify-center size-11 rounded-lg transition-colors touch-manipulation">
