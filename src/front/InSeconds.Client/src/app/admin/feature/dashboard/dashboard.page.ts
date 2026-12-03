@@ -10,17 +10,15 @@ import { SessionStore } from '../../../core/session/session.store';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { ChallengesStore } from '../../data-access/challenges.store';
-import { SystemStore } from '../../data-access/system.store';
 import { DashboardStore } from '../../data-access/dashboard.store';
 import { ChallengeTrackStats, monthOf } from '../../domain/challenge';
 import { parseDay, shiftDay, todayUtc } from '../../domain/dashboard';
-import { isFrozenDay, kpisFromPhoto, rankTracks, tomorrowReadiness } from '../../domain/day-view';
+import { isFrozenDay, kpisFromPhoto, rankTracks } from '../../domain/day-view';
 import { ChallengePlayerChipsComponent } from '../../ui/challenges/challenge-player-chips/challenge-player-chips.component';
 import { ChallengeScoreChartComponent } from '../../ui/challenges/challenge-score-chart/challenge-score-chart.component';
 import { ChallengeTrackStatsComponent } from '../../ui/challenges/challenge-track-stats/challenge-track-stats.component';
 import { DashboardActivityComponent } from '../../ui/dashboard/dashboard-activity/dashboard-activity.component';
 import { DayActionsMenuComponent } from '../../ui/dashboard/day-actions-menu/day-actions-menu.component';
-import { TomorrowReadinessComponent } from '../../ui/dashboard/tomorrow-readiness/tomorrow-readiness.component';
 import { DashboardDayNavComponent } from '../../ui/dashboard/dashboard-day-nav/dashboard-day-nav.component';
 import { DashboardKpisComponent } from '../../ui/dashboard/dashboard-kpis/dashboard-kpis.component';
 import { TrackChartDialog } from './track-chart/track-chart.dialog';
@@ -35,7 +33,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
  *   d'où viennent les chiffres (figés à une date, ou en direct). Les chiffres d'un jour figé (J-2 et avant) sont ceux de sa photo.
  * - Le détail du défi du jour : sur PC, une colonne à droite (la répartition des scores, les joueurs du jour, puis les morceaux du plus dur
  *   au plus facile) ; sur téléphone, dans la carte (les joueurs, puis les morceaux, repliés ; pas de répartition).
- * - « Demain » : le défi de demain est-il prêt, avec sa marge, puis l'activité des 30 derniers jours (un clic sur une barre change de jour).
+ * - L'activité des 30 derniers jours (graphique de `ui/charts` ; un clic sur une barre change de jour). « Demain » est dans le rail de Système.
  *   Les totaux des joueurs sont dans Audience, le tableau des défis du mois dans Jeu (un toucher sur une ligne y ouvre ce jour).
  * Le jour affiché vit dans l'adresse (`?jour=2026-11-03`, absent pour aujourd'hui) : en changer empile l'adresse, Retour revient au jour d'avant.
  */
@@ -43,7 +41,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
   selector: 'app-admin-dashboard-page',
   imports: [
     NgTemplateOutlet, TranslatePipe, AdminLoadErrorComponent, DashboardDayNavComponent, DashboardKpisComponent, DashboardActivityComponent,
-    ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent, DayActionsMenuComponent, TomorrowReadinessComponent,
+    ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent, DayActionsMenuComponent,
   ],
   providers: [DashboardStore, ChallengesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,7 +84,6 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
               <app-dashboard-day-nav class="flex-1 min-w-0"
                 [day]="store.selectedDay()" [locale]="locale()" [isToday]="store.isSelectedDayToday()"
                 [canGoToPrevious]="store.canGoToPreviousDay()" [canGoToNext]="store.canGoToNextDay()"
-                [availableDays]="dashboard.availableDays"
                 (previous)="go(-1)" (next)="go(1)" (daySelected)="goTo($event)" />
               <app-day-actions-menu
                 [canRecompute]="dayChallenge()?.canRecompute ?? false" [recomputing]="recomputing()" [recomputingAll]="challenges.recomputingAll()"
@@ -124,11 +121,9 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
             }
           </div>
 
-          <app-tomorrow-readiness [readiness]="tomorrow()" />
-
           <app-dashboard-activity
             [activity]="dashboard.activity" [selectedDay]="store.selectedDay()" [total]="store.totalPlayers()"
-            [peak]="store.maxDailyPlayers()" [locale]="locale()" (daySelected)="goTo($event)" />
+            [peak]="store.maxDailyPlayers()" (daySelected)="goTo($event)" />
         </div>
 
         @if (wide()) {
@@ -162,7 +157,6 @@ export class DashboardPage {
   private readonly modal = inject(ModalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly system = inject(SystemStore);
   protected readonly rankTracks = rankTracks;
   private readonly params = toSignal(this.route.queryParamMap);
 
@@ -184,12 +178,6 @@ export class DashboardPage {
     const kpis = this.store.dashboard()?.kpis ?? null;
     return kpis === null ? null : kpisFromPhoto(kpis, this.dayChallenge());
   });
-  /** Demain : prêt ou non, et la marge ; rien tant que la lecture de la coque n'est pas faite. */
-  protected readonly tomorrow = computed(() => {
-    const next = this.system.nextChallenge();
-    return next ? tomorrowReadiness(next, this.system.lastRuns()) : null;
-  });
-
   protected readonly recomputing = computed(() => {
     const day = this.store.selectedDay();
     return day !== null && this.challenges.recomputingDays().includes(day);

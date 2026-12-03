@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
@@ -69,6 +69,10 @@ export class BarChartComponent {
   readonly ariaLabel = input.required<string>();
   /** Clé i18n de la ligne « total » de l'infobulle d'une barre empilée ; sans elle, pas de total. */
   readonly totalKey = input<string | null>(null);
+  /** Le rang de la barre mise en avant (le jour choisi). */
+  readonly highlightIndex = input<number | null>(null);
+  /** Un toucher sur la colonne d'une étiquette : son rang. */
+  readonly indexSelected = output<number>();
 
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -81,6 +85,8 @@ export class BarChartComponent {
     return {
       labels: this.labels(),
       stacked: this.stacked(),
+      highlightIndex: this.highlightIndex(),
+      onIndexClick: (index: number) => this.indexSelected.emit(index),
       totalLabel: this.totalKey() ? this.translate.instant(this.totalKey()!) : undefined,
       series: this.series().map(s => ({ label: this.translate.instant(s.labelKey), color: s.color, values: s.values })),
     };
