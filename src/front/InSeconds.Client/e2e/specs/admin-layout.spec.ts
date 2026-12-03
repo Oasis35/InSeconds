@@ -19,10 +19,13 @@ test.describe('Admin - mise en page sous le bandeau DEV', () => {
   for (const size of SIZES) {
     test(`${size.name} : une page courte ne défile pas, bandeau compris`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
+      const measured: Record<string, number> = {};
       for (const path of SHORT_PAGES) {
         await page.goto(`/admin/${path}`);
-        await expect.poll(() => overflow(page), { message: `/admin/${path}` }).toBe(0);
+        await expect.poll(() => overflow(page), { message: `/admin/${path}` }).toBeGreaterThanOrEqual(0);
+        measured[path] = await overflow(page);
       }
+      expect(measured).toEqual(Object.fromEntries(SHORT_PAGES.map(path => [path, 0])));
       await expect(page.getByTestId('env-banner')).toBeVisible();
     });
   }
