@@ -347,8 +347,8 @@ test.describe('Admin - pool', () => {
     // Adele (index 19) a le UsageCount le plus élevé du seed (7) - tri desc doit la faire remonter.
     await admin.poolColumnHeader('Nb. utilisations').click();
     await admin.poolColumnHeader('Nb. utilisations').click(); // 2e clic → desc
-    // Colonne Artiste = cell index 0 de la vue Daily.
-    await expect(page.getByRole('row').nth(1).getByRole('cell').nth(0)).toHaveText('Adele');
+    // Colonne Artiste = cell index 1 de la vue Daily (la colonne d'actions passe en premier).
+    await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText('Adele');
   });
 
   test('le bouton ▶ ouvre la modale d\'écoute de l\'extrait', async ({ page }) => {
@@ -376,6 +376,11 @@ test.describe('Admin - pool', () => {
     await new AdminPage(page).clickTab('Morceaux');
     await admin.poolSearchInput().fill('Sabrina Carpenter');
     const item = admin.poolItem('Sabrina Carpenter');
+
+    // Les actions sont à gauche de la ligne, avant l'artiste (case, lecture, modifier, supprimer, puis le texte).
+    const [listenBox, deleteBox, artistBox] = await Promise.all(['listen-track', 'delete-track', 'open-track'].map(id => item.getByTestId(id).boundingBox()));
+    expect(listenBox!.x).toBeLessThan(deleteBox!.x);
+    expect(deleteBox!.x + deleteBox!.width).toBeLessThanOrEqual(artistBox!.x);
 
     // Écouter : lecture dans la ligne, sans fenêtre ni feuille.
     await item.getByTestId('listen-track').click();

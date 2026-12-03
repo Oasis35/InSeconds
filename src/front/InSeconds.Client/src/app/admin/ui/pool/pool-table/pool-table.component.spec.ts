@@ -57,7 +57,7 @@ describe('PoolTableComponent', () => {
       const { row } = render([track({ id: 3 })]);
 
       const testIds = Array.from(row().querySelectorAll('button')).map(b => b.getAttribute('data-testid'));
-      expect(testIds).toEqual(['open-track', 'listen-track', 'edit-track', 'delete-track']);
+      expect(testIds).toEqual(['listen-track', 'edit-track', 'delete-track', 'open-track']);
       expect(row().querySelector('[data-testid="open-track"]')?.textContent?.trim()).toBe('Artiste');
       expect(row().textContent).toContain('admin.pool.neverPlayed');
     });
@@ -123,7 +123,7 @@ describe('PoolTableComponent', () => {
       const { row } = render([track({ usageCount: 1 })], { view: 'daily' });
 
       const testIds = Array.from(row().querySelectorAll('button')).map(b => b.getAttribute('data-testid'));
-      expect(testIds).toEqual(['open-track', 'listen-track']);
+      expect(testIds).toEqual(['listen-track', 'open-track']);
     });
 
     it('marque la ligne dont le détail est ouvert', () => {
@@ -157,10 +157,10 @@ describe('PoolTableComponent', () => {
       const { row, element } = render([track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 })]);
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
-      expect(cells[1]).toBe('Artiste');
-      expect(cells[2]).toBe('Titre');
+      expect(cells[2]).toBe('Artiste');
+      expect(cells[3]).toBe('Titre');
       expect(cells).toHaveLength(9);
-      expect(cells[5]).toContain('admin.pool.used');
+      expect(cells[6]).toContain('admin.pool.used');
       expect(element.textContent).not.toContain('2026-10-05');
     });
 
@@ -190,10 +190,10 @@ describe('PoolTableComponent', () => {
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
       expect(cells).toHaveLength(7);
-      expect(cells[0]).toBe('Artiste');
-      expect(cells[2]).toBe('2026-10-05');
-      expect(cells[3]).toBe('2026-11-04');
-      expect(cells[4]).toBe('3');
+      expect(cells[1]).toBe('Artiste');
+      expect(cells[3]).toBe('2026-10-05');
+      expect(cells[4]).toBe('2026-11-04');
+      expect(cells[5]).toBe('3');
       expect(row().querySelector('input[type="checkbox"]')).toBeNull();
     });
 
@@ -201,16 +201,16 @@ describe('PoolTableComponent', () => {
       const { row } = render([track()], { view: 'daily' });
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
-      expect(cells[2]).toBe('');
       expect(cells[3]).toBe('');
-      expect(cells[4]).toBe('0');
+      expect(cells[4]).toBe('');
+      expect(cells[5]).toBe('0');
     });
 
     it('montre l\'état de l\'extrait, rien tant qu\'il n\'a pas été contrôlé', () => {
       const { row } = render([track({ preview: 'missing' }), track({ id: 2, preview: 'unknown' })]);
 
-      expect(row(0).querySelectorAll('td')[4].textContent).toContain('admin.pool.previewMissing');
-      expect(row(1).querySelectorAll('td')[4].textContent?.trim()).toBe('');
+      expect(row(0).querySelectorAll('td')[5].textContent).toContain('admin.pool.previewMissing');
+      expect(row(1).querySelectorAll('td')[5].textContent?.trim()).toBe('');
     });
 
     it('émet la colonne triée et indique le sens', () => {

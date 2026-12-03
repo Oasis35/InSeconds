@@ -7,11 +7,11 @@ import { PoolRowActionsComponent } from '../pool-row-actions/pool-row-actions.co
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
 
 /**
- * Un morceau du pool en carte (téléphone, sous `lg` : le tableau à neuf colonnes n'y tient pas). Sur le modèle de la carte d'un joueur : le nom de
- * l'artiste (qui ouvre la feuille de détail) et le titre, puis le statut, l'extrait et les modes qui l'ont joué, puis
- * « artiste ou titre trouvé » avec son effectif (grisé quand il repose sur trop peu de réponses, « - » sans réponse), puis la rangée d'actions
- * (`PoolRowActionsComponent` : écouter dans la carte, modifier, supprimer). Dans la vue d'un mode, seules les dates et
- * le nombre d'apparitions de ce mode. La case à cocher (44 px) ne sert que dans la vue générale ; toute cible fait 44 px au moins.
+ * Un morceau du pool en carte (téléphone, sous `lg` : le tableau à neuf colonnes n'y tient pas), sur deux rangées. La première : la case, l'écoute
+ * (`PoolRowActionsComponent`, cyan, 44 px), le texte (artiste en gras qui ouvre la feuille de détail, titre dessous), puis modifier et supprimer sans contour à
+ * droite. La seconde, sur une ligne : statut, extrait manquant, modes (ou « jamais joué ») et « artiste ou titre trouvé » avec son effectif (grisé sous trop peu
+ * de réponses ; absent sans réponse). Dans la vue d'un mode, seules les dates et le nombre d'apparitions de ce mode. La case ne sert que dans la vue générale ;
+ * toute cible fait 44 px au moins.
  */
 @Component({
   selector: 'li[appPoolTrackCard]',
@@ -19,60 +19,58 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'data-testid': 'pool-card',
-    class: 'flex items-start gap-1 pr-4',
+    class: 'block pr-2 pb-2',
     style: 'border-top:1px solid var(--border-subtle)',
     '[class.pl-4]': '!isPool()',
     '[style.background]': 'background()',
   },
   template: `
-    @if (isPool()) {
-      <label class="shrink-0 w-11 h-11 flex items-center justify-center cursor-pointer">
-        <input type="checkbox" [checked]="selected()" (change)="toggleSelection.emit()" [attr.aria-label]="label()" class="w-5 h-5 cursor-pointer accent-(--color-accent-3)" data-testid="card-select" />
-      </label>
-    }
-    <div class="flex-1 min-w-0 py-1.5 flex flex-col gap-1" [class.opacity-60]="track().isDisabled">
-      <button type="button" (click)="open.emit()" data-testid="open-track" class="text-left min-h-11 w-full flex flex-col justify-center bg-transparent border-0 p-0">
+    <div class="flex items-center">
+      @if (isPool()) {
+        <label class="shrink-0 w-11 h-11 flex items-center justify-center cursor-pointer">
+          <input type="checkbox" [checked]="selected()" (change)="toggleSelection.emit()" [attr.aria-label]="label()" class="w-5 h-5 cursor-pointer accent-(--color-accent-3)" data-testid="card-select" />
+        </label>
+      }
+      <app-pool-row-actions group="listen" [track]="track()" [view]="view()" [active]="active()" [playing]="playing()" [loading]="loading()" [failed]="failed()"
+        (listen)="listen.emit()" />
+      <button type="button" (click)="open.emit()" data-testid="open-track" class="flex-1 min-w-0 text-left min-h-11 pl-2 flex flex-col justify-center bg-transparent border-0 p-0"
+        [class.opacity-60]="track().isDisabled">
         <span class="font-medium truncate" style="color:var(--text-hi)">{{ track().artist }}</span>
         <span class="text-sm truncate" style="color:var(--text-muted)">{{ track().title }}</span>
       </button>
+      <app-pool-row-actions group="manage" [quiet]="true" [track]="track()" [view]="view()" (edit)="edit.emit()" (delete)="delete.emit()" />
+    </div>
 
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        @if (isPool()) {
-          <app-pool-status [track]="track()" />
-          @if (track().preview === 'missing') {
-            <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-fail)" data-testid="card-preview-missing">
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
-              @if (missingFor(); as days) {
-                <span class="font-normal" style="color:var(--text-muted)">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
-              }
-            </span>
-          }
-          @for (usage of track().usages; track usage.mode) {
-            <span class="text-xs" style="color:var(--text-light)" data-testid="usage-badge">{{ modeLabelKey(usage) | translate }}</span>
-          }
-          @if (!track().isUsed) {
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.neverPlayed' | translate }}</span>
-          }
-        } @else {
-          @let usage = usageIn();
-          <span class="text-xs" style="color:var(--text-muted)">
-            {{ 'admin.pool.colLastUsed' | translate }} : {{ usage?.lastUsedDate ?? '-' }} · {{ 'admin.pool.colUsageCount' | translate }} : {{ usage?.usageCount ?? 0 }}
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" [class]="indent()" [class.opacity-60]="track().isDisabled">
+      @if (isPool()) {
+        <app-pool-status [track]="track()" />
+        @if (track().preview === 'missing') {
+          <span class="inline-flex items-center gap-1 font-medium" style="color:var(--color-fail)" data-testid="card-preview-missing">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
+            @if (missingFor(); as days) {
+              <span class="font-normal" style="color:var(--text-muted)">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
+            }
           </span>
         }
-      </div>
-
+        @for (usage of track().usages; track usage.mode) {
+          <span style="color:var(--text-light)" data-testid="usage-badge">{{ modeLabelKey(usage) | translate }}</span>
+        }
+        @if (!track().isUsed) {
+          <span style="color:var(--text-muted)">{{ 'admin.pool.neverPlayed' | translate }}</span>
+        }
+      } @else {
+        @let usage = usageIn();
+        <span style="color:var(--text-muted)">
+          {{ 'admin.pool.colLastUsed' | translate }} : {{ usage?.lastUsedDate ?? '-' }} · {{ 'admin.pool.colUsageCount' | translate }} : {{ usage?.usageCount ?? 0 }}
+        </span>
+      }
       @if (rate(); as found) {
-        <p class="text-xs tabular-nums" [style.color]="small() ? 'var(--text-faint)' : 'var(--text-muted)'" data-testid="card-found" [class.opacity-70]="small()">
+        <span class="tabular-nums" [style.color]="small() ? 'var(--text-faint)' : 'var(--text-muted)'" data-testid="card-found" [class.opacity-70]="small()">
           {{ 'admin.pool.colFound' | translate }} :
           <span [style.color]="small() ? 'var(--text-faint)' : rateColorOf(found.value)" data-testid="found-rate">{{ found.value }} %</span>
           · {{ 'admin.pool.answersCount' | translate: { count: answers() } }}
-        </p>
-      } @else {
-        <p class="text-xs" style="color:var(--text-muted)" data-testid="card-found">{{ 'admin.pool.colFound' | translate }} : <span data-testid="found-rate">-</span></p>
+        </span>
       }
-
-      <app-pool-row-actions class="-ml-1" [track]="track()" [view]="view()" [active]="active()" [playing]="playing()" [loading]="loading()" [failed]="failed()"
-        (listen)="listen.emit()" (edit)="edit.emit()" (delete)="delete.emit()" />
     </div>
   `,
 })
@@ -99,6 +97,8 @@ export class PoolTrackCardComponent {
   readonly delete = output();
 
   protected readonly isPool = computed(() => this.view() === POOL_VIEW);
+  /** La seconde rangée s'aligne sur le texte : après la case et le bouton d'écoute (88 px), ou le bouton seul dans la vue d'un mode. */
+  protected readonly indent = computed(() => (this.isPool() ? 'pl-[96px]' : 'pl-[52px]'));
   protected readonly label = computed(() => trackLabel(this.track()));
   protected readonly rateColorOf = rateColor;
   private readonly mode = computed(() => (this.isPool() ? null : this.view()));

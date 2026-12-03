@@ -47,7 +47,7 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
 
 /**
  * Le pool et sa pagination, en deux mises en page (`wide`, que la page lit sur `WIDE_SCREEN`) : le tableau sur PC (colonnes triables, case
- * « tout cocher » dans l'en-tête, en-têtes en casse normale) et une liste de cartes sur téléphone (`PoolTrackCardComponent`, avec un
+ * « tout cocher » dans l'en-tête, en-têtes en casse normale ; les actions sont à gauche, contre la case) et une liste de cartes sur téléphone (`PoolTrackCardComponent`, avec un
  * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). La dernière
  * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses. Une
  * ligne porte les actions d'un clic (`PoolRowActionsComponent` : écouter dans la ligne, modifier, supprimer) et la case à cocher de la sélection
@@ -71,11 +71,12 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
             <thead>
               <tr class="text-left text-xs" style="border-bottom:1px solid var(--border-medium);color:var(--text-muted)">
                 @if (isPool()) {
-                  <th class="pl-4 pr-2 py-2.5 w-8">
+                  <th class="pl-4 pr-1 py-2.5 w-8">
                     <input type="checkbox" [checked]="pageSelected()" (change)="togglePage.emit()" [disabled]="tracks().length === 0"
                       [attr.aria-label]="'admin.pool.checkPageLabel' | translate" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" data-testid="check-page" />
                   </th>
                 }
+                <th class="py-2.5 pr-2 w-px" [class.pl-4]="!isPool()"><span class="sr-only">{{ 'admin.pool.colActions' | translate }}</span></th>
                 @for (col of columns(); track col.column) {
                   <th class="p-0" [class]="col.widthClass ?? ''" [attr.aria-sort]="ariaSort(col.column)">
                     <button type="button" (click)="sortBy.emit(col.column)"
@@ -87,7 +88,6 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
                     </button>
                   </th>
                 }
-                <th class="px-3 py-2.5 w-px"><span class="sr-only">{{ 'admin.pool.colActions' | translate }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -95,12 +95,16 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
                 <tr class="transition-colors cursor-pointer hover:bg-(--bg-inactive)" style="border-bottom:1px solid var(--border-subtle)" (click)="open.emit(t)"
                   [style.background]="rowBackground(t)">
                   @if (isPool()) {
-                    <td class="pl-4 pr-2 py-2.5">
+                    <td class="pl-4 pr-1 py-2.5">
                       <input type="checkbox" (click)="$event.stopPropagation()" [checked]="selectedIds().includes(t.id)" (change)="toggleSelection.emit(t.id)"
                         [attr.aria-label]="label(t)" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" />
                     </td>
                   }
-                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.pl-4]="!isPool()" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)"><button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full min-h-11 inline-flex items-center truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button></td>
+                  <td class="py-1 pr-2 w-px whitespace-nowrap" [class.pl-4]="!isPool()">
+                    <app-pool-row-actions [track]="t" [view]="view()" [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id"
+                      [failed]="failedId() === t.id" (listen)="listen.emit($event)" (edit)="edit.emit($event)" (delete)="delete.emit($event)" />
+                  </td>
+                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)"><button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full min-h-11 inline-flex items-center truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button></td>
                   <td class="px-3 py-2.5 max-w-[150px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)">{{ t.title }}</td>
                   @if (isPool()) {
                     <td class="px-3 py-2.5 max-w-[140px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)"
@@ -144,10 +148,6 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
                     @if (rate !== null) {
                       <span class="text-xs ml-1" style="color:var(--text-faint)" data-testid="found-count">({{ answers(t) }})</span>
                     }
-                  </td>
-                  <td class="px-3 py-1 text-right">
-                    <app-pool-row-actions [track]="t" [view]="view()" [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id"
-                      [failed]="failedId() === t.id" (listen)="listen.emit($event)" (edit)="edit.emit($event)" (delete)="delete.emit($event)" />
                   </td>
                 </tr>
               }

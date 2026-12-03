@@ -67,8 +67,10 @@ describe('PoolTrackCardComponent', () => {
     expect(large.find('card-found')?.className).not.toContain('opacity-70');
   });
 
-  it('sans réponse, « - » à la place du taux', () => {
-    expect(render(poolTrack()).find('found-rate')?.textContent?.trim()).toBe('-');
+  it('sans réponse, la ligne « trouvé » absente', () => {
+    const { find } = render(poolTrack());
+    expect(find('card-found')).toBeNull();
+    expect(find('found-rate')).toBeNull();
   });
 
   it('la rangée d\'actions : écouter, modifier, supprimer, sans ouvrir la feuille', () => {
