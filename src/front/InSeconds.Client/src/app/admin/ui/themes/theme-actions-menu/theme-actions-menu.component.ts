@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ButtonComponent } from '../../../../ui/button/button.component';
 
 /**
  * Le menu « ⋯ » du détail d'un thème : les deux actions destructives, « Vider le thème » (grisé sur un thème vide) et « Supprimer » (grisé
@@ -7,7 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
  */
 @Component({
   selector: 'app-theme-actions-menu',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative',
@@ -15,26 +16,31 @@ import { TranslatePipe } from '@ngx-translate/core';
     '(keydown.escape)': 'open.set(false)',
   },
   template: `
-    <button type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-haspopup="menu"
+    <button type="button" appButton variant="neutral" size="sm" (click)="open.set(!open())" [attr.aria-expanded]="open()"
       [attr.aria-label]="'admin.themes.moreActions' | translate" data-testid="theme-more"
-      class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-lg leading-none" style="background:var(--bg-inactive);color:var(--text-hi)">
+      class="touch-target w-11 !px-0 shrink-0 text-lg leading-none">
       <span aria-hidden="true">⋯</span>
     </button>
     @if (open()) {
-      <div role="menu" class="absolute right-0 top-12 z-20 w-[min(16rem,calc(100vw-2rem))] rounded-(--radius-button) p-1 flex flex-col shadow-lg"
+      <div class="absolute right-0 top-12 z-20 w-[min(16rem,calc(100vw-2rem))] rounded-(--radius-button) p-1 flex flex-col"
         style="background:var(--bg-surface-2);border:1px solid var(--border-medium)" data-testid="theme-more-menu">
-        <button type="button" role="menuitem" [disabled]="total() === 0" (click)="pick(true)" data-testid="theme-clear"
-          class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50" style="color:var(--text-hi)">
+        <button type="button" [disabled]="total() === 0" (click)="pick(true)" data-testid="theme-clear"
+          class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-(--bg-inactive) disabled:opacity-50" style="color:var(--text-hi)">
           {{ 'admin.themes.clear' | translate }}
         </button>
-        <button type="button" role="menuitem" [disabled]="total() > 0" (click)="pick(false)" data-testid="theme-delete"
-          class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-white/[0.06] disabled:opacity-50 flex flex-col">
-          <span style="color:var(--text-hi)">{{ 'admin.themes.delete' | translate }}</span>
+        <button type="button" [disabled]="total() > 0" (click)="pick(false)" data-testid="theme-delete"
+          class="min-h-11 px-3 py-2 text-left text-sm rounded-md hover:bg-(--bg-inactive) flex flex-col">
+          <span style="color:var(--text-hi)" [class.opacity-50]="total() > 0">{{ 'admin.themes.delete' | translate }}</span>
           @if (total() > 0) {
             <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.themes.deleteBlocked' | translate }}</span>
           }
         </button>
       </div>
+    }
+  `,
+  styles: `
+    @media (pointer: coarse), (max-width: 1023.98px) {
+      button.touch-target { min-height: 2.75rem; }
     }
   `,
 })

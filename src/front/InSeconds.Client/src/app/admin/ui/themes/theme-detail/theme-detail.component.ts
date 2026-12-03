@@ -108,7 +108,6 @@ import { ThemeIconComponent } from '../../../../ui/theme-icon/theme-icon.compone
           <button type="button" appButton variant="neutral" size="sm" class="touch-target" [disabled]="current() === 0" (click)="goTo(current() - 1)" data-testid="theme-page-prev">
             ← {{ 'admin.themes.previous' | translate }}
           </button>
-          <span class="text-xs" style="color:var(--text-muted)" data-testid="theme-page-label">{{ 'admin.themes.range' | translate: { from: from(), to: to(), total: shown().length } }}</span>
           <button type="button" appButton variant="neutral" size="sm" class="touch-target" [disabled]="current() >= pages() - 1" (click)="goTo(current() + 1)" data-testid="theme-page-next">
             {{ 'admin.themes.next' | translate }} →
           </button>

@@ -181,7 +181,7 @@ describe('ThemeDetailComponent', () => {
       const { el, changes } = renderMany();
 
       expect(el.querySelectorAll('[data-testid="theme-track"]')).toHaveLength(10);
-      expect(el.querySelector('[data-testid="theme-page-label"]')?.textContent).toContain('admin.themes.range');
+      expect(el.querySelector('[data-testid="theme-range"]')?.textContent).toContain('admin.themes.range');
       expect(el.querySelector<HTMLButtonElement>('[data-testid="theme-page-prev"]')!.disabled).toBe(true);
 
       el.querySelector<HTMLButtonElement>('[data-testid="theme-page-next"]')!.click();
