@@ -178,6 +178,19 @@ public class RepairTodayChallengeTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Regenerer_ApresUneBaisseDeTracksPerChallenge_LeDefiSuitLeNouveauNombre()
+    {
+        await _game.GenerateAsync();
+        await _game.SetSettingAsync("Daily:TracksPerChallenge", "3");
+
+        var response = await PostAsync("regenerate");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(3, (await _game.App.TracksOfAsync(Today)).Count);
+        Assert.Equal(3L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_tracks"));
+    }
+
+    [Fact]
     public async Task Regenerer_UnePartieCommencee_409_MemeAbandonnee()
     {
         await _game.GenerateAsync();
