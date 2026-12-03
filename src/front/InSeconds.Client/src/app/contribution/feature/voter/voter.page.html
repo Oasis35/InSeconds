@@ -44,10 +44,10 @@
       }
 
       @if (store.undoId() !== null) {
-        <div class="flex items-center justify-between gap-3" role="status" data-testid="voter-undo-bar">
+        <output class="flex items-center justify-between gap-3" data-testid="voter-undo-bar">
           <span class="text-sm" style="color:var(--text-light)">{{ 'contribution.vote.saved' | translate }}</span>
           <button appButton type="button" variant="neutral" size="sm" data-testid="voter-undo" (click)="store.undo()">{{ 'contribution.vote.undo' | translate }}</button>
-        </div>
+        </output>
       }
 
       @if (store.voted().length > 0) {

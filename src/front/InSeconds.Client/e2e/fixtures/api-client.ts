@@ -199,14 +199,16 @@ export class ApiTestClient {
     const login = await fetch(`${BASE}/api/e2e/login-as-admin`, { method: 'POST' });
     if (!login.ok) throw new Error(`login-as-admin failed: ${login.status}`);
     const Cookie = login.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
-    let ids: number[] = [];
-    for (let attempt = 0; attempt < 50 && ids.length < deezerTrackIds.length; attempt++) {
+    const readyIds = async (attemptsLeft: number): Promise<number[]> => {
       const list = await fetch(`${BASE}/api/admin/catalogue/candidates`, { headers: { Cookie } });
       if (!list.ok) throw new Error(`candidates failed: ${list.status}`);
       const items = (await list.json()) as { id: number; deezerTrackId: number; status: string }[];
-      ids = deezerTrackIds.map(id => items.find(item => item.deezerTrackId === id && item.status === 'ready')?.id).filter((id): id is number => id !== undefined);
-      if (ids.length < deezerTrackIds.length) await new Promise(resolve => setTimeout(resolve, 200));
-    }
+      const found = deezerTrackIds.map(id => items.find(item => item.deezerTrackId === id && item.status === 'ready')?.id).filter((id): id is number => id !== undefined);
+      if (found.length === deezerTrackIds.length || attemptsLeft <= 1) return found;
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return readyIds(attemptsLeft - 1);
+    };
+    const ids = await readyIds(50);
     if (ids.length < deezerTrackIds.length) throw new Error('openVote: candidates never became ready');
     const res = await fetch(`${BASE}/api/admin/catalogue/candidates/vote`, {
       method: 'PUT', headers: { Cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ candidateIds: ids, open: true }),
