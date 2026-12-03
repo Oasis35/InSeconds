@@ -32,14 +32,14 @@ describe('contrôle segmenté de l\'admin', () => {
   const contenu = ADMIN_DOMAINS[1];
 
   it('les pages du domaine, la page ouverte allumée', () => {
-    const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'themes', counts: { players: null, candidates: null } });
+    const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'themes', counts: { candidates: null } });
 
     expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources?depuis=themes']);
     expect(lit).toEqual(['/admin/themes']);
   });
 
   it('le nombre de candidats à traiter s\'affiche quand il est connu et non nul', () => {
-    const text = (candidates: number | null) => render(AdminSegmentsComponent, { domain: contenu, counts: { players: null, candidates } }).links[0].textContent;
+    const text = (candidates: number | null) => render(AdminSegmentsComponent, { domain: contenu, counts: { candidates } }).links[0].textContent;
 
     expect(text(12)).toContain('12');
     TestBed.resetTestingModule();
@@ -51,7 +51,7 @@ describe('contrôle segmenté de l\'admin', () => {
 
 describe('bouton des Sources dans le contrôle segmenté', () => {
   const contenu = ADMIN_DOMAINS[1];
-  const counts = { players: null, candidates: null };
+  const counts = { candidates: null };
   const tool = (inputs: Record<string, unknown>) => {
     const { links } = render(AdminSegmentsComponent, { domain: contenu, counts, ...inputs });
     return links.find(a => a.getAttribute('data-testid') === 'tool-sources')!;
@@ -79,7 +79,7 @@ describe('bouton des Sources dans le contrôle segmenté', () => {
 
 describe('rail de l\'admin', () => {
   it('le logo puis les pages des trois domaines, la page ouverte allumée', () => {
-    const { hrefs, lit } = render(AdminRailComponent, { activeDomain: 'communaute', page: 'groupes', counts: { players: 12, candidates: null } });
+    const { hrefs, lit } = render(AdminRailComponent, { activeDomain: 'communaute', page: 'groupes', counts: { candidates: null } });
 
     expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/sources', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes']);
     expect(lit).toEqual(['/admin/groupes']);
@@ -87,7 +87,7 @@ describe('rail de l\'admin', () => {
 
   it('l\'entrée Système porte la pastille de l\'état : verte, ou rouge avec le nombre d\'alertes ; rien tant que l\'état n\'est pas lu', () => {
     const status = (systemAlerts: number | null) => {
-      const { links } = render(AdminRailComponent, { counts: { players: null, candidates: null }, systemAlerts });
+      const { links } = render(AdminRailComponent, { counts: { candidates: null }, systemAlerts });
       const found = links.find(a => a.getAttribute('href') === '/admin/systeme')?.querySelector<HTMLElement>('[data-testid="rail-system-status"]') ?? null;
       return found ? { color: found.style.color, text: found.textContent ?? '' } : null;
     };
@@ -104,11 +104,5 @@ describe('rail de l\'admin', () => {
     expect(alarmed?.text).toContain('3');
     expect(calm?.text).toContain('admin.system.statusOk');
     expect(alarmed?.text).toContain('admin.system.statusAlerts');
-  });
-
-  it('l\'effectif des joueurs est à côté de leur libellé', () => {
-    const { links } = render(AdminRailComponent, { counts: { players: 12, candidates: null } });
-
-    expect(links.find(a => a.getAttribute('href') === '/admin/joueurs')?.textContent).toContain('12');
   });
 });

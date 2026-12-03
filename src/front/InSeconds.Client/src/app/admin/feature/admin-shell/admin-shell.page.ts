@@ -180,7 +180,7 @@ export class AdminShellPage {
   protected readonly sourcesAlert = computed(() => this.counts.sourcesAttention() === true);
   /** Les alertes pour la pastille du rail ; `null` tant que l'état de l'API et les tâches ne sont pas lus (pas de faux « tout va bien »). */
   protected readonly railAlerts = computed(() => (this.system.info() !== null && this.system.jobs() !== null ? this.system.alerts() : null));
-  protected readonly sectionCounts = computed<AdminSectionCounts>(() => ({ players: this.counts.players(), candidates: this.counts.candidates() }));
+  protected readonly sectionCounts = computed<AdminSectionCounts>(() => ({ candidates: this.counts.candidates() }));
 
   constructor() {
     inject(VersionService).allowReload(() => (this.editing() ? 'navigation' : 'background'), inject(DestroyRef));

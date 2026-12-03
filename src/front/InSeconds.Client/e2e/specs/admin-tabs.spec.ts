@@ -39,7 +39,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await expect(admin.tab('Joueurs')).toBeVisible();
 
     await admin.clickTab('Joueurs');
-    await expect(page.getByRole('link', { name: /^Joueurs · \d+$/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Joueurs', exact: true })).toBeVisible();
   });
 
   test('l\'onglet et la page de la grille des morceaux survivent au rechargement', async ({ page }) => {

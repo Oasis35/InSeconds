@@ -6,7 +6,6 @@ import {
   PermissionDefinition, PlayerCountFilter, PlayerGame, PlayerSort, RegisteredPlayer, TESTER_PERMISSION, filterPlayers, hasPermission,
   matchesCountFilter, sortPlayers, streakBuckets,
 } from '../domain/registered-player';
-import { AdminCounts } from './admin-counts';
 import { AdminPlayersApi } from './players.api';
 
 export type HistoryStatus = 'idle' | 'loading' | 'error';
@@ -76,7 +75,7 @@ export const AdminPlayersStore = signalStore(
       return id === null ? null : { games: histories()[id] ?? null, status: historyStatus() };
     }),
   })),
-  withMethods((store, api = inject(AdminPlayersApi), counts = inject(AdminCounts)) => {
+  withMethods((store, api = inject(AdminPlayersApi)) => {
     let latestLoad = 0;
     let latestHistory = 0;
 
@@ -86,7 +85,6 @@ export const AdminPlayersStore = signalStore(
       try {
         const page = await api.list();
         if (mine !== latestLoad) return;
-        counts.setPlayers(page.players.length);
         patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate });
       } catch (error) {
         const appError = await toAppError(error);
@@ -101,7 +99,6 @@ export const AdminPlayersStore = signalStore(
         try {
           const [page, definitions] = await Promise.all([api.list(), api.listPermissionDefinitions()]);
           if (mine !== latestLoad) return;
-          counts.setPlayers(page.players.length);
           patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, definitions, permissionError: null }, setFulfilled());
         } catch (error) {
           const appError = await toAppError(error);

@@ -1,5 +1,5 @@
 /** D'où vient l'effectif affiché à côté du libellé d'une page (`AdminCounts`). */
-export type SectionCount = 'players' | 'candidates';
+export type SectionCount = 'candidates';
 
 /** Une page de l'admin : son chemin sous `/admin` et son libellé. */
 export interface AdminSection {
@@ -54,7 +54,7 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
   {
     id: 'communaute', label: 'admin.nav.communaute', landing: 'joueurs',
     sections: [
-      { path: 'joueurs', label: 'admin.nav.players', counted: 'players' },
+      { path: 'joueurs', label: 'admin.nav.players' },
       { path: 'groupes', label: 'admin.nav.groups' },
     ],
   },

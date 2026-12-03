@@ -41,7 +41,7 @@ export class AdminPage {
     await this.page.getByTestId('admin-rail').waitFor({ state: 'visible' });
   }
 
-  /** Une page de la navigation (le rail de gauche, sur PC : les E2E tournent à 1280 px), avec ou sans son effectif (« Joueurs · 12 ») ou sa pastille d'état (« Système »). */
+  /** Une page de la navigation (le rail de gauche, sur PC : les E2E tournent à 1280 px), avec ou sans son effectif (« À valider · 12 ») ou sa pastille d'état (« Système »). */
   tab(name: string): Locator {
     return this.page.getByTestId('admin-rail').getByRole('link', { name: new RegExp(`^${name}( |$)`) });
   }
