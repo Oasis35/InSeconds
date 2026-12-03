@@ -206,8 +206,8 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(1L, await CountAsync($"catalogue.candidate_votes WHERE player_id = '{playerId}'"));
         Assert.Equal(1L, await CountAsync($"catalogue.candidate_vote_history WHERE player_id = '{playerId}'"));
         // La voix de la liste et celle de l'historique sont la même (la dernière écrite).
-        Assert.Equal(await _app.Api.ScalarAsync<int>($"SELECT choice FROM catalogue.candidate_votes WHERE player_id = '{playerId}'"),
-            await _app.Api.ScalarAsync<int>($"SELECT choice FROM catalogue.candidate_vote_history WHERE player_id = '{playerId}'"));
+        Assert.Equal(await _app.Api.ScalarAsync<short>($"SELECT choice FROM catalogue.candidate_votes WHERE player_id = '{playerId}'"),
+            await _app.Api.ScalarAsync<short>($"SELECT choice FROM catalogue.candidate_vote_history WHERE player_id = '{playerId}'"));
     }
 
     [Fact]
