@@ -20,6 +20,10 @@ export interface BarChartSpec {
   stacked: boolean;
   /** Le libellé (déjà traduit) de la ligne « total » de l'infobulle d'une barre empilée ; sans lui, pas de total. */
   totalLabel?: string;
+  /** Un toucher sur la colonne d'un jour (son rang) ; sans lui, le graphique n'est qu'à lire. */
+  onIndexClick?: (index: number) => void;
+  /** Le rang de la barre mise en avant (le jour choisi), dans la couleur du texte clair ; `null` ou absent : aucune. */
+  highlightIndex?: number | null;
 }
 
 export interface ChartHandle {
@@ -39,7 +43,7 @@ export function resolveColor(element: Element, token: string): string {
 }
 
 /**
- * Les barres d'un graphique : couleurs lues dans les tokens, animation coupée en mouvement réduit, aucune interaction au-delà de l'infobulle.
+ * Les barres d'un graphique : couleurs lues dans les tokens, animation coupée en mouvement réduit, l'infobulle, et un toucher sur une colonne si l'appelant le demande (`onIndexClick`).
  * L'infobulle s'ouvre au toucher (ou au survol) de **la colonne du jour**, pas seulement de la barre : un jour à zéro, dont la barre est
  * invisible, se lit aussi, et un doigt n'a pas à viser un trait de 2 px.
  */
@@ -50,7 +54,9 @@ export function mountBarChart(canvas: HTMLCanvasElement, initial: BarChartSpec):
     datasets: spec.series.map(s => ({
       label: s.label,
       data: [...s.values],
-      backgroundColor: resolveColor(canvas, s.color),
+      backgroundColor: spec.highlightIndex == null
+        ? resolveColor(canvas, s.color)
+        : s.values.map((_, i) => resolveColor(canvas, i === spec.highlightIndex ? '--text-hi' : s.color)),
       borderRadius: spec.stacked ? 0 : 3,
       maxBarThickness: 28,
     })),
@@ -65,6 +71,11 @@ export function mountBarChart(canvas: HTMLCanvasElement, initial: BarChartSpec):
       maintainAspectRatio: false,
       animation: motionReduced() ? (false as const) : { duration: 300 },
       interaction: { mode: 'index' as const, intersect: false },
+      onClick: (event: { native: Event | null }, _elements: unknown, active: Chart) => {
+        if (!spec.onIndexClick || !event.native) return;
+        const hit = active.getElementsAtEventForMode(event.native, 'index', { intersect: false }, true)[0];
+        if (hit) spec.onIndexClick(hit.index);
+      },
       scales: {
         x: { stacked: spec.stacked, grid: { display: false }, border: { color: grid }, ticks: { color: muted, font, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
         y: { stacked: spec.stacked, beginAtZero: true, border: { display: false }, grid: { color: grid }, ticks: { color: muted, font, precision: 0, maxTicksLimit: 4 } },

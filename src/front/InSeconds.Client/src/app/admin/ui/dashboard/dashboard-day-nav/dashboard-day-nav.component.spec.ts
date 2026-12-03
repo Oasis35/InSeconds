@@ -6,13 +6,13 @@ import { DashboardDayNavComponent } from './dashboard-day-nav.component';
 
 describe('DashboardDayNavComponent', () => {
   function render(inputs: Partial<{
-    day: string | null; locale: string; isToday: boolean; canGoToPrevious: boolean; canGoToNext: boolean; availableDays: readonly string[];
+    day: string | null; locale: string; isToday: boolean; canGoToPrevious: boolean; canGoToNext: boolean;
   }> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(DashboardDayNavComponent);
     fixture.componentRef.setInput('day', inputs.day === undefined ? '2026-11-20' : inputs.day);
     fixture.componentRef.setInput('locale', inputs.locale ?? 'fr');
-    for (const name of ['isToday', 'canGoToPrevious', 'canGoToNext', 'availableDays'] as const) {
+    for (const name of ['isToday', 'canGoToPrevious', 'canGoToNext'] as const) {
       if (inputs[name] !== undefined) fixture.componentRef.setInput(name, inputs[name]);
     }
     const emitted = { previous: vi.fn(), next: vi.fn(), daySelected: vi.fn() };
@@ -82,34 +82,38 @@ describe('DashboardDayNavComponent', () => {
     });
   });
 
-  describe('calendrier', () => {
-    it('fermé d\'office, il s\'ouvre et se ferme au clic sur la date, et le bouton le dit', () => {
-      const { fixture, toggle, calendar } = render({ availableDays: ['2026-11-20'] });
+  describe('popover du calendrier', () => {
+    const popover = (element: HTMLElement) => element.querySelector('[data-testid="day-popover"]');
+
+    it("fermé d'office, il s'ouvre et se ferme au clic sur la date, et le bouton le dit", () => {
+      const { fixture, element, toggle, calendar } = render();
 
       expect(calendar()).toBeNull();
       expect(toggle().getAttribute('aria-expanded')).toBe('false');
       toggle().click();
       fixture.detectChanges();
       expect(calendar()).not.toBeNull();
+      expect(popover(element)!.getAttribute('role')).toBe('dialog');
       expect(toggle().getAttribute('aria-expanded')).toBe('true');
       toggle().click();
       fixture.detectChanges();
       expect(calendar()).toBeNull();
     });
 
-    it('reçoit le jour affiché, les jours qui ont un défi et la langue', () => {
-      const { fixture, toggle, calendar } = render({ day: '2026-11-20', locale: 'en', availableDays: ['2026-11-19', '2026-11-20'] });
+    it('reçoit le jour affiché, la langue et les bornes : du lancement du jeu à aujourd\'hui', () => {
+      const { fixture, toggle, calendar } = render({ day: '2026-11-20', locale: 'en' });
       toggle().click();
       fixture.detectChanges();
 
       const instance = calendar().componentInstance as DashboardDayCalendarComponent;
       expect(instance.selectedDay()).toBe('2026-11-20');
-      expect(instance.availableDays()).toEqual(['2026-11-19', '2026-11-20']);
+      expect(instance.minDay()).toBe('2026-09-15');
+      expect(instance.maxDay()).toBe(new Date().toISOString().slice(0, 10));
       expect(instance.locale()).toBe('en');
     });
 
-    it('choisir un jour le renvoie et referme le calendrier', () => {
-      const { fixture, toggle, calendar, emitted } = render({ availableDays: ['2026-11-19', '2026-11-20'] });
+    it('choisir un jour le renvoie et referme le popover', () => {
+      const { fixture, toggle, calendar, emitted } = render();
       toggle().click();
       fixture.detectChanges();
 
@@ -119,6 +123,23 @@ describe('DashboardDayNavComponent', () => {
       expect(emitted.daySelected).toHaveBeenCalledWith('2026-11-19');
       expect(calendar()).toBeNull();
       expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Échap le referme et rend le focus à la date ; un clic à côté le referme aussi', () => {
+      const { fixture, element, toggle, calendar } = render();
+      toggle().click();
+      fixture.detectChanges();
+
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(calendar()).toBeNull();
+      expect(document.activeElement).toBe(toggle());
+
+      toggle().click();
+      fixture.detectChanges();
+      document.body.click();
+      fixture.detectChanges();
+      expect(calendar()).toBeNull();
     });
   });
 });

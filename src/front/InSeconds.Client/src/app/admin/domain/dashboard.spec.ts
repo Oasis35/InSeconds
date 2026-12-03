@@ -1,6 +1,6 @@
 import {
-  activityBarHeightPx, arrivalShares, calendarCells, canGoToNextDay, canGoToPreviousDay, completionRateColor, formatDayLong, formatDayShort,
-  maxDailyPlayers, parseDay, shiftCalendarMonth, shiftDay, sourceLabelKey, todayUtc, totalPlayers,
+  addDays, arrivalShares, calendarCells, canGoToNextDay, canGoToPreviousDay, completionRateColor, fillActivity, formatDayLong, formatDayShort,
+  maxDailyPlayers, monthsBetween, parseDay, shiftCalendarMonth, shiftDay, sourceLabelKey, todayUtc, totalPlayers,
 } from './dashboard';
 
 describe('dashboard (domaine)', () => {
@@ -25,12 +25,12 @@ describe('dashboard (domaine)', () => {
     expect(maxDailyPlayers([])).toBe(0);
   });
 
-  it('hauteur des barres : plate à zéro, minimum de 4 px, 64 px au pic', () => {
-    expect(activityBarHeightPx(0, 10)).toBe(2);
-    expect(activityBarHeightPx(5, 0)).toBe(2);
-    expect(activityBarHeightPx(1, 1000)).toBe(4);
-    expect(activityBarHeightPx(10, 10)).toBe(64);
-    expect(activityBarHeightPx(5, 10)).toBe(32);
+  it('fillActivity : un point par jour, les jours sans partie à zéro, jamais avant le lancement', () => {
+    const filled = fillActivity([{ day: '2026-10-04', playerCount: 4 }], 4, '2026-10-05', '2026-10-01');
+    expect(filled).toEqual([
+      { day: '2026-10-02', playerCount: 0 }, { day: '2026-10-03', playerCount: 0 }, { day: '2026-10-04', playerCount: 4 }, { day: '2026-10-05', playerCount: 0 },
+    ]);
+    expect(fillActivity([], 30, '2026-10-05', '2026-10-04').map(a => a.day)).toEqual(['2026-10-04', '2026-10-05']);
   });
 
   it('couleur du taux de complétion', () => {
@@ -100,23 +100,36 @@ describe('sources d\'arrivée', () => {
 });
 
 describe('calendrier (domaine)', () => {
-  it('calendarCells : des cases vides jusqu\'au lundi, puis un jour par case, ceux qui ont un défi marqués', () => {
+  it('calendarCells : des cases vides jusqu au lundi, puis un jour par case, ceux entre les bornes sélectionnables', () => {
     // Novembre 2026 commence un dimanche : six cases vides (lundi à samedi) avant le 1er.
-    const cells = calendarCells('2026-11', ['2026-11-01', '2026-11-25']);
+    const cells = calendarCells('2026-11', '2026-11-03', '2026-11-25');
 
     expect(cells.slice(0, 6).every(c => c.day === null)).toBe(true);
     expect(cells).toHaveLength(6 + 30);
-    expect(cells[6]).toEqual({ day: '2026-11-01', dayOfMonth: 1, hasChallenge: true });
-    expect(cells.filter(c => c.hasChallenge).map(c => c.day)).toEqual(['2026-11-01', '2026-11-25']);
+    expect(cells[6]).toEqual({ day: '2026-11-01', dayOfMonth: 1, selectable: false });
+    const selectable = cells.filter(c => c.selectable);
+    expect(selectable[0].day).toBe('2026-11-03');
+    expect(selectable.at(-1)!.day).toBe('2026-11-25');
+    expect(selectable).toHaveLength(23);
   });
 
-  it('calendarCells : un mois qui commence un lundi n\'a aucune case vide, un mois bissextile a 29 jours', () => {
-    expect(calendarCells('2026-06', [])[0].day).toBe('2026-06-01');
-    expect(calendarCells('2028-02', []).filter(c => c.day !== null)).toHaveLength(29);
+  it('calendarCells : un mois qui commence un lundi n a aucune case vide, un mois bissextile a 29 jours', () => {
+    expect(calendarCells('2026-06', '2026-01-01', '2026-12-31')[0].day).toBe('2026-06-01');
+    expect(calendarCells('2028-02', '2028-01-01', '2028-12-31').filter(c => c.day !== null)).toHaveLength(29);
   });
 
-  it('shiftCalendarMonth passe d\'une année à l\'autre', () => {
+  it('shiftCalendarMonth passe d une année à l autre', () => {
     expect(shiftCalendarMonth('2026-01', -1)).toBe('2025-12');
     expect(shiftCalendarMonth('2026-12', 1)).toBe('2027-01');
+  });
+
+  it('addDays passe d un mois et d une année à l autre', () => {
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDays('2026-01-03', -7)).toBe('2025-12-27');
+  });
+
+  it('monthsBetween liste les mois de l un à l autre, inclus', () => {
+    expect(monthsBetween('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
+    expect(monthsBetween('2026-12', '2026-12')).toEqual(['2026-12']);
   });
 });
