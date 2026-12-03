@@ -24,7 +24,7 @@ const STATUS_COLORS: Record<PlayerGameStatus, string> = {
       @if (list.length === 0) {
         <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.players.historyEmpty' | translate }}</p>
       } @else {
-        <p class="text-[11px] uppercase tracking-wide mb-1.5" style="color:var(--text-faint)">{{ 'admin.players.historyTitle' | translate }}</p>
+        <p class="text-[11px] mb-1.5" style="color:var(--text-faint)">{{ 'admin.players.historyTitle' | translate }}</p>
         <!-- Largeur bornée à l'écran : lisible sur mobile même quand le tableau défile en largeur. -->
         <ul class="flex flex-col text-xs" style="width:min(24rem, calc(100vw - 6rem))">
           @for (game of list; track game.date) {

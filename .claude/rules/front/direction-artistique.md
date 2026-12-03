@@ -60,6 +60,10 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 - `clearProps` limité aux propriétés animées, **jamais `clearProps: 'all'`** : il effacerait les styles posés par Angular.
 - Éléments ciblés par `data-motion="…"`. Les animations CSS (`.screen-enter`, `.toast-enter`, `[data-anim]`) tombent en fondu en mouvement réduit et s'arrêtent sous `.no-anim` (E2E).
 
+## Graphiques
+
+- Chart.js passe **uniquement** par la façade `ui/charts/chart.ts` (seul fichier qui l'importe) et le composant `app-bar-chart` : couleurs lues dans les tokens (`var(--color-…)`, jamais de hex ; relues si le navigateur change de jeu de couleurs, le jeu n'ayant pas de thème clair aujourd'hui), animation coupée en mouvement réduit (`motionReduced()`), `aria-label` et tableau `sr-only` des valeurs, légende seulement avec plusieurs séries. Une couleur = un sens, choisie par l'appelant (cyan pour le temps, violet pour les autres joueurs ; vert, jaune, rouge seulement pour l'état technique de l'admin et, dans ses écrans Audience et Jeu, pour les taux de retour et les issues des parties : terminées, abandonnées, inachevées, décision du 02/12/2026). Un nouveau type de graphique s'ajoute à la façade.
+
 ## Ce qui fait « généré par IA » (à éviter)
 
 Dégradés arc-en-ciel, lueurs partout, emojis décoratifs dans les titres, confettis, cartes empilées toutes identiques (icône, titre, phrase), texte creux (« Découvre », « Plonge », « Prêt à relever le défi ? »), badges ou pastilles sans information, tiret cadratin, capitales dans les titres. Un texte court, direct, tutoyé, qui dit quelque chose de précis. Ce fichier est la référence ; `.claude/agents/gardien-da.md` en est le résumé.

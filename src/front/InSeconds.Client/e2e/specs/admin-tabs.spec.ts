@@ -17,7 +17,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await admin.goto();
     await admin.login();
 
-    // Accueil = onglet d'atterrissage → ses stats et celles des défis (joueurs et morceaux du jour) se chargent...
+    // Jour = onglet d'atterrissage → ses stats et celles des défis (joueurs et morceaux du jour) se chargent...
     await expect.poll(() => adminCalls.some(u => u.includes('/api/admin/daily/dashboard'))).toBe(true);
     await expect.poll(() => adminCalls.some(u => u.includes('/api/admin/daily/challenges/stats'))).toBe(true);
     // ...mais pas les morceaux, ni la liste des joueurs
@@ -39,7 +39,7 @@ test.describe('Admin - chargement paresseux par onglet', () => {
     await expect(admin.tab('Joueurs')).toBeVisible();
 
     await admin.clickTab('Joueurs');
-    await expect(page.getByRole('link', { name: /^Joueurs \(\d+\)$/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Joueurs', exact: true })).toBeVisible();
   });
 
   test('l\'onglet et la page de la grille des morceaux survivent au rechargement', async ({ page }) => {
@@ -66,6 +66,33 @@ test.describe('Admin - chargement paresseux par onglet', () => {
 
     await page.goto('/admin?tab=pool');
     await expect(page).toHaveURL(/\/admin\/catalogue$/);
-    await expect(page.getByRole('link', { name: 'Contenu', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(admin.tab('Morceaux')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('téléphone : trois domaines en bas, le contrôle segmenté du domaine, la pastille d\'état ouvre Système, Retour ne sort pas de l\'admin', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+
+    const bottom = page.getByTestId('admin-bottom-nav');
+    await expect(bottom.getByRole('link')).toHaveText(['Pilotage', 'Contenu', 'Communauté']);
+    await expect(page.getByTestId('admin-rail')).toHaveCount(0);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['Jour', 'Audience', 'Jeu', 'Système']);
+
+    // Un segment du même domaine remplace l'adresse ; un autre domaine l'empile.
+    await page.getByTestId('segment-audience').click();
+    await expect(page).toHaveURL(/\/admin\/audience$/);
+    await bottom.getByRole('link', { name: 'Contenu' }).click();
+    await expect(page).toHaveURL(/\/admin\/catalogue$/);
+    await expect(page.getByTestId('admin-segments').getByRole('link')).toHaveText(['À valider', 'Morceaux', 'Thèmes']);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/audience$/);
+
+    await page.getByTestId('status-pill').click();
+    await expect(page).toHaveURL(/\/admin\/systeme$/);
+    await expect(admin.techPanel()).toBeVisible();
   });
 });

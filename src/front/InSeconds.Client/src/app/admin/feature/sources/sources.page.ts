@@ -1,37 +1,41 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppError } from '../../../core/errors/app-error';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { SourcesStore } from '../../data-access/sources.store';
+import { ADMIN_DOMAINS, toolReturnPage } from '../../domain/admin-navigation';
 import { PER_RUN_MAX, PER_RUN_MIN, biggestShortfall, bandShape, isValidPerRun } from '../../domain/sources';
 import { PoolBalanceComponent } from '../../ui/sources/pool-balance/pool-balance.component';
 import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.component';
+import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 
 /**
- * `/admin/sources` (depuis « À valider ») : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
+ * `/admin/sources` (le bouton icône à droite des segments de Contenu, `?depuis=` la page d'origine où le Retour revient) : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
  * les playlists Deezer suivies (coller un lien ou un identifiant, vérifier, suivre, retirer) et le rythme (interrupteur, candidats par passage, « Lancer
  * maintenant »). Rien n'entre dans le pool sans le clic de l'admin dans « À valider ».
  */
 @Component({
   selector: 'app-sources-page',
-  imports: [DatePipe, RouterLink, TranslatePipe, ButtonComponent, ErrorMessageComponent, PoolBalanceComponent, SourceTileComponent],
+  imports: [AdminEmptyStateComponent, DatePipe, RouterLink, TranslatePipe, ButtonComponent, AdminLoadErrorComponent, PoolBalanceComponent, SourceTileComponent],
   providers: [SourcesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
     <div class="flex flex-col gap-3 w-full max-w-2xl lg:max-w-none">
-      <a routerLink="/admin/a-valider" class="text-sm min-h-11 inline-flex items-center self-start" style="color:var(--text-muted)" data-testid="sources-back">‹ {{ 'admin.sasSources.back' | translate }}</a>
+      <a [routerLink]="['/admin', back().path]" [replaceUrl]="true" class="text-sm min-h-11 inline-flex items-center self-start" style="color:var(--text-muted)" data-testid="sources-back">‹ {{ back().label | translate }}</a>
       <div>
         <h1 class="text-2xl font-semibold m-0" style="color:var(--text-hi)">{{ 'admin.sasSources.title' | translate }}</h1>
         <p class="text-sm mt-1" style="color:var(--text-muted)">{{ 'admin.sasSources.help' | translate }}</p>
       </div>
 
       @if (store.error(); as error) {
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
       }
 
       @if (store.sources(); as sources) {
@@ -47,7 +51,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
           <app-source-tile testId="sources-playlists" [heading]="'admin.sasSources.playlists.title' | translate"
             [summary]="'admin.sasSources.playlists.count' | translate: { count: sources.playlists.length }">
             @if (sources.playlists.length === 0) {
-              <p class="text-sm" style="color:var(--text-muted)" data-testid="playlists-empty">{{ 'admin.sasSources.playlists.none' | translate }}</p>
+              <app-admin-empty-state testId="playlists-empty" messageKey="admin.sasSources.playlists.none" />
             }
             <ul class="flex flex-col">
               @for (p of sources.playlists; track p.playlistId) {
@@ -124,6 +128,9 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
 })
 export class SourcesPage {
   protected readonly store = inject(SourcesStore);
+  private readonly origin = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map(params => params.get('depuis'))), { initialValue: null });
+  /** La page de Contenu d'où l'on est venu, ou « À valider » (adresse partagée, `?depuis=` inconnu). */
+  protected readonly back = computed(() => toolReturnPage(ADMIN_DOMAINS.find(d => d.id === 'contenu')!, this.origin()));
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly perRunMin = PER_RUN_MIN;
   protected readonly perRunMax = PER_RUN_MAX;

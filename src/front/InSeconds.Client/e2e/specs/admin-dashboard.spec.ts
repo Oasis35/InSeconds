@@ -3,12 +3,12 @@ import { AdminPage } from '../pages/admin.page';
 import { GamePage } from '../pages/game.page';
 import { BlindRoundPage } from '../pages/blind-round.page';
 
-test.describe('Admin - défis de l\'Accueil', () => {
+test.describe('Admin - défis de Jour', () => {
   test.beforeEach(async ({ api }) => {
     await api.reseed();
   });
 
-  test('le calendrier et le tableau du mois listent les défis existants ; l\'ancien onglet Défis mène à l\'Accueil', async ({ page }) => {
+  test('le calendrier liste les défis existants, le tableau du mois est dans Jeu ; l\'ancien onglet Défis mène à Jour', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
@@ -19,15 +19,25 @@ test.describe('Admin - défis de l\'Accueil', () => {
     const expectedCount = (await admin.apiGetChallengeDates()).filter(d => d.startsWith(monthPrefix)).length;
 
     await expect(page.getByRole('link', { name: /^Défis/ })).toHaveCount(0);
+    // Le sélecteur de jour : chaque jour du mois entre le lancement du jeu et aujourd'hui se choisit (pas seulement ceux qui ont un défi).
+    const launch = '2026-09-15';
+    const firstOfMonth = launch > monthPrefix + '-01' ? launch : monthPrefix + '-01';
+    const selectableDays = Number(now.toISOString().slice(8, 10)) - Number(firstOfMonth.slice(8, 10)) + 1;
     await page.getByTestId('day-picker-toggle').click();
-    await expect(page.getByTestId('calendar-day')).toHaveCount(expectedCount);
-    await page.getByTestId('day-picker-toggle').click();
+    await expect(page.getByTestId('day-popover')).toBeVisible();
+    await expect(page.getByTestId('calendar-day')).toHaveCount(selectableDays);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('day-popover')).toHaveCount(0);
 
-    // Le tableau du mois est replié d'office ; ouvert, il a une ligne par défi du mois.
-    await expect(page.getByTestId('challenge-table-row')).toHaveCount(0);
-    await page.getByTestId('month-challenges-toggle').click();
-    await expect(page.getByTestId('challenge-table-row')).toHaveCount(expectedCount);
+    // Le tableau du mois n'est plus sur Jour : il est dans Jeu.
+    await expect(page.getByTestId('month-challenges')).toHaveCount(0);
     await expect(page.getByTestId('day-detail')).toBeVisible();
+
+    // Jeu : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
+    await page.goto('/admin/jeu');
+    await expect(page.getByTestId('challenge-table-row')).toHaveCount(expectedCount);
+    await page.getByTestId('challenge-table-row').first().click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\?jour=\d{4}-\d{2}-\d{2}$/);
 
     await page.goto('/admin/defis?mois=' + monthPrefix);
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
@@ -57,8 +67,10 @@ test.describe('Admin - recalcul des stats', () => {
     // Le seed fige peut-être déjà ce jour : c'est la date du calcul, aujourd'hui (heure locale du navigateur), qui compte.
     const now = new Date();
     const today = [now.getDate(), now.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('/');
-    await expect(admin.frozenLine()).toContainText(`Stats figées le ${today}`);
-    await expect(admin.frozenLine().getByRole('alert')).toHaveCount(0);
+    await expect(admin.frozenLine()).toContainText(`Chiffres figés le ${today}`);
+    await expect(admin.recomputeError()).toHaveCount(0);
+    // L'entonnoir du jour, lu dans la photo figée, a son dénominateur écrit.
+    await expect(page.getByTestId('funnel-started')).toBeVisible();
   });
 
   test('recalcule tous les jours figés d\'un clic et en donne le compte rendu', async ({ page }) => {
@@ -108,7 +120,56 @@ test.describe('Admin - recalcul des stats', () => {
     expect(recompute?.status).toBe(409);
     expect((JSON.parse(recompute?.body ?? '{}') as { code?: string }).code).toBe('admin.day_not_over');
 
-    await expect(admin.frozenLine().getByRole('alert')).toHaveText("Ce jour n'est pas encore fini : les stats seront figées demain.");
+    await expect(admin.recomputeError()).toHaveText("Ce jour n'est pas encore fini : les stats seront figées demain.");
+  });
+
+  test('la veille et le jour même n\'ont pas de recalcul du jour : l\'entrée du menu est grisée, avec sa raison', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.openDay(daysAgo(1));
+
+    await admin.openDayMenu();
+    await expect(page.getByTestId('recompute-link')).toBeDisabled();
+    await expect(page.getByTestId('recompute-disabled-reason')).toBeVisible();
+    await expect(page.getByTestId('recompute-all-link')).toBeEnabled();
+  });
+});
+
+test.describe('Admin - Jour : navigation et demain', () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+  test.beforeEach(async ({ api }) => {
+    await api.reseed();
+  });
+
+  test('changer de jour empile l\'adresse : Retour revient au jour d\'avant', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    const before = daysAgo(2);
+    await admin.openDay(before);
+    // Un jour passé affiche sa date `aaaa-mm-jj` sous son nom : c'est elle qu'on lit, une fois le jour chargé.
+    const selected = page.getByTestId('dashboard-selected-day');
+    await expect(selected).toContainText(before);
+
+    await page.getByTestId('day-previous').click();
+    await expect(page).toHaveURL(/[?&]jour=\d{4}-\d{2}-\d{2}/);
+    await expect(page).not.toHaveURL(new RegExp(`[?&]jour=${before}`));
+    await expect(selected).not.toContainText(before);
+
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`[?&]jour=${before}`));
+    await expect(selected).toContainText(before);
+  });
+
+  test('la carte « Demain » a quitté Jour', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+
+    await expect(page.getByTestId('day-card')).toBeVisible();
+        await expect(page.getByTestId('admin-dashboard-page').getByTestId('tomorrow-readiness')).toHaveCount(0);
   });
 });
 
@@ -131,7 +192,7 @@ test.describe('Admin - indicateur joueurs / ID navigateur', () => {
     expect(clipText.slice(0, 8)).toBe(shortId);
   });
 
-  test('le joueur qui vient de jouer apparaît en surbrillance "toi" dans le détail du jour de l\'Accueil', async ({ page, api }) => {
+  test('le joueur qui vient de jouer apparaît en surbrillance "toi" dans le détail du jour de Jour', async ({ page, api }) => {
     await api.reset();
     await page.clock.install({ time: Date.now() });
 

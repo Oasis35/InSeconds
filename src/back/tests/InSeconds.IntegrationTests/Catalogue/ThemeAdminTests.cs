@@ -202,6 +202,39 @@ public class ThemeAdminTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Vider_RetireLeThemeDeTousSesMorceaux_ILsGardentLeursAutresThemes_EtLeThemeResteDansLaListe()
+    {
+        var films = await AddAsync("Films");
+        var rap = await AddAsync("Rap");
+        await _app.Admin().PutAsJsonAsync("/api/admin/catalogue/tracks/1/themes", new SetTrackThemes([films.Id, rap.Id]), Ct);
+        await _app.Admin().PutAsJsonAsync("/api/admin/catalogue/tracks/2/themes", new SetTrackThemes([films.Id]), Ct);
+
+        var response = await _app.Admin().DeleteAsync($"{Themes}/{films.Id}/tracks", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(2, (await response.Content.ReadFromJsonAsync<ClearThemeResult>(Ct))!.Removed);
+        var counts = (await _app.Admin().GetFromJsonAsync<IReadOnlyList<ThemeItem>>(Themes, Ct))!.ToDictionary(t => t.Name, t => t.TrackCount);
+        Assert.Equal((0, 1), (counts["Films"], counts["Rap"]));
+        var pool = await _app.Admin().GetFromJsonAsync<IReadOnlyList<TrackListItem>>("/api/admin/catalogue/tracks", Ct);
+        Assert.Equal(2, pool!.Count);
+        Assert.Equal([rap.Id], pool.Single(t => t.Id == 1).ThemeIds);
+        Assert.Empty(pool.Single(t => t.Id == 2).ThemeIds!);
+    }
+
+    [Fact]
+    public async Task Vider_UnThemeDejaVide_RetireZero_EtUnThemeInconnu_404()
+    {
+        var films = await AddAsync("Films");
+
+        var empty = await _app.Admin().DeleteAsync($"{Themes}/{films.Id}/tracks", Ct);
+        var unknown = await _app.Admin().DeleteAsync($"{Themes}/9999/tracks", Ct);
+
+        Assert.Equal(0, (await empty.Content.ReadFromJsonAsync<ClearThemeResult>(Ct))!.Removed);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal("catalogue.theme_not_found", await CodeOfAsync(unknown));
+    }
+
+    [Fact]
     public async Task AjouterEnLot_AjouteSansRetirer_IgnoreLesDejaLaEtLesMorceauxInconnus()
     {
         var films = await AddAsync("Films");

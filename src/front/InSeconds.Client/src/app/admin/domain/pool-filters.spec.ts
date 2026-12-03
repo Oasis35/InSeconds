@@ -3,7 +3,7 @@ import {
   HARDEST_FIRST, NO_FILTERS, PoolFilters, activeFieldFilterCount, clampPage, filterTracks, hasActiveFilters, nextSort, pageOf,
   sortTracks, totalPages,
 } from './pool-filters';
-import { answerCount, foundRate, isValidTrackName, trackLabel } from './pool-track';
+import { answerCount, anyFoundRate, isValidTrackName, trackLabel } from './pool-track';
 import { poolTrack as track } from './testing/pool-track.fixture';
 
 const filters = (overrides: Partial<PoolFilters>): PoolFilters => ({ ...NO_FILTERS, ...overrides });
@@ -38,6 +38,12 @@ describe('filterTracks', () => {
   it('filtre par état de l\'extrait', () => {
     expect(filterTracks(all, filters({ preview: 'missing' }))).toEqual([nicki]);
     expect(filterTracks(all, filters({ preview: 'ok' }))).toEqual([eminem, queen]);
+  });
+
+  it('« Actifs sans extrait » : le nombre de la santé du catalogue, sans les morceaux désactivés', () => {
+    const offMissing = track({ id: 20, preview: 'missing', isDisabled: true });
+    expect(filterTracks([nicki, offMissing, eminem], filters({ preview: 'missing' })).map(t => t.id)).toEqual([2, 20]);
+    expect(filterTracks([nicki, offMissing, eminem], filters({ preview: 'missingActive' })).map(t => t.id)).toEqual([2]);
   });
 
   it('filtre les extraits manquants depuis trois jours ou plus (le couac d\'une nuit n\'y figure pas)', () => {
@@ -254,11 +260,11 @@ describe('taux « Trouvé »', () => {
 
   it('tous modes réunis dans le pool, un seul mode dans sa vue ; vide sans réponse', () => {
     const t = track({ usages: [daily(8, 2), runs(2, 2)] });
-    expect(foundRate(t)).toBe(40);
+    expect(anyFoundRate(t)).toBe(40);
     expect(answerCount(t)).toBe(10);
-    expect(foundRate(t, 'daily')).toBe(25);
-    expect(foundRate(t, 'runs')).toBe(100);
-    expect(foundRate(track())).toBeNull();
+    expect(anyFoundRate(t, 'daily')).toBe(25);
+    expect(anyFoundRate(t, 'runs')).toBe(100);
+    expect(anyFoundRate(track())).toBeNull();
   });
 
   it('« Les moins trouvés » : du plus bas au plus haut, les morceaux sans réponse en dernier', () => {

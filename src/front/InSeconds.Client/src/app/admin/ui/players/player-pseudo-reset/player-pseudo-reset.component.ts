@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
+import { ButtonComponent } from '../../../../ui/button/button.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
 /**
@@ -8,22 +9,18 @@ import { TranslatePipe } from '@ngx-translate/core';
  */
 @Component({
   selector: 'app-player-pseudo-reset',
-  imports: [TranslatePipe],
+  imports: [ButtonComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-wrap items-center gap-2', 'data-testid': 'pseudo-reset' },
   template: `
     @if (confirming()) {
       <span class="text-sm" style="color:var(--text-muted)">{{ 'admin.players.resetPseudoConfirm' | translate }}</span>
-      <button type="button" data-testid="confirm-pseudo-reset" [disabled]="pending()" (click)="confirmed.emit()"
-        class="px-3 py-1.5 rounded-(--radius-button) text-sm font-medium disabled:opacity-50"
-        style="background:var(--bg-inactive);color:var(--text-hi);border:1px solid var(--border-neutral)">{{ 'admin.players.resetPseudoYes' | translate }}</button>
-      <button type="button" (click)="confirming.set(false)" [disabled]="pending()" class="px-2 py-1.5 text-sm underline" style="color:var(--text-muted)">
+      <button type="button" appButton variant="neutral" size="sm" data-testid="confirm-pseudo-reset" [disabled]="pending()" (click)="confirmed.emit()">{{ 'admin.players.resetPseudoYes' | translate }}</button>
+      <button type="button" appButton variant="ghost" size="sm" (click)="confirming.set(false)" [disabled]="pending()">
         {{ 'admin.players.resetPseudoCancel' | translate }}
       </button>
     } @else {
-      <button type="button" data-testid="pseudo-reset-open" (click)="confirming.set(true)"
-        class="px-3 py-1.5 rounded-(--radius-button) text-sm hover:opacity-80"
-        style="background:var(--bg-inactive);color:var(--text-hi);border:1px solid var(--border-neutral)">{{ 'admin.players.resetPseudo' | translate }}</button>
+      <button type="button" appButton variant="neutral" size="sm" data-testid="pseudo-reset-open" (click)="confirming.set(true)">{{ 'admin.players.resetPseudo' | translate }}</button>
     }
     @if (errorKey(); as key) {
       <p class="basis-full text-sm" role="alert" data-testid="pseudo-reset-error" style="color:var(--text-error)">{{ key | translate }}</p>

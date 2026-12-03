@@ -6,6 +6,10 @@ import { RUNS_API_BASE_URL, RunsClient } from '../../api/runs/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
 import { CooldownApi } from './cooldown.api';
+import { TodayRepairApi } from './today-repair.api';
+import { GameSettingsApi } from './game-settings.api';
+import { CandidateCount } from './candidate-count';
+import { SourcesAttention } from './sources-attention';
 import { CatalogueApi } from './catalogue.api';
 import { ChallengesApi } from './challenges.api';
 import { DashboardApi } from './dashboard.api';
@@ -14,6 +18,7 @@ import { AdminGroupsApi } from './groups.api';
 import { GithubCiApi } from './github-ci.api';
 import { JobsApi } from './jobs.api';
 import { AdminPlayersApi } from './players.api';
+import { AdminSearchApi } from './admin-search.api';
 import { SystemApi } from './system.api';
 
 /** Adresse du tableau de bord des tâches planifiées (Hangfire), servi par l'API et réservé aux admins (`/jobs`, S3). */
@@ -37,6 +42,6 @@ export function provideAdminApi(): Provider[] {
     { provide: SOCIAL_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
     AdminClient, CatalogueClient, DailyClient, RunsClient, SocialClient,
-    CooldownApi, CatalogueApi, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, GithubCiApi,
+    CooldownApi, TodayRepairApi, GameSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminSearchApi, SystemApi, GithubCiApi,
   ];
 }

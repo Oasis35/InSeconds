@@ -1,0 +1,47 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { AdminDomain, AdminSection, AdminSectionCounts, sectionCount } from '../../../domain/admin-navigation';
+import { AdminToolLinkComponent } from '../admin-tool-link/admin-tool-link.component';
+
+/**
+ * Le contrôle segmenté sous l'en-tête (téléphone) : les pages du domaine ouvert, posé une seule fois par la coque. On reste dans le
+ * domaine : l'adresse est remplacée, le bouton Retour ne rejoue pas chaque segment visité. L'outil du domaine, s'il en a un (les Sources
+ * du sas dans Contenu), est un bouton icône à droite de la barre, sur tous les segments.
+ */
+@Component({
+  selector: 'app-admin-segments',
+  imports: [RouterLink, TranslatePipe, AdminToolLinkComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex items-center gap-2' },
+  template: `
+    <nav class="flex min-w-0 flex-1 gap-1 rounded-xl p-1" style="background:var(--bg-surface)" [attr.aria-label]="domain().label | translate" data-testid="admin-segments">
+      @for (section of domain().sections; track section.path) {
+        <a [routerLink]="['/admin', section.path]" [replaceUrl]="true" [attr.data-testid]="'segment-' + section.path"
+          [attr.aria-current]="section.path === page() ? 'page' : null" [class.is-active]="section.path === page()"
+          class="admin-segment flex-1 min-w-0 min-h-11 inline-flex items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors touch-manipulation">
+          <span class="truncate">{{ section.label | translate }}@if (countOf(section); as count) { · {{ count }}}</span>
+        </a>
+      }
+    </nav>
+    @if (domain().tool; as tool) {
+      <app-admin-tool-link [tool]="tool" [from]="page()" [active]="page() === tool.path" [alert]="toolAlert()" />
+    }
+  `,
+  styles: `
+    .admin-segment { color: var(--text-muted); }
+    .admin-segment.is-active { color: var(--text-hi); background: var(--bg-inactive); }
+  `,
+})
+export class AdminSegmentsComponent {
+  readonly domain = input.required<AdminDomain>();
+  /** La page allumée dans ce domaine (`AdminSection.path`). */
+  readonly page = input<string | null>(null);
+  readonly counts = input.required<AdminSectionCounts>();
+  /** Une source du sas demande un coup d'œil : point sur le bouton de l'outil. */
+  readonly toolAlert = input(false);
+
+  protected countOf(section: AdminSection): number | null {
+    return sectionCount(section, this.counts());
+  }
+}

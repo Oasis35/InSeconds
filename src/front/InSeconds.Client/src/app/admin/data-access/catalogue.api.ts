@@ -68,6 +68,11 @@ export class CatalogueApi {
     await firstValueFrom(this.client.deleteTheme(id));
   }
 
+  /** Vide le thème : le retire de tous les morceaux qui l'ont, en une transaction ; rend le nombre de liens retirés. */
+  async clearTheme(id: number): Promise<number> {
+    return (await firstValueFrom(this.client.clearTheme(id))).removed;
+  }
+
   /** Remplace les thèmes d'un morceau (jamais de saisie libre : des thèmes de la liste). */
   async setTrackThemes(id: number, themeIds: readonly number[]): Promise<void> {
     await firstValueFrom(this.client.setTrackThemes(id, { themeIds: [...themeIds] }));

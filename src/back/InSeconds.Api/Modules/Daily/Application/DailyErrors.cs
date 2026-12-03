@@ -15,6 +15,31 @@ internal static class DailyProblems
     public static ProblemDetails RecomputeInProgress() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyAdminErrorCodes.RecomputeInProgress, "Un recalcul des statistiques figées est déjà en cours.");
 
+    public static ProblemDetails ChallengeMissing() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, DailyErrorCodes.ChallengeMissing, "Il n'y a pas de défi aujourd'hui.");
+
+    public static ProblemDetails ChallengeExists() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.ChallengeExists, "Le défi du jour existe déjà.");
+
+    public static ProblemDetails PoolInsufficient() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.PoolInsufficient, "Pas assez de morceaux jouables hors cooldown pour ce tirage.");
+
+    public static ProblemDetails RepairTrackPlayed() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.RepairTrackPlayed, "Des joueurs ont déjà ce morceau.");
+
+    public static ProblemDetails RepairSessionsInProgress() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.RepairSessionsInProgress, "Des parties sont en cours sur ce défi.");
+
+    public static ProblemDetails RepairSessionsStarted() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.RepairSessionsStarted, "Des parties ont déjà commencé sur ce défi.");
+
+    /// <summary>Un réglage que l'admin n'a pas le droit de modifier (ou qui n'existe pas).</summary>
+    public static ProblemDetails SettingUnknown(string key) =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, DailyAdminErrorCodes.SettingUnknown, $"Réglage inconnu : {key}.");
+
+    public static ProblemDetails SettingInvalid(string title) =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, DailyAdminErrorCodes.SettingInvalid, title);
+
     public static ProblemDetails AlreadyPlayed() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.AlreadyPlayed, "Tu as déjà joué le défi du jour.");
 
@@ -54,6 +79,10 @@ internal static class DailyProblems
 
 internal static partial class DailyLog
 {
+    [LoggerMessage(EventId = 1306, Level = LogLevel.Information,
+        Message = "Réglage {SettingKey} changé de {OldValue} à {NewValue} par l'admin {PlayerId}")]
+    public static partial void GameSettingChanged(ILogger logger, string settingKey, int oldValue, int newValue, Guid? playerId);
+
     [LoggerMessage(EventId = 1000, Level = LogLevel.Information,
         Message = "Partie {SessionId} démarrée par {PlayerId} (défi {DailyChallengeId})")]
     public static partial void SessionStarted(ILogger logger, int sessionId, Guid playerId, int dailyChallengeId);
@@ -99,6 +128,15 @@ internal static partial class DailyLog
 
     [LoggerMessage(EventId = 1310, Level = LogLevel.Error, Message = "Impossible d'expirer les parties en cours des défis passés.")]
     public static partial void ExpireStaleSessionsFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1312, Level = LogLevel.Information, Message = "Défi du jour généré par l'admin : {TrackCount} morceaux.")]
+    public static partial void TodayChallengeGeneratedByAdmin(ILogger logger, int trackCount);
+
+    [LoggerMessage(EventId = 1313, Level = LogLevel.Information, Message = "Morceau n°{Position} du défi du jour remplacé par l'admin.")]
+    public static partial void TodayTrackReplacedByAdmin(ILogger logger, int position);
+
+    [LoggerMessage(EventId = 1314, Level = LogLevel.Information, Message = "Défi du jour refait par l'admin : {TrackCount} morceaux.")]
+    public static partial void TodayChallengeRegeneratedByAdmin(ILogger logger, int trackCount);
 
     [LoggerMessage(EventId = 1311, Level = LogLevel.Error,
         Message = "Daily:RetryScorePercent vaut {Configured}, hors de 0 à 100 : la valeur par défaut est utilisée.")]

@@ -26,6 +26,12 @@ describe('SourcesPage', () => {
     return { el, q, settle, type };
   }
 
+  it('le Retour va à « À valider » par défaut, ou à la page d\'origine de l\'adresse (?depuis=)', async () => {
+    const { q } = await render();
+    expect(q<HTMLAnchorElement>('sources-back').getAttribute('href')).toBe('/admin/a-valider');
+    expect(q('sources-back').textContent).toContain('admin.nav.candidates');
+  });
+
   it('arrive avec trois tuiles fermées, chacune avec son résumé', async () => {
     const { q } = await render();
 

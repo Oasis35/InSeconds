@@ -13,7 +13,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
 
         Assert.Equal(
             [
-                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "deleteTheme", "deleteTrack", "dismissCandidates",
+                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "deleteTheme", "deleteTrack", "dismissCandidates",
                 "followPlaylist", "getCandidatePreview", "getCatalogueHealth", "getSources", "listCandidates", "listThemes", "listTracks",
                 "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks",
                 "setThemeIcon", "setTrackDisabled", "setTrackThemes", "unfollowPlaylist", "updateSourcesSettings", "updateTrack",

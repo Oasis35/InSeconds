@@ -1,0 +1,151 @@
+using System.Net;
+using System.Net.Http.Json;
+using InSeconds.Api.Modules.Daily.Application;
+using static InSeconds.IntegrationTests.Daily.DailyApi;
+
+namespace InSeconds.IntegrationTests.Daily;
+
+/// <summary>
+/// Les réglages du jeu modifiables depuis la page Système : liste fermée, bornes et cohérence contrôlées **avant** l'écriture (une valeur
+/// que le démarrage refuserait n'est jamais enregistrée), prise en compte à chaud, réservé à un admin.
+/// </summary>
+public class AdminGameSettingsTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private const string Route = "/api/admin/daily/game-settings";
+
+    private GameApi _game = null!;
+
+    public async ValueTask InitializeAsync() => _game = await GameApi.CreateAsync(await postgres.CreateDatabaseAsync(), tracks: 100);
+
+    public ValueTask DisposeAsync() => _game.DisposeAsync();
+
+    private Task<HttpResponseMessage> PutAsync(string name, int value) =>
+        _game.App.Admin().PutAsJsonAsync($"{Route}/{name}", new UpdateGameSetting(value), Ct);
+
+    private async Task<GameSettingResponse> GetOneAsync(string name) =>
+        (await _game.App.Admin().GetFromJsonAsync<GameSettingsResponse>(Route, Ct))!.Settings.Single(s => s.Key == $"Daily:{name}");
+
+    private Task<long> RowsAsync() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM infra.settings");
+
+    [Fact]
+    public async Task Liste_ValeursParDefautEtBornes()
+    {
+        var all = (await _game.App.Admin().GetFromJsonAsync<GameSettingsResponse>(Route, Ct))!.Settings;
+
+        Assert.Equal(
+            ["Daily:TracksPerChallenge", "Daily:TrackCooldownPoolPercent", "Daily:RetryScorePercent", "Daily:StreakFreezeEveryDays", "Daily:StreakFreezeMax"],
+            all.Select(s => s.Key));
+        Assert.Equal(new GameSettingResponse("Daily:TracksPerChallenge", 5, 5, 1, 20), all[0]);
+        // La valeur en vigueur d'une seconde tentative n'est pas testée ici : le harnais la règle à 0.
+        Assert.Equal((70, 0, 100), (all[2].Default, all[2].Min, all[2].Max));
+    }
+
+    [Fact]
+    public async Task Changer_Enregistre_EtSApplique_ARechaud()
+    {
+        var response = await PutAsync("RetryScorePercent", 40);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(new GameSettingResponse("Daily:RetryScorePercent", 40, 70, 0, 100), await response.Content.ReadFromJsonAsync<GameSettingResponse>(Ct));
+        Assert.Equal("40", await _game.Api.ScalarAsync<string>("SELECT value::text FROM infra.settings WHERE key = 'Daily:RetryScorePercent'"));
+        Assert.Equal(40, (await GetOneAsync("RetryScorePercent")).Value);
+    }
+
+    [Fact]
+    public async Task Changer_ParDeuxFois_MetAJourLaMemeLigne()
+    {
+        await PutAsync("StreakFreezeMax", 3);
+        await PutAsync("StreakFreezeMax", 4);
+
+        Assert.Equal(1L, await RowsAsync());
+        Assert.Equal(4, (await GetOneAsync("StreakFreezeMax")).Value);
+    }
+
+    [Fact]
+    public async Task ZeroEstUneValeurPermise_QuandLeReglageLAccepte()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("RetryScorePercent", 0)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("StreakFreezeEveryDays", 0)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("TracksPerChallenge", 0)]
+    [InlineData("TracksPerChallenge", 21)]
+    [InlineData("TrackCooldownPoolPercent", 9)]
+    [InlineData("TrackCooldownPoolPercent", 91)]
+    [InlineData("RetryScorePercent", -1)]
+    [InlineData("RetryScorePercent", 101)]
+    [InlineData("StreakFreezeEveryDays", -1)]
+    [InlineData("StreakFreezeMax", 11)]
+    public async Task ValeurHorsBornes_400AvecSonCode_RienNEstEcrit(string name, int value)
+    {
+        var response = await PutAsync(name, value);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("admin.setting_invalid", await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(0L, await RowsAsync());
+    }
+
+    [Fact]
+    public async Task CorpsSansValeur_400_RienNEstEcrit_JamaisUnZeroParDefaut()
+    {
+        using var content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+
+        var response = await _game.App.Admin().PutAsync($"{Route}/RetryScorePercent", content, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0L, await RowsAsync());
+    }
+
+    [Fact]
+    public async Task ReglageHorsListe_404_RienNEstEcrit()
+    {
+        foreach (var name in new[] { "GuessTimerSeconds", "AllowedDurationsSeconds", "Inconnu" })
+        {
+            var response = await PutAsync(name, 5);
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Contains("admin.setting_unknown", await response.Content.ReadAsStringAsync(Ct));
+        }
+
+        Assert.Equal(0L, await RowsAsync());
+    }
+
+    [Fact]
+    public void ChaqueBorneDeLaListe_PasseLesRegles_DuDemarrage()
+    {
+        foreach (var d in GameSettingDefinitions.All)
+        {
+            Assert.Null(GameSettingDefinitions.Problem(d, d.Min));
+            Assert.Null(GameSettingDefinitions.Problem(d, d.Max));
+            Assert.Null(GameSettingDefinitions.Problem(d, d.Default));
+        }
+    }
+
+    [Fact]
+    public async Task UneValeurAberranteEnBase_MontreCeQuiSAppliqueVraiment()
+    {
+        await _game.SetSettingAsync("Daily:RetryScorePercent", "250");
+
+        Assert.Equal(70, (await GetOneAsync("RetryScorePercent")).Value);
+    }
+
+    [Fact]
+    public async Task ReserveAUnAdmin_401Et403()
+    {
+        foreach (var (method, route) in new[] { (HttpMethod.Get, Route), (HttpMethod.Put, $"{Route}/RetryScorePercent") })
+        {
+            using var anonymous = new HttpRequestMessage(method, route) { Content = Body(method) };
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().SendAsync(anonymous, Ct)).StatusCode);
+
+            using var player = new HttpRequestMessage(method, route) { Content = Body(method) };
+            Assert.Equal(HttpStatusCode.Forbidden, (await _game.Api.CreateClient(TestUser.Player).SendAsync(player, Ct)).StatusCode);
+        }
+
+        Assert.Equal(0L, await RowsAsync());
+
+        static JsonContent? Body(HttpMethod method) => method == HttpMethod.Put ? JsonContent.Create(new UpdateGameSetting(50)) : null;
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+}

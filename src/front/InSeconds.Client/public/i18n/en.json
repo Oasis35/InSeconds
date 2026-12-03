@@ -33,7 +33,9 @@
       "invalid_month": "Invalid month: the expected format is yyyy-mm.",
       "invalid_period": "Invalid period: 7, 30 or 90 days.",
       "pool_insufficient": "Pool too small: add tracks with a preview.",
-      "recompute_in_progress": "A recompute of all days is already running."
+      "recompute_in_progress": "A recompute of all days is already running.",
+      "setting_unknown": "This setting cannot be changed here.",
+      "setting_invalid": "Value refused: out of range or inconsistent. Nothing was saved."
     },
     "players": {
       "email_taken": "This address is already used by another account.",
@@ -77,7 +79,13 @@
       "track_lock_not_released": "Answer the current track first.",
       "track_not_found": "This track isn't in today's challenge.",
       "invalid_replay_query": "This filter doesn't exist.",
-      "invalid_period": "This period doesn't exist."
+      "invalid_period": "This period doesn't exist.",
+      "challenge_exists": "Today's challenge already exists.",
+      "challenge_missing": "There's no challenge today: nothing to repair.",
+      "pool_insufficient": "Not enough playable tracks outside cooldown for this draw.",
+      "repair_sessions_in_progress": "Games are in progress on this challenge: no track can change under them.",
+      "repair_sessions_started": "Games have already started on this challenge: it can't be redone.",
+      "repair_track_played": "Players already have this track (answer or listen): it can't be replaced."
     },
     "runs": {
       "abandoned": "You abandoned this playlist.",
@@ -420,13 +428,37 @@
     "accessDeniedBody": "This account doesn't have admin rights.",
     "backToGame": "Back to the game",
     "logout": "Sign out",
-    "tabs": {
-      "dashboard": "Home",
-      "playersPlain": "Players",
-      "groupsPlain": "Groups",
-      "players": "Players ({{ count }})",
-      "content": "Content",
-      "stats": "Stats"
+    "search": {
+      "open": "Search",
+      "title": "Search",
+      "label": "Search a player, a group or a track",
+      "placeholder": "Nickname, group, artist or title",
+      "hint": "Type at least 2 letters: a nickname, a group name, an artist or a title.",
+      "loading": "Reading the lists...",
+      "empty": "Nothing matches.",
+      "error": "One of the lists could not be read: results are incomplete.",
+      "players": "Players",
+      "groups": "Groups",
+      "tracks": "Tracks",
+      "members": "{{count}} members",
+      "hidden": "{{count}} more results: refine your search."
+    },
+    "nav": {
+      "label": "Admin navigation",
+      "pilotage": "Control",
+      "contenu": "Content",
+      "communaute": "Community",
+      "day": "Day",
+      "system": "System",
+      "candidates": "To review",
+      "sources": "Sources",
+      "sourcesAlert": "Sources, a playlist has never been read",
+      "pool": "Tracks",
+      "themes": "Themes",
+      "players": "Players",
+      "groups": "Groups",
+      "audience": "Audience",
+      "game": "Game"
     },
     "pool": {
       "cooldown": "cooldown {{ days }} d",
@@ -434,13 +466,13 @@
       "selected": "{{ count }} selected",
       "deselectAll": "Deselect all",
       "delete": "Delete ({{ count }})",
-      "availableUsed": "{{ available }} available · {{ used }} used",
       "add": "+ Add",
       "close": "✕ Close",
       "searchPlaceholder": "Search artist or title...",
       "allPreviews": "All previews",
       "previewOk": "Preview OK",
       "previewMissing": "Missing",
+      "previewMissingActive": "Missing, active only",
       "previewMissingLong": "Missing for {{ days }} days or more",
       "missingSince": "· {{ days }} d",
       "recheck": "Recheck ({{ count }})",
@@ -464,16 +496,15 @@
       "colLastUsed": "Last used",
       "colUnlockDate": "Unlock date",
       "colUsageCount": "Usage count",
-      "colActions": "Actions",
       "ok": "OK",
       "listenTitle": "Play the preview",
-      "deleteTitle": "Delete",
+      "noPreviewTitle": "No preview: nothing to play",
+      "colActions": "Actions",
       "tracksCount": "track(s)",
       "page": "page {{ current }}/{{ total }}",
       "lastUsedFrom": "Used from",
       "lastUsedTo": "Used until",
       "deleteUsedSelection": "The selection includes a track already used in a challenge: can't be deleted",
-      "editTitle": "Edit artist or title",
       "disable": "Disable",
       "enable": "Enable",
       "disabled": "Disabled",
@@ -497,8 +528,8 @@
       "views": {
         "label": "Pool view",
         "pool": "Pool",
-        "daily": "Daily",
-        "runs": "Run"
+        "daily": "Daily challenge",
+        "runs": "Survival"
       },
       "filters": "Filters",
       "filtersActive": "Filters ({{ count }})",
@@ -515,10 +546,35 @@
         "cooldownAppliedDays": "Applied today: {{ days }} days · {{ count }} playable tracks",
         "cooldownBelowAlert": "Below the {{ days }}-day threshold: add tracks."
       },
-      "colFound": "Found",
+      "summary": {
+        "label": "Pool headcounts",
+        "playable": "Playable",
+        "playableDefinition": "Preview available and track active.",
+        "drawable": "Drawable tomorrow",
+        "drawableDefinition": "Playable and out of the daily challenge cooldown."
+      },
+      "checkPage": "Select all ({{ count }} on this page)",
+      "uncheckPage": "Deselect all ({{ count }} on this page)",
+      "checkPageLabel": "Select the tracks on this page",
+      "sortBy": "Sort by",
+      "sortDirection": "Reverse the sort",
+      "answersCount": "{{ count }} answer(s)",
+      "selectionBar": {
+        "label": "Actions on the selection"
+      },
+      "colFound": "Artist or title found",
       "foundHint": "Over {{ count }} answers",
       "hardestFirst": "Least found",
-      "noGenre": "No genre"
+      "noGenre": "No genre",
+      "countFilters": "Filter by count",
+      "availableCount": "{{ count }} available",
+      "usedCount": "{{ count }} used",
+      "detail": {
+        "listen": "Listen to the preview",
+        "edit": "Edit artist or title",
+        "delete": "Delete",
+        "year": "Year"
+      }
     },
     "deleteModal": {
       "title": "Confirm deletion",
@@ -540,7 +596,7 @@
     },
     "editModal": {
       "themes": "Themes",
-      "themesNone": "No theme in the list: add some from the Tracks tab.",
+      "themesNone": "No theme in the list: create some in Content, Themes tab.",
       "title": "Edit track",
       "artist": "Artist",
       "titleField": "Title",
@@ -568,25 +624,17 @@
       "addTrack": "Add"
     },
     "deployedAt": "Deployed {{ date }} at {{ time }}",
-    "deployedShort": "deployed {{ date }} at {{ time }}",
-    "tabsLabel": "Admin tabs",
     "dashboard": {
       "loading": "Loading stats...",
       "noChallengeForDay": "No challenge for this day.",
       "kpiCompleted": "Finished",
       "players": "players",
-      "player": "player",
       "kpiMedian": "Median score",
       "activity30d": "Activity, last 30 days",
       "total": "Total",
       "peak": "Peak",
       "perDay": "/day",
       "noCompletedInPeriod": "No completed game in this period.",
-      "registered": "registered",
-      "active7d": "active in 7 d",
-      "active30d": "active in 30 d",
-      "abandon": "give-up",
-      "abandons": "give-ups",
       "median": "Median",
       "min": "Min",
       "avg": "Avg.",
@@ -600,28 +648,87 @@
       "todayLive": "Today · live",
       "previousDay": "Previous day",
       "nextDay": "Next day",
+      "pickDay": "Pick a day",
+      "activityChartLabel": "Players per day over the last 30 days",
       "kpiNew": "New",
       "kpiNewHint": "Players whose very first game was today's",
-      "pending": "in progress",
-      "expiredOne": "unfinished",
-      "expired": "unfinished",
-      "rate": "{{ rate }}%",
-      "completionRate": "finish",
-      "accountCreated": "account created",
-      "accountsCreated": "accounts created",
-      "dayTracks": "Today's tracks",
-      "totalPlayers": "players in 30 days",
+      "accountCreated": "Account created",
+      "accountsCreated": "Accounts created",
+      "dayTracks": "Tracks of the day, hardest first",
       "details": "Details",
-      "arrived": "Arrived:",
-      "amongFinishers": "Finished:",
+      "arrived": "Arrived",
+      "amongFinishers": "Finished",
       "regulars": "regulars",
       "newcomer": "newcomer",
       "newcomers": "newcomers",
-      "arrivalsTitle": "Where newcomers come from · {{ days }} days",
-      "arrivalsCount": "new players",
-      "frozenAt": "Stats frozen on {{ date }}",
-      "frozen": "Stats frozen",
-      "monthChallenges": "{{ month }} challenges"
+      "frozenAt": "Figures frozen on {{ date }}",
+      "frozen": "Frozen figures",
+      "live": "Live figures",
+      "trackSuccess": "found (artist or title)",
+      "trackAnswers": "{{ count }} answers",
+      "trackOfDay": "track {{ n }} of the challenge",
+      "funnel": {
+        "started": "Games started",
+        "none": "No game started that day.",
+        "of": "of {{ total }}",
+        "completed": "Completed",
+        "abandoned": "Abandoned",
+        "unfinished": "Unfinished",
+        "pending": "In progress"
+      },
+      "actions": {
+        "menu": "Day actions",
+        "liveDay": "Available from D-2: yesterday and today are computed live."
+      },
+      "tomorrow": {
+        "title": "Tomorrow",
+        "badge": {
+          "ready": "ready",
+          "low": "low margin",
+          "insufficient": "not ready",
+          "retrying": "check"
+        },
+        "margin": "{{ margin }} playable tracks beyond the {{ required }} of the challenge.",
+        "insufficient": "{{ count }} drawable tracks for {{ required }} needed: the midnight draw will fail.",
+        "retryAt": "Generation failed, next try at {{ time }}.",
+        "failed": "Generation failed.",
+        "toCandidates": "Add from To review",
+        "toPool": "See tracks",
+        "toSystem": "See System"
+      },
+      "repair": {
+        "generate": "Generate the challenge now",
+        "generating": "Generating…",
+        "regenerate": "Redo the whole challenge",
+        "regenerating": "Redoing…",
+        "replace": "Replace a track",
+        "replacing": "Replacing…",
+        "replacePick": "Which track to replace?",
+        "back": "Back",
+        "blocked": {
+          "played": "Players already have this track.",
+          "in_progress": "Games are in progress.",
+          "sessions_started": "{{count}} game(s) already started."
+        },
+        "confirm": {
+          "no": "Cancel",
+          "generate": {
+            "title": "Generate today's challenge",
+            "body": "There's no challenge today. One will be drawn now with the usual rules (playable pool, cooldown). Nobody has played yet.",
+            "yes": "Generate"
+          },
+          "regenerate": {
+            "title": "Redo the whole challenge",
+            "body": "These tracks will be replaced by a new draw (the same ones won't come back):\n{{tracks}}\nNo game has started. This can't be undone.",
+            "yes": "Redo the challenge"
+          },
+          "replace": {
+            "title": "Replace a track",
+            "body": "This track will be replaced by another one from the pool, at the same position:\n{{track}}\nNobody has played it yet. This can't be undone.",
+            "yes": "Replace"
+          }
+        }
+      }
     },
     "challenges": {
       "previousMonth": "Previous month",
@@ -632,11 +739,10 @@
       "recomputeNotFound": "No challenge for this day.",
       "colDate": "Date",
       "colPlayers": "Players",
-      "colAbandons": "Give-ups",
       "colMedian": "Median",
       "colAccounts": "Accounts",
       "colGuests": "Guests",
-      "colCompleted": "Finished",
+      "colCompleted": "Completed",
       "scoreChart": "Score distribution",
       "recomputeLink": "Recompute",
       "recomputeConfirm": "Recompute this day's stats? The frozen figures will be replaced.",
@@ -649,10 +755,15 @@
       "recomputeAllDone": "{{ count }} days recomputed, {{ failed }} failed.",
       "recomputeAllDoneNone": "No day recomputed, {{ failed }} failed.",
       "recomputeAllDoneOne": "{{ count }} day recomputed, {{ failed }} failed.",
-      "recomputeAllFailedDays": "Failed: {{ days }}."
+      "recomputeAllFailedDays": "Failed: {{ days }}.",
+      "colCompletedShort": "Done",
+      "colAbandoned": "Abandoned",
+      "colAbandonedShort": "Aband.",
+      "colExpired": "Unfinished",
+      "colExpiredShort": "Unfin."
     },
     "groups": {
-      "title": "Groups ({{ count }})",
+      "title": "Groups",
       "filterPlaceholder": "Filter by name or creator",
       "loading": "Loading groups...",
       "empty": "No groups yet.",
@@ -661,7 +772,6 @@
       "colMembers": "Members",
       "colOwner": "Creator",
       "colCreated": "Created",
-      "toggle": "Show members and moderate",
       "membersTitle": "Members ({{ count }})",
       "membersEmpty": "No members.",
       "membersLoading": "Loading members...",
@@ -671,6 +781,7 @@
       "makeOwner": "Make owner",
       "makeOwnerWarning": "{{ pseudo }} will become the group's owner. {{ owner }} goes back to being a regular member and will only get the role back if {{ pseudo }} names them owner again.",
       "makeOwnerYes": "Make owner",
+      "openPlayer": "Open the profile of {{pseudo}}",
       "removeMember": "Remove",
       "removeMemberConfirm": "Remove {{ pseudo }} from the group?",
       "removeMemberYes": "Remove from group",
@@ -711,7 +822,7 @@
       }
     },
     "players": {
-      "title": "Registered accounts ({{ count }})",
+      "title": "Registered accounts",
       "filterPlaceholder": "Filter by username or email",
       "loading": "Loading players...",
       "empty": "No registered account yet.",
@@ -741,7 +852,6 @@
       "colStreak": "Streak",
       "colFreezes": "Freezes",
       "streakProtected": "Streak protected by a freeze",
-      "historyToggle": "Show the last 30 days",
       "historyTitle": "Last 30 days",
       "historyLoading": "Loading history...",
       "historyError": "Couldn't load the history.",
@@ -764,7 +874,18 @@
         "long": "7 days or more"
       },
       "nextDayReturn": "Come back the next day:",
-      "nextDayReturnHint": "of a day's players (over the last 30 days)"
+      "nextDayReturnHint": "of a day's players (over the last 30 days)",
+      "streakFilters": "Filter by current streak",
+      "allAccounts": "All accounts",
+      "totalCount": "All · {{ count }}",
+      "recentCount": "Recent · {{ count }}",
+      "testerCount": "Testers · {{ count }}",
+      "countFilters": "Filter accounts",
+      "sortCreated": "Newest sign-ups",
+      "colCreated": "Signed up",
+      "createdLabel": "Signed up on",
+      "createdOn": "signed up {{ date }}",
+      "adminNote": "Runs the game and the players. This right is granted in SQL and removed here, never from the last admin."
     },
     "system": {
       "deployment": "Deployment",
@@ -780,7 +901,10 @@
         "mismatch": "Front and API out of sync",
         "unknown": "Unknown commits (local build)"
       },
-      "health": "Health",
+      "apiTitle": "API",
+      "backups": "Backups",
+      "noAlert": "Nothing to report",
+      "neverBackedUp": "never succeeded",
       "apiDown": "unreachable",
       "latency": "{{ ms }} ms",
       "backup": "Backup",
@@ -804,7 +928,8 @@
         "warn": "to watch",
         "error": "failed",
         "running": "running",
-        "none": "never run"
+        "none": "never run",
+        "late": "late"
       },
       "ci": "Continuous integration",
       "grafana": "Grafana",
@@ -822,7 +947,7 @@
       "statusAlerts": "{{ count }} alert(s), see details",
       "alerts": "{{ count }} alert(s)",
       "catalogue": "Catalogue",
-      "missingPreviews": "No preview",
+      "missingPreviews": "Active, no preview",
       "trackCount": "{{ count }} track",
       "tracksCount": "{{ count }} tracks",
       "missingWaveforms": "No waveform",
@@ -832,15 +957,60 @@
       "nextChallengeInsufficient": "{{ count }} eligible, {{ required }} needed",
       "nextChallengeRetryAt": "failed · next try at {{ time }}",
       "nextChallengeFailed": "failed",
-      "todayChallenge": "Today's challenge"
+      "todayChallenge": "Today's challenge",
+      "summaryOpen": "Technical details",
+      "alertsLabel": "Alerts",
+      "alert": {
+        "deployMismatch": "Front and API are not on the same commit",
+        "deployPending": "Deployment behind the branch",
+        "apiDown": "API unreachable",
+        "backupFailed": "Last backup failed",
+        "backupStale": "No backup for more than 26 h",
+        "backupNever": "No backup has ever succeeded",
+        "restoreFailed": "Last restore check failed",
+        "restoreStale": "No restore check for more than 26 h",
+        "restoreNever": "No restore check has ever succeeded",
+        "jobError": "Task failed: {{ subject }}",
+        "jobWarn": "Task to watch: {{ subject }}",
+        "jobLate": "Task not run for more than 26 h: {{ subject }}",
+        "ciFailure": "CI failing: {{ subject }}",
+        "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
+      },
+      "settings": {
+        "title": "Game settings",
+        "loadError": "Could not read the settings.",
+        "current": "Now: {{ value }}",
+        "default": "Default: {{ value }}",
+        "range": "From {{ min }} to {{ max }}",
+        "save": "Save",
+        "saved": "Saved, applied right away.",
+        "invalid": "A whole number from {{ min }} to {{ max }}.",
+        "confirmTitle": "Change this setting?",
+        "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. It applies to every player, right away or from the next challenge.",
+        "confirmYes": "Change",
+        "confirmNo": "Cancel",
+        "label": {
+          "TracksPerChallenge": "Tracks per challenge",
+          "TrackCooldownPoolPercent": "Share of the pool in cooldown (%)",
+          "RetryScorePercent": "Second attempt score (%)",
+          "StreakFreezeEveryDays": "One streak freeze every (days)",
+          "StreakFreezeMax": "Streak freezes kept at most"
+        },
+        "help": {
+          "TracksPerChallenge": "Size of the next challenges; a challenge already drawn does not change. Keep some margin in the Tomorrow card: without enough drawable tracks, the midnight draw fails.",
+          "TrackCooldownPoolPercent": "A drawn track waits until this share of the pool has gone by before coming back.",
+          "RetryScorePercent": "Share of the score kept on the second attempt; 0 turns it off.",
+          "StreakFreezeEveryDays": "One more freeze at every multiple of this many streak days; 0: no freeze earned.",
+          "StreakFreezeMax": "Most freezes a player can keep in reserve."
+        }
+      }
     },
     "stats": {
       "period": "Period",
       "periodDays": "{{ days }} d",
       "returnBySource": "Do they come back? By source",
       "returnByDevice": "Do they come back? By device",
-      "returnNote": "D+1: back the next day. D+7: back a week later. A dot: nobody has had time to come back yet.",
-      "colNew": "New",
+      "returnNote": "D+1: back the day after they arrived. D+7: back a week later. Each rate is returned / eligible (players who arrived long enough ago to have had time to come back), greyed under 10 eligible; a dot: nobody has had the time yet. It only counts the period's arrivals: the Players page measures every player of a day instead.",
       "colDay1": "D+1",
       "colDay7": "D+7",
       "devices": {
@@ -849,17 +1019,16 @@
         "desktop": "Desktop",
         "unknown": "Unknown"
       },
-      "regularsTitle": "Regulars and newcomers per day",
-      "regulars": "Regulars",
-      "newcomers": "Newcomers",
       "gamesTitle": "Games per day",
-      "median": "Median score",
-      "completed": "Completed",
-      "abandoned": "Abandoned",
-      "expired": "Expired",
       "answersTitle": "Answers",
+      "listenedTitle": "Answers by listening tier",
       "artistFound": "Artist found",
-      "titleFound": "Title found"
+      "titleFound": "Title found",
+      "loading": "Loading stats...",
+      "colArrived": "Arrived",
+      "all": "All",
+      "noCohort": "Nobody arrived in this period.",
+      "emptyDays": "Days with no game in the period: {{ count }}"
     },
     "sources": {
       "instagram": "Instagram",
@@ -869,11 +1038,10 @@
       "other": "Other sites",
       "rest": "Others"
     },
-    "content": {
-      "label": "Content",
-      "pool": "Tracks",
-      "themes": "Themes",
-      "candidates": "To review"
+    "actionBar": {
+      "label": "Actions on the selection",
+      "clear": "Clear the selection",
+      "count": "{{ count }} checked"
     },
     "candidates": {
       "title": "To review",
@@ -896,20 +1064,38 @@
       "filterPriority": "Priority",
       "selectAll": "Check all",
       "clearAll": "Uncheck all",
-      "addSelected": "Add selection ({{ count }})",
+      "addBar": "Add ({{ count }})",
+      "addOne": "Add",
+      "restoreOne": "Put back",
+      "pauseTitle": "Pause",
+      "loadingPreview": "Loading the preview…",
+      "progress": "Preview progress",
+      "listenFailed": "Preview unreadable, try again",
+      "priorityLabel": "Priority {{ priority }}",
+      "legend": "Priority: A first, then B, then C; no letter comes last.",
       "dismiss": "Dismiss",
       "restore": "Put back in the list",
       "reading": "Reading from Deezer…",
       "adding": "Adding to the pool…",
+      "working": "Working…",
       "inCatalogue": "Already in the pool",
       "notFound": "Not found on Deezer",
       "noPreview": "No preview on Deezer",
       "empty": "Nothing to review right now.",
-      "emptyDismissed": "No dismissed track.",
-      "sourcesLink": "Sources"
+      "emptyDismissed": "No dismissed track."
+    },
+    "pageSize": {
+      "label": "Per page"
     },
     "themes": {
       "title": "Themes",
+      "save": "Save",
+      "cancel": "Cancel",
+      "clear": "Empty the theme",
+      "clearHint": "Emptying or deleting a theme removes its links to tracks, never the tracks themselves.",
+      "clearConfirmTitle": "Empty \"{{ name }}\"?",
+      "clearConfirmBody": "The {{ count }} tracks leave the theme. They stay in the pool with their other themes, and the theme stays in the list.",
+      "clearConfirm": "Empty the theme",
       "changeIcon": "Change icon",
       "iconTitle": "Icon for \"{{name}}\"",
       "iconSearch": "Search an icon",
@@ -947,7 +1133,7 @@
       },
       "counts": "{{total}} tracks · {{playable}} playable",
       "missing": "{{count}} playable tracks missing.",
-      "legend": "Red: under {{min}} playable · yellow: up to {{varied}} · green: {{varied}} and more.",
+      "legend": "Red: under {{min}} playable · yellow: {{min}} to {{thinMax}} · green: {{varied}} and more.",
       "empty": "No theme.",
       "pick": "Pick a theme from the list.",
       "back": "Themes",
@@ -959,7 +1145,8 @@
       "pagination": "Theme tracks pagination",
       "previous": "Previous",
       "next": "Next",
-      "pageOf": "Page {{ current }} / {{ total }}",
+      "range": "{{ from }} to {{ to }} of {{ total }}",
+      "moreActions": "More theme actions",
       "searchInTheme": "Search in this theme",
       "noTracks": "No track in this theme.",
       "removeTrack": "Remove from theme",
@@ -984,7 +1171,6 @@
       "pickAll": "Select the {{count}} filtered tracks"
     },
     "sasSources": {
-      "back": "To review",
       "title": "Sources",
       "help": "Where the proposed tracks come from. Nothing enters the pool without your click.",
       "balance": {
@@ -1030,6 +1216,57 @@
         "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
         "started": "Run started: tracks reach \"To review\" in a few moments."
       }
+    },
+    "detail": {
+      "close": "Close details"
+    },
+    "audience": {
+      "figuresTitle": "Players · {{ days }} days",
+      "arrived": "Arrived",
+      "arrivedDef": "players created in the period, at their first \"Start\".",
+      "played": "Played",
+      "playedDef": "among those who arrived, the ones who started at least one game.",
+      "active": "Active",
+      "activeDef": "different players who started a game in the period, arrived or not.",
+      "known": "known players",
+      "knownSplit": "{{ guests }} guests, {{ accounts }} accounts",
+      "seen7d": "seen in 7 d",
+      "seen30d": "seen in 30 d",
+      "seenDef": "Seen: opened the site, played or not. These three figures do not depend on the chosen period.",
+      "originTitle": "Where arrivals come from · {{ days }} days",
+      "originCount": "arrived",
+      "originUnknown": "No source recorded: {{ count }} (not in the percentages).",
+      "daysTitle": "Players per day",
+      "daysTotal": "Total",
+      "returning": "Seen before",
+      "firstGame": "First game",
+      "daysHint": "Tapping a day gives its values. First game: the player had never played before that day."
+    },
+    "game": {
+      "summaryTitle": "Games · {{ days }} days",
+      "started": "Started",
+      "completion": "Completion",
+      "median": "Median score",
+      "rate": "{{ rate }}%",
+      "completed": "Completed",
+      "abandoned": "Abandoned",
+      "expired": "Unfinished",
+      "pending": "In progress",
+      "total": "Total",
+      "rateDef": "{{ completed }} completed out of {{ settled }} started, games in progress excluded ({{ pending }}).",
+      "rateNone": "no game settled in the period (completed out of started, games in progress excluded).",
+      "abandonedDef": "the player tapped \"Give up\".",
+      "expiredDef": "game left in progress on a past challenge, without giving up.",
+      "pendingDef": "game not settled yet: the player can still finish it (today, yesterday).",
+      "scoresTitle": "Median score per day",
+      "scoresHint": "Median of the games completed that day. A day with no completed game has no bar.",
+      "monthChallenges": "{{ month }} challenges",
+      "monthLoading": "Loading the month...",
+      "monthEmpty": "No challenge this month.",
+      "monthHint": "Tapping a row opens Day on that day."
+    },
+    "common": {
+      "clearFilters": "Clear filters"
     }
   },
   "daily": {

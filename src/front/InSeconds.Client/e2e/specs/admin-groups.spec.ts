@@ -23,24 +23,27 @@ test.describe('Admin - groupes', () => {
     await expect(row.getByTestId('admin-group-name')).toHaveText('Les copains');
 
     // La modération et les membres ne se montrent qu'en dépliant le groupe.
-    await expect(row.getByTestId('delete-group')).toHaveCount(0);
-    await row.getByTestId('group-members-toggle').click();
-    await expect(row.getByTestId('group-member')).toHaveCount(1);
+    const sheet = page.getByTestId('admin-detail');
+    await expect(sheet).toHaveCount(0);
+    await row.getByTestId('open-group').click();
+    await expect(page).toHaveURL(/groupe=/);
+    await expect(sheet.getByTestId('group-member')).toHaveCount(1);
 
     // Renommer sur place.
-    await row.getByTestId('rename-group').click();
-    await row.locator('input').fill('Les amis');
-    await row.locator('input').press('Enter');
+    await sheet.getByTestId('rename-group').click();
+    await sheet.locator('input').fill('Les amis');
+    await sheet.locator('input').press('Enter');
     await expect(row.getByTestId('admin-group-name')).toHaveText('Les amis');
 
     // Remettre le nom à zéro : un nom neutre, après confirmation.
-    await row.getByTestId('reset-group-name').click();
-    await row.getByTestId('confirm-reset').click();
+    await sheet.getByTestId('reset-group-name').click();
+    await sheet.getByTestId('confirm-reset').click();
     await expect(row.getByTestId('admin-group-name')).toHaveText(/^Groupe \d+$/);
 
     // Supprimer, après confirmation : la liste est vide.
-    await row.getByTestId('delete-group').click();
-    await row.getByTestId('confirm-delete').click();
+    await sheet.getByTestId('delete-group').click();
+    await sheet.getByTestId('confirm-delete').click();
     await expect(page.getByTestId('admin-group')).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
   });
 });

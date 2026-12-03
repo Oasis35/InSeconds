@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { ButtonComponent } from '../../../../ui/button/button.component';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminGroupMember } from '../../../domain/admin-group';
@@ -24,7 +25,7 @@ export interface MemberRemoval {
  */
 @Component({
   selector: 'app-group-members',
-  imports: [DatePipe, TranslatePipe],
+  imports: [ButtonComponent, DatePipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'data-testid': 'group-members' },
   template: `
@@ -36,7 +37,12 @@ export interface MemberRemoval {
         <ul class="flex flex-col text-sm" style="width:min(36rem, calc(100vw - 4rem))">
           @for (member of list; track $index) {
             <li data-testid="group-member" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5" style="border-top:1px solid var(--border-subtle)">
-              <span class="flex-1 min-w-24 truncate" style="color:var(--text-hi)">{{ member.pseudo ?? '-' }}</span>
+              @if (member.pseudo; as name) {
+                <button type="button" data-testid="member-open" (click)="memberOpened.emit(name)" [attr.aria-label]="'admin.groups.openPlayer' | translate: { pseudo: name }"
+                  class="flex-1 min-w-24 min-h-11 lg:min-h-0 truncate text-left underline decoration-dotted underline-offset-2" style="color:var(--text-hi)">{{ name }}</button>
+              } @else {
+                <span class="flex-1 min-w-24 truncate" style="color:var(--text-hi)">-</span>
+              }
               <span class="text-xs" style="color:var(--text-muted)">
                 @if (member.isOwner) {
                   {{ 'admin.groups.owner' | translate }}
@@ -47,13 +53,9 @@ export interface MemberRemoval {
                 @if (action()?.pseudo !== pseudo) {
                   <span class="flex items-center gap-2">
                     @if (!member.isOwner) {
-                      <button type="button" data-testid="member-make-owner" (click)="ask('owner', pseudo)"
-                        class="px-2.5 py-1 min-h-11 lg:min-h-0 rounded-(--radius-button) text-xs hover:opacity-80"
-                        style="background:var(--bg-inactive);color:var(--text-hi);border:1px solid var(--border-neutral)">{{ 'admin.groups.makeOwner' | translate }}</button>
+                      <button type="button" appButton variant="neutral" size="sm" data-testid="member-make-owner" (click)="ask('owner', pseudo)">{{ 'admin.groups.makeOwner' | translate }}</button>
                     }
-                    <button type="button" data-testid="member-remove" (click)="ask('remove', pseudo)"
-                      class="px-2.5 py-1 min-h-11 lg:min-h-0 rounded-(--radius-button) text-xs hover:opacity-80"
-                      style="background:var(--bg-inactive);color:var(--text-error);border:1px solid var(--border-neutral)">{{ 'admin.groups.removeMember' | translate }}</button>
+                    <button type="button" appButton variant="danger" size="sm" data-testid="member-remove" (click)="ask('remove', pseudo)">{{ 'admin.groups.removeMember' | translate }}</button>
                   </span>
                 }
                 @if (action(); as current) {
@@ -64,10 +66,8 @@ export interface MemberRemoval {
                           {{ 'admin.groups.makeOwnerWarning' | translate: { pseudo: pseudo, owner: ownerPseudo() ?? '-' } }}
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
-                          <button type="button" data-testid="confirm-make-owner" [disabled]="pending()" (click)="ownerChanged.emit(pseudo)"
-                            class="px-3 py-1.5 min-h-11 lg:min-h-0 rounded-(--radius-button) text-sm font-medium disabled:opacity-50"
-                            style="background:var(--bg-inactive);color:var(--text-hi);border:1px solid var(--border-neutral)">{{ 'admin.groups.makeOwnerYes' | translate }}</button>
-                          <button type="button" (click)="cancel()" [disabled]="pending()" class="px-2 py-1.5 min-h-11 lg:min-h-0 text-sm underline" style="color:var(--text-muted)">{{ 'admin.groups.cancel' | translate }}</button>
+                          <button type="button" appButton variant="neutral" size="sm" data-testid="confirm-make-owner" [disabled]="pending()" (click)="ownerChanged.emit(pseudo)">{{ 'admin.groups.makeOwnerYes' | translate }}</button>
+                          <button type="button" appButton variant="ghost" size="sm" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       } @else if (member.isOwner && others().length > 0) {
                         <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.groups.removeOwnerWarning' | translate: { pseudo: pseudo } }}</p>
@@ -80,20 +80,16 @@ export interface MemberRemoval {
                               <option [value]="other">{{ other }}</option>
                             }
                           </select>
-                          <button type="button" data-testid="confirm-remove-owner" [disabled]="pending() || successor() === ''" (click)="removed.emit({ pseudo: pseudo, successor: successor() })"
-                            class="px-3 py-1.5 min-h-11 lg:min-h-0 rounded-(--radius-button) text-sm font-medium disabled:opacity-50"
-                            style="background:var(--bg-inactive);color:var(--text-error);border:1px solid var(--color-fail)">{{ 'admin.groups.removeOwnerYes' | translate }}</button>
-                          <button type="button" (click)="cancel()" [disabled]="pending()" class="px-2 py-1.5 min-h-11 lg:min-h-0 text-sm underline" style="color:var(--text-muted)">{{ 'admin.groups.cancel' | translate }}</button>
+                          <button type="button" appButton variant="danger" size="sm" data-testid="confirm-remove-owner" [disabled]="pending() || successor() === ''" (click)="removed.emit({ pseudo: pseudo, successor: successor() })">{{ 'admin.groups.removeOwnerYes' | translate }}</button>
+                          <button type="button" appButton variant="ghost" size="sm" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       } @else {
                         <p class="text-sm" style="color:var(--text-muted)">
                           {{ (list.length === 1 ? 'admin.groups.removeLastWarning' : 'admin.groups.removeMemberConfirm') | translate: { pseudo: pseudo } }}
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
-                          <button type="button" data-testid="confirm-remove-member" [disabled]="pending()" (click)="removed.emit({ pseudo: pseudo, successor: null })"
-                            class="px-3 py-1.5 min-h-11 lg:min-h-0 rounded-(--radius-button) text-sm font-medium disabled:opacity-50"
-                            style="background:var(--bg-inactive);color:var(--text-error);border:1px solid var(--color-fail)">{{ (list.length === 1 ? 'admin.groups.removeLastYes' : 'admin.groups.removeMemberYes') | translate }}</button>
-                          <button type="button" (click)="cancel()" [disabled]="pending()" class="px-2 py-1.5 min-h-11 lg:min-h-0 text-sm underline" style="color:var(--text-muted)">{{ 'admin.groups.cancel' | translate }}</button>
+                          <button type="button" appButton variant="danger" size="sm" data-testid="confirm-remove-member" [disabled]="pending()" (click)="removed.emit({ pseudo: pseudo, successor: null })">{{ (list.length === 1 ? 'admin.groups.removeLastYes' : 'admin.groups.removeMemberYes') | translate }}</button>
+                          <button type="button" appButton variant="ghost" size="sm" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       }
                       @if (errorKey(); as key) {
@@ -122,6 +118,8 @@ export class GroupMembersComponent {
   readonly pending = input(false);
   /** La clé de traduction du refus de la dernière action sur ce groupe, sinon `null`. */
   readonly errorKey = input<string | null>(null);
+  /** Ouvre la fiche du joueur de ce pseudo (page Joueurs). */
+  readonly memberOpened = output<string>();
   /** Le pseudo du membre à qui l'admin confie le groupe. */
   readonly ownerChanged = output<string>();
   readonly removed = output<MemberRemoval>();

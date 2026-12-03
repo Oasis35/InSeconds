@@ -2,7 +2,8 @@ import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
-import { CheckedPlaylist, Sources } from '../domain/sources';
+import { CheckedPlaylist, Sources, sourcesNeedAttention } from '../domain/sources';
+import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
 
 interface SourcesState {
@@ -22,7 +23,7 @@ interface SourcesState {
 export const SourcesStore = signalStore(
   withRequestStatus(),
   withState<SourcesState>({ sources: null, checked: null, busy: false, lastRun: null }),
-  withMethods((store, api = inject(CatalogueApi)) => {
+  withMethods((store, api = inject(CatalogueApi), counts = inject(AdminCounts)) => {
     let latest = 0;
 
     async function load(showPending = true): Promise<void> {
@@ -30,7 +31,10 @@ export const SourcesStore = signalStore(
       if (showPending) patchState(store, setPending());
       try {
         const sources = await api.getSources();
-        if (mine === latest) patchState(store, { sources }, setFulfilled());
+        if (mine === latest) {
+          patchState(store, { sources }, setFulfilled());
+          counts.setSourcesAttention(sourcesNeedAttention(sources));
+        }
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latest) patchState(store, setError(appError));

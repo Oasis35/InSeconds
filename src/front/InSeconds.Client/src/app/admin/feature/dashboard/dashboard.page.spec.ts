@@ -1,7 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { BehaviorSubject } from 'rxjs';
 import { ClipboardService } from '../../../core/clipboard/clipboard.service';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -13,13 +16,20 @@ import {
   FakeDashboardApi, dashboard, fakeDashboardApi, provideDashboardApiFake,
 } from '../../data-access/testing/fake-dashboard-api';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
+import {
+  FakeTodayRepairApi, fakeTodayRepairApi, provideTodayRepairApiFake,
+} from '../../data-access/testing/fake-today-repair-api';
 import { Dashboard } from '../../domain/dashboard';
+import { DashboardActivityComponent } from '../../ui/dashboard/dashboard-activity/dashboard-activity.component';
 import { DashboardPage } from './dashboard.page';
 
 describe('DashboardPage', () => {
   let api: FakeDashboardApi;
   let challenges: FakeChallengesApi;
+  let repairApi: FakeTodayRepairApi;
+  let confirm: ReturnType<typeof vi.fn>;
   let router: { navigate: ReturnType<typeof vi.fn> };
+  let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   const october5 = challengeStats({
     id: 5, date: '2026-10-05',
@@ -27,20 +37,24 @@ describe('DashboardPage', () => {
     tracks: [challengeTrack({ position: 1, artist: 'Eminem', title: 'Lose Yourself' })],
   });
 
-  async function render(options: { api?: Partial<FakeDashboardApi>; wide?: boolean; query?: Record<string, string>; stats?: ReturnType<typeof challengeStats>[]; months?: string[] } = {}) {
+  async function render(options: { api?: Partial<FakeDashboardApi>; wide?: boolean; query?: Record<string, string>; stalled?: boolean; stats?: ReturnType<typeof challengeStats>[]; months?: string[] } = {}) {
     api = fakeDashboardApi(options.api);
-    challenges = fakeChallengesApi({ loadStats: vi.fn(async () => statsPage(options.stats ?? [october5], options.months ? { months: options.months, totalCount: 2 } : {})) });
+    challenges = fakeChallengesApi({ loadStats: options.stalled ? vi.fn(() => new Promise<never>(() => undefined)) : vi.fn(async () => statsPage(options.stats ?? [october5], options.months ? { months: options.months, totalCount: 2 } : {})) });
+    repairApi = fakeTodayRepairApi();
+    confirm = vi.fn(async () => true);
     router = { navigate: vi.fn(async () => true) };
+    queryParams = new BehaviorSubject(convertToParamMap(options.query ?? {}));
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         provideDashboardApiFake(api),
         provideChallengesApiFake(challenges),
+        provideTodayRepairApiFake(repairApi),
         { provide: ClipboardService, useValue: { copy: vi.fn(async () => true) } },
-        { provide: ModalService, useValue: { open: vi.fn() } },
+        { provide: ModalService, useValue: { open: vi.fn(), confirm } },
         { provide: WIDE_SCREEN, useValue: signal(options.wide ?? false) },
         { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
       ],
     });
     const wide = TestBed.inject(WIDE_SCREEN) as WritableSignal<boolean>;
@@ -61,6 +75,55 @@ describe('DashboardPage', () => {
   const buttons = (element: HTMLElement) => Array.from(element.querySelectorAll('button'));
   const byTestId = (element: HTMLElement, id: string) => element.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
+  it('réparer le défi du jour : lu à l\'ouverture, mais jamais offert sur un jour qui n\'est pas aujourd\'hui', async () => {
+    const { element, detect } = await render();
+
+    expect(repairApi.load).toHaveBeenCalledTimes(1);
+    byTestId(element, 'day-actions-toggle')!.click();
+    await detect();
+    expect(byTestId(element, 'recompute-all-link')).not.toBeNull();
+    expect(byTestId(element, 'repair-regenerate')).toBeNull();
+    expect(byTestId(element, 'repair-generate')).toBeNull();
+  });
+
+  it('remplacer un morceau confirmé : l\'action part avec la position, puis l\'écran relit (défi, jour, état)', async () => {
+    const { fixture, detect } = await render();
+    const page = fixture.componentInstance as unknown as { requestReplace(position: number): Promise<void> };
+    const loads = { dashboard: api.getDashboard.mock.calls.length, stats: challenges.loadStats.mock.calls.length, repair: repairApi.load.mock.calls.length };
+
+    await page.requestReplace(2);
+    await detect();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(repairApi.replaceTrack).toHaveBeenCalledWith(2);
+    expect(api.getDashboard.mock.calls.length).toBeGreaterThan(loads.dashboard);
+    expect(challenges.loadStats.mock.calls.length).toBeGreaterThan(loads.stats);
+    expect(repairApi.load.mock.calls.length).toBeGreaterThan(loads.repair);
+  });
+
+  it('une confirmation refusée ne lance rien', async () => {
+    const { fixture } = await render();
+    confirm.mockResolvedValueOnce(false);
+    const page = fixture.componentInstance as unknown as { requestRepair(action: 'generate' | 'regenerate'): Promise<void> };
+
+    await page.requestRepair('regenerate');
+
+    expect(repairApi.regenerate).not.toHaveBeenCalled();
+    expect(repairApi.generate).not.toHaveBeenCalled();
+  });
+
+  it('refaire tout le défi confirmé : l\'action part, un refus du serveur s\'affiche avec son message', async () => {
+    const { fixture, element, detect } = await render();
+    repairApi.regenerate.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'daily.repair_sessions_started' } }));
+    const page = fixture.componentInstance as unknown as { requestRepair(action: 'generate' | 'regenerate'): Promise<void> };
+
+    await page.requestRepair('regenerate');
+    await detect();
+
+    expect(repairApi.regenerate).toHaveBeenCalledTimes(1);
+    expect(byTestId(element, 'repair-error')?.textContent).toContain('errors.daily.repair_sessions_started');
+  });
+
   it('charge le tableau de bord et les défis à l\'ouverture, une seule fois, sans jour', async () => {
     await render();
 
@@ -77,9 +140,8 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'kpi-new')?.textContent).toContain('2');
     expect(byTestId(element, 'kpi-median')?.textContent).toContain('4,200');
     const details = byTestId(element, 'kpi-details')?.textContent ?? '';
-    expect(details).toContain('admin.dashboard.expired');
-    expect(details).toContain('admin.dashboard.completionRate');
     expect(details).toContain('admin.dashboard.accountCreated');
+    expect(byTestId(element, 'day-funnel')).not.toBeNull();
     byTestId(element, 'kpi-toggle')!.click();
     await detect();
     expect(byTestId(element, 'kpi-details')).toBeNull();
@@ -117,12 +179,13 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'day-card')?.querySelector('[data-testid="challenge-score-chart"]')).toBeNull();
   });
 
-  it('les joueurs du jour sous les chiffres, puis l\'activité et les totaux', async () => {
+  it('les joueurs du jour sous les chiffres, puis l\'activité ; les totaux de joueurs et le tableau du mois ne sont plus ici (Audience, Jeu)', async () => {
     const { element } = await render();
 
     expect(byTestId(element, 'day-players')?.textContent).toContain('Alice');
-    expect(element.querySelectorAll('[data-testid="dashboard-activity-bar"]')).toHaveLength(2);
-    expect(byTestId(element, 'dashboard-totals')?.textContent).toContain('13');
+    expect(byTestId(element, 'dashboard-activity')?.querySelector('canvas[role="img"]')).not.toBeNull();
+    expect(byTestId(element, 'dashboard-totals')).toBeNull();
+    expect(byTestId(element, 'month-challenges')).toBeNull();
   });
 
   it('téléphone : les morceaux du jour sont repliés sous la carte, et se déplient', async () => {
@@ -171,11 +234,26 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'kpi-completed')).toBeNull();
   });
 
-  it('le jour vit dans l\'adresse : ?jour= est lu au chargement, et le jour affiché y est écrit', async () => {
+  it('le jour vit dans l\'adresse : ?jour= est lu au chargement sans réécrire l\'adresse', async () => {
     await render({ query: { jour: '2026-10-04' } });
 
     expect(api.getDashboard).toHaveBeenCalledWith('2026-10-04');
-    expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { jour: '2026-10-04' }, replaceUrl: true }));
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('un jour que l\'adresse ne dit pas est écrit sans empiler l\'historique', async () => {
+    await render();
+
+    expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { jour: '2026-10-05' }, replaceUrl: true }));
+  });
+
+  it('un changement d\'adresse (Retour) relit le jour demandé', async () => {
+    const { detect } = await render({ query: { jour: '2026-10-05' } });
+
+    queryParams.next(convertToParamMap({ jour: '2026-10-04' }));
+    await detect();
+
+    expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-04');
   });
 
   it('un ?jour= mal formé est ignoré', async () => {
@@ -184,22 +262,21 @@ describe('DashboardPage', () => {
     expect(api.getDashboard).toHaveBeenCalledWith(undefined);
   });
 
-  it('la flèche « précédent » relit le jour précédent', async () => {
-    const { element, detect } = await render();
+  it('la flèche « précédent » empile l\'adresse du jour précédent', async () => {
+    const { element } = await render({ query: { jour: '2026-10-05' } });
 
     buttons(element).find(b => b.textContent?.trim() === '‹')!.click();
-    await detect();
 
-    expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-04');
+    expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { jour: '2026-10-04' }, replaceUrl: false }));
   });
 
-  it('un clic sur une barre sélectionne ce jour', async () => {
-    const { element, detect } = await render();
+  it('un clic sur une barre empile l\'adresse de ce jour', async () => {
+    const { fixture } = await render({ query: { jour: '2026-10-05' } });
 
-    (element.querySelectorAll('[data-testid="dashboard-activity-bar"]')[0] as HTMLButtonElement).click();
-    await detect();
+    const activity = fixture.debugElement.query(By.directive(DashboardActivityComponent)).componentInstance as DashboardActivityComponent;
+    activity.daySelected.emit('2026-10-04');
 
-    expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-04');
+    expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { jour: '2026-10-04' }, replaceUrl: false }));
   });
 
   it('sans activité sur la période, le graphique est remplacé par un message', async () => {
@@ -207,7 +284,7 @@ describe('DashboardPage', () => {
     const { element } = await render({ api: { getDashboard: vi.fn(async () => empty) } });
 
     expect(element.textContent).toContain('admin.dashboard.noCompletedInPeriod');
-    expect(element.querySelector('[data-testid="dashboard-activity-bar"]')).toBeNull();
+    expect(byTestId(element, 'dashboard-activity')?.querySelector('canvas')).toBeNull();
   });
 
   it('affiche l\'erreur de chargement avec son code', async () => {
@@ -218,26 +295,20 @@ describe('DashboardPage', () => {
     expect(element.querySelector('app-error-message')?.textContent).toContain('errors.common.unexpected');
     expect(element.querySelector('app-error-message')?.textContent).toContain('trace-1');
   });
+
+  it('« Réessayer » relit le tableau de bord', async () => {
+    const getDashboard = vi.fn(() => Promise.reject({ status: 500, code: 'common.unexpected', traceId: 'trace-1' }));
+    const { fixture, element } = await render({ api: { getDashboard } });
+    const before = getDashboard.mock.calls.length;
+
+    (element.querySelector('[data-testid="admin-retry"]') as HTMLElement).click();
+    await fixture.whenStable();
+
+    expect(getDashboard.mock.calls.length).toBeGreaterThan(before);
+  });
   describe('défis du mois, calendrier et recalcul', () => {
-    const october4 = challengeStats({ id: 4, date: '2026-10-04' });
     const frozen = (overrides = {}) => challengeStats({
       id: 5, date: '2026-10-05', canRecompute: true, computedAt: '2026-10-07T08:05:00Z', players: october5.players, tracks: october5.tracks, ...overrides,
-    });
-
-    it('le tableau des défis du mois est replié d\'office, s\'ouvre au clic, et une ligne change le jour affiché', async () => {
-      const { element, detect } = await render({ stats: [october5, october4] });
-      expect(byTestId(element, 'month-challenges-toggle')).not.toBeNull();
-      expect(byTestId(element, 'challenge-table')).toBeNull();
-
-      byTestId(element, 'month-challenges-toggle')!.click();
-      await detect();
-      const rows = element.querySelectorAll('[data-testid="challenge-table-row"]');
-      expect(rows).toHaveLength(2);
-
-      (rows[1] as HTMLElement).click();
-      await detect();
-
-      expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-04');
     });
 
     it('un clic sur la date ouvre le calendrier, un jour qui a un défi le sélectionne et le referme', async () => {
@@ -248,20 +319,47 @@ describe('DashboardPage', () => {
       await detect();
       expect(byTestId(element, 'day-calendar')).not.toBeNull();
       const days = Array.from(element.querySelectorAll<HTMLElement>('[data-testid="calendar-day"]'));
-      expect(days.map(d => d.textContent?.trim())).toEqual(['2', '4', '5']);
+      expect(days).toHaveLength(31);
 
-      days[1].click();
+      days[3].click();
       await detect();
 
-      expect(api.getDashboard).toHaveBeenLastCalledWith('2026-10-04');
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { jour: '2026-10-04' }, replaceUrl: false }));
       expect(byTestId(element, 'day-calendar')).toBeNull();
     });
 
-    it('un jour figé : la date du calcul et « Recalculer » sous le détail, avec confirmation avant le recalcul', async () => {
+    const openMenu = async (element: HTMLElement, detect: () => Promise<void>) => {
+      byTestId(element, 'day-actions-toggle')!.click();
+      await detect();
+    };
+
+    it('un jour figé : les chiffres sont ceux de la photo, pas ceux du direct (un effacement RGPD ne les fait pas diverger)', async () => {
+      const { element } = await render({ wide: true, stats: [frozen({ playerCount: 9, abandonedCount: 2, expiredCount: 1, scoreMedian: 3000 })] });
+
+      expect(byTestId(element, 'kpi-completed')?.textContent).toContain('9');
+      expect(byTestId(element, 'funnel-started')?.textContent?.trim()).toBe('12');
+      expect(byTestId(element, 'funnel-abandoned')?.textContent).toContain('2');
+    });
+
+    it('un jour figé dont la photo n\'est pas arrivée : pas de chiffres du direct en attendant', async () => {
+      const { element } = await render({ wide: true, stalled: true });
+
+      expect(byTestId(element, 'day-photo-loading')).not.toBeNull();
+      expect(byTestId(element, 'kpi-completed')).toBeNull();
+    });
+
+    it('la carte « Demain » n est plus sur Jour (elle est dans le rail de Système)', async () => {
+      const { element } = await render();
+
+      expect(byTestId(element, 'tomorrow-readiness')).toBeNull();
+    });
+
+    it('un jour figé : la date du calcul sous le détail ; « Recalculer » est dans le menu ⋯, avec confirmation avant le recalcul', async () => {
       const { element, detect } = await render({ wide: true, stats: [frozen()] });
       expect(byTestId(element, 'kpi-frozen')?.textContent).toContain('admin.dashboard.frozenAt');
-      expect(byTestId(element, 'recompute-confirm')).toBeNull();
+      expect(byTestId(element, 'recompute-link')).toBeNull();
 
+      await openMenu(element, detect);
       byTestId(element, 'recompute-link')!.click();
       await detect();
       expect(byTestId(element, 'recompute-confirm')).not.toBeNull();
@@ -286,6 +384,7 @@ describe('DashboardPage', () => {
       const { element, detect } = await render({ wide: true, stats: [frozen()] });
       challenges.recomputeAll.mockResolvedValue({ recomputed: 3, failed: ['2026-10-02'] });
 
+      await openMenu(element, detect);
       byTestId(element, 'recompute-all-link')!.click();
       await detect();
       expect(byTestId(element, 'recompute-all-confirm')).not.toBeNull();
@@ -308,6 +407,7 @@ describe('DashboardPage', () => {
       const { element, detect } = await render({ wide: true, stats: [frozen()] });
       challenges.recomputeAll.mockRejectedValue(problem(409, 'admin.recompute_in_progress'));
 
+      await openMenu(element, detect);
       byTestId(element, 'recompute-all-link')!.click();
       await detect();
       byTestId(element, 'recompute-all-yes')!.click();
@@ -319,11 +419,13 @@ describe('DashboardPage', () => {
       expect(api.getDashboard).toHaveBeenCalledTimes(1);
     });
 
-    it('la veille et le jour même n\'ont aucun recalcul', async () => {
-      const { element } = await render({ wide: true });
+    it('la veille et le jour même : « Recalculer ce jour » est grisé, avec sa raison écrite', async () => {
+      const { element, detect } = await render({ wide: true });
 
-      expect(byTestId(element, 'kpi-frozen')).toBeNull();
-      expect(byTestId(element, 'recompute-link')).toBeNull();
+      expect(byTestId(element, 'kpi-frozen')?.textContent).toContain('admin.dashboard.live');
+      await openMenu(element, detect);
+      expect((byTestId(element, 'recompute-link') as HTMLButtonElement).disabled).toBe(true);
+      expect(byTestId(element, 'recompute-disabled-reason')).not.toBeNull();
     });
 
     it('un jour de plus de 30 défis : le mois du jour est lu à la demande', async () => {

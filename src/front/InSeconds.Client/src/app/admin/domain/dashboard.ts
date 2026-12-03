@@ -78,9 +78,6 @@ export function arrivalShares(arrivals: readonly ArrivalCount[], top = 3): Arriv
   return shares;
 }
 
-const ACTIVITY_BAR_MAX_PX = 64;
-const ACTIVITY_BAR_MIN_PX = 4;
-const ACTIVITY_BAR_EMPTY_PX = 2;
 
 /** Un jour `aaaa-mm-jj` valide (celui de l'adresse `?jour=`), sinon `null`. */
 export function parseDay(value: string | null | undefined): string | null {
@@ -102,10 +99,15 @@ export function maxDailyPlayers(activity: readonly DayActivity[]): number {
   return Math.max(0, ...activity.map(day => day.playerCount));
 }
 
-/** Hauteur d'une barre : proportionnelle au pic, avec un minimum visible et une barre plate pour zéro. */
-export function activityBarHeightPx(count: number, max: number): number {
-  if (max === 0 || count === 0) return ACTIVITY_BAR_EMPTY_PX;
-  return Math.max(ACTIVITY_BAR_MIN_PX, Math.round((count / max) * ACTIVITY_BAR_MAX_PX));
+/**
+ * Un point par jour, des `days` derniers jours finissant à `today` (pas avant `firstDay`) : un jour sans partie, absent de la réponse, est
+ * à zéro au lieu de disparaître du graphique.
+ */
+export function fillActivity(activity: readonly DayActivity[], days: number, today: string, firstDay: string): DayActivity[] {
+  const byDay = new Map(activity.map(a => [a.day, a.playerCount]));
+  return Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)))
+    .filter(day => day >= firstDay)
+    .map(day => ({ day, playerCount: byDay.get(day) ?? 0 }));
 }
 
 /** Couleur du taux de complétion (jeton CSS). */
@@ -153,12 +155,26 @@ export function formatDayShort(day: string, locale: string): string {
     .format(new Date(`${day}T12:00:00Z`));
 }
 
-/** Une case du calendrier d'un mois : `day` vide pour une case de remplissage, `hasChallenge` faux pour un jour sans défi. */
+/** Une case du calendrier d'un mois : `day` vide pour une case de remplissage, `selectable` faux pour un jour hors des bornes. */
 export interface CalendarCell {
   day: string | null;
   /** Le numéro du jour dans le mois (1 à 31), `null` pour une case de remplissage. */
   dayOfMonth: number | null;
-  hasChallenge: boolean;
+  selectable: boolean;
+}
+
+/** Le jour `aaaa-mm-jj` décalé de `delta` jours, sans fuseau. */
+export function addDays(day: string, delta: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + delta);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Les mois `aaaa-mm` de `first` à `last` inclus, du plus ancien au plus récent. */
+export function monthsBetween(first: string, last: string): string[] {
+  const months: string[] = [];
+  for (let m = first; m <= last && months.length < 240; m = shiftCalendarMonth(m, 1)) months.push(m);
+  return months;
 }
 
 /** Le mois voisin (`delta` = 1 ou -1) d'un mois `aaaa-mm`, sans fuseau. */
@@ -170,18 +186,17 @@ export function shiftCalendarMonth(month: string, delta: 1 | -1): string {
 
 /**
  * Les cases d'un mois, semaine commençant le lundi : des cases vides jusqu'au premier jour, puis un jour par case ;
- * `hasChallenge` dit si le jour est dans `availableDays`.
+ * `selectable` dit si le jour est entre `minDay` et `maxDay` (inclus).
  */
-export function calendarCells(month: string, availableDays: readonly string[]): CalendarCell[] {
+export function calendarCells(month: string, minDay: string, maxDay: string): CalendarCell[] {
   const [year, number] = month.split('-').map(Number);
   const first = new Date(Date.UTC(year, number - 1, 1));
   const lead = (first.getUTCDay() + 6) % 7;
   const length = new Date(Date.UTC(year, number, 0)).getUTCDate();
-  const available = new Set(availableDays);
-  const cells: CalendarCell[] = Array.from({ length: lead }, () => ({ day: null, dayOfMonth: null, hasChallenge: false }));
+  const cells: CalendarCell[] = Array.from({ length: lead }, () => ({ day: null, dayOfMonth: null, selectable: false }));
   for (let d = 1; d <= length; d++) {
     const day = `${month}-${String(d).padStart(2, '0')}`;
-    cells.push({ day, dayOfMonth: d, hasChallenge: available.has(day) });
+    cells.push({ day, dayOfMonth: d, selectable: day >= minDay && day <= maxDay });
   }
   return cells;
 }

@@ -57,6 +57,13 @@ describe('ADMIN_ROUTES', () => {
     expect(await landOn('/admin/defis?mois=2026-10')).toBe('/admin/dashboard');
   });
 
+  it('l\'ancien onglet Stats, coupé en Audience et Jeu, mène à Audience ; les deux pages gardent leur adresse', async () => {
+    expect(await landOn('/admin?tab=stats')).toBe('/admin/audience');
+    expect(await landOn('/admin/stats')).toBe('/admin/audience');
+    expect(await landOn('/admin/audience')).toBe('/admin/audience');
+    expect(await landOn('/admin/jeu')).toBe('/admin/jeu');
+  });
+
   it('l\'ancien onglet Actions mène aux Morceaux, où le cooldown se règle', async () => {
     expect(await landOn('/admin?tab=actions')).toBe('/admin/catalogue');
     expect(await landOn('/admin/actions')).toBe('/admin/catalogue');

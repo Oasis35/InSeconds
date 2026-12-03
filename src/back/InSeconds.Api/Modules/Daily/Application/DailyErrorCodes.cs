@@ -37,6 +37,26 @@ public static class DailyErrorCodes
 
     /// <summary>Le palier annoncé est inférieur à la durée que le serveur a vu écouter sur ce morceau (anti-triche).</summary>
     public const string ListenedBelowMinimum = "daily.listened_duration_below_verified_minimum";
+
+    // Réparation du défi du jour par l'admin (Admin/RepairTodayChallenge.cs).
+
+    /// <summary>Pas de défi aujourd'hui : rien à remplacer ni à refaire.</summary>
+    public const string ChallengeMissing = "daily.challenge_missing";
+
+    /// <summary>Le défi du jour existe déjà : rien à générer.</summary>
+    public const string ChallengeExists = "daily.challenge_exists";
+
+    /// <summary>Pas assez de morceaux jouables hors cooldown pour ce tirage.</summary>
+    public const string PoolInsufficient = "daily.pool_insufficient";
+
+    /// <summary>Des joueurs ont déjà une réponse ou un verrou sur ce morceau : il ne se remplace plus.</summary>
+    public const string RepairTrackPlayed = "daily.repair_track_played";
+
+    /// <summary>Des parties sont en cours : leur navigateur garde les extraits du défi, aucun morceau ne change sous elles.</summary>
+    public const string RepairSessionsInProgress = "daily.repair_sessions_in_progress";
+
+    /// <summary>Des parties ont commencé : le défi entier ne se refait plus.</summary>
+    public const string RepairSessionsStarted = "daily.repair_sessions_started";
 }
 
 /// <summary>
@@ -64,4 +84,10 @@ public static class DailyAdminErrorCodes
 
     /// <summary>Un recalcul de toutes les photos figées est déjà en cours : on ne le double pas.</summary>
     public const string RecomputeInProgress = "admin.recompute_in_progress";
+
+    /// <summary>La clé n'est pas un réglage que l'admin a le droit de modifier (<c>PUT /api/admin/daily/game-settings/{key}</c>).</summary>
+    public const string SettingUnknown = "admin.setting_unknown";
+
+    /// <summary>La valeur est hors des bornes du réglage ou incohérente : rien n'est écrit (le démarrage la refuserait).</summary>
+    public const string SettingInvalid = "admin.setting_invalid";
 }

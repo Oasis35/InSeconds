@@ -1,19 +1,24 @@
-import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
+import { TrackDetailComponent } from '../../ui/pool/track-detail/track-detail.component';
+import { injectDetailParam } from '../detail/detail-param';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
-import { AdminCounts } from '../../data-access/admin-counts';
 import { PoolStore } from '../../data-access/pool.store';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
 import { MODE_VIEWS, POOL_VIEW } from '../../domain/pool-views';
-import { ContentTabsComponent } from '../../ui/content-tabs/content-tabs.component';
 import { PoolCooldownComponent } from '../../ui/pool/pool-cooldown/pool-cooldown.component';
+import { PoolSelectionBarComponent } from '../../ui/pool/pool-selection-bar/pool-selection-bar.component';
+import { PoolSummaryComponent } from '../../ui/pool/pool-summary/pool-summary.component';
 import { PoolFilterBarComponent } from '../../ui/pool/pool-filter-bar/pool-filter-bar.component';
 import { PoolTableComponent } from '../../ui/pool/pool-table/pool-table.component';
 import { PoolToolbarComponent } from '../../ui/pool/pool-toolbar/pool-toolbar.component';
@@ -37,8 +42,8 @@ const DIALOG_MAX_WIDTH = '26rem';
 @Component({
   selector: 'app-catalogue-page',
   imports: [
-    TranslatePipe, ErrorMessageComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
-    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, ContentTabsComponent,
+    TranslatePipe, AdminLoadErrorComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
+    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolSelectionBarComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
   ],
   providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,17 +51,17 @@ const DIALOG_MAX_WIDTH = '26rem';
   // tableau et déborderait de l'écran du téléphone au lieu de faire défiler le tableau seul.
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
-    <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
-      <app-content-tabs [candidates]="candidateCount()" />
-
+    <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null">
       <app-pool-cooldown [cooldown]="pool.cooldown()" [status]="pool.cooldownSave()" (savePercent)="pool.saveCooldown($event)" />
 
       <app-pool-view-selector [view]="pool.view()" (viewChange)="setView($event)" />
 
+      @if (isPool() && pool.tracks().length > 0) {
+        <app-pool-summary [headcounts]="pool.headcounts()" />
+      }
+
       <app-pool-toolbar
         [view]="pool.view()"
-        [selectedCount]="pool.selectedIds().length"
-        [selectionHasUsedTrack]="pool.selectionHasUsedTrack()"
         [totalCount]="pool.tracks().length"
         [availableCount]="pool.availableCount()"
         [usedCount]="pool.usedCount()"
@@ -64,13 +69,14 @@ const DIALOG_MAX_WIDTH = '26rem';
         [missingPreviewCount]="pool.missingPreviewCount()"
         [cooldownDays]="pool.cooldownDays()"
         [cooldownTone]="pool.cooldownTone()"
+        [statusFilter]="pool.filters().status"
+        [previewFilter]="pool.filters().preview"
+        (statusChange)="pool.setStatus($event)"
+        (previewChange)="pool.setPreview($event)"
+        (showAll)="showAllTracks()"
         [addPanelOpen]="search.open()"
-        [rechecking]="pool.recheckingIds().length > 0"
         [hardestFirst]="pool.sort()?.column === 'found' && pool.sort()?.direction === 'asc'"
         (sortHardest)="pool.sortByHardest()"
-        (deselectAll)="pool.clearSelection()"
-        (deleteSelection)="deleteSelection()"
-        (recheckSelection)="pool.recheckPreviews(pool.selectedIds())"
         (toggleAdd)="togglePanel()" />
 
       @if (isPool() && search.open()) {
@@ -102,6 +108,56 @@ const DIALOG_MAX_WIDTH = '26rem';
         (lastUsedToChange)="pool.setLastUsedTo($event)"
         (resetFilters)="pool.resetFilters()" />
 
+      @if (!selected()) {
+        <ng-container *ngTemplateOutlet="feedback" />
+      }
+
+      @if (pool.error(); as error) {
+        <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="pool.load()" />
+      }
+
+      <!-- Un chargement en échec n'est pas un pool vide : l'erreur est affichée au-dessus, sans « aucun morceau ». -->
+      @if (!pool.error() || pool.tracks().length > 0) {
+      <app-pool-table
+        [tracks]="pool.pageTracks()"
+        [view]="pool.view()"
+        [selectedIds]="pool.selectedIds()"
+        [wide]="wide()"
+        [openId]="selected()?.id ?? null"
+        [sort]="pool.sort()"
+        [page]="pool.page()"
+        [pages]="pool.pages()"
+        [filteredCount]="pool.filtered().length"
+        [totalCount]="pool.tracks().length"
+        [loading]="pool.isPending() && pool.tracks().length === 0"
+        (sortBy)="pool.sortBy($event)"
+        (toggleSelection)="pool.toggleSelection($event)"
+        (togglePage)="pool.togglePageSelection()"
+        [activeId]="activeId()" [playing]="player.playing()" [loadingId]="loadingId()" [failedId]="failedId()"
+        (open)="detail.open($event.id.toString())"
+        (listen)="listenInRow($event)" (edit)="edit($event)" (delete)="deleteTracks([$event])"
+        (previousPage)="pool.previousPage()"
+        (nextPage)="pool.nextPage()" />
+      }
+
+      @if (isPool() && pool.selectedIds().length > 0) {
+        <app-pool-selection-bar [count]="pool.selectedIds().length" [hasUsedTrack]="pool.selectionHasUsedTrack()"
+          [rechecking]="pool.recheckingIds().length > 0" (deselectAll)="pool.clearSelection()" (delete)="deleteSelection()"
+          (recheck)="pool.recheckPreviews(pool.selectedIds())" />
+      }
+    </div>
+
+    @if (selected(); as track) {
+      <app-admin-detail [heading]="track.artist" [modal]="!wide()" (closed)="detail.close()">
+        <ng-container *ngTemplateOutlet="feedback" />
+        <app-track-detail [track]="track" [view]="pool.view()"
+          [rechecking]="pool.recheckingIds().includes(track.id)" [toggling]="pool.togglingIds().includes(track.id)"
+          (listen)="listen($event)" (edit)="edit($event)" (replace)="replace($event)" (delete)="deleteTracks([$event])"
+          (recheck)="pool.recheckPreviews([$event.id])" (toggleDisabled)="pool.toggleDisabled($event)" (openInPool)="openInPool($event)" />
+      </app-admin-detail>
+    }
+
+    <ng-template #feedback>
       @if (pool.toggleError(); as kind) {
         <p class="text-xs" role="alert" style="color:var(--color-fail)">
           {{ (kind === 'inToday' ? 'admin.pool.disableInTodayError' : 'admin.pool.disableError') | translate }}
@@ -116,38 +172,7 @@ const DIALOG_MAX_WIDTH = '26rem';
           {{ 'admin.pool.recheckSummary' | translate: summary }}
         </p>
       }
-
-      @if (pool.error(); as error) {
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
-      }
-
-      <!-- Un chargement en échec n'est pas un pool vide : l'erreur est affichée au-dessus, sans « aucun morceau ». -->
-      @if (!pool.error() || pool.tracks().length > 0) {
-      <app-pool-table
-        [tracks]="pool.pageTracks()"
-        [view]="pool.view()"
-        [selectedIds]="pool.selectedIds()"
-        [togglingIds]="pool.togglingIds()"
-        [recheckingIds]="pool.recheckingIds()"
-        [sort]="pool.sort()"
-        [page]="pool.page()"
-        [pages]="pool.pages()"
-        [filteredCount]="pool.filtered().length"
-        [totalCount]="pool.tracks().length"
-        [loading]="pool.isPending() && pool.tracks().length === 0"
-        (sortBy)="pool.sortBy($event)"
-        (toggleSelection)="pool.toggleSelection($event)"
-        (listen)="listen($event)"
-        (edit)="edit($event)"
-        (openInPool)="pool.openInPool($event)"
-        (toggleDisabled)="pool.toggleDisabled($event)"
-        (recheck)="pool.recheckPreviews([$event.id])"
-        (replace)="replace($event)"
-        (delete)="deleteTracks([$event])"
-        (previousPage)="pool.previousPage()"
-        (nextPage)="pool.nextPage()" />
-      }
-    </div>
+    </ng-template>
   `,
 })
 export class CataloguePage {
@@ -156,13 +181,28 @@ export class CataloguePage {
   private readonly player = inject(AudioPreviewPlayer);
   private readonly catalogue = inject(CatalogueApi);
   protected readonly errorMessageKey = errorMessageKey;
-  /** Les candidats du sas à traiter, connus une fois le sas ouvert ; `null` avant. */
-  protected readonly candidateCount = inject(AdminCounts).candidates;
   protected readonly isPool = computed(() => this.pool.view() === POOL_VIEW);
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  /** La feuille de détail d'un morceau : son identifiant dans l'adresse (`?morceau=12`), Retour la ferme. */
+  protected readonly detail = injectDetailParam('morceau');
+  protected readonly wide = inject(WIDE_SCREEN);
+  /** La ligne dont l'extrait est chargé dans le lecteur de la page : la clé du lecteur est l'identifiant du morceau (la fenêtre d'écoute n'en pose pas). */
+  protected readonly activeId = computed(() => {
+    const key = this.player.key();
+    return key === null ? null : Number(key);
+  });
+  /** Son adresse d'extrait est en cours de demande : rien n'est encore chargé dans le lecteur. */
+  protected readonly loadingId = computed(() => (this.player.url() === null ? this.activeId() : null));
+  /** Le morceau dont l'extrait n'a pas pu être lu au dernier essai. */
+  protected readonly failedId = signal<number | null>(null);
+  protected readonly selected = computed(() => {
+    const value = this.detail.value();
+    if (value === null) return null;
+    return this.pool.tracks().find(t => t.id === Number(value)) ?? null;
+  });
 
   protected readonly searchErrorKey = computed(() => {
     const error = this.search.searchError();
@@ -179,8 +219,9 @@ export class CataloguePage {
     if (MODE_VIEWS.some(mode => mode.id === view)) this.pool.setView(view as string);
     const page = Number(this.route.snapshot.queryParamMap.get('page'));
     if (Number.isInteger(page) && page >= 1) this.pool.goToPage(page - 1);
-    // Le lien « Sans extrait » du panneau technique (`?extrait=absent`) ouvre le pool filtré ; le paramètre est retiré ensuite.
-    if (this.route.snapshot.queryParamMap.get('extrait') === 'absent') this.pool.setPreview('missing');
+    // Le lien « Actifs sans extrait » de la page Système (`?extrait=absent`) ouvre le pool filtré sur le même nombre que la santé du catalogue
+    // (actifs seulement) ; le paramètre est retiré ensuite.
+    if (this.route.snapshot.queryParamMap.get('extrait') === 'absent') this.pool.setPreview('missingActive');
 
     // Vue et page → adresse, seulement une fois le pool chargé (avant, la grille n'a qu'une page et celle de
     // l'adresse serait effacée). `replaceUrl` : « précédent » ne revient pas page par page, ni vue par vue.
@@ -203,7 +244,35 @@ export class CataloguePage {
       onCleanup(() => clearTimeout(timer));
     });
 
+    // Un morceau de l'adresse que le pool ne connaît pas (supprimé, lien périmé) : la feuille se referme.
+    effect(() => {
+      if (this.pool.isFulfilled() && this.detail.value() !== null && this.selected() === null) untracked(() => this.detail.close());
+    });
+
+    // L'échec d'un morceau s'efface dès qu'un autre extrait est chargé (autre ligne ou fenêtre d'écoute de la feuille).
+    effect(() => {
+      const id = this.activeId();
+      if (id !== null) untracked(() => { if (this.failedId() !== id) this.failedId.set(null); });
+    });
+
+    // Un seul lecteur : la ligne en lecture qui quitte le pool (supprimée) coupe le son.
+    effect(() => {
+      const id = this.activeId();
+      if (id !== null && !this.pool.tracks().some(t => t.id === id)) untracked(() => this.player.stop());
+    });
+
     void this.pool.load();
+  }
+
+  protected showAllTracks(): void {
+    this.pool.setStatus('all');
+    this.pool.setPreview('all');
+  }
+
+  /** Un morceau d'une vue de mode s'ouvre dans le pool : la feuille se ferme, le pool est filtré sur lui. */
+  protected openInPool(track: PoolTrack): void {
+    this.detail.close();
+    this.pool.openInPool(track);
   }
 
   // --- panneau de recherche : liaison avec le filtre du tableau ---
@@ -250,6 +319,20 @@ export class CataloguePage {
   protected listen(track: PoolTrack): void {
     const data: PreviewTrackData = { artist: track.artist, title: track.title, loadPreviewUrl: () => this.catalogue.findPreviewUrl(track) };
     this.modal.open(PreviewTrackDialog, { data, maxWidth: DIALOG_MAX_WIDTH, injector: this.injector });
+  }
+
+  /**
+   * Écoute dans la ligne, sans fenêtre : l'adresse est redemandée à chaque écoute (elle expire, piège 14), un second clic met en pause, une autre
+   * ligne coupe la première. Sans adresse (plus d'extrait chez Deezer), le bouton de la ligne le dit.
+   */
+  protected async listenInRow(track: PoolTrack): Promise<void> {
+    const key = String(track.id);
+    this.failedId.set(null);
+    await this.player.listen(key, () => this.catalogue.findPreviewUrl(track));
+    if (this.player.key() === key && this.player.url() === null) {
+      this.player.stop();
+      this.failedId.set(track.id);
+    }
   }
 
   protected edit(track: PoolTrack): void {

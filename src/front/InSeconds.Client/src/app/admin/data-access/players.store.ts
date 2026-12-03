@@ -2,8 +2,10 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
-import { PermissionDefinition, PlayerGame, RegisteredPlayer, filterPlayers, streakBuckets } from '../domain/registered-player';
-import { AdminCounts } from './admin-counts';
+import {
+  PermissionDefinition, PlayerCountFilter, PlayerGame, PlayerSort, RegisteredPlayer, TESTER_PERMISSION, filterPlayers, hasPermission,
+  matchesCountFilter, sortPlayers, streakBuckets,
+} from '../domain/registered-player';
 import { AdminPlayersApi } from './players.api';
 
 export type HistoryStatus = 'idle' | 'loading' | 'error';
@@ -18,11 +20,15 @@ interface PlayersState {
   /** Part des joueurs d'un jour revenus le lendemain (30 jours), `null` sans joueur sur la période. */
   nextDayReturnRate: number | null;
   filter: string;
-  /** Ligne dépliée (une seule à la fois). */
-  expandedId: string | null;
+  /** Le filtre posé par un compteur de l'onglet (récents, testeurs, une tranche de séries), `null` : tous les comptes. */
+  countFilter: PlayerCountFilter | null;
+  /** L'ordre de la liste. */
+  sort: PlayerSort;
+  /** Le compte dont la feuille de détail est ouverte (un seul à la fois). */
+  selectedId: string | null;
   /** Dernier historique lu par joueur : reste affiché pendant un rechargement et si celui-ci échoue. */
   histories: Readonly<Record<string, readonly PlayerGame[]>>;
-  /** État de la lecture de l'historique du joueur déplié. */
+  /** État de la lecture de l'historique du compte ouvert. */
   historyStatus: HistoryStatus;
   /** Les droits que l'écran montre (déclarés par les modules). */
   definitions: readonly PermissionDefinition[];
@@ -38,26 +44,53 @@ interface PlayersState {
 
 /**
  * L'onglet Joueurs : comptes inscrits (lus à l'ouverture avec leurs droits et la liste des droits connus, deux lectures pour tous les
- * interrupteurs), filtre texte, ligne dépliée et son historique, relu à chaque dépliage (une partie a pu être jouée entre-temps).
+ * interrupteurs), filtre texte, filtre d'un compteur, tri, compte ouvert dans la feuille de détail et son historique, relu à chaque
+ * ouverture (une partie a pu être jouée entre-temps). Aucune mutation locale : après un droit donné ou un pseudo remis à zéro, la liste est relue.
  */
 export const AdminPlayersStore = signalStore(
   withRequestStatus(),
   withState<PlayersState>({
-    players: [], nextDayReturnRate: null, filter: '', expandedId: null, histories: {}, historyStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
+    players: [], nextDayReturnRate: null, filter: '', countFilter: null, sort: 'lastSeen', selectedId: null, histories: {}, historyStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
   }),
-  withComputed(({ players, filter, expandedId, histories, historyStatus }) => ({
-    filteredPlayers: computed(() => filterPlayers(players(), filter())),
+  withComputed(({ players, filter, countFilter, sort, selectedId, histories, historyStatus }) => ({
+    filteredPlayers: computed(() => {
+      const kept = countFilter();
+      const now = Date.now();
+      const byText = filterPlayers(players(), filter());
+      return sortPlayers(kept === null ? byText : byText.filter(p => matchesCountFilter(p, kept, now)), sort());
+    }),
+    /** Les compteurs « récents » et « testeurs », sur tous les comptes (jamais sur la liste déjà filtrée). */
+    recentCount: computed(() => {
+      const now = Date.now();
+      return players().filter(p => matchesCountFilter(p, 'recent', now)).length;
+    }),
+    testerCount: computed(() => players().filter(p => hasPermission(p, TESTER_PERMISSION)).length),
     /** Les séries en cours des comptes, par longueur. */
     streaks: computed(() => streakBuckets(players())),
-    /** Historique à montrer pour la ligne dépliée : les parties connues (ou `null`) et l'état de la lecture. */
-    expandedHistory: computed(() => {
-      const id = expandedId();
+    /** Un filtre ou un texte est posé : la liste montrée n'est pas la liste entière. */
+    isNarrowed: computed(() => countFilter() !== null || filter().trim().length > 0),
+    /** Historique à montrer pour le compte ouvert : les parties connues (ou `null`) et l'état de la lecture. */
+    selectedHistory: computed(() => {
+      const id = selectedId();
       return id === null ? null : { games: histories()[id] ?? null, status: historyStatus() };
     }),
   })),
-  withMethods((store, api = inject(AdminPlayersApi), counts = inject(AdminCounts)) => {
+  withMethods((store, api = inject(AdminPlayersApi)) => {
     let latestLoad = 0;
     let latestHistory = 0;
+
+    /** Relit les comptes sans repasser par l'état de chargement : la liste et la feuille ouverte restent à l'écran. Un échec se lit dans `error`. */
+    async function refresh(): Promise<void> {
+      const mine = ++latestLoad;
+      try {
+        const page = await api.list();
+        if (mine !== latestLoad) return;
+        patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate });
+      } catch (error) {
+        const appError = await toAppError(error);
+        if (mine === latestLoad) patchState(store, setError(appError));
+      }
+    }
 
     return {
       async load(): Promise<void> {
@@ -66,7 +99,6 @@ export const AdminPlayersStore = signalStore(
         try {
           const [page, definitions] = await Promise.all([api.list(), api.listPermissionDefinitions()]);
           if (mine !== latestLoad) return;
-          counts.setPlayers(page.players.length);
           patchState(store, { players: page.players, nextDayReturnRate: page.nextDayReturnRate, definitions, permissionError: null }, setFulfilled());
         } catch (error) {
           const appError = await toAppError(error);
@@ -75,10 +107,18 @@ export const AdminPlayersStore = signalStore(
       },
 
       setFilter: (filter: string) => patchState(store, { filter }),
+      /** Pose le filtre d'un compteur ; le même une seconde fois le retire (tous les comptes). */
+      toggleCountFilter: (key: PlayerCountFilter) => patchState(store, { countFilter: store.countFilter() === key ? null : key }),
+      /** Retire le filtre d'un compteur (le compteur « Tous »). */
+      clearCountFilter: () => patchState(store, { countFilter: null }),
+      /** Retire le texte et le filtre d'un compteur : la liste entière. */
+      clearFilters: () => patchState(store, { filter: '', countFilter: null }),
+      /** Les derniers inscrits d'abord, ou de nouveau les plus récemment vus (l'ordre de l'API). */
+      toggleCreatedSort: () => patchState(store, { sort: store.sort() === 'created' ? 'lastSeen' : 'created' }),
 
       /**
-       * Donne (ou retire) un droit à un compte. L'état affiché ne change qu'une fois l'API d'accord ; un refus se lit dans `permissionError`.
-       * Rend `true` si c'est fait.
+       * Donne (ou retire) un droit à un compte, puis relit la liste : l'état affiché est celui du serveur, jamais une supposition. Un refus se lit
+       * dans `permissionError` (l'interrupteur reste à son état). Rend `true` si c'est fait.
        */
       async setPermission(playerId: string, key: string, enabled: boolean): Promise<boolean> {
         const id = permissionId(playerId, key);
@@ -86,13 +126,7 @@ export const AdminPlayersStore = signalStore(
         patchState(store, { permissionPending: [...store.permissionPending(), id], permissionError: null });
         try {
           await api.setPermission(playerId, key, enabled);
-          patchState(store, {
-            players: store.players().map(p => {
-              if (p.id !== playerId) return p;
-              const others = p.permissions.filter(k => k !== key);
-              return { ...p, permissions: enabled ? [...others, key].sort((a, b) => a.localeCompare(b)) : others };
-            }),
-          });
+          await refresh();
           return true;
         } catch (error) {
           patchState(store, { permissionError: await toAppError(error) });
@@ -103,15 +137,15 @@ export const AdminPlayersStore = signalStore(
       },
 
       /**
-       * Remet le pseudo d'un compte à zéro (modération) : l'API attribue un pseudo neutre, que la liste montre aussitôt. Rend `true` si c'est fait ;
-       * un refus se lit dans `pseudoResetError` et ne change rien.
+       * Remet le pseudo d'un compte à zéro (modération) : l'API attribue un pseudo neutre, que la liste relue montre ensuite. Rend `true` si c'est
+       * fait ; un refus se lit dans `pseudoResetError` et ne change rien.
        */
       async resetPseudo(playerId: string): Promise<boolean> {
         if (store.pseudoResetPending().includes(playerId)) return false;
         patchState(store, { pseudoResetPending: [...store.pseudoResetPending(), playerId], pseudoResetError: null });
         try {
-          const pseudo = await api.resetPseudo(playerId);
-          patchState(store, { players: store.players().map(p => (p.id === playerId ? { ...p, pseudo } : p)) });
+          await api.resetPseudo(playerId);
+          await refresh();
           return true;
         } catch (error) {
           patchState(store, { pseudoResetError: await toAppError(error) });
@@ -121,15 +155,15 @@ export const AdminPlayersStore = signalStore(
         }
       },
 
-      /** Déplie la ligne (et relit son historique), ou la replie si elle l'était. */
-      async toggle(playerId: string): Promise<void> {
-        if (store.expandedId() === playerId) {
-          latestHistory++;
-          patchState(store, { expandedId: null, historyStatus: 'idle' });
+      /** Ouvre la feuille d'un compte (et relit son historique), ou la ferme avec `null`. */
+      async show(playerId: string | null): Promise<void> {
+        if (playerId === store.selectedId()) return;
+        const mine = ++latestHistory;
+        if (playerId === null) {
+          patchState(store, { selectedId: null, historyStatus: 'idle', permissionError: null, pseudoResetError: null });
           return;
         }
-        const mine = ++latestHistory;
-        patchState(store, { expandedId: playerId, historyStatus: 'loading' });
+        patchState(store, { selectedId: playerId, historyStatus: 'loading', permissionError: null, pseudoResetError: null });
         try {
           const games = await api.history(playerId);
           if (mine !== latestHistory) return;

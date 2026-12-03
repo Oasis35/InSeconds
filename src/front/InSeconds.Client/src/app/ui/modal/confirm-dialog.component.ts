@@ -26,10 +26,10 @@ export interface ConfirmDialogData {
       <p style="white-space:pre-line">{{ data.body }}</p>
       <div modalActions class="flex gap-3 pt-5">
         <button appButton type="button" [variant]="data.tone === 'danger' ? 'danger' : 'primary'" class="flex-1"
-          (click)="ref.close(true)">
+          data-testid="confirm-yes" (click)="ref.close(true)">
           {{ data.confirmLabel }}
         </button>
-        <button appButton type="button" variant="secondary" class="flex-1" cdkFocusInitial (click)="ref.close(false)">
+        <button appButton type="button" variant="secondary" class="flex-1" cdkFocusInitial data-testid="confirm-no" (click)="ref.close(false)">
           {{ data.cancelLabel }}
         </button>
       </div>

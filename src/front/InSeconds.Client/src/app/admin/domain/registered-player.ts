@@ -80,12 +80,62 @@ export interface StreakBuckets {
   readonly total: number;
 }
 
+/** Les bornes (incluses) de chaque tranche : un compteur et le filtre qu'il pose lisent la même table. */
+const STREAK_RANGES: Readonly<Record<StreakBucketKey, { readonly min: number; readonly max: number }>> = {
+  oneDay: { min: 1, max: 1 },
+  short: { min: 2, max: 6 },
+  long: { min: 7, max: Number.POSITIVE_INFINITY },
+};
+
+/** Une tranche de séries : le compteur de l'onglet Joueurs, qui sert aussi de filtre. */
+export type StreakBucketKey = 'oneDay' | 'short' | 'long';
+
+/** Le compte est dans cette tranche de série en cours (une série de 0 n'est dans aucune). */
+export function inStreakBucket(player: Pick<RegisteredPlayer, 'currentStreak'>, key: StreakBucketKey): boolean {
+  const { min, max } = STREAK_RANGES[key];
+  return player.currentStreak >= min && player.currentStreak <= max;
+}
+
 export function streakBuckets(players: readonly Pick<RegisteredPlayer, 'currentStreak'>[]): StreakBuckets {
-  const oneDay = players.filter(p => p.currentStreak === 1).length;
-  const short = players.filter(p => p.currentStreak >= 2 && p.currentStreak <= 6).length;
-  const long = players.filter(p => p.currentStreak >= 7).length;
+  const oneDay = players.filter(p => inStreakBucket(p, 'oneDay')).length;
+  const short = players.filter(p => inStreakBucket(p, 'short')).length;
+  const long = players.filter(p => inStreakBucket(p, 'long')).length;
   return { oneDay, short, long, total: oneDay + short + long };
 }
 
 /** Le droit du rôle admin : montré par le badge « Admin » (pas de pastille), jamais retiré au dernier admin. */
 export const ADMIN_PERMISSION = 'players.admin';
+
+/** Le droit de testeur : ouvre Survie. Un compteur de l'onglet Joueurs le compte et le filtre. */
+export const TESTER_PERMISSION = 'players.tester';
+
+/** Un compte est « récent » s'il s'est inscrit depuis ce nombre de jours. */
+export const RECENT_SIGNUP_DAYS = 7;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Le compte s'est inscrit depuis `RECENT_SIGNUP_DAYS` jours ou moins (`now` : instant courant en millisecondes). */
+export function isRecentSignup(player: Pick<RegisteredPlayer, 'createdAt'>, now: number): boolean {
+  const created = Date.parse(player.createdAt);
+  return !Number.isNaN(created) && created >= now - RECENT_SIGNUP_DAYS * DAY_MS;
+}
+
+/** Un compteur de l'onglet Joueurs qui sert de filtre : les inscrits récents, les testeurs, ou une tranche de séries. */
+export type PlayerCountFilter = 'recent' | 'testers' | StreakBucketKey;
+
+/** Le compte passe ce filtre de compteur. */
+export function matchesCountFilter(player: RegisteredPlayer, filter: PlayerCountFilter, now: number): boolean {
+  switch (filter) {
+    case 'recent': return isRecentSignup(player, now);
+    case 'testers': return hasPermission(player, TESTER_PERMISSION);
+    default: return inStreakBucket(player, filter);
+  }
+}
+
+/** L'ordre de la liste : les plus récemment vus d'abord (celui de l'API), ou les derniers inscrits d'abord. */
+export type PlayerSort = 'lastSeen' | 'created';
+
+export function sortPlayers(players: readonly RegisteredPlayer[], sort: PlayerSort): readonly RegisteredPlayer[] {
+  if (sort === 'lastSeen') return players;
+  return [...players].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+}

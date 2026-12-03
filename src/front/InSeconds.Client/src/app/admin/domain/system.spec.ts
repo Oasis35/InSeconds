@@ -1,6 +1,6 @@
 import { JobLastRun, JobState } from './job';
 import {
-  NextChallenge, NightlyJob, alertCount, backupAlert, backupTone, deployedBranch, deploymentVerdict, jobTone, nextChallengeState, nightlyJobs, sameCommit, shortCommit, toCiState,
+  NIGHTLY_JOBS, NIGHTLY_JOB_MAX_AGE_HOURS, NextChallenge, NightlyJob, alertCount, alertList, backupAlert, backupExpected, backupTone, deployedBranch, expectedNightlyJobs, deploymentVerdict, jobTone, nextChallengeState, nightlyJobs, sameCommit, shortCommit, toCiState,
 } from './system';
 
 const AT = '2026-11-04T00:00:03Z';
@@ -78,6 +78,50 @@ describe('système (domaine)', () => {
     expect(backupAlert('failed')).toBe(true);
     expect(backupAlert('stale')).toBe(true);
     expect(backupAlert('none')).toBe(false);
+  });
+
+  it('une sauvegarde attendue (la prod) qui n\'a jamais réussi est une alerte ; ailleurs, aucune sauvegarde est la normale', () => {
+    expect(backupAlert('none', true)).toBe(true);
+    expect(backupAlert('none', false)).toBe(false);
+    expect(backupAlert('ok', true)).toBe(false);
+    expect(['main', 'env/staging', null].map(b => backupExpected(b as 'main' | 'env/staging' | null))).toEqual([true, false, false]);
+  });
+
+  it('alertes : la sauvegarde et son contrôle jamais réussis comptent chacun, avec leur clé', () => {
+    const base = { verdict: 'aligned' as const, apiDown: false, jobs: [], ci: [] };
+    expect(alertList({ ...base, backup: 'none', restoreTest: 'none', backupExpected: true }).map(a => a.key)).toEqual(['backupNever', 'restoreNever']);
+    expect(alertList({ ...base, backup: 'none', restoreTest: 'none' })).toEqual([]);
+    expect(alertList({ ...base, backup: 'failed', restoreTest: 'stale', backupExpected: true }).map(a => a.key)).toEqual(['backupFailed', 'restoreStale']);
+  });
+
+  it('tâche de la nuit : en retard au-delà de la fenêtre (26 h), à la limite pas encore, jamais passée en retard si attendue', () => {
+    expect(NIGHTLY_JOB_MAX_AGE_HOURS).toBe(26);
+    const now = new Date('2026-11-04T09:00:00Z');
+    const at = (hoursAgo: number): JobLastRun => ({ ...run('catalogue-refresh', 'succeeded'), at: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString() });
+    const tone = (runs: JobLastRun[], expected: readonly string[] = NIGHTLY_JOBS) => nightlyJobs(runs, now, expected)[0].tone;
+
+    expect(tone([at(26)])).toBe('ok');
+    expect(tone([at(26.1)])).toBe('late');
+    expect(tone([])).toBe('late');
+    // Pas attendue ici (staging, local) : jamais jugée en retard ; sans `now` non plus.
+    expect(tone([at(40)], [])).toBe('ok');
+    expect(tone([], [])).toBe('none');
+    expect(nightlyJobs([at(40)])[0].tone).toBe('ok');
+    // Une tâche en échec, à surveiller ou en cours garde sa couleur : le retard ne s'y ajoute pas.
+    expect(tone([{ ...run('catalogue-refresh', 'failed'), at: at(40).at }])).toBe('error');
+    expect(tone([{ ...run('catalogue-refresh', 'processing'), at: at(40).at }])).toBe('running');
+  });
+
+  it('les tâches attendues : les quatre en prod, trois au staging (pas catalogue-refresh), aucune en local', () => {
+    expect(expectedNightlyJobs('main')).toEqual(NIGHTLY_JOBS);
+    expect(expectedNightlyJobs('env/staging')).not.toContain('catalogue-refresh');
+    expect(expectedNightlyJobs('env/staging')).toHaveLength(3);
+    expect(expectedNightlyJobs(null)).toEqual([]);
+  });
+
+  it('une tâche en retard compte une alerte, nommée', () => {
+    const jobs: NightlyJob[] = [{ id: 'daily-close-day', tone: 'late', at: AT }];
+    expect(alertList({ verdict: 'aligned', apiDown: false, backup: 'ok', restoreTest: 'ok', jobs, ci: [] })).toEqual([{ key: 'jobLate', subject: 'daily-close-day' }]);
   });
 
   it('le contrôle de restauration compte une alerte en échec ou en retard, aucune s\'il n\'a jamais tourné', () => {

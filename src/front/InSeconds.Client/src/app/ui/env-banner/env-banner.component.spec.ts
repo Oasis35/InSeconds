@@ -20,6 +20,18 @@ describe('EnvBannerComponent', () => {
     expect(banner!.textContent).toContain('DEV');
   });
 
+  it('pose has-env-banner sur <html> tant que le bandeau est là (hauteur retranchée des pages plein écran)', () => {
+    render('staging');
+    TestBed.tick();
+    expect(document.documentElement.classList.contains('has-env-banner')).toBe(true);
+  });
+
+  it('ne pose pas has-env-banner hors staging', () => {
+    render('production');
+    TestBed.tick();
+    expect(document.documentElement.classList.contains('has-env-banner')).toBe(false);
+  });
+
   for (const name of ['production', 'development', 'e2e']) {
     it(`n'affiche rien en ${name}`, () => {
       expect(render(name).querySelector('[data-testid="env-banner"]')).toBeNull();

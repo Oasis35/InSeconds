@@ -1,9 +1,12 @@
-import { PoolTrack, foundRate, isLongMissing, isUsed, isUsedByMode, usageOf } from './pool-track';
+import { PoolTrack, anyFoundRate, isLongMissing, isUsed, isUsedByMode, usageOf } from './pool-track';
 import { POOL_VIEW } from './pool-views';
 
 export type StatusFilter = 'all' | 'available' | 'used' | 'disabled';
-/** `missingLong` : manquant depuis `LONG_MISSING_DAYS` jours ou plus (le couac d'une nuit n'y figure pas). */
-export type PreviewFilter = 'all' | 'ok' | 'missing' | 'missingLong';
+/**
+ * `missingActive` : sans extrait et pas désactivé, le nombre de la santé du catalogue (Système) ; `missing` : sans extrait, désactivés compris ;
+ * `missingLong` : manquant depuis `LONG_MISSING_DAYS` jours ou plus (le couac d'une nuit n'y figure pas).
+ */
+export type PreviewFilter = 'all' | 'ok' | 'missing' | 'missingActive' | 'missingLong';
 
 /** Le filtre « Sans genre » : les morceaux dont aucun genre n'est connu (jamais lus chez Deezer, ou album sans genre). */
 export const GENRE_NONE = 'none';
@@ -62,7 +65,7 @@ export function isUsedIn(track: PoolTrack, view: string): boolean {
  * collée (« nicki minaj starships », piège 28) ne se trouve ni dans l'un ni dans l'autre pris à
  * part, et faisait disparaître un morceau pourtant bien présent dans le pool.
  */
-function matchesText(track: PoolTrack, text: string): boolean {
+export function matchesText(track: Pick<PoolTrack, 'artist' | 'title'>, text: string): boolean {
   if (!text) return true;
   const artist = track.artist.toLowerCase();
   const title = track.title.toLowerCase();
@@ -95,6 +98,7 @@ function matchesGenre(track: PoolTrack, genre: string): boolean {
 function matchesPreview(track: PoolTrack, preview: PreviewFilter, now: Date): boolean {
   if (preview === 'ok') return track.preview === 'available';
   if (preview === 'missing') return track.preview === 'missing';
+  if (preview === 'missingActive') return track.preview === 'missing' && !track.isDisabled;
   if (preview === 'missingLong') return isLongMissing(track, now);
   return true;
 }
@@ -142,7 +146,7 @@ function sortValue(track: PoolTrack, column: SortColumn, view: string): string |
     case 'lastUsedDate': return usage?.lastUsedDate ?? null;
     case 'unlockDate': return usage?.unlockDate ?? null;
     case 'usageCount': return usage?.usageCount ?? null;
-    case 'found': return foundRate(track, view === POOL_VIEW ? null : view);
+    case 'found': return anyFoundRate(track, view === POOL_VIEW ? null : view);
   }
 }
 

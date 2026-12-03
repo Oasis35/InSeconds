@@ -1,23 +1,27 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
+import { StoragePort } from '../../../core/storage/storage.port';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { AppError } from '../../../core/errors/app-error';
-import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
-import { AdminCounts } from '../../data-access/admin-counts';
 import { PoolStore } from '../../data-access/pool.store';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
-import { themeRows } from '../../domain/themes';
-import { ContentTabsComponent } from '../../ui/content-tabs/content-tabs.component';
+import { ThemeRow, themePageSizeOf, themeRows } from '../../domain/themes';
+import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { ThemeAddComponent } from '../../ui/themes/theme-add/theme-add.component';
 import { ThemeIconPickerComponent } from '../../ui/themes/theme-icon-picker/theme-icon-picker.component';
 import { ThemeDetailComponent } from '../../ui/themes/theme-detail/theme-detail.component';
 import { ThemeListComponent } from '../../ui/themes/theme-list/theme-list.component';
+
+/** Clé du stockage local : le nombre de morceaux par page de la liste d'un thème, propre à ce navigateur (donc à cet admin). */
+export const THEME_PAGE_SIZE_KEY = 'inseconds.admin.themePageSize';
 
 const DIALOG_MAX_WIDTH = '26rem';
 
@@ -31,19 +35,18 @@ type DeezerStatus = 'loading' | 'success' | 'error';
  */
 @Component({
   selector: 'app-themes-page',
-  imports: [TranslatePipe, ErrorMessageComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent, ContentTabsComponent],
+  imports: [TranslatePipe, AdminLoadErrorComponent, ThemeListComponent, ThemeDetailComponent, ThemeAddComponent, ThemeIconPickerComponent, AdminDetailComponent],
   providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
-    <div class="w-full max-w-2xl lg:max-w-none mx-auto flex flex-col gap-3">
+    <div class="w-full max-w-2xl lg:max-w-none mx-auto flex flex-col gap-3" [style.padding-right]="wide() && adding() && selected() ? '27rem' : null">
       <div class="flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:flex" [class.flex]="!selected()" [class.hidden]="selected()">
-        <app-content-tabs [candidates]="candidateCount()" class="w-full lg:w-auto" />
         <h1 class="text-xl font-semibold lg:sr-only" style="color:var(--text-hi)">{{ 'admin.themes.title' | translate }}</h1>
       </div>
 
       @if (pool.error(); as error) {
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+        <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="pool.load()" />
       }
 
       <div class="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-6 lg:items-start">
@@ -56,14 +59,9 @@ type DeezerStatus = 'loading' | 'success' | 'error';
           @if (selected(); as theme) {
             @if (pickingIcon()) {
               <app-theme-icon-picker [themeName]="theme.name" [current]="theme.icon" [errorKey]="detailErrorKey()" (closed)="pickingIcon.set(false)" (choose)="setIcon(theme.id, $event)" />
-            } @else if (adding()) {
-              <app-theme-add [poolTracks]="pool.tracks()" [themeId]="theme.id" [deezerQuery]="search.query()" [deezerResults]="search.results()"
-                [searching]="search.searching()" [searchErrorKey]="searchErrorKey()" [statuses]="deezerStatuses()"
-                (closed)="adding.set(false)" (listen)="listen($event)" (previewResult)="previewResult($event)"
-                (deezerQueryChange)="search.setQuery($event)" (addPicked)="addPicked(theme.id, $event)" (addDeezer)="addDeezer(theme.id, $event)" />
             } @else {
-              <app-theme-detail [theme]="theme" [tracks]="themeTracks()" [errorKey]="detailErrorKey()" [page]="page()" [ready]="pool.isFulfilled()" (pageChange)="page.set($event)" (back)="closeDetail()"
-                (rename)="renameTheme(theme.id, $event)" (remove)="deleteTheme(theme.id)" (addTracks)="adding.set(true)" (pickIcon)="pickingIcon.set(true)" (listen)="listen($event)"
+              <app-theme-detail [theme]="theme" [tracks]="themeTracks()" [errorKey]="detailErrorKey()" [page]="page()" [pageSize]="pageSize()" (pageSizeChange)="setPageSize($event)" [ready]="pool.isFulfilled()" (pageChange)="page.set($event)" (back)="closeDetail()"
+                (rename)="renameTheme(theme.id, $event)" (remove)="deleteTheme(theme.id)" (clear)="clearTheme(theme)" (addTracks)="adding.set(true)" (pickIcon)="pickingIcon.set(true)" (listen)="listen($event)"
                 (removeTrack)="removeTrack(theme.id, $event)" />
             }
           } @else {
@@ -72,6 +70,15 @@ type DeezerStatus = 'loading' | 'success' | 'error';
         </section>
       </div>
     </div>
+
+    @if (adding() && selected(); as theme) {
+      <app-admin-detail [heading]="'admin.themes.addTracks' | translate" [modal]="!wide()" (closed)="adding.set(false)">
+        <app-theme-add [sheet]="true" [poolTracks]="pool.tracks()" [themeId]="theme.id" [deezerQuery]="search.query()" [deezerResults]="search.results()"
+          [searching]="search.searching()" [searchErrorKey]="searchErrorKey()" [statuses]="deezerStatuses()"
+          (closed)="adding.set(false)" (listen)="listen($event)" (previewResult)="previewResult($event)"
+          (deezerQueryChange)="search.setQuery($event)" (addPicked)="addPicked(theme.id, $event)" (addDeezer)="addDeezer(theme.id, $event)" />
+      </app-admin-detail>
+    }
   `,
 })
 export class ThemesPage {
@@ -82,13 +89,15 @@ export class ThemesPage {
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
+  protected readonly wide = inject(WIDE_SCREEN);
   protected readonly errorMessageKey = errorMessageKey;
-  /** Les candidats du sas à traiter, connus une fois le sas ouvert ; `null` avant. */
-  protected readonly candidateCount = inject(AdminCounts).candidates;
-
   protected readonly selectedId = signal<number | null>(null);
   /** La page des morceaux du thème ouvert, à partir de 0. */
   protected readonly page = signal(0);
+  private readonly storage = inject(StoragePort);
+  /** Les morceaux par page, relus du stockage local (25 sans lui). */
+  protected readonly pageSize = signal(themePageSizeOf(this.storage.get(THEME_PAGE_SIZE_KEY)));
   protected readonly adding = signal(false);
   protected readonly pickingIcon = signal(false);
   protected readonly listErrorKey = signal<string | null>(null);
@@ -124,6 +133,11 @@ export class ThemesPage {
 
     inject(DestroyRef).onDestroy(() => this.search.setQuery(''));
     void this.pool.load();
+  }
+
+  protected setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.storage.set(THEME_PAGE_SIZE_KEY, String(size));
   }
 
   protected open(id: number): void {
@@ -164,6 +178,24 @@ export class ThemesPage {
       this.page.set(0);
       this.selectedId.set(null);
     }
+  }
+
+  /**
+   * « Vider le thème » : le retire de tous ses morceaux, après confirmation. Les morceaux restent dans le pool avec leurs autres thèmes, le thème
+   * reste dans la liste. Rien n'est modifié sur place : la liste est relue après l'action.
+   */
+  protected async clearTheme(theme: ThemeRow): Promise<void> {
+    const confirmed = await this.modal.confirm({
+      title: this.translate.instant('admin.themes.clearConfirmTitle', { name: theme.name }),
+      body: this.translate.instant('admin.themes.clearConfirmBody', { name: theme.name, count: theme.total }),
+      confirmLabel: this.translate.instant('admin.themes.clearConfirm'),
+      cancelLabel: this.translate.instant('admin.themes.cancel'),
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    const error = await this.pool.clearTheme(theme.id);
+    if (!error) this.page.set(0);
+    this.detailErrorKey.set(this.keyOf(error));
   }
 
   protected async removeTrack(themeId: number, track: PoolTrack): Promise<void> {

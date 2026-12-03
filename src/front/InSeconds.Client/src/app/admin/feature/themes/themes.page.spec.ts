@@ -3,12 +3,12 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AudioPreviewPlayer, PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../../core/audio-preview/audio-preview.player';
 import { PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
+import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { FakeCatalogueApi, fakeCatalogueApi, poolTrack, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
 import { fakeCooldownApi, provideCooldownApiFake } from '../../data-access/testing/fake-cooldown-api';
 import { PoolTheme, PoolTrack } from '../../domain/pool-track';
-import { ThemesPage } from './themes.page';
-import { stubContentTabs } from '../../ui/content-tabs/testing/content-tabs.stub';
+import { THEME_PAGE_SIZE_KEY, ThemesPage } from './themes.page';
 import { flushMicrotasks } from '../../../core/testing/settle';
 
 class FakeAudio implements PreviewAudio {
@@ -26,23 +26,26 @@ describe('ThemesPage', () => {
   let api: FakeCatalogueApi;
   let modal: { open: ReturnType<typeof vi.fn> };
   let router: { navigate: ReturnType<typeof vi.fn> };
+  let storage: MemoryStoragePort;
 
-  async function render(options: { query?: Record<string, string>; api?: Partial<FakeCatalogueApi>; tracks?: PoolTrack[] } = {}) {
+  async function render(options: { query?: Record<string, string>; api?: Partial<FakeCatalogueApi>; tracks?: PoolTrack[]; pageSize?: string } = {}) {
     api = fakeCatalogueApi({
       listTracks: vi.fn(async () => options.tracks ?? [aha, toto, eminem]), listThemes: vi.fn(async () => themes), ...options.api,
     });
     modal = { open: vi.fn() };
     router = { navigate: vi.fn(async () => true) };
+    storage = new MemoryStoragePort();
+    if (options.pageSize) storage.set(THEME_PAGE_SIZE_KEY, options.pageSize);
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideCatalogueApiFake(api), provideCooldownApiFake(fakeCooldownApi()),
         { provide: ModalService, useValue: modal },
         { provide: Router, useValue: router },
+        { provide: StoragePort, useValue: storage },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
         { provide: PREVIEW_AUDIO_FACTORY, useValue: () => new FakeAudio() },
       ],
     });
-    stubContentTabs(ThemesPage);
     const fixture = TestBed.createComponent(ThemesPage);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -72,13 +75,13 @@ describe('ThemesPage', () => {
     const tracks = Array.from({ length: 23 }, (_, i) => poolTrack({ id: i + 1, deezerTrackId: 100 + i, artist: 'Artiste', title: `Titre ${String(i + 1).padStart(2, '0')}`, themeIds: [1] }));
 
     it('ouvre la page de l\'adresse (?page=, à partir de 1)', async () => {
-      const { element } = await render({ query: { theme: '1', page: '3' }, tracks });
+      const { element } = await render({ query: { theme: '1', page: '3' }, tracks, pageSize: '10' });
 
       expect(element.querySelectorAll('[data-testid="theme-track"]')).toHaveLength(3);
     });
 
     it('écrit la page dans l\'adresse avec le thème, et l\'efface à la première', async () => {
-      const { element, settle } = await render({ query: { theme: '1' }, tracks });
+      const { element, settle } = await render({ query: { theme: '1' }, tracks, pageSize: '10' });
       expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { theme: 1, page: null } }));
 
       element.querySelector<HTMLButtonElement>('[data-testid="theme-page-next"]')!.click();
@@ -87,8 +90,34 @@ describe('ThemesPage', () => {
       expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { theme: 1, page: 2 }, replaceUrl: true }));
     });
 
+    it('montre 25 morceaux par page par défaut', async () => {
+      const { element } = await render({ query: { theme: '1' }, tracks });
+
+      expect(element.querySelectorAll('[data-testid="theme-track"]')).toHaveLength(23);
+    });
+
+    it('mémorise la taille choisie, la relit au prochain affichage et repart de la première page', async () => {
+      const { element, settle } = await render({ query: { theme: '1', page: '2' }, tracks, pageSize: '10' });
+
+      element.querySelector<HTMLButtonElement>('[data-testid="page-size-25"]')!.click();
+      await settle();
+
+      expect(storage.get(THEME_PAGE_SIZE_KEY)).toBe('25');
+      expect(element.querySelectorAll('[data-testid="theme-track"]')).toHaveLength(23);
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { theme: 1, page: null } }));
+      TestBed.resetTestingModule();
+      const again = await render({ query: { theme: '1' }, tracks, pageSize: '25' });
+      expect(again.element.querySelectorAll('[data-testid="theme-track"]')).toHaveLength(23);
+    });
+
+    it('une valeur abîmée du stockage retombe sur 25', async () => {
+      const { element } = await render({ query: { theme: '1' }, tracks, pageSize: 'abc' });
+
+      expect(element.querySelectorAll('[data-testid="theme-track"]')).toHaveLength(23);
+    });
+
     it('revient à la première page en ouvrant un autre thème', async () => {
-      const { element, settle } = await render({ query: { theme: '1', page: '2' }, tracks });
+      const { element, settle } = await render({ query: { theme: '1', page: '2' }, tracks, pageSize: '10' });
 
       (element.querySelector('[data-testid="theme-back"]') as HTMLElement).click();
       await settle();
@@ -212,6 +241,8 @@ describe('ThemesPage', () => {
   it('supprime un thème vide et referme le détail', async () => {
     const { element, settle } = await render({ query: { theme: '2' }, tracks: [eminem] });
 
+    element.querySelector<HTMLButtonElement>('[data-testid="theme-more"]')!.click();
+    await settle();
     element.querySelector<HTMLButtonElement>('[data-testid="theme-delete"]')!.click();
     await settle();
 

@@ -38,6 +38,9 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
     public async Task<IReadOnlyList<Track>> FindManyWithThemesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
         await db.Set<Track>().Include(t => t.Themes).Where(t => ids.Contains(t.Id)).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Track>> FindWithThemeAsync(int themeId, CancellationToken ct) =>
+        await db.Set<Track>().Include(t => t.Themes).Where(t => t.Themes.Any(x => x.Id == themeId)).ToListAsync(ct);
+
     public async Task<IReadOnlyList<Theme>> FindThemesAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
         await db.Set<Theme>().Where(t => ids.Contains(t.Id)).ToListAsync(ct);
 

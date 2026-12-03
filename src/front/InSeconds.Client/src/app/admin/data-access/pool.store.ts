@@ -10,6 +10,7 @@ import {
 import {
   PoolTheme, PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, isUsed, summarizeRecheck, trackLabel,
 } from '../domain/pool-track';
+import { PoolHeadcounts, poolHeadcounts } from '../domain/pool-headcounts';
 import { POOL_VIEW } from '../domain/pool-views';
 import { CooldownApi } from './cooldown.api';
 import { CatalogueApi } from './catalogue.api';
@@ -60,6 +61,8 @@ interface PoolState {
   cooldownSave: CooldownSaveStatus;
   /** La liste des thèmes de l'admin ; vide tant qu'elle n'est pas lue. */
   themes: readonly PoolTheme[];
+  /** L'instant de la dernière lecture du pool (millisecondes, jamais un objet `Date` dans l'état) : « tirables demain » se calcule sur lui, pas sur une horloge figée à la première évaluation. */
+  readAt: number;
 }
 
 /**
@@ -73,18 +76,23 @@ export const PoolStore = signalStore(
   withRequestStatus(),
   withState<PoolState>({
     tracks: [], view: POOL_VIEW, filters: NO_FILTERS, sort: null, requestedPage: 0, selectedIds: [], togglingIds: [], toggleError: null,
-    recheckingIds: [], recheckSummary: null, recheckFailed: false, cooldown: null, cooldownSave: 'idle', themes: [],
+    recheckingIds: [], recheckSummary: null, recheckFailed: false, cooldown: null, cooldownSave: 'idle', themes: [], readAt: Date.now(),
   }),
-  withComputed(({ tracks, view, filters, sort, requestedPage, selectedIds }) => {
+  withComputed(({ tracks, view, filters, sort, requestedPage, selectedIds, readAt }) => {
     const filtered = computed(() => filterTracks(tracks(), filters(), view()));
     const sorted = computed(() => sortTracks(filtered(), sort(), view()));
     const pages = computed(() => totalPages(filtered().length));
     const page = computed(() => clampPage(requestedPage(), filtered().length));
+    const pageTracks = computed(() => pageOf(sorted(), page()));
     return {
       filtered,
       pages,
       page,
-      pageTracks: computed(() => pageOf(sorted(), page())),
+      pageTracks,
+      /** Tous les morceaux de la page affichée sont cochés (faux sur une page vide) : l'état de « Tout cocher ». */
+      pageSelected: computed(() => pageTracks().length > 0 && pageTracks().every(t => selectedIds().includes(t.id))),
+      /** Jouables et tirables demain, définis une fois (`domain/pool-headcounts.ts`) : calculés sur tout le pool, pas sur la page filtrée. */
+      headcounts: computed<PoolHeadcounts>(() => poolHeadcounts(tracks(), new Date(readAt()))),
       /** Disponibles et utilisés, vus de la vue : tous modes confondus dans le pool, ce mode seul dans sa vue. */
       availableCount: computed(() => tracks().filter(t => statusOf(t, view()) === 'available').length),
       usedCount: computed(() => tracks().filter(t => statusOf(t, view()) === 'used').length),
@@ -152,7 +160,7 @@ export const PoolStore = signalStore(
         const known = new Set(tracks.map(t => t.id));
         patchState(
           store,
-          { tracks, selectedIds: store.selectedIds().filter(id => known.has(id)) },
+          { tracks, readAt: Date.now(), selectedIds: store.selectedIds().filter(id => known.has(id)) },
           setFulfilled(),
         );
       } catch (error) {
@@ -236,6 +244,17 @@ export const PoolStore = signalStore(
         patchState(store, { selectedIds: selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id] });
       },
       clearSelection: () => patchState(store, { selectedIds: [] }),
+      /**
+       * « Tout cocher » : coche les morceaux de la page affichée (la page filtrée et triée, pas tout le pool), ou les décoche tous s'ils le sont
+       * déjà. Le reste de la sélection, venu d'une autre page, est gardé.
+       */
+      togglePageSelection(): void {
+        const ids = store.pageTracks().map(t => t.id);
+        const selected = store.selectedIds();
+        patchState(store, {
+          selectedIds: store.pageSelected() ? selected.filter(id => !ids.includes(id)) : [...selected, ...ids.filter(id => !selected.includes(id))],
+        });
+      },
       /** Les morceaux sélectionnés, dans l'ordre du pool. */
       selectedTracks: () => store.tracks().filter(t => store.selectedIds().includes(t.id)),
 
@@ -245,6 +264,8 @@ export const PoolStore = signalStore(
       renameTheme: (id: number, name: string) => mutate(() => api.renameTheme(id, name.trim())),
       setThemeIcon: (id: number, icon: string | null) => mutate(() => api.setThemeIcon(id, icon)),
       deleteTheme: (id: number) => mutate(() => api.deleteTheme(id)),
+      /** Retire le thème de tous ses morceaux en une requête (ils restent dans le pool, le thème reste dans la liste), puis relit. */
+      clearTheme: (id: number) => mutate(async () => { await api.clearTheme(id); }),
       setTrackThemes: (id: number, themeIds: readonly number[]) => mutate(() => api.setTrackThemes(id, themeIds)),
       /** Met ces morceaux du pool dans le thème en une requête (ceux qui l'ont déjà sont laissés), puis relit. */
       addTracksToTheme: (themeId: number, trackIds: readonly number[]) => mutateAndReload(async () => {

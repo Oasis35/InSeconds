@@ -1,4 +1,8 @@
+import { Location } from '@angular/common';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BehaviorSubject } from 'rxjs';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -10,7 +14,6 @@ import {
 } from '../../data-access/testing/fake-catalogue-api';
 import { PoolTrack } from '../../domain/pool-track';
 import { CataloguePage } from './catalogue.page';
-import { stubContentTabs } from '../../ui/content-tabs/testing/content-tabs.stub';
 import { EditTrackDialog } from './edit-track/edit-track.dialog';
 import { ReplaceTrackDialog } from './replace-track/replace-track.dialog';
 import { DeleteTrackDialog } from './delete-track/delete-track.dialog';
@@ -32,11 +35,26 @@ describe('CataloguePage', () => {
   let api: FakeCatalogueApi;
   let modal: { open: ReturnType<typeof vi.fn> };
   let router: { navigate: ReturnType<typeof vi.fn> };
+  let location: { back: ReturnType<typeof vi.fn> };
+  let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   async function render(options: { tracks?: PoolTrack[]; query?: Record<string, string>; api?: Partial<FakeCatalogueApi> } = {}) {
     api = fakeCatalogueApi({ listTracks: vi.fn(async () => options.tracks ?? [eminem, sabrina, nicki]), ...options.api });
     modal = { open: vi.fn() };
-    router = { navigate: vi.fn(async () => true) };
+    // Le routeur de test applique `?morceau=` à l'adresse, comme le vrai : la page le relit par `queryParamMap`.
+    const query = new Map(Object.entries(options.query ?? {}));
+    params$ = new BehaviorSubject(convertToParamMap(options.query ?? {}));
+    router = {
+      navigate: vi.fn(async (_commands: unknown, extras: { queryParams?: Record<string, unknown> }) => {
+        if (extras.queryParams && 'morceau' in extras.queryParams) {
+          const value = extras.queryParams['morceau'];
+          if (value === null) query.delete('morceau'); else query.set('morceau', String(value));
+          params$.next(convertToParamMap(Object.fromEntries(query)));
+        }
+        return true;
+      }),
+    };
+    location = { back: vi.fn(() => { query.delete('morceau'); params$.next(convertToParamMap(Object.fromEntries(query))); }) };
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
@@ -44,11 +62,12 @@ describe('CataloguePage', () => {
         provideCooldownApiFake(fakeCooldownApi()),
         { provide: ModalService, useValue: modal },
         { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
+        { provide: Location, useValue: location },
+        { provide: WIDE_SCREEN, useValue: signal(true) },
+        { provide: ActivatedRoute, useValue: { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
         { provide: PREVIEW_AUDIO_FACTORY, useValue: () => new FakeAudio() },
       ],
     });
-    stubContentTabs(CataloguePage);
     const fixture = TestBed.createComponent(CataloguePage);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -62,6 +81,14 @@ describe('CataloguePage', () => {
       fixture, element, click,
       pool: injector.get(PoolStore), search: injector.get(DeezerSearchStore), player: injector.get(AudioPreviewPlayer),
       detect: async () => { await fixture.whenStable(); fixture.detectChanges(); },
+      /** Ouvre la feuille de détail d'un morceau par le nom de son artiste, comme au clic. */
+      openDetail: async (artist: string) => {
+        const cell = Array.from(element.querySelectorAll<HTMLButtonElement>('[data-testid="open-track"]')).find(b => b.textContent?.trim() === artist)!;
+        cell.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      },
+      detailButton: (testId: string) => element.querySelector<HTMLButtonElement>('app-admin-detail [data-testid="' + testId + '"]'),
     };
   }
 
@@ -119,15 +146,17 @@ describe('CataloguePage', () => {
   });
 
   it('« ↗ » d\'une ligne de la vue Daily rouvre le pool sur ce morceau', async () => {
-    const { element, click, detect, pool } = await render();
+    const { click, detect, pool, openDetail, detailButton } = await render();
     click(b => b.textContent?.includes('admin.pool.views.daily') ?? false);
     await detect();
+    await openDetail('Eminem');
 
-    (element.querySelector('tbody tr button[title="admin.pool.openInPoolTitle"]') as HTMLButtonElement).click();
+    detailButton('detail-open-in-pool')!.click();
     await detect();
 
     expect(pool.view()).toBe('pool');
     expect(pool.filters().text).not.toBe('');
+    expect(location.back).toHaveBeenCalled();
   });
 
   it('affiche l\'erreur de chargement avec son code', async () => {
@@ -135,6 +164,17 @@ describe('CataloguePage', () => {
 
     expect(element.querySelector('app-error-message')?.textContent).toContain('errors.common.unexpected');
     expect(element.querySelector('app-error-message')?.textContent).toContain('trace-1');
+  });
+
+  it('« Réessayer » relit le pool', async () => {
+    const listTracks = vi.fn(async () => Promise.reject(problem(500, 'common.unexpected', 'trace-1')));
+    const { fixture, element } = await render({ api: { listTracks } });
+    const before = listTracks.mock.calls.length;
+
+    (element.querySelector('[data-testid="admin-retry"]') as HTMLElement).click();
+    await fixture.whenStable();
+
+    expect(listTracks.mock.calls.length).toBeGreaterThan(before);
   });
 
   it('un chargement en échec n\'annonce pas un pool vide', async () => {
@@ -168,10 +208,10 @@ describe('CataloguePage', () => {
     });
   });
 
-  it('?extrait=absent (lien du panneau technique) ouvre le pool filtré sur les morceaux sans extrait', async () => {
+  it('?extrait=absent (lien du panneau technique) ouvre le pool filtré sur les actifs sans extrait', async () => {
     const { pool } = await render({ query: { extrait: 'absent' } });
 
-    expect(pool.filters().preview).toBe('missing');
+    expect(pool.filters().preview).toBe('missingActive');
   });
 
   describe('page de la grille dans l\'adresse', () => {
@@ -319,15 +359,120 @@ describe('CataloguePage', () => {
     });
   });
 
+  describe('feuille de détail', () => {
+    it('est fermée à l\'arrivée', async () => {
+      const { element } = await render();
+
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+    });
+
+    it('un clic sur une ligne empile ?morceau= dans l\'adresse et ouvre la feuille de ce morceau', async () => {
+      const { element, openDetail } = await render();
+
+      await openDetail('Sabrina Carpenter');
+
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { morceau: '2' }, replaceUrl: false }));
+      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Sabrina Carpenter');
+    });
+
+    it('rouvre la feuille d\'un lien partagé (?morceau=)', async () => {
+      const { element } = await render({ query: { morceau: '3' } });
+
+      expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Nicki Minaj');
+    });
+
+    it('un morceau que le pool ne connaît pas referme la feuille', async () => {
+      const { element, detect } = await render({ query: { morceau: '999' } });
+      await detect();
+
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+      expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { morceau: null }, replaceUrl: true }));
+    });
+
+    it('la croix revient en arrière dans l\'historique et la ferme ; passer d\'un morceau à l\'autre remplace l\'adresse', async () => {
+      const { element, openDetail, detect } = await render();
+      await openDetail('Sabrina Carpenter');
+      await openDetail('Nicki Minaj');
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { morceau: '3' }, replaceUrl: true }));
+
+      element.querySelector<HTMLButtonElement>('[data-testid="admin-detail-close"]')!.click();
+      await detect();
+
+      expect(location.back).toHaveBeenCalledTimes(1);
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+    });
+
+    it('le Retour du navigateur la ferme (l\'adresse perd ?morceau=)', async () => {
+      const { element, openDetail, detect } = await render();
+      await openDetail('Sabrina Carpenter');
+
+      params$.next(convertToParamMap({}));
+      await detect();
+
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+    });
+
+    it('marque la ligne ouverte dans le tableau', async () => {
+      const { element, openDetail } = await render();
+
+      await openDetail('Sabrina Carpenter');
+
+      const rows = Array.from(element.querySelectorAll<HTMLElement>('tbody tr'));
+      expect(rows.filter(r => r.style.background.includes('--bg-inactive'))).toHaveLength(1);
+    });
+
+    it('désactiver un morceau relit le pool, sans rien muter localement', async () => {
+      const used = poolTrack({ id: 5, deezerTrackId: 55, usageCount: 2 });
+      const { openDetail, detailButton, fixture } = await render({ tracks: [used] });
+      await openDetail('Artiste');
+
+      detailButton('detail-toggle-disabled')!.click();
+      await fixture.whenStable();
+      await flushMicrotasks();
+
+      expect(api.setTrackDisabled).toHaveBeenCalledWith(5, true);
+      expect(api.listTracks).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('compteurs filtres', () => {
+    it('« désactivés » ne garde que les morceaux désactivés, « tous » les rend', async () => {
+      const off = poolTrack({ id: 5, deezerTrackId: 55, artist: 'Off', usageCount: 2, isDisabled: true });
+      const { element, pool, detect } = await render({ tracks: [eminem, sabrina, off] });
+      const counter = (id: string) => element.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!;
+
+      counter('count-filter-disabled').click();
+      await detect();
+      expect(pool.filters().status).toBe('disabled');
+      expect(pool.filtered().map(t => t.id)).toEqual([5]);
+      expect(counter('count-filter-disabled').getAttribute('aria-pressed')).toBe('true');
+
+      counter('count-filter-all').click();
+      await detect();
+      expect(pool.filters().status).toBe('all');
+      expect(pool.filtered()).toHaveLength(3);
+    });
+
+    it('« sans extrait » filtre sur les extraits manquants', async () => {
+      const missing = poolTrack({ id: 5, deezerTrackId: 55, artist: 'Queen', preview: 'missing' });
+      const { element, pool, detect } = await render({ tracks: [eminem, missing] });
+
+      element.querySelector<HTMLButtonElement>('[data-testid="count-filter-missing"]')!.click();
+      await detect();
+
+      expect(pool.filters().preview).toBe('missing');
+      expect(pool.filtered().map(t => t.id)).toEqual([5]);
+    });
+  });
+
   describe('fenêtres', () => {
     it('ouvre l\'écoute, le renommage et la suppression avec l\'injecteur de la page', async () => {
-      const { element, fixture } = await render();
-      const row = element.querySelectorAll('tbody tr')[0] as HTMLElement; // Sabrina : les disponibles passent avant les utilisés
-      const button = (text: string) => Array.from(row.querySelectorAll('button')).find(b => b.textContent?.trim() === text)!;
+      const { fixture, openDetail, detailButton } = await render();
+      await openDetail('Sabrina Carpenter');
 
-      button('▶').click();
-      button('✎').click();
-      button('🗑').click();
+      detailButton('detail-listen')!.click();
+      detailButton('detail-edit')!.click();
+      detailButton('detail-delete')!.click();
 
       const [listen, edit, remove] = modal.open.mock.calls;
       expect(listen[0]).toBe(PreviewTrackDialog);
@@ -346,9 +491,10 @@ describe('CataloguePage', () => {
 
     it('ouvre « Remplacer par une version avec extrait » pour un morceau manquant, avec l\'injecteur de la page', async () => {
       const missing = poolTrack({ id: 5, deezerTrackId: 15, artist: 'Queen', title: 'Under Pressure', preview: 'missing' });
-      const { element, fixture } = await render({ tracks: [missing] });
+      const { fixture, openDetail, detailButton } = await render({ tracks: [missing] });
+      await openDetail('Queen');
 
-      (element.querySelector('[data-testid="replace-track"]') as HTMLButtonElement).click();
+      detailButton('detail-replace')!.click();
 
       const [dialog, options] = modal.open.mock.calls[0];
       expect(dialog).toBe(ReplaceTrackDialog);
@@ -413,18 +559,51 @@ describe('CataloguePage', () => {
     });
   });
 
+  describe("effectifs, tout cocher et barre d'actions", () => {
+    it('affiche la tuile des jouables et des tirables, seulement dans la vue générale', async () => {
+      const { element, pool, detect } = await render();
+
+      expect(element.querySelector('[data-testid="summary-playable"]')?.textContent?.trim()).toBe('3');
+      pool.setView('daily');
+      await detect();
+      expect(element.querySelector('[data-testid="pool-summary"]')).toBeNull();
+    });
+
+    it("« Tout cocher » de l'en-tête coche la page, et la barre d'actions apparaît avec le nombre", async () => {
+      const { element, pool, detect } = await render();
+      expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
+
+      element.querySelector<HTMLInputElement>('[data-testid="check-page"]')!.click();
+      await detect();
+
+      expect(pool.selectedIds()).toHaveLength(3);
+      expect(element.querySelector('[data-testid="selection-count"]')?.textContent).toContain('admin.pool.selected');
+    });
+
+    it('« Tout déselectionner » de la barre vide la sélection et la barre disparaît', async () => {
+      const { element, pool, click, detect } = await render();
+      pool.toggleSelection(2);
+      await detect();
+
+      click(b => b.getAttribute('data-testid') === 'deselect-all');
+      await detect();
+
+      expect(pool.selectedIds()).toEqual([]);
+      expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
+    });
+  });
+
   describe('désactivation', () => {
     it('montre pourquoi une désactivation est refusée, puis l\'efface seule', async () => {
       const used = poolTrack({ id: 5, deezerTrackId: 55, usageCount: 2 });
-      const { fixture, element } = await render({
+      const { fixture, element, openDetail, detailButton } = await render({
         tracks: [used],
         api: { setTrackDisabled: vi.fn(async () => Promise.reject(problem(409, 'catalogue.track_in_today_challenge'))) },
       });
+      await openDetail('Artiste');
       vi.useFakeTimers();
       try {
-        const disable = Array.from(element.querySelectorAll('button')).find(b => b.textContent?.includes('admin.pool.disable'))!;
-
-        disable.click();
+        detailButton('detail-toggle-disabled')!.click();
         await vi.advanceTimersByTimeAsync(0);
         fixture.detectChanges();
         expect(element.querySelector('[role="alert"]')?.textContent).toContain('admin.pool.disableInTodayError');

@@ -129,6 +129,15 @@ export function resolveMonth(requested: string | null, months: readonly string[]
   return months[0] ?? current;
 }
 
+/**
+ * Le mois voisin de `month` dans la liste des mois qui ont un défi (du plus récent au plus ancien) : `delta` > 0 va vers le plus récent,
+ * < 0 vers le plus ancien. `null` au bout de la liste, ou si le mois n'y est pas.
+ */
+export function neighbourMonth(months: readonly string[], month: string, delta: 1 | -1): string | null {
+  const index = months.indexOf(month);
+  return index === -1 ? null : (months[index - delta] ?? null);
+}
+
 export function inMonth<T extends { readonly date: string }>(items: readonly T[], month: string): T[] {
   return items.filter(item => monthOf(item.date) === month);
 }
@@ -141,11 +150,6 @@ export function shortId(playerId: string): string {
 /** Le pseudo d'un compte, sinon l'identifiant court (un invité n'a pas de pseudo). */
 export function playerLabel(player: ChallengePlayer): string {
   return player.pseudo ?? shortId(player.playerId);
-}
-
-/** Les parties qui n'ont pas abouti : abandons explicites et parties inachevées. */
-export function unfinishedCount(challenge: ChallengeStats): number {
-  return challenge.abandonedCount + challenge.expiredCount;
 }
 
 /** Les joueurs du défi qui ont un compte (un pseudo), parmi ceux qui l'ont joué. */

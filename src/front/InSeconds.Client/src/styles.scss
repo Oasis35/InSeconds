@@ -3,6 +3,7 @@
 
 /* ── Palette InSeconds - DA "IN//SECONDS" (ambre/cyan/violet sur bleu nuit) ──────── */
 :root {
+  --env-banner-h: 0px; /* hauteur du bandeau DEV, 2rem quand il est là (html.has-env-banner plus bas) */
   /* Canaux RGB bruts (pour rgba() dynamiques) */
   --rgb-bg:       11 8 30;    /* bleu nuit violacé sombre : la grille s'y lit sans laver les couleurs */
   --rgb-surface:  10 11 34;   /* bleu nuit profond : les tuiles se détachent du fond, la grille passe derrière en flou */
@@ -355,6 +356,14 @@ button:not(:disabled),
 summary {
   cursor: pointer;
 }
+
+/* Bandeau « DEV » du staging : 2 rem pleins, dans le flux, collé en haut (EnvBannerComponent pose `has-env-banner` sur <html>).
+   Une page qui remplit la fenêtre se mesure donc sous lui : `min-h-app` / `h-app` remplacent `min-h-dvh` / `h-dvh` (sinon 100dvh + bandeau
+   dépasse la fenêtre et la page défile pour rien), `sticky-below-banner` colle un rail sous le bandeau et non dessous. */
+html.has-env-banner { --env-banner-h: 2rem; }
+.min-h-app { min-height: calc(100dvh - var(--env-banner-h)); }
+.h-app { height: calc(100dvh - var(--env-banner-h)); }
+.sticky-below-banner { position: sticky; top: var(--env-banner-h); }
 
 /* V4 : la barre du bas (fixe, quatre onglets, ~62px) ; les pages en tiennent compte pour que rien ne passe dessous. */
 html.has-bottom-bar .da-bg {

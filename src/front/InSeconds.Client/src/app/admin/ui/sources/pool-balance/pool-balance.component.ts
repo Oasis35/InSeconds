@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PoolBalance, PoolBand, bandShape } from '../../../domain/sources';
+import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.component';
 
 /**
  * La répartition du pool par tranches d'années : une barre par tranche (sa part du pool), un trait pour la part visée, et l'ambre quand la tranche est
@@ -8,11 +9,11 @@ import { PoolBalance, PoolBand, bandShape } from '../../../domain/sources';
  */
 @Component({
   selector: 'app-pool-balance',
-  imports: [TranslatePipe],
+  imports: [AdminEmptyStateComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pool().total === 0) {
-      <p class="text-sm" style="color:var(--text-muted)" data-testid="balance-empty">{{ 'admin.sasSources.balance.empty' | translate }}</p>
+      <app-admin-empty-state testId="balance-empty" messageKey="admin.sasSources.balance.empty" />
     } @else {
       <ul class="flex flex-col gap-3" data-testid="balance-bands">
         @for (band of pool().bands; track $index) {

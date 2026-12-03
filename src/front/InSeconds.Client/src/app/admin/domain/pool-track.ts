@@ -118,17 +118,26 @@ export function usageOf(track: Pick<PoolTrack, 'usages'>, mode: string): ModeUsa
 }
 
 /**
- * La part des réponses qui ont trouvé le morceau (artiste ou titre), en pourcentage arrondi : sur tous les modes dans le pool, sur ce mode
- * dans sa vue. `null` sans réponse.
+ * La part des réponses qui ont trouvé **l'artiste ou le titre** (au moins l'un des deux : le back ne sépare pas encore les deux), en
+ * pourcentage arrondi : sur tous les modes dans le pool, sur ce mode dans sa vue. `null` sans réponse. Ce n'est donc pas « le titre
+ * trouvé » de l'écran Stats, qui compte l'artiste et le titre à part.
  */
-export function foundRate(track: Pick<PoolTrack, 'usages'>, mode: string | null = null): number | null {
+export function anyFoundRate(track: Pick<PoolTrack, 'usages'>, mode: string | null = null): number | null {
   const usages = mode === null ? track.usages : track.usages.filter(usage => usage.mode === mode);
   const answers = usages.reduce((sum, usage) => sum + usage.answerCount, 0);
   if (answers === 0) return null;
   return Math.round((usages.reduce((sum, usage) => sum + usage.foundCount, 0) / answers) * 100);
 }
 
-/** Les réponses sur lesquelles se calcule `foundRate`. */
+/** Sous ce nombre de réponses, un taux ne dit presque rien : l'écran le grise (un seul joueur donne 0 ou 100 %). */
+export const SMALL_SAMPLE_ANSWERS = 5;
+
+/** Le taux repose sur trop peu de réponses pour être lu comme une difficulté. */
+export function isSmallSample(answers: number): boolean {
+  return answers < SMALL_SAMPLE_ANSWERS;
+}
+
+/** Les réponses sur lesquelles se calcule `anyFoundRate`. */
 export function answerCount(track: Pick<PoolTrack, 'usages'>, mode: string | null = null): number {
   return track.usages.filter(usage => mode === null || usage.mode === mode).reduce((sum, usage) => sum + usage.answerCount, 0);
 }

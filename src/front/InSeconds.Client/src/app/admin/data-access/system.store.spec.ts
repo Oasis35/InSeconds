@@ -7,6 +7,13 @@ import { fakeJobsApi, provideJobsApiFake } from './testing/fake-jobs-api';
 import { FAKE_SYSTEM_INFO, FakeGithubCiApi, FakeSystemApi, fakeGithubCiApi, fakeSystemApi, provideSystemApisFake } from './testing/fake-system-apis';
 
 const COMMIT = FAKE_SYSTEM_INFO.commit as string;
+const NIGHT_JOBS = ['catalogue-refresh', 'daily-generate-challenge', 'daily-close-day', 'players-purge-expired-tokens'];
+
+/** Les quatre tâches de la nuit, réussies cette nuit (avant la lecture figée à 09 h 30) ; `skip` en retire. */
+function freshRuns(...skip: string[]): JobLastRun[] {
+  return NIGHT_JOBS.filter(id => !skip.includes(id))
+    .map(id => ({ id, state: 'succeeded' as const, at: '2026-11-04T00:05:00Z', result: null, errorCode: null, retryAt: null, nextRunAt: null }));
+}
 
 describe('SystemStore', () => {
   let system: FakeSystemApi;
@@ -27,7 +34,7 @@ describe('SystemStore', () => {
       providers: [
         SystemStore,
         provideSystemApisFake(system, github),
-        provideJobsApiFake(fakeJobsApi({ getLastRuns: vi.fn(() => Promise.resolve(options.runs ?? [])) })),
+        provideJobsApiFake(fakeJobsApi({ getLastRuns: vi.fn(() => Promise.resolve(options.runs ?? freshRuns())) })),
         { provide: HealthService, useValue: health },
         { provide: FRONT_BUILD, useValue: { deployedAt: '2026-11-04T09:12:00Z', commit: COMMIT, branch: 'main', ...options.build } },
       ],
@@ -48,6 +55,12 @@ describe('SystemStore', () => {
     expect(store.catalogue()).toEqual({ missingPreviewCount: 0, missingWaveformCount: 0 });
     expect(store.nextChallengeState()).toEqual({ kind: 'ready', eligibleCount: 212, generated: false });
     expect(store.alerts()).toBe(0);
+  });
+
+  it('« Demain » : prêt avec sa marge, jamais lu : null', async () => {
+    expect((await create()).tomorrow()).toEqual({ kind: 'ready', margin: 207, requiredCount: 5 });
+    TestBed.resetTestingModule();
+    expect((await create({ system: { getNextChallenge: vi.fn(() => Promise.reject(new Error('boom'))) } })).tomorrow()).toBeNull();
   });
 
   it('pas assez de morceaux pour le défi de demain : une alerte', async () => {
@@ -105,11 +118,53 @@ describe('SystemStore', () => {
   it('une tâche en échec et une CI rouge comptent chacune une alerte', async () => {
     const failed: JobLastRun = { id: 'daily-close-day', state: 'failed', at: '2026-11-04T00:05:00Z', result: null, errorCode: null, retryAt: null, nextRunAt: null };
     const store = await create({
-      runs: [failed],
+      runs: [...freshRuns('daily-close-day'), failed],
       github: { latestRun: vi.fn(branch => Promise.resolve({ branch, headSha: COMMIT, state: branch === 'main' ? 'success' as const : 'failure' as const, url: '' })) },
     });
 
     expect(store.alerts()).toBe(2);
+  });
+
+  it('en prod, une sauvegarde jamais réussie et un contrôle jamais réussi alertent ; au staging, jamais', async () => {
+    const never = { ...FAKE_SYSTEM_INFO, lastBackupAt: null, lastRestoreTestAt: null };
+    const prod = await create({ system: { getInfo: vi.fn(() => Promise.resolve(never)) } });
+
+    expect(prod.backupExpected()).toBe(true);
+    expect(prod.alertList().map(a => a.key)).toEqual(['backupNever', 'restoreNever']);
+    expect(prod.alerts()).toBe(2);
+    TestBed.resetTestingModule();
+
+    const staging = await create({
+      build: { branch: 'env/staging' }, system: { getInfo: vi.fn(() => Promise.resolve(never)) },
+      github: { latestRun: vi.fn(branch => Promise.resolve({ branch, headSha: COMMIT, state: 'success' as const, url: '' })) },
+      runs: freshRuns('catalogue-refresh'),
+    });
+    expect(staging.backupExpected()).toBe(false);
+    expect(staging.alerts()).toBe(0);
+  });
+
+  it('une lecture de l\'API en échec ne fait pas croire à une sauvegarde manquante', async () => {
+    const store = await create({ system: { getInfo: vi.fn(() => Promise.reject(new Error('500'))) } });
+
+    expect(store.backupExpected()).toBe(false);
+    expect(store.alertList().map(a => a.key)).not.toContain('backupNever');
+  });
+
+  it('une tâche de la nuit pas relancée dans sa fenêtre alerte, avec son nom', async () => {
+    const store = await create({ runs: freshRuns('daily-close-day') });
+
+    expect(store.jobs()?.find(j => j.id === 'daily-close-day')?.tone).toBe('late');
+    expect(store.alertList()).toEqual([{ key: 'jobLate', subject: 'daily-close-day' }]);
+  });
+
+  it('au staging, catalogue-refresh ne tourne pas : son absence n\'alerte pas', async () => {
+    const store = await create({
+      build: { branch: 'env/staging' }, runs: freshRuns('catalogue-refresh'),
+      github: { latestRun: vi.fn(branch => Promise.resolve({ branch, headSha: COMMIT, state: 'success' as const, url: '' })) },
+    });
+
+    expect(store.jobs()?.find(j => j.id === 'catalogue-refresh')?.tone).toBe('none');
+    expect(store.alerts()).toBe(0);
   });
 
   it('une lecture en échec n\'empêche pas les autres', async () => {

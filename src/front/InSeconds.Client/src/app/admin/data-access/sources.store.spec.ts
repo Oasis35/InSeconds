@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { AdminCounts } from './admin-counts';
 import { SourcesStore } from './sources.store';
-import { FakeCatalogueApi, checkedPlaylist, fakeCatalogueApi, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
 
 describe('SourcesStore', () => {
   let api: FakeCatalogueApi;
@@ -20,6 +21,16 @@ describe('SourcesStore', () => {
     expect(store.sources()?.playlists).toHaveLength(1);
     expect(store.sources()?.pool.bands).toHaveLength(5);
     expect(store.sources()?.enabled).toBe(false);
+  });
+
+  it('dit à la navigation si une playlist n\'a jamais été lue (le point du bouton Sources), à chaque lecture', async () => {
+    await setup({ getSources: vi.fn(async () => sources({ playlists: [followedPlaylist({ lastReadAt: null })] })) });
+    const counts = TestBed.inject(AdminCounts);
+    expect(counts.sourcesAttention()).toBe(true);
+
+    api.getSources.mockResolvedValue(sources({ playlists: [followedPlaylist({ lastReadAt: new Date('2026-12-01T09:00:00Z') }), followedPlaylist({ playlistId: 2, lastReadAt: new Date('2026-12-01T09:00:00Z') })] }));
+    await store.load();
+    expect(counts.sourcesAttention()).toBe(false);
   });
 
   it('dit l\'erreur de lecture quand l\'écran ne charge pas', async () => {

@@ -16,7 +16,7 @@ type AddStatus = 'loading' | 'success' | 'error';
   template: `
     <div class="rounded-xl p-4 flex flex-col gap-3" style="background:var(--bg-surface)">
       <div class="flex items-center justify-between gap-3">
-        <h3 class="text-sm font-semibold uppercase tracking-wide" style="color:var(--text-light)">{{ 'admin.addPanel.title' | translate }}</h3>
+        <h3 class="text-sm font-semibold" style="color:var(--text-light)">{{ 'admin.addPanel.title' | translate }}</h3>
         <button type="button" (click)="toggleLink.emit()"
           class="text-xs px-2 py-1 rounded-lg transition-colors flex items-center gap-1 shrink-0"
           [style.color]="linked() ? 'var(--text-indigo)' : 'var(--text-muted)'"

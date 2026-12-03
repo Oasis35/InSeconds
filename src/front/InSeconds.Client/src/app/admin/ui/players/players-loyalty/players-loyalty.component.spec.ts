@@ -25,4 +25,28 @@ describe('PlayersLoyaltyComponent', () => {
   it('sans joueur sur la période, pas de ligne du lendemain', () => {
     expect(render(null).querySelector('[data-testid="next-day-return"]')).toBeNull();
   });
+
+  it('les compteurs sont des filtres : le clic émet la tranche, la tranche active est marquée, « tous les comptes » la retire', () => {
+    TestBed.configureTestingModule({ imports: [PlayersLoyaltyComponent], providers: [provideTranslateService()] });
+    const fixture = TestBed.createComponent(PlayersLoyaltyComponent);
+    fixture.componentRef.setInput('streaks', { oneDay: 4, short: 3, long: 2, total: 9 });
+    fixture.componentRef.setInput('activeBucket', 'short');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const changed = vi.fn(), cleared = vi.fn();
+    fixture.componentInstance.bucketChange.subscribe(changed);
+    fixture.componentInstance.cleared.subscribe(cleared);
+
+    expect(element.querySelector('[data-testid="streak-short"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelector('[data-testid="streak-long"]')?.getAttribute('aria-pressed')).toBe('false');
+    element.querySelector<HTMLButtonElement>('[data-testid="streak-long"]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-testid="streak-clear"]')!.click();
+
+    expect(changed).toHaveBeenCalledWith('long');
+    expect(cleared).toHaveBeenCalled();
+  });
+
+  it('sans filtre posé, pas de lien « tous les comptes »', () => {
+    expect(render(null).querySelector('[data-testid="streak-clear"]')).toBeNull();
+  });
 });

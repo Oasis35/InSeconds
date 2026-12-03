@@ -11,6 +11,7 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await admin.goto();
     await admin.login();
 
+    await admin.openSystem();
     const panel = admin.techPanel();
     // Build local : aucun commit connu, le verdict le dit.
     await expect(panel.getByTestId('deployment-verdict')).toContainText('Commits inconnus (build local)');
@@ -23,6 +24,9 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await expect(panel.getByTestId('nightly-job').first()).toContainText('Extraits');
     await expect(panel.getByRole('link', { name: 'Hangfire' })).toHaveAttribute('href', /\/jobs$/);
     await expect(panel.getByTestId('ci-line')).toHaveCount(2);
+    // Build local : ni sauvegarde ni tâche attendues, donc rien à signaler en tête de page.
+    await expect(panel.getByTestId('system-no-alert')).toBeVisible();
+    await expect(panel.getByTestId('system-alert')).toHaveCount(0);
     await expect(admin.tab('Actions')).toHaveCount(0);
   });
 
@@ -31,13 +35,14 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await admin.goto();
     await admin.login();
 
+    await admin.openSystem();
     const panel = admin.techPanel();
-    await expect(panel.getByTestId('tech-catalogue')).toContainText('Sans extrait');
+    await expect(panel.getByTestId('tech-catalogue')).toContainText('Actifs sans extrait');
     await expect(panel.getByTestId('tech-catalogue')).toContainText("Sans forme d'onde");
     // Le pool des E2E a 50 morceaux jouables et 7 jours de cooldown : le défi de demain a de quoi être tiré.
     await expect(panel.getByTestId('next-challenge')).toContainText(/Demain\s*prêt · \d+ tirables/);
 
-    await page.getByRole('link', { name: 'Contenu', exact: true }).click();
+    await admin.clickTab('Morceaux');
     await page.getByTestId('sort-hardest').click();
     await expect(page.getByTestId('sort-hardest')).toHaveAttribute('aria-pressed', 'true');
     await expect(admin.poolColumnHeader('Trouvé')).toHaveAttribute('aria-sort', 'ascending');
@@ -68,6 +73,44 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await expect(adminPage.cooldownSetting().getByTestId('cooldown-days')).toHaveText('4 j');
 
     await expect.poll(() => adminPage.apiGetPoolUnlockDate(5055001)).not.toBe(before);
+  });
+
+  test('PC : « Demain » n\'est ni dans le rail ni dans la page Système', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+
+    await admin.openSystem();
+    await expect(page.getByTestId('admin-rail').getByTestId('tomorrow-readiness')).toHaveCount(0);
+    await expect(page.getByTestId('system-page').getByTestId('tomorrow-readiness')).toHaveCount(0);
+  });
+
+  test('un réglage du jeu se modifie depuis Système, après confirmation, et persiste', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.openSystem();
+
+    const line = page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"]');
+    const change = async (value: string) => {
+      await line.getByTestId('setting-input').fill(value);
+      await line.getByTestId('setting-save').click();
+      await page.getByTestId('confirm-yes').click();
+      await expect(line.getByTestId('setting-saved')).toBeVisible();
+    };
+
+    // Hors bornes : le bouton reste grisé, rien n'est envoyé.
+    await line.getByTestId('setting-input').fill('99');
+    await expect(line.getByTestId('setting-save')).toBeDisabled();
+
+    // Les réglages survivent à `reset` et les autres specs comptent sur le défaut : il est remis quoi qu'il arrive.
+    try {
+      await change('3');
+      await page.reload();
+      await expect(page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"] [data-testid="setting-input"]')).toHaveValue('3');
+    } finally {
+      await page.request.put('/api/admin/daily/game-settings/StreakFreezeMax', { data: { value: 2 } });
+    }
   });
 
   test('les anciennes adresses de l\'onglet Actions mènent aux Morceaux', async ({ page }) => {
