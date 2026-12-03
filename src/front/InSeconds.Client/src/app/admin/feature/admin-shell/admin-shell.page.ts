@@ -64,7 +64,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
     '(document:keydown)': 'onKeydown($event)',
   },
   template: `
-    <main class="da-bg relative min-h-dvh" [class.admin-with-bottom-nav]="session.loaded() && session.isAdmin() && !wide()" style="color:var(--text-body)">
+    <main class="da-bg relative min-h-app" [class.admin-with-bottom-nav]="session.loaded() && session.isAdmin() && !wide()" style="color:var(--text-body)">
       <app-decor-background />
       @if (session.loaded()) {
         @if (!session.isLinked()) {
@@ -86,7 +86,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
           <div class="relative" [class.flex]="wide()" [class.items-start]="wide()">
             @if (wide()) {
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
-              <aside class="sticky top-0 h-dvh w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
+              <aside class="sticky-below-banner h-app w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
                 <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [toolAlert]="sourcesAlert()" (searchRequested)="openSearch()">
                   <!-- Demain : le défi de demain est-il prêt, avec la marge ; sur téléphone la carte est dans la page Système. -->
                   <app-tomorrow-readiness [readiness]="system.tomorrow()" [compact]="true" />
@@ -126,7 +126,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
             <div [class]="wide() ? 'min-w-0 flex-1 px-6 pt-4 pb-10' : 'relative w-full max-w-2xl mx-auto px-4 pt-2 pb-4'">
               @if (wide() && actionBar.state(); as bar) {
                 <!-- PC : pas de contrôle segmenté, la barre contextuelle se colle en haut du contenu. -->
-                <div class="sticky top-0 z-10 pb-3">
+                <div class="sticky-below-banner z-10 pb-3">
                   <app-admin-action-bar [count]="bar.count" [actions]="bar.actions" (cleared)="bar.clear()" (actionRun)="actionBar.run($event)" />
                 </div>
               }

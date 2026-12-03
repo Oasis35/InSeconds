@@ -19,6 +19,8 @@ interface E2EFlags {
   __disableAnimations?: boolean;
   /** Coupe la sonde `/health` (les sauts d'horloge cumuleraient des échecs → faux overlay). */
   __disableHealthPolling?: boolean;
+  /** Affiche le bandeau « DEV » du staging (le build `e2e` n'a pas le nom `staging`) : mesurer la mise en page avec lui. */
+  __envBanner?: boolean;
 }
 
 @Component({
@@ -30,7 +32,7 @@ interface E2EFlags {
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly environmentName = environment.name;
+  protected readonly environmentName = (globalThis.window as E2EFlags | undefined)?.__envBanner === true ? 'staging' : environment.name;
   protected readonly health = inject(HealthService);
 
   constructor() {

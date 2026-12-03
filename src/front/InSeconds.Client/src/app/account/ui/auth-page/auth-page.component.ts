@@ -10,7 +10,7 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
   imports: [DecorBackgroundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="da-bg relative min-h-dvh flex flex-col items-center justify-center p-6 screen-enter">
+    <main class="da-bg relative min-h-app flex flex-col items-center justify-center p-6 screen-enter">
       <app-decor-background />
       <div class="relative w-full max-w-sm py-8 text-center space-y-6">
         <h1 class="text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ heading() }}</h1>
