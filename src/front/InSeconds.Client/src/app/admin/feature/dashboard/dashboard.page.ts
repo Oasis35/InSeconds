@@ -138,7 +138,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
         @if (wide()) {
           @if (dayChallenge(); as c) {
-            <!-- PC : comme le détail d'un défi dans l'onglet Défis, la répartition des scores, les joueurs, puis les morceaux. -->
+            <!-- PC : la répartition des scores, les joueurs, puis les morceaux. -->
             <div class="rounded-xl p-4 flex flex-col gap-3 min-w-0" style="background:var(--bg-surface)" data-testid="day-detail">
               <app-challenge-score-chart [challenge]="c" [ruled]="false" />
               <ng-container *ngTemplateOutlet="players; context: { $implicit: c }" />

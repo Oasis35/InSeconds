@@ -1,5 +1,6 @@
 using FluentValidation;
 using InSeconds.Api.Infrastructure.Settings;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -41,16 +42,30 @@ public static class GameSettingDefinitions
     public static GameSettingDefinition? Find(string name) => All.FirstOrDefault(d => d.Name == name);
 
     /// <summary>
-    /// Pourquoi cette valeur ne peut pas être écrite (vide : elle peut). Les mêmes règles que le contrôle du démarrage : la valeur est posée sur
-    /// des réglages par défaut (valides), donc seuls les problèmes de **cette** valeur remontent.
+    /// Pourquoi cette valeur ne peut pas être écrite (vide : elle peut). Les mêmes règles que le contrôle du démarrage, appliquées aux réglages
+    /// **en vigueur** avec cette valeur : un problème qui existait déjà avant (un autre réglage faux en base) ne bloque pas celui-ci, seul ce que
+    /// la valeur ajoute remonte. Sans réglages en vigueur, la valeur est posée sur les réglages par défaut.
     /// </summary>
-    public static string? Problem(GameSettingDefinition definition, int value)
+    public static string? Problem(GameSettingDefinition definition, int value, DailyOptions? current = null)
     {
         if (value < definition.Min || value > definition.Max)
             return $"{definition.Key} : de {definition.Min} à {definition.Max}.";
-        var candidate = new DailyOptions();
+        var candidate = current?.Copy() ?? new DailyOptions();
         definition.Write(candidate, value);
-        return DailyOptionsChecks.Problems(candidate).FirstOrDefault();
+        IReadOnlyList<string> before = current is null ? [] : DailyOptionsChecks.Problems(current);
+        return DailyOptionsChecks.Problems(candidate).FirstOrDefault(p => !before.Contains(p));
+    }
+
+    /// <summary>
+    /// Un défi de <paramref name="tracksPerChallenge"/> morceaux doit pouvoir se tirer hors cooldown : il faut au moins autant de morceaux
+    /// jouables en dehors de la part du pool en cooldown. Sinon la tâche de minuit réessaierait en boucle (vide : le pool suffit).
+    /// </summary>
+    public static string? PoolProblem(int tracksPerChallenge, int playableCount, int cooldownPoolPercent)
+    {
+        var available = playableCount * (100 - cooldownPoolPercent) / 100;
+        return tracksPerChallenge > available
+            ? $"{DailyOptions.Section}:{nameof(DailyOptions.TracksPerChallenge)} : le pool ne suffit pas ({available} morceaux tirables hors cooldown pour {tracksPerChallenge} demandés)."
+            : null;
     }
 }
 
@@ -83,14 +98,20 @@ public sealed class UpdateGameSettingValidator : AbstractValidator<UpdateGameSet
 public static class UpdateAdminGameSettingEndpoint
 {
     /// <summary>Refuse une clé hors liste (404) ou une valeur hors bornes ou incohérente (400), **avant** toute écriture.</summary>
-    public static ProblemDetails Validate(UpdateGameSetting request, string key)
+    public static async Task<ProblemDetails> ValidateAsync(
+        UpdateGameSetting request, string key, IOptionsMonitor<DailyOptions> options, ITrackDirectory tracks, CancellationToken ct)
     {
         var definition = GameSettingDefinitions.Find(key);
         if (definition is null)
             return DailyProblems.SettingUnknown(key);
-        return GameSettingDefinitions.Problem(definition, request.Value!.Value) is { } problem
-            ? DailyProblems.SettingInvalid(problem)
-            : WolverineContinue.NoProblems;
+        var value = request.Value!.Value;
+        var current = options.CurrentValue;
+        if (GameSettingDefinitions.Problem(definition, value, current) is { } problem)
+            return DailyProblems.SettingInvalid(problem);
+        if (definition.Name == nameof(DailyOptions.TracksPerChallenge)
+            && GameSettingDefinitions.PoolProblem(value, (await tracks.ListPlayableIdsAsync(ct)).Count, current.EffectiveTrackCooldownPoolPercent) is { } poolProblem)
+            return DailyProblems.SettingInvalid(poolProblem);
+        return WolverineContinue.NoProblems;
     }
 
     /// <summary>
