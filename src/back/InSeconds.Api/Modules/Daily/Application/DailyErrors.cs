@@ -33,6 +33,13 @@ internal static class DailyProblems
     public static ProblemDetails RepairSessionsStarted() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.RepairSessionsStarted, "Des parties ont déjà commencé sur ce défi.");
 
+    /// <summary>Un réglage que l'admin n'a pas le droit de modifier (ou qui n'existe pas).</summary>
+    public static ProblemDetails SettingUnknown(string key) =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, DailyAdminErrorCodes.SettingUnknown, $"Réglage inconnu : {key}.");
+
+    public static ProblemDetails SettingInvalid(string title) =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, DailyAdminErrorCodes.SettingInvalid, title);
+
     public static ProblemDetails AlreadyPlayed() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.AlreadyPlayed, "Tu as déjà joué le défi du jour.");
 
@@ -72,6 +79,10 @@ internal static class DailyProblems
 
 internal static partial class DailyLog
 {
+    [LoggerMessage(EventId = 1306, Level = LogLevel.Information,
+        Message = "Réglage {SettingKey} changé de {OldValue} à {NewValue} par l'admin {PlayerId}")]
+    public static partial void GameSettingChanged(ILogger logger, string settingKey, int oldValue, int newValue, Guid? playerId);
+
     [LoggerMessage(EventId = 1000, Level = LogLevel.Information,
         Message = "Partie {SessionId} démarrée par {PlayerId} (défi {DailyChallengeId})")]
     public static partial void SessionStarted(ILogger logger, int sessionId, Guid playerId, int dailyChallengeId);

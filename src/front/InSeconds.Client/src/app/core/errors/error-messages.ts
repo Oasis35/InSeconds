@@ -21,6 +21,8 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'admin.invalid_period': 'errors.admin.invalid_period',
   'admin.pool_insufficient': 'errors.admin.pool_insufficient',
   'admin.recompute_in_progress': 'errors.admin.recompute_in_progress',
+  'admin.setting_invalid': 'errors.admin.setting_invalid',
+  'admin.setting_unknown': 'errors.admin.setting_unknown',
 
   // Catalogue
   'catalogue.candidate_not_found': 'errors.catalogue.candidate_not_found',

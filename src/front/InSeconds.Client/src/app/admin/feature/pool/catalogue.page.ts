@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
@@ -133,7 +133,9 @@ const DIALOG_MAX_WIDTH = '26rem';
         (sortBy)="pool.sortBy($event)"
         (toggleSelection)="pool.toggleSelection($event)"
         (togglePage)="pool.togglePageSelection()"
+        [activeId]="activeId()" [playing]="player.playing()" [loadingId]="loadingId()" [failedId]="failedId()"
         (open)="detail.open($event.id.toString())"
+        (listen)="listenInRow($event)" (edit)="edit($event)" (delete)="deleteTracks([$event])"
         (previousPage)="pool.previousPage()"
         (nextPage)="pool.nextPage()" />
       }
@@ -187,6 +189,15 @@ export class CataloguePage {
   /** La feuille de détail d'un morceau : son identifiant dans l'adresse (`?morceau=12`), Retour la ferme. */
   protected readonly detail = injectDetailParam('morceau');
   protected readonly wide = inject(WIDE_SCREEN);
+  /** La ligne dont l'extrait est chargé dans le lecteur de la page : la clé du lecteur est l'identifiant du morceau (la fenêtre d'écoute n'en pose pas). */
+  protected readonly activeId = computed(() => {
+    const key = this.player.key();
+    return key === null ? null : Number(key);
+  });
+  /** Son adresse d'extrait est en cours de demande : rien n'est encore chargé dans le lecteur. */
+  protected readonly loadingId = computed(() => (this.player.url() === null ? this.activeId() : null));
+  /** Le morceau dont l'extrait n'a pas pu être lu au dernier essai. */
+  protected readonly failedId = signal<number | null>(null);
   protected readonly selected = computed(() => {
     const value = this.detail.value();
     if (value === null) return null;
@@ -236,6 +247,18 @@ export class CataloguePage {
     // Un morceau de l'adresse que le pool ne connaît pas (supprimé, lien périmé) : la feuille se referme.
     effect(() => {
       if (this.pool.isFulfilled() && this.detail.value() !== null && this.selected() === null) untracked(() => this.detail.close());
+    });
+
+    // L'échec d'un morceau s'efface dès qu'un autre extrait est chargé (autre ligne ou fenêtre d'écoute de la feuille).
+    effect(() => {
+      const id = this.activeId();
+      if (id !== null) untracked(() => { if (this.failedId() !== id) this.failedId.set(null); });
+    });
+
+    // Un seul lecteur : la ligne en lecture qui quitte le pool (supprimée) coupe le son.
+    effect(() => {
+      const id = this.activeId();
+      if (id !== null && !this.pool.tracks().some(t => t.id === id)) untracked(() => this.player.stop());
     });
 
     void this.pool.load();
@@ -296,6 +319,20 @@ export class CataloguePage {
   protected listen(track: PoolTrack): void {
     const data: PreviewTrackData = { artist: track.artist, title: track.title, loadPreviewUrl: () => this.catalogue.findPreviewUrl(track) };
     this.modal.open(PreviewTrackDialog, { data, maxWidth: DIALOG_MAX_WIDTH, injector: this.injector });
+  }
+
+  /**
+   * Écoute dans la ligne, sans fenêtre : l'adresse est redemandée à chaque écoute (elle expire, piège 14), un second clic met en pause, une autre
+   * ligne coupe la première. Sans adresse (plus d'extrait chez Deezer), le bouton de la ligne le dit.
+   */
+  protected async listenInRow(track: PoolTrack): Promise<void> {
+    const key = String(track.id);
+    this.failedId.set(null);
+    await this.player.listen(key, () => this.catalogue.findPreviewUrl(track));
+    if (this.player.key() === key && this.player.url() === null) {
+      this.player.stop();
+      this.failedId.set(track.id);
+    }
   }
 
   protected edit(track: PoolTrack): void {

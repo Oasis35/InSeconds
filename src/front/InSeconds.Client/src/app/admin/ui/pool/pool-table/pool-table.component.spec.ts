@@ -53,10 +53,11 @@ describe('PoolTableComponent', () => {
   });
 
   describe('ouverture du détail', () => {
-    it('une ligne n\'a plus d\'action : seulement la case à cocher et le nom de l\'artiste qui ouvre le détail', () => {
+    it('une ligne porte le nom de l\'artiste qui ouvre le détail et les actions d\'un clic : écouter, modifier, supprimer', () => {
       const { row } = render([track({ id: 3 })]);
 
-      expect(row().querySelectorAll('button')).toHaveLength(1);
+      const testIds = Array.from(row().querySelectorAll('button')).map(b => b.getAttribute('data-testid'));
+      expect(testIds).toEqual(['open-track', 'listen-track', 'edit-track', 'delete-track']);
       expect(row().querySelector('[data-testid="open-track"]')?.textContent?.trim()).toBe('Artiste');
       expect(row().textContent).toContain('admin.pool.neverPlayed');
     });
@@ -75,6 +76,54 @@ describe('PoolTableComponent', () => {
       (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click();
       expect(toggle).toHaveBeenCalledWith(3);
       expect(open).toHaveBeenCalledTimes(2);
+    });
+
+    it('les actions de la ligne émettent le morceau sans ouvrir le détail', () => {
+      const { component, row } = render([track({ id: 3 })]);
+      const open = vi.fn(), listen = vi.fn(), edit = vi.fn(), remove = vi.fn();
+      component.open.subscribe(open);
+      component.listen.subscribe(listen);
+      component.edit.subscribe(edit);
+      component.delete.subscribe(remove);
+
+      for (const id of ['listen-track', 'edit-track', 'delete-track']) row().querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!.click();
+
+      for (const spy of [listen, edit, remove]) expect(spy).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it('pas de suppression sur un morceau déjà joué ou désactivé (la feuille le désactive)', () => {
+      const { row } = render([track({ usageCount: 1 }), track({ id: 2, isDisabled: true })]);
+
+      expect(row(0).querySelector('[data-testid="delete-track"]')).toBeNull();
+      expect(row(1).querySelector('[data-testid="delete-track"]')).toBeNull();
+      expect(row(0).querySelector('[data-testid="edit-track"]')).not.toBeNull();
+    });
+
+    it('un morceau sans extrait : écouter est grisé et dit pourquoi', () => {
+      const { row } = render([track({ preview: 'missing' })]);
+
+      const listen = row().querySelector<HTMLButtonElement>('[data-testid="listen-track"]')!;
+      expect(listen.disabled).toBe(true);
+      expect(listen.getAttribute('aria-label')).toBe('admin.pool.noPreviewTitle');
+      expect(listen.parentElement?.title).toBe('admin.pool.noPreviewTitle');
+    });
+
+    it('le morceau en lecture montre « pause » ; une autre ligne reste en « lecture »', () => {
+      const { fixture, row } = render([track({ id: 3 }), track({ id: 4 })]);
+      fixture.componentRef.setInput('activeId', 4);
+      fixture.componentRef.setInput('playing', true);
+      fixture.detectChanges();
+
+      expect(row(1).querySelector('[data-testid="listen-track"]')?.getAttribute('data-state')).toBe('pause');
+      expect(row(0).querySelector('[data-testid="listen-track"]')?.getAttribute('data-state')).toBe('play');
+    });
+
+    it('vue d\'un mode : seule l\'écoute reste sur la ligne', () => {
+      const { row } = render([track({ usageCount: 1 })], { view: 'daily' });
+
+      const testIds = Array.from(row().querySelectorAll('button')).map(b => b.getAttribute('data-testid'));
+      expect(testIds).toEqual(['open-track', 'listen-track']);
     });
 
     it('marque la ligne dont le détail est ouvert', () => {
@@ -110,7 +159,7 @@ describe('PoolTableComponent', () => {
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
       expect(cells[1]).toBe('Artiste');
       expect(cells[2]).toBe('Titre');
-      expect(cells).toHaveLength(8);
+      expect(cells).toHaveLength(9);
       expect(cells[5]).toContain('admin.pool.used');
       expect(element.textContent).not.toContain('2026-10-05');
     });
@@ -126,7 +175,7 @@ describe('PoolTableComponent', () => {
       expect(found(0).title).toBe('admin.pool.foundHint');
       expect(found(1).textContent?.trim()).toBe('75 %');
       expect(found(1).style.color).toBe('var(--color-success)');
-      expect(found(2).textContent?.trim()).toBe('');
+      expect(found(2).textContent?.trim()).toBe('-');
     });
 
     it('pool général : les genres de l\'album, séparés par une virgule, vides tant qu\'ils ne sont pas lus', () => {
@@ -140,7 +189,7 @@ describe('PoolTableComponent', () => {
       const { row } = render([track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 })], { view: 'daily' });
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
-      expect(cells).toHaveLength(6);
+      expect(cells).toHaveLength(7);
       expect(cells[0]).toBe('Artiste');
       expect(cells[2]).toBe('2026-10-05');
       expect(cells[3]).toBe('2026-11-04');

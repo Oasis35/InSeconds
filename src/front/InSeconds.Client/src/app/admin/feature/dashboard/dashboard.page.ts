@@ -27,7 +27,7 @@ import { TrackChartDialog } from './track-chart/track-chart.dialog';
 
 const NOT_FOUND = 'common.not_found';
 /** Les morceaux d'une confirmation se listent un par ligne (le corps de la confirmation garde les sauts de ligne). */
-const NEW_LINE = String.fromCharCode(10);
+const NEW_LINE = String.fromCodePoint(10);
 const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
 /**

@@ -84,4 +84,10 @@ public static class DailyAdminErrorCodes
 
     /// <summary>Un recalcul de toutes les photos figées est déjà en cours : on ne le double pas.</summary>
     public const string RecomputeInProgress = "admin.recompute_in_progress";
+
+    /// <summary>La clé n'est pas un réglage que l'admin a le droit de modifier (<c>PUT /api/admin/daily/game-settings/{key}</c>).</summary>
+    public const string SettingUnknown = "admin.setting_unknown";
+
+    /// <summary>La valeur est hors des bornes du réglage ou incohérente : rien n'est écrit (le démarrage la refuserait).</summary>
+    public const string SettingInvalid = "admin.setting_invalid";
 }

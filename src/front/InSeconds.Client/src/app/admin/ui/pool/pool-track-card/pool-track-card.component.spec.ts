@@ -67,8 +67,24 @@ describe('PoolTrackCardComponent', () => {
     expect(large.find('card-found')?.className).not.toContain('opacity-70');
   });
 
-  it('sans réponse, aucun taux', () => {
-    expect(render(poolTrack()).find('card-found')).toBeNull();
+  it('sans réponse, « - » à la place du taux', () => {
+    expect(render(poolTrack()).find('found-rate')?.textContent?.trim()).toBe('-');
+  });
+
+  it('la rangée d\'actions : écouter, modifier, supprimer, sans ouvrir la feuille', () => {
+    const { component, find } = render(poolTrack({ id: 7 }));
+    const open = vi.fn(), listen = vi.fn(), edit = vi.fn(), remove = vi.fn();
+    component.open.subscribe(open);
+    component.listen.subscribe(listen);
+    component.edit.subscribe(edit);
+    component.delete.subscribe(remove);
+
+    find('listen-track')!.click();
+    find('edit-track')!.click();
+    find('delete-track')!.click();
+
+    expect([listen, edit, remove].map(spy => spy.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('un morceau désactivé est atténué', () => {

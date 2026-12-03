@@ -169,7 +169,8 @@ test.describe('Admin - Jour : navigation et demain', () => {
     await admin.login();
 
     await expect(page.getByTestId('day-card')).toBeVisible();
-    await expect(page.getByTestId('tomorrow-readiness')).toHaveCount(0);
+    // Le rail (PC) porte « Demain » : c'est la page Jour qui ne l'a plus.
+    await expect(page.getByTestId('admin-dashboard-page').getByTestId('tomorrow-readiness')).toHaveCount(0);
   });
 });
 

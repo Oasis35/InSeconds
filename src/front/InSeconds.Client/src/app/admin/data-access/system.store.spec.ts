@@ -57,6 +57,12 @@ describe('SystemStore', () => {
     expect(store.alerts()).toBe(0);
   });
 
+  it('« Demain » : prêt avec sa marge, jamais lu : null', async () => {
+    expect((await create()).tomorrow()).toEqual({ kind: 'ready', margin: 207, requiredCount: 5 });
+    TestBed.resetTestingModule();
+    expect((await create({ system: { getNextChallenge: vi.fn(() => Promise.reject(new Error('boom'))) } })).tomorrow()).toBeNull();
+  });
+
   it('pas assez de morceaux pour le défi de demain : une alerte', async () => {
     const store = await create({
       system: { getNextChallenge: vi.fn(() => Promise.resolve({ date: '2026-11-05', eligibleCount: 2, requiredCount: 5, generated: false })) },
