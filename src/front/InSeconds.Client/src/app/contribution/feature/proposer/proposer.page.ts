@@ -25,7 +25,7 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
   styles: `
     .proposer-play {
       display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 9999px;
-      border: 1px solid var(--color-accent-3); color: var(--color-accent-3); background: transparent; touch-action: manipulation;
+      border: 1px solid var(--color-accent-2); color: var(--color-accent-2); background: transparent; touch-action: manipulation;
     }
     .proposer-play:focus-visible { outline: 2px solid var(--color-accent-3); outline-offset: 2px; }
     .proposer-received {

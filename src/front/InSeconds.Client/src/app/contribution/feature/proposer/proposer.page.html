@@ -15,8 +15,7 @@
     </div>
 
     <input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-testid="proposer-query"
-           class="w-full rounded-(--radius-button) px-4 py-3 text-base"
-           style="background:var(--bg-surface-2);border:1px solid var(--border-neutral);color:var(--text-hi)"
+           class="app-input w-full"
            [attr.maxlength]="maxLength" [attr.aria-label]="'contribution.proposer.searchLabel' | translate"
            [placeholder]="'contribution.proposer.searchPlaceholder' | translate"
            [value]="store.query()" (input)="store.setQuery($any($event.target).value)" />

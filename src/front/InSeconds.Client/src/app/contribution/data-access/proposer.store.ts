@@ -97,8 +97,14 @@ export const ProposerStore = signalStore(
        */
       async previewUrlOf(track: ContribTrack): Promise<string | null> {
         if (Date.now() - searchedAt < PREVIEW_URL_MAX_AGE_MS) return track.previewUrl;
-        const fresh = await run(store.query().trim(), ++latest);
-        return fresh?.find(item => item.deezerTrackId === track.deezerTrackId)?.previewUrl ?? null;
+        // Sans toucher à la liste : un échec de Deezer ici ne doit pas la vider, l'extrait ne se joue simplement pas.
+        try {
+          const fresh = await api.search(store.query().trim());
+          searchedAt = Date.now();
+          return fresh.find(item => item.deezerTrackId === track.deezerTrackId)?.previewUrl ?? null;
+        } catch {
+          return null;
+        }
       },
     };
   }),

@@ -128,6 +128,9 @@ describe('ProposerStore', () => {
       await vi.advanceTimersByTimeAsync(PREVIEW_URL_MAX_AGE_MS + 1);
       api.searchError = { status: 503, code: 'catalogue.deezer_unavailable' };
       expect(await store.previewUrlOf(MARRE)).toBeNull();
+      // La panne n'a ni vidé la liste ni posé d'erreur : seul l'extrait ne se joue pas.
+      expect(store.results()).toEqual([LOLITA, MARRE]);
+      expect(store.searchError()).toBeNull();
     });
   });
 });
