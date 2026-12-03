@@ -24,6 +24,9 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "extensions", "citext");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("candidate_proposals_hilo", "catalogue")
+                .IncrementsBy(10);
+
             modelBuilder.HasSequence("candidates_hilo", "catalogue")
                 .IncrementsBy(10);
 
@@ -239,6 +242,64 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
 
                             t.HasCheckConstraint("ck_candidates_status", "status IN (0, 1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.CandidateProposal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "candidate_proposals_hilo", "catalogue");
+
+                    b.Property<string>("Artist")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("artist");
+
+                    b.Property<int?>("CandidateId")
+                        .HasColumnType("integer")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<long>("DeezerTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deezer_track_id");
+
+                    b.Property<short>("Outcome")
+                        .HasColumnType("smallint")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<DateTimeOffset>("ProposedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proposed_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_candidate_proposals");
+
+                    b.HasIndex("PlayerId", "DeezerTrackId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_candidate_proposals_player_track");
+
+                    b.ToTable("candidate_proposals", "catalogue", t =>
+                        {
+                            t.HasCheckConstraint("ck_candidate_proposals_outcome", "outcome IN (0, 1, 2)");
                         });
                 });
 
@@ -1414,6 +1475,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_track_themes_theme_id");
 
                     b.ToTable("track_themes", "catalogue");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.CandidateProposal", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_proposals_players_player_id");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ChallengeTrack", b =>

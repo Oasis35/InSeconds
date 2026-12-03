@@ -24,12 +24,16 @@ public static class CatalogueErrorCodes
     public const string PlaylistNotFound = "catalogue.playlist_not_found";
     public const string PlaylistAlreadyFollowed = "catalogue.playlist_already_followed";
     public const string TooManyPlaylists = "catalogue.too_many_playlists";
+    public const string NotContributor = "catalogue.not_contributor";
 }
 
 internal static class CatalogueProblems
 {
     public static ProblemDetails TrackNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Morceau introuvable.");
+
+    public static ProblemDetails NotContributor() =>
+        ApiProblem.Of(StatusCodes.Status403Forbidden, CatalogueErrorCodes.NotContributor, "Cette action est réservée aux contributeurs.");
 
     public static ProblemDetails ThemeNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.ThemeNotFound, "Thème introuvable.");
@@ -318,4 +322,13 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1233, Level = LogLevel.Information,
         Message = "Suggestions : {ListsRead} liste(s) lue(s), {ListsFailed} sans réponse, {Seen} morceau(x) vu(s), {Added} déposé(s) dans le sas, {Known} déjà connu(s).")]
     public static partial void SuggestionsRun(ILogger logger, int listsRead, int listsFailed, int seen, int added, int known);
+
+    // Jamais le nom ni l'identifiant du joueur : le motif suffit pour régler le plafond ou le filtre.
+    [LoggerMessage(EventId = 1234, Level = LogLevel.Information,
+        Message = "Proposition d'un contributeur enregistrée ({Kind}).")]
+    public static partial void ProposalRecorded(ILogger logger, string kind);
+
+    [LoggerMessage(EventId = 1235, Level = LogLevel.Information,
+        Message = "Proposition d'un contributeur ignorée sans le dire ({Reason}).")]
+    public static partial void ProposalIgnored(ILogger logger, string reason);
 }

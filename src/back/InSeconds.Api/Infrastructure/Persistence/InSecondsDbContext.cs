@@ -18,8 +18,8 @@ public sealed class InSecondsDbContext(DbContextOptions<InSecondsDbContext> opti
     /// <summary>Clés Data Protection (chiffrement du cookie), lues et écrites par Data Protection lui-même.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
-    private static bool IsReferencedModule(Type configuration) =>
-        configuration.Namespace is { } ns && (ns.Contains(".Modules.Players.", StringComparison.Ordinal) || ns.Contains(".Modules.Catalogue.", StringComparison.Ordinal));
+    private static bool IsModule(Type configuration, string module) =>
+        configuration.Namespace is { } ns && ns.Contains($".Modules.{module}.", StringComparison.Ordinal);
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Conventions.Add(_ => new CitextOnlyInExtensionsSchemaConvention());
@@ -33,10 +33,12 @@ public sealed class InSecondsDbContext(DbContextOptions<InSecondsDbContext> opti
         // migrations EF, qui les excluent (la migration MapWolverineEnvelopeStorage est vide exprès).
         modelBuilder.MapWolverineEnvelopeStorage(DbSchemas.Messaging);
         var assembly = typeof(InSecondsDbContext).Assembly;
-        // Les modules dont d'autres référencent les entités par leur nom de type (clés étrangères de Daily vers Players et Catalogue, que Daily ne
-        // peut pas importer) d'abord : EF ne trouve une entité par son nom que si elle est déjà dans le modèle, sinon il en crée une autre à la place.
-        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => IsReferencedModule(type));
-        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => !IsReferencedModule(type));
+        // Les modules dont d'autres référencent les entités par leur nom de type (clés étrangères vers Players et Catalogue, que les autres modules ne
+        // peuvent pas importer) d'abord : EF ne trouve une entité par son nom que si elle est déjà dans le modèle, sinon il en crée une autre à la place.
+        // Players, puis Catalogue (qui référence Players pour les propositions des contributeurs), puis le reste.
+        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => IsModule(type, "Players"));
+        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => IsModule(type, "Catalogue"));
+        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => !IsModule(type, "Players") && !IsModule(type, "Catalogue"));
     }
 }
 

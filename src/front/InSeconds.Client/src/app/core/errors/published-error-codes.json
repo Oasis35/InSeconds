@@ -13,6 +13,7 @@
   "catalogue.concurrent_add",
   "catalogue.deezer_unavailable",
   "catalogue.duplicate_deezer_id",
+  "catalogue.not_contributor",
   "catalogue.not_found_on_deezer",
   "catalogue.playlist_already_followed",
   "catalogue.playlist_invalid",

@@ -20,11 +20,13 @@ public static class CatalogueModule
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
         services.AddOptions<SuggestionOptions>().BindConfiguration(SuggestionOptions.Section);
+        services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
         services.AddSingleton<IPermissionDeclaration, CataloguePermissionDeclaration>();
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
+        services.AddScoped<ICandidateProposalStore, EfCandidateProposalStore>();
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();
         services.AddScoped<ITrackDirectory, EfTrackDirectory>();
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();
@@ -41,4 +43,11 @@ public static class CatalogueModule
         services.AddExceptionHandler<TrackConflictExceptionHandler>();
         return services;
     }
+
+    /// <summary>
+    /// Catalogue contribue aux droits d'un joueur (ses propositions de morceaux). Enregistré par <c>ApiComposition.AddPlayerDataContributors</c>,
+    /// partagé par l'API et la commande de secours, jamais par <see cref="AddCatalogue"/>.
+    /// </summary>
+    public static IServiceCollection AddCataloguePlayerData(this IServiceCollection services) =>
+        services.AddScoped<IPlayerDataContributor, CataloguePlayerData>();
 }
