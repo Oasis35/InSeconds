@@ -28,15 +28,40 @@ describe('CandidateListComponent', () => {
     return { el, rows, toggled, listened, added, dismissed, restored, fixture };
   }
 
-  it('met la case à gauche, puis le ▶, puis le titre, et la priorité à droite', () => {
+  it('met la case à gauche, puis le ▶, puis le titre, et la priorité', () => {
     const { rows } = render([candidate({ id: 1, priority: 'A' })]);
     const children = Array.from(rows()[0].children);
 
     expect(children[0].querySelector('[data-testid="candidate-check"]')).not.toBeNull();
     expect(children[1].getAttribute('data-testid')).toBe('candidate-listen');
     expect(rows()[0].textContent).toContain('Titre');
-    expect(rows()[0].lastElementChild!.getAttribute('data-testid')).toBe('candidate-priority');
-    expect(rows()[0].lastElementChild!.textContent).toBe('A');
+    expect(rows()[0].querySelector('[data-testid="candidate-priority"]')!.textContent).toBe('A');
+  });
+
+  it('dit le temps écoulé à côté de la barre courte', () => {
+    const { rows } = render([candidate({ id: 1 })], [], false, { activeId: 1, playing: true, progress: 40 });
+
+    expect(rows()[0].querySelector('[data-testid="candidate-elapsed"]')!.textContent).toBe('0:12');
+  });
+
+  it('garde « Remettre » des écartés à sa taille aussi', () => {
+    const { rows } = render([candidate({ id: 1 })], [], true, { activeId: 1 });
+    const button = rows()[0].querySelector<HTMLElement>('[data-testid="candidate-restore"]')!;
+
+    expect(button.classList.contains('flex-1')).toBe(false);
+    expect(button.style.minHeight).toBe('2.75rem');
+  });
+
+  it('garde les boutons de la ligne ouverte à leur taille : jamais étirés, 44 px de haut', () => {
+    const { el, fixture } = render([candidate({ id: 1 })]);
+    fixture.componentRef.setInput('activeId', 1);
+    fixture.detectChanges();
+
+    for (const id of ['candidate-add', 'candidate-dismiss']) {
+      const button = el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+      expect(button.classList.contains('flex-1')).toBe(false);
+      expect(button.style.minHeight).toBe('2.75rem');
+    }
   });
 
   it('dit l\'origine de chaque candidat', () => {
