@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../session/session.store';
+import { HeaderContributeSlotComponent } from '../header-contribute-slot/header-contribute-slot.component';
 import { ShellChromeStore } from '../shell-chrome.store';
 
 /**
@@ -9,11 +10,11 @@ import { ShellChromeStore } from '../shell-chrome.store';
  * neutre, de la hauteur du rond, sans fond ni lueur. Le mot se lit d'un coup d'œil, là où l'ancien cadenas se confondait avec l'icône voisine ;
  * posé avant Instagram, il laisse celui-ci au même endroit que chez les joueurs. Un point plein le précède une fois l'état technique lu
  * (`ShellChromeStore.adminAlerts`, posé par l'admin) : vert quand tout va bien, rouge avec le nombre d'alertes (« 9+ » au-delà) sinon, jamais de halo.
- * Le compte (« Profil », « Connexion » pour un invité) est dans la barre du bas. Rien tant que l'identité n'est pas lue.
+ * À sa droite, le bouton « Contribuer » (`HEADER_CONTRIBUTE`, fourni par le domaine des contributeurs, pour les comptes qui ont le droit). Le compte (« Profil », « Connexion » pour un invité) est dans la barre du bas. Rien tant que l'identité n'est pas lue.
  */
 @Component({
   selector: 'app-account-link',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, HeaderContributeSlotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (session.loaded() && session.isLinked() && session.isAdmin()) {
@@ -29,6 +30,7 @@ import { ShellChromeStore } from '../shell-chrome.store';
         }
       </a>
     }
+    <app-header-contribute-slot />
   `,
   styles: `
     :host { display: contents; }

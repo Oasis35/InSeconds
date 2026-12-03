@@ -21,7 +21,7 @@ E2E_DB_CONNECTION="Host=localhost;…;Database=inseconds_e2e;…" npm run e2e   
 
 ## Couches et dossiers
 
-- `src/app/<domaine>/` pour `gameplay`, `daily`, `runs`, `social`, `account`, `admin`, chacun en quatre couches : `domain/` (TypeScript pur), `data-access/` (stores, adaptateurs de l'API), `feature/` (pages routées, fenêtres, `provide-*.ts`, gardes, routes), `ui/` (présentation).
+- `src/app/<domaine>/` pour `gameplay`, `daily`, `runs`, `social`, `account`, `admin`, `contribution`, chacun en quatre couches : `domain/` (TypeScript pur), `data-access/` (stores, adaptateurs de l'API), `feature/` (pages routées, fenêtres, `provide-*.ts`, gardes, routes), `ui/` (présentation).
 - `core/` : transverse (session, erreurs, langue, version, santé, partage, presse-papier, stockage, bruitages, coque) ; `ui/` : kit visuel de la DA ; `api/<module>/api.generated.ts` : clients NSwag générés.
 - `app.ts`, `app.config.ts`, `app.routes.ts` : la composition (seuls fichiers qui voient toutes les couches `feature`).
 - Dans `feature/` et `ui/`, un composant = un dossier à son nom (`login/login.page.ts`, `run-disc/run-disc.component.ts`) avec son `.spec.ts`. Restent à la racine de la couche : routes, `provide-*.ts`, gardes, `reload-moment.ts`.
@@ -36,6 +36,7 @@ gameplay: [],
 daily: ['domain:gameplay', 'domain:account'],
 runs: ['domain:gameplay', 'domain:account', 'domain:social'],
 social: [],
+contribution: ['domain:account'],
 account: [],
 admin: ['domain:account', 'domain:gameplay'],
 ```
@@ -51,7 +52,7 @@ Sheriff ne vérifie que les fichiers atteignables depuis `src/main.ts` (routes �
 
 ## Fournir un domaine
 
-- **Par sa route, chargée à la demande** : `DAILY_ROUTES` (`provideDailyApi()` ; la manche `/daily` est une route enfant à la demande, `DAILY_ROUND_ROUTES` : `provideGameplay()`), `RUNS_ROUTES` (`provideRunsApi()`, `provideSocialApi()`, `provideGameplay()`), `SOCIAL_ROUTES` (`provideSocialApi()`), `ADMIN_ROUTES` (`provideAdminApi()` : clients admin, catalogue, daily, runs et social). Seul le client Players est au démarrage (`provideAccount()`, l'accueil lit `/me`). Raisons : importer le jeton d'un client met tout le fichier généré dans le bundle initial (budget 500 kB) ; un client généré pris à la racine n'y trouve pas son adresse et appelle le domaine du front, sans erreur en dev et en E2E où l'adresse est vide. Les adaptateurs de ces clients sont en `@Injectable()` sans `providedIn` : hors de leur route, ils lèvent « No provider ».
+- **Par sa route, chargée à la demande** : `DAILY_ROUTES` (`provideDailyApi()` ; la manche `/daily` est une route enfant à la demande, `DAILY_ROUND_ROUTES` : `provideGameplay()`), `RUNS_ROUTES` (`provideRunsApi()`, `provideSocialApi()`, `provideGameplay()`), `SOCIAL_ROUTES` (`provideSocialApi()`), `CONTRIBUTION_ROUTES` (`provideContributionApi()` : client Catalogue), `ADMIN_ROUTES` (`provideAdminApi()` : clients admin, catalogue, daily, runs et social). Seul le client Players est au démarrage (`provideAccount()`, l'accueil lit `/me`). Raisons : importer le jeton d'un client met tout le fichier généré dans le bundle initial (budget 500 kB) ; un client généré pris à la racine n'y trouve pas son adresse et appelle le domaine du front, sans erreur en dev et en E2E où l'adresse est vide. Les adaptateurs de ces clients sont en `@Injectable()` sans `providedIn` : hors de leur route, ils lèvent « No provider ».
 - **Stores de page** : `providers: [XStore]` sur la page (ou la coque qui porte l'état, `DailyShellComponent` : `HomeStore`). Seuls stores à la racine : `SessionStore`, `ShellChromeStore`, `SetlistAccessStore`.
 - **Brancher un domaine dans `core`** : `core` ne connaît aucun domaine. Il déclare un jeton (`HOME_MODE_ENTRIES` multi, `BOTTOM_BAR_SLOT`, `DAY_FRIENDS_SLOT`, `CHALLENGE_STATUS_SOURCES`, multi), le domaine le remplit dans son `provideX()` appelé par `app.config.ts` (`provideSocial()`, `provideRuns()`, `provideDailyStatus()`, `provideAdminStatus()` : il pose `ShellChromeStore.adminAlerts`, son lecteur ne se charge que pour un admin), composants en `load: () => import(…)` qui fournissent eux-mêmes le client de leur API (`providers: [provideSocialApi()]`). Les entrées de `HOME_MODE_ENTRIES` se rangent par leur `order` (`HOME_ENTRY_ORDER` : la carte amis, puis la carte Survie), pas par l'ordre des fournisseurs.
 - **Client d'un domaine hors de sa route** : injecteur jetable, `createEnvironmentInjector(provideXApi(), parent)` détruit dans un `finally`, derrière un jeton que les tests remplacent (`SETLIST_ACCESS_LOADER`, `CHALLENGE_STATUS_SOURCES`).
@@ -131,6 +132,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - `direction-artistique.md` : tokens, couleurs, tuile de focus, boutons, champs, modales, animations.
 - `gameplay-audio.md` : la manche, le lecteur audio, la forme d'onde, la fenêtre d'écoute.
 - `daily.md` : le jeu du jour, sa coque, la série, le partage, les jours passés.
+- `contribution.md` : les contributeurs, l'écran « Proposer » et le bouton « Contribuer ».
 - `runs-social.md` : la Survie, les groupes et le classement, la coque de l'interface Survie.
 - `account.md` : identité, lien magique, profil, droits RGPD.
 - `admin.md` : coquille, onglets, panneau technique.

@@ -1,0 +1,133 @@
+import { TestBed } from '@angular/core/testing';
+import { PREVIEW_URL_MAX_AGE_MS } from '../domain/contrib-track';
+import { ProposerStore, SEARCH_DEBOUNCE_MS } from './proposer.store';
+import { FakeContributionApi, LOLITA, MARRE, provideFakeContributionApi } from './testing/fake-contribution-api';
+
+describe('ProposerStore', () => {
+  let api: FakeContributionApi;
+  let store: InstanceType<typeof ProposerStore>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    api = new FakeContributionApi();
+    TestBed.configureTestingModule({ providers: [ProposerStore, ...provideFakeContributionApi(api)] });
+    store = TestBed.inject(ProposerStore);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const settleSearch = async () => {
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+  };
+
+  it('cherche 300 ms après la dernière frappe, une seule fois', async () => {
+    store.setQuery('al');
+    store.setQuery('ali');
+    store.setQuery('aliz');
+    expect(store.searching()).toBe(true);
+    expect(api.calls).toEqual([]);
+
+    await settleSearch();
+
+    expect(api.calls).toEqual(['search:aliz']);
+    expect(store.results()).toEqual([LOLITA, MARRE]);
+    expect(store.searching()).toBe(false);
+  });
+
+  it("n'interroge pas Deezer sous deux caractères et vide les résultats", async () => {
+    store.setQuery('alizée');
+    await settleSearch();
+    expect(store.results().length).toBe(2);
+
+    store.setQuery('a');
+    await settleSearch();
+
+    expect(api.calls).toEqual(['search:alizée']);
+    expect(store.results()).toEqual([]);
+    expect(store.searching()).toBe(false);
+  });
+
+  it("ignore la réponse d'une recherche périmée", async () => {
+    let release!: (value: typeof api.results) => void;
+    const slow = new Promise<typeof api.results>(resolve => (release = resolve));
+    vi.spyOn(api, 'search').mockImplementationOnce(() => slow);
+    store.setQuery('ancienne');
+    await settleSearch();
+
+    store.setQuery('récente');
+    await settleSearch();
+    release([{ ...LOLITA, title: 'périmé' }]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(store.results()).toEqual([LOLITA, MARRE]);
+  });
+
+  it('une panne de Deezer se dit, et « Réessayer » relance la recherche', async () => {
+    api.searchError = { status: 503, code: 'catalogue.deezer_unavailable' };
+    store.setQuery('alizée');
+    await settleSearch();
+
+    expect(store.searchError()?.code).toBe('catalogue.deezer_unavailable');
+    expect(store.results()).toEqual([]);
+
+    api.searchError = null;
+    store.retry();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(store.searchError()).toBeNull();
+    expect(store.results()).toEqual([LOLITA, MARRE]);
+  });
+
+  it('« Proposer » passe la ligne à « reçu », et un second clic ne repart pas', async () => {
+    await store.propose(LOLITA);
+    await store.propose(LOLITA);
+
+    expect(store.statuses()[LOLITA.deezerTrackId]).toBe('received');
+    expect(api.calls).toEqual([`propose:${LOLITA.deezerTrackId}`]);
+  });
+
+  it("un refus laisse la ligne proposable et garde son code pour l'afficher", async () => {
+    api.proposeError = { status: 429, code: 'common.too_many_requests' };
+    await store.propose(MARRE);
+
+    expect(store.statuses()[MARRE.deezerTrackId]).toBe('error');
+    expect(store.errors()[MARRE.deezerTrackId]?.code).toBe('common.too_many_requests');
+
+    api.proposeError = null;
+    await store.propose(MARRE);
+
+    expect(store.statuses()[MARRE.deezerTrackId]).toBe('received');
+    expect(store.errors()[MARRE.deezerTrackId]).toBeUndefined();
+  });
+
+  describe("l'adresse d'extrait (piège 14)", () => {
+    it("garde celle de la recherche tant qu'elle est fraîche", async () => {
+      store.setQuery('alizée');
+      await settleSearch();
+
+      expect(await store.previewUrlOf(LOLITA)).toBe(LOLITA.previewUrl);
+      expect(api.calls).toEqual(['search:alizée']);
+    });
+
+    it('en redemande une par une nouvelle recherche quand elle a plus de 10 minutes', async () => {
+      store.setQuery('alizée');
+      await settleSearch();
+      api.results = [{ ...LOLITA, previewUrl: 'https://cdn.example/11-frais.mp3' }, MARRE];
+      await vi.advanceTimersByTimeAsync(PREVIEW_URL_MAX_AGE_MS + 1);
+
+      expect(await store.previewUrlOf(LOLITA)).toBe('https://cdn.example/11-frais.mp3');
+      expect(api.calls).toEqual(['search:alizée', 'search:alizée']);
+    });
+
+    it("rend null quand Deezer ne redonne plus le morceau ou ne répond pas", async () => {
+      store.setQuery('alizée');
+      await settleSearch();
+      await vi.advanceTimersByTimeAsync(PREVIEW_URL_MAX_AGE_MS + 1);
+      api.results = [MARRE];
+      expect(await store.previewUrlOf(LOLITA)).toBeNull();
+
+      await vi.advanceTimersByTimeAsync(PREVIEW_URL_MAX_AGE_MS + 1);
+      api.searchError = { status: 503, code: 'catalogue.deezer_unavailable' };
+      expect(await store.previewUrlOf(MARRE)).toBeNull();
+    });
+  });
+});

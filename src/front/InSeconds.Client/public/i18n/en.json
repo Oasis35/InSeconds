@@ -1270,6 +1270,23 @@
       "clearFilters": "Clear filters"
     }
   },
+  "contribution": {
+    "header": {
+      "label": "Contribute"
+    },
+    "proposer": {
+      "title": "Suggest a track",
+      "subtitle": "Search for a track you'd like to see in the game, listen to it, then suggest it.",
+      "searchLabel": "Search for a track",
+      "searchPlaceholder": "Artist or title",
+      "listen": "Play the preview",
+      "pause": "Pause the preview",
+      "submit": "Suggest",
+      "received": "Received",
+      "empty": "Deezer finds nothing for this search.",
+      "note": "No cover art: \"Received\" is the only answer, whether the track is new or not."
+    }
+  },
   "daily": {
     "header": {
       "track": "Track {{ current }} / {{ total }}"
