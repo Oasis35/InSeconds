@@ -38,6 +38,20 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector('[data-testid="candidate-priority"]')!.textContent).toBe('A');
   });
 
+  it('dit le temps écoulé sous le texte, sur une barre courte', () => {
+    const { rows } = render([candidate({ id: 1 })], [], false, { activeId: 1, playing: true, progress: 40 });
+
+    expect(rows()[0].querySelector('[data-testid="candidate-elapsed"]')!.textContent).toBe('0:12');
+  });
+
+  it('garde « Remettre » des écartés à sa taille aussi', () => {
+    const { rows } = render([candidate({ id: 1 })], [], true, { activeId: 1 });
+    const button = rows()[0].querySelector<HTMLElement>('[data-testid="candidate-restore"]')!;
+
+    expect(button.classList.contains('flex-1')).toBe(false);
+    expect(button.style.minHeight).toBe('2.75rem');
+  });
+
   it('garde les boutons de la ligne ouverte à leur taille : jamais étirés, 44 px de haut', () => {
     const { el, fixture } = render([candidate({ id: 1 })]);
     fixture.componentRef.setInput('activeId', 1);

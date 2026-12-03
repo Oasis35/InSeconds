@@ -3,6 +3,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { Candidate, isAddable } from '../../../domain/candidates';
 
+const PREVIEW_SECONDS = 30;
+
 /**
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
@@ -43,6 +45,19 @@ import { Candidate, isAddable } from '../../../domain/candidates';
             <span class="mt-0.5 flex">
               <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-source">{{ 'admin.candidates.source.' + c.source | translate }}</span>
             </span>
+            @if (c.id === activeId()) {
+              @if (loading()) {
+                <span class="mt-1 text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
+              } @else {
+                <span class="mt-1 flex items-center gap-2">
+                  <span class="w-32 shrink-0 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
+                    [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
+                    <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
+                  </span>
+                  <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
+                </span>
+              }
+            }
             @if (note(c); as key) {
               <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
             }
@@ -54,15 +69,7 @@ import { Candidate, isAddable } from '../../../domain/candidates';
             <span class="hidden lg:block shrink-0 w-7 lg:order-last" aria-hidden="true"></span>
           }
           @if (c.id === activeId()) {
-            <div class="basis-full lg:basis-auto lg:w-[24rem] lg:shrink-0 flex items-center gap-2" data-testid="candidate-card">
-              @if (loading()) {
-                <p class="flex-1 min-w-0 text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</p>
-              } @else {
-                <div class="flex-1 min-w-12 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
-                  [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
-                  <div class="h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></div>
-                </div>
-              }
+            <div class="basis-full lg:basis-auto lg:w-[14rem] lg:shrink-0 flex items-center justify-end gap-2" data-testid="candidate-card">
               @if (dismissedView()) {
                 <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
               } @else {
@@ -71,7 +78,7 @@ import { Candidate, isAddable } from '../../../domain/candidates';
               }
             </div>
           } @else {
-            <span class="hidden lg:block lg:w-[24rem] lg:shrink-0" aria-hidden="true"></span>
+            <span class="hidden lg:block lg:w-[14rem] lg:shrink-0" aria-hidden="true"></span>
           }
         </li>
       }
@@ -102,6 +109,12 @@ export class CandidateListComponent {
   readonly restore = output<number>();
 
   protected addable = isAddable;
+
+  /** Le temps écoulé de l'extrait (30 s), « 0:12 ». */
+  protected elapsed(): string {
+    const seconds = Math.min(PREVIEW_SECONDS, Math.floor((this.progress() / 100) * PREVIEW_SECONDS));
+    return `0:${String(seconds).padStart(2, '0')}`;
+  }
 
   protected label(candidate: Candidate): string {
     return candidate.status === 'ready' ? `${candidate.artist} - ${candidate.title}` : String(candidate.deezerTrackId);
