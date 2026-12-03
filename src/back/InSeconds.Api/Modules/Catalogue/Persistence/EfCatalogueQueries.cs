@@ -49,6 +49,10 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                 InCatalogue = db.Set<Track>().Any(t => t.DeezerTrackId == c.DeezerTrackId),
                 IsDismissed = c.DismissedAt != null,
                 AddRequestedAt = c.AddRequestedAt,
+                InVote = c.VoteOpenedAt != null,
+                VotesYes = db.Set<CandidateVote>().Count(v => v.CandidateId == c.Id && v.Choice == VoteChoice.Yes),
+                VotesNo = db.Set<CandidateVote>().Count(v => v.CandidateId == c.Id && v.Choice == VoteChoice.No),
+                VotesUnknown = db.Set<CandidateVote>().Count(v => v.CandidateId == c.Id && v.Choice == VoteChoice.DoesNotKnow),
             })
             .ToListAsync(ct);
         var now = time.GetUtcNow();
@@ -56,7 +60,8 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         [
             .. rows.Select(r => new CandidateItem(
                 r.Id, r.DeezerTrackId, r.Priority, CandidateStatusName(r.Status), r.Artist, r.Title, r.ReleaseYear, r.Rank,
-                TrackMapping.Name(r.PreviewStatus), r.InCatalogue, r.IsDismissed, Candidate.IsAddingAt(r.AddRequestedAt, now), CandidateSourceName(r.Source))),
+                TrackMapping.Name(r.PreviewStatus), r.InCatalogue, r.IsDismissed, Candidate.IsAddingAt(r.AddRequestedAt, now), CandidateSourceName(r.Source),
+                InVote: r.InVote, VotesYes: r.VotesYes, VotesNo: r.VotesNo, VotesUnknown: r.VotesUnknown)),
         ];
     }
 
@@ -87,6 +92,38 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
 
     public Task<int> CountProposalsSinceAsync(DateTimeOffset since, CancellationToken ct) =>
         db.Set<CandidateProposal>().AsNoTracking().CountAsync(p => p.ProposedAt >= since, ct);
+
+    // Un candidat votable : au vote, lu, avec un extrait, ni écarté, ni en cours d'ajout, ni déjà au pool (un candidat que l'admin a ajouté à la
+    // main au pool par un autre chemin ne doit pas rester à voter). Une demande d'ajout vieille de plus de dix minutes est considérée perdue.
+    private IQueryable<Candidate> Votable()
+    {
+        var cutoff = time.GetUtcNow() - Candidate.AddRequestTimeout;
+        return db.Set<Candidate>().AsNoTracking().Where(c =>
+            c.VoteOpenedAt != null && c.DismissedAt == null && c.Status == CandidateStatus.Ready && c.PreviewStatus == PreviewStatus.Available
+            && (c.AddRequestedAt == null || c.AddRequestedAt <= cutoff)
+            && !db.Set<Track>().Any(t => t.DeezerTrackId == c.DeezerTrackId));
+    }
+
+    public async Task<IReadOnlyList<VoteItem>> ListVotableAsync(Guid playerId, CancellationToken ct)
+    {
+        var rows = await Votable().OrderBy(c => c.VoteOpenedAt).ThenBy(c => c.Id)
+            .Select(c => new
+            {
+                c.Id,
+                c.Artist,
+                c.Title,
+                c.ReleaseYear,
+                Choice = db.Set<CandidateVote>().Where(v => v.CandidateId == c.Id && v.PlayerId == playerId).Select(v => (VoteChoice?)v.Choice).FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+        return [.. rows.Select(r => new VoteItem(r.Id, r.Artist ?? string.Empty, r.Title ?? string.Empty, r.ReleaseYear, VoteChoices.Name(r.Choice)))];
+    }
+
+    public Task<int> CountToVoteAsync(Guid playerId, CancellationToken ct) =>
+        Votable().CountAsync(c => !db.Set<CandidateVote>().Any(v => v.CandidateId == c.Id && v.PlayerId == playerId), ct);
+
+    // Les places du plafond : seulement les morceaux que les contributeurs peuvent voter (un morceau resté au vote mais ajouté au pool ailleurs n'en prend pas).
+    public Task<int> CountOpenVotesAsync(CancellationToken ct) => Votable().CountAsync(ct);
 
     private static string ProposalOutcomeName(ProposalOutcome outcome) => outcome switch
     {

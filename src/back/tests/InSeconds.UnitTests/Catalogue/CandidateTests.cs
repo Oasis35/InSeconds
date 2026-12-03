@@ -149,4 +149,71 @@ public class CandidateTests
         candidate.SetPriority(null);
         Assert.Null(candidate.Priority);
     }
+
+    [Fact]
+    public void Vote_SeSoumetEtSeRetire_SansBougerLaDateDOuverture()
+    {
+        var candidate = ReadCandidate();
+        Assert.False(candidate.IsInVote);
+
+        candidate.OpenVote(T1);
+        candidate.OpenVote(T1.AddHours(1));
+
+        Assert.True(candidate.IsInVote);
+        Assert.Equal(T1, candidate.VoteOpenedAt);
+        candidate.CloseVote();
+        Assert.False(candidate.IsInVote);
+    }
+
+    [Fact]
+    public void Vote_SeulUnCandidatLuAvecExtraitNonEcarteEstVotable()
+    {
+        Assert.True(ReadCandidate().CanBeVotedOn(T1));
+        Assert.False(ReadCandidate(PreviewStatus.Missing).CanBeVotedOn(T1));
+        Assert.False(Candidate.Create(1, null, T0).CanBeVotedOn(T1));
+        var dismissed = ReadCandidate();
+        dismissed.SetDismissed(true, T1);
+        Assert.False(dismissed.CanBeVotedOn(T1));
+    }
+
+    [Fact]
+    public void Voix_ChangerDAvisMetLaDateAJour_LeMemeChoixNeChangeRien()
+    {
+        var vote = new CandidateVote(1, Guid.NewGuid(), VoteChoice.Yes, T0);
+
+        vote.Change(VoteChoice.Yes, T1);
+        Assert.Equal(T0, vote.UpdatedAt);
+        vote.Change(VoteChoice.No, T1);
+
+        Assert.Equal((VoteChoice.No, T0, T1), (vote.Choice, vote.VotedAt, vote.UpdatedAt));
+    }
+
+    [Theory]
+    [InlineData("yes", true, VoteChoice.Yes)]
+    [InlineData("no", true, VoteChoice.No)]
+    [InlineData("unknown", true, VoteChoice.DoesNotKnow)]
+    [InlineData("Yes", false, default(VoteChoice))]
+    [InlineData(null, false, default(VoteChoice))]
+    public void Choix_ParseLesTroisNomsExactementEtLesRenomme(string? name, bool valid, VoteChoice expected)
+    {
+        Assert.Equal(valid, InSeconds.Api.Modules.Catalogue.Application.VoteChoices.TryParse(name, out var choice));
+        if (valid)
+        {
+            Assert.Equal(expected, choice);
+            Assert.Equal(name, InSeconds.Api.Modules.Catalogue.Application.VoteChoices.Name(choice));
+        }
+    }
+
+    [Fact]
+    public void HistoriqueDesVotes_NoteLaDecisionPuisLaRemetEnAttente()
+    {
+        var history = new CandidateVoteHistory(Guid.NewGuid(), 5, "A", "T", VoteChoice.Yes, T0);
+
+        history.ChangeChoice(VoteChoice.No);
+        history.Decide(ProposalOutcome.Dismissed, T1);
+        Assert.Equal((VoteChoice.No, ProposalOutcome.Dismissed, (DateTimeOffset?)T1), (history.Choice, history.Outcome, history.DecidedAt));
+
+        history.Decide(ProposalOutcome.Pending, T1);
+        Assert.Null(history.DecidedAt);
+    }
 }

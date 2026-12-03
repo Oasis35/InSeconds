@@ -28,6 +28,13 @@ BEGIN
     IF to_regclass('catalogue.candidate_proposals') IS NOT NULL THEN
         TRUNCATE catalogue.candidate_proposals;
     END IF;
+    -- Les voix des contributeurs et leur historique relient de même un joueur à ses goûts : retirés de la copie.
+    IF to_regclass('catalogue.candidate_votes') IS NOT NULL THEN
+        TRUNCATE catalogue.candidate_votes;
+    END IF;
+    IF to_regclass('catalogue.candidate_vote_history') IS NOT NULL THEN
+        TRUNCATE catalogue.candidate_vote_history;
+    END IF;
     -- Les alias musicaux du classement général : tout le monde revient à son pseudo, anonymisé plus haut (aucun nom de la prod ne reste).
     IF to_regclass('social.ranking_identity') IS NOT NULL THEN
         TRUNCATE social.ranking_identity;

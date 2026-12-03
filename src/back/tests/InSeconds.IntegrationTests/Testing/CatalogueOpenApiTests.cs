@@ -13,10 +13,11 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
 
         Assert.Equal(
             [
-                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "contribPropose", "contribSearch", "deleteTheme", "deleteTrack", "dismissCandidates",
-                "followPlaylist", "getCandidatePreview", "getCatalogueHealth", "getContributionsSettings", "getContributor", "getSources", "listCandidates", "listThemes", "listTracks",
-                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks",
-                "setThemeIcon", "setTrackDisabled", "setTrackThemes", "unfollowPlaylist", "updateContributionsSettings", "updateSourcesSettings", "updateTrack",
+                "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "contribCastVote", "contribCountVotes", "contribListVotes",
+                "contribPropose", "contribSearch", "contribVotePreview", "deleteTheme", "deleteTrack", "dismissCandidates", "followPlaylist", "getCandidatePreview",
+                "getCatalogueHealth", "getContributionsSettings", "getContributor", "getSources", "getVotesSettings", "listCandidates", "listThemes", "listTracks",
+                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "setThemeIcon", "setTrackDisabled",
+                "setTrackThemes", "submitCandidatesToVote", "unfollowPlaylist", "updateContributionsSettings", "updateSourcesSettings", "updateTrack", "updateVotesSettings",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni Players, ni /api/e2e, ni les routes de tâches.
