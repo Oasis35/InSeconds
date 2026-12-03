@@ -52,6 +52,8 @@ paths:
 | `Catalogue:Suggestions:YearTargetPercents` | liste vide : `15, 25, 30, 20, 10` | part visée du pool par tranche d'années (≤ 2009, 2010-2014, 2015-2019, 2020-2022, 2023 et +), 5 valeurs qui font 100, pour la jauge de l'écran « Sources » ; autrement : défaut (liste : pas de valeur initiale, propriété `EffectiveYearTargets`). Les playlists suivies ne sont plus un réglage : table `catalogue.followed_playlists` |
 | `Catalogue:Suggestions:PerRun` / `MaxToTreat` / `PerListFetch` | `20` / `40` / `100` | candidats déposés au plus par passage ; le sas ne reçoit rien tant qu'il a déjà autant de candidats à traiter ; morceaux lus par liste (1 à 500) |
 | `Catalogue:Suggestions:MinRank` / `IncludeChart` | `0` / `false` | rang Deezer minimal d'un morceau suggéré (à calibrer) ; lire aussi le palmarès du moment |
+| `Catalogue:Contributions:Enabled` | `false` | interrupteur des propositions des contributeurs : fermé, la recherche rend une liste vide et toute proposition est ignorée sans le dire |
+| `Catalogue:Contributions:MaxSasToTreat` | `100` | le sas ne reçoit plus de proposition (à quelques unités près si deux arrivent ensemble) tant qu'il a déjà autant de candidats à traiter (ignorée en silence) ; aucun plafond par contributeur |
 | `Catalogue:Waveform:ComputeOnAdd` / `DelayMinutes` | `true` / `15` | `false` au staging (piège 50) |
 
 ## Configuration technique (fichiers `appsettings*.json`, variables d'environnement)

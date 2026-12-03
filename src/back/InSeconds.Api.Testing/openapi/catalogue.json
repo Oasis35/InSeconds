@@ -335,6 +335,158 @@
         }
       }
     },
+    "/api/catalogue/contrib/search": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribSearch",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContribTrackResult"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/proposals": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribPropose",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeTrack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogue/tracks/{id}": {
       "delete": {
         "tags": [
@@ -1166,6 +1318,16 @@
           }
         ],
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -1178,16 +1340,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1573,6 +1725,38 @@
           }
         }
       },
+      "ContribTrackResult": {
+        "required": [
+          "deezerTrackId",
+          "artist",
+          "title",
+          "releaseYear",
+          "previewUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "releaseYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "previewUrl": {
+            "type": "string"
+          }
+        }
+      },
       "DeezerTrackResult": {
         "required": [
           "deezerTrackId",
@@ -1819,6 +2003,29 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ProposalReceipt": {
+        "required": [
+          "received"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProposeTrack": {
+        "required": [
+          "deezerTrackId"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -2388,6 +2595,12 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.ContribSearchEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.DeleteTrackEndpoint"

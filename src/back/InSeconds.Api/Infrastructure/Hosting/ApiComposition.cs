@@ -74,7 +74,7 @@ public static class ApiComposition
     /// mode oublié n'est dans aucun (et <c>PlayerDataTests</c> le voit).
     /// </summary>
     public static IServiceCollection AddPlayerDataContributors(this IServiceCollection services) =>
-        services.AddDailyPlayerData().AddRunsPlayerData().AddSocialPlayerData();
+        services.AddDailyPlayerData().AddRunsPlayerData().AddSocialPlayerData().AddCataloguePlayerData();
 
     public static WebApplication UseInSecondsApi(this WebApplication app)
     {

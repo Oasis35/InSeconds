@@ -173,30 +173,32 @@ public static class SuggestNewTracksHandler
         var listsRead = lookups.Count(l => l is TrackListLookup.Found);
 
         var ids = tracks.Select(t => t.DeezerTrackId).ToList();
-        var known = new HashSet<long>(await catalogue.DeezerIdsInPoolAsync(ids, ct));
-        known.UnionWith(await candidates.DeezerIdsKnownAsync(ids, ct));
-
-        var seenNames = new HashSet<string>();
-        foreach (var name in await catalogue.ListPoolNamesAsync(ct))
-            seenNames.Add(TrackNameKey.Of(name.Artist, name.Title));
-        foreach (var name in await candidates.ListReadNamesAsync(ct))
-            seenNames.Add(TrackNameKey.Of(name.Artist, name.Title));
+        var filter = await NewTrackFilter.LoadAsync(ids, catalogue, candidates, options.MinRank, ct);
 
         int skippedKnown = 0, noPreview = 0, belowRank = 0, otherVersion = 0;
         var chosen = new List<DeezerTrack>();
         // Les plus populaires d'abord : le rang Deezer départage quand il y a plus de morceaux neufs que de places.
         foreach (var track in tracks.OrderByDescending(t => t.Rank ?? 0).ThenBy(t => t.DeezerTrackId))
         {
-            if (known.Contains(track.DeezerTrackId))
-                skippedKnown++;
-            else if (string.IsNullOrEmpty(track.PreviewUrl))
-                noPreview++;
-            else if ((track.Rank ?? 0) < options.MinRank)
-                belowRank++;
-            else if (!seenNames.Add(TrackNameKey.Of(track.Artist, track.Title)))
-                otherVersion++;
-            else if (chosen.Count < Math.Min(options.EffectivePerRun, room))
-                chosen.Add(track);
+            switch (filter.Check(track))
+            {
+                case NewTrackVerdict.Known:
+                    skippedKnown++;
+                    break;
+                case NewTrackVerdict.NoPreview:
+                    noPreview++;
+                    break;
+                case NewTrackVerdict.BelowRank:
+                    belowRank++;
+                    break;
+                case NewTrackVerdict.OtherVersion:
+                    otherVersion++;
+                    break;
+                default:
+                    if (chosen.Count < Math.Min(options.EffectivePerRun, room))
+                        chosen.Add(track);
+                    break;
+            }
         }
 
         var now = time.GetUtcNow();

@@ -22,7 +22,7 @@ public enum CandidateSource : short
     /// <summary>Suggéré par la tâche <c>catalogue-suggest-new</c> (playlists éditoriales et palmarès Deezer).</summary>
     Suggestion = 1,
 
-    /// <summary>Proposé par un contributeur (réservé : pas encore de route).</summary>
+    /// <summary>Proposé par un contributeur (<c>POST /api/catalogue/contrib/proposals</c>).</summary>
     Contributor = 2,
 }
 
@@ -96,6 +96,15 @@ public sealed class Candidate
     {
         var candidate = Create(deezerTrackId, null, now);
         candidate.Source = CandidateSource.Suggestion;
+        return candidate;
+    }
+
+    /// <summary>Un candidat proposé par un contributeur, déjà lu chez Deezer (la proposition vérifie le morceau chez Deezer avant de le déposer).</summary>
+    public static Candidate CreateContributed(TrackMetadata metadata, DateTimeOffset now)
+    {
+        var candidate = Create(metadata.DeezerTrackId, null, now);
+        candidate.Source = CandidateSource.Contributor;
+        candidate.RecordRead(metadata, now);
         return candidate;
     }
 

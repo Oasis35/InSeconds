@@ -60,6 +60,10 @@ public static class RateLimitingServiceCollectionExtensions
             [RateLimitPolicies.DailyAnswer] = (60, TimeSpan.FromMinutes(5), PartitionBy.Player),
             // Un lien s'ouvre une fois par ami : large pour un NAT partagé, trop étroit pour deviner des codes (31⁸ possibles).
             [RateLimitPolicies.SocialInvitation] = (60, TimeSpan.FromMinutes(5), PartitionBy.Ip),
+            // Un contributeur tape quelques recherches par morceau cherché : large pour lui, mais le quota Deezer est partagé. Cette limite borne
+            // les lectures chez Deezer qu'une proposition déclenche, même quand elle est ignorée.
+            [RateLimitPolicies.ContributionSearch] = (60, TimeSpan.FromMinutes(5), PartitionBy.Player),
+            [RateLimitPolicies.ContributionPropose] = (30, TimeSpan.FromMinutes(10), PartitionBy.Player),
         };
 
     /// <param name="playerKey">

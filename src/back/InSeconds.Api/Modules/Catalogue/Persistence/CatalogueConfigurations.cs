@@ -159,3 +159,28 @@ internal sealed class FollowedPlaylistConfiguration : IEntityTypeConfiguration<F
         builder.Property(p => p.AddedAt).IsRequired();
     }
 }
+
+internal sealed class CandidateProposalConfiguration : IEntityTypeConfiguration<CandidateProposal>
+{
+    /// <summary>Index unique (joueur, morceau Deezer) : un joueur ne propose un morceau qu'une fois.</summary>
+    public const string PlayerTrackIndex = "ix_candidate_proposals_player_track";
+
+    public void Configure(EntityTypeBuilder<CandidateProposal> builder)
+    {
+        builder.ToTable("candidate_proposals", DbSchemas.Catalogue, table =>
+            table.HasCheckConstraint("ck_candidate_proposals_outcome", "outcome IN (0, 1, 2)"));
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).UseHiLo("candidate_proposals_hilo", DbSchemas.Catalogue);
+        builder.Property(p => p.PlayerId).IsRequired();
+        builder.Property(p => p.DeezerTrackId).IsRequired();
+        builder.HasIndex(p => new { p.PlayerId, p.DeezerTrackId }).IsUnique().HasDatabaseName(PlayerTrackIndex);
+        builder.Property(p => p.Artist).IsRequired().HasMaxLength(CandidateProposal.MaxTextLength);
+        builder.Property(p => p.Title).IsRequired().HasMaxLength(CandidateProposal.MaxTextLength);
+        builder.Property(p => p.ProposedAt).IsRequired();
+        // Aucune clé vers catalogue.candidates : l'ajout au pool supprime le candidat, l'historique reste.
+        builder.Property(p => p.Outcome).HasConversion<short>();
+        // La clé étrangère vers le joueur est déclarée par le nom du type : Catalogue n'utilise de Players que son dossier Contracts.
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(CandidateProposal.PlayerId)).OnDelete(DeleteBehavior.Restrict);
+    }
+}

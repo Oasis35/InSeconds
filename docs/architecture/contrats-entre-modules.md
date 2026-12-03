@@ -40,7 +40,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | Runs (le droit `players.tester` ouvre Survie), Social (le classement général lit les testeurs) |
 | `IReservedPseudos` | Players | `SocialReservedPseudos` **dans Social** | Players (un compte ne prend pas pour pseudo l'alias d'un autre : `AccountSignIn`, profil) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
-| `IPlayerDataContributor` | Players | `DailyPlayerData`, `RunsPlayerData`, `SocialPlayerData`, enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
+| `IPlayerDataContributor` | Players | `DailyPlayerData`, `RunsPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
 | `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, Runs, commande `--export-player` |
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily, Runs (adresse de l'extrait) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily, Runs (forme d'onde envoyée avec le morceau) |
@@ -89,7 +89,7 @@ Partager un noyau ne veut pas dire lire ses tables. Runs utilise Players et Cata
 
 - **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir l'email, les appareils ni le rôle admin (seul Social lit la liste des admins, pour les retirer du classement général).
 - **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`.
-- **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Runs et Social l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
+- **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Runs, Social et Catalogue l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
 - **Le classement** : Social ne connaît aucun mode ; la performance de chaque membre arrive par `IMemberPerformanceSource`, que Runs implémente, et ses scores du jour, de la semaine et d'un jour passé par `IMemberScoreSource`, que Daily implémente (un classement par mode, jamais une moyenne des modes). Daily et Runs ne voient de Social que ces contrats.
 
 Si Runs lisait directement les entités de Players ou de Catalogue, une évolution faite pour Runs dans ces noyaux pourrait casser Daily, et inversement.
