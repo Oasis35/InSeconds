@@ -302,7 +302,7 @@ test.describe('Admin - pool', () => {
     await expect(admin.poolColumnHeader('Date de déblocage')).toBeVisible();
     await expect(admin.poolColumnHeader('Nb. utilisations')).toBeVisible();
 
-    // Colonnes de la vue Daily (en lecture seule, sans case à cocher, sans Extrait ni Statut, sans action : on ouvre le détail) :
+    // Colonnes de la vue Daily (en lecture seule, sans case à cocher, sans Extrait ni Statut, avec seulement l'écoute en fin de ligne) :
     // 0=Artiste, 1=Titre, 2=Dernière utilisation, 3=Date de déblocage, 4=Nb. utilisations.
     // Le pool des E2E a 50 morceaux jouables : 75 % du pool, 5 par défi, soit 7 jours de cooldown, sous le seuil d'alerte.
     await expect(page.getByTestId('pool-cooldown')).toHaveText('cooldown 7 j');
@@ -367,6 +367,32 @@ test.describe('Admin - pool', () => {
 
     await modal.getByRole('button', { name: 'Fermer' }).click();
     await expect(modal).not.toBeVisible();
+  });
+
+  test('les actions de la ligne : écouter sans ouvrir le détail, modifier et supprimer en un clic', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await new AdminPage(page).clickTab('Morceaux');
+    await admin.poolSearchInput().fill('Sabrina Carpenter');
+    const item = admin.poolItem('Sabrina Carpenter');
+
+    // Écouter : lecture dans la ligne, sans fenêtre ni feuille.
+    await item.getByTestId('listen-track').click();
+    await expect(item.getByTestId('listen-track')).toHaveAccessibleName('Mettre en pause');
+    await expect(admin.trackDetail()).toHaveCount(0);
+    await item.getByTestId('listen-track').click();
+    await expect(item.getByTestId('listen-track')).toHaveAccessibleName('Écouter l\'extrait');
+
+    // Modifier : la fenêtre s'ouvre depuis la ligne.
+    await item.getByTestId('edit-track').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Supprimer : la confirmation reste.
+    await item.getByTestId('delete-track').click();
+    await expect(admin.deleteModal()).toBeVisible();
   });
 
   test('la feuille de détail est dans l\'adresse : Retour la ferme, un lien la rouvre', async ({ page }) => {

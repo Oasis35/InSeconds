@@ -3,17 +3,19 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { rateColor } from '../../../domain/challenge';
 import { ModeUsage, PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel, usageOf } from '../../../domain/pool-track';
 import { POOL_VIEW, modeView } from '../../../domain/pool-views';
+import { PoolRowActionsComponent } from '../pool-row-actions/pool-row-actions.component';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
 
 /**
  * Un morceau du pool en carte (téléphone, sous `lg` : le tableau à neuf colonnes n'y tient pas). Sur le modèle de la carte d'un joueur : le nom de
- * l'artiste (qui ouvre la feuille de détail, où sont les actions) et le titre, puis le statut, l'extrait et les modes qui l'ont joué, puis
- * « artiste ou titre trouvé » avec son effectif, grisé quand il repose sur trop peu de réponses. Dans la vue d'un mode, seules les dates et
+ * l'artiste (qui ouvre la feuille de détail) et le titre, puis le statut, l'extrait et les modes qui l'ont joué, puis
+ * « artiste ou titre trouvé » avec son effectif (grisé quand il repose sur trop peu de réponses, « - » sans réponse), puis la rangée d'actions
+ * (`PoolRowActionsComponent` : écouter dans la carte, modifier, supprimer). Dans la vue d'un mode, seules les dates et
  * le nombre d'apparitions de ce mode. La case à cocher (44 px) ne sert que dans la vue générale ; toute cible fait 44 px au moins.
  */
 @Component({
   selector: 'li[appPoolTrackCard]',
-  imports: [TranslatePipe, PoolStatusComponent],
+  imports: [TranslatePipe, PoolStatusComponent, PoolRowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'data-testid': 'pool-card',
@@ -65,7 +67,12 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
           <span [style.color]="small() ? 'var(--text-faint)' : rateColorOf(found.value)" data-testid="found-rate">{{ found.value }} %</span>
           · {{ 'admin.pool.answersCount' | translate: { count: answers() } }}
         </p>
+      } @else {
+        <p class="text-xs" style="color:var(--text-muted)" data-testid="card-found">{{ 'admin.pool.colFound' | translate }} : <span data-testid="found-rate">-</span></p>
       }
+
+      <app-pool-row-actions class="-ml-1" [track]="track()" [view]="view()" [active]="active()" [playing]="playing()" [loading]="loading()" [failed]="failed()"
+        (listen)="listen.emit()" (edit)="edit.emit()" (delete)="delete.emit()" />
     </div>
   `,
 })
@@ -79,8 +86,17 @@ export class PoolTrackCardComponent {
   /** L'instant d'« aujourd'hui » pour dire depuis combien de jours l'extrait manque : celui de l'affichage, que les tests remplacent. */
   readonly now = input<Date>(new Date());
 
+  /** Le lecteur de la page a chargé l'extrait de ce morceau, il joue, son adresse se charge, sa dernière lecture a échoué. */
+  readonly active = input(false);
+  readonly playing = input(false);
+  readonly loading = input(false);
+  readonly failed = input(false);
+
   readonly toggleSelection = output();
   readonly open = output();
+  readonly listen = output();
+  readonly edit = output();
+  readonly delete = output();
 
   protected readonly isPool = computed(() => this.view() === POOL_VIEW);
   protected readonly label = computed(() => trackLabel(this.track()));
