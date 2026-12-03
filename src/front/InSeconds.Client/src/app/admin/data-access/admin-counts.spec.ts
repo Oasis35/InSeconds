@@ -20,20 +20,20 @@ describe('AdminCounts', () => {
     session.signedIn(admin('admin-1'));
     TestBed.tick();
 
-    expect([counts.candidates()]).toEqual([8]);
+    expect(counts.candidates()).toBe(8);
   });
 
   it('oublie les effectifs à la déconnexion', () => {
     session.signedOut();
     TestBed.tick();
 
-    expect([counts.candidates()]).toEqual([null]);
+    expect(counts.candidates()).toBeNull();
   });
 
   it('oublie les effectifs quand un autre compte se connecte', () => {
     session.signedIn(admin('admin-2'));
     TestBed.tick();
 
-    expect([counts.candidates()]).toEqual([null]);
+    expect(counts.candidates()).toBeNull();
   });
 });

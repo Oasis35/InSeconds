@@ -49,17 +49,4 @@ describe('TomorrowReadinessComponent', () => {
     expect(byTestId('tomorrow-link-system')!.getAttribute('href')).toBe('/admin/systeme');
   });
 
-  it('version du rail : sans fond de carte, le même contenu', () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
-    const fixture = TestBed.createComponent(TomorrowReadinessComponent);
-    fixture.componentRef.setInput('readiness', { kind: 'low', margin: 3, requiredCount: 5 });
-    fixture.componentRef.setInput('compact', true);
-    fixture.detectChanges();
-    const section = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-testid="tomorrow-readiness"]')!;
-
-    expect(section.style.background).toBe('');
-    expect(section.classList.contains('rounded-xl')).toBe(false);
-    expect(section.querySelector('[data-testid="tomorrow-link-candidates"]')).not.toBeNull();
-  });
 });

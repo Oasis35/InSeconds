@@ -41,7 +41,7 @@ import { AdminToolLinkComponent } from '../admin-tool-link/admin-tool-link.compo
                   class="admin-rail-link relative min-h-9 flex items-center gap-2 rounded-r-lg pl-3.5 pr-3 text-sm transition-colors">
                   <span class="truncate">{{ section.label | translate }}@if (countOf(section); as count) { · {{ count }}}</span>
                   @if (section.path === 'systeme' && systemAlerts() !== null) {
-                    <span class="ml-auto inline-flex items-center gap-1.5 text-xs tabular-nums" data-testid="rail-system-status"
+                    <span class="inline-flex items-center gap-1 text-sm leading-none tabular-nums" data-testid="rail-system-status"
                       [style.color]="systemAlerts()! > 0 ? 'var(--text-error)' : 'var(--color-success)'">
                       <span aria-hidden="true">●</span>
                       @if (systemAlerts()! > 0) { <span aria-hidden="true">{{ systemAlerts() }}</span> }

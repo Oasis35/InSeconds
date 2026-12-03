@@ -21,7 +21,7 @@ const TONES: Record<TomorrowReadiness['kind'], string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (readiness(); as r) {
-      <section class="flex flex-col gap-2" [class]="compact() ? 'px-3 pt-3 pb-1' : 'rounded-xl p-4'" [style.background]="compact() ? null : 'var(--bg-surface)'" [style.border-top]="compact() ? '1px solid var(--border-subtle)' : null" data-testid="tomorrow-readiness" [attr.data-kind]="r.kind">
+      <section class="flex flex-col gap-2" class="rounded-xl p-4" style="background:var(--bg-surface)" data-testid="tomorrow-readiness" [attr.data-kind]="r.kind">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-semibold" style="color:var(--text-hi)">{{ 'admin.dashboard.tomorrow.title' | translate }}</h2>
           <span class="text-xs rounded-full px-2 py-0.5" [style.color]="tone(r.kind)" [style.border]="'1px solid ' + tone(r.kind)" data-testid="tomorrow-badge">
@@ -54,7 +54,6 @@ const TONES: Record<TomorrowReadiness['kind'], string> = {
 export class TomorrowReadinessComponent {
   readonly readiness = input.required<TomorrowReadiness | null>();
   /** Version du rail (PC) : sans fond ni coins, sous un filet, comme le pied technique qui la suit. */
-  readonly compact = input(false);
 
   protected tone(kind: TomorrowReadiness['kind']): string {
     return TONES[kind];

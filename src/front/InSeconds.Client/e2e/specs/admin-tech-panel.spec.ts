@@ -75,13 +75,13 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await expect.poll(() => adminPage.apiGetPoolUnlockDate(5055001)).not.toBe(before);
   });
 
-  test('PC : « Demain » est en bas du rail, pas dans la page Système', async ({ page }) => {
+  test('PC : « Demain » n\'est ni dans le rail ni dans la page Système', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
 
     await admin.openSystem();
-    await expect(page.getByTestId('admin-rail').getByTestId('tomorrow-readiness')).toHaveAttribute('data-kind', 'ready');
+    await expect(page.getByTestId('admin-rail').getByTestId('tomorrow-readiness')).toHaveCount(0);
     await expect(page.getByTestId('system-page').getByTestId('tomorrow-readiness')).toHaveCount(0);
   });
 

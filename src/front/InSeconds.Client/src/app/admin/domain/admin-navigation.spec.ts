@@ -70,7 +70,7 @@ describe('navigation de l\'admin', () => {
     expect(sectionOfPage('inconnue')).toBeNull();
   });
 
-  it('l\'effectif : rien avant la lecture, les joueurs même à zéro, les candidats seulement s\'il en reste', () => {
+  it('l\'effectif : rien avant la lecture, les candidats seulement s\'il en reste', () => {
     const candidates = sections.find(s => s.path === 'a-valider')!;
     expect(sectionCount(candidates, { candidates: null })).toBeNull();
     expect(sectionCount(candidates, { candidates: 0 })).toBeNull();
