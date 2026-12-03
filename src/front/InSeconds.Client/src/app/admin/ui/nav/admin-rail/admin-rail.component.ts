@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, sectionCount } from '../../../domain/admin-navigation';
+import { AdminToolLinkComponent } from '../admin-tool-link/admin-tool-link.component';
 
 /**
  * Le rail fixe à gauche de l'admin sur PC : le logo (lien vers le jeu), la recherche, les trois domaines avec leurs pages en retrait
@@ -11,7 +12,7 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
  */
 @Component({
   selector: 'app-admin-rail',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, AdminToolLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="flex min-h-full flex-col gap-5 px-3 py-4" [attr.aria-label]="'admin.nav.label' | translate" data-testid="admin-rail">
@@ -26,7 +27,13 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
       <div class="flex flex-col">
         @for (domain of domains; track domain.id) {
           <div class="rail-group flex flex-col gap-1 py-3.5 first:pt-0" [attr.data-testid]="'rail-domain-' + domain.id">
-            <p class="px-3 text-sm font-semibold" style="color:var(--text-hi)">{{ domain.label | translate }}</p>
+            <div class="flex items-center justify-between gap-2">
+              <p class="px-3 text-sm font-semibold" style="color:var(--text-hi)">{{ domain.label | translate }}</p>
+              @if (domain.tool; as tool) {
+                <!-- L'outil du domaine (Sources) : un bouton icône de 44 px, sans agrandir la ligne du titre. -->
+                <span class="-my-2.5"><app-admin-tool-link [tool]="tool" [from]="domain.id === activeDomain() ? page() : null" [active]="page() === tool.path" [alert]="toolAlert()" /></span>
+              }
+            </div>
             <div class="rail-items flex flex-col gap-0.5 ml-4">
               @for (section of domain.sections; track section.path) {
                 <a [routerLink]="['/admin', section.path]" [replaceUrl]="domain.id === activeDomain()" [attr.data-testid]="'rail-' + section.path"
@@ -67,6 +74,8 @@ export class AdminRailComponent {
   readonly counts = input.required<AdminSectionCounts>();
   /** Le nombre d'alertes techniques, montré sur l'entrée « Système » ; `null` tant que l'état n'est pas lu. */
   readonly systemAlerts = input<number | null>(null);
+  /** Une source du sas demande un coup d'œil : point sur le bouton des Sources. */
+  readonly toolAlert = input(false);
   /** Le champ de recherche globale est demandé. */
   readonly searchRequested = output<void>();
   protected readonly domains = ADMIN_DOMAINS;

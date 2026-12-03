@@ -14,12 +14,16 @@ export class AdminCounts {
   private readonly session = inject(SessionStore);
   private readonly _players = signal<number | null>(null);
   private readonly _candidates = signal<number | null>(null);
+  private readonly _sourcesAttention = signal<boolean | null>(null);
   /** Le joueur pour qui les effectifs ont été lus. */
   private owner = this.session.player()?.id ?? null;
 
   readonly players = this._players.asReadonly();
   /** Les morceaux du sas « À valider » encore à traiter (ni écartés, ni ajoutés). */
   readonly candidates = this._candidates.asReadonly();
+
+  /** Une source du sas demande un coup d'œil (point du bouton « Sources ») ; `null` tant que l'écran Sources n'a pas été lu. */
+  readonly sourcesAttention = this._sourcesAttention.asReadonly();
 
   constructor() {
     effect(() => {
@@ -40,7 +44,12 @@ export class AdminCounts {
     this._candidates.set(count);
   }
 
+  setSourcesAttention(attention: boolean): void {
+    this._sourcesAttention.set(attention);
+  }
+
   private reset(): void {
+    this._sourcesAttention.set(null);
     this._players.set(null);
     this._candidates.set(null);
   }
