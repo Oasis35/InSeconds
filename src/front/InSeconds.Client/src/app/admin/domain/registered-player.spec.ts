@@ -1,5 +1,5 @@
 import {
-  RECENT_SIGNUP_DAYS, RegisteredPlayer, TESTER_PERMISSION, filterPlayers, hasPermission, isRecentSignup, maskEmail, matchesCountFilter, sortPlayers, streakBuckets, toGameStatus,
+  CONTRIBUTE_PERMISSION, RECENT_SIGNUP_DAYS, RegisteredPlayer, TESTER_PERMISSION, filterPlayers, hasPermission, isRecentSignup, maskEmail, matchesCountFilter, sortPlayers, streakBuckets, toGameStatus,
 } from './registered-player';
 
 function player(overrides: Partial<RegisteredPlayer>): RegisteredPlayer {
@@ -75,6 +75,8 @@ describe('inscriptions récentes, testeurs et tri', () => {
     const tester = player({ permissions: [TESTER_PERMISSION] });
     expect(matchesCountFilter(tester, 'testers', NOW)).toBe(true);
     expect(matchesCountFilter(player({}), 'testers', NOW)).toBe(false);
+    expect(matchesCountFilter(player({ permissions: [CONTRIBUTE_PERMISSION] }), 'contributors', NOW)).toBe(true);
+    expect(matchesCountFilter(tester, 'contributors', NOW)).toBe(false);
     expect(matchesCountFilter(player({ createdAt: daysAgo(1) }), 'recent', NOW)).toBe(true);
     expect(matchesCountFilter(player({ currentStreak: 9 }), 'long', NOW)).toBe(true);
     expect(matchesCountFilter(player({ currentStreak: 9 }), 'short', NOW)).toBe(false);

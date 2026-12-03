@@ -71,6 +71,19 @@ describe('CandidateListComponent', () => {
       .toEqual(['admin.candidates.source.suggestion', 'admin.candidates.source.contributor', 'admin.candidates.source.manual']);
   });
 
+  it('nomme le contributeur et dit combien de comptes ont proposé le morceau (à partir de deux)', () => {
+    const { rows } = render([
+      candidate({ id: 1, source: 'contributor', proposedBy: 'Lucas', proposalCount: 1 }),
+      candidate({ id: 2, source: 'contributor', proposedBy: 'Lucas', proposalCount: 3 }),
+      candidate({ id: 3, source: 'contributor', proposedBy: null, proposalCount: 2 }),
+    ]);
+
+    const sources = rows().map(r => r.querySelector('[data-testid="candidate-source"]')?.textContent?.trim());
+    const counts = rows().map(r => r.querySelector('[data-testid="candidate-proposals"]')?.textContent?.trim() ?? null);
+    expect(sources).toEqual(['admin.candidates.sourceBy', 'admin.candidates.sourceBy', 'admin.candidates.source.contributor']);
+    expect(counts).toEqual([null, 'admin.candidates.proposedBy', 'admin.candidates.proposedBy']);
+  });
+
   it('émet l\'écoute et la case cochée', () => {
     const { rows, toggled, listened } = render([candidate({ id: 7 })]);
 

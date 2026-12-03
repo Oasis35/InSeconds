@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { contributor } from '../../../data-access/testing/fake-catalogue-api';
 import { TESTER, playerGame, registeredPlayer } from '../../../data-access/testing/fake-admin-players-api';
 import { PermissionChange } from '../player-permissions/player-permissions.component';
 import { renderHost } from '../../testing/host';
@@ -6,7 +7,7 @@ import { PlayerDetailComponent } from './player-detail.component';
 
 @Component({
   imports: [PlayerDetailComponent],
-  template: `<app-player-detail [player]="player()" [definitions]="definitions" [lockedKeys]="locked()" [history]="games()" [historyStatus]="'idle'"
+  template: `<app-player-detail [player]="player()" [definitions]="definitions" [lockedKeys]="locked()" [history]="games()" [historyStatus]="'idle'" [contributes]="contributes()" [contribution]="contribution"
     [pseudoErrorKey]="pseudoError()" (permissionToggled)="changes.push($event)" (pseudoResetConfirmed)="resets = resets + 1" />`,
 })
 class HostComponent {
@@ -15,11 +16,22 @@ class HostComponent {
   readonly locked = signal<readonly string[]>([]);
   readonly games = signal([playerGame()]);
   readonly pseudoError = signal<string | null>(null);
+  readonly contributes = signal(false);
+  readonly contribution = contributor();
   readonly changes: PermissionChange[] = [];
   resets = 0;
 }
 
 describe('PlayerDetailComponent', () => {
+  it('ne montre la section Contributions que pour un compte qui peut proposer', () => {
+    const { host, fixture, element } = renderHost(HostComponent);
+    expect(element.querySelector('[data-testid="player-contributions"]')).toBeNull();
+
+    host.contributes.set(true);
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="player-contributions"]')).not.toBeNull();
+  });
+
   it('résume le compte : parties, série et gels, sans jamais l\'email', () => {
     const { element } = renderHost(HostComponent);
     const facts = element.querySelector('[data-testid="player-facts"]')?.textContent ?? '';

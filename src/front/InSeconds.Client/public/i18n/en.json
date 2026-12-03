@@ -808,7 +808,7 @@
       "catalogue": {
         "contribute": {
           "label": "Contributor",
-          "description": "Can suggest tracks (screens to come)"
+          "description": "Can propose tracks"
         }
       },
       "players": {
@@ -886,7 +886,25 @@
       "colCreated": "Signed up",
       "createdLabel": "Signed up on",
       "createdOn": "signed up {{ date }}",
-      "adminNote": "Runs the game and the players. This right is granted in SQL and removed here, never from the last admin."
+      "adminNote": "Runs the game and the players. This right is granted in SQL and removed here, never from the last admin.",
+      "contributions": {
+        "title": "Contributions",
+        "proposed": "Proposals",
+        "added": "Added to the pool",
+        "dismissed": "Dismissed",
+        "pending": "Pending",
+        "recent": "Latest proposals",
+        "all": "Full history",
+        "fewer": "Show less",
+        "error": "Their proposals could not be read.",
+        "loading": "Reading their proposals…",
+        "outcome": {
+          "pending": "pending",
+          "added": "added",
+          "dismissed": "dismissed"
+        }
+      },
+      "contributorCount": "Contributors · {{ count }}"
     },
     "system": {
       "deployment": "Deployment",
@@ -1083,7 +1101,9 @@
       "notFound": "Not found on Deezer",
       "noPreview": "No preview on Deezer",
       "empty": "Nothing to review right now.",
-      "emptyDismissed": "No dismissed track."
+      "emptyDismissed": "No dismissed track.",
+      "sourceBy": "Contributor · {{ pseudo }}",
+      "proposedBy": "proposed by {{ count }}"
     },
     "pageSize": {
       "label": "Per page"
@@ -1216,6 +1236,18 @@
         "run": "Run now",
         "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
         "started": "Run started: tracks reach \"To review\" in a few moments."
+      },
+      "contributors": {
+        "title": "Contributors",
+        "summaryOn": "Contributors: {{ count }} · open",
+        "summaryOff": "Contributors: {{ count }} · closed",
+        "enabled": "Proposals open",
+        "maxSas": "Queue cap",
+        "maxSasHelp": "Above this many tracks to review in \"To review\", proposals are no longer added to it (the contributor still sees \"Received\").",
+        "people": "Contributors",
+        "peopleLink": "{{ count }} · see in Players ›",
+        "week": "Proposals this week",
+        "weekCount": "{{ count }}"
       }
     },
     "detail": {

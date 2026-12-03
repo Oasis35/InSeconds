@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  CandidateItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, DeezerTrackResult, FollowedPlaylistItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
+  CandidateItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
 } from '../../api/catalogue/api.generated';
 import { Candidate, CandidatePriority, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
+import { Contributor, ContributionsSettings, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
 
 /**
@@ -135,6 +136,20 @@ export class CatalogueApi {
     return (await firstValueFrom(this.client.runSuggestions())).started;
   }
 
+  /** Les réglages des propositions des contributeurs et ce qui s'est passé cette semaine. */
+  async getContributionsSettings(): Promise<ContributionsSettings> {
+    return await firstValueFrom(this.client.getContributionsSettings());
+  }
+
+  async updateContributionsSettings(enabled: boolean, maxSasToTreat: number): Promise<void> {
+    await firstValueFrom(this.client.updateContributionsSettings({ enabled, maxSasToTreat }));
+  }
+
+  /** La fiche d'un contributeur : ses propositions comptées par décision, les 200 dernières datées. */
+  async getContributor(playerId: string): Promise<Contributor> {
+    return toContributor(await firstValueFrom(this.client.getContributor(playerId)));
+  }
+
   async candidatePreviewUrl(id: number): Promise<string> {
     return (await firstValueFrom(this.client.getCandidatePreview(id))).url;
   }
@@ -182,6 +197,23 @@ function toCandidate(item: CandidateItem): Candidate {
     inCatalogue: item.inCatalogue,
     isDismissed: item.isDismissed,
     isAdding: item.isAdding,
+    proposalCount: item.proposalCount ?? 0,
+    proposedBy: item.proposedBy ?? null,
+  };
+}
+
+function toContributor(item: ContributorResponse): Contributor {
+  return {
+    playerId: item.playerId, proposed: item.proposed, pending: item.pending, added: item.added, dismissed: item.dismissed,
+    recent: item.recent.map(toProposal),
+  };
+}
+
+function toProposal(item: ProposalHistoryItem): Proposal {
+  const outcome: ProposalOutcome = item.outcome === 'added' || item.outcome === 'dismissed' ? item.outcome : 'pending';
+  return {
+    deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, proposedAt: toInstant(item.proposedAt) ?? '', outcome,
+    decidedAt: toInstant(item.decidedAt),
   };
 }
 

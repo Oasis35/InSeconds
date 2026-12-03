@@ -5,7 +5,7 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { AdminPlayersStore } from '../../data-access/players.store';
-import { ADMIN_PERMISSION, RegisteredPlayer, StreakBucketKey } from '../../domain/registered-player';
+import { ADMIN_PERMISSION, CONTRIBUTE_PERMISSION, RegisteredPlayer, StreakBucketKey, hasPermission } from '../../domain/registered-player';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
@@ -21,9 +21,9 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
 
 /**
  * `/admin/joueurs` : les comptes inscrits, les plus récemment vus d'abord (ou les derniers inscrits, au choix), avec un filtre texte et des
- * pastilles-compteurs qui sont des filtres (récents, testeurs, séries). Choisir un compte ouvre sa feuille de détail (`?joueur=<id>` : plein
+ * pastilles-compteurs qui sont des filtres (récents, testeurs, contributeurs, séries). Choisir un compte ouvre sa feuille de détail (`?joueur=<id>` : plein
  * écran sur téléphone, panneau à droite sur PC) : ce qu'on sait de lui, ses droits en interrupteurs (un droit sensible demande une confirmation),
- * la remise à zéro de son pseudo et l'historique des 30 derniers jours. Sur PC, un tableau ; sur téléphone, une carte par compte.
+ * ses contributions s'il peut proposer des morceaux, la remise à zéro de son pseudo et l'historique des 30 derniers jours. Sur PC, un tableau ; sur téléphone, une carte par compte.
  * La liste n'est lue qu'à l'ouverture de la page (la page n'existe qu'alors) ; un échec de lecture se réessaie sur place.
  */
 @Component({
@@ -53,7 +53,7 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
         </div>
 
         @if (store.isFulfilled() && store.players().length > 0) {
-          <app-players-filters class="px-4 pb-3" [totalCount]="store.players().length" [recentCount]="store.recentCount()" [testerCount]="store.testerCount()"
+          <app-players-filters class="px-4 pb-3" [totalCount]="store.players().length" [recentCount]="store.recentCount()" [testerCount]="store.testerCount()" [contributorCount]="store.contributorCount()"
             [active]="store.countFilter()"
             [sort]="store.sort()" (toggled)="store.toggleCountFilter($event)" (cleared)="store.clearCountFilter()" (sortToggled)="store.toggleCreatedSort()" />
         }
@@ -114,6 +114,7 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
           </div>
         }
         <app-player-detail [player]="player" [definitions]="store.definitions()" [pendingKeys]="pendingKeys(player.id)" [lockedKeys]="lockedKeys(player)"
+          [contributes]="contributes(player)" [contribution]="store.selectedContribution()?.contributor ?? null" [contributionStatus]="store.selectedContribution()?.status ?? 'loading'"
           [history]="store.selectedHistory()?.games ?? null" [historyStatus]="store.selectedHistory()?.status ?? 'loading'"
           [pseudoPending]="store.pseudoResetPending().includes(player.id)" [pseudoErrorKey]="pseudoErrorKey()"
           (permissionToggled)="changePermission(player, $event)" (pseudoResetConfirmed)="store.resetPseudo(player.id)" />
@@ -134,6 +135,11 @@ export class PlayersPage {
     const id = this.detail.value();
     return id === null ? null : (this.store.players().find(p => p.id === id) ?? null);
   });
+  /** Le compte ouvert qui a le droit de proposer (sa fiche de contributeur est à lire), sinon `null` ; ne change que d'un compte à l'autre. */
+  private readonly contributionTarget = computed(() => {
+    const player = this.selected();
+    return player && hasPermission(player, CONTRIBUTE_PERMISSION) ? player.id : null;
+  });
   /** La tranche de séries posée par le filtre en cours, pour le bloc des séries ; `null` si le filtre est autre. */
   protected readonly activeBucket = computed(() => {
     const filter = this.store.countFilter();
@@ -146,12 +152,21 @@ export class PlayersPage {
       const id = this.detail.value();
       untracked(() => void this.store.show(id));
     });
+    // La fiche de contributeur se lit pour le compte ouvert qui a le droit de proposer (aussi quand on vient de le lui donner).
+    effect(() => {
+      const id = this.contributionTarget();
+      if (id !== null) untracked(() => void this.store.loadContributions(id));
+    });
     // Un compte de l'adresse que la liste ne connaît pas (effacé, lien périmé) : la feuille se referme.
     effect(() => {
       if (this.store.isFulfilled() && this.detail.value() !== null && this.selected() === null) untracked(() => this.detail.close());
     });
 
     void this.store.load();
+  }
+
+  protected contributes(player: RegisteredPlayer): boolean {
+    return hasPermission(player, CONTRIBUTE_PERMISSION);
   }
 
   /** Le dernier admin ne peut pas perdre son droit : le serveur le refuse (409), l'écran le dit d'avance. */

@@ -1,20 +1,23 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Contributor } from '../../../domain/contributions';
 import { PermissionDefinition, PlayerGame, RegisteredPlayer } from '../../../domain/registered-player';
 import { PermissionChange, PlayerPermissionsComponent } from '../player-permissions/player-permissions.component';
+import { PlayerContributionsComponent } from '../player-contributions/player-contributions.component';
 import { PlayerHistoryComponent } from '../player-history/player-history.component';
 import { PlayerIconComponent } from '../player-icon/player-icon.component';
 import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo-reset.component';
 
 /**
  * Le contenu de la feuille de détail d'un compte (le contenant est `AdminDetailComponent`) : ce qu'on sait du compte (inscription, dernière visite,
- * parties, série, gels, badge Admin), ses droits en interrupteurs (le seul admin n'a pas le sien retirable, et le dit), la remise à zéro du pseudo
+ * parties, série, gels, badge Admin), ses droits en interrupteurs (le seul admin n'a pas le sien retirable, et le dit), ses contributions (un compte qui a le droit
+ * de proposer), la remise à zéro du pseudo
  * puis l'historique des 30 derniers jours. Jamais l'email : il reste masqué dans le tableau du PC. Le composant n'appelle rien : il émet, la page décide.
  */
 @Component({
   selector: 'app-player-detail',
-  imports: [DatePipe, TranslatePipe, PlayerIconComponent, PlayerPermissionsComponent, PlayerPseudoResetComponent, PlayerHistoryComponent],
+  imports: [DatePipe, TranslatePipe, PlayerIconComponent, PlayerPermissionsComponent, PlayerPseudoResetComponent, PlayerHistoryComponent, PlayerContributionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4', 'data-testid': 'player-detail' },
   template: `
@@ -51,6 +54,10 @@ import { PlayerPseudoResetComponent } from '../player-pseudo-reset/player-pseudo
     <app-player-permissions [definitions]="definitions()" [grantedKeys]="player().permissions" [pendingKeys]="pendingKeys()" [lockedKeys]="lockedKeys()"
       (toggled)="permissionToggled.emit($event)" />
 
+    @if (contributes()) {
+      <app-player-contributions [contributor]="contribution()" [status]="contributionStatus()" />
+    }
+
     <app-player-pseudo-reset [pending]="pseudoPending()" [errorKey]="pseudoErrorKey()" (confirmed)="pseudoResetConfirmed.emit()" />
 
     <div data-testid="player-history">
@@ -69,6 +76,11 @@ export class PlayerDetailComponent {
   /** Les parties déjà lues, ou `null` si aucune lecture n'a encore abouti. */
   readonly history = input<readonly PlayerGame[] | null>(null);
   readonly historyStatus = input<'idle' | 'loading' | 'error'>('loading');
+  /** Le compte a le droit de proposer : la section « Contributions » est montrée. */
+  readonly contributes = input(false);
+  /** Sa fiche de contributeur déjà lue, ou `null`. */
+  readonly contribution = input<Contributor | null>(null);
+  readonly contributionStatus = input<'idle' | 'loading' | 'error'>('loading');
   readonly pseudoPending = input(false);
   /** La clé de traduction du refus de la dernière remise à zéro, sinon `null`. */
   readonly pseudoErrorKey = input<string | null>(null);

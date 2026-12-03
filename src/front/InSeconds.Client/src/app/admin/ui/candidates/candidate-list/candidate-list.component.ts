@@ -11,7 +11,7 @@ type RowAction = 'add' | 'dismiss' | 'restore';
 /**
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
- * l'artiste, l'année, l'origine du candidat et ce qui empêche l'ajout le cas échéant, la priorité (A, B, C).
+ * l'artiste, l'année, l'origine du candidat (« Contributeur · pseudo » pour une proposition, puis « proposé par N » quand plusieurs comptes l'ont proposé) et ce qui empêche l'ajout le cas échéant, la priorité (A, B, C).
  * Chaque ligne porte en permanence « Ajouter » (ambre) et « Écarter » (« Remettre » dans les écartés), au contenu, jamais étirés : à droite de la rangée
  * sur PC (colonnes alignées), sur une seconde rangée sous `lg`. La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) et montre en plus
  * la progression (une barre courte et le temps écoulé). La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
@@ -46,8 +46,13 @@ type RowAction = 'add' | 'dismiss' | 'restore';
             } @else {
               <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
             }
-            <span class="mt-0.5 flex">
-              <span class="text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-source">{{ 'admin.candidates.source.' + c.source | translate }}</span>
+            <span class="mt-0.5 flex flex-wrap gap-1">
+              <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap max-w-full truncate" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-source">{{
+                (c.source === 'contributor' && c.proposedBy ? 'admin.candidates.sourceBy' : 'admin.candidates.source.' + c.source) | translate: { pseudo: c.proposedBy } }}</span>
+              @if (c.proposalCount > 1) {
+                <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-proposals">{{
+                  'admin.candidates.proposedBy' | translate: { count: c.proposalCount } }}</span>
+              }
             </span>
             @if (note(c); as key) {
               <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>

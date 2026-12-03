@@ -808,7 +808,7 @@
       "catalogue": {
         "contribute": {
           "label": "Contributeur",
-          "description": "Peut proposer des morceaux (écrans à venir)"
+          "description": "Peut proposer des morceaux"
         }
       },
       "players": {
@@ -886,7 +886,25 @@
       "colCreated": "Inscrit le",
       "createdLabel": "Inscrit le",
       "createdOn": "inscrit le {{ date }}",
-      "adminNote": "Gère le jeu et les joueurs. Ce droit se donne en SQL et se retire ici, jamais au dernier admin."
+      "adminNote": "Gère le jeu et les joueurs. Ce droit se donne en SQL et se retire ici, jamais au dernier admin.",
+      "contributions": {
+        "title": "Contributions",
+        "proposed": "Propositions",
+        "added": "Ajoutées au pool",
+        "dismissed": "Écartées",
+        "pending": "En attente",
+        "recent": "Dernières propositions",
+        "all": "Tout l'historique",
+        "fewer": "Réduire",
+        "error": "Ses propositions n'ont pas pu être lues.",
+        "loading": "Lecture de ses propositions…",
+        "outcome": {
+          "pending": "en attente",
+          "added": "ajouté",
+          "dismissed": "écarté"
+        }
+      },
+      "contributorCount": "Contributeurs · {{ count }}"
     },
     "system": {
       "deployment": "Déploiement",
@@ -1083,7 +1101,9 @@
       "notFound": "Introuvable chez Deezer",
       "noPreview": "Pas d'extrait chez Deezer",
       "empty": "Rien à valider pour l'instant.",
-      "emptyDismissed": "Aucun morceau écarté."
+      "emptyDismissed": "Aucun morceau écarté.",
+      "sourceBy": "Contributeur · {{ pseudo }}",
+      "proposedBy": "proposé par {{ count }}"
     },
     "pageSize": {
       "label": "Par page"
@@ -1216,6 +1236,18 @@
         "run": "Lancer maintenant",
         "offHelp": "Fermées : la tâche du lundi ne dépose rien et « Lancer maintenant » est inactif.",
         "started": "Passage lancé : les morceaux arrivent dans « À valider » dans quelques instants."
+      },
+      "contributors": {
+        "title": "Contributeurs",
+        "summaryOn": "Contributeurs : {{ count }} · ouvert",
+        "summaryOff": "Contributeurs : {{ count }} · fermé",
+        "enabled": "Propositions ouvertes",
+        "maxSas": "Plafond du sas",
+        "maxSasHelp": "Au-delà de ce nombre de morceaux à traiter dans « À valider », les propositions ne s'y ajoutent plus (le contributeur voit toujours « Reçu »).",
+        "people": "Contributeurs",
+        "peopleLink": "{{ count }} · voir dans Joueurs ›",
+        "week": "Propositions cette semaine",
+        "weekCount": "{{ count }}"
       }
     },
     "detail": {

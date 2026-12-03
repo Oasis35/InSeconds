@@ -10,7 +10,7 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import {
   FakeAdminPlayersApi, TESTER, fakeAdminPlayersApi, playerGame, provideAdminPlayersApiFake, registeredPlayer, playersPage,
 } from '../../data-access/testing/fake-admin-players-api';
-import { problem } from '../../data-access/testing/fake-catalogue-api';
+import { FakeCatalogueApi, contributor, fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
 import { RegisteredPlayer } from '../../domain/registered-player';
 import { PlayersPage } from './players.page';
 
@@ -19,6 +19,7 @@ describe('PlayersPage', () => {
   const bob = registeredPlayer({ id: 'b', pseudo: 'Bob', email: 'bob@test.fr', lastSeenAt: null });
 
   let api: FakeAdminPlayersApi;
+  let catalogue: FakeCatalogueApi;
   let router: { navigate: ReturnType<typeof vi.fn> };
   let location: { back: ReturnType<typeof vi.fn> };
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
@@ -27,8 +28,9 @@ describe('PlayersPage', () => {
   beforeEach(() => modalConfirm.mockClear());
 
   async function render(options: {
-    players?: RegisteredPlayer[]; returnRate?: number | null; api?: Partial<FakeAdminPlayersApi>; wide?: boolean; query?: Record<string, string>;
+    players?: RegisteredPlayer[]; returnRate?: number | null; api?: Partial<FakeAdminPlayersApi>; catalogue?: Partial<FakeCatalogueApi>; wide?: boolean; query?: Record<string, string>;
   } = {}) {
+    catalogue = fakeCatalogueApi(options.catalogue);
     api = fakeAdminPlayersApi({ list: vi.fn(async () => playersPage(options.players ?? [alice, bob], options.returnRate ?? null)), ...options.api });
     // Le routeur de test applique `?joueur=` à l'adresse, comme le vrai : la page le relit par `queryParamMap`.
     const query = new Map(Object.entries(options.query ?? {}));
@@ -45,7 +47,7 @@ describe('PlayersPage', () => {
     };
     location = { back: vi.fn(() => { query.delete('joueur'); params$.next(convertToParamMap(Object.fromEntries(query))); }) };
     TestBed.configureTestingModule({ providers: [
-      provideTranslateService(), provideAdminPlayersApiFake(api), { provide: ModalService, useValue: { confirm: modalConfirm } },
+      provideTranslateService(), provideAdminPlayersApiFake(api), provideCatalogueApiFake(catalogue), { provide: ModalService, useValue: { confirm: modalConfirm } },
       { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
       { provide: Router, useValue: router }, { provide: Location, useValue: location },
       { provide: ActivatedRoute, useValue: { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
@@ -132,6 +134,18 @@ describe('PlayersPage', () => {
     const fresh = registeredPlayer({ id: 'f', pseudo: 'Fresh', createdAt: daysAgo(1) });
     const old = registeredPlayer({ id: 'o', pseudo: 'Old', createdAt: daysAgo(60), permissions: ['players.tester'] });
     const click = (element: HTMLElement, id: string) => (element.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement).click();
+
+    it('« Contributeurs » filtre la liste sur le droit de proposer des morceaux', async () => {
+      const lucas = registeredPlayer({ id: 'l', pseudo: 'Lucas', permissions: ['catalogue.contribute'] });
+      const { element, settle, rows } = await render({ players: [old, lucas] });
+      expect(element.querySelector('[data-testid="count-filter-contributors"]')?.textContent).toContain('admin.players.contributorCount');
+
+      click(element, 'count-filter-contributors');
+      await settle();
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].textContent).toContain('Lucas');
+    });
 
     it('« Récents » et « Testeurs » filtrent la liste, « Tous » la rend', async () => {
       const { element, settle, rows } = await render({ players: [old, fresh] });
@@ -472,6 +486,39 @@ describe('PlayersPage', () => {
       (element.querySelector('[data-testid="permission-switch"]') as HTMLButtonElement).click();
       await settle();
       expect(api.setPermission).toHaveBeenCalledWith('b', 'players.tester', true);
+    });
+  });
+
+  describe('contributions d\'un compte', () => {
+    const lucas = registeredPlayer({ id: 'l', pseudo: 'Lucas', permissions: ['catalogue.contribute'] });
+
+    it('montre la section et lit la fiche pour un compte qui peut proposer', async () => {
+      const { element, settle, openPlayer } = await render({ players: [alice, lucas] });
+
+      await openPlayer(1);
+
+      expect(catalogue.getContributor).toHaveBeenCalledWith('l');
+      const section = element.querySelector('[data-testid="player-contributions"]');
+      expect(section?.querySelector('[data-testid="contributions-proposed"]')?.textContent).toContain(String(contributor().proposed));
+      expect(section?.querySelectorAll('[data-testid="contribution"]')).toHaveLength(3);
+    });
+
+    it('n\'en montre pas, et ne lit rien, pour un compte sans le droit', async () => {
+      const { element, settle, openPlayer } = await render({ players: [alice, lucas] });
+
+      await openPlayer(0);
+
+      expect(element.querySelector('[data-testid="player-contributions"]')).toBeNull();
+      expect(catalogue.getContributor).not.toHaveBeenCalled();
+    });
+
+    it('dit que la lecture a échoué sans casser la feuille', async () => {
+      const { element, settle, openPlayer } = await render({ players: [alice, lucas], catalogue: { getContributor: vi.fn(() => Promise.reject(problem(500, 'common.unexpected'))) } });
+
+      await openPlayer(1);
+
+      expect(element.querySelector('[data-testid="contributions-error"]')).not.toBeNull();
+      expect(element.querySelector('[data-testid="player-facts"]')).not.toBeNull();
     });
   });
 });
