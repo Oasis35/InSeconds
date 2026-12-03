@@ -110,9 +110,12 @@ export class CandidateListComponent {
 
   protected addable = isAddable;
 
-  /** Le temps écoulé de l'extrait (30 s), « 0:12 ». */
+  /**
+   * Le temps écoulé, en horloge « 0:12 » (choix voulu, plus lisible que « 12 s » sous une barre). Déduit de l'avancement sur 30 s, la durée d'un
+   * extrait Deezer (piège 47) : un extrait plus court se lit approximativement.
+   */
   protected elapsed(): string {
-    const seconds = Math.min(PREVIEW_SECONDS, Math.floor((this.progress() / 100) * PREVIEW_SECONDS));
+    const seconds = Math.min(PREVIEW_SECONDS, Math.floor((this.progress() * PREVIEW_SECONDS) / 100));
     return `0:${String(seconds).padStart(2, '0')}`;
   }
 
