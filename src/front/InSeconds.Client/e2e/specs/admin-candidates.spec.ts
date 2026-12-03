@@ -165,7 +165,7 @@ test.describe('Admin - sas À valider', () => {
 
       await tool.click();
       await expect(page).toHaveURL(new RegExp(`/admin/sources\\?depuis=${path}`));
-      await expect(page.getByTestId('sources-pool')).toBeVisible();
+      await expect(page.getByTestId('sources-pool-toggle')).toBeVisible();
       // Le bouton est allumé, aucune page de Contenu ne l'est.
       await expect(tool).toHaveAttribute('aria-current', 'page');
       await expect(admin.tab(name)).not.toHaveAttribute('aria-current', 'page');
