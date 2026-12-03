@@ -5,11 +5,16 @@ import { ContributionApi } from '../contribution.api';
 export const LOLITA: ContribTrack = { deezerTrackId: 11, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/11.mp3' };
 export const MARRE: ContribTrack = { deezerTrackId: 12, artist: 'Alizée', title: "J'en ai marre", releaseYear: 2003, previewUrl: 'https://cdn.example/12.mp3' };
 
+/** Une erreur de l'API comme le client généré la lève : le statut et le code stable du `ProblemDetails`. */
+export function apiProblem(status: number, code: string): Error {
+  return Object.assign(new Error(code), { status, code });
+}
+
 /** Un faux adaptateur : il rend ce qu'on lui a posé, note les appels et peut échouer à la demande. */
 export class FakeContributionApi {
   results: ContribTrack[] = [LOLITA, MARRE];
-  searchError: unknown = null;
-  proposeError: unknown = null;
+  searchError: Error | null = null;
+  proposeError: Error | null = null;
   readonly calls: string[] = [];
 
   search(query: string): Promise<ContribTrack[]> {

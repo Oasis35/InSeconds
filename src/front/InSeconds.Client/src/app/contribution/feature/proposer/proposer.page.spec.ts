@@ -4,7 +4,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../../core/audio-preview/audio-preview.player';
 import { flushMicrotasks, settle } from '../../../core/testing/settle';
 import { SEARCH_DEBOUNCE_MS } from '../../data-access/proposer.store';
-import { FakeContributionApi, LOLITA, MARRE, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
+import { FakeContributionApi, apiProblem, LOLITA, MARRE, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
 import { ProposerPage } from './proposer.page';
 
 class FakeAudio implements PreviewAudio {
@@ -74,7 +74,7 @@ describe('ProposerPage', () => {
 
   it('un refus de la proposition se dit sur sa ligne, qui reste proposable', async () => {
     const { fixture, type, rows } = await render();
-    api.proposeError = { status: 429, code: 'common.too_many_requests' };
+    api.proposeError = apiProblem(429, 'common.too_many_requests');
     await type('alizée');
 
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="proposer-submit"]')!.click();
@@ -86,7 +86,7 @@ describe('ProposerPage', () => {
 
   it('une panne de Deezer se dit avec « Réessayer »', async () => {
     const { el, fixture, type } = await render();
-    api.searchError = { status: 503, code: 'catalogue.deezer_unavailable' };
+    api.searchError = apiProblem(503, 'catalogue.deezer_unavailable');
     await type('alizée');
 
     expect(el.querySelector('[data-testid="proposer-error"]')!.textContent).toContain('errors.catalogue.deezer_unavailable');

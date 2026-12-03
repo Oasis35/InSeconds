@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PREVIEW_URL_MAX_AGE_MS } from '../domain/contrib-track';
 import { ProposerStore, SEARCH_DEBOUNCE_MS } from './proposer.store';
-import { FakeContributionApi, LOLITA, MARRE, provideFakeContributionApi } from './testing/fake-contribution-api';
+import { FakeContributionApi, apiProblem, LOLITA, MARRE, provideFakeContributionApi } from './testing/fake-contribution-api';
 
 describe('ProposerStore', () => {
   let api: FakeContributionApi;
@@ -62,7 +62,7 @@ describe('ProposerStore', () => {
   });
 
   it('une panne de Deezer se dit, et « Réessayer » relance la recherche', async () => {
-    api.searchError = { status: 503, code: 'catalogue.deezer_unavailable' };
+    api.searchError = apiProblem(503, 'catalogue.deezer_unavailable');
     store.setQuery('alizée');
     await settleSearch();
 
@@ -86,7 +86,7 @@ describe('ProposerStore', () => {
   });
 
   it("un refus laisse la ligne proposable et garde son code pour l'afficher", async () => {
-    api.proposeError = { status: 429, code: 'common.too_many_requests' };
+    api.proposeError = apiProblem(429, 'common.too_many_requests');
     await store.propose(MARRE);
 
     expect(store.statuses()[MARRE.deezerTrackId]).toBe('error');
@@ -126,7 +126,7 @@ describe('ProposerStore', () => {
       expect(await store.previewUrlOf(LOLITA)).toBeNull();
 
       await vi.advanceTimersByTimeAsync(PREVIEW_URL_MAX_AGE_MS + 1);
-      api.searchError = { status: 503, code: 'catalogue.deezer_unavailable' };
+      api.searchError = apiProblem(503, 'catalogue.deezer_unavailable');
       expect(await store.previewUrlOf(MARRE)).toBeNull();
       // La panne n'a ni vidé la liste ni posé d'erreur : seul l'extrait ne se joue pas.
       expect(store.results()).toEqual([LOLITA, MARRE]);
