@@ -5,6 +5,9 @@ import { Candidate, isAddable } from '../../../domain/candidates';
 
 const PREVIEW_SECONDS = 30;
 
+/** L'action d'une ligne qui attend la fin de son appel. */
+type RowAction = 'add' | 'dismiss' | 'restore';
+
 /**
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
@@ -112,7 +115,7 @@ export class CandidateListComponent {
   protected addable = isAddable;
 
   /** Le bouton pressé et sa ligne : ils attendent la fin de l'appel (un second clic ne part pas). */
-  private readonly pressed = signal<{ id: number; kind: 'add' | 'dismiss' | 'restore' } | null>(null);
+  private readonly pressed = signal<{ id: number; kind: RowAction } | null>(null);
 
   constructor() {
     effect(() => {
@@ -120,7 +123,7 @@ export class CandidateListComponent {
     });
   }
 
-  protected press(id: number, kind: 'add' | 'dismiss' | 'restore'): void {
+  protected press(id: number, kind: RowAction): void {
     if (this.busy()) return;
     this.pressed.set({ id, kind });
     if (kind === 'add') this.add.emit(id);
@@ -128,7 +131,7 @@ export class CandidateListComponent {
     else this.restore.emit(id);
   }
 
-  protected isPressed(candidate: Candidate, kind?: 'add' | 'dismiss' | 'restore'): boolean {
+  protected isPressed(candidate: Candidate, kind?: RowAction): boolean {
     const pressed = this.pressed();
     return this.busy() && pressed !== null && pressed.id === candidate.id && (kind === undefined || pressed.kind === kind);
   }
