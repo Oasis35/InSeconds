@@ -103,12 +103,14 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await line.getByTestId('setting-input').fill('99');
     await expect(line.getByTestId('setting-save')).toBeDisabled();
 
-    await change('3');
-    await page.reload();
-    await expect(page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"] [data-testid="setting-input"]')).toHaveValue('3');
-
-    // Remet le défaut : les réglages survivent à `reset` et les autres specs comptent dessus.
-    await change('2');
+    // Les réglages survivent à `reset` et les autres specs comptent sur le défaut : il est remis quoi qu'il arrive.
+    try {
+      await change('3');
+      await page.reload();
+      await expect(page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"] [data-testid="setting-input"]')).toHaveValue('3');
+    } finally {
+      await page.request.put('/api/admin/daily/game-settings/StreakFreezeMax', { data: { value: 2 } });
+    }
   });
 
   test('les anciennes adresses de l\'onglet Actions mènent aux Morceaux', async ({ page }) => {

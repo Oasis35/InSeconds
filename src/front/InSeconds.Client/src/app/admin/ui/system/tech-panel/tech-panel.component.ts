@@ -242,7 +242,7 @@ export interface CiLine {
      * prennent toute la largeur, en tête. Ce que la page projette (réglages, Demain, identifiant du navigateur) est posé dans la même grille.
      */
     .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; align-items: start; }
-    .tech-card { background: var(--bg-surface); border-radius: 0.75rem; padding: 1rem; min-width: 0; }
+    .tech-card { background: var(--bg-surface); backdrop-filter: var(--blur-tile); -webkit-backdrop-filter: var(--blur-tile); border-radius: 0.75rem; padding: 1rem; min-width: 0; }
     .tech-wide { grid-column: 1 / -1; }
     .tech-title { font-size: 12px; font-weight: 600; margin-bottom: 0.25rem; color: var(--text-faint); }
     /* Une information par ligne, sans retour à la ligne : le libellé se coupe avant la valeur. */

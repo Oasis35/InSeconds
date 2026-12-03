@@ -49,7 +49,7 @@ export interface GameSettingChange {
               <div class="flex flex-wrap items-center gap-2">
                 <input [id]="'setting-' + name" type="number" inputmode="numeric" [min]="setting.min" [max]="setting.max" step="1"
                   [value]="draftOf(setting)" (input)="setDraft(setting, $any($event.target).value)" data-testid="setting-input"
-                  class="w-24 min-h-11 text-sm rounded-lg px-3 outline-none" style="background:var(--bg-inactive);color:var(--text-hi)" />
+                  class="app-input w-24 min-h-11 text-sm" />
                 <button type="button" appButton variant="neutral" size="sm" data-testid="setting-save" [disabled]="!canSave(setting) || saving() !== null" (click)="request(setting)">
                   {{ 'admin.system.settings.save' | translate }}
                 </button>

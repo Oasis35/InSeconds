@@ -1743,7 +1743,7 @@ export class DailyClient {
         } else if (status === 400) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
             return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status === 404) {
@@ -2411,7 +2411,7 @@ export interface GameSettingsResponse {
 }
 
 export interface UpdateGameSetting {
-    value: number;
+    value?: number | undefined;
 
     [key: string]: any;
 }

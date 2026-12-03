@@ -953,7 +953,7 @@
           "StreakFreezeMax": "Gels de série gardés au plus"
         },
         "help": {
-          "TracksPerChallenge": "Taille des prochains défis ; le défi du jour déjà tiré ne change pas.",
+          "TracksPerChallenge": "Taille des prochains défis ; le défi déjà tiré ne change pas. Garde de la marge dans « Demain » : sans assez de morceaux tirables, le tirage de minuit échoue.",
           "TrackCooldownPoolPercent": "Un morceau tiré attend que cette part du pool ait passé avant de revenir.",
           "RetryScorePercent": "Part du score gardée à la seconde tentative ; 0 la désactive.",
           "StreakFreezeEveryDays": "Un gel de plus à chaque multiple de ce nombre de jours de série ; 0 : aucun gel gagné.",

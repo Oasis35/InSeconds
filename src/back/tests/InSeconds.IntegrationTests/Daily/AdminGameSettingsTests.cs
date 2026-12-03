@@ -87,6 +87,17 @@ public class AdminGameSettingsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CorpsSansValeur_400_RienNEstEcrit_JamaisUnZeroParDefaut()
+    {
+        using var content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+
+        var response = await _game.App.Admin().PutAsync($"{Route}/RetryScorePercent", content, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0L, await RowsAsync());
+    }
+
+    [Fact]
     public async Task ReglageHorsListe_404_RienNEstEcrit()
     {
         foreach (var name in new[] { "GuessTimerSeconds", "AllowedDurationsSeconds", "Inconnu" })

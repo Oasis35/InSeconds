@@ -1171,7 +1171,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -3573,13 +3573,13 @@
         }
       },
       "UpdateGameSetting": {
-        "required": [
-          "value"
-        ],
         "type": "object",
         "properties": {
           "value": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }

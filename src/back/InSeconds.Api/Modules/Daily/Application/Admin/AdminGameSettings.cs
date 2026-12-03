@@ -1,3 +1,4 @@
+using FluentValidation;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -71,7 +72,13 @@ public static class GetAdminGameSettingsEndpoint
         new(GameSettingDefinitions.All.Select(d => GameSettingResponse.From(d, options.CurrentValue)).ToList());
 }
 
-public sealed record UpdateGameSetting(int Value);
+/// <summary><c>Value</c> est nullable pour que l'absence du champ soit un 400 (un <c>int</c> prendrait 0 et écrirait 0 sans erreur).</summary>
+public sealed record UpdateGameSetting(int? Value);
+
+public sealed class UpdateGameSettingValidator : AbstractValidator<UpdateGameSetting>
+{
+    public UpdateGameSettingValidator() => RuleFor(x => x.Value).NotNull();
+}
 
 public static class UpdateAdminGameSettingEndpoint
 {
@@ -81,7 +88,7 @@ public static class UpdateAdminGameSettingEndpoint
         var definition = GameSettingDefinitions.Find(key);
         if (definition is null)
             return DailyProblems.SettingUnknown(key);
-        return GameSettingDefinitions.Problem(definition, request.Value) is { } problem
+        return GameSettingDefinitions.Problem(definition, request.Value!.Value) is { } problem
             ? DailyProblems.SettingInvalid(problem)
             : WolverineContinue.NoProblems;
     }
@@ -100,8 +107,9 @@ public static class UpdateAdminGameSettingEndpoint
     {
         var definition = GameSettingDefinitions.Find(key)!;
         var before = definition.Read(options.CurrentValue);
-        await settings.SetAsync(definition.Key, request.Value, ct);
-        DailyLog.GameSettingChanged(logger, definition.Key, before, request.Value, player.PlayerId);
+        var value = request.Value!.Value;
+        await settings.SetAsync(definition.Key, value, ct);
+        DailyLog.GameSettingChanged(logger, definition.Key, before, value, player.PlayerId);
         return GameSettingResponse.From(definition, options.CurrentValue);
     }
 }

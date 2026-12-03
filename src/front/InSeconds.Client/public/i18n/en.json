@@ -953,7 +953,7 @@
           "StreakFreezeMax": "Streak freezes kept at most"
         },
         "help": {
-          "TracksPerChallenge": "Size of the next challenges; today's challenge, once drawn, does not change.",
+          "TracksPerChallenge": "Size of the next challenges; a challenge already drawn does not change. Keep some margin in the Tomorrow card: without enough drawable tracks, the midnight draw fails.",
           "TrackCooldownPoolPercent": "A drawn track waits until this share of the pool has gone by before coming back.",
           "RetryScorePercent": "Share of the score kept on the second attempt; 0 turns it off.",
           "StreakFreezeEveryDays": "One more freeze at every multiple of this many streak days; 0: no freeze earned.",
