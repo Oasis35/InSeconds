@@ -1083,6 +1083,9 @@
       "empty": "Nothing to review right now.",
       "emptyDismissed": "No dismissed track."
     },
+    "pageSize": {
+      "label": "Per page"
+    },
     "themes": {
       "title": "Themes",
       "save": "Save",
@@ -1141,7 +1144,8 @@
       "pagination": "Theme tracks pagination",
       "previous": "Previous",
       "next": "Next",
-      "pageOf": "Page {{ current }} / {{ total }}",
+      "range": "{{ from }} to {{ to }} of {{ total }}",
+      "moreActions": "More theme actions",
       "searchInTheme": "Search in this theme",
       "noTracks": "No track in this theme.",
       "removeTrack": "Remove from theme",

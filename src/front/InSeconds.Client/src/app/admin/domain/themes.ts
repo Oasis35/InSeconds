@@ -73,3 +73,13 @@ export function filterByLabel<T extends Pick<PoolTrack, 'artist' | 'title'>>(tra
   const wanted = foldText(text.trim());
   return tracks.filter(t => foldText(`${t.artist} ${t.title}`).includes(wanted));
 }
+
+/** Les tailles de page de la liste des morceaux d'un thème (la liste entière est déjà lue : la pagination se fait dans le navigateur). */
+export const THEME_PAGE_SIZES = [10, 25, 50] as const;
+export const THEME_PAGE_SIZE_DEFAULT = 25;
+
+/** Une taille lue du stockage local : hors des tailles permises, la taille par défaut. */
+export function themePageSizeOf(raw: string | null): number {
+  const value = Number(raw);
+  return (THEME_PAGE_SIZES as readonly number[]).includes(value) ? value : THEME_PAGE_SIZE_DEFAULT;
+}

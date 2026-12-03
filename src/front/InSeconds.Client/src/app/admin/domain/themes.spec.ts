@@ -1,7 +1,17 @@
 import { poolTrack } from './testing/pool-track.fixture';
 import {
-  MIN_PLAYABLE_TRACKS, THIN_UP_TO_TRACKS, VARIED_FROM_TRACKS, filterByLabel, filterThemes, isPlayableTrack, missingTracks, themeHealth, themeRows,
+  MIN_PLAYABLE_TRACKS, THIN_UP_TO_TRACKS, VARIED_FROM_TRACKS, filterByLabel, filterThemes, isPlayableTrack, missingTracks, themeHealth, themePageSizeOf, themeRows,
 } from './themes';
+
+describe('themePageSizeOf', () => {
+  it('garde une taille permise et retombe sur 25 sinon', () => {
+    expect(themePageSizeOf('10')).toBe(10);
+    expect(themePageSizeOf('50')).toBe(50);
+    expect(themePageSizeOf(null)).toBe(25);
+    expect(themePageSizeOf('7')).toBe(25);
+    expect(themePageSizeOf('abc')).toBe(25);
+  });
+});
 
 describe('themes', () => {
   it('range un thème selon le nombre de morceaux jouables : rouge sous 7, jaune de 7 à 13, vert à partir de 14', () => {
