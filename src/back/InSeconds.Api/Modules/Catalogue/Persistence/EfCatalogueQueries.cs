@@ -60,6 +60,41 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         ];
     }
 
+    public async Task<IReadOnlyDictionary<long, ProposalSummary>> SummarizeProposalsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct)
+    {
+        if (deezerTrackIds.Count == 0)
+            return new Dictionary<long, ProposalSummary>();
+        var rows = await db.Set<CandidateProposal>().AsNoTracking()
+            .Where(p => deezerTrackIds.Contains(p.DeezerTrackId))
+            .Select(p => new { p.DeezerTrackId, p.PlayerId, p.ProposedAt })
+            .ToListAsync(ct);
+        return rows.GroupBy(r => r.DeezerTrackId).ToDictionary(
+            g => g.Key, g => new ProposalSummary(g.Count(), g.OrderBy(r => r.ProposedAt).First().PlayerId));
+    }
+
+    public async Task<ContributorHistory> GetContributorHistoryAsync(Guid playerId, int limit, CancellationToken ct)
+    {
+        var proposals = db.Set<CandidateProposal>().AsNoTracking().Where(p => p.PlayerId == playerId);
+        var counts = await proposals.GroupBy(p => p.Outcome).Select(g => new { Outcome = g.Key, Count = g.Count() }).ToListAsync(ct);
+        var recent = await proposals.OrderByDescending(p => p.ProposedAt).ThenByDescending(p => p.Id).Take(limit)
+            .Select(p => new { p.DeezerTrackId, p.Artist, p.Title, p.ProposedAt, p.Outcome, p.DecidedAt })
+            .ToListAsync(ct);
+        int Of(ProposalOutcome outcome) => counts.FirstOrDefault(c => c.Outcome == outcome)?.Count ?? 0;
+        return new ContributorHistory(
+            Of(ProposalOutcome.Pending), Of(ProposalOutcome.Added), Of(ProposalOutcome.Dismissed),
+            [.. recent.Select(r => new ProposalHistoryItem(r.DeezerTrackId, r.Artist, r.Title, r.ProposedAt, ProposalOutcomeName(r.Outcome), r.DecidedAt))]);
+    }
+
+    public Task<int> CountProposalsSinceAsync(DateTimeOffset since, CancellationToken ct) =>
+        db.Set<CandidateProposal>().AsNoTracking().CountAsync(p => p.ProposedAt >= since, ct);
+
+    private static string ProposalOutcomeName(ProposalOutcome outcome) => outcome switch
+    {
+        ProposalOutcome.Added => "added",
+        ProposalOutcome.Dismissed => "dismissed",
+        _ => "pending",
+    };
+
     private static string CandidateSourceName(CandidateSource source) => source switch
     {
         CandidateSource.Suggestion => "suggestion",

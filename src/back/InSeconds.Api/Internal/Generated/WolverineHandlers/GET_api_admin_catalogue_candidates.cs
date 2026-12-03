@@ -36,6 +36,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efCatalogueQueries = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueQueries(inSecondsDbContext, _timeProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint").SetTag("http.route", "/api/admin/catalogue/candidates").SetTag("http.request.method", "GET");
             
@@ -52,7 +53,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                var candidateItemIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint.Get(efCatalogueQueries, httpContext.RequestAborted).ConfigureAwait(false);
+                var candidateItemIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint.Get(efCatalogueQueries, efPlayerDirectory, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

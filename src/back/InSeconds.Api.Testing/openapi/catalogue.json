@@ -335,6 +335,95 @@
         }
       }
     },
+    "/api/admin/catalogue/contributions/settings": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "getContributionsSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionsSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "updateContributionsSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContributionsSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionsSwitchResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/contributors/{playerId}": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "getContributor",
+        "parameters": [
+          {
+            "name": "playerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/catalogue/contrib/search": {
       "get": {
         "tags": [
@@ -1657,6 +1746,17 @@
           },
           "source": {
             "type": "string"
+          },
+          "proposalCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "proposedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1754,6 +1854,94 @@
           },
           "previewUrl": {
             "type": "string"
+          }
+        }
+      },
+      "ContributionsSettingsResponse": {
+        "required": [
+          "enabled",
+          "maxSasToTreat",
+          "contributors",
+          "proposalsThisWeek"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxSasToTreat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contributors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proposalsThisWeek": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ContributionsSwitchResponse": {
+        "required": [
+          "enabled",
+          "maxSasToTreat"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxSasToTreat": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ContributorResponse": {
+        "required": [
+          "playerId",
+          "pseudo",
+          "proposed",
+          "pending",
+          "added",
+          "dismissed",
+          "recent"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proposed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dismissed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalHistoryItem"
+            }
           }
         }
       },
@@ -2003,6 +2191,43 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ProposalHistoryItem": {
+        "required": [
+          "deezerTrackId",
+          "artist",
+          "title",
+          "proposedAt",
+          "outcome",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -2541,6 +2766,22 @@
           }
         }
       },
+      "UpdateContributionsSettings": {
+        "required": [
+          "enabled",
+          "maxSasToTreat"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxSasToTreat": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdateSourcesSettings": {
         "required": [
           "enabled",
@@ -2595,6 +2836,15 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.GetContributionsSettingsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateContributionsSettingsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.GetContributorEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.ContribSearchEndpoint"
