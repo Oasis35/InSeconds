@@ -6,7 +6,7 @@ import { Candidate, isAddable } from '../../../domain/candidates';
 /**
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
- * l'artiste, l'année, l'origine du candidat et ce qui empêche l'ajout le cas échéant, à droite la priorité (A, B, C).
+ * l'artiste, l'année, l'origine du candidat et ce qui empêche l'ajout le cas échéant, la priorité (A, B, C).
  * La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) avec sa progression, et « Ajouter » et « Écarter » (« Remettre » dans les
  * écartés) pour décider sur place. La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
  */
@@ -17,7 +17,7 @@ import { Candidate, isAddable } from '../../../domain/candidates';
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+        <li class="flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-1 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-width:1px;border-style:solid"
           [style.border-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'transparent'"
           [style.border-top-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'var(--border-subtle)'"
@@ -35,7 +35,7 @@ import { Candidate, isAddable } from '../../../domain/candidates';
             data-testid="candidate-listen">{{ c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
           <span class="flex-1 min-w-0 flex flex-col">
             @if (c.status === 'ready') {
-              <span class="truncate text-sm" style="color:var(--text-hi)">{{ c.title }}</span>
+              <span class="text-sm lg:truncate" style="color:var(--text-hi)">{{ c.title }}</span>
               <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear) { · {{ c.releaseYear }}}</span>
             } @else {
               <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
@@ -48,28 +48,30 @@ import { Candidate, isAddable } from '../../../domain/candidates';
             }
           </span>
           @if (c.priority) {
-            <span class="shrink-0 text-xs px-2 py-0.5 rounded-full" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:order-last" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
               [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
+          } @else {
+            <span class="hidden lg:block shrink-0 w-7 lg:order-last" aria-hidden="true"></span>
           }
           @if (c.id === activeId()) {
-            <div class="basis-full flex flex-col gap-2.5 pb-1" data-testid="candidate-card">
+            <div class="basis-full lg:basis-auto lg:w-[24rem] lg:shrink-0 flex items-center gap-2" data-testid="candidate-card">
               @if (loading()) {
-                <p class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</p>
+                <p class="flex-1 min-w-0 text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</p>
               } @else {
-                <div class="w-full rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
+                <div class="flex-1 min-w-12 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
                   [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
                   <div class="h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></div>
                 </div>
               }
-              <div class="flex gap-2">
-                @if (dismissedView()) {
-                  <button type="button" appButton variant="neutral" class="flex-1" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
-                } @else {
-                  <button type="button" appButton variant="accent" class="flex-1" [disabled]="busy() || !addable(c)" (click)="add.emit(c.id)" data-testid="candidate-add">{{ 'admin.candidates.addOne' | translate }}</button>
-                  <button type="button" appButton variant="neutral" class="flex-1" [disabled]="busy()" (click)="dismiss.emit(c.id)" data-testid="candidate-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
-                }
-              </div>
+              @if (dismissedView()) {
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
+              } @else {
+                <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="add.emit(c.id)" data-testid="candidate-add">{{ 'admin.candidates.addOne' | translate }}</button>
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="dismiss.emit(c.id)" data-testid="candidate-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
+              }
             </div>
+          } @else {
+            <span class="hidden lg:block lg:w-[24rem] lg:shrink-0" aria-hidden="true"></span>
           }
         </li>
       }
