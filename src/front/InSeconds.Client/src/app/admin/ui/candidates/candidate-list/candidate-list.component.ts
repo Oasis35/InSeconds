@@ -1,17 +1,20 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { Candidate, isAddable } from '../../../domain/candidates';
 
 const PREVIEW_SECONDS = 30;
 
+/** L'action d'une ligne qui attend la fin de son appel. */
+type RowAction = 'add' | 'dismiss' | 'restore';
+
 /**
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
  * l'artiste, l'année, l'origine du candidat et ce qui empêche l'ajout le cas échéant, la priorité (A, B, C).
- * La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) : « Ajouter » et « Écarter » (« Remettre » dans les écartés) au contenu, jamais
- * étirés, sous le texte ; la progression (une barre courte de 8 rem et le temps écoulé) est dans la colonne de droite sur PC, sur une seconde rangée
- * à gauche sous `lg`. Sur PC tout tient sur une rangée aux colonnes alignées. La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
+ * Chaque ligne porte en permanence « Ajouter » (ambre) et « Écarter » (« Remettre » dans les écartés), au contenu, jamais étirés : à droite de la rangée
+ * sur PC (colonnes alignées), sur une seconde rangée sous `lg`. La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) et montre en plus
+ * la progression (une barre courte et le temps écoulé). La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
  */
 @Component({
   selector: 'app-candidate-list',
@@ -20,17 +23,17 @@ const PREVIEW_SECONDS = 30;
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_11rem_auto] items-center gap-x-3 gap-y-1 lg:gap-y-0 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_11rem_auto_auto] items-center gap-x-3 gap-y-1 lg:gap-y-0 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-width:1px;border-style:solid"
           [style.border-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'transparent'"
           [style.border-top-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'var(--border-subtle)'"
           [style.border-radius]="c.id === activeId() ? 'var(--radius-card)' : '0'"
           [style.background]="c.id === activeId() ? 'var(--bg-surface)' : 'transparent'">
           <label class="shrink-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
-            <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="!addable(c) && !dismissedView()"
+            <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="(!addable(c) && !dismissedView()) || isPressed(c)"
               [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
           </label>
-          <button type="button" (click)="listen.emit(c)" [disabled]="c.status !== 'ready' || c.preview === 'missing'"
+          <button type="button" (click)="listen.emit(c)" [disabled]="c.status !== 'ready' || c.preview === 'missing' || isPressed(c)"
             class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 disabled:opacity-30"
             style="color:var(--color-accent-2);border:1px solid rgb(var(--rgb-accent-2) / 0.4)"
             [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
@@ -56,9 +59,9 @@ const PREVIEW_SECONDS = 30;
           } @else {
             <span class="hidden lg:block shrink-0 w-7 lg:col-start-5 lg:row-start-1 lg:row-span-2 lg:self-center" aria-hidden="true"></span>
           }
-          @if (c.id === activeId()) {
-            <div class="basis-full flex items-center gap-2 lg:contents">
-              <div class="flex-1 min-w-0 flex items-center gap-2 lg:col-start-4 lg:row-start-1 lg:row-span-2" data-testid="candidate-card">
+          <div class="basis-full flex items-center gap-2 lg:contents">
+            @if (c.id === activeId()) {
+              <div class="min-w-0 flex items-center gap-2 lg:col-start-4 lg:row-start-1 lg:row-span-2" data-testid="candidate-card">
                 @if (loading()) {
                   <span class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
                 } @else {
@@ -69,18 +72,18 @@ const PREVIEW_SECONDS = 30;
                   <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
                 }
               </div>
-              <span class="ml-auto flex gap-2 lg:ml-0 lg:mt-1.5 lg:col-start-3 lg:row-start-2">
-                @if (dismissedView()) {
-                  <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="restore.emit(c.id)" data-testid="candidate-restore">{{ 'admin.candidates.restoreOne' | translate }}</button>
-                } @else {
-                  <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="add.emit(c.id)" data-testid="candidate-add">{{ 'admin.candidates.addOne' | translate }}</button>
-                  <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="dismiss.emit(c.id)" data-testid="candidate-dismiss">{{ 'admin.candidates.dismiss' | translate }}</button>
-                }
-              </span>
-            </div>
-          } @else {
-            <span class="hidden lg:block lg:col-start-4 lg:row-start-1" aria-hidden="true"></span>
-          }
+            } @else {
+              <span class="hidden lg:block lg:col-start-4 lg:row-start-1" aria-hidden="true"></span>
+            }
+            <span class="ml-auto flex gap-2 lg:ml-0 lg:col-start-6 lg:row-start-1 lg:row-span-2 lg:self-center" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
+              @if (dismissedView()) {
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'restore')" data-testid="candidate-restore">{{ (isPressed(c) ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate }}</button>
+              } @else {
+                <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="press(c.id, 'add')" data-testid="candidate-add">{{ (isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate }}</button>
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'dismiss')" data-testid="candidate-dismiss">{{ (isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate }}</button>
+              }
+            </span>
+          </div>
         </li>
       }
     </ul>
@@ -110,6 +113,28 @@ export class CandidateListComponent {
   readonly restore = output<number>();
 
   protected addable = isAddable;
+
+  /** Le bouton pressé et sa ligne : ils attendent la fin de l'appel (un second clic ne part pas). */
+  private readonly pressed = signal<{ id: number; kind: RowAction } | null>(null);
+
+  constructor() {
+    effect(() => {
+      if (!this.busy()) untracked(() => this.pressed.set(null));
+    });
+  }
+
+  protected press(id: number, kind: RowAction): void {
+    if (this.busy()) return;
+    this.pressed.set({ id, kind });
+    if (kind === 'add') this.add.emit(id);
+    else if (kind === 'dismiss') this.dismiss.emit(id);
+    else this.restore.emit(id);
+  }
+
+  protected isPressed(candidate: Candidate, kind?: RowAction): boolean {
+    const pressed = this.pressed();
+    return this.busy() && pressed !== null && pressed.id === candidate.id && (kind === undefined || pressed.kind === kind);
+  }
 
   /**
    * Le temps écoulé, en horloge « 0:12 » (choix voulu, plus lisible que « 12 s » sous une barre). Déduit de l'avancement sur 30 s, la durée d'un
