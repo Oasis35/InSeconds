@@ -2,15 +2,12 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
-import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
-import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
 import { VoterStore } from '../../data-access/voter.store';
 import { VoteChoice, VoteTrack, voteSubtitle } from '../../domain/vote';
-import { ContribTabsComponent } from '../contrib-tabs/contrib-tabs.component';
+import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component';
 
 /**
  * « À voter » (`/contribuer/voter`) : une carte « Tu le reconnais ? » avec ▶, trois réponses (« Oui, je le reconnais », « Non », « Je ne connais
@@ -19,7 +16,7 @@ import { ContribTabsComponent } from '../contrib-tabs/contrib-tabs.component';
  */
 @Component({
   selector: 'app-voter-page',
-  imports: [TranslatePipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, AccountLinkComponent, InstagramLinkComponent, ContribTabsComponent],
+  imports: [TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, ContribHeaderComponent],
   providers: [VoterStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './voter.page.html',

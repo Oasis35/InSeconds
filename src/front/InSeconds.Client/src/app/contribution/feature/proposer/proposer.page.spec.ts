@@ -1,21 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../../core/audio-preview/audio-preview.player';
+import { PREVIEW_AUDIO_FACTORY } from '../../../core/audio-preview/audio-preview.player';
 import { flushMicrotasks, settle } from '../../../core/testing/settle';
 import { SEARCH_DEBOUNCE_MS } from '../../data-access/proposer.store';
+import { FakeAudio } from '../../data-access/testing/fake-audio';
 import { FakeContributionApi, apiProblem, LOLITA, MARRE, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
 import { ProposerPage } from './proposer.page';
-
-class FakeAudio implements PreviewAudio {
-  paused = true;
-  currentTime = 0;
-  duration = 30;
-  onended: ((event: Event) => unknown) | null = null;
-  readonly play = vi.fn<() => Promise<void>>(() => { this.paused = false; return Promise.resolve(); });
-  readonly pause = vi.fn(() => { this.paused = true; });
-  constructor(readonly url: string) {}
-}
 
 describe('ProposerPage', () => {
   let api: FakeContributionApi;

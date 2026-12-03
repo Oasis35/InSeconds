@@ -2,13 +2,10 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
-import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
-import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
-import { ContribTabsComponent } from '../contrib-tabs/contrib-tabs.component';
+import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component';
 import { ProposerStore } from '../../data-access/proposer.store';
 import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../../domain/contrib-track';
 
@@ -19,7 +16,7 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
  */
 @Component({
   selector: 'app-proposer-page',
-  imports: [TranslatePipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, AccountLinkComponent, InstagramLinkComponent, ContribTabsComponent],
+  imports: [TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, ContribHeaderComponent],
   providers: [ProposerStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './proposer.page.html',
