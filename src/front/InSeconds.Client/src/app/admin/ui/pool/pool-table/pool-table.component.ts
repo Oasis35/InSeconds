@@ -5,6 +5,7 @@ import { rateColor } from '../../../domain/challenge';
 import { ModeUsage, PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel, usageOf } from '../../../domain/pool-track';
 import { POOL_VIEW, modeView } from '../../../domain/pool-views';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
+import { PoolRowActionsComponent } from '../pool-row-actions/pool-row-actions.component';
 import { PoolTrackCardComponent } from '../pool-track-card/pool-track-card.component';
 import { AdminEmptyStateComponent } from '../../load-state/admin-empty-state.component';
 
@@ -49,12 +50,13 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
  * « tout cocher » dans l'en-tête, en-têtes en casse normale) et une liste de cartes sur téléphone (`PoolTrackCardComponent`, avec un
  * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). La dernière
  * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses. Une
- * ligne ne porte plus d'action : la choisir (le nom de l'artiste, ou la ligne entière à la souris) ouvre la feuille de détail du morceau,
- * où sont ses actions (`TrackDetailComponent`). Seule la case à cocher, pour la sélection groupée, reste sur la ligne.
+ * ligne porte les actions d'un clic (`PoolRowActionsComponent` : écouter dans la ligne, modifier, supprimer) et la case à cocher de la sélection
+ * groupée ; la choisir ailleurs (le nom de l'artiste, ou la ligne entière à la souris) ouvre la feuille de détail (`TrackDetailComponent`), qui a
+ * la fiche complète.
  */
 @Component({
   selector: 'app-pool-table',
-  imports: [AdminEmptyStateComponent, TranslatePipe, PoolStatusComponent, PoolTrackCardComponent],
+  imports: [AdminEmptyStateComponent, TranslatePipe, PoolStatusComponent, PoolTrackCardComponent, PoolRowActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -85,6 +87,7 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
                     </button>
                   </th>
                 }
+                <th class="px-3 py-2.5 w-px"><span class="sr-only">{{ 'admin.pool.colActions' | translate }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -137,10 +140,14 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
                   @let rate = found(t);
                   <td class="px-3 py-2.5 tabular-nums whitespace-nowrap" [class.opacity-60]="rate !== null && small(t)">
                     <span data-testid="found-rate" [style.color]="rate === null ? 'var(--text-muted)' : (small(t) ? 'var(--text-faint)' : rateColorOf(rate))"
-                      [title]="rate === null ? '' : ('admin.pool.foundHint' | translate: { count: answers(t) })">{{ rate === null ? '' : rate + ' %' }}</span>
+                      [title]="rate === null ? '' : ('admin.pool.foundHint' | translate: { count: answers(t) })">{{ rate === null ? '-' : rate + ' %' }}</span>
                     @if (rate !== null) {
                       <span class="text-xs ml-1" style="color:var(--text-faint)" data-testid="found-count">({{ answers(t) }})</span>
                     }
+                  </td>
+                  <td class="px-3 py-1 text-right">
+                    <app-pool-row-actions [track]="t" [view]="view()" [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id"
+                      [failed]="failedId() === t.id" (listen)="listen.emit($event)" (edit)="edit.emit($event)" (delete)="delete.emit($event)" />
                   </td>
                 </tr>
               }
@@ -173,7 +180,8 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
         <ul>
           @for (t of tracks(); track t.id) {
             <li appPoolTrackCard [track]="t" [view]="view()" [selected]="selectedIds().includes(t.id)" [opened]="openId() === t.id" [now]="now()"
-              (toggleSelection)="toggleSelection.emit(t.id)" (open)="open.emit(t)"></li>
+              [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id" [failed]="failedId() === t.id"
+              (listen)="listen.emit(t)" (edit)="edit.emit(t)" (delete)="delete.emit(t)" (toggleSelection)="toggleSelection.emit(t.id)" (open)="open.emit(t)"></li>
           }
         </ul>
       }
@@ -221,6 +229,13 @@ export class PoolTableComponent {
   readonly loading = input(false);
   /** Le morceau dont la feuille de détail est ouverte (sa ligne est marquée), `null` : aucun. */
   readonly openId = input<number | null>(null);
+  /** Le morceau dont l'extrait est chargé dans le lecteur de la page (en lecture ou en pause), `null` : aucun. */
+  readonly activeId = input<number | null>(null);
+  readonly playing = input(false);
+  /** Le morceau dont l'adresse d'extrait est en cours de demande. */
+  readonly loadingId = input<number | null>(null);
+  /** Le morceau dont la dernière lecture a échoué. */
+  readonly failedId = input<number | null>(null);
 
   readonly sortBy = output<SortColumn>();
   readonly toggleSelection = output<number>();
@@ -228,6 +243,10 @@ export class PoolTableComponent {
   readonly togglePage = output();
   /** Une ligne choisie : la page ouvre la feuille de détail du morceau, où sont ses actions. */
   readonly open = output<PoolTrack>();
+  /** Les actions d'un clic de la ligne : écouter dans la ligne, corriger l'artiste ou le titre, supprimer (ouvre la confirmation). */
+  readonly listen = output<PoolTrack>();
+  readonly edit = output<PoolTrack>();
+  readonly delete = output<PoolTrack>();
   readonly previousPage = output();
   readonly nextPage = output();
 

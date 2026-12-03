@@ -492,6 +492,8 @@
       "colUsageCount": "Nb. utilisations",
       "ok": "OK",
       "listenTitle": "Écouter l'extrait",
+      "noPreviewTitle": "Pas d'extrait : rien à écouter",
+      "colActions": "Actions",
       "tracksCount": "morceau(x)",
       "page": "page {{ current }}/{{ total }}",
       "lastUsedFrom": "Utilisé depuis le",

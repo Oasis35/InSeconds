@@ -492,6 +492,8 @@
       "colUsageCount": "Usage count",
       "ok": "OK",
       "listenTitle": "Play the preview",
+      "noPreviewTitle": "No preview: nothing to play",
+      "colActions": "Actions",
       "tracksCount": "track(s)",
       "page": "page {{ current }}/{{ total }}",
       "lastUsedFrom": "Used from",
