@@ -36,7 +36,7 @@ describe('ProposerStore', () => {
   it("n'interroge pas Deezer sous deux caractères et vide les résultats", async () => {
     store.setQuery('alizée');
     await settleSearch();
-    expect(store.results().length).toBe(2);
+    expect(store.results()).toHaveLength(2);
 
     store.setQuery('a');
     await settleSearch();

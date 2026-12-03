@@ -12,15 +12,14 @@ export class FakeContributionApi {
   proposeError: unknown = null;
   readonly calls: string[] = [];
 
-  async search(query: string): Promise<ContribTrack[]> {
+  search(query: string): Promise<ContribTrack[]> {
     this.calls.push(`search:${query}`);
-    if (this.searchError) throw this.searchError;
-    return this.results;
+    return this.searchError ? Promise.reject(this.searchError) : Promise.resolve(this.results);
   }
 
-  async propose(deezerTrackId: number): Promise<void> {
+  propose(deezerTrackId: number): Promise<void> {
     this.calls.push(`propose:${deezerTrackId}`);
-    if (this.proposeError) throw this.proposeError;
+    return this.proposeError ? Promise.reject(this.proposeError) : Promise.resolve();
   }
 }
 
