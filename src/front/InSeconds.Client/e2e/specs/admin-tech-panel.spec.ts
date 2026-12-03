@@ -75,6 +75,42 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await expect.poll(() => adminPage.apiGetPoolUnlockDate(5055001)).not.toBe(before);
   });
 
+  test('PC : « Demain » est en bas du rail, pas dans la page Système', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+
+    await admin.openSystem();
+    await expect(page.getByTestId('admin-rail').getByTestId('tomorrow-readiness')).toHaveAttribute('data-kind', 'ready');
+    await expect(page.getByTestId('system-page').getByTestId('tomorrow-readiness')).toHaveCount(0);
+  });
+
+  test('un réglage du jeu se modifie depuis Système, après confirmation, et persiste', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.openSystem();
+
+    const line = page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"]');
+    const change = async (value: string) => {
+      await line.getByTestId('setting-input').fill(value);
+      await line.getByTestId('setting-save').click();
+      await page.getByTestId('confirm-yes').click();
+      await expect(line.getByTestId('setting-saved')).toBeVisible();
+    };
+
+    // Hors bornes : le bouton reste grisé, rien n'est envoyé.
+    await line.getByTestId('setting-input').fill('99');
+    await expect(line.getByTestId('setting-save')).toBeDisabled();
+
+    await change('3');
+    await page.reload();
+    await expect(page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"] [data-testid="setting-input"]')).toHaveValue('3');
+
+    // Remet le défaut : les réglages survivent à `reset` et les autres specs comptent dessus.
+    await change('2');
+  });
+
   test('les anciennes adresses de l\'onglet Actions mènent aux Morceaux', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();

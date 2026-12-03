@@ -162,10 +162,12 @@ test.describe('Admin - Jour : navigation et demain', () => {
     await admin.goto();
     await admin.login();
 
-    const tomorrow = page.getByTestId('tomorrow-readiness');
+    // Le rail (PC) porte aussi « Demain » : on lit ici la carte de la page.
+    const card = page.getByTestId('admin-dashboard-page');
+    const tomorrow = card.getByTestId('tomorrow-readiness');
     await expect(tomorrow).toBeVisible();
-    await expect(page.getByTestId('tomorrow-text')).toBeVisible();
-    await expect(page.getByTestId('tomorrow-badge')).toBeVisible();
+    await expect(card.getByTestId('tomorrow-text')).toBeVisible();
+    await expect(card.getByTestId('tomorrow-badge')).toBeVisible();
   });
 });
 

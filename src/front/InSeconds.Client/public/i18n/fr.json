@@ -33,7 +33,9 @@
       "invalid_month": "Mois invalide : le format attendu est aaaa-mm.",
       "invalid_period": "Période invalide : 7, 30 ou 90 jours.",
       "pool_insufficient": "Pool insuffisant : ajoutez des morceaux avec extrait.",
-      "recompute_in_progress": "Un recalcul de tous les jours est déjà en cours."
+      "recompute_in_progress": "Un recalcul de tous les jours est déjà en cours.",
+      "setting_unknown": "Ce réglage n'est pas modifiable ici.",
+      "setting_invalid": "Valeur refusée : hors des bornes ou incohérente. Rien n'a été enregistré."
     },
     "players": {
       "email_taken": "Cette adresse est déjà utilisée par un autre compte.",
@@ -929,6 +931,34 @@
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
         "ciFailure": "CI en échec : {{ subject }}",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
+      },
+      "settings": {
+        "title": "Réglages du jeu",
+        "loadError": "Impossible de lire les réglages.",
+        "current": "Actuel : {{ value }}",
+        "default": "Défaut : {{ value }}",
+        "range": "De {{ min }} à {{ max }}",
+        "save": "Enregistrer",
+        "saved": "Enregistré, pris en compte tout de suite.",
+        "invalid": "Un nombre entier de {{ min }} à {{ max }}.",
+        "confirmTitle": "Changer ce réglage ?",
+        "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
+        "confirmYes": "Changer",
+        "confirmNo": "Annuler",
+        "label": {
+          "TracksPerChallenge": "Morceaux par défi",
+          "TrackCooldownPoolPercent": "Part du pool en cooldown (%)",
+          "RetryScorePercent": "Score de la seconde tentative (%)",
+          "StreakFreezeEveryDays": "Un gel de série tous les (jours)",
+          "StreakFreezeMax": "Gels de série gardés au plus"
+        },
+        "help": {
+          "TracksPerChallenge": "Taille des prochains défis ; le défi du jour déjà tiré ne change pas.",
+          "TrackCooldownPoolPercent": "Un morceau tiré attend que cette part du pool ait passé avant de revenir.",
+          "RetryScorePercent": "Part du score gardée à la seconde tentative ; 0 la désactive.",
+          "StreakFreezeEveryDays": "Un gel de plus à chaque multiple de ce nombre de jours de série ; 0 : aucun gel gagné.",
+          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve."
+        }
       }
     },
     "stats": {
