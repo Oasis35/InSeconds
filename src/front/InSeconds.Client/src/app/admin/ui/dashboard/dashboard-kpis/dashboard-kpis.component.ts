@@ -35,35 +35,41 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
       </div>
       <!-- Le détail, déplié d'office sur PC : en cours, abandons, part qui finit, comptes ; les arrivés ; habitués et nouveaux. -->
       <button type="button" (click)="detailsOpen.set(!detailsOpen())" [attr.aria-expanded]="detailsOpen()" aria-controls="kpi-more"
-        class="self-center py-2 -my-2 text-xs hover:text-(--text-hi)" style="color:var(--text-muted)" data-testid="kpi-toggle">
+        class="self-start min-h-11 text-xs hover:text-(--text-hi)" style="color:var(--text-muted)" data-testid="kpi-toggle">
         {{ 'admin.dashboard.details' | translate }} <span aria-hidden="true">{{ detailsOpen() ? '▴' : '▾' }}</span>
       </button>
       @if (detailsOpen()) {
-        <div id="kpi-more" class="-mt-2 grid grid-cols-1 lg:grid-cols-[auto_auto] justify-center gap-x-6 gap-y-0.5 text-xs text-center"
-          style="color:var(--text-muted)">
-          <app-day-funnel class="lg:col-span-2 text-left" [funnel]="funnel()!" />
-          <p class="lg:col-span-2" data-testid="kpi-details">
-            <span class="kpi-number">{{ kpis.accountsCreatedCount }}</span> {{ (kpis.accountsCreatedCount > 1 ? 'admin.dashboard.accountsCreated' : 'admin.dashboard.accountCreated') | translate }}
-          </p>
-          @if (kpis.arrivals.length > 0) {
-            <p data-testid="kpi-arrivals">
-              {{ 'admin.dashboard.arrived' | translate }}
-              @for (a of kpis.arrivals; track a.source; let last = $last) {
-                <span class="kpi-number">{{ a.count }}</span>
-                {{ sourceKey(a.source) ? (sourceKey(a.source)! | translate) : a.source }}@if (!last) { · }
-              }
+        <div id="kpi-more" class="flex flex-col gap-2 text-xs" style="color:var(--text-muted)">
+          <app-day-funnel [funnel]="funnel()!" />
+          <div class="flex flex-col gap-1.5 pt-2" style="border-top:1px solid var(--border-medium)">
+            <p class="kpi-row" data-testid="kpi-details">
+              <span>{{ (kpis.accountsCreatedCount > 1 ? 'admin.dashboard.accountsCreated' : 'admin.dashboard.accountCreated') | translate }}</span>
+              <span class="kpi-number">{{ kpis.accountsCreatedCount }}</span>
             </p>
-          }
-          @if (kpis.completedCount > 0) {
-            <p data-testid="kpi-loyalty">
-              {{ 'admin.dashboard.amongFinishers' | translate }}
-              <span class="kpi-number">{{ kpis.completedCount - kpis.firstTimeFinishersCount }}</span>
-              {{ 'admin.dashboard.regulars' | translate }} ·
-              <span class="kpi-number">{{ kpis.firstTimeFinishersCount }}</span>
-              {{ (kpis.firstTimeFinishersCount > 1 ? 'admin.dashboard.newcomers' : 'admin.dashboard.newcomer') | translate }}
-            </p>
-          }
-          <p class="lg:col-span-2" data-testid="kpi-frozen">
+            @if (kpis.arrivals.length > 0) {
+              <p class="kpi-row" data-testid="kpi-arrivals">
+                <span>{{ 'admin.dashboard.arrived' | translate }}</span>
+                <span class="text-right">
+                  @for (a of kpis.arrivals; track a.source; let last = $last) {
+                    <span class="kpi-number">{{ a.count }}</span>
+                    {{ sourceKey(a.source) ? (sourceKey(a.source)! | translate) : a.source }}@if (!last) { · }
+                  }
+                </span>
+              </p>
+            }
+            @if (kpis.completedCount > 0) {
+              <p class="kpi-row" data-testid="kpi-loyalty">
+                <span>{{ 'admin.dashboard.amongFinishers' | translate }}</span>
+                <span class="text-right">
+                  <span class="kpi-number">{{ kpis.completedCount - kpis.firstTimeFinishersCount }}</span>
+                  {{ 'admin.dashboard.regulars' | translate }} ·
+                  <span class="kpi-number">{{ kpis.firstTimeFinishersCount }}</span>
+                  {{ (kpis.firstTimeFinishersCount > 1 ? 'admin.dashboard.newcomers' : 'admin.dashboard.newcomer') | translate }}
+                </span>
+              </p>
+            }
+          </div>
+          <p data-testid="kpi-frozen">
             @if (frozen()) {
               @if (computedAt(); as at) { {{ 'admin.dashboard.frozenAt' | translate: { date: (at | date: 'dd/MM HH:mm') } }} } @else { {{ 'admin.dashboard.frozen' | translate }} }
             } @else {
@@ -78,6 +84,7 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
   `,
   styles: `
     .kpi-number { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-hi); }
+    .kpi-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
   `,
 })
 export class DashboardKpisComponent {

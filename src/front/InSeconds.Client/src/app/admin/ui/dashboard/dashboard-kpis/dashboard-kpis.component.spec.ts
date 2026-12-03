@@ -65,8 +65,8 @@ describe('DashboardKpisComponent', () => {
     });
 
     it('un seul compte créé se dit au singulier', () => {
-      expect(render(kpis({ accountsCreatedCount: 1 }), { openByDefault: true }).text('kpi-details')).toMatch(/admin\.dashboard\.accountCreated\b/);
-      expect(render(kpis({ accountsCreatedCount: 4 }), { openByDefault: true }).text('kpi-details')).toMatch(/admin\.dashboard\.accountsCreated\b/);
+      expect(render(kpis({ accountsCreatedCount: 1 }), { openByDefault: true }).text('kpi-details')).toMatch(/admin\.dashboard\.accountCreated(?!s)/);
+      expect(render(kpis({ accountsCreatedCount: 4 }), { openByDefault: true }).text('kpi-details')).toMatch(/admin\.dashboard\.accountsCreated/);
     });
 
     it('les arrivées par source ne s\'affichent que s\'il y en a, une source connue par sa clé, une inconnue telle quelle', () => {

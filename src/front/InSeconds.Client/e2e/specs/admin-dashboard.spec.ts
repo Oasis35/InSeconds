@@ -19,9 +19,15 @@ test.describe('Admin - défis de Jour', () => {
     const expectedCount = (await admin.apiGetChallengeDates()).filter(d => d.startsWith(monthPrefix)).length;
 
     await expect(page.getByRole('link', { name: /^Défis/ })).toHaveCount(0);
+    // Le sélecteur de jour : chaque jour du mois entre le lancement du jeu et aujourd'hui se choisit (pas seulement ceux qui ont un défi).
+    const launch = '2026-09-15';
+    const firstOfMonth = launch > monthPrefix + '-01' ? launch : monthPrefix + '-01';
+    const selectableDays = Number(now.toISOString().slice(8, 10)) - Number(firstOfMonth.slice(8, 10)) + 1;
     await page.getByTestId('day-picker-toggle').click();
-    await expect(page.getByTestId('calendar-day')).toHaveCount(expectedCount);
-    await page.getByTestId('day-picker-toggle').click();
+    await expect(page.getByTestId('day-popover')).toBeVisible();
+    await expect(page.getByTestId('calendar-day')).toHaveCount(selectableDays);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('day-popover')).toHaveCount(0);
 
     // Le tableau du mois n'est plus sur Jour : il est dans Jeu.
     await expect(page.getByTestId('month-challenges')).toHaveCount(0);
@@ -157,15 +163,13 @@ test.describe('Admin - Jour : navigation et demain', () => {
     await expect(selected).toContainText(before);
   });
 
-  test('« Demain » dit si le défi est prêt et avec quelle marge', async ({ page }) => {
+  test('la carte « Demain » a quitté Jour', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
 
-    const tomorrow = page.getByTestId('tomorrow-readiness');
-    await expect(tomorrow).toBeVisible();
-    await expect(page.getByTestId('tomorrow-text')).toBeVisible();
-    await expect(page.getByTestId('tomorrow-badge')).toBeVisible();
+    await expect(page.getByTestId('day-card')).toBeVisible();
+    await expect(page.getByTestId('tomorrow-readiness')).toHaveCount(0);
   });
 });
 

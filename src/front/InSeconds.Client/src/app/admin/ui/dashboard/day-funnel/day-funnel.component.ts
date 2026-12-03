@@ -17,7 +17,7 @@ const STEP_COLORS: Record<FunnelStepKey, string> = {
   selector: 'app-day-funnel',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-2', 'data-testid': 'day-funnel' },
+  host: { class: 'flex flex-col gap-2 w-full', 'data-testid': 'day-funnel' },
   template: `
     @let f = funnel();
     <p class="text-xs flex items-baseline justify-between gap-2" style="color:var(--text-muted)">
