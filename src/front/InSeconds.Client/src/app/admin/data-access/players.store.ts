@@ -2,10 +2,12 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
+import { Contributor } from '../domain/contributions';
 import {
-  PermissionDefinition, PlayerCountFilter, PlayerGame, PlayerSort, RegisteredPlayer, TESTER_PERMISSION, filterPlayers, hasPermission,
+  CONTRIBUTE_PERMISSION, PermissionDefinition, PlayerCountFilter, PlayerGame, PlayerSort, RegisteredPlayer, TESTER_PERMISSION, filterPlayers, hasPermission,
   matchesCountFilter, sortPlayers, streakBuckets,
 } from '../domain/registered-player';
+import { CatalogueApi } from './catalogue.api';
 import { AdminPlayersApi } from './players.api';
 
 export type HistoryStatus = 'idle' | 'loading' | 'error';
@@ -30,6 +32,10 @@ interface PlayersState {
   histories: Readonly<Record<string, readonly PlayerGame[]>>;
   /** État de la lecture de l'historique du compte ouvert. */
   historyStatus: HistoryStatus;
+  /** Dernière fiche de contributeur lue par compte : reste affichée pendant un rechargement et si celui-ci échoue. */
+  contributions: Readonly<Record<string, Contributor>>;
+  /** État de la lecture de la fiche de contributeur du compte ouvert. */
+  contributionStatus: HistoryStatus;
   /** Les droits que l'écran montre (déclarés par les modules). */
   definitions: readonly PermissionDefinition[];
   /** Les interrupteurs de droits qui attendent la réponse de l'API, par `permissionId(playerId, key)`. */
@@ -50,9 +56,9 @@ interface PlayersState {
 export const AdminPlayersStore = signalStore(
   withRequestStatus(),
   withState<PlayersState>({
-    players: [], nextDayReturnRate: null, filter: '', countFilter: null, sort: 'lastSeen', selectedId: null, histories: {}, historyStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
+    players: [], nextDayReturnRate: null, filter: '', countFilter: null, sort: 'lastSeen', selectedId: null, histories: {}, historyStatus: 'idle', contributions: {}, contributionStatus: 'idle', definitions: [], permissionPending: [], permissionError: null, pseudoResetPending: [], pseudoResetError: null,
   }),
-  withComputed(({ players, filter, countFilter, sort, selectedId, histories, historyStatus }) => ({
+  withComputed(({ players, filter, countFilter, sort, selectedId, histories, historyStatus, contributions, contributionStatus }) => ({
     filteredPlayers: computed(() => {
       const kept = countFilter();
       const now = Date.now();
@@ -65,19 +71,26 @@ export const AdminPlayersStore = signalStore(
       return players().filter(p => matchesCountFilter(p, 'recent', now)).length;
     }),
     testerCount: computed(() => players().filter(p => hasPermission(p, TESTER_PERMISSION)).length),
+    contributorCount: computed(() => players().filter(p => hasPermission(p, CONTRIBUTE_PERMISSION)).length),
     /** Les séries en cours des comptes, par longueur. */
     streaks: computed(() => streakBuckets(players())),
     /** Un filtre ou un texte est posé : la liste montrée n'est pas la liste entière. */
     isNarrowed: computed(() => countFilter() !== null || filter().trim().length > 0),
+    /** La fiche de contributeur à montrer pour le compte ouvert : la dernière lue (ou `null`) et l'état de la lecture. */
+    selectedContribution: computed(() => {
+      const id = selectedId();
+      return id === null ? null : { contributor: contributions()[id] ?? null, status: contributionStatus() };
+    }),
     /** Historique à montrer pour le compte ouvert : les parties connues (ou `null`) et l'état de la lecture. */
     selectedHistory: computed(() => {
       const id = selectedId();
       return id === null ? null : { games: histories()[id] ?? null, status: historyStatus() };
     }),
   })),
-  withMethods((store, api = inject(AdminPlayersApi)) => {
+  withMethods((store, api = inject(AdminPlayersApi), catalogue = inject(CatalogueApi)) => {
     let latestLoad = 0;
     let latestHistory = 0;
+    let latestContribution = 0;
 
     /** Relit les comptes sans repasser par l'état de chargement : la liste et la feuille ouverte restent à l'écran. Un échec se lit dans `error`. */
     async function refresh(): Promise<void> {
@@ -152,6 +165,19 @@ export const AdminPlayersStore = signalStore(
           return false;
         } finally {
           patchState(store, { pseudoResetPending: store.pseudoResetPending().filter(id => id !== playerId) });
+        }
+      },
+
+      /** Lit la fiche de contributeur d'un compte (ses propositions) ; la page l'appelle quand le compte ouvert a le droit de proposer. */
+      async loadContributions(playerId: string): Promise<void> {
+        const mine = ++latestContribution;
+        patchState(store, { contributionStatus: 'loading' });
+        try {
+          const contributor = await catalogue.getContributor(playerId);
+          if (mine !== latestContribution) return;
+          patchState(store, { contributions: { ...store.contributions(), [playerId]: contributor }, contributionStatus: 'idle' });
+        } catch {
+          if (mine === latestContribution) patchState(store, { contributionStatus: 'error' });
         }
       },
 

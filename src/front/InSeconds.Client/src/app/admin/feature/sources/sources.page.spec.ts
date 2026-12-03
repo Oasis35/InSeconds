@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
-import { FakeCatalogueApi, checkedPlaylist, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
 import { SourcesPage } from './sources.page';
 
 describe('SourcesPage', () => {
@@ -32,10 +32,10 @@ describe('SourcesPage', () => {
     expect(q('sources-back').textContent).toContain('admin.nav.candidates');
   });
 
-  it('arrive avec trois tuiles fermées, chacune avec son résumé', async () => {
+  it('arrive avec quatre tuiles fermées, chacune avec son résumé', async () => {
     const { q } = await render();
 
-    for (const id of ['sources-pool', 'sources-playlists', 'sources-rhythm']) {
+    for (const id of ['sources-pool', 'sources-playlists', 'sources-rhythm', 'sources-contributors']) {
       expect(q(`${id}-toggle`).getAttribute('aria-expanded')).toBe('false');
     }
     expect(q('sources-playlists-summary')).not.toBeNull();
@@ -175,5 +175,50 @@ describe('SourcesPage', () => {
     await settle();
 
     expect(q('playlist-checked').textContent).toContain('checkedFollowed');
+  });
+
+  describe('tuile Contributeurs', () => {
+    it('dit l\'état d\'ouverture, le nombre de contributeurs et la semaine, avec le lien vers Joueurs', async () => {
+      const { q } = await render({ getContributionsSettings: vi.fn(async () => contributionsSettings({ contributors: 3, proposalsThisWeek: 7 })) });
+
+      expect(q('sources-contributors-summary').textContent).toContain('summaryOn');
+      expect(q('contributors-week').textContent).toContain('weekCount');
+      expect(q<HTMLAnchorElement>('contributors-link').getAttribute('href')).toBe('/admin/joueurs');
+    });
+
+    it('ferme et rouvre les propositions par l\'interrupteur', async () => {
+      const { q, settle } = await render();
+
+      q('contributors-enabled').click();
+      await settle();
+
+      expect(api.updateContributionsSettings).toHaveBeenCalledWith(false, 50);
+    });
+
+    it('n\'enregistre le plafond que s\'il est dans les bornes et change', async () => {
+      const { q, settle, type } = await render();
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
+
+      await type('contributors-max-sas', '0');
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
+      await type('contributors-max-sas', '501');
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
+
+      await type('contributors-max-sas', '80');
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(false);
+      q('contributors-save').click();
+      await settle();
+
+      expect(api.updateContributionsSettings).toHaveBeenCalledWith(true, 80);
+    });
+
+    it('dit l\'erreur d\'un refus du serveur', async () => {
+      const { q, settle } = await render({ updateContributionsSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
+
+      q('contributors-enabled').click();
+      await settle();
+
+      expect(q('contributors-error')).not.toBeNull();
+    });
   });
 });

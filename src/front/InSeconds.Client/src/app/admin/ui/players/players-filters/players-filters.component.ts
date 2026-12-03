@@ -5,7 +5,7 @@ import { CountChipComponent } from '../../count-chip/count-chip.component';
 
 /**
  * Les pastilles-compteurs de l'onglet Joueurs, qui sont des filtres : « Tous · N » (les défait tous), « Récents · N » (inscrits depuis une semaine)
- * et « Testeurs · N » (le droit qui ouvre Survie). Un compteur à zéro disparaît, sauf s'il est le filtre en cours. À côté, le tri : les derniers
+ * « Testeurs · N » (le droit qui ouvre Survie) et « Contributeurs · N » (le droit de proposer des morceaux). Un compteur à zéro disparaît, sauf s'il est le filtre en cours. À côté, le tri : les derniers
  * inscrits d'abord, ou les plus récemment vus (l'ordre de l'API). Les séries (1 jour, 2 à 6, 7 et plus) sont des filtres du même ordre, posés par
  * le bloc des séries ; « Tous » est allumé tant qu'aucun filtre n'est posé.
  */
@@ -29,6 +29,11 @@ import { CountChipComponent } from '../../count-chip/count-chip.component';
           {{ 'admin.players.testerCount' | translate: { count: testerCount() } }}
         </button>
       }
+      @if (contributorCount() > 0 || active() === 'contributors') {
+        <button type="button" appCountChip data-testid="count-filter-contributors" [active]="active() === 'contributors'" (click)="toggled.emit('contributors')">
+          {{ 'admin.players.contributorCount' | translate: { count: contributorCount() } }}
+        </button>
+      }
     </div>
     <button type="button" appCountChip data-testid="sort-created" [active]="sort() === 'created'" (click)="sortToggled.emit()">
       {{ 'admin.players.sortCreated' | translate }}
@@ -39,11 +44,12 @@ export class PlayersFiltersComponent {
   readonly totalCount = input.required<number>();
   readonly recentCount = input.required<number>();
   readonly testerCount = input.required<number>();
+  readonly contributorCount = input.required<number>();
   /** Le filtre de compteur en cours, `null` : tous les comptes. */
   readonly active = input<PlayerCountFilter | null>(null);
   readonly sort = input<PlayerSort>('lastSeen');
 
-  readonly toggled = output<'recent' | 'testers'>();
+  readonly toggled = output<'recent' | 'testers' | 'contributors'>();
   readonly cleared = output();
   readonly sortToggled = output();
 }

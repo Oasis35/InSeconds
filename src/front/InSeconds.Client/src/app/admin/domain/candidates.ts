@@ -29,6 +29,10 @@ export interface Candidate {
   readonly isDismissed: boolean;
   /** L'ajout au pool est demandé et pas encore fait. */
   readonly isAdding: boolean;
+  /** Combien de comptes ont proposé ce morceau (0 : il ne vient pas d'une proposition). */
+  readonly proposalCount: number;
+  /** Le pseudo du premier compte qui l'a proposé ; `null` : aucun, ou compte effacé. */
+  readonly proposedBy: string | null;
 }
 
 /** Ce qu'on peut cocher, ajouter ou écouter : lu, avec un extrait, pas déjà au pool, pas déjà en cours d'ajout. */

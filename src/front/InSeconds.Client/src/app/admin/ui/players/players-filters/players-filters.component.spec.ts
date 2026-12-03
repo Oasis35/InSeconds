@@ -5,12 +5,13 @@ import { PlayersFiltersComponent } from './players-filters.component';
 
 @Component({
   imports: [PlayersFiltersComponent],
-  template: `<app-players-filters [totalCount]="12" [recentCount]="recent()" [testerCount]="testers()" [active]="active()" [sort]="sort()"
+  template: `<app-players-filters [totalCount]="12" [recentCount]="recent()" [testerCount]="testers()" [contributorCount]="contributors()" [active]="active()" [sort]="sort()"
     (toggled)="toggled.push($event)" (cleared)="cleared = cleared + 1" (sortToggled)="sorts = sorts + 1" />`,
 })
 class HostComponent {
   readonly recent = signal(3);
   readonly testers = signal(2);
+  readonly contributors = signal(1);
   readonly active = signal<PlayerCountFilter | null>(null);
   readonly sort = signal<PlayerSort>('lastSeen');
   readonly toggled: string[] = [];
@@ -31,8 +32,9 @@ describe('PlayersFiltersComponent', () => {
     const { host, click } = renderHost(HostComponent);
     click('count-filter-recent');
     click('count-filter-testers');
+    click('count-filter-contributors');
     click('count-filter-all');
-    expect(host.toggled).toEqual(['recent', 'testers']);
+    expect(host.toggled).toEqual(['recent', 'testers', 'contributors']);
     expect(host.cleared).toBe(1);
   });
 
@@ -40,9 +42,11 @@ describe('PlayersFiltersComponent', () => {
     const { host, fixture, element } = renderHost(HostComponent);
     host.recent.set(0);
     host.testers.set(0);
+    host.contributors.set(0);
     fixture.detectChanges();
     expect(chip(element, 'count-filter-recent')).toBeNull();
     expect(chip(element, 'count-filter-testers')).toBeNull();
+    expect(chip(element, 'count-filter-contributors')).toBeNull();
 
     host.active.set('testers');
     fixture.detectChanges();

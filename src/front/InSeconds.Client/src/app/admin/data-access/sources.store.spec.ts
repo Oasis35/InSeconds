@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AdminCounts } from './admin-counts';
 import { SourcesStore } from './sources.store';
-import { FakeCatalogueApi, checkedPlaylist, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
 
 describe('SourcesStore', () => {
   let api: FakeCatalogueApi;
@@ -109,5 +109,39 @@ describe('SourcesStore', () => {
     api.runSuggestions.mockResolvedValueOnce(false);
     await store.run();
     expect(store.lastRun()).toBe(false);
+  });
+
+  it('lit aussi les réglages des propositions des contributeurs', async () => {
+    await setup();
+
+    expect(store.contributions()).toEqual(contributionsSettings());
+  });
+
+  it('enregistre l\'interrupteur des propositions et le plafond du sas, puis relit', async () => {
+    await setup();
+    api.getContributionsSettings.mockResolvedValue(contributionsSettings({ enabled: false, maxSasToTreat: 80 }));
+
+    const error = await store.saveContributions(false, 80);
+
+    expect(error).toBeNull();
+    expect(api.updateContributionsSettings).toHaveBeenCalledWith(false, 80);
+    expect(store.contributions()?.enabled).toBe(false);
+    expect(store.contributions()?.maxSasToTreat).toBe(80);
+  });
+
+  it('rend l\'erreur d\'un plafond refusé', async () => {
+    await setup({ updateContributionsSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
+
+    const error = await store.saveContributions(true, 0);
+
+    expect(error?.code).toBe('common.bad_request');
+  });
+
+  it('garde l\'écran Sources quand seuls les réglages des contributeurs ne se lisent pas', async () => {
+    await setup({ getContributionsSettings: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+
+    expect(store.error()).toBeNull();
+    expect(store.sources()?.playlists).toHaveLength(1);
+    expect(store.contributions()).toBeNull();
   });
 });
