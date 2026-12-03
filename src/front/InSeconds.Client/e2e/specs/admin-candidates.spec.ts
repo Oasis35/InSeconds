@@ -142,7 +142,7 @@ test.describe('Admin - sas À valider', () => {
     await expect(page.getByTestId('admin-segments')).toBeVisible();
   });
 
-  test('le rail relie À valider, Morceaux et Thèmes, la page ouverte reste allumée (les Sources allument À valider)', async ({ page, api }) => {
+  test('le rail relie À valider, Morceaux et Thèmes, la page ouverte reste allumée', async ({ page, api }) => {
     const admin = await openCandidates(page, api);
 
     await expect(admin.tab('À valider')).toHaveAttribute('aria-current', 'page');
@@ -152,8 +152,34 @@ test.describe('Admin - sas À valider', () => {
     await admin.tab('Morceaux').click();
     await expect(page).toHaveURL(/\/admin\/catalogue/);
     await expect(admin.tab('Morceaux')).toHaveAttribute('aria-current', 'page');
-    await page.goto('/admin/sources');
-    await expect(admin.tab('À valider')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('le bouton Sources du rail ouvre l\'écran Sources depuis chaque page de Contenu, et son Retour revient à la page d\'origine', async ({ page, api }) => {
+    const admin = await openCandidates(page, api);
+    const tool = page.getByTestId('tool-sources');
+
+    for (const [name, path] of [['À valider', 'a-valider'], ['Morceaux', 'catalogue'], ['Thèmes', 'themes']] as const) {
+      await admin.tab(name).click();
+      await expect(page).toHaveURL(new RegExp(`/admin/${path}`));
+      await expect(tool).toBeVisible();
+
+      await tool.click();
+      await expect(page).toHaveURL(new RegExp(`/admin/sources\\?depuis=${path}`));
+      await expect(page.getByTestId('sources-pool')).toBeVisible();
+      // Le bouton est allumé, aucune page de Contenu ne l'est.
+      await expect(tool).toHaveAttribute('aria-current', 'page');
+      await expect(admin.tab(name)).not.toHaveAttribute('aria-current', 'page');
+
+      await page.getByTestId('sources-back').click();
+      await expect(page).toHaveURL(new RegExp(`/admin/${path}`));
+      await expect(admin.tab(name)).toHaveAttribute('aria-current', 'page');
+    }
+  });
+
+  test('l\'ancien lien « Sources » d\'À valider n\'existe plus', async ({ page, api }) => {
+    await openCandidates(page, api);
+
+    await expect(page.getByTestId('candidates-sources-link')).toHaveCount(0);
   });
 
   test('une route du sas refuse un joueur sans le rôle admin', async ({ page }) => {

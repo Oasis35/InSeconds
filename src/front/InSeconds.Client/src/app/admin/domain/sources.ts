@@ -75,3 +75,8 @@ export function biggestShortfall(pool: PoolBalance): PoolBand | null {
 export function isValidPerRun(value: number): boolean {
   return Number.isInteger(value) && value >= PER_RUN_MIN && value <= PER_RUN_MAX;
 }
+
+/** Une source demande un coup d'œil : une playlist suivie que la tâche n'a jamais lue (le point d'alerte du bouton « Sources »). */
+export function sourcesNeedAttention(sources: Pick<Sources, 'playlists'>): boolean {
+  return sources.playlists.some(p => p.lastReadAt === null);
+}

@@ -13,7 +13,7 @@ import {
 import { SessionStore, SessionPlayer } from '../../../core/session/session.store';
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { AdminCounts } from '../../data-access/admin-counts';
-import { FakeCatalogueApi, candidate, fakeCatalogueApi, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
+import { FakeCatalogueApi, candidate, fakeCatalogueApi, followedPlaylist, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
 import { ADMIN_ALERTS_LOADER } from '../../data-access/admin-status';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { FRONT_BUILD } from '../../data-access/system.store';
@@ -112,7 +112,7 @@ describe('AdminShellPage', () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
-      '/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes',
+      '/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/sources?depuis=catalogue', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes',
       '/admin/systeme',
     ]);
     expect(current(railLinks(element))).toEqual(['/admin/catalogue']);
@@ -120,13 +120,60 @@ describe('AdminShellPage', () => {
     expect(element.querySelector('[data-testid="admin-segments"]')).toBeNull();
   });
 
-  it('PC : le rail laisse « À valider » allumé sur les Sources', async () => {
-    for (const url of ['/admin/a-valider', '/admin/sources']) {
-      const { element } = await open(admin, url);
+  it('PC : les Sources allument leur bouton à côté du titre Contenu, aucune page', async () => {
+    const { element } = await open(admin, '/admin/sources?depuis=themes');
 
-      expect(current(railLinks(element))).toEqual(['/admin/a-valider']);
+    expect(current(railLinks(element))).toEqual(['/admin/sources']);
+    expect(element.querySelector('[data-testid="rail-domain-contenu"] [data-testid="tool-sources"]')).not.toBeNull();
+  });
+
+  it('téléphone : le bouton Sources est à droite des segments sur chaque page de Contenu, pas ailleurs', async () => {
+    for (const page of ['a-valider', 'catalogue', 'themes']) {
+      const { element } = await open(admin, `/admin/${page}`, { wide: false });
+
+      expect(element.querySelector('[data-testid="tool-sources"]')?.getAttribute('href')).toBe(`/admin/sources?depuis=${page}`);
       TestBed.resetTestingModule();
     }
+    const { element } = await open(admin, '/admin/joueurs', { wide: false });
+    expect(element.querySelector('[data-testid="tool-sources"]')).toBeNull();
+  });
+
+  it('téléphone : sur les Sources, le bouton est allumé et aucun segment ne l\'est', async () => {
+    const { element } = await open(admin, '/admin/sources?depuis=catalogue', { wide: false });
+
+    expect(current(segments(element))).toEqual([]);
+    expect(element.querySelector('[data-testid="tool-sources"]')?.getAttribute('aria-current')).toBe('page');
+    expect(current(domains(element))).toEqual(['/admin/catalogue']);
+  });
+
+  it('le point d\'alerte des Sources suit ce que l\'écran a lu, et vient d\'une lecture silencieuse à l\'ouverture de Contenu', async () => {
+    const catalogue = fakeCatalogueApi({ getSources: vi.fn(async () => sources({ playlists: [followedPlaylist({ lastReadAt: null })] })) });
+    const { harness, element } = await open(admin, '/admin/catalogue', { wide: false, catalogue });
+    harness.detectChanges();
+
+    expect(catalogue.getSources).toHaveBeenCalledTimes(1);
+    expect(element.querySelector('[data-testid="tool-alert"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="tool-sources"]')?.getAttribute('aria-label')).toContain('sourcesAlert');
+
+    TestBed.inject(AdminCounts).setSourcesAttention(false);
+    harness.detectChanges();
+    expect(element.querySelector('[data-testid="tool-alert"]')).toBeNull();
+  });
+
+  it('sans playlist jamais lue, pas de point ; un échec de lecture ne dit rien ; un autre domaine ne lit rien', async () => {
+    const calm = fakeCatalogueApi({ getSources: vi.fn(async () => sources({ playlists: [followedPlaylist({ lastReadAt: new Date('2026-12-01T09:00:00Z') })] })) });
+    const { element } = await open(admin, '/admin/themes', { wide: false, catalogue: calm });
+    expect(element.querySelector('[data-testid="tool-alert"]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const failing = fakeCatalogueApi({ getSources: vi.fn(async () => { throw new Error('boom'); }) });
+    const failed = await open(admin, '/admin/themes', { wide: false, catalogue: failing });
+    expect(failed.element.querySelector('[data-testid="tool-alert"]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const quiet = fakeCatalogueApi();
+    await open(admin, '/admin/dashboard', { wide: false, catalogue: quiet });
+    expect(quiet.getSources).not.toHaveBeenCalled();
   });
 
   it('téléphone : la barre du bas a trois domaines, celui de la page ouverte allumé ; les segments sont ceux du domaine', async () => {

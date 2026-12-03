@@ -443,6 +443,8 @@
       "day": "Day",
       "system": "System",
       "candidates": "To review",
+      "sources": "Sources",
+      "sourcesAlert": "Sources, a playlist has never been read",
       "pool": "Tracks",
       "themes": "Themes",
       "players": "Players",
@@ -1007,8 +1009,7 @@
       "notFound": "Not found on Deezer",
       "noPreview": "No preview on Deezer",
       "empty": "Nothing to review right now.",
-      "emptyDismissed": "No dismissed track.",
-      "sourcesLink": "Sources"
+      "emptyDismissed": "No dismissed track."
     },
     "themes": {
       "title": "Themes",
@@ -1093,7 +1094,6 @@
       "pickAll": "Select the {{count}} filtered tracks"
     },
     "sasSources": {
-      "back": "To review",
       "title": "Sources",
       "help": "Where the proposed tracks come from. Nothing enters the pool without your click.",
       "balance": {

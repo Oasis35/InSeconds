@@ -1,5 +1,5 @@
 import { isTranslated } from './testing/translations';
-import { ADMIN_DOMAINS, DEFAULT_TAB, LEGACY_TAB_NAMES, adminPageOf, sectionCount, sectionOfPage } from './admin-navigation';
+import { ADMIN_DOMAINS, DEFAULT_TAB, LEGACY_TAB_NAMES, adminPageOf, sectionCount, sectionOfPage, toolReturnPage } from './admin-navigation';
 import { ADMIN_ROUTES } from '../feature/admin.routes';
 
 /** Les chemins des pages de l'admin : les enfants de la coque qui chargent une page (les redirections ne comptent pas). */
@@ -19,14 +19,10 @@ describe('navigation de l\'admin', () => {
     expect(new Set(paths).size).toBe(paths.length);
     for (const section of sections) {
       expect(pagePaths, section.path).toContain(section.path);
-      for (const other of section.alsoActive ?? []) {
-        expect(pagePaths, `${section.path} allumé par ${other}`).toContain(other);
-        expect(paths.includes(other), other).toBe(false);
-      }
     }
   });
 
-  it('chaque page de l\'admin est dans la navigation (Sources par « À valider »)', () => {
+  it('chaque page de l\'admin est dans la navigation (les Sources, par l\'outil de Contenu)', () => {
     for (const path of pagePaths) expect(sectionOfPage(path), path).not.toBeNull();
   });
 
@@ -46,10 +42,31 @@ describe('navigation de l\'admin', () => {
     for (const name of LEGACY_TAB_NAMES) expect(paths, name).toContain(name);
   });
 
+  it('Contenu a pour outil les Sources, hors de ses segments ; les autres domaines n\'en ont pas', () => {
+    const contenu = ADMIN_DOMAINS[1];
+
+    expect(contenu.tool?.path).toBe('sources');
+    expect(contenu.sections.map(s => s.path)).not.toContain('sources');
+    expect(pagePaths).toContain('sources');
+    expect(ADMIN_DOMAINS.filter(d => d.tool).map(d => d.id)).toEqual(['contenu']);
+  });
+
+  it('le Retour de l\'outil va à la page d\'origine si c\'est un segment du domaine, sinon au premier segment', () => {
+    const contenu = ADMIN_DOMAINS[1];
+
+    expect(toolReturnPage(contenu, 'themes').path).toBe('themes');
+    expect(toolReturnPage(contenu, 'catalogue').path).toBe('catalogue');
+    expect(toolReturnPage(contenu, 'joueurs').path).toBe('a-valider');
+    expect(toolReturnPage(contenu, null).path).toBe('a-valider');
+    expect(toolReturnPage(contenu, undefined).path).toBe('a-valider');
+  });
+
   it('lit la page d\'une adresse, avec ou sans paramètres', () => {
     expect(adminPageOf('/admin/joueurs?x=1#y')).toBe('joueurs');
     expect(adminPageOf('/admin')).toBe('');
-    expect(sectionOfPage('sources')?.section.path).toBe('a-valider');
+    expect(sectionOfPage('themes')?.section?.path).toBe('themes');
+    expect(sectionOfPage('sources')?.domain.id).toBe('contenu');
+    expect(sectionOfPage('sources')?.section).toBeNull();
     expect(sectionOfPage('inconnue')).toBeNull();
   });
 
