@@ -13,8 +13,8 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
 
         Assert.Equal(
             [
-                "abandonSession", "getAdminDailySettings", "getAdminGameSettings", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile",
-                "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats",
+                "abandonSession", "generateTodayChallenge", "getAdminDailySettings", "getAdminGameSettings", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile",
+                "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayRepair", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats", "regenerateTodayChallenge", "replaceTodayTrack",
                 "startSession", "submitAnswer", "updateAdminGameSetting", "updateListening", "updateTrackCooldownPoolPercent",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));

@@ -1188,6 +1188,156 @@
           }
         }
       }
+    },
+    "/api/admin/daily/today/repair": {
+      "get": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "getTodayRepair",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayRepairResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/today/generate": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "generateTodayChallenge",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/today/tracks/{position}/replace": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "replaceTodayTrack",
+        "parameters": [
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/today/regenerate": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "regenerateTodayChallenge",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3583,6 +3733,73 @@
             "format": "int32"
           }
         }
+      },
+      "TodayRepairResponse": {
+        "required": [
+          "date",
+          "hasChallenge",
+          "startedSessions",
+          "pendingSessions",
+          "regenerateBlocked",
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasChallenge": {
+            "type": "boolean"
+          },
+          "startedSessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingSessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "regenerateBlocked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TodayRepairTrack"
+            }
+          }
+        }
+      },
+      "TodayRepairTrack": {
+        "required": [
+          "position",
+          "artist",
+          "title",
+          "replaceBlocked"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "replaceBlocked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       }
     }
   },
@@ -3622,6 +3839,18 @@
     },
     {
       "name": "InSeconds.Api.Modules.Daily.Application.RecomputeAllDayStatsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Daily.Application.GetTodayRepairEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Daily.Application.GenerateTodayChallengeEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Daily.Application.ReplaceTodayTrackEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Daily.Application.RegenerateTodayChallengeEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Daily.Application.GetArchiveIndexEndpoint"

@@ -6,6 +6,7 @@ import { RUNS_API_BASE_URL, RunsClient } from '../../api/runs/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
 import { CooldownApi } from './cooldown.api';
+import { TodayRepairApi } from './today-repair.api';
 import { GameSettingsApi } from './game-settings.api';
 import { CandidateCount } from './candidate-count';
 import { SourcesAttention } from './sources-attention';
@@ -41,6 +42,6 @@ export function provideAdminApi(): Provider[] {
     { provide: SOCIAL_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
     AdminClient, CatalogueClient, DailyClient, RunsClient, SocialClient,
-    CooldownApi, GameSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminSearchApi, SystemApi, GithubCiApi,
+    CooldownApi, TodayRepairApi, GameSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminSearchApi, SystemApi, GithubCiApi,
   ];
 }

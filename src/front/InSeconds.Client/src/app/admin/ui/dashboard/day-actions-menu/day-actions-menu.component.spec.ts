@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { repairTrack, todayRepair } from '../../../data-access/testing/fake-today-repair-api';
 import { DayActionsMenuComponent } from './day-actions-menu.component';
 
 describe('DayActionsMenuComponent', () => {
-  function render(inputs: Partial<{ canRecompute: boolean; recomputing: boolean; recomputingAll: boolean }> = {}) {
+  function render(inputs: Partial<{ canRecompute: boolean; recomputing: boolean; recomputingAll: boolean; repair: ReturnType<typeof todayRepair> | null; repairBusy: 'generate' | null }> = {}) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(DayActionsMenuComponent);
@@ -12,11 +13,15 @@ describe('DayActionsMenuComponent', () => {
     const recomputeAll = vi.fn();
     fixture.componentInstance.recompute.subscribe(recompute);
     fixture.componentInstance.recomputeAll.subscribe(recomputeAll);
+    const repairRequested = vi.fn();
+    const replaceRequested = vi.fn();
+    fixture.componentInstance.repairRequested.subscribe(repairRequested);
+    fixture.componentInstance.replaceRequested.subscribe(replaceRequested);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const byTestId = (id: string) => element.querySelector<HTMLElement>(`[data-testid="${id}"]`);
     const click = (id: string) => { byTestId(id)!.click(); fixture.detectChanges(); };
-    return { fixture, element, byTestId, click, recompute, recomputeAll };
+    return { fixture, element, byTestId, click, recompute, recomputeAll, repairRequested, replaceRequested };
   }
 
   it('fermé : un seul bouton « ⋯ » ; il ouvre le menu et le referme', () => {
@@ -86,5 +91,80 @@ describe('DayActionsMenuComponent', () => {
     fixture.detectChanges();
 
     expect(byTestId('day-actions-menu')).toBeNull();
+  });
+
+  it('sans état du défi du jour (jour passé, lecture en échec) : aucune entrée de réparation', () => {
+    const { byTestId, click } = render({ repair: null });
+    click('day-actions-toggle');
+
+    expect(byTestId('repair-generate')).toBeNull();
+    expect(byTestId('repair-regenerate')).toBeNull();
+    expect(byTestId('repair-replace-link')).toBeNull();
+  });
+
+  it('défi absent : « Générer le défi maintenant » demande la génération et referme le menu', () => {
+    const { byTestId, click, repairRequested } = render({ repair: todayRepair({ hasChallenge: false, tracks: [] }) });
+    click('day-actions-toggle');
+
+    expect(byTestId('repair-regenerate')).toBeNull();
+    click('repair-generate');
+
+    expect(repairRequested).toHaveBeenCalledWith('generate');
+    expect(byTestId('day-actions-menu')).toBeNull();
+  });
+
+  it('défi présent sans partie : « Refaire tout le défi » est permis et demande la régénération', () => {
+    const { byTestId, click, repairRequested } = render({ repair: todayRepair() });
+    click('day-actions-toggle');
+
+    expect(byTestId('repair-generate')).toBeNull();
+    expect((byTestId('repair-regenerate') as HTMLButtonElement).disabled).toBe(false);
+    click('repair-regenerate');
+
+    expect(repairRequested).toHaveBeenCalledWith('regenerate');
+  });
+
+  it('des parties ont commencé : « Refaire tout le défi » est grisé avec sa raison et le nombre de parties', () => {
+    const { byTestId, click, repairRequested } = render({ repair: todayRepair({ regenerateBlocked: true, startedSessions: 3 }) });
+    click('day-actions-toggle');
+
+    expect((byTestId('repair-regenerate') as HTMLButtonElement).disabled).toBe(true);
+    expect(byTestId('repair-regenerate-blocked')).not.toBeNull();
+    byTestId('repair-regenerate')!.click();
+    expect(repairRequested).not.toHaveBeenCalled();
+  });
+
+  it('« Remplacer un morceau » liste les positions : un morceau joué est grisé avec sa raison, un autre demande son remplacement', () => {
+    const tracks = [repairTrack({ position: 1, replaceBlocked: 'played' }), repairTrack({ position: 2, artist: 'B', title: 'U' })];
+    const { byTestId, click, replaceRequested } = render({ repair: todayRepair({ tracks }) });
+    click('day-actions-toggle');
+    click('repair-replace-link');
+
+    expect(byTestId('repair-replace-list')).not.toBeNull();
+    expect((byTestId('repair-replace-1') as HTMLButtonElement).disabled).toBe(true);
+    expect(byTestId('repair-replace-blocked-1')).not.toBeNull();
+    expect((byTestId('repair-replace-2') as HTMLButtonElement).disabled).toBe(false);
+
+    click('repair-replace-2');
+    expect(replaceRequested).toHaveBeenCalledWith(2);
+    expect(byTestId('day-actions-menu')).toBeNull();
+  });
+
+  it('« Retour » de la liste des morceaux revient au menu', () => {
+    const { byTestId, click } = render({ repair: todayRepair() });
+    click('day-actions-toggle');
+    click('repair-replace-link');
+    click('repair-replace-back');
+
+    expect(byTestId('repair-replace-list')).toBeNull();
+    expect(byTestId('repair-replace-link')).not.toBeNull();
+  });
+
+  it('pendant une réparation, les entrées sont grisées', () => {
+    const { byTestId, click } = render({ repair: todayRepair({ hasChallenge: false, tracks: [] }), repairBusy: 'generate' });
+    click('day-actions-toggle');
+
+    expect((byTestId('repair-generate') as HTMLButtonElement).disabled).toBe(true);
+    expect((byTestId('recompute-all-link') as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
@@ -11,9 +11,11 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
 import { ModalService } from '../../../ui/modal/modal.service';
 import { ChallengesStore } from '../../data-access/challenges.store';
 import { DashboardStore } from '../../data-access/dashboard.store';
+import { TodayRepairStore } from '../../data-access/today-repair.store';
 import { ChallengeTrackStats, monthOf } from '../../domain/challenge';
 import { parseDay, shiftDay, todayUtc } from '../../domain/dashboard';
 import { isFrozenDay, kpisFromPhoto, rankTracks } from '../../domain/day-view';
+import { RepairAction, trackLabel } from '../../domain/today-repair';
 import { ChallengePlayerChipsComponent } from '../../ui/challenges/challenge-player-chips/challenge-player-chips.component';
 import { ChallengeScoreChartComponent } from '../../ui/challenges/challenge-score-chart/challenge-score-chart.component';
 import { ChallengeTrackStatsComponent } from '../../ui/challenges/challenge-track-stats/challenge-track-stats.component';
@@ -24,6 +26,8 @@ import { DashboardKpisComponent } from '../../ui/dashboard/dashboard-kpis/dashbo
 import { TrackChartDialog } from './track-chart/track-chart.dialog';
 
 const NOT_FOUND = 'common.not_found';
+/** Les morceaux d'une confirmation se listent un par ligne (le corps de la confirmation garde les sauts de ligne). */
+const NEW_LINE = String.fromCodePoint(10);
 const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
 /**
@@ -43,7 +47,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
     NgTemplateOutlet, TranslatePipe, AdminLoadErrorComponent, DashboardDayNavComponent, DashboardKpisComponent, DashboardActivityComponent,
     ChallengePlayerChipsComponent, ChallengeScoreChartComponent, ChallengeTrackStatsComponent, DayActionsMenuComponent,
   ],
-  providers: [DashboardStore, ChallengesStore],
+  providers: [DashboardStore, ChallengesStore, TodayRepairStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
@@ -79,7 +83,8 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
       @if (store.dashboard(); as dashboard) {
         <div class="flex flex-col gap-4 min-w-0">
-          <div class="rounded-xl p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="day-card">
+          <!-- relative z-10 : le menu « ⋯ » déborde de la carte quand elle est courte (jour sans défi) ; la carte d'activité, dessous, ne doit pas le recouvrir. -->
+          <div class="relative z-10 rounded-xl p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="day-card">
             <div class="flex items-start gap-2">
               <app-dashboard-day-nav class="flex-1 min-w-0"
                 [day]="store.selectedDay()" [locale]="locale()" [isToday]="store.isSelectedDayToday()"
@@ -87,10 +92,15 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
                 (previous)="go(-1)" (next)="go(1)" (daySelected)="goTo($event)" />
               <app-day-actions-menu
                 [canRecompute]="dayChallenge()?.canRecompute ?? false" [recomputing]="recomputing()" [recomputingAll]="challenges.recomputingAll()"
-                (recompute)="recompute()" (recomputeAll)="recomputeAll()" />
+                [repair]="repairForMenu()" [repairBusy]="repairs.busy()"
+                (recompute)="recompute()" (recomputeAll)="recomputeAll()"
+                (repairRequested)="requestRepair($event)" (replaceRequested)="requestReplace($event)" />
             </div>
             @if (recomputeErrorKey(); as key) {
               <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="recompute-error">{{ key | translate }}</p>
+            }
+            @if (repairErrorKey(); as key) {
+              <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="repair-error">{{ key | translate }}</p>
             }
             @if (recomputeAllErrorKey(); as key) {
               <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="recompute-all-error">{{ key | translate }}</p>
@@ -155,6 +165,8 @@ export class DashboardPage {
   private readonly language = inject(LanguageService);
   private readonly session = inject(SessionStore);
   private readonly modal = inject(ModalService);
+  private readonly translate = inject(TranslateService);
+  protected readonly repairs = inject(TodayRepairStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly rankTracks = rankTracks;
@@ -188,6 +200,14 @@ export class DashboardPage {
     const error = day === null ? undefined : this.challenges.recomputeErrors()[day];
     if (!error) return null;
     return error.code === NOT_FOUND ? 'admin.challenges.recomputeNotFound' : errorMessageKey(error.code);
+  });
+
+  /** L'état du défi du jour pour le menu : seulement quand le jour affiché est aujourd'hui (jamais un jour passé, piège 18). */
+  protected readonly repairForMenu = computed(() => (this.store.isSelectedDayToday() ? this.repairs.repair() : null));
+  /** La clé i18n de l'échec de la dernière réparation du défi du jour (la table commune des codes `daily.*`). */
+  protected readonly repairErrorKey = computed(() => {
+    const error = this.repairs.error();
+    return error ? errorMessageKey(error.code) : null;
   });
 
   /** La clé i18n de l'échec du dernier « tout recalculer » (la table commune, dont `admin.recompute_in_progress`). */
@@ -227,6 +247,7 @@ export class DashboardPage {
     });
     void this.store.load(day ?? undefined);
     void this.challenges.load();
+    void this.repairs.load();
   }
 
   /** Change de jour en empilant l'adresse : Retour revient au jour d'avant. */
@@ -270,6 +291,35 @@ export class DashboardPage {
   protected async recomputeAll(): Promise<void> {
     await this.challenges.recomputeAll();
     if (this.challenges.recomputeAllResult() === null) return;
+    const day = this.store.selectedDay();
+    await Promise.all([this.challenges.load(), day === null ? Promise.resolve() : this.store.load(day)]);
+  }
+
+  /** Générer le défi du jour ou le refaire : confirmation avec le détail de ce qui change, puis l'action. */
+  protected async requestRepair(action: 'generate' | 'regenerate'): Promise<void> {
+    const tracks = (this.repairs.repair()?.tracks ?? []).map(trackLabel).join(NEW_LINE);
+    await this.confirmThenRepair(action, undefined, { tracks });
+  }
+
+  /** Remplacer le morceau de cette position : confirmation qui nomme le morceau retiré, puis l'action. */
+  protected async requestReplace(position: number): Promise<void> {
+    const track = this.repairs.repair()?.tracks.find(t => t.position === position);
+    if (!track) return;
+    await this.confirmThenRepair('replace', position, { track: trackLabel(track) });
+  }
+
+  private async confirmThenRepair(action: RepairAction, position: number | undefined, params: Record<string, string>): Promise<void> {
+    const scope = `admin.dashboard.repair.confirm.${action}`;
+    const confirmed = await this.modal.confirm({
+      title: this.translate.instant(`${scope}.title`),
+      body: this.translate.instant(`${scope}.body`, params),
+      confirmLabel: this.translate.instant(`${scope}.yes`),
+      cancelLabel: this.translate.instant('admin.dashboard.repair.confirm.no'),
+      tone: action === 'generate' ? 'default' : 'danger',
+    });
+    if (!confirmed) return;
+    await this.repairs.run(action, position);
+    // Pas de mutation locale : l'écran relit le défi du jour, ses stats et l'état de la réparation (déjà relu par le store).
     const day = this.store.selectedDay();
     await Promise.all([this.challenges.load(), day === null ? Promise.resolve() : this.store.load(day)]);
   }
