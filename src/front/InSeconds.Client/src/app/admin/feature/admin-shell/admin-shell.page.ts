@@ -24,6 +24,7 @@ import { AdminActionBarComponent } from '../../ui/nav/admin-action-bar/admin-act
 import { AdminBottomNavComponent } from '../../ui/nav/admin-bottom-nav/admin-bottom-nav.component';
 import { AdminRailComponent } from '../../ui/nav/admin-rail/admin-rail.component';
 import { AdminSegmentsComponent } from '../../ui/nav/admin-segments/admin-segments.component';
+import { TomorrowReadinessComponent } from '../../ui/dashboard/tomorrow-readiness/tomorrow-readiness.component';
 import { SystemSummaryComponent } from '../../ui/system/system-summary/system-summary.component';
 import { rememberTabScroll } from './tab-scroll-memory';
 import { ButtonComponent } from '../../../ui/button/button.component';
@@ -52,7 +53,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
   selector: 'app-admin-shell-page',
   imports: [
     RouterOutlet, RouterLink, TranslatePipe, BrowserIdComponent, DecorBackgroundComponent, ButtonComponent,
-    AdminBottomNavComponent, AdminRailComponent, AdminSegmentsComponent, AdminActionBarComponent, SystemSummaryComponent,
+    AdminBottomNavComponent, AdminRailComponent, AdminSegmentsComponent, AdminActionBarComponent, SystemSummaryComponent, TomorrowReadinessComponent,
   ],
   providers: [ProfileStore, SystemStore, AdminSearchStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +88,8 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
               <aside class="sticky top-0 h-dvh w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
                 <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [toolAlert]="sourcesAlert()" (searchRequested)="openSearch()">
+                  <!-- Demain : le défi de demain est-il prêt, avec la marge ; sur téléphone la carte est dans la page Système. -->
+                  <app-tomorrow-readiness [readiness]="system.tomorrow()" [compact]="true" />
                   <app-system-summary
                     [apiDown]="system.health.state() === 'ko'" [latencyMs]="system.health.latencyMs()"
                     [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupExpected]="system.backupExpected()"

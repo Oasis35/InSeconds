@@ -64,8 +64,8 @@ export interface CiLine {
   imports: [DatePipe, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col gap-3 text-xs" style="color:var(--text-muted)" data-testid="admin-tech-panel">
-      <section data-testid="system-alerts">
+    <div class="tech-grid text-xs" style="color:var(--text-muted)" data-testid="admin-tech-panel">
+      <section class="tech-card tech-wide" data-testid="system-alerts">
         <h2 class="tech-title">{{ 'admin.system.alertsLabel' | translate }}</h2>
         @for (alert of alerts(); track $index) {
           <p class="tech-row alert-row" data-testid="system-alert">
@@ -80,7 +80,7 @@ export interface CiLine {
         }
       </section>
 
-      <section>
+      <section class="tech-card">
         <h2 class="tech-title">{{ 'admin.system.deployment' | translate }}</h2>
         @if (deployedAt(); as at) {
           <p class="text-sm font-semibold whitespace-nowrap" style="color:var(--text-hi)" data-testid="deployed-at">
@@ -107,7 +107,7 @@ export interface CiLine {
       </section>
 
       <!-- Une ligne par information, comme les tâches : l'indicateur à gauche, le libellé, la valeur à droite. -->
-      <section>
+      <section class="tech-card">
         <h2 class="tech-title">{{ 'admin.system.apiTitle' | translate }}</h2>
         <p class="tech-row">
           <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="apiDown() ? 'var(--text-error)' : 'var(--color-success)'">{{ apiDown() ? '✗' : '✓' }}</span>
@@ -118,7 +118,7 @@ export interface CiLine {
         </p>
       </section>
 
-      <section>
+      <section class="tech-card">
         <h2 class="tech-title">{{ 'admin.system.backups' | translate }}</h2>
         <p class="tech-row">
           <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="backupIcon(backup(), backupAt()).color">{{ backupIcon(backup(), backupAt()).icon }}</span>
@@ -151,7 +151,7 @@ export interface CiLine {
       </section>
 
       @if (catalogue(); as pool) {
-        <section data-testid="tech-catalogue">
+        <section class="tech-card" data-testid="tech-catalogue">
           <h2 class="tech-title">{{ 'admin.system.catalogue' | translate }}</h2>
           <p class="tech-row">
             <span class="tech-icon" data-testid="tech-icon" aria-hidden="true" [style.color]="countColor(pool.missingPreviewCount)">{{ countIcon(pool.missingPreviewCount) }}</span>
@@ -171,7 +171,7 @@ export interface CiLine {
         </section>
       }
 
-      <section>
+      <section class="tech-card">
         <h2 class="tech-title flex items-center justify-between">{{ 'admin.system.nightlyJobs' | translate }}
           <a [href]="jobsUrl()" class="tap-link normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.hangfire' | translate }}</a>
         </h2>
@@ -213,7 +213,7 @@ export interface CiLine {
         }
       </section>
 
-      <section>
+      <section class="tech-card">
         <h2 class="tech-title flex items-center justify-between">{{ 'admin.system.ci' | translate }}
           <a [href]="grafanaUrl()" target="_blank" rel="noopener" class="tap-link normal-case font-normal underline hover:text-(--text-hi)" style="color:var(--text-muted)">{{ 'admin.system.grafana' | translate }}</a>
         </h2>
@@ -237,6 +237,13 @@ export interface CiLine {
     /* Un lien se touche du doigt : 44 px de haut au moins, sans agrandir la ligne autour (marges négatives). */
     .tap-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.75rem; }
     .alert-row { white-space: normal; align-items: flex-start; }
+    /*
+     * Une grille de cartes : autant de colonnes de 19 rem que la largeur en permet (une sur téléphone, trois sur un écran large). Les alertes
+     * prennent toute la largeur, en tête. Ce que la page projette (réglages, Demain, identifiant du navigateur) est posé dans la même grille.
+     */
+    .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; align-items: start; }
+    .tech-card { background: var(--bg-surface); backdrop-filter: var(--blur-tile); -webkit-backdrop-filter: var(--blur-tile); border-radius: 0.75rem; padding: 1rem; min-width: 0; }
+    .tech-wide { grid-column: 1 / -1; }
     .tech-title { font-size: 12px; font-weight: 600; margin-bottom: 0.25rem; color: var(--text-faint); }
     /* Une information par ligne, sans retour à la ligne : le libellé se coupe avant la valeur. */
     .tech-row { display: flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0; white-space: nowrap; }

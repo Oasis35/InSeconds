@@ -22,7 +22,7 @@ public class HandlerRulesTests
     private static readonly string[] AllowedSaveChangesCallers =
     [
         // Écrit puis recharge la configuration : le rechargement doit lire la ligne enregistrée. Appelé par la route
-        // du cooldown (Daily, AdminSettings), qui est [NonTransactional] pour cette raison.
+        // du cooldown (Daily, AdminSettings) et par celle des réglages du jeu (Daily, AdminGameSettings), qui sont [NonTransactional] pour cette raison.
         "InSeconds.Api.Infrastructure.Settings.SettingsStore.SetAsync",
         // Reprise d'un ancien cookie par le middleware de transition, hors handler : l'appareil ouvert va dans le cookie.
         "InSeconds.Api.Modules.Players.Persistence.EfPlayerSessions.OpenFromLegacyTokenAsync",

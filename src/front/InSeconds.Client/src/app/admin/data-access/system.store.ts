@@ -3,6 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withProps, withStat
 import { environment } from '../../../environments/environment';
 import { HealthService } from '../../core/health/health.service';
 import { DEPLOYED_AT, FRONT_COMMIT } from '../../core/build/deployed-at';
+import { TomorrowReadiness, tomorrowReadiness } from '../domain/day-view';
 import { JobLastRun } from '../domain/job';
 import {
   CI_BRANCHES, CatalogueHealth, CiRun, DeployedBranch, NextChallenge, SystemInfo, alertList, backupExpected, backupTone, expectedNightlyJobs, deployedBranch, deploymentVerdict,
@@ -83,6 +84,11 @@ export const SystemStore = signalStore(
       /** Le contrôle de restauration de la sauvegarde (`backup-verify.sh`). */
       restoreTest,
       ciRuns,
+      /** « Demain » du rail (PC) et de la page Système (téléphone) : prêt, marge faible ou pas prêt ; `null` tant que le défi de demain n'est pas lu. */
+      tomorrow: computed<TomorrowReadiness | null>(() => {
+        const value = nextChallenge();
+        return value ? tomorrowReadiness(value, lastRuns()) : null;
+      }),
       /** La ligne « Défi de demain » ; `null` tant que ce n'est pas lu. */
       nextChallengeState: next,
       /** Une sauvegarde est attendue ici (la prod, état de l'API lu) : sans réussite connue, la ligne et l'alerte le disent. */

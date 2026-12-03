@@ -33,7 +33,9 @@
       "invalid_month": "Invalid month: the expected format is yyyy-mm.",
       "invalid_period": "Invalid period: 7, 30 or 90 days.",
       "pool_insufficient": "Pool too small: add tracks with a preview.",
-      "recompute_in_progress": "A recompute of all days is already running."
+      "recompute_in_progress": "A recompute of all days is already running.",
+      "setting_unknown": "This setting cannot be changed here.",
+      "setting_invalid": "Value refused: out of range or inconsistent. Nothing was saved."
     },
     "players": {
       "email_taken": "This address is already used by another account.",
@@ -932,6 +934,34 @@
         "jobLate": "Task not run for more than 26 h: {{ subject }}",
         "ciFailure": "CI failing: {{ subject }}",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
+      },
+      "settings": {
+        "title": "Game settings",
+        "loadError": "Could not read the settings.",
+        "current": "Now: {{ value }}",
+        "default": "Default: {{ value }}",
+        "range": "From {{ min }} to {{ max }}",
+        "save": "Save",
+        "saved": "Saved, applied right away.",
+        "invalid": "A whole number from {{ min }} to {{ max }}.",
+        "confirmTitle": "Change this setting?",
+        "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. It applies to every player, right away or from the next challenge.",
+        "confirmYes": "Change",
+        "confirmNo": "Cancel",
+        "label": {
+          "TracksPerChallenge": "Tracks per challenge",
+          "TrackCooldownPoolPercent": "Share of the pool in cooldown (%)",
+          "RetryScorePercent": "Second attempt score (%)",
+          "StreakFreezeEveryDays": "One streak freeze every (days)",
+          "StreakFreezeMax": "Streak freezes kept at most"
+        },
+        "help": {
+          "TracksPerChallenge": "Size of the next challenges; a challenge already drawn does not change. Keep some margin in the Tomorrow card: without enough drawable tracks, the midnight draw fails.",
+          "TrackCooldownPoolPercent": "A drawn track waits until this share of the pool has gone by before coming back.",
+          "RetryScorePercent": "Share of the score kept on the second attempt; 0 turns it off.",
+          "StreakFreezeEveryDays": "One more freeze at every multiple of this many streak days; 0: no freeze earned.",
+          "StreakFreezeMax": "Most freezes a player can keep in reserve."
+        }
       }
     },
     "stats": {

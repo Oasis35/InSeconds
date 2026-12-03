@@ -297,6 +297,19 @@ describe('AdminShellPage', () => {
     expect(system.getInfo).toHaveBeenCalledTimes(1);
   });
 
+  it('PC : « Demain » est en bas du rail, avec le résumé technique ; sur téléphone, elle n\'y est pas (elle est dans Système)', async () => {
+    const { harness, element } = await open(admin, '/admin/catalogue');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const tomorrow = element.querySelector('[data-testid="admin-rail"] [data-testid="tomorrow-readiness"]');
+    expect(tomorrow?.getAttribute('data-kind')).toBe('ready');
+    TestBed.resetTestingModule();
+
+    const phone = await open(admin, '/admin/catalogue', { wide: false });
+    expect(phone.element.querySelector('[data-testid="tomorrow-readiness"]')).toBeNull();
+  });
+
   it('téléphone : la pastille d\'état ouvre la page Système et dit le nombre d\'alertes', async () => {
     const { element } = await open(admin, '/admin/catalogue', { wide: false });
 
