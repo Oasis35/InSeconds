@@ -517,6 +517,169 @@ export class CatalogueClient {
     }
 
     /**
+     * @return OK
+     */
+    getContributionsSettings(): Observable<ContributionsSettingsResponse> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/contributions/settings";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetContributionsSettings(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetContributionsSettings(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ContributionsSettingsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ContributionsSettingsResponse>;
+        }));
+    }
+
+    protected processGetContributionsSettings(response: HttpResponseBase): Observable<ContributionsSettingsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ContributionsSettingsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    updateContributionsSettings(body: UpdateContributionsSettings): Observable<ContributionsSwitchResponse> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/contributions/settings";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateContributionsSettings(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateContributionsSettings(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ContributionsSwitchResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ContributionsSwitchResponse>;
+        }));
+    }
+
+    protected processUpdateContributionsSettings(response: HttpResponseBase): Observable<ContributionsSwitchResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ContributionsSwitchResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getContributor(playerId: string): Observable<ContributorResponse> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/contributors/{playerId}";
+        if (playerId === undefined || playerId === null)
+            throw new globalThis.Error("The parameter 'playerId' must be defined.");
+        url_ = url_.replace("{playerId}", encodeURIComponent("" + playerId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetContributor(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetContributor(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ContributorResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ContributorResponse>;
+        }));
+    }
+
+    protected processGetContributor(response: HttpResponseBase): Observable<ContributorResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ContributorResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * @param q (optional) 
      * @return OK
      */
@@ -2083,6 +2246,8 @@ export interface CandidateItem {
     isDismissed: boolean;
     isAdding: boolean;
     source: string;
+    proposalCount?: number;
+    proposedBy?: string | undefined;
 
     [key: string]: any;
 }
@@ -2121,6 +2286,34 @@ export interface ContribTrackResult {
     title: string;
     releaseYear: number | undefined;
     previewUrl: string;
+
+    [key: string]: any;
+}
+
+export interface ContributionsSettingsResponse {
+    enabled: boolean;
+    maxSasToTreat: number;
+    contributors: number;
+    proposalsThisWeek: number;
+
+    [key: string]: any;
+}
+
+export interface ContributionsSwitchResponse {
+    enabled: boolean;
+    maxSasToTreat: number;
+
+    [key: string]: any;
+}
+
+export interface ContributorResponse {
+    playerId: string;
+    pseudo: string | undefined;
+    proposed: number;
+    pending: number;
+    added: number;
+    dismissed: number;
+    recent: ProposalHistoryItem[];
 
     [key: string]: any;
 }
@@ -2194,6 +2387,17 @@ export interface ProblemDetails {
     status?: number;
     detail?: string | undefined;
     instance?: string | undefined;
+
+    [key: string]: any;
+}
+
+export interface ProposalHistoryItem {
+    deezerTrackId: number;
+    artist: string;
+    title: string;
+    proposedAt: Date;
+    outcome: string;
+    decidedAt: Date | undefined;
 
     [key: string]: any;
 }
@@ -2368,6 +2572,13 @@ export interface TrackSummary {
     previewStatus: string;
     isDisabled: boolean;
     altTitles?: string[] | undefined;
+
+    [key: string]: any;
+}
+
+export interface UpdateContributionsSettings {
+    enabled: boolean;
+    maxSasToTreat: number;
 
     [key: string]: any;
 }

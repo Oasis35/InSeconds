@@ -217,7 +217,26 @@ public interface ICatalogueQueries
 
     /// <summary>Les morceaux actifs (non désactivés) du pool qui ont une année, groupés par année de sortie : la jauge d'équilibre de l'écran « Sources ».</summary>
     Task<IReadOnlyList<YearCount>> ListPoolYearCountsAsync(CancellationToken ct);
+
+    /// <summary>Pour chacun de ces morceaux Deezer proposés par des contributeurs : le nombre de propositions et le premier proposant. Un morceau jamais proposé n'y figure pas.</summary>
+    Task<IReadOnlyDictionary<long, ProposalSummary>> SummarizeProposalsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
+
+    /// <summary>Les propositions d'un contributeur : le décompte par issue, et les plus récentes (au plus <paramref name="limit"/>).</summary>
+    Task<ContributorHistory> GetContributorHistoryAsync(Guid playerId, int limit, CancellationToken ct);
+
+    /// <summary>Les propositions faites depuis cet instant (tous contributeurs).</summary>
+    Task<int> CountProposalsSinceAsync(DateTimeOffset since, CancellationToken ct);
 }
+
+/// <summary>Les propositions d'un même morceau : leur nombre, et le contributeur qui l'a proposé en premier.</summary>
+public sealed record ProposalSummary(int Count, Guid FirstPlayerId);
+
+/// <summary>Une proposition d'un contributeur, telle que sa fiche la montre.</summary>
+/// <param name="Outcome"><c>pending</c>, <c>added</c> ou <c>dismissed</c>.</param>
+public sealed record ProposalHistoryItem(long DeezerTrackId, string Artist, string Title, DateTimeOffset ProposedAt, string Outcome, DateTimeOffset? DecidedAt);
+
+/// <summary>L'historique d'un contributeur : le décompte de toutes ses propositions, et les plus récentes.</summary>
+public sealed record ContributorHistory(int Pending, int Added, int Dismissed, IReadOnlyList<ProposalHistoryItem> Recent);
 
 public sealed record YearCount(int Year, int Count);
 
@@ -228,9 +247,11 @@ public sealed record YearCount(int Year, int Count);
 /// <param name="InCatalogue">Un morceau du pool a déjà cet identifiant Deezer (ajouté depuis par un autre chemin).</param>
 /// <param name="IsAdding">L'ajout au pool est demandé et pas encore fait.</param>
 /// <param name="Source">D'où vient le candidat : <c>manual</c>, <c>suggestion</c> (tâche Deezer) ou <c>contributor</c>.</param>
+/// <param name="ProposalCount">Combien de contributeurs l'ont proposé (0 pour un candidat d'une autre origine, ou si tous les comptes ont été effacés).</param>
+/// <param name="ProposedBy">Le pseudo du premier contributeur qui l'a proposé ; vide si son compte a été effacé ou s'il n'a pas été proposé.</param>
 public sealed record CandidateItem(
     int Id, long DeezerTrackId, string? Priority, string Status, string? Artist, string? Title, int? ReleaseYear, int? Rank, string PreviewStatus,
-    bool InCatalogue, bool IsDismissed, bool IsAdding, string Source);
+    bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null);
 
 /// <summary>Un thème de la liste de l'admin.</summary>
 /// <param name="TrackCount">Les morceaux du pool qui ont ce thème (désactivés compris) ; la suppression n'est permise qu'à zéro.</param>

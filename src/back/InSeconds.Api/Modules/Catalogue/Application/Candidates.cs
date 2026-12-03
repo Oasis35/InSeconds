@@ -1,5 +1,6 @@
 using FluentValidation;
 using InSeconds.Api.Modules.Catalogue.Domain;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Deezer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -36,10 +37,24 @@ public static class ListCandidatesEndpoint
 {
     /// <summary>
     /// <c>GET /api/admin/catalogue/candidates</c> : tout le sas (écartés compris), dans l'ordre d'import. L'écran le relit tant que des candidats
-    /// sont <c>pending</c> ou en cours d'ajout.
+    /// sont <c>pending</c> ou en cours d'ajout. Un candidat proposé par des contributeurs porte le nombre de propositions et le pseudo du premier
+    /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui).
     /// </summary>
     [WolverineGet("/api/admin/catalogue/candidates", OperationId = "listCandidates")]
-    public static Task<IReadOnlyList<CandidateItem>> Get(ICatalogueQueries queries, CancellationToken ct) => queries.ListCandidatesAsync(ct);
+    public static async Task<IReadOnlyList<CandidateItem>> Get(ICatalogueQueries queries, IPlayerDirectory directory, CancellationToken ct)
+    {
+        var items = await queries.ListCandidatesAsync(ct);
+        var summaries = await queries.SummarizeProposalsAsync([.. items.Where(i => i.Source == "contributor").Select(i => i.DeezerTrackId)], ct);
+        if (summaries.Count == 0)
+            return items;
+        var pseudos = await directory.GetPseudosAsync([.. summaries.Values.Select(s => s.FirstPlayerId).Distinct()], ct);
+        return
+        [
+            .. items.Select(i => summaries.TryGetValue(i.DeezerTrackId, out var summary)
+                ? i with { ProposalCount = summary.Count, ProposedBy = pseudos.GetValueOrDefault(summary.FirstPlayerId) }
+                : i),
+        ];
+    }
 }
 
 /// <summary>Lit chez Deezer ces candidats (un lot : le message est envoyé avec la pause voulue avant lui).</summary>
