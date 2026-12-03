@@ -23,6 +23,7 @@ test.describe('Admin - mise en page sous le bandeau DEV', () => {
         await page.goto(`/admin/${path}`);
         await expect.poll(() => overflow(page), { message: `/admin/${path}` }).toBe(0);
       }
+      await expect(page.getByTestId('env-banner')).toBeVisible();
     });
   }
 
