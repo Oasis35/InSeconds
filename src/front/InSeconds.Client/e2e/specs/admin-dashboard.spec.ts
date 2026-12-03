@@ -163,7 +163,7 @@ test.describe('Admin - Jour : navigation et demain', () => {
     await expect(selected).toContainText(before);
   });
 
-  test('la carte « Demain » n'est plus sur Jour', async ({ page }) => {
+  test('la carte « Demain » a quitté Jour', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();

@@ -17,7 +17,7 @@ const KEY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowU
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-(--radius-card) p-3 flex flex-col gap-2" style="background:var(--bg-surface-2);border:1px solid var(--border-medium)" data-testid="day-calendar">
+    <div class="rounded-(--radius-card) p-2 flex flex-col gap-2" style="background:var(--bg-surface-2);border:1px solid var(--border-medium)" data-testid="day-calendar">
       <div class="flex items-center justify-between gap-2">
         <button type="button" (click)="month.set(shift(-1))" [disabled]="!hasEarlier()" [attr.aria-label]="'admin.challenges.previousMonth' | translate"
           class="w-11 h-11 shrink-0 flex items-center justify-center rounded-(--radius-button) text-sm disabled:opacity-30 disabled:cursor-not-allowed"
@@ -39,7 +39,7 @@ const KEY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowU
           }
         </div>
       } @else {
-        <div class="grid grid-cols-7 gap-1 text-center text-xs" role="group" [attr.aria-label]="label()" (keydown)="onKey($event)">
+        <div class="grid grid-cols-7 gap-0.5 text-center text-xs" role="group" [attr.aria-label]="label()" (keydown)="onKey($event)">
           @for (d of weekdays(); track $index) {
             <span class="text-xs" style="color:var(--text-muted)" aria-hidden="true">{{ d }}</span>
           }

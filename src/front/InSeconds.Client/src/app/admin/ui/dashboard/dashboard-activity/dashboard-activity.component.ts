@@ -9,7 +9,7 @@ const ACTIVITY_DAYS = 30;
 
 /**
  * Activité des 30 derniers jours : un graphique en barres de la façade `ui/charts` (violet : les autres joueurs), un point par jour, les jours
- * sans partie à zéro. Un toucher sur la colonne d'un jour la choisit (la barre du jour affiché est en clair) ; aria-label et tableau de repli
+ * sans partie à zéro. Un toucher sur la colonne d un jour la choisit (un raccourci : les colonnes sont fines sur téléphone, le sélecteur de jour reste le moyen sûr) (la barre du jour affiché est en clair) ; aria-label et tableau de repli
  * viennent du composant de graphique.
  */
 @Component({
@@ -17,7 +17,7 @@ const ACTIVITY_DAYS = 30;
   imports: [TranslatePipe, BarChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-xl p-5 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="dashboard-activity">
+    <div class="rounded-(--radius-card) p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="dashboard-activity">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.dashboard.activity30d' | translate }}</h2>
         <p class="text-xs" style="color:var(--text-faint)">
