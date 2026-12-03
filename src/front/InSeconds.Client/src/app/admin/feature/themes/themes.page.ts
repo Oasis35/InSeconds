@@ -4,6 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { PreviewTrackData, PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
+import { StoragePort } from '../../../core/storage/storage.port';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { AppError } from '../../../core/errors/app-error';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
@@ -12,12 +13,15 @@ import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
 import { PoolStore } from '../../data-access/pool.store';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
-import { ThemeRow, themeRows } from '../../domain/themes';
+import { ThemeRow, themePageSizeOf, themeRows } from '../../domain/themes';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { ThemeAddComponent } from '../../ui/themes/theme-add/theme-add.component';
 import { ThemeIconPickerComponent } from '../../ui/themes/theme-icon-picker/theme-icon-picker.component';
 import { ThemeDetailComponent } from '../../ui/themes/theme-detail/theme-detail.component';
 import { ThemeListComponent } from '../../ui/themes/theme-list/theme-list.component';
+
+/** Clé du stockage local : le nombre de morceaux par page de la liste d'un thème, propre à ce navigateur (donc à cet admin). */
+export const THEME_PAGE_SIZE_KEY = 'inseconds.admin.themePageSize';
 
 const DIALOG_MAX_WIDTH = '26rem';
 
@@ -56,7 +60,7 @@ type DeezerStatus = 'loading' | 'success' | 'error';
             @if (pickingIcon()) {
               <app-theme-icon-picker [themeName]="theme.name" [current]="theme.icon" [errorKey]="detailErrorKey()" (closed)="pickingIcon.set(false)" (choose)="setIcon(theme.id, $event)" />
             } @else {
-              <app-theme-detail [theme]="theme" [tracks]="themeTracks()" [errorKey]="detailErrorKey()" [page]="page()" [ready]="pool.isFulfilled()" (pageChange)="page.set($event)" (back)="closeDetail()"
+              <app-theme-detail [theme]="theme" [tracks]="themeTracks()" [errorKey]="detailErrorKey()" [page]="page()" [pageSize]="pageSize()" (pageSizeChange)="setPageSize($event)" [ready]="pool.isFulfilled()" (pageChange)="page.set($event)" (back)="closeDetail()"
                 (rename)="renameTheme(theme.id, $event)" (remove)="deleteTheme(theme.id)" (clear)="clearTheme(theme)" (addTracks)="adding.set(true)" (pickIcon)="pickingIcon.set(true)" (listen)="listen($event)"
                 (removeTrack)="removeTrack(theme.id, $event)" />
             }
@@ -91,6 +95,9 @@ export class ThemesPage {
   protected readonly selectedId = signal<number | null>(null);
   /** La page des morceaux du thème ouvert, à partir de 0. */
   protected readonly page = signal(0);
+  private readonly storage = inject(StoragePort);
+  /** Les morceaux par page, relus du stockage local (25 sans lui). */
+  protected readonly pageSize = signal(themePageSizeOf(this.storage.get(THEME_PAGE_SIZE_KEY)));
   protected readonly adding = signal(false);
   protected readonly pickingIcon = signal(false);
   protected readonly listErrorKey = signal<string | null>(null);
@@ -126,6 +133,11 @@ export class ThemesPage {
 
     inject(DestroyRef).onDestroy(() => this.search.setQuery(''));
     void this.pool.load();
+  }
+
+  protected setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.storage.set(THEME_PAGE_SIZE_KEY, String(size));
   }
 
   protected open(id: number): void {

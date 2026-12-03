@@ -134,20 +134,24 @@ test.describe('Admin - thèmes', () => {
     await expect(page.getByTestId('theme-track')).toHaveCount(1);
   });
 
-  test('pagine les morceaux du thème par 10, la page vit dans l\'adresse', async ({ page }) => {
+  test('pagine les morceaux du thème (taille au choix, 25 par défaut), la page vit dans l\'adresse', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
     const id = await createTheme(page, 'Années 90', 12);
     await admin.clickTab('Thèmes');
     await card(page, 'Années 90').click();
+    await expect(page.getByTestId('theme-track')).toHaveCount(12);
+    await page.getByTestId('page-size-10').click();
     await expect(page.getByTestId('theme-track')).toHaveCount(10);
+    await expect(page.getByTestId('theme-range')).toContainText('10');
     await expect(page).toHaveURL(new RegExp(`theme=${id}(&|$)`));
 
     await page.getByTestId('theme-page-next').click();
 
     await expect(page.getByTestId('theme-track')).toHaveCount(2);
     await expect(page).toHaveURL(new RegExp(`theme=${id}&page=2$`));
+    // La taille choisie est gardée par le navigateur : elle survit au rechargement.
     await page.reload();
     await expect(page.getByTestId('theme-track')).toHaveCount(2);
 
@@ -242,12 +246,51 @@ test.describe('Admin - thèmes', () => {
     await page.getByTestId('theme-rename-save').click();
     await expect(page.getByTestId('theme-panel')).toContainText('Vide renommé');
 
+    await page.getByTestId('theme-more').click();
     await page.getByTestId('theme-delete').click();
     await expect(page.getByTestId('theme-card').filter({ hasText: 'Vide renommé' })).toHaveCount(0);
 
     await card(page, 'Plein').click();
+    await page.getByTestId('theme-more').click();
     await expect(page.getByTestId('theme-delete')).toBeDisabled();
   });
+});
+
+test.describe("Admin - en-tête du détail d'un thème", () => {
+  test.beforeEach(async ({ api }) => {
+    await api.reseed();
+  });
+
+  const titles = {
+    long: 'Rock français / Variété française des années 70-80 cultes',
+    noSpace: 'ThèmeSansAucunEspacePourVérifierQueLeTitreNeDébordePasDeLé',
+  };
+
+  for (const [label, size] of [['téléphone', { width: 375, height: 812 }], ['PC', { width: 1280, height: 800 }]] as const) {
+    for (const [kind, name] of Object.entries(titles)) {
+      test(`le titre ${kind} ne pousse rien hors de l'écran (${label})`, async ({ page }) => {
+        const admin = new AdminPage(page);
+        await admin.goto();
+        await admin.login();
+        const id = await createTheme(page, name, 12);
+        await page.setViewportSize(size);
+        await page.goto(`/admin/themes?theme=${id}`);
+        await expect(page.getByTestId('theme-title')).toBeVisible();
+
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+        const box = await page.getByTestId('theme-title').boundingBox();
+        expect(box!.x + box!.width).toBeLessThanOrEqual(size.width);
+        // Tous les boutons d'action restent entiers dans la fenêtre et de 44 px de haut au moins sur téléphone.
+        for (const testId of ['theme-add-open', 'theme-rename', 'theme-icon-open', 'theme-more']) {
+          const b = await page.getByTestId(testId).boundingBox();
+          expect(b!.x).toBeGreaterThanOrEqual(0);
+          expect(b!.x + b!.width).toBeLessThanOrEqual(size.width);
+          if (size.width < 768) expect(b!.height).toBeGreaterThanOrEqual(44);
+        }
+      });
+    }
+  }
 });
 
 test.describe('Admin - vider un thème', () => {
@@ -266,14 +309,17 @@ test.describe('Admin - vider un thème', () => {
     await expect(page.getByTestId('theme-track')).toHaveCount(2);
 
     // Refusée : rien ne change.
+    await page.getByTestId('theme-more').click();
     await page.getByTestId('theme-clear').click();
     await page.getByTestId('confirm-no').click();
     await expect(page.getByTestId('theme-track')).toHaveCount(2);
 
+    await page.getByTestId('theme-more').click();
     await page.getByTestId('theme-clear').click();
     await page.getByTestId('confirm-yes').click();
 
     await expect(page.getByTestId('theme-tracks-empty')).toBeVisible();
+    await page.getByTestId('theme-more').click();
     await expect(page.getByTestId('theme-clear')).toBeDisabled();
     expect((await listTracks(page)).filter(t => t.themeIds.includes(id))).toHaveLength(0);
     expect(await listTracks(page)).toHaveLength(poolSize);

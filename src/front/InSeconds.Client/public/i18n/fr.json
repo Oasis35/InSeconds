@@ -1083,6 +1083,9 @@
       "empty": "Rien à valider pour l'instant.",
       "emptyDismissed": "Aucun morceau écarté."
     },
+    "pageSize": {
+      "label": "Afficher"
+    },
     "themes": {
       "title": "Thèmes",
       "save": "Enregistrer",
@@ -1141,7 +1144,8 @@
       "pagination": "Pagination des morceaux du thème",
       "previous": "Précédent",
       "next": "Suivant",
-      "pageOf": "Page {{ current }} / {{ total }}",
+      "range": "{{ from }} à {{ to }} sur {{ total }}",
+      "moreActions": "Autres actions du thème",
       "searchInTheme": "Chercher dans ce thème",
       "noTracks": "Aucun morceau dans ce thème.",
       "removeTrack": "Retirer du thème",
