@@ -264,7 +264,7 @@ describe('AdminShellPage', () => {
     harness.detectChanges();
 
     const bar = element.querySelector('[data-testid="admin-action-bar"]')!;
-    expect(bar.closest('.sticky')).not.toBeNull();
+    expect(bar.closest('.sticky-below-banner')).not.toBeNull();
     expect(element.querySelector('[data-testid="admin-rail"]')).not.toBeNull();
   });
 
