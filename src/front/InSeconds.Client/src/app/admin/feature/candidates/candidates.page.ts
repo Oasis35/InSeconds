@@ -132,7 +132,8 @@ export class CandidatesPage {
   /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
   protected readonly emptyKey = computed(() => {
     const view = this.store.view();
-    return view === 'todo' ? 'admin.candidates.empty' : view === 'vote' ? 'admin.candidates.emptyVote' : 'admin.candidates.emptyDismissed';
+    if (view === 'todo') return 'admin.candidates.empty';
+    return view === 'vote' ? 'admin.candidates.emptyVote' : 'admin.candidates.emptyDismissed';
   });
   protected readonly hasPriority = computed(() => this.store.shown().some(c => c.priority !== null));
 
