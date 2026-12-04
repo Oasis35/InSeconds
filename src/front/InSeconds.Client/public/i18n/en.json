@@ -990,7 +990,6 @@
       "nextChallengeRetryAt": "failed · next try at {{ time }}",
       "nextChallengeFailed": "failed",
       "todayChallenge": "Today's challenge",
-      "summaryOpen": "Technical details",
       "alertsLabel": "Alerts",
       "alert": {
         "deployMismatch": "Front and API are not on the same commit",

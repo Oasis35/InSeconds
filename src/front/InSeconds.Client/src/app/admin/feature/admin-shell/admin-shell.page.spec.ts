@@ -112,8 +112,7 @@ describe('AdminShellPage', () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
-      '/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/sources?depuis=catalogue', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes',
-      '/admin/systeme',
+      '/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/sources?depuis=catalogue', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/audience', '/admin/groupes',
     ]);
     expect(current(railLinks(element))).toEqual(['/admin/catalogue']);
     expect(element.querySelector('[data-testid="admin-bottom-nav"]')).toBeNull();
@@ -288,13 +287,22 @@ describe('AdminShellPage', () => {
     }
   });
 
-  it('PC : le rail finit par un résumé technique qui renvoie à Système ; le panneau complet n\'y est pas', async () => {
-    const { element } = await open(admin, '/admin/catalogue');
+  it('le pied de menu porte l\'identifiant du navigateur et la déconnexion : dans le rail sur PC, en bas de page sur téléphone ; plus de résumé API et sauvegarde', async () => {
+    for (const wide of [true, false]) {
+      const { harness, element } = await open(admin, '/admin/catalogue', { wide });
 
-    const summary = element.querySelector('[data-testid="admin-rail"] [data-testid="system-summary"]');
-    expect(summary?.getAttribute('href')).toBe('/admin/systeme');
-    expect(element.querySelector('[data-testid="admin-tech-panel"]')).toBeNull();
-    expect(system.getInfo).toHaveBeenCalledTimes(1);
+      const footer = element.querySelector('[data-testid="admin-session-footer"]')!;
+      expect(footer).not.toBeNull();
+      expect(footer.closest('[data-testid="admin-rail"]') !== null).toBe(wide);
+      expect(footer.querySelector('[data-testid="browser-id"]')?.textContent).toBe(admin.id.slice(0, 8));
+      expect(element.querySelector('[data-testid="system-summary"]')).toBeNull();
+      expect(element.querySelector('[data-testid="admin-tech-panel"]')).toBeNull();
+
+      element.querySelector<HTMLButtonElement>('[data-testid="admin-logout"]')!.click();
+      await harness.fixture.whenStable();
+      expect(api.logout).toHaveBeenCalled();
+      TestBed.resetTestingModule();
+    }
   });
 
   it('PC : « Demain » n\'est plus dans le rail ; sur téléphone elle est dans Système', async () => {

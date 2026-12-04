@@ -40,22 +40,13 @@ describe('SystemPage', () => {
     return { api, settings, confirm, fixture, element: fixture.nativeElement as HTMLElement };
   }
 
-  it('montre le panneau technique complet : déploiement, identifiant du navigateur, déconnexion', async () => {
+  it('montre le panneau technique complet : déploiement ; ni identifiant du navigateur ni déconnexion (ils sont dans le pied de menu)', async () => {
     const { element } = await render();
 
     expect(element.querySelector('[data-testid="admin-tech-panel"]')).not.toBeNull();
     expect(element.querySelector('[data-testid="deployed-at"]')).not.toBeNull();
-    expect(element.querySelector('app-browser-id')?.textContent).toContain('admin.system.browser');
-    expect(Array.from(element.querySelectorAll('button')).some(b => b.textContent?.includes('admin.logout'))).toBe(true);
-  });
-
-  it('la déconnexion appelle l\'API', async () => {
-    const { api, fixture, element } = await render();
-
-    Array.from(element.querySelectorAll('button')).find(b => b.textContent?.includes('admin.logout'))!.click();
-    await fixture.whenStable();
-
-    expect(api.logout).toHaveBeenCalled();
+    expect(element.querySelector('app-browser-id')).toBeNull();
+    expect(Array.from(element.querySelectorAll('button')).some(b => b.textContent?.includes('admin.logout'))).toBe(false);
   });
 
   it('PC : « Demain » est dans le rail, pas dans la page', async () => {
