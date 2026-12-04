@@ -70,7 +70,7 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         if (deezerTrackIds.Count == 0)
             return new Dictionary<long, ProposalSummary>();
         var rows = await db.Set<CandidateProposal>().AsNoTracking()
-            .Where(p => deezerTrackIds.Contains(p.DeezerTrackId))
+            .Where(p => deezerTrackIds.Contains(p.DeezerTrackId) && p.WithdrawnAt == null && p.Outcome != ProposalOutcome.NoAction)
             .Select(p => new { p.DeezerTrackId, p.PlayerId, p.ProposedAt, p.Id })
             .ToListAsync(ct);
         return rows.GroupBy(r => r.DeezerTrackId).ToDictionary(
@@ -79,7 +79,9 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
 
     public async Task<ContributorHistory> GetContributorHistoryAsync(Guid playerId, int limit, CancellationToken ct)
     {
-        var proposals = db.Set<CandidateProposal>().AsNoTracking().Where(p => p.PlayerId == playerId);
+        // Ni les envois annulés ni ceux restés sans suite : l'admin lit ce que le contributeur a vraiment fait entrer au sas.
+        var proposals = db.Set<CandidateProposal>().AsNoTracking()
+            .Where(p => p.PlayerId == playerId && p.WithdrawnAt == null && p.Outcome != ProposalOutcome.NoAction);
         var counts = await proposals.GroupBy(p => p.Outcome).Select(g => new { Outcome = g.Key, Count = g.Count() }).ToListAsync(ct);
         var recent = await proposals.OrderByDescending(p => p.ProposedAt).ThenByDescending(p => p.Id).Take(limit)
             .Select(p => new { p.DeezerTrackId, p.Artist, p.Title, p.ProposedAt, p.Outcome, p.DecidedAt })
@@ -98,7 +100,7 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
     }
 
     public Task<int> CountProposalsSinceAsync(DateTimeOffset since, CancellationToken ct) =>
-        db.Set<CandidateProposal>().AsNoTracking().CountAsync(p => p.ProposedAt >= since, ct);
+        db.Set<CandidateProposal>().AsNoTracking().CountAsync(p => p.ProposedAt >= since && p.WithdrawnAt == null && p.Outcome != ProposalOutcome.NoAction, ct);
 
     // Un candidat votable : au vote, lu, avec un extrait, ni écarté, ni en cours d'ajout, ni déjà au pool (un candidat que l'admin a ajouté à la
     // main au pool par un autre chemin ne doit pas rester à voter). Une demande d'ajout vieille de plus de dix minutes est considérée perdue.

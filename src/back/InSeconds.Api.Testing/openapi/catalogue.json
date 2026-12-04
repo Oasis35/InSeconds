@@ -614,6 +614,182 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribListProposals",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/proposals/{deezerTrackId}": {
+      "delete": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribWithdrawProposal",
+        "parameters": [
+          {
+            "name": "deezerTrackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/proposals/{deezerTrackId}/preview": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribProposalPreview",
+        "parameters": [
+          {
+            "name": "deezerTrackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/admin/catalogue/tracks/{id}": {
@@ -2302,7 +2478,8 @@
           "artist",
           "title",
           "releaseYear",
-          "previewUrl"
+          "previewUrl",
+          "alreadyProposed"
         ],
         "type": "object",
         "properties": {
@@ -2325,6 +2502,9 @@
           },
           "previewUrl": {
             "type": "string"
+          },
+          "alreadyProposed": {
+            "type": "boolean"
           }
         }
       },
@@ -2710,6 +2890,31 @@
               "null",
               "string"
             ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ProposalItem": {
+        "required": [
+          "deezerTrackId",
+          "artist",
+          "title",
+          "proposedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
             "format": "date-time"
           }
         }
@@ -3552,6 +3757,15 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.ListProposalsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.WithdrawProposalEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.GetProposalPreviewEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.DeleteTrackEndpoint"

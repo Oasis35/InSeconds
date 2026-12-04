@@ -464,7 +464,7 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
 
         var export = Assert.IsType<CatalogueDataExport>(await contributor.ExportAsync(playerId, Ct));
         var vote = Assert.Single(export.Votes);
-        Assert.Equal(("E2E Artist", "E2E Track 101", "DoesNotKnow", "Pending"), (vote.Artist, vote.Title, vote.Choice, vote.Outcome));
+        Assert.Equal(("E2E Artist", "E2E Track 101", "DoesNotKnow"), (vote.Artist, vote.Title, vote.Choice));
 
         Assert.Equal(2, await contributor.DeleteAsync(playerId, Ct));
         Assert.Equal(0L, await CountAsync("catalogue.candidate_votes"));

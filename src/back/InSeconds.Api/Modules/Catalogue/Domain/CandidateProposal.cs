@@ -11,6 +11,13 @@ public enum ProposalOutcome : short
 
     /// <summary>Écarté.</summary>
     Dismissed = 2,
+
+    /// <summary>
+    /// Sans suite : le morceau était déjà connu (au pool, écarté, autre version) ou inutilisable (sans extrait, sous le rang minimal). La ligne existe
+    /// pour que le joueur retrouve son envoi et que la recherche le marque comme pour un morceau retenu : sans elle, l'absence de marque dirait « déjà
+    /// connu » (piège 54). Jamais montrée telle quelle au joueur, ni exportée ; la décision de l'admin ne la change pas.
+    /// </summary>
+    NoAction = 3,
 }
 
 /// <summary>
@@ -58,9 +65,40 @@ public sealed class CandidateProposal
 
     public DateTimeOffset? DecidedAt { get; private set; }
 
-    /// <summary>Note ce que l'admin a décidé du morceau (ajouté, écarté), ou le remet à « en attente » (écart annulé).</summary>
+    /// <summary>L'envoi annulé par le joueur (la ligne reste, ni le joueur ni l'admin ne la lisent, seule une nouvelle proposition du même morceau la rouvre). Vide : envoi actif.</summary>
+    public DateTimeOffset? WithdrawnAt { get; private set; }
+
+    public bool IsActive => WithdrawnAt is null;
+
+    /// <summary>Un envoi sans suite : le morceau était déjà connu ou inutilisable (<see cref="ProposalOutcome.NoAction"/>).</summary>
+    public static CandidateProposal CreateNoAction(Guid playerId, long deezerTrackId, string artist, string title, DateTimeOffset now)
+    {
+        var proposal = new CandidateProposal(playerId, deezerTrackId, artist, title, null, now);
+        proposal.Outcome = ProposalOutcome.NoAction;
+        return proposal;
+    }
+
+    /// <summary>Le joueur annule son envoi : l'admin garde la ligne, elle ne compte plus et le joueur ne la voit plus.</summary>
+    public void Withdraw(DateTimeOffset now) => WithdrawnAt ??= now;
+
+    /// <summary>
+    /// Le joueur repropose un morceau qu'il avait annulé : la même ligne repart comme neuve (une ligne par joueur et par morceau), avec le résultat
+    /// du traitement de cette nouvelle proposition.
+    /// </summary>
+    public void Reopen(int? candidateId, bool noAction, DateTimeOffset now)
+    {
+        WithdrawnAt = null;
+        ProposedAt = now;
+        CandidateId = candidateId;
+        Outcome = noAction ? ProposalOutcome.NoAction : ProposalOutcome.Pending;
+        DecidedAt = null;
+    }
+
+    /// <summary>Note ce que l'admin a décidé du morceau (ajouté, écarté), ou le remet à « en attente » (écart annulé). Un envoi sans suite n'en change pas.</summary>
     public void Decide(ProposalOutcome outcome, DateTimeOffset now)
     {
+        if (Outcome == ProposalOutcome.NoAction)
+            return;
         Outcome = outcome;
         DecidedAt = outcome == ProposalOutcome.Pending ? null : now;
     }
