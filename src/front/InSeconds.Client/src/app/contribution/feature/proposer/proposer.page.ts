@@ -2,12 +2,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
-import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
-import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
-import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ErrorMessageComponent } from '../../../ui/error-message/error-message.component';
+import { ContribPlayButtonComponent } from '../contrib-tabs/contrib-play-button.component';
+import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component';
 import { ProposerStore } from '../../data-access/proposer.store';
 import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../../domain/contrib-track';
 
@@ -18,16 +17,11 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
  */
 @Component({
   selector: 'app-proposer-page',
-  imports: [TranslatePipe, BrandComponent, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, AccountLinkComponent, InstagramLinkComponent],
+  imports: [TranslatePipe, ButtonComponent, DecorBackgroundComponent, ErrorMessageComponent, ContribHeaderComponent, ContribPlayButtonComponent],
   providers: [ProposerStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './proposer.page.html',
   styles: `
-    .proposer-play {
-      display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 9999px;
-      border: 1px solid var(--color-accent-2); color: var(--color-accent-2); background: transparent; touch-action: manipulation;
-    }
-    .proposer-play:focus-visible { outline: 2px solid var(--color-accent-3); outline-offset: 2px; }
     .proposer-received {
       display: inline-flex; align-items: center; gap: 0.375rem; height: 2.25rem; padding: 0 0.875rem; flex-shrink: 0; border-radius: var(--radius-button);
       border: 1px solid var(--color-success); color: var(--color-success); font-size: 0.875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
