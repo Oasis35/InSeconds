@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Candidate } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
-import { CANDIDATES_MAX_IDLE_POLLS, CANDIDATES_POLL_MS, CandidatesStore } from './candidates.store';
+import { CANDIDATES_FANS_GRACE_POLLS, CANDIDATES_MAX_IDLE_POLLS, CANDIDATES_POLL_MS, CandidatesStore } from './candidates.store';
 import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake } from './testing/fake-catalogue-api';
 
 describe('CandidatesStore', () => {
@@ -177,8 +177,8 @@ describe('CandidatesStore', () => {
 
   it('relit la liste tant que des candidats attendent leur lecture, puis s\'arrête', async () => {
     vi.useFakeTimers();
-    const lists = [[candidate({ id: 1, status: 'pending', preview: 'unknown' })], [candidate({ id: 1 })]];
-    await setup([], { listCandidates: vi.fn(async () => lists.shift() ?? [candidate({ id: 1 })]) });
+    const lists = [[candidate({ id: 1, status: 'pending', preview: 'unknown' })], [candidate({ id: 1, artistFans: 1_200_000 })]];
+    await setup([], { listCandidates: vi.fn(async () => lists.shift() ?? [candidate({ id: 1, artistFans: 1_200_000 })]) });
     expect(store.pendingCount()).toBe(1);
 
     await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS);
@@ -206,6 +206,104 @@ describe('CandidatesStore', () => {
     await setup([], { listCandidates: vi.fn(() => Promise.reject(problem(500, 'common.server_error'))) });
 
     expect(store.error()?.code).toBe('common.server_error');
+  });
+
+  describe('fans de l\'artiste', () => {
+    it('relit encore quelques fois une fois la lecture finie, le temps que les fans arrivent, puis s\'arrête', async () => {
+      vi.useFakeTimers();
+      const lists = [
+        [candidate({ id: 1, status: 'pending', preview: 'unknown', artistFans: null })],
+        [candidate({ id: 1, artistFans: null })],
+      ];
+      await setup([], { listCandidates: vi.fn(async () => lists.shift() ?? [candidate({ id: 1, artistFans: null })]) });
+      api.listCandidates.mockClear();
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_FANS_GRACE_POLLS + 10));
+
+      // La lecture finie (2e liste), puis le délai de grâce : pas plus.
+      expect(api.listCandidates).toHaveBeenCalledTimes(CANDIDATES_FANS_GRACE_POLLS + 1);
+    });
+
+    it('s\'arrête dès que les fans sont arrivés', async () => {
+      vi.useFakeTimers();
+      const lists = [
+        [candidate({ id: 1, status: 'pending', preview: 'unknown' })],
+        [candidate({ id: 1, artistFans: null })],
+        [candidate({ id: 1, artistFans: 4_100_000 })],
+      ];
+      await setup([], { listCandidates: vi.fn(async () => lists.shift() ?? [candidate({ id: 1, artistFans: 4_100_000 })]) });
+      api.listCandidates.mockClear();
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 10);
+
+      expect(api.listCandidates).toHaveBeenCalledTimes(2);
+      expect(store.shown()[0].artistFans).toBe(4_100_000);
+    });
+
+    it('ne sonde pas pour un candidat d\'avant, sans fans, quand rien n\'est à lire', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, artistFans: null })]);
+      api.listCandidates.mockClear();
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 10);
+
+      expect(api.listCandidates).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tri', () => {
+    it('garde l\'ordre de l\'écran (priorité, puis rang) par défaut, sans demander de tri au serveur', async () => {
+      await setup();
+
+      expect(store.sort()).toBe('default');
+      expect(api.listCandidates).toHaveBeenLastCalledWith('default');
+      expect(store.shown().map(c => c.id)).toEqual([1, 2, 3]);
+    });
+
+    it('relit la liste triée par le serveur et la garde dans son ordre', async () => {
+      await setup([a, b, missing, dismissed]);
+      api.listCandidates.mockResolvedValue([missing, b, a, dismissed]);
+
+      await store.setSort('fans');
+
+      expect(api.listCandidates).toHaveBeenLastCalledWith('fans');
+      expect(store.sort()).toBe('fans');
+      expect(store.shown().map(c => c.id)).toEqual([3, 2, 1]);
+    });
+
+    it('compte un tri autre que le défaut dans les filtres posés', async () => {
+      await setup();
+      expect(store.activeFilterCount()).toBe(0);
+
+      await store.setSort('rate');
+      expect(store.activeFilterCount()).toBe(1);
+
+      store.setSource('manual');
+      expect(store.activeFilterCount()).toBe(2);
+
+      await store.setSort('default');
+      expect(store.activeFilterCount()).toBe(1);
+    });
+
+    it('garde la sélection en changeant de tri', async () => {
+      await setup();
+      store.toggleSelection(1);
+
+      await store.setSort('rank');
+
+      expect(store.selectedIds()).toEqual([1]);
+    });
+
+    it('relit avec le même tri à chaque sondage', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', preview: 'unknown' })]);
+      await store.setSort('added');
+      api.listCandidates.mockClear();
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS);
+
+      expect(api.listCandidates).toHaveBeenCalledWith('added');
+    });
   });
 
   it('demande une adresse d\'extrait neuve', async () => {

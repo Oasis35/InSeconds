@@ -42,6 +42,7 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'catalogue.theme_not_found': 'errors.catalogue.theme_not_found',
   'catalogue.track_in_use': 'errors.catalogue.track_in_use',
   'catalogue.vote_cap_reached': 'errors.catalogue.vote_cap_reached',
+  'catalogue.invalid_candidate_sort': 'errors.catalogue.invalid_candidate_sort',
 
   // Daily
   'daily.abandoned': 'errors.daily.abandoned',

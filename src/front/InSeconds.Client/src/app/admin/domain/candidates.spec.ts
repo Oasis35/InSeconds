@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { candidatesOf, isAddable, isVotable, sortCandidates, voteCount, voteTotal } from './candidates';
+import { candidatesOf, hasIndicatorDetail, isAddable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -44,6 +44,41 @@ describe('candidats', () => {
 
   it('additionne les voix', () => {
     expect(voteTotal({ yes: 5, no: 2, unknown: 1 })).toBe(8);
+  });
+
+  describe('sources de données', () => {
+    it('range les sources dans l\'ordre Contributeurs, Joueurs, Deezer', () => {
+      const full = candidate({ inVote: true, artistFoundPercent: 62, rank: 500_000 });
+
+      expect(sourcesWithData(full, false)).toEqual(['contributors', 'players', 'deezer']);
+    });
+
+    it('une source sans donnée n\'a pas de ligne', () => {
+      expect(sourcesWithData(candidate({ rank: 500_000 }), false)).toEqual(['deezer']);
+      expect(sourcesWithData(candidate({ rank: null, releaseYear: null }), true)).toEqual([]);
+    });
+
+    it('un candidat écarté n\'est plus au vote : pas de ligne de vote', () => {
+      expect(sourcesWithData(candidate({ inVote: true, isDismissed: true }), true)).not.toContain('contributors');
+    });
+
+    it('l\'année et les playlists ne font exister la ligne Deezer que dépliée', () => {
+      const bare = candidate({ rank: null, artistFans: null, releaseYear: 1995, playlistCount: 2 });
+
+      expect(sourcesWithData(bare, false)).toEqual([]);
+      expect(sourcesWithData(bare, true)).toEqual(['deezer']);
+    });
+
+    it('un fan à zéro est une donnée, une valeur absente non', () => {
+      expect(sourcesWithData(candidate({ rank: null, artistFans: 0, releaseYear: null }), false)).toEqual(['deezer']);
+      expect(sourcesWithData(candidate({ rank: null, artistFans: null, releaseYear: null }), false)).toEqual([]);
+    });
+
+    it('a de quoi se déplier dès qu\'une source ou un proposant a quelque chose à dire', () => {
+      expect(hasIndicatorDetail(candidate({ rank: null, releaseYear: null }))).toBe(false);
+      expect(hasIndicatorDetail(candidate({ rank: null, releaseYear: null, proposalCount: 2 }))).toBe(true);
+      expect(hasIndicatorDetail(candidate({ rank: 10 }))).toBe(true);
+    });
   });
 
   it('ne laisse cocher que ce qui est lu, écoutable, pas au pool ni en cours d’ajout', () => {
