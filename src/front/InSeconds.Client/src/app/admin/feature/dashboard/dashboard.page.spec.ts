@@ -229,22 +229,29 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'day-tracks')).toBeNull();
   });
 
-  it('défi du jour : le détail est replié d\'office (même sur PC) tant que l\'admin ne l\'a pas fini, ouvert dès qu\'il l\'a fini', async () => {
+  describe('détail du défi : état d\'office du défi du jour', () => {
     const today = new Date().toISOString().slice(0, 10);
-    const stats = (status: string) => ({ ...challengeStats({ date: today }), players: [challengePlayer({ playerId: 'me', status })] });
-    const run = async (status: string | null) => {
-      TestBed.resetTestingModule();
-      return render({
-        wide: true,
-        api: { getDashboard: vi.fn(async () => dashboard({ kpis: { ...dashboard().kpis!, day: today } })) },
-        stats: [status === null ? { ...challengeStats({ date: today }), players: [] } : stats(status)],
-        youId: 'me',
-      });
-    };
 
-    expect(byTestId((await run(null)).element, 'day-tracks')).toBeNull();
-    expect(byTestId((await run('InProgress')).element, 'day-tracks')).toBeNull();
-    expect(byTestId((await run('Completed')).element, 'day-tracks')).not.toBeNull();
+    async function renderToday(status: string | null, wide: boolean) {
+      const stats = { ...challengeStats({ date: today }), players: status === null ? [] : [challengePlayer({ playerId: 'me', status })] };
+      return render({
+        wide, youId: 'me', stats: [stats],
+        api: { getDashboard: vi.fn(async () => dashboard({ kpis: { ...dashboard().kpis!, day: today } })) },
+      });
+    }
+
+    it.each([[null, true, false], ['InProgress', true, false], ['Abandoned', true, false], ['Completed', true, true], ['Completed', false, true], [null, false, false]])(
+      'statut %s, PC %s : ouvert = %s', async (status, wide, open) => {
+        const { element } = await renderToday(status, wide);
+
+        expect(byTestId(element, 'day-tracks') !== null).toBe(open);
+      });
+  });
+
+  it('un jour passé garde le réglage d\'office de la mise en page (ouvert sur PC, replié sur téléphone), même sans partie de l\'admin', async () => {
+    expect(byTestId((await render({ wide: true, youId: 'me' })).element, 'day-tracks')).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(byTestId((await render({ youId: 'me' })).element, 'day-tracks')).toBeNull();
   });
 
   it('un jour sans défi affiche le message à la place des chiffres', async () => {

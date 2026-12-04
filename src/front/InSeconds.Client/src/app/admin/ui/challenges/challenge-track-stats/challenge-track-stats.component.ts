@@ -47,7 +47,7 @@ import { RankedTrack } from '../../../domain/day-view';
           </span>
         </div>
       </div>
-      <div class="w-full rounded-full h-1" style="background:var(--bg-surface-2)" data-testid="track-success" [attr.data-small]="ranked().small" [class.opacity-50]="ranked().small">
+      <div class="w-full rounded-full h-1" style="background:var(--bg-surface-2)" data-testid="track-success" role="img" [attr.aria-label]="rate === null ? '-' : rate + ' %'" [attr.data-small]="ranked().small" [class.opacity-50]="ranked().small">
         <div class="h-1 rounded-full transition-all" [style.background]="rate === null ? 'transparent' : color(rate)" [style.width.%]="rate ?? 0"></div>
       </div>
     </div>

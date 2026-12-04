@@ -15,7 +15,7 @@ describe('ChallengeTrackStatsComponent', () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(ChallengeTrackStatsComponent);
     fixture.componentRef.setInput('ranked', tracksInChallengeOrder([value])[0]);
-        const showChart = vi.fn();
+    const showChart = vi.fn();
     fixture.componentInstance.showChart.subscribe(showChart);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
