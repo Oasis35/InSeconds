@@ -191,8 +191,7 @@ export class ApiTestClient {
   }
 
   /**
-   * Met ces morceaux du faux Deezer au vote des contributeurs : ils entrent dans le sas, attendent leur lecture, puis l'admin les soumet au vote
-   * (l'interrupteur `Catalogue:Votes:Enabled` est ouvert dans `appsettings.Testing.json`).
+   * Met ces morceaux du faux Deezer au vote des contributeurs : ils entrent dans le sas, attendent leur lecture, puis l'admin les soumet au vote.
    */
   async openVote(deezerTrackIds: readonly number[]): Promise<void> {
     await this.seedCandidates(deezerTrackIds.map(deezerTrackId => ({ deezerTrackId })));

@@ -1272,7 +1272,6 @@
         "week": "Propositions cette semaine",
         "weekCount": "{{ count }}",
         "votesTitle": "Votes",
-        "votesEnabled": "Votes ouverts",
         "votesMaxOpen": "Morceaux ouverts en même temps",
         "votesMinVotes": "Minimum de votes pour lire un résultat",
         "votesHelp": "Le vote n'est qu'un indice : rien n'entre dans le pool sans ton clic. Baisser le plafond ne retire aucun morceau du vote.",
@@ -1341,8 +1340,6 @@
       "voter": "À voter"
     },
     "vote": {
-      "closedTitle": "Le vote est fermé pour le moment.",
-      "closedText": "Repasse un peu plus tard, on rouvre bientôt !",
       "question": "Tu le reconnais ?",
       "yes": "Oui, je le reconnais",
       "no": "Non",

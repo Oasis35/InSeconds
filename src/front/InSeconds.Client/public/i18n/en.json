@@ -1272,7 +1272,6 @@
         "week": "Proposals this week",
         "weekCount": "{{ count }}",
         "votesTitle": "Votes",
-        "votesEnabled": "Votes open",
         "votesMaxOpen": "Tracks open at the same time",
         "votesMinVotes": "Minimum votes to read a result",
         "votesHelp": "The vote is only a hint: nothing enters the pool without your click. Lowering the cap does not remove any track from the vote.",
@@ -1341,8 +1340,6 @@
       "voter": "To vote"
     },
     "vote": {
-      "closedTitle": "Voting is closed for now.",
-      "closedText": "Come back a little later, we'll reopen soon!",
       "question": "Do you recognise it?",
       "yes": "Yes, I recognise it",
       "no": "No",

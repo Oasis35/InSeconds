@@ -25,18 +25,12 @@ export class FakeContributionApi {
   castError: Error | null = null;
   previewError: Error | null = null;
   proposalsOpenValue = true;
-  votesOpenValue = true;
   statusError: Error | null = null;
   readonly calls: string[] = [];
 
   proposalsOpen(): Promise<boolean> {
     this.calls.push('proposalsOpen');
     return this.statusError ? Promise.reject(this.statusError) : Promise.resolve(this.proposalsOpenValue);
-  }
-
-  votesOpen(): Promise<boolean> {
-    this.calls.push('votesOpen');
-    return this.statusError ? Promise.reject(this.statusError) : Promise.resolve(this.votesOpenValue);
   }
 
   search(query: string): Promise<ContribTrack[]> {

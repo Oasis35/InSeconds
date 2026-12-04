@@ -24,12 +24,6 @@ public sealed class VoteOptions
 
     public const int DefaultMinVotes = 3;
 
-    /// <summary>
-    /// Interrupteur, **ouvert par défaut** et indépendant de celui des propositions (<c>Catalogue:Contributions:Enabled</c>) : fermé, la liste à voter
-    /// est vide et toute voix est refusée comme celle d'un candidat qui n'est plus au vote.
-    /// </summary>
-    public bool Enabled { get; set; } = true;
-
     /// <summary>Le plafond de candidats soumis au vote en même temps : l'admin n'en ouvre pas plus, les contributeurs ne sont pas noyés.</summary>
     public int MaxOpen { get; set; } = DefaultMaxOpen;
 
@@ -84,17 +78,17 @@ internal static class VoteRules
         candidate is { IsInVote: true } && candidate.CanBeVotedOn(now) && !inPool;
 }
 
-/// <summary>Ce que la liste à voter a chargé : le droit du joueur, l'interrupteur, et les candidats.</summary>
+/// <summary>Ce que la liste à voter a chargé : le droit du joueur, et les candidats.</summary>
 public sealed record VoteListLookup(bool Allowed, IReadOnlyList<VoteItem> Items);
 
 public static class ListVotesEndpoint
 {
     public static async Task<VoteListLookup> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IOptionsMonitor<VoteOptions> options, ICatalogueQueries queries, CancellationToken ct)
+        ICurrentPlayer current, IPlayerPermissions permissions, ICatalogueQueries queries, CancellationToken ct)
     {
         if (!await ContributorAccess.IsContributorAsync(current, permissions, ct))
             return new VoteListLookup(false, []);
-        return new VoteListLookup(true, options.CurrentValue.Enabled ? await queries.ListVotableAsync(current.PlayerId!.Value, ct) : []);
+        return new VoteListLookup(true, await queries.ListVotableAsync(current.PlayerId!.Value, ct));
     }
 
     public static ProblemDetails Validate(VoteListLookup lookup) => lookup.Allowed ? WolverineContinue.NoProblems : CatalogueProblems.NotContributor();
@@ -102,7 +96,7 @@ public static class ListVotesEndpoint
     /// <summary>
     /// <c>GET /api/catalogue/contrib/votes</c> : les morceaux soumis au vote, dans l'ordre de soumission, chacun avec la voix du joueur (vide s'il n'a
     /// pas voté). Jamais un total de voix, une pochette ni de quoi savoir si un morceau est au pool : un morceau écarté, ajouté ou retiré du vote
-    /// disparaît simplement. Interrupteur fermé : liste vide. 401 sans identité, 403 <c>catalogue.not_contributor</c> sans le droit.
+    /// disparaît simplement. 401 sans identité, 403 <c>catalogue.not_contributor</c> sans le droit.
     /// </summary>
     [Authorize]
     [WolverineGet("/api/catalogue/contrib/votes", OperationId = "contribListVotes")]
@@ -116,11 +110,11 @@ public sealed record VoteCountResponse(int ToVote);
 public static class CountVotesEndpoint
 {
     public static async Task<VoteCountLookup> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IOptionsMonitor<VoteOptions> options, ICatalogueQueries queries, CancellationToken ct)
+        ICurrentPlayer current, IPlayerPermissions permissions, ICatalogueQueries queries, CancellationToken ct)
     {
         if (!await ContributorAccess.IsContributorAsync(current, permissions, ct))
             return new VoteCountLookup(false, 0);
-        return new VoteCountLookup(true, options.CurrentValue.Enabled ? await queries.CountToVoteAsync(current.PlayerId!.Value, ct) : 0);
+        return new VoteCountLookup(true, await queries.CountToVoteAsync(current.PlayerId!.Value, ct));
     }
 
     public static ProblemDetails Validate(VoteCountLookup lookup) => lookup.Allowed ? WolverineContinue.NoProblems : CatalogueProblems.NotContributor();
@@ -152,14 +146,12 @@ public sealed record VotePlan(bool Allowed, Guid PlayerId, Candidate? Candidate)
 public static class CastVoteEndpoint
 {
     public static async Task<VotePlan> LoadAsync(
-        int candidateId, ICurrentPlayer current, IPlayerPermissions permissions, IOptionsMonitor<VoteOptions> options, ICandidateStore candidates,
+        int candidateId, ICurrentPlayer current, IPlayerPermissions permissions, ICandidateStore candidates,
         ICatalogueStore catalogue, TimeProvider time, CancellationToken ct)
     {
         if (!await ContributorAccess.IsContributorAsync(current, permissions, ct))
             return new VotePlan(false, Guid.Empty, null);
         var playerId = current.PlayerId!.Value;
-        if (!options.CurrentValue.Enabled)
-            return new VotePlan(true, playerId, null);
         var candidate = await candidates.FindCandidateAsync(candidateId, ct);
         var inPool = candidate is not null && (await catalogue.DeezerIdsInPoolAsync([candidate.DeezerTrackId], ct)).Contains(candidate.DeezerTrackId);
         return new VotePlan(true, playerId, VoteRules.IsVotable(candidate, inPool, time.GetUtcNow()) ? candidate : null);
@@ -176,7 +168,7 @@ public static class CastVoteEndpoint
     /// <c>PUT /api/catalogue/contrib/votes/{candidateId}</c> <c>{ choice }</c> : donne sa voix (<c>yes</c>, <c>no</c> ou <c>unknown</c>) sur un morceau
     /// soumis au vote, ou la remplace (idempotent : la même voix redonnée ne change rien, deux voix simultanées du même compte se suivent, la
     /// dernière gagne). 204. 403 <c>catalogue.not_contributor</c> sans le droit ; 404 <c>catalogue.candidate_not_found</c> pour un morceau qui n'est
-    /// pas (ou plus) au vote, **quelle qu'en soit la raison** (inconnu, retiré du vote, écarté, ajouté, déjà au pool, interrupteur fermé) : le
+    /// pas (ou plus) au vote, **quelle qu'en soit la raison** (inconnu, retiré du vote, écarté, ajouté, déjà au pool) : le
     /// contributeur n'apprend rien du pool (piège 54). Le vote n'ajoute rien au pool : l'admin décide seul.
     /// </summary>
     [Authorize]
@@ -220,13 +212,11 @@ public sealed record VotePreviewLookup(bool Allowed, bool Votable, PreviewLookup
 public static class GetVotePreviewEndpoint
 {
     public static async Task<VotePreviewLookup> LoadAsync(
-        int candidateId, ICurrentPlayer current, IPlayerPermissions permissions, IOptionsMonitor<VoteOptions> options, ICandidateStore candidates,
+        int candidateId, ICurrentPlayer current, IPlayerPermissions permissions, ICandidateStore candidates,
         ICatalogueStore catalogue, IPreviewProvider previews, TimeProvider time, CancellationToken ct)
     {
         if (!await ContributorAccess.IsContributorAsync(current, permissions, ct))
             return new VotePreviewLookup(false, false, null);
-        if (!options.CurrentValue.Enabled)
-            return new VotePreviewLookup(true, false, null);
         var candidate = await candidates.FindCandidateAsync(candidateId, ct);
         var inPool = candidate is not null && (await catalogue.DeezerIdsInPoolAsync([candidate.DeezerTrackId], ct)).Contains(candidate.DeezerTrackId);
         if (!VoteRules.IsVotable(candidate, inPool, time.GetUtcNow()))

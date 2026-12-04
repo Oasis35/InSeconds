@@ -141,10 +141,10 @@ describe('SourcesStore', () => {
     await setup();
     expect(store.votes()).toEqual(votesSettings());
 
-    const error = await store.saveVotes(false, 30, 5);
+    const error = await store.saveVotes(30, 5);
 
     expect(error).toBeNull();
-    expect(api.updateVotesSettings).toHaveBeenCalledWith(false, 30, 5);
+    expect(api.updateVotesSettings).toHaveBeenCalledWith(30, 5);
     expect(api.getVotesSettings).toHaveBeenCalledTimes(2);
   });
 

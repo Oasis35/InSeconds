@@ -22,11 +22,6 @@ export class ContributionApi {
     return (await firstValueFrom(this.client.contribStatus())).proposalsOpen;
   }
 
-  /** Le vote est-il ouvert ? (l'interrupteur de l'admin) */
-  async votesOpen(): Promise<boolean> {
-    return (await firstValueFrom(this.client.contribStatus())).votesOpen;
-  }
-
   /** Propose ce morceau. L'API répond toujours « reçu » : le contributeur n'apprend rien du pool (piège 54). */
   async propose(deezerTrackId: number): Promise<void> {
     await firstValueFrom(this.client.contribPropose({ deezerTrackId }));

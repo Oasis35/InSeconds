@@ -29,7 +29,6 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         _app = CatalogueApi.Create(await postgres.CreateDatabaseAsync(), new Dictionary<string, string>
         {
             ["Catalogue:Contributions:Enabled"] = "true",
-            ["Catalogue:Votes:Enabled"] = "true",
             ["Catalogue:Votes:MaxOpen"] = "3",
         });
         _ = _app.Api.Server;
@@ -76,19 +75,9 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         var closed = await _app.Admin().PutAsJsonAsync("/api/admin/catalogue/contributions/settings", new UpdateContributionsSettings(false, 50), Ct);
         Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
 
-        var status = (await voter.GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!;
-        Assert.False(status.ProposalsOpen);
-        Assert.True(status.VotesOpen);
         Assert.Equal(id, Assert.Single(await ListAsync(voter)).CandidateId);
         Assert.Equal(1, (await voter.GetFromJsonAsync<VoteCountResponse>($"{Votes}/count", Ct))!.ToVote);
         Assert.Equal(204, (int)(await VoteAsync(voter, id, "yes")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Statut_DitQueLeVoteEstOuvert()
-    {
-        var (_, client) = await NewPlayerAsync();
-        Assert.True((await client.GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!.VotesOpen);
     }
 
     private static async Task<List<VoteItem>> ListAsync(HttpClient client) =>
@@ -138,7 +127,7 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         var (_, contributor) = await NewPlayerAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, (await contributor.GetAsync(VoteSettings, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await contributor.PutAsJsonAsync(VoteSettings, new UpdateVotesSettings(true, 5, 3), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await contributor.PutAsJsonAsync(VoteSettings, new UpdateVotesSettings(5, 3), Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await contributor.PutAsJsonAsync($"{Candidates}/vote", new SubmitCandidatesToVote([1], true), Ct)).StatusCode);
     }
 
@@ -184,7 +173,7 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(3L, await CountAsync("catalogue.candidates WHERE vote_opened_at IS NOT NULL"));
         Assert.False((await AdminItemAsync(304))!.InVote);
         var settings = (await _app.Admin().GetFromJsonAsync<VotesSettingsResponse>(VoteSettings, Ct))!;
-        Assert.Equal(new VotesSettingsResponse(true, 3, 3, 3), settings);
+        Assert.Equal(new VotesSettingsResponse(3, 3, 3), settings);
     }
 
     [Fact]
@@ -347,31 +336,14 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task InterrupteurFerme_ListeVide_VoixRefusee_PuisRouvertAvecLesVoixIntactes()
-    {
-        var id = await CandidateAsync(101);
-        await SubmitAsync(open: true, id);
-        var (_, voter) = await NewPlayerAsync();
-        await VoteAsync(voter, id, "yes");
-
-        Assert.Equal(HttpStatusCode.OK, (await _app.Admin().PutAsJsonAsync(VoteSettings, new UpdateVotesSettings(false, 3, 3), Ct)).StatusCode);
-
-        Assert.Empty(await ListAsync(voter));
-        Assert.Equal(0, (await voter.GetFromJsonAsync<VoteCountResponse>($"{Votes}/count", Ct))!.ToVote);
-        Assert.Equal(HttpStatusCode.NotFound, (await VoteAsync(voter, id, "no")).StatusCode);
-        await _app.Admin().PutAsJsonAsync(VoteSettings, new UpdateVotesSettings(true, 3, 3), Ct);
-        Assert.Equal("yes", Assert.Single(await ListAsync(voter)).MyChoice);
-    }
-
-    [Fact]
     public async Task ReglagesDuVote_BornesValidees_EtPrisEnCompteToutDeSuite()
     {
-        foreach (var bad in new[] { new UpdateVotesSettings(true, 0, 3), new UpdateVotesSettings(true, 201, 3), new UpdateVotesSettings(true, 5, 0), new UpdateVotesSettings(true, 5, 51) })
+        foreach (var bad in new[] { new UpdateVotesSettings(0, 3), new UpdateVotesSettings(201, 3), new UpdateVotesSettings(5, 0), new UpdateVotesSettings(5, 51) })
             Assert.Equal(HttpStatusCode.BadRequest, (await _app.Admin().PutAsJsonAsync(VoteSettings, bad, Ct)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, (await _app.Admin().PutAsJsonAsync(VoteSettings, new UpdateVotesSettings(true, 7, 2), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _app.Admin().PutAsJsonAsync(VoteSettings, new UpdateVotesSettings(7, 2), Ct)).StatusCode);
 
-        Assert.Equal(new VotesSettingsResponse(true, 7, 2, 0), await _app.Admin().GetFromJsonAsync<VotesSettingsResponse>(VoteSettings, Ct));
+        Assert.Equal(new VotesSettingsResponse(7, 2, 0), await _app.Admin().GetFromJsonAsync<VotesSettingsResponse>(VoteSettings, Ct));
     }
 
     [Fact]

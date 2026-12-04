@@ -11,7 +11,7 @@ interface SourcesState {
   sources: Sources | null;
   /** Les réglages des propositions des contributeurs (interrupteur, plafond du sas) et leur semaine ; `null` tant qu'ils ne sont pas lus. */
   contributions: ContributionsSettings | null;
-  /** Les réglages du vote (interrupteur, plafond ouvert, minimum de voix) ; `null` tant qu'ils ne sont pas lus. */
+  /** Les réglages du vote (plafond ouvert, minimum de voix) ; `null` tant qu'ils ne sont pas lus. */
   votes: VotesSettings | null;
   /** Ce que Deezer a répondu pour la playlist collée (« Vérifier ») ; `null` : rien de vérifié. */
   checked: CheckedPlaylist | null;
@@ -88,9 +88,9 @@ export const SourcesStore = signalStore(
       saveContributions: (enabled: boolean, maxSasToTreat: number): Promise<AppError | null> =>
         act(() => api.updateContributionsSettings(enabled, maxSasToTreat)),
 
-      /** Ouvre ou ferme les votes, fixe le plafond de morceaux ouverts et le minimum de voix. */
-      saveVotes: (enabled: boolean, maxOpen: number, minVotes: number): Promise<AppError | null> =>
-        act(() => api.updateVotesSettings(enabled, maxOpen, minVotes)),
+      /** Fixe le plafond de morceaux ouverts et le minimum de voix. */
+      saveVotes: (maxOpen: number, minVotes: number): Promise<AppError | null> =>
+        act(() => api.updateVotesSettings(maxOpen, minVotes)),
 
       async run(): Promise<AppError | null> {
         patchState(store, { lastRun: null });

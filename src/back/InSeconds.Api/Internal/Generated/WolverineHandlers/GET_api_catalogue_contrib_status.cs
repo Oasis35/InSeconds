@@ -20,17 +20,15 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> _optionsMonitorOfContributionOptions;
-        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.VoteOptions> _optionsMonitorOfVoteOptions;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_catalogue_contrib_status(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> optionsMonitorOfContributionOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.VoteOptions> optionsMonitorOfVoteOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_catalogue_contrib_status(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> optionsMonitorOfContributionOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _httpContextAccessor = httpContextAccessor;
             _serviceScopeFactory = serviceScopeFactory;
             _optionsMonitorOfContributionOptions = optionsMonitorOfContributionOptions;
-            _optionsMonitorOfVoteOptions = optionsMonitorOfVoteOptions;
             _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _wolverineRuntime = wolverineRuntime;
         }
@@ -57,7 +55,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var contribStatusLookup = await InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerPermissions, _optionsMonitorOfContributionOptions, _optionsMonitorOfVoteOptions, httpContext.RequestAborted).ConfigureAwait(false);
+                var contribStatusLookup = await InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerPermissions, _optionsMonitorOfContributionOptions, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.Validate(contribStatusLookup);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

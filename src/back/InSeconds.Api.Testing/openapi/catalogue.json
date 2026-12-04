@@ -2287,15 +2287,11 @@
       },
       "ContribStatusResponse": {
         "required": [
-          "proposalsOpen",
-          "votesOpen"
+          "proposalsOpen"
         ],
         "type": "object",
         "properties": {
           "proposalsOpen": {
-            "type": "boolean"
-          },
-          "votesOpen": {
             "type": "boolean"
           }
         }
@@ -3358,15 +3354,11 @@
       },
       "UpdateVotesSettings": {
         "required": [
-          "enabled",
           "maxOpen",
           "minVotes"
         ],
         "type": "object",
         "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
           "maxOpen": {
             "type": "integer",
             "format": "int32"
@@ -3467,16 +3459,12 @@
       },
       "VotesSettingsResponse": {
         "required": [
-          "enabled",
           "maxOpen",
           "minVotes",
           "open"
         ],
         "type": "object",
         "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
           "maxOpen": {
             "type": "integer",
             "format": "int32"
@@ -3493,15 +3481,11 @@
       },
       "VotesSwitchResponse": {
         "required": [
-          "enabled",
           "maxOpen",
           "minVotes"
         ],
         "type": "object",
         "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
           "maxOpen": {
             "type": "integer",
             "format": "int32"
