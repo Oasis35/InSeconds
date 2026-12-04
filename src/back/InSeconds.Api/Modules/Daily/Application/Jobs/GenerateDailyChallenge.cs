@@ -134,7 +134,7 @@ internal static partial class DailyLog
     public static partial void ChallengeGenerated(ILogger logger, DateOnly day, int trackCount, ChallengeOrigin origin);
 
     [LoggerMessage(EventId = 1315, Level = LogLevel.Warning,
-        Message = "{Lost} morceau(x) imposé(s) sur {Forced} remplacé(s) par le tirage pour le défi du {Day} (cooldown, désactivé ou sans extrait).")]
+        Message = "{Lost} morceau(x) imposé(s) sur {Forced} absent(s) du défi du {Day} (cooldown, désactivé, sans extrait ou au-delà du nombre de morceaux du défi).")]
     public static partial void ForcedTracksReplaced(ILogger logger, int lost, int forced, DateOnly day);
 
     [LoggerMessage(EventId = 1301, Level = LogLevel.Information,

@@ -473,7 +473,7 @@
         "clear": "Remove all",
         "remove": "Remove {{ track }}",
         "rest": "{{ count }} drawn at random as usual.",
-        "replacedToday": "{{ count }} track(s) forced for today replaced by the draw (cooldown, disabled or no preview).",
+        "replacedToday": "{{ count }} track(s) forced for today left out of the challenge and replaced by the draw (cooldown, disabled, no preview or too many).",
         "action": "Force for tomorrow",
         "blocked": {
           "notDrawable": "A selected track can't be drawn tomorrow (cooldown, disabled or no preview).",

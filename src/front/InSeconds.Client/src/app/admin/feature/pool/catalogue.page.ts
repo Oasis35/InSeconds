@@ -61,10 +61,12 @@ const DIALOG_MAX_WIDTH = '26rem';
 
       <app-pool-view-selector [view]="pool.view()" (viewChange)="setView($event)" />
 
-      <app-pool-forced-tracks [forced]="forced.forced()" [tracks]="pool.tracks()" [saving]="forced.saving()"
-        (remove)="forced.remove($event)" (clear)="forced.clear()" />
-      @if (forced.error(); as forcedError) {
-        <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="forced-error">{{ errorMessageKey(forcedError.code) | translate }}</p>
+      @if (isPool()) {
+        <app-pool-forced-tracks [forced]="forced.forced()" [tracks]="pool.tracks()" [saving]="forced.saving()"
+          (remove)="forced.remove($event)" (clear)="forced.clear()" />
+        @if (forced.error(); as forcedError) {
+          <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="forced-error">{{ errorMessageKey(forcedError.code) | translate }}</p>
+        }
       }
 
       @if (isPool() && pool.tracks().length > 0) {

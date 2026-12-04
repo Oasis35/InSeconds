@@ -124,7 +124,7 @@ public class ForcedTracksTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege_UnImposeDevenuInegibleAvantMinuit_EstRemplace_LeDefiSeGenere_EtLAdminLeVoit()
+    public async Task UnImposeDevenuInegibleAvantMinuit_EstRemplace_LeDefiSeGenere_EtLAdminLeVoit()
     {
         await PutAsync(7, 21);
         await _game.Api.ExecuteAsync("UPDATE catalogue.tracks SET disabled_at = now() WHERE id = 7");

@@ -28,7 +28,7 @@ import { ForceBlock } from '../../../domain/forced-tracks';
           {{ (rechecking() ? 'admin.pool.rechecking' : 'admin.pool.recheck') | translate: { count: count() } }}
         </button>
         @if (forceAvailable()) {
-          <button type="button" appButton variant="primary" size="sm" class="touch-target" (click)="force.emit()" [disabled]="forceBlock() !== null || forcing()"
+          <button type="button" appButton variant="neutral" size="sm" class="touch-target" (click)="force.emit()" [disabled]="forceBlock() !== null || forcing()"
             [attr.aria-describedby]="forceBlock() ? 'selection-force-hint' : null" data-testid="force-selection">
             {{ 'admin.pool.forced.action' | translate }}
           </button>

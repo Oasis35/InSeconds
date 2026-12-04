@@ -473,7 +473,7 @@
         "clear": "Tout retirer",
         "remove": "Retirer {{ track }}",
         "rest": "{{ count }} tiré(s) au sort comme d'habitude.",
-        "replacedToday": "{{ count }} morceau(x) imposé(s) pour aujourd'hui remplacé(s) par le tirage (cooldown, désactivé ou sans extrait).",
+        "replacedToday": "{{ count }} morceau(x) imposé(s) pour aujourd'hui non retenu(s) dans le défi, remplacé(s) par le tirage (cooldown, désactivé, sans extrait ou trop nombreux).",
         "action": "Imposer pour demain",
         "blocked": {
           "notDrawable": "Un morceau coché n'est pas tirable demain (cooldown, désactivé ou sans extrait).",
