@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace InSeconds.Deezer;
 
 /// <summary>
-/// Client HTTP de l'API Deezer, qui implémente les six ports. C'est l'état réel chez Deezer : le cache
+/// Client HTTP de l'API Deezer, qui implémente les sept ports. C'est l'état réel chez Deezer : le cache
 /// des recherches publiques (<see cref="CachedTrackSearch"/>) est un décorateur, utilisé là où l'état exact
 /// n'est pas nécessaire. Les extraits n'ont pas de cache : leurs adresses sont signées pour 15 min (piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
 /// résilience), cf. <see cref="DeezerServiceCollectionExtensions"/>.
@@ -19,7 +19,7 @@ namespace InSeconds.Deezer;
 /// ou un code futur) est « indisponible ».
 /// </remarks>
 public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, IOptions<DeezerOptions>? options = null)
-    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource, ITrackListSource
+    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource, ITrackListSource, IArtistLookup
 {
     private const int NoDataErrorCode = 800;
 
@@ -156,6 +156,40 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         {
             DeezerLog.AlbumRequestFailed(logger, ex, albumId);
             return new AlbumLookup.Unavailable();
+        }
+    }
+
+    public async Task<ArtistLookup> GetArtistAsync(long artistId, CancellationToken ct = default)
+    {
+        try
+        {
+            var response = await http.GetFromJsonAsync<DeezerArtistResponse>($"/artist/{artistId}", JsonOptions, ct);
+
+            if (response?.Error is { } error)
+            {
+                DeezerLog.ArtistError(logger, artistId, error.Code, error.Message);
+                return error.Code == NoDataErrorCode ? new ArtistLookup.NotFound() : new ArtistLookup.Unavailable();
+            }
+
+            // Une réponse sans « nb_fan » (corps vide, tronqué) ne dit rien de l'artiste : indisponible, il sera redemandé. Seul un nombre présent,
+            // zéro compris, permet de conclure.
+            if (response?.Fans is not { } fans)
+            {
+                DeezerLog.ArtistWithoutFans(logger, artistId);
+                return new ArtistLookup.Unavailable();
+            }
+
+            return new ArtistLookup.Found(artistId, Math.Max(0, fans));
+        }
+        // Seule l'annulation demandée par l'appelant est relancée (piège 13).
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            DeezerLog.ArtistRequestFailed(logger, ex, artistId);
+            return new ArtistLookup.Unavailable();
         }
     }
 
@@ -297,7 +331,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     /// <summary>Un morceau sans titre ou sans artiste (ou aux noms blancs) est inexploitable : comme s'il n'existait pas.</summary>
     private static DeezerTrack? ToDeezerTrack(DeezerTrackResponse track) =>
         track is { Title: { } title, Artist.Name: { } artist } && !string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(artist)
-            ? new DeezerTrack(track.Id, track.Artist.Name, track.Title, track.Preview, ExtractCoverHash(track.Album?.CoverMedium), ExtractReleaseYear(track.ReleaseDate), track.Rank, track.Album is { Id: > 0 } album ? album.Id : null)
+            ? new DeezerTrack(track.Id, track.Artist.Name, track.Title, track.Preview, ExtractCoverHash(track.Album?.CoverMedium), ExtractReleaseYear(track.ReleaseDate), track.Rank, track.Album is { Id: > 0 } album ? album.Id : null, track.Artist.Id > 0 ? track.Artist.Id : null)
             : null;
 
     // Année du champ Deezer « release_date » (« yyyy-MM-dd »), vide s'il est absent ou d'un autre format.
@@ -396,8 +430,20 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         public string? Message { get; set; }
     }
 
+    private sealed class DeezerArtistResponse
+    {
+        [JsonPropertyName("nb_fan")]
+        public int? Fans { get; set; }
+
+        [JsonPropertyName("error")]
+        public DeezerError? Error { get; set; }
+    }
+
     private sealed class DeezerArtist
     {
+        [JsonPropertyName("id")]
+        public long Id { get; set; }
+
         [JsonPropertyName("name")]
         public string? Name { get; set; }
     }

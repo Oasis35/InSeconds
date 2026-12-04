@@ -82,6 +82,7 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 |---|---|---|
 | `catalogue-refresh` | `0 23 * * *`, jamais au staging (piège 16) | recontrôle extrait, rang et album du pool, formes d'onde manquantes, genres |
 | `catalogue-recheck-missing-previews` | jamais planifiée, lancée à la main depuis `/jobs` | revérifie chez Deezer les seuls morceaux actifs marqués sans extrait (même règle que le contrôle de la nuit) |
+| `catalogue-reread-artist-fans` | jamais planifiée, lancée à la main depuis `/jobs` | remet à la lecture les candidats du sas sans les fans de leur artiste (comme le bouton « Relire les fans » de Sources) |
 | `catalogue-suggest-new` | `0 9 * * 1`, jamais au staging (piège 16), interrupteur `Catalogue:Suggestions:Enabled` fermé par défaut | lit des playlists éditoriales Deezer et dépose dans le sas « À valider » les morceaux neufs (plafonds par passage et par sas) |
 | `daily-generate-challenge` | `0 0 * * *` | le défi du jour ; pool insuffisant : réessai toutes les 10 min pendant 24 h |
 | `daily-close-day` | `5 0 * * *` | expire les parties restées en cours, fige les stats de J-2 et avant |

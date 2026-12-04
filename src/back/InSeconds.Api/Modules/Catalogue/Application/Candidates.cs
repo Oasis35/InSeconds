@@ -1,4 +1,7 @@
 using FluentValidation;
+using Hangfire;
+using InSeconds.Api.Infrastructure.Jobs;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Deezer;
@@ -35,34 +38,53 @@ internal static class CandidateBatches
 
 public static class ListCandidatesEndpoint
 {
+    public static ProblemDetails Validate([FromQuery] string? sort) =>
+        CandidateSort.IsValid(sort) ? WolverineContinue.NoProblems : CatalogueProblems.InvalidCandidateSort();
+
     /// <summary>
-    /// <c>GET /api/admin/catalogue/candidates</c> : tout le sas (écartés compris), dans l'ordre d'import. L'écran le relit tant que des candidats
+    /// <c>GET /api/admin/catalogue/candidates?sort=default|rank|fans|rate|added</c> : tout le sas (écartés compris), dans l'ordre d'import, ou trié par
+    /// l'indicateur demandé (du plus fort au plus faible, les valeurs vides à la fin : <see cref="CandidateSort"/>). L'écran le relit tant que des candidats
     /// sont <c>pending</c> ou en cours d'ajout. Un candidat proposé par des contributeurs porte le nombre de propositions et le pseudo du premier
-    /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui).
+    /// proposant (absent si son compte a été effacé : ses propositions ont disparu avec lui). Chaque candidat porte aussi les fans de son artiste, le
+    /// nombre de playlists suivies qui le contenaient et le taux « Trouvé » des morceaux de son artiste déjà au pool (calculé ici, rien de stocké).
+    /// 400 <c>catalogue.invalid_candidate_sort</c> pour un tri inconnu.
     /// </summary>
     [WolverineGet("/api/admin/catalogue/candidates", OperationId = "listCandidates")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public static async Task<IReadOnlyList<CandidateItem>> Get(
-        ICatalogueQueries queries, IPlayerDirectory directory, IOptionsMonitor<VoteOptions> votes, CancellationToken ct)
+        [FromQuery] string? sort, ICatalogueQueries queries, ITrackPoolUsage usage, IPlayerDirectory directory, IOptionsMonitor<VoteOptions> votes,
+        CancellationToken ct)
     {
         var minVotes = votes.CurrentValue.EffectiveMinVotes;
         // Un résultat de vote n'est assez solide qu'à partir du minimum réglé de voix.
         var items = (await queries.ListCandidatesAsync(ct))
             .Select(i => i with { VoteResultReady = i.VotesYes + i.VotesNo + i.VotesUnknown >= minVotes })
             .ToList();
-        var summaries = await queries.SummarizeProposalsAsync([.. items.Where(i => i.Source == "contributor").Select(i => i.DeezerTrackId)], ct);
-        if (summaries.Count == 0)
-            return items;
-        var pseudos = await directory.GetPseudosAsync([.. summaries.Values.Select(s => s.FirstPlayerId).Distinct()], ct);
-        return
+        var rates = await ArtistRates.ComputeAsync(items.Select(i => i.Artist), queries, usage, ct);
+        items =
         [
-            .. items.Select(i => summaries.TryGetValue(i.DeezerTrackId, out var summary)
-                ? i with { ProposalCount = summary.Count, ProposedBy = pseudos.GetValueOrDefault(summary.FirstPlayerId) }
+            .. items.Select(i => i.Artist is { Length: > 0 } artist && rates.TryGetValue(TrackNameKey.OfArtist(artist), out var rate)
+                ? i with { ArtistFoundPercent = rate.Percent, ArtistAnswerCount = rate.AnswerCount, ArtistPoolTrackCount = rate.PoolTrackCount }
                 : i),
         ];
+        var summaries = await queries.SummarizeProposalsAsync([.. items.Where(i => i.Source == "contributor").Select(i => i.DeezerTrackId)], ct);
+        if (summaries.Count == 0)
+            return CandidateSort.Apply(items, sort);
+        var pseudos = await directory.GetPseudosAsync([.. summaries.Values.Select(s => s.FirstPlayerId).Distinct()], ct);
+        return CandidateSort.Apply(
+            [
+                .. items.Select(i => summaries.TryGetValue(i.DeezerTrackId, out var summary)
+                    ? i with { ProposalCount = summary.Count, ProposedBy = pseudos.GetValueOrDefault(summary.FirstPlayerId) }
+                    : i),
+            ],
+            sort);
     }
 }
 
-/// <summary>Lit chez Deezer ces candidats (un lot : le message est envoyé avec la pause voulue avant lui).</summary>
+/// <summary>
+/// Lit chez Deezer ces candidats (un lot : le message est envoyé avec la pause voulue avant lui). Le morceau d'abord (pas encore lu, ou lu avant que
+/// l'artiste soit noté), puis les fans de son artiste : le même message sert à la lecture d'un candidat neuf et à « Relire les fans ».
+/// </summary>
 public sealed record ReadCandidates(IReadOnlyList<int> CandidateIds);
 
 public static class ReadCandidatesHandler
@@ -70,28 +92,40 @@ public static class ReadCandidatesHandler
     // Pas de transaction Wolverine : la lecture appelle Deezer, et chaque candidat est enregistré tout de suite par le store.
     [NonTransactional]
     public static async Task Handle(
-        ReadCandidates message, ICandidateStore store, ITrackMetadataSource deezer, TimeProvider time, ILogger<ReadCandidates> logger,
-        CancellationToken ct)
+        ReadCandidates message, ICandidateStore store, ITrackMetadataSource deezer, IArtistLookup artists, TimeProvider time,
+        IOptionsMonitor<RefreshOptions> refresh, ILogger<ReadCandidates> logger, CancellationToken ct)
     {
         var candidates = await store.ListCandidatesToReadAsync(message.CandidateIds, ct);
         if (candidates.Count == 0)
             return;
 
-        var lookups = await Task.WhenAll(candidates.Select(c => deezer.GetTrackAsync(c.DeezerTrackId, ct)));
+        var tracksRead = await ReadTracksAsync(candidates, store, deezer, time, logger, ct);
+        await ReadArtistFansAsync(candidates, tracksRead > 0, store, artists, time, refresh.CurrentValue, logger, ct);
+    }
+
+    /// <summary>Lit les morceaux qui doivent l'être ; rend le nombre d'appels faits à Deezer.</summary>
+    private static async Task<int> ReadTracksAsync(
+        IReadOnlyList<Candidate> candidates, ICandidateStore store, ITrackMetadataSource deezer, TimeProvider time, ILogger logger, CancellationToken ct)
+    {
+        var toRead = candidates.Where(c => c.NeedsTrackRead).ToList();
+        if (toRead.Count == 0)
+            return 0;
+
+        var lookups = await Task.WhenAll(toRead.Select(c => deezer.GetTrackAsync(c.DeezerTrackId, ct)));
         var now = time.GetUtcNow();
         var read = new List<Candidate>();
         int notFound = 0, unavailable = 0;
-        for (var i = 0; i < candidates.Count; i++)
+        for (var i = 0; i < toRead.Count; i++)
         {
             switch (lookups[i])
             {
                 case TrackMetadataLookup.Found found:
-                    candidates[i].RecordRead(TrackMapping.ToMetadata(found.Track), now);
-                    read.Add(candidates[i]);
+                    toRead[i].RecordRead(TrackMapping.ToMetadata(found.Track), now);
+                    read.Add(toRead[i]);
                     break;
                 case TrackMetadataLookup.NotFound:
-                    candidates[i].RecordNotFound(now);
-                    read.Add(candidates[i]);
+                    toRead[i].RecordNotFound(now);
+                    read.Add(toRead[i]);
                     notFound++;
                     break;
                 default:
@@ -103,6 +137,61 @@ public static class ReadCandidatesHandler
 
         await store.SaveCandidateReadsAsync(read, ct);
         CatalogueLog.CandidatesRead(logger, read.Count - notFound, notFound, unavailable);
+        return toRead.Count;
+    }
+
+    /// <summary>
+    /// Lit les fans des artistes des candidats lus : **un appel par artiste distinct**, et aucun pour un artiste dont un autre candidat a déjà les
+    /// fans. Une pause d'un lot sépare les appels morceaux et les appels artistes d'un même message (même quota Deezer, piège 16). Pas de réponse
+    /// (<c>Unavailable</c>) ou artiste absent : les fans restent vides, le passage suivant les redemande ; ils ne valent jamais zéro faute de réponse.
+    /// </summary>
+    private static async Task ReadArtistFansAsync(
+        IReadOnlyList<Candidate> candidates, bool tracksWereRead, ICandidateStore store, IArtistLookup artists, TimeProvider time,
+        RefreshOptions options, ILogger logger, CancellationToken ct)
+    {
+        var needFans = candidates.Where(c => c.NeedsArtistFans && c.ArtistId is not null).ToList();
+        if (needFans.Count == 0)
+            return;
+
+        var artistIds = needFans.Select(c => c.ArtistId!.Value).Distinct().ToList();
+        var known = await store.FindKnownArtistFansAsync(artistIds, ct);
+        var toAsk = artistIds.Where(id => !known.ContainsKey(id)).ToList();
+
+        var fansByArtist = new Dictionary<long, int>(known);
+        int notFound = 0, unavailable = 0;
+        if (toAsk.Count > 0)
+        {
+            if (tracksWereRead && options.BatchDelay > TimeSpan.Zero)
+                await Task.Delay(options.BatchDelay, time, ct);
+            var lookups = await Task.WhenAll(toAsk.Select(id => artists.GetArtistAsync(id, ct)));
+            for (var i = 0; i < toAsk.Count; i++)
+            {
+                switch (lookups[i])
+                {
+                    case ArtistLookup.Found found:
+                        fansByArtist[toAsk[i]] = found.Fans;
+                        break;
+                    case ArtistLookup.NotFound:
+                        notFound++;
+                        break;
+                    default:
+                        unavailable++;
+                        break;
+                }
+            }
+        }
+
+        var saved = new List<Candidate>();
+        foreach (var candidate in needFans)
+        {
+            if (!fansByArtist.TryGetValue(candidate.ArtistId!.Value, out var fans))
+                continue;
+            candidate.RecordArtistFans(fans);
+            saved.Add(candidate);
+        }
+
+        await store.SaveArtistFansAsync(saved, ct);
+        CatalogueLog.ArtistFansRead(logger, toAsk.Count - notFound - unavailable, known.Count, notFound, unavailable);
     }
 }
 
@@ -120,6 +209,61 @@ public static class RereadCandidatesEndpoint
         CandidateBatches.Schedule(messages, pending, options.CurrentValue, ids => new ReadCandidates(ids));
         return (new RereadCandidatesResult(pending.Count), messages);
     }
+}
+
+/// <param name="Count">Les candidats mis en file : ceux dont les fans de l'artiste ne sont pas connus.</param>
+public sealed record RereadFansResult(int Count);
+
+public static class RereadFansEndpoint
+{
+    public static async Task<IReadOnlyList<int>> LoadAsync(ICandidateStore store, CancellationToken ct) => await store.ListMissingFansCandidateIdsAsync(ct);
+
+    /// <summary>
+    /// <c>POST /api/admin/catalogue/candidates/reread-fans</c> : remet à la lecture les candidats du sas dont les fans de l'artiste sont vides (ceux d'avant
+    /// la colonne, ou que Deezer n'avait pas renseignés) : le même message que la lecture des candidats, par lots espacés, **un appel par artiste distinct**.
+    /// Idempotent : un candidat qui a ses fans n'est pas relu, et deux clics de suite ne lisent pas deux fois (le message relit l'état au moment de
+    /// passer). Rend le nombre de candidats mis en file.
+    /// </summary>
+    [WolverinePost("/api/admin/catalogue/candidates/reread-fans", OperationId = "rereadCandidateFans")]
+    public static (RereadFansResult, OutgoingMessages) Post([NotBody] IReadOnlyList<int> missing, IOptionsMonitor<RefreshOptions> options, ILogger<RereadFansResult> logger)
+    {
+        var messages = new OutgoingMessages();
+        CandidateBatches.Schedule(messages, missing, options.CurrentValue, ids => new ReadCandidates(ids));
+        CatalogueLog.ArtistFansRereadQueued(logger, missing.Count);
+        return (new RereadFansResult(missing.Count), messages);
+    }
+}
+
+/// <summary>Lance « Relire les fans » (tâche <c>catalogue-reread-artist-fans</c>, lancée à la main depuis <c>/jobs</c>).</summary>
+public sealed record RereadArtistFans;
+
+public static class RereadArtistFansHandler
+{
+    public static async Task<(RereadFansResult, OutgoingMessages)> Handle(
+        RereadArtistFans command, ICandidateStore store, IOptionsMonitor<RefreshOptions> options, ILogger<RereadArtistFans> logger, CancellationToken ct)
+    {
+        var missing = await store.ListMissingFansCandidateIdsAsync(ct);
+        var messages = new OutgoingMessages();
+        CandidateBatches.Schedule(messages, missing, options.CurrentValue, ids => new ReadCandidates(ids));
+        CatalogueLog.ArtistFansRereadQueued(logger, missing.Count);
+        return (new RereadFansResult(missing.Count), messages);
+    }
+}
+
+/// <summary>
+/// Tâche <c>catalogue-reread-artist-fans</c> : **jamais planifiée** (le cron est « jamais »), elle se lance à la main depuis <c>/jobs</c>, comme le bouton
+/// « Relire les fans » de l'écran Sources : même message, mêmes lots espacés. La lecture se fait ensuite en arrière-plan. Compte rendu : <c>queued</c>.
+/// </summary>
+public sealed class RereadArtistFansJob(IMessageBus bus) : IScheduledJob
+{
+    public const string Id = "catalogue-reread-artist-fans";
+
+    public static string DefaultCron => Cron.Never();
+
+    [DisableConcurrentExecution(timeoutInSeconds: 600)]
+    [AutomaticRetry(Attempts = 0)]
+    public async Task<object?> RunAsync(CancellationToken cancellationToken) =>
+        new Dictionary<string, int> { ["queued"] = (await bus.InvokeAsync<RereadFansResult>(new RereadArtistFans(), cancellationToken)).Count };
 }
 
 /// <param name="Dismissed">Vrai : les écarter ; faux : les remettre dans le sas.</param>

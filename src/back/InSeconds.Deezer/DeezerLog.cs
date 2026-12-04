@@ -64,4 +64,16 @@ internal static partial class DeezerLog
     [LoggerMessage(EventId = 1223, Level = LogLevel.Warning,
         Message = "Lecture de la liste Deezer {ListId} impossible.")]
     public static partial void TrackListRequestFailed(ILogger logger, Exception? exception, long listId);
+
+    [LoggerMessage(EventId = 1224, Level = LogLevel.Warning,
+        Message = "Deezer a renvoyé une erreur pour l'artiste {ArtistId} : code {DeezerCode} ({DeezerMessage}).")]
+    public static partial void ArtistError(ILogger logger, long artistId, int deezerCode, string? deezerMessage);
+
+    [LoggerMessage(EventId = 1225, Level = LogLevel.Warning,
+        Message = "Lecture de l'artiste Deezer {ArtistId} impossible.")]
+    public static partial void ArtistRequestFailed(ILogger logger, Exception exception, long artistId);
+
+    [LoggerMessage(EventId = 1226, Level = LogLevel.Warning,
+        Message = "Deezer n'a pas donné le nombre de fans de l'artiste {ArtistId} : indisponible, il sera redemandé.")]
+    public static partial void ArtistWithoutFans(ILogger logger, long artistId);
 }

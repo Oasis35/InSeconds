@@ -41,6 +41,8 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efCatalogueQueries = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueQueries(inSecondsDbContext, _timeProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var trackPoolUsage = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.ITrackPoolUsage>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint").SetTag("http.route", "/api/admin/catalogue/candidates").SetTag("http.request.method", "GET");
             
             // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
@@ -54,9 +56,18 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
+                var sort = httpContext.Request.Query["sort"];
+                var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint.Validate(sort);
+                // Evaluate whether the processing should stop if there are any problems
+                if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
+                {
+                    await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
+                    return;
+                }
+
                 
                 // The actual HTTP request handler execution
-                var candidateItemIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint.Get(efCatalogueQueries, efPlayerDirectory, _optionsMonitorOfVoteOptions, httpContext.RequestAborted).ConfigureAwait(false);
+                var candidateItemIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint.Get(sort, efCatalogueQueries, trackPoolUsage, efPlayerDirectory, _optionsMonitorOfVoteOptions, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

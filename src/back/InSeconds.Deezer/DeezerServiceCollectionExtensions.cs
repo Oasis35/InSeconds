@@ -52,6 +52,7 @@ public static class DeezerServiceCollectionExtensions
         services.AddTransient<ITrackMetadataSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IAlbumSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<ITrackListSource>(sp => sp.GetRequiredService<DeezerClient>());
+        services.AddTransient<IArtistLookup>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<ITrackSearch>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IPreviewProvider>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IPreviewAudioSource>(sp => sp.GetRequiredService<DeezerClient>());

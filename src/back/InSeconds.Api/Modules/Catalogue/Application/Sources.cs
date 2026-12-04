@@ -53,19 +53,23 @@ public sealed record FollowedPlaylistItem(long PlaylistId, string Title, int Tra
 /// <param name="Enabled">L'interrupteur des suggestions (<c>Catalogue:Suggestions:Enabled</c>).</param>
 /// <param name="PerRun">Candidats déposés au plus à chaque passage.</param>
 /// <param name="MaxPlaylists">Le plafond de playlists suivies.</param>
-public sealed record SourcesResponse(bool Enabled, int PerRun, int MaxPlaylists, IReadOnlyList<FollowedPlaylistItem> Playlists, PoolBalanceResponse Pool);
+/// <param name="CandidatesWithoutFans">Les candidats du sas (lus, pas écartés) dont les fans de l'artiste ne sont pas connus : ce que « Relire les fans » remet à la lecture.</param>
+public sealed record SourcesResponse(
+    bool Enabled, int PerRun, int MaxPlaylists, IReadOnlyList<FollowedPlaylistItem> Playlists, PoolBalanceResponse Pool, int CandidatesWithoutFans = 0);
 
 public static class GetSourcesEndpoint
 {
     /// <summary><c>GET /api/admin/catalogue/sources</c> : tout l'écran « Sources » en une lecture.</summary>
     [WolverineGet("/api/admin/catalogue/sources", OperationId = "getSources")]
     public static async Task<SourcesResponse> Get(
-        IFollowedPlaylistStore playlists, ICatalogueQueries queries, IOptionsMonitor<SuggestionOptions> options, CancellationToken ct)
+        IFollowedPlaylistStore playlists, ICatalogueQueries queries, ICandidateStore candidates, IOptionsMonitor<SuggestionOptions> options, CancellationToken ct)
     {
         var settings = options.CurrentValue;
         var followed = await playlists.ListAsync(ct);
         var pool = PoolBalance.Build(await queries.ListPoolYearCountsAsync(ct), settings.EffectiveYearTargets);
-        return new SourcesResponse(settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool);
+        var withoutFans = (await candidates.ListMissingFansCandidateIdsAsync(ct)).Count;
+        return new SourcesResponse(
+            settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool, withoutFans);
     }
 }
 

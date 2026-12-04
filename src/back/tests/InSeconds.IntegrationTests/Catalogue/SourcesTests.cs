@@ -51,6 +51,20 @@ public class SourcesTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Lecture_CompteLesCandidatsSansFans_EcartesEtIntrouvablesExclus()
+    {
+        await _app.Api.ExecuteAsync(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, artist_fans, dismissed_at, created_at) VALUES " +
+            "(nextval('catalogue.candidates_hilo'), 1, 1, 1, NULL, NULL, now()), " +      // lu, sans fans : compté
+            "(nextval('catalogue.candidates_hilo'), 2, 1, 1, 10, NULL, now()), " +        // ses fans sont connus
+            "(nextval('catalogue.candidates_hilo'), 3, 1, 1, NULL, now(), now()), " +     // écarté
+            "(nextval('catalogue.candidates_hilo'), 4, 2, 0, NULL, NULL, now()), " +      // introuvable chez Deezer
+            "(nextval('catalogue.candidates_hilo'), 5, 0, 0, NULL, NULL, now())");        // pas encore lu : sa lecture normale suffit
+
+        Assert.Equal(1, (await GetAsync()).CandidatesWithoutFans);
+    }
+
+    [Fact]
     public async Task Jauge_CompteLesMorceauxActifsParTrancheDAnnees()
     {
         await _app.AddAsync(101);
