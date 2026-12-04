@@ -1306,6 +1306,29 @@
     "header": {
       "label": "Contribute"
     },
+    "tabs": {
+      "label": "Contributor area",
+      "proposer": "Suggest",
+      "voter": "To vote"
+    },
+    "vote": {
+      "question": "Do you recognise it?",
+      "yes": "Yes, I recognise it",
+      "no": "No",
+      "unknown": "I don't know it",
+      "remaining": "{{ count }} more tracks to vote on after this one.",
+      "yourVote": "Your vote: {{ choice }}",
+      "choice": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "I don't know it"
+      },
+      "change": "Change my vote",
+      "saved": "Vote saved.",
+      "undo": "Undo",
+      "done": "You've voted on everything.",
+      "empty": "No tracks to vote on right now."
+    },
     "proposer": {
       "title": "Suggest a track",
       "subtitle": "Search for a track you'd like to see in the game, listen to it, then suggest it.",

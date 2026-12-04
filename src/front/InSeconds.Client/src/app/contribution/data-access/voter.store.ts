@@ -1,0 +1,112 @@
+import { DestroyRef, computed, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { AppError, toAppError } from '../../core/errors/app-error';
+import { VoteChoice, VoteTrack, toVoteCount } from '../domain/vote';
+import { ContributionApi } from './contribution.api';
+import { VoteCountService } from './vote-count.service';
+
+/** « Annuler » reste offert ce temps après une voix. */
+export const UNDO_WINDOW_MS = 6000;
+
+interface VoterState {
+  tracks: readonly VoteTrack[];
+  loading: boolean;
+  loadError: AppError | null;
+  /** Le morceau dont la voix est rouverte (« Changer mon vote », « Annuler »). */
+  editingId: number | null;
+  /** Le morceau qui vient d'être voté : « Annuler » est offert quelques secondes. */
+  undoId: number | null;
+  sending: boolean;
+  voteError: AppError | null;
+}
+
+/**
+ * L'écran « À voter » : la liste des morceaux, la carte en cours (le premier sans voix, ou celui qu'on rouvre), un tap qui enregistre et passe
+ * au suivant. Le serveur ne sait pas retirer une voix : « Annuler » rouvre la carte pour la corriger, la voix déjà posée reste valable tant qu'on
+ * n'en pose pas une autre. Un morceau qui n'est plus au vote (404) sort de la liste sans bruit (piège 54 : jamais de raison).
+ */
+export const VoterStore = signalStore(
+  withState<VoterState>({ tracks: [], loading: false, loadError: null, editingId: null, undoId: null, sending: false, voteError: null }),
+  withComputed(store => {
+    const current = computed(() => {
+      const editing = store.editingId();
+      if (editing !== null) return store.tracks().find(track => track.candidateId === editing) ?? null;
+      return store.tracks().find(track => track.myChoice === null) ?? null;
+    });
+    return {
+      current,
+      /** Les morceaux sans voix après la carte en cours. */
+      remaining: computed(() => store.tracks().filter(track => track.myChoice === null && track.candidateId !== current()?.candidateId).length),
+      /** Les morceaux déjà votés (hors carte en cours). */
+      voted: computed(() => store.tracks().filter(track => track.myChoice !== null && track.candidateId !== current()?.candidateId)),
+      empty: computed(() => !store.loading() && store.loadError() === null && store.tracks().length === 0),
+      allVoted: computed(() => !store.loading() && store.tracks().length > 0 && current() === null),
+    };
+  }),
+  withMethods((store, api = inject(ContributionApi), count = inject(VoteCountService), destroyRef = inject(DestroyRef)) => {
+    let undoTimer: ReturnType<typeof setTimeout> | undefined;
+    destroyRef.onDestroy(() => clearTimeout(undoTimer));
+
+    const sync = (tracks: readonly VoteTrack[]) => {
+      patchState(store, { tracks });
+      count.set(toVoteCount(tracks));
+    };
+
+    const edit = (candidateId: number) => {
+      clearTimeout(undoTimer);
+      patchState(store, { editingId: candidateId, undoId: null, voteError: null });
+    };
+
+    return {
+      async load(): Promise<void> {
+        patchState(store, { loading: true, loadError: null });
+        try {
+          sync(await api.listVotes());
+          patchState(store, { loading: false });
+        } catch (error) {
+          patchState(store, { loading: false, loadError: await toAppError(error) });
+        }
+      },
+
+      /** L'adresse d'extrait fraîche du morceau (une par écoute : piège 14) ; `null` si le morceau n'est plus au vote ou sans extrait. */
+      async previewUrlOf(track: VoteTrack): Promise<string | null> {
+        try {
+          return await api.votePreviewUrl(track.candidateId);
+        } catch (error) {
+          const appError = await toAppError(error);
+          if (appError.status === 404) sync(store.tracks().filter(item => item.candidateId !== track.candidateId));
+          return null;
+        }
+      },
+
+      async vote(track: VoteTrack, choice: VoteChoice): Promise<void> {
+        if (store.sending()) return;
+        clearTimeout(undoTimer);
+        patchState(store, { sending: true, voteError: null });
+        try {
+          await api.castVote(track.candidateId, choice);
+          sync(store.tracks().map(item => (item.candidateId === track.candidateId ? { ...item, myChoice: choice } : item)));
+          patchState(store, { sending: false, editingId: null, undoId: track.candidateId });
+          undoTimer = setTimeout(() => patchState(store, { undoId: null }), UNDO_WINDOW_MS);
+        } catch (error) {
+          const appError = await toAppError(error);
+          if (appError.status === 404) {
+            sync(store.tracks().filter(item => item.candidateId !== track.candidateId));
+            patchState(store, { sending: false, editingId: null, voteError: null });
+          } else {
+            patchState(store, { sending: false, voteError: appError });
+          }
+        }
+      },
+
+      /** Rouvre la carte d'un morceau déjà voté. */
+      edit,
+
+      /** « Annuler » : rouvre le morceau qu'on vient de voter. */
+      undo(): void {
+        const id = store.undoId();
+        if (id !== null) edit(id);
+      },
+    };
+  }),
+);

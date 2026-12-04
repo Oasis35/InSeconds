@@ -4,11 +4,11 @@ import { CatalogueClient } from '../../api/catalogue/api.generated';
 import { ContributionApi } from './contribution.api';
 
 describe('ContributionApi', () => {
-  const client = { contribSearch: vi.fn(), contribPropose: vi.fn() };
+  const client = { contribSearch: vi.fn(), contribPropose: vi.fn(), contribListVotes: vi.fn(), contribCountVotes: vi.fn(), contribCastVote: vi.fn(), contribVotePreview: vi.fn() };
 
   beforeEach(() => {
     client.contribSearch.mockReset();
-    client.contribPropose.mockReset();
+    Object.values(client).forEach(fn => fn.mockReset());
     TestBed.configureTestingModule({ providers: [ContributionApi, { provide: CatalogueClient, useValue: client }] });
   });
 
@@ -31,5 +31,29 @@ describe('ContributionApi', () => {
     await TestBed.inject(ContributionApi).propose(42);
 
     expect(client.contribPropose).toHaveBeenCalledWith({ deezerTrackId: 42 });
+  });
+
+  it("rend les morceaux à voter : l'année absente et un choix inconnu deviennent null", async () => {
+    client.contribListVotes.mockReturnValue(of([
+      { candidateId: 1, artist: 'A', title: 'T', releaseYear: 1999, myChoice: 'yes' },
+      { candidateId: 2, artist: 'B', title: 'U', releaseYear: undefined, myChoice: undefined },
+      { candidateId: 3, artist: 'C', title: 'V', releaseYear: 2001, myChoice: 'bizarre' },
+    ]));
+
+    const votes = await TestBed.inject(ContributionApi).listVotes();
+
+    expect(votes.map(vote => [vote.releaseYear, vote.myChoice])).toEqual([[1999, 'yes'], [null, null], [2001, null]]);
+  });
+
+  it('compte, vote et demande un extrait frais', async () => {
+    client.contribCountVotes.mockReturnValue(of({ toVote: 4 }));
+    client.contribCastVote.mockReturnValue(of(undefined));
+    client.contribVotePreview.mockReturnValue(of({ url: 'https://cdn.example/p.mp3' }));
+    const api = TestBed.inject(ContributionApi);
+
+    expect(await api.countVotes()).toBe(4);
+    await api.castVote(7, 'unknown');
+    expect(client.contribCastVote).toHaveBeenCalledWith(7, { choice: 'unknown' });
+    expect(await api.votePreviewUrl(7)).toBe('https://cdn.example/p.mp3');
   });
 });

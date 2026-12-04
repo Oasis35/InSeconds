@@ -1,20 +1,29 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { filter } from 'rxjs';
+import { ContributionApi } from '../../data-access/contribution.api';
+import { provideContributionApi } from '../../data-access/contribution.providers';
+import { VoteCountService } from '../../data-access/vote-count.service';
 
 /**
  * « Contribuer » dans l'en-tête, à côté d'« Admin » (`HEADER_CONTRIBUTE`, chargé pour un compte qui a le droit `catalogue.contribute`) : le mot
  * dans un rectangle à contour neutre, de la hauteur du rond Instagram, comme « Admin ». Sur un très petit téléphone, une note de musique le
- * remplace pour que l'en-tête ne déborde pas ; le nom accessible reste le mot.
+ * remplace pour que l'en-tête ne déborde pas ; le nom accessible reste le mot. Une pastille ambre donne le nombre de morceaux à voter, relu à
+ * l'affichage et à chaque navigation (l'écran « À voter » le tient à jour à chaque voix) ; un échec de lecture n'affiche rien.
  */
 @Component({
   selector: 'app-contribute-link',
   imports: [RouterLink, TranslatePipe],
+  providers: [provideContributionApi()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/contribuer" class="header-contribute" data-testid="header-contribute" [attr.aria-label]="'contribution.header.label' | translate">
       <span class="header-contribute-word" aria-hidden="true">{{ 'contribution.header.label' | translate }}</span>
       <span class="header-contribute-note" aria-hidden="true">♪</span>
+      @if (count.toVote() > 0) {
+        <span class="header-contribute-badge" data-testid="header-contribute-count" aria-hidden="true">{{ count.toVote() }}</span>
+      }
     </a>
   `,
   styles: `
@@ -26,6 +35,11 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
     .header-contribute:hover { opacity: 0.7; }
     .header-contribute:focus-visible { outline: 2px solid var(--color-accent-3); outline-offset: 2px; }
+    .header-contribute { position: relative; }
+    .header-contribute-badge {
+      position: absolute; top: -0.375rem; right: -0.375rem; min-width: 1.125rem; height: 1.125rem; padding: 0 0.25rem; display: flex; align-items: center;
+      justify-content: center; border-radius: 9999px; background: var(--color-accent-3); color: var(--text-on-orange); font-size: 0.6875rem; font-weight: 700;
+    }
     .header-contribute-note { display: none; }
     @media (max-width: 359px) {
       .header-contribute { padding: 0 0.75rem; }
@@ -34,4 +48,25 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
   `,
 })
-export class ContributeLinkComponent {}
+export class ContributeLinkComponent implements OnInit {
+  protected readonly count = inject(VoteCountService);
+  private readonly api = inject(ContributionApi);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  ngOnInit(): void {
+    void this.refresh();
+    // Les voix posées sur l'écran « À voter » tiennent déjà le nombre à jour ; une navigation ailleurs le relit (un morceau a pu entrer au vote).
+    const subscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd && !event.urlAfterRedirects.startsWith('/contribuer/voter')))
+      .subscribe(() => void this.refresh());
+    this.destroyRef.onDestroy(() => subscription.unsubscribe());
+  }
+
+  private async refresh(): Promise<void> {
+    try {
+      this.count.set(await this.api.countVotes());
+    } catch {
+      // Sans le nombre, le bouton reste simplement sans pastille.
+    }
+  }
+}

@@ -1306,6 +1306,29 @@
     "header": {
       "label": "Contribuer"
     },
+    "tabs": {
+      "label": "Espace contributeur",
+      "proposer": "Proposer",
+      "voter": "À voter"
+    },
+    "vote": {
+      "question": "Tu le reconnais ?",
+      "yes": "Oui, je le reconnais",
+      "no": "Non",
+      "unknown": "Je ne connais pas",
+      "remaining": "{{ count }} autres morceaux à voter après celui-ci.",
+      "yourVote": "Ton vote : {{ choice }}",
+      "choice": {
+        "yes": "Oui",
+        "no": "Non",
+        "unknown": "Je ne connais pas"
+      },
+      "change": "Changer mon vote",
+      "saved": "Vote enregistré.",
+      "undo": "Annuler",
+      "done": "Tu as tout voté.",
+      "empty": "Aucun morceau à voter pour l'instant."
+    },
     "proposer": {
       "title": "Proposer un morceau",
       "subtitle": "Cherche un morceau que tu aimerais voir dans le jeu, écoute-le, puis propose-le.",

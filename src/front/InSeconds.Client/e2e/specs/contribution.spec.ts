@@ -40,4 +40,43 @@ test.describe('Contributeurs', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('proposer-query')).toHaveCount(0);
   });
+
+  test("« À voter » : la pastille compte les morceaux, un tap vote et passe au suivant, « Changer mon vote » corrige, la fin se dit", async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'votant@e2e.test', 'Votant');
+    await api.grantPermission(playerId, 'catalogue.contribute');
+    await api.openVote([6000001, 6000002]);
+
+    await page.goto('/');
+    await expect(page.getByTestId('header-contribute-count')).toHaveText('2');
+    await page.getByTestId('header-contribute').click();
+    await page.getByTestId('tab-voter').click();
+    await expect(page).toHaveURL(/\/contribuer\/voter$/);
+    await expect(page.getByTestId('voter-card')).toBeVisible();
+    // Aucune pochette (piège 47), jamais les voix des autres (piège 54).
+    await expect(page.locator('img')).toHaveCount(0);
+    const firstTitle = await page.getByTestId('voter-title').textContent();
+
+    await page.getByTestId('vote-yes').click();
+    await expect(page.getByTestId('voter-title')).not.toHaveText(firstTitle ?? '');
+    await expect(page.getByTestId('tab-voter-count')).toHaveText('1');
+
+    await page.getByTestId('voter-change').click();
+    await expect(page.getByTestId('voter-title')).toHaveText(firstTitle ?? '');
+    await page.getByTestId('vote-no').click();
+    await page.getByTestId('vote-unknown').click();
+
+    await expect(page.getByTestId('voter-done')).toBeVisible();
+    await expect(page.getByTestId('tab-voter-count')).toHaveCount(0);
+    await expect(page.getByTestId('voter-voted').locator('li')).toHaveCount(2);
+  });
+
+  test("« À voter » sans morceau au vote : message vide", async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'votant-vide@e2e.test', 'Vide');
+    await api.grantPermission(playerId, 'catalogue.contribute');
+
+    await page.goto('/contribuer/voter');
+
+    await expect(page.getByTestId('voter-empty')).toBeVisible();
+    await expect(page.getByTestId('header-contribute-count')).toHaveCount(0);
+  });
 });
