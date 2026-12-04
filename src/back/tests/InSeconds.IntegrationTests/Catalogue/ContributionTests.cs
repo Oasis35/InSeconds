@@ -280,6 +280,12 @@ public class ContributionTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(2L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
         Assert.Equal(2L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals"));
+
+        // Piège 54 : sas plein, un morceau déjà au pool ne laisse pas plus de ligne qu'un morceau neuf (sinon l'absence de marque dirait « connu »).
+        await small.AddAsync(201);
+        Assert.Equal(HttpStatusCode.OK, (await ProposeAsync(client, 201)).StatusCode);
+        Assert.Equal(2L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals"));
+        Assert.Equal(0L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals WHERE deezer_track_id IN (103, 201)"));
     }
 
     [Fact]
