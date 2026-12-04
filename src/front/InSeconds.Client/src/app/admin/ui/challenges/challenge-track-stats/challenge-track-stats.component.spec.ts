@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ChallengeTrackStats } from '../../../domain/challenge';
-import { rankTracks } from '../../../domain/day-view';
+import { tracksInChallengeOrder } from '../../../domain/day-view';
 import { ChallengeTrackStatsComponent } from './challenge-track-stats.component';
 
 const track = (overrides: Partial<ChallengeTrackStats> = {}): ChallengeTrackStats => ({
@@ -10,12 +10,11 @@ const track = (overrides: Partial<ChallengeTrackStats> = {}): ChallengeTrackStat
 });
 
 describe('ChallengeTrackStatsComponent', () => {
-  function render(value: ChallengeTrackStats, rank = 2) {
+  function render(value: ChallengeTrackStats) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(ChallengeTrackStatsComponent);
-    fixture.componentRef.setInput('ranked', rankTracks([value])[0]);
-    fixture.componentRef.setInput('rank', rank);
+    fixture.componentRef.setInput('ranked', tracksInChallengeOrder([value])[0]);
     const showChart = vi.fn();
     fixture.componentInstance.showChart.subscribe(showChart);
     fixture.detectChanges();
@@ -27,15 +26,17 @@ describe('ChallengeTrackStatsComponent', () => {
       bar: element.querySelector<HTMLElement>('.h-1.rounded-full.transition-all')! };
   }
 
-  it('le rang dans le classement, l\'artiste et le titre du morceau', () => {
-    expect(render(track(), 3).element.querySelector('p')!.textContent!.trim()).toBe('3. Daft Punk - One More Time');
+  it('la position dans le défi, l\'artiste et le titre du morceau, sans ligne de texte de taux', () => {
+    const { element } = render(track({ position: 3 }));
+
+    expect(element.querySelector('p')!.textContent!.trim()).toBe('3. Daft Punk - One More Time');
+    expect(element.querySelectorAll('p')).toHaveLength(1);
   });
 
-  it('le taux de réussite (artiste ou titre trouvé) avec son effectif', () => {
-    const { success } = render(track({ totalAnswers: 40, notFoundCount: 4 }));
+  it('la barre de réussite (artiste ou titre trouvé)', () => {
+    const { success, bar } = render(track({ totalAnswers: 40, notFoundCount: 4 }));
 
-    expect(success.textContent).toContain('90 %');
-    expect(success.textContent).toContain('admin.dashboard.trackAnswers');
+    expect(bar.style.width).toBe('90%');
     expect(success.getAttribute('data-small')).toBe('false');
     expect(success.classList.contains('opacity-50')).toBe(false);
   });
@@ -48,10 +49,8 @@ describe('ChallengeTrackStatsComponent', () => {
   });
 
   it('sans réponse : un trait partout, jamais « 0 % »', () => {
-    const { success, valueText, bar } = render(track({ totalAnswers: 0, notFoundCount: 0, artistCorrectRate: 0, titleCorrectRate: 0, extendedRate: 0 }));
+    const { valueText, bar } = render(track({ totalAnswers: 0, notFoundCount: 0, artistCorrectRate: 0, titleCorrectRate: 0, extendedRate: 0 }));
 
-    expect(success.textContent).toContain('-');
-    expect(success.textContent).not.toContain('0 %');
     expect([valueText(0), valueText(1), valueText(2)]).toEqual(['-', '-', '-']);
     expect(bar.style.width).toBe('0%');
   });

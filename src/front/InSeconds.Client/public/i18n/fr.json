@@ -662,7 +662,7 @@
       "kpiNewHint": "Joueurs dont c'est la toute première partie du jour",
       "accountCreated": "Compte créé",
       "accountsCreated": "Comptes créés",
-      "dayTracks": "Morceaux du jour, du plus dur au plus facile",
+      "dayTracks": "Détail du défi",
       "details": "Détail",
       "arrived": "Arrivés",
       "amongFinishers": "Ont fini",
@@ -672,9 +672,6 @@
       "frozenAt": "Chiffres figés le {{ date }}",
       "frozen": "Chiffres figés",
       "live": "Chiffres en direct",
-      "trackSuccess": "trouvé (artiste ou titre)",
-      "trackAnswers": "{{ count }} réponses",
-      "trackOfDay": "morceau {{ n }} du défi",
       "funnel": {
         "started": "Parties commencées",
         "none": "Aucune partie commencée ce jour-là.",
