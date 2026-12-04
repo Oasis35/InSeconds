@@ -49,6 +49,11 @@ public static class DeezerServiceCollectionExtensions
             });
         }
 
+        // Résolution des liens courts : redirections suivies à la main (chaque saut est revérifié), aucun cookie, délai court par requête.
+        services.AddHttpClient<ShortLinkResolver>(client => client.Timeout = TimeSpan.FromSeconds(4))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+        services.AddTransient<IShortLinkResolver>(sp => sp.GetRequiredService<ShortLinkResolver>());
+
         services.AddTransient<ITrackMetadataSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IAlbumSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<ITrackListSource>(sp => sp.GetRequiredService<DeezerClient>());
@@ -69,6 +74,7 @@ public static class DeezerServiceCollectionExtensions
         this IServiceCollection services, Func<IServiceProvider, HttpMessageHandler> createHandler)
     {
         services.AddHttpClient<DeezerClient>().ConfigurePrimaryHttpMessageHandler(createHandler);
+        services.AddHttpClient<ShortLinkResolver>().ConfigurePrimaryHttpMessageHandler(createHandler);
         return services;
     }
 }

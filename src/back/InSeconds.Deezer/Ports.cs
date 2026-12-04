@@ -200,3 +200,26 @@ public interface IArtistLookup
 {
     Task<ArtistLookup> GetArtistAsync(long artistId, CancellationToken ct = default);
 }
+
+/// <summary>Résultat de la résolution d'un lien court Deezer (<c>link.deezer.com/s/…</c>) vers une playlist, avec les trois cas de <see cref="PlaylistInfoLookup"/>.</summary>
+public abstract record ShortLinkLookup
+{
+    private ShortLinkLookup()
+    {
+    }
+
+    /// <summary>Le lien mène à une playlist : son identifiant.</summary>
+    public sealed record Found(long PlaylistId) : ShortLinkLookup;
+
+    /// <summary>Réponse déterminée : ce lien ne mène pas à une playlist (autre type de page, hôte étranger, lien inconnu).</summary>
+    public sealed record NotAPlaylist : ShortLinkLookup;
+
+    /// <summary>Aucune réponse exploitable (panne, délai, trop de redirections, refus de Deezer) : on ne conclut rien.</summary>
+    public sealed record Unavailable : ShortLinkLookup;
+}
+
+/// <summary>Retrouve la playlist derrière un lien court de partage Deezer, pour l'écran « Sources » de l'admin.</summary>
+public interface IShortLinkResolver
+{
+    Task<ShortLinkLookup> ResolvePlaylistAsync(string shortLink, CancellationToken ct = default);
+}

@@ -65,7 +65,7 @@
       "track_in_today_challenge": "This track is in a challenge in progress: try again once it is over.",
       "candidate_not_found": "This track is no longer in the list: reload the list.",
       "candidate_preview_missing": "Deezer no longer has a preview for this track.",
-      "playlist_invalid": "Paste a Deezer playlist link (deezer.com/…/playlist/…) or its id.",
+      "playlist_invalid": "Paste a Deezer playlist link (deezer.com/…/playlist/… or a link.deezer.com/s/… share link) or its id.",
       "playlist_not_found": "This playlist can't be found on Deezer.",
       "playlist_already_followed": "This playlist is already followed.",
       "too_many_playlists": "The maximum number of followed playlists is reached: remove one first.",

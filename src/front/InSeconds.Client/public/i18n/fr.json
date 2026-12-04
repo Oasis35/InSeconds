@@ -65,7 +65,7 @@
       "track_in_today_challenge": "Ce morceau est dans un défi en cours : réessaie une fois ce défi terminé.",
       "candidate_not_found": "Ce morceau n'est plus dans la liste : recharge la liste.",
       "candidate_preview_missing": "Deezer n'a plus d'extrait pour ce morceau.",
-      "playlist_invalid": "Colle un lien de playlist Deezer (deezer.com/…/playlist/…) ou son identifiant.",
+      "playlist_invalid": "Colle un lien de playlist Deezer (deezer.com/…/playlist/… ou lien de partage link.deezer.com/s/…) ou son identifiant.",
       "playlist_not_found": "Cette playlist est introuvable chez Deezer.",
       "playlist_already_followed": "Cette playlist est déjà suivie.",
       "too_many_playlists": "Le nombre maximal de playlists suivies est atteint : retires-en une d'abord.",

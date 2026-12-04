@@ -129,6 +129,81 @@ public class SourcesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("catalogue.deezer_unavailable", await ProblemCode(response));
     }
 
+    private const string ShortLink = "https://link.deezer.com/s/358V8tPOndvs5XFfLCmLq";
+
+    /// <summary>Le lien court répond par les deux redirections réelles de Deezer ; <c>/playlist/{id}</c> rend la playlist.</summary>
+    private void ServeShortLink(string target, long playlistId, string playlistBody) =>
+        _app.Deezer.Intercept = (request, _) =>
+        {
+            var uri = request.RequestUri!;
+            if (uri.Host == "link.deezer.com")
+            {
+                var location = uri.AbsolutePath.StartsWith("/s/", StringComparison.Ordinal) ? "https://link.deezer.com/?dest=x" : target;
+                var redirect = new HttpResponseMessage(HttpStatusCode.MovedPermanently);
+                redirect.Headers.Location = new Uri(location);
+                return Task.FromResult<HttpResponseMessage?>(redirect);
+            }
+
+            return Task.FromResult<HttpResponseMessage?>(uri.AbsolutePath == $"/playlist/{playlistId}"
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(playlistBody, Encoding.UTF8, "application/json") }
+                : null);
+        };
+
+    [Fact]
+    public async Task Verifier_UnLienCourtDeezer_RetrouveLaPlaylist()
+    {
+        ServeShortLink("https://www.deezer.com/playlist/888?host=1&utm_source=user_sharing", 888, """{"id":888,"title":"Hits France 2020","nb_tracks":50}""");
+
+        var response = await PostAsync($"{Sources}/playlists/check", ShortLink);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(new CheckedPlaylist(888, "Hits France 2020", 50, false), await response.Content.ReadFromJsonAsync<CheckedPlaylist>(Ct));
+    }
+
+    [Fact]
+    public async Task Suivre_UnLienCourtDeezer_SuitLaPlaylist()
+    {
+        ServeShortLink("https://www.deezer.com/fr/playlist/888", 888, """{"id":888,"title":"Hits France 2020","nb_tracks":50}""");
+
+        var response = await PostAsync($"{Sources}/playlists", ShortLink);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains((await GetAsync()).Playlists, p => p.PlaylistId == 888);
+    }
+
+    [Fact]
+    public async Task Verifier_UnLienCourtVersUnAlbum_Est400()
+    {
+        ServeShortLink("https://www.deezer.com/fr/album/888", 888, "{}");
+
+        var response = await PostAsync($"{Sources}/playlists/check", ShortLink);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("catalogue.playlist_invalid", await ProblemCode(response));
+    }
+
+    [Fact]
+    public async Task Verifier_UnLienCourtVersUnHoteEtranger_Est400_SansLaSuivre()
+    {
+        ServeShortLink("https://evil.example/playlist/888", 888, "{}");
+
+        var response = await PostAsync($"{Sources}/playlists/check", ShortLink);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.DoesNotContain(_app.Deezer.Requests, r => r.StartsWith("/playlist/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Piege16_Verifier_LienCourtEtDeezerEnPanne_Est503_PasLienInvalide()
+    {
+        _app.Deezer.Intercept = (_, _) => Task.FromResult<HttpResponseMessage?>(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+        var response = await PostAsync($"{Sources}/playlists/check", ShortLink);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("catalogue.deezer_unavailable", await ProblemCode(response));
+    }
+
     [Fact]
     public async Task Suivre_AjouteLaPlaylist_UneDeuxiemeFoisEst409_EtRetirerLaRetire()
     {
