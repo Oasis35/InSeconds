@@ -1,15 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppError } from '../../../core/errors/app-error';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { SourcesStore } from '../../data-access/sources.store';
-import { ADMIN_DOMAINS, toolReturnPage } from '../../domain/admin-navigation';
 import { MAX_OPEN_MAX, MAX_OPEN_MIN, MAX_SAS_MAX, MAX_SAS_MIN, MIN_VOTES_MAX, MIN_VOTES_MIN, isValidMaxOpen, isValidMaxSas, isValidMinVotes } from '../../domain/contributions';
 import { PER_RUN_MAX, PER_RUN_MIN, biggestShortfall, bandShape, isValidPerRun } from '../../domain/sources';
 import { PoolBalanceComponent } from '../../ui/sources/pool-balance/pool-balance.component';
@@ -17,7 +14,7 @@ import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.co
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 
 /**
- * `/admin/sources` (le bouton icône à droite des segments de Contenu, `?depuis=` la page d'origine où le Retour revient) : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
+ * `/admin/sources` (l'onglet « Sources » de Contenu) : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
  * les playlists Deezer suivies (coller un lien ou un identifiant, vérifier, suivre, retirer) et le rythme (interrupteur, candidats par passage, « Lancer
  * maintenant »). Rien n'entre dans le pool sans le clic de l'admin dans « À valider ».
  */
@@ -29,7 +26,6 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
   host: { class: 'block w-full min-w-0' },
   template: `
     <div class="flex flex-col gap-3 w-full max-w-2xl lg:max-w-none">
-      <a [routerLink]="['/admin', back().path]" [replaceUrl]="true" class="text-sm min-h-11 inline-flex items-center self-start" style="color:var(--text-muted)" data-testid="sources-back">‹ {{ back().label | translate }}</a>
       <div>
         <h1 class="text-2xl font-semibold m-0" style="color:var(--text-hi)">{{ 'admin.sasSources.title' | translate }}</h1>
         <p class="text-sm mt-1" style="color:var(--text-muted)">{{ 'admin.sasSources.help' | translate }}</p>
@@ -191,9 +187,6 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 })
 export class SourcesPage {
   protected readonly store = inject(SourcesStore);
-  private readonly origin = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map(params => params.get('depuis'))), { initialValue: null });
-  /** La page de Contenu d'où l'on est venu, ou « À valider » (adresse partagée, `?depuis=` inconnu). */
-  protected readonly back = computed(() => toolReturnPage(ADMIN_DOMAINS.find(d => d.id === 'contenu')!, this.origin()));
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly perRunMin = PER_RUN_MIN;
   protected readonly perRunMax = PER_RUN_MAX;

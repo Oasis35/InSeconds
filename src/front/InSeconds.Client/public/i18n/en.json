@@ -454,7 +454,7 @@
       "system": "System",
       "candidates": "To review",
       "sources": "Sources",
-      "sourcesAlert": "Sources, a playlist has never been read",
+      "attention": "needs a look",
       "pool": "Tracks",
       "themes": "Themes",
       "players": "Players",

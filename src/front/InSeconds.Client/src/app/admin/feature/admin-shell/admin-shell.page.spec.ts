@@ -112,38 +112,28 @@ describe('AdminShellPage', () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
-      '/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/sources?depuis=catalogue', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/audience', '/admin/groupes',
+      '/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/joueurs', '/admin/audience', '/admin/groupes',
     ]);
     expect(current(railLinks(element))).toEqual(['/admin/catalogue']);
     expect(element.querySelector('[data-testid="admin-bottom-nav"]')).toBeNull();
     expect(element.querySelector('[data-testid="admin-segments"]')).toBeNull();
   });
 
-  it('PC : les Sources allument leur bouton à côté du titre Contenu, aucune page', async () => {
-    const { element } = await open(admin, '/admin/sources?depuis=themes');
+  it('PC : les Sources sont une page de Contenu, allumée comme les autres', async () => {
+    const { element } = await open(admin, '/admin/sources');
 
-    // Sur l'outil, le bouton garde le `?depuis=` courant : un second clic ne perd pas la page d'origine du Retour.
-    expect(current(railLinks(element))).toEqual(['/admin/sources?depuis=themes']);
-    expect(element.querySelector('[data-testid="rail-domain-contenu"] [data-testid="tool-sources"]')).not.toBeNull();
+    expect(current(railLinks(element))).toEqual(['/admin/sources']);
+    expect(element.querySelector('[data-testid="rail-domain-contenu"] [data-testid="rail-sources"]')).not.toBeNull();
   });
 
-  it('téléphone : le bouton Sources est à droite des segments sur chaque page de Contenu, pas ailleurs', async () => {
-    for (const page of ['a-valider', 'catalogue', 'themes']) {
-      const { element } = await open(admin, `/admin/${page}`, { wide: false });
+  it('téléphone : Sources est le quatrième segment de Contenu, pas des autres domaines, et s\'allume ouvert', async () => {
+    const { element } = await open(admin, '/admin/sources', { wide: false });
 
-      expect(element.querySelector('[data-testid="tool-sources"]')?.getAttribute('href')).toBe(`/admin/sources?depuis=${page}`);
-      TestBed.resetTestingModule();
-    }
-    const { element } = await open(admin, '/admin/joueurs', { wide: false });
-    expect(element.querySelector('[data-testid="tool-sources"]')).toBeNull();
-  });
-
-  it('téléphone : sur les Sources, le bouton est allumé et aucun segment ne l\'est', async () => {
-    const { element } = await open(admin, '/admin/sources?depuis=catalogue', { wide: false });
-
-    expect(current(segments(element))).toEqual([]);
-    expect(element.querySelector('[data-testid="tool-sources"]')?.getAttribute('aria-current')).toBe('page');
-    expect(current(domains(element))).toEqual(['/admin/catalogue']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources']);
+    expect(current(segments(element))).toEqual(['/admin/sources']);
+    TestBed.resetTestingModule();
+    const joueurs = await open(admin, '/admin/joueurs', { wide: false });
+    expect(joueurs.element.querySelector('[data-testid="segment-sources"]')).toBeNull();
   });
 
   it('le point d\'alerte des Sources suit ce que l\'écran a lu, et vient d\'une lecture silencieuse à l\'ouverture de Contenu', async () => {
@@ -152,23 +142,22 @@ describe('AdminShellPage', () => {
     harness.detectChanges();
 
     expect(catalogue.getSources).toHaveBeenCalledTimes(1);
-    expect(element.querySelector('[data-testid="tool-alert"]')).not.toBeNull();
-    expect(element.querySelector('[data-testid="tool-sources"]')?.getAttribute('aria-label')).toContain('sourcesAlert');
+    expect(element.querySelector('[data-testid="segment-sources"] [data-testid="section-alert"]')).not.toBeNull();
 
     TestBed.inject(AdminCounts).setSourcesAttention(false);
     harness.detectChanges();
-    expect(element.querySelector('[data-testid="tool-alert"]')).toBeNull();
+    expect(element.querySelector('[data-testid="section-alert"]')).toBeNull();
   });
 
   it('sans playlist jamais lue, pas de point ; un échec de lecture ne dit rien ; un autre domaine ne lit rien', async () => {
     const calm = fakeCatalogueApi({ getSources: vi.fn(async () => sources({ playlists: [followedPlaylist({ lastReadAt: new Date('2026-12-01T09:00:00Z') })] })) });
     const { element } = await open(admin, '/admin/themes', { wide: false, catalogue: calm });
-    expect(element.querySelector('[data-testid="tool-alert"]')).toBeNull();
+    expect(element.querySelector('[data-testid="section-alert"]')).toBeNull();
     TestBed.resetTestingModule();
 
     const failing = fakeCatalogueApi({ getSources: vi.fn(async () => { throw new Error('boom'); }) });
     const failed = await open(admin, '/admin/themes', { wide: false, catalogue: failing });
-    expect(failed.element.querySelector('[data-testid="tool-alert"]')).toBeNull();
+    expect(failed.element.querySelector('[data-testid="section-alert"]')).toBeNull();
     TestBed.resetTestingModule();
 
     const quiet = fakeCatalogueApi();
@@ -181,7 +170,7 @@ describe('AdminShellPage', () => {
 
     expect(domains(element).map(a => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/catalogue', '/admin/joueurs']);
     expect(current(domains(element))).toEqual(['/admin/catalogue']);
-    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources']);
     expect(current(segments(element))).toEqual(['/admin/themes']);
     expect(element.querySelector('[data-testid="admin-rail"]')).toBeNull();
   });

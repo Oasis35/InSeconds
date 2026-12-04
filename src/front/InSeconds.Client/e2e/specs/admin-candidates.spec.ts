@@ -155,25 +155,18 @@ test.describe('Admin - sas À valider', () => {
     await expect(admin.tab('Morceaux')).toHaveAttribute('aria-current', 'page');
   });
 
-  test('le bouton Sources du rail ouvre l\'écran Sources depuis chaque page de Contenu, et son Retour revient à la page d\'origine', async ({ page, api }) => {
+  test('Sources est un onglet de Contenu : il s\'ouvre depuis chaque page de Contenu et s\'allume comme les autres', async ({ page, api }) => {
     const admin = await openCandidates(page, api);
-    const tool = page.getByTestId('tool-sources');
 
     for (const [name, path] of [['À valider', 'a-valider'], ['Morceaux', 'catalogue'], ['Thèmes', 'themes']] as const) {
       await admin.tab(name).click();
       await expect(page).toHaveURL(new RegExp(`/admin/${path}`));
-      await expect(tool).toBeVisible();
 
-      await tool.click();
-      await expect(page).toHaveURL(new RegExp(`/admin/sources\\?depuis=${path}`));
+      await admin.tab('Sources').click();
+      await expect(page).toHaveURL(/\/admin\/sources$/);
       await expect(page.getByTestId('sources-pool-toggle')).toBeVisible();
-      // Le bouton est allumé, aucune page de Contenu ne l'est.
-      await expect(tool).toHaveAttribute('aria-current', 'page');
+      await expect(admin.tab('Sources')).toHaveAttribute('aria-current', 'page');
       await expect(admin.tab(name)).not.toHaveAttribute('aria-current', 'page');
-
-      await page.getByTestId('sources-back').click();
-      await expect(page).toHaveURL(new RegExp(`/admin/${path}`));
-      await expect(admin.tab(name)).toHaveAttribute('aria-current', 'page');
     }
   });
 

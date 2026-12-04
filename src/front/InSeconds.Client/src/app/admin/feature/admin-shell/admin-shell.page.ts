@@ -96,7 +96,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
             @if (wide()) {
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
               <aside class="sticky-below-banner h-app w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
-                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [toolAlert]="sourcesAlert()" (searchRequested)="openSearch()">
+                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [attention]="attention()" (searchRequested)="openSearch()">
                   <ng-container *ngTemplateOutlet="sessionFooter" />
                 </app-admin-rail>
               </aside>
@@ -123,7 +123,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
                   <app-admin-action-bar [count]="bar.count" [actions]="bar.actions" (cleared)="bar.clear()" (actionRun)="actionBar.run($event)" />
                 </div>
               } @else if (domain(); as current) {
-                <div class="pt-1"><app-admin-segments [domain]="current" [page]="page()" [counts]="sectionCounts()" [toolAlert]="sourcesAlert()" /></div>
+                <div class="pt-1"><app-admin-segments [domain]="current" [page]="page()" [counts]="sectionCounts()" [attention]="attention()" /></div>
               }
             </header>
             }
@@ -184,8 +184,8 @@ export class AdminShellPage {
   protected readonly domain = computed(() => this.active()?.domain ?? null);
   /** La page ouverte sous `/admin` (un segment, ou l'outil du domaine : les Sources) ; `null` hors de la navigation. */
   protected readonly page = computed(() => (this.active() ? adminPageOf(this.url()) : null));
-  /** Une source du sas demande un coup d'œil (point du bouton « Sources ») ; faux tant qu'on ne le sait pas. */
-  protected readonly sourcesAlert = computed(() => this.counts.sourcesAttention() === true);
+  /** Les pages qui demandent un coup d'œil : « Sources » quand une playlist n'a jamais été lue (faux tant qu'on ne le sait pas). */
+  protected readonly attention = computed(() => (this.counts.sourcesAttention() === true ? ['sources'] : []));
   /** Les alertes pour la pastille du rail ; `null` tant que l'état de l'API et les tâches ne sont pas lus (pas de faux « tout va bien »). */
   protected readonly railAlerts = computed(() => (this.system.info() !== null && this.system.jobs() !== null ? this.system.alerts() : null));
   protected readonly sectionCounts = computed<AdminSectionCounts>(() => ({ candidates: this.counts.candidates() }));
