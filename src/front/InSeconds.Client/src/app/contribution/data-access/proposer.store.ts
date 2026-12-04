@@ -1,6 +1,5 @@
-import { DestroyRef, inject } from '@angular/core';
+import { DestroyRef, computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { computed } from '@angular/core';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { ContribTrack, PREVIEW_URL_MAX_AGE_MS, isSearchable } from '../domain/contrib-track';
 import { Proposal, ProposalPeriod, filterProposals } from '../domain/proposal';
