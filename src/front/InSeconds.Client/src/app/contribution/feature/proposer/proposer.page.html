@@ -10,10 +10,10 @@
     </div>
 
     @if (store.open() === false) {
-      <div class="flex flex-col gap-1 py-6 text-center" role="status" data-testid="proposer-closed">
+      <output class="flex flex-col gap-1 py-6 text-center" data-testid="proposer-closed">
         <p class="text-base font-semibold" style="color:var(--text-hi)">{{ 'contribution.proposer.closedTitle' | translate }}</p>
         <p class="text-sm" style="color:var(--text-light)">{{ 'contribution.proposer.closedText' | translate }}</p>
-      </div>
+      </output>
     } @else if (store.open()) {
       <input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-testid="proposer-query"
              class="app-input w-full"
