@@ -26,6 +26,7 @@ describe('ProposerPage', () => {
   async function render() {
     const fixture = TestBed.createComponent(ProposerPage);
     fixture.detectChanges();
+    await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     const type = async (text: string) => {
       const input = el.querySelector<HTMLInputElement>('[data-testid="proposer-query"]')!;
@@ -37,6 +38,24 @@ describe('ProposerPage', () => {
     const rows = () => [...el.querySelectorAll<HTMLElement>('[data-testid^="proposer-row-"]:not([data-testid="proposer-row-error"])')];
     return { fixture, el, type, rows };
   }
+
+  it("propositions fermées : un message à la place du champ de recherche, sans appeler Deezer", async () => {
+    api.proposalsOpenValue = false;
+    const { el } = await render();
+
+    expect(el.querySelector('[data-testid="proposer-closed"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="proposer-query"]')).toBeNull();
+    expect(el.querySelector('[data-testid="proposer-note"]')).toBeNull();
+    expect(api.calls).toEqual(['proposalsOpen']);
+  });
+
+  it("statut illisible : l'écran reste utilisable", async () => {
+    api.statusError = apiProblem(500, 'server.error');
+    const { el } = await render();
+
+    expect(el.querySelector('[data-testid="proposer-query"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="proposer-closed"]')).toBeNull();
+  });
 
   it('affiche les résultats sans pochette, avec artiste et année', async () => {
     const { el, type, rows } = await render();

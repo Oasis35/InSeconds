@@ -24,7 +24,14 @@ export class FakeContributionApi {
   listError: Error | null = null;
   castError: Error | null = null;
   previewError: Error | null = null;
+  proposalsOpenValue = true;
+  statusError: Error | null = null;
   readonly calls: string[] = [];
+
+  proposalsOpen(): Promise<boolean> {
+    this.calls.push('proposalsOpen');
+    return this.statusError ? Promise.reject(this.statusError) : Promise.resolve(this.proposalsOpenValue);
+  }
 
   search(query: string): Promise<ContribTrack[]> {
     this.calls.push(`search:${query}`);

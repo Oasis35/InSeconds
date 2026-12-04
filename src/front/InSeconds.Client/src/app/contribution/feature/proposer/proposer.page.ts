@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
@@ -13,7 +13,7 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
 /**
  * « Proposer » (`/contribuer`, réservé au droit `catalogue.contribute`) : un champ de recherche Deezer, des résultats sans pochette (piège 47), un
  * ▶ par ligne (un seul son à la fois) et « Proposer », qui devient « Reçu ». « Reçu » est la seule réponse : le contributeur n'apprend rien du
- * pool (piège 54). Une panne de Deezer se dit, avec « Réessayer ».
+ * pool (piège 54). Une panne de Deezer se dit, avec « Réessayer ». Propositions fermées par l'admin : ni champ ni note, un message qui le dit.
  */
 @Component({
   selector: 'app-proposer-page',
@@ -28,12 +28,16 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
     }
   `,
 })
-export class ProposerPage {
+export class ProposerPage implements OnInit {
   protected readonly store = inject(ProposerStore);
   protected readonly player = inject(AudioPreviewPlayer);
   protected readonly maxLength = MAX_QUERY_LENGTH;
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly subtitle = trackSubtitle;
+
+  ngOnInit(): void {
+    void this.store.loadStatus();
+  }
 
   /** Une recherche est en attente de texte : ni résultat ni erreur à montrer. */
   protected searchable(): boolean {

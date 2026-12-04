@@ -4,7 +4,7 @@ import { CatalogueClient } from '../../api/catalogue/api.generated';
 import { ContributionApi } from './contribution.api';
 
 describe('ContributionApi', () => {
-  const client = { contribSearch: vi.fn(), contribPropose: vi.fn(), contribListVotes: vi.fn(), contribCountVotes: vi.fn(), contribCastVote: vi.fn(), contribVotePreview: vi.fn() };
+  const client = { contribSearch: vi.fn(), contribStatus: vi.fn(), contribPropose: vi.fn(), contribListVotes: vi.fn(), contribCountVotes: vi.fn(), contribCastVote: vi.fn(), contribVotePreview: vi.fn() };
 
   beforeEach(() => {
     client.contribSearch.mockReset();
@@ -23,6 +23,12 @@ describe('ContributionApi', () => {
     expect(client.contribSearch).toHaveBeenCalledWith('alizée');
     expect(tracks.map(track => track.releaseYear)).toEqual([2000, null]);
     expect(tracks[0]).toEqual({ deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3' });
+  });
+
+  it("lit l'interrupteur des propositions", async () => {
+    client.contribStatus.mockReturnValue(of({ proposalsOpen: false }));
+
+    expect(await TestBed.inject(ContributionApi).proposalsOpen()).toBe(false);
   });
 
   it("propose un morceau par son identifiant Deezer", async () => {

@@ -9,47 +9,54 @@
       <p class="text-sm" style="color:var(--text-light)">{{ 'contribution.proposer.subtitle' | translate }}</p>
     </div>
 
-    <input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-testid="proposer-query"
-           class="app-input w-full"
-           [attr.maxlength]="maxLength" [attr.aria-label]="'contribution.proposer.searchLabel' | translate"
-           [placeholder]="'contribution.proposer.searchPlaceholder' | translate"
-           [value]="store.query()" (input)="store.setQuery($any($event.target).value)" />
-
-    @if (store.searchError(); as error) {
-      <div class="flex flex-col gap-3" data-testid="proposer-error">
-        <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
-        <button appButton type="button" variant="secondary" data-testid="proposer-retry" (click)="store.retry()">{{ 'common.retry' | translate }}</button>
+    @if (store.open() === false) {
+      <div class="flex flex-col gap-1 py-6 text-center" role="status" data-testid="proposer-closed">
+        <p class="text-base font-semibold" style="color:var(--text-hi)">{{ 'contribution.proposer.closedTitle' | translate }}</p>
+        <p class="text-sm" style="color:var(--text-light)">{{ 'contribution.proposer.closedText' | translate }}</p>
       </div>
-    } @else if (store.results().length > 0) {
-      <ul class="flex flex-col" data-testid="proposer-results">
-        @for (track of store.results(); track track.deezerTrackId) {
-          <li class="flex flex-col gap-1 py-3" style="border-bottom:1px solid var(--border-subtle)" [attr.data-testid]="'proposer-row-' + track.deezerTrackId">
-            <div class="flex items-center gap-3">
-              <app-contrib-play-button testId="proposer-play" [playing]="player.playingKey() === '' + track.deezerTrackId" (pressed)="listen(track)" />
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-base font-semibold" style="color:var(--text-hi)">{{ track.title }}</p>
-                <p class="truncate text-sm" style="color:var(--text-light)">{{ subtitle(track) }}</p>
-              </div>
-              @if (store.statuses()[track.deezerTrackId] === 'received') {
-                <span class="proposer-received" data-testid="proposer-received">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-                  {{ 'contribution.proposer.received' | translate }}
-                </span>
-              } @else {
-                <button appButton type="button" size="sm" data-testid="proposer-submit" [disabled]="store.statuses()[track.deezerTrackId] === 'sending'"
-                        (click)="store.propose(track)">{{ 'contribution.proposer.submit' | translate }}</button>
-              }
-            </div>
-            @if (store.errors()[track.deezerTrackId]; as error) {
-              <p class="text-sm" role="alert" style="color:var(--text-error)" data-testid="proposer-row-error">{{ errorMessageKey(error.code) | translate }}</p>
-            }
-          </li>
-        }
-      </ul>
-    } @else if (searchable() && !store.searching()) {
-      <p class="text-sm" style="color:var(--text-muted)" data-testid="proposer-empty">{{ 'contribution.proposer.empty' | translate }}</p>
-    }
+    } @else if (store.open()) {
+      <input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-testid="proposer-query"
+             class="app-input w-full"
+             [attr.maxlength]="maxLength" [attr.aria-label]="'contribution.proposer.searchLabel' | translate"
+             [placeholder]="'contribution.proposer.searchPlaceholder' | translate"
+             [value]="store.query()" (input)="store.setQuery($any($event.target).value)" />
 
-    <p class="text-xs" style="color:var(--text-muted)" data-testid="proposer-note">{{ 'contribution.proposer.note' | translate }}</p>
+      @if (store.searchError(); as error) {
+        <div class="flex flex-col gap-3" data-testid="proposer-error">
+          <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+          <button appButton type="button" variant="secondary" data-testid="proposer-retry" (click)="store.retry()">{{ 'common.retry' | translate }}</button>
+        </div>
+      } @else if (store.results().length > 0) {
+        <ul class="flex flex-col" data-testid="proposer-results">
+          @for (track of store.results(); track track.deezerTrackId) {
+            <li class="flex flex-col gap-1 py-3" style="border-bottom:1px solid var(--border-subtle)" [attr.data-testid]="'proposer-row-' + track.deezerTrackId">
+              <div class="flex items-center gap-3">
+                <app-contrib-play-button testId="proposer-play" [playing]="player.playingKey() === '' + track.deezerTrackId" (pressed)="listen(track)" />
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-base font-semibold" style="color:var(--text-hi)">{{ track.title }}</p>
+                  <p class="truncate text-sm" style="color:var(--text-light)">{{ subtitle(track) }}</p>
+                </div>
+                @if (store.statuses()[track.deezerTrackId] === 'received') {
+                  <span class="proposer-received" data-testid="proposer-received">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    {{ 'contribution.proposer.received' | translate }}
+                  </span>
+                } @else {
+                  <button appButton type="button" size="sm" data-testid="proposer-submit" [disabled]="store.statuses()[track.deezerTrackId] === 'sending'"
+                          (click)="store.propose(track)">{{ 'contribution.proposer.submit' | translate }}</button>
+                }
+              </div>
+              @if (store.errors()[track.deezerTrackId]; as error) {
+                <p class="text-sm" role="alert" style="color:var(--text-error)" data-testid="proposer-row-error">{{ errorMessageKey(error.code) | translate }}</p>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (searchable() && !store.searching()) {
+        <p class="text-sm" style="color:var(--text-muted)" data-testid="proposer-empty">{{ 'contribution.proposer.empty' | translate }}</p>
+      }
+
+      <p class="text-xs" style="color:var(--text-muted)" data-testid="proposer-note">{{ 'contribution.proposer.note' | translate }}</p>
+    }
   </main>
 </div>

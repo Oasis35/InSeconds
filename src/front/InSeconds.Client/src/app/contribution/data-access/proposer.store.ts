@@ -10,6 +10,8 @@ export type ProposalStatus = 'sending' | 'received' | 'error';
 export const SEARCH_DEBOUNCE_MS = 300;
 
 interface ProposerState {
+  /** Les propositions sont-elles ouvertes ? `null` tant que l'API n'a pas répondu. */
+  open: boolean | null;
   query: string;
   results: readonly ContribTrack[];
   searching: boolean;
@@ -21,12 +23,12 @@ interface ProposerState {
 }
 
 /**
- * L'écran « Proposer » : la recherche Deezer (attente de 300 ms après la dernière frappe, une réponse périmée est ignorée) et la proposition
+ * L'écran « Proposer » : l'état de l'interrupteur des propositions (fermé : pas de recherche), la recherche Deezer (attente de 300 ms après la dernière frappe, une réponse périmée est ignorée) et la proposition
  * d'un résultat. « Reçu » est la seule réponse (piège 54) : le store ne sait rien du pool. Les adresses d'extrait expirent au bout de
  * 15 minutes (piège 14) : `previewUrlOf` relance la recherche si elles sont trop vieilles.
  */
 export const ProposerStore = signalStore(
-  withState<ProposerState>({ query: '', results: [], searching: false, searchError: null, statuses: {}, errors: {} }),
+  withState<ProposerState>({ open: null, query: '', results: [], searching: false, searchError: null, statuses: {}, errors: {} }),
   withMethods((store, api = inject(ContributionApi), destroyRef = inject(DestroyRef)) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     /** Numéro de la dernière recherche lancée : la réponse d'une plus ancienne n'écrit plus rien. */
@@ -56,6 +58,18 @@ export const ProposerStore = signalStore(
     };
 
     return {
+      /**
+       * Demande si les propositions sont ouvertes. Si la réponse n'arrive pas, l'écran reste utilisable (ouvert) : la recherche dira elle-même
+       * si Deezer est en panne.
+       */
+      async loadStatus(): Promise<void> {
+        try {
+          patchState(store, { open: await api.proposalsOpen() });
+        } catch {
+          patchState(store, { open: true });
+        }
+      },
+
       setQuery(query: string): void {
         patchState(store, { query });
         clearTimeout(timer);
