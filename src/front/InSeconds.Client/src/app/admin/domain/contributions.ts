@@ -13,7 +13,22 @@ export interface Proposal {
   readonly decidedAt: string | null;
 }
 
-/** La fiche d'un contributeur : ses propositions comptées par décision, les plus récentes d'abord. */
+/** Ce qu'un contributeur a dit d'un morceau soumis au vote. */
+export type VoteChoice = 'yes' | 'no' | 'unknown';
+
+/** Un vote donné par un contributeur : le morceau, son dernier avis, la date du premier vote et ce que l'admin a décidé. */
+export interface GivenVote {
+  readonly deezerTrackId: number;
+  readonly artist: string;
+  readonly title: string;
+  readonly choice: VoteChoice;
+  /** L'instant du premier vote (texte ISO). */
+  readonly votedAt: string;
+  readonly outcome: ProposalOutcome;
+  readonly decidedAt: string | null;
+}
+
+/** La fiche d'un contributeur : ses propositions comptées par décision, les plus récentes d'abord, puis ses votes. */
 export interface Contributor {
   readonly playerId: string;
   readonly proposed: number;
@@ -21,6 +36,10 @@ export interface Contributor {
   readonly added: number;
   readonly dismissed: number;
   readonly recent: readonly Proposal[];
+  /** Le nombre de morceaux sur lesquels il a voté. */
+  readonly voted: number;
+  /** Ses votes les plus récents d'abord. */
+  readonly votes: readonly GivenVote[];
 }
 
 /** Combien de propositions la fiche montre d'abord ; « Tout l'historique » montre le reste de ce que l'API rend. */

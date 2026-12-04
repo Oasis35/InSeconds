@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -33,14 +33,17 @@ describe('CataloguePage', () => {
   const nicki = poolTrack({ id: 3, deezerTrackId: 13, artist: 'Nicki Minaj', title: 'Starships' });
 
   let api: FakeCatalogueApi;
-  let modal: { open: ReturnType<typeof vi.fn> };
+  let modal: { open: ReturnType<typeof vi.fn>; openSheet: ReturnType<typeof vi.fn> };
+  /** Ce que la feuille d'un résultat Deezer rend à la page (« pool » par défaut ; `undefined` : fermée sans choix). */
+  let chosen: 'pool' | 'vote' | undefined = 'pool';
+  beforeEach(() => { chosen = 'pool'; });
   let router: { navigate: ReturnType<typeof vi.fn> };
   let location: { back: ReturnType<typeof vi.fn> };
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   async function render(options: { tracks?: PoolTrack[]; query?: Record<string, string>; api?: Partial<FakeCatalogueApi> } = {}) {
     api = fakeCatalogueApi({ listTracks: vi.fn(async () => options.tracks ?? [eminem, sabrina, nicki]), ...options.api });
-    modal = { open: vi.fn() };
+    modal = { open: vi.fn(), openSheet: vi.fn(() => ({ closed: of(chosen) })) };
     // Le routeur de test applique `?morceau=` à l'adresse, comme le vrai : la page le relit par `queryParamMap`.
     const query = new Map(Object.entries(options.query ?? {}));
     params$ = new BehaviorSubject(convertToParamMap(options.query ?? {}));
@@ -353,9 +356,46 @@ describe('CataloguePage', () => {
       await flushMicrotasks();
       await detect();
 
+      expect(modal.openSheet).toHaveBeenCalledTimes(1);
       expect(api.addTrack).toHaveBeenCalledWith(42);
+      expect(api.sendTrackToVote).not.toHaveBeenCalled();
       expect(search.open()).toBe(true);
       expect(element.textContent).toContain('E2E Artist');
+    });
+
+    it('« Envoyer au vote » dépose le résultat au sas pour les contributeurs, sans l\'ajouter au pool', async () => {
+      chosen = 'vote';
+      const { click, search, detect } = await render({
+        api: { searchDeezer: vi.fn(async () => [deezerResult()]) },
+      });
+      click(b => b.textContent?.includes('admin.pool.add') ?? false);
+      search.setQuery('E2E Track');
+      await vi.waitFor(() => expect(search.results()).toHaveLength(1), { timeout: 3000 });
+      await detect();
+
+      click(b => b.getAttribute('aria-label') === 'admin.addPanel.addTrack');
+      await flushMicrotasks();
+      await detect();
+
+      expect(api.sendTrackToVote).toHaveBeenCalledWith(42);
+      expect(api.addTrack).not.toHaveBeenCalled();
+    });
+
+    it('fermer la feuille sans choisir ne fait rien', async () => {
+      chosen = undefined;
+      const { click, search, detect } = await render({
+        api: { searchDeezer: vi.fn(async () => [deezerResult()]) },
+      });
+      click(b => b.textContent?.includes('admin.pool.add') ?? false);
+      search.setQuery('E2E Track');
+      await vi.waitFor(() => expect(search.results()).toHaveLength(1), { timeout: 3000 });
+      await detect();
+
+      click(b => b.getAttribute('aria-label') === 'admin.addPanel.addTrack');
+      await flushMicrotasks();
+
+      expect(api.addTrack).not.toHaveBeenCalled();
+      expect(api.sendTrackToVote).not.toHaveBeenCalled();
     });
   });
 

@@ -62,7 +62,11 @@ export function contributionsSettings(overrides: Partial<ContributionsSettings> 
 /** La fiche d'un contributeur pour les tests : douze propositions, huit ajoutées, trois écartées, une en attente. */
 export function contributor(overrides: Partial<Contributor> = {}): Contributor {
   return {
-    playerId: 'p1', proposed: 12, pending: 1, added: 8, dismissed: 3,
+    playerId: 'p1', proposed: 12, pending: 1, added: 8, dismissed: 3, voted: 2,
+    votes: [
+      { deezerTrackId: 4, artist: 'Alizée', title: 'Moi... Lolita', choice: 'yes', votedAt: '2026-12-03T10:00:00Z', outcome: 'pending', decidedAt: null },
+      { deezerTrackId: 5, artist: 'Stromae', title: 'Alors on danse', choice: 'unknown', votedAt: '2026-12-02T10:00:00Z', outcome: 'added', decidedAt: '2026-12-02T20:00:00Z' },
+    ],
     recent: [
       { deezerTrackId: 1, artist: 'Danny Wilson', title: 'Mary\'s Prayer', proposedAt: '2026-12-02T10:00:00Z', outcome: 'pending', decidedAt: null },
       { deezerTrackId: 2, artist: 'The Weeknd', title: 'Blinding Lights', proposedAt: '2026-12-01T10:00:00Z', outcome: 'added', decidedAt: '2026-12-01T18:00:00Z' },
@@ -103,6 +107,7 @@ function defaults() {
     submitCandidatesToVote: vi.fn<(ids: readonly number[], open: boolean) => Promise<{ changed: number; skipped: number }>>(
       ids => Promise.resolve({ changed: ids.length, skipped: 0 }),
     ),
+    sendTrackToVote: vi.fn<(deezerTrackId: number) => Promise<{ created: boolean }>>(() => Promise.resolve({ created: true })),
     getVotesSettings: vi.fn<() => Promise<VotesSettings>>(() => Promise.resolve(votesSettings())),
     updateVotesSettings: vi.fn<(enabled: boolean, maxOpen: number, minVotes: number) => Promise<void>>(() => Promise.resolve()),
     getSources: vi.fn<() => Promise<Sources>>(() => Promise.resolve(sources())),

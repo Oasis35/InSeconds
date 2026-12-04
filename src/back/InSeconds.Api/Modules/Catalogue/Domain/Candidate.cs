@@ -116,6 +116,14 @@ public sealed class Candidate
         return candidate;
     }
 
+    /// <summary>Un candidat posé par l'admin depuis la recherche Deezer, déjà lu (le morceau vient d'être relu chez Deezer).</summary>
+    public static Candidate CreateManualRead(TrackMetadata metadata, DateTimeOffset now)
+    {
+        var candidate = Create(metadata.DeezerTrackId, null, now);
+        candidate.RecordRead(metadata, now);
+        return candidate;
+    }
+
     /// <summary>Une priorité valide : « A », « B » ou « C » (casse ignorée).</summary>
     public static bool IsValidPriority(string? priority) => priority is null or "" || priority.Trim().ToUpperInvariant() is "A" or "B" or "C";
 

@@ -90,6 +90,7 @@ export class SearchPanelComponent {
   readonly queryChange = output<string>();
   readonly toggleLink = output();
   readonly preview = output<DeezerResult>();
+  /** Le « + » d'un résultat : la page ouvre le choix (ajouter au pool, envoyer au vote). */
   readonly add = output<DeezerResult>();
 
   protected statusOf(track: DeezerResult): AddStatus | 'idle' {

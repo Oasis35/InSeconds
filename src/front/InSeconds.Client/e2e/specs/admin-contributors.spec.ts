@@ -92,6 +92,27 @@ test.describe('Admin - contributeurs', () => {
     await expect(page.getByTestId('candidates-view-vote')).toContainText('0');
   });
 
+  test('la recherche Deezer de Morceaux envoie un résultat au vote : la feuille de choix, puis le sas « Au vote »', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.clickTab('Morceaux');
+    await admin.addButton().click();
+    await admin.addPanelSearchInput().fill('E2E Track');
+    await expect(page.getByText('E2E Artist - E2E Track')).toBeVisible({ timeout: 10_000 });
+
+    await admin.addPanelAddButton().click();
+    await page.getByTestId('result-action-vote').click();
+
+    await page.goto('/admin/a-valider');
+    await expect(page.getByTestId('candidates-view-vote')).toContainText('1', { timeout: 30_000 });
+    await page.getByTestId('candidates-view-vote').click();
+    await expect(page.getByTestId('candidate').filter({ hasText: 'E2E Track' })).toBeVisible();
+    // Le morceau n'est pas entré au pool : seul le sas l'a reçu.
+    await admin.clickTab('Morceaux');
+    await expect(page.getByRole('cell', { name: 'E2E Artist', exact: true })).toHaveCount(0);
+  });
+
   test('l\'écran Sources règle les votes : interrupteur, plafond et minimum', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();

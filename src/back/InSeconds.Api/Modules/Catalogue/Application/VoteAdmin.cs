@@ -1,6 +1,8 @@
 using FluentValidation;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Domain;
+using InSeconds.Deezer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Wolverine.Attributes;
 using Wolverine.Http;
@@ -123,5 +125,91 @@ public static class SubmitCandidatesToVoteEndpoint
         }
 
         return new SubmitCandidatesToVoteResult(changed, request.CandidateIds.Distinct().Count() - changed);
+    }
+}
+
+public sealed record SendTrackToVote(long DeezerTrackId);
+
+public sealed class SendTrackToVoteValidator : AbstractValidator<SendTrackToVote>
+{
+    public SendTrackToVoteValidator() => RuleFor(x => x.DeezerTrackId).GreaterThan(0);
+}
+
+/// <param name="Created">Vrai : le morceau n'était pas au sas, il y est déposé ; faux : il y attendait déjà.</param>
+public sealed record SendTrackToVoteResult(bool Created);
+
+/// <summary>Ce que l'envoi a chargé : le morceau au pool, le candidat déjà là (suivi), le morceau relu chez Deezer s'il faut le déposer, et les morceaux déjà au vote.</summary>
+public sealed record SendToVotePlan(bool InPool, Candidate? Existing, TrackMetadataLookup? Lookup, int OpenCount);
+
+public static class SendTrackToVoteEndpoint
+{
+    public static async Task<SendToVotePlan> LoadAsync(
+        SendTrackToVote request, ICatalogueStore catalogue, ICandidateStore candidates, ITrackMetadataSource deezer, ICatalogueQueries queries, CancellationToken ct)
+    {
+        var open = await queries.CountOpenVotesAsync(ct);
+        if (await catalogue.DeezerIdsInPoolAsync([request.DeezerTrackId], ct) is { Count: > 0 })
+            return new SendToVotePlan(true, null, null, open);
+
+        var known = await candidates.FindByDeezerIdAsync(request.DeezerTrackId, ct);
+        if (known is not null)
+            return new SendToVotePlan(false, await candidates.FindCandidateAsync(known.Id, ct), null, open);
+
+        // Le morceau est relu chez Deezer : l'admin ne fournit qu'un identifiant, jamais un nom.
+        return new SendToVotePlan(false, null, await deezer.GetTrackAsync(request.DeezerTrackId, ct), open);
+    }
+
+    /// <summary>
+    /// Déjà au pool : 409. Déjà au vote : succès, même au plafond (rien à ouvrir). Sinon d'abord ce qui tient au morceau (extrait, Deezer), puis le
+    /// plafond : l'admin apprend ce qu'il faut changer sur ce morceau avant de vider le vote.
+    /// </summary>
+    public static ProblemDetails Validate(SendToVotePlan plan, IOptionsMonitor<VoteOptions> options, TimeProvider time)
+    {
+        if (plan.InPool)
+            return CatalogueProblems.DuplicateDeezerId();
+        if (plan.Existing is { IsInVote: true })
+            return WolverineContinue.NoProblems;
+        if (ProblemOfTrack(plan, time) is { } problem)
+            return problem;
+        return plan.OpenCount >= options.CurrentValue.EffectiveMaxOpen ? CatalogueProblems.VoteCapReached() : WolverineContinue.NoProblems;
+    }
+
+    private static ProblemDetails? ProblemOfTrack(SendToVotePlan plan, TimeProvider time) => plan switch
+    {
+        { Existing: { } candidate } when candidate.Status != CandidateStatus.Ready || candidate.PreviewStatus != PreviewStatus.Available => CatalogueProblems.CandidatePreviewMissing(),
+        { Existing: { } candidate } when candidate.IsAdding(time.GetUtcNow()) => CatalogueProblems.DuplicateDeezerId(),
+        { Existing: not null } => null,
+        { Lookup: TrackMetadataLookup.Unavailable } => CatalogueProblems.DeezerUnavailable(),
+        { Lookup: TrackMetadataLookup.Found { Track.PreviewUrl: null or "" } } => CatalogueProblems.CandidatePreviewMissing(),
+        { Lookup: TrackMetadataLookup.Found } => null,
+        _ => CatalogueProblems.NotFoundOnDeezer(),
+    };
+
+    /// <summary>
+    /// <c>POST /api/admin/catalogue/candidates/send-to-vote</c> <c>{ deezerTrackId }</c> : depuis la recherche Deezer des Morceaux, envoie un
+    /// morceau au vote des contributeurs. Le morceau est relu chez Deezer et déposé au sas (origine manuelle, déjà lu) s'il n'y est pas ; un
+    /// candidat écarté est remis dans la liste (l'admin le choisit à la main), puis le vote est ouvert. Un morceau déjà au vote répond comme un succès
+    /// (idempotent ; deux envois simultanés d'un morceau neuf : le second échoue, l'admin relance, cas assumé pour un outil d'admin). Marche aussi l'interrupteur « Votes » fermé, pour préparer. 409 <c>catalogue.duplicate_deezer_id</c> si le morceau est déjà au pool
+    /// (ou en cours d'ajout), 409 <c>catalogue.vote_cap_reached</c> au plafond, 422 <c>catalogue.not_found_on_deezer</c> ou
+    /// <c>catalogue.candidate_preview_missing</c> (rien à écouter), 503 <c>catalogue.deezer_unavailable</c>.
+    /// </summary>
+    [WolverinePost("/api/admin/catalogue/candidates/send-to-vote", OperationId = "sendTrackToVote")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public static async Task<SendTrackToVoteResult> Post(
+        SendTrackToVote request, [NotBody] SendToVotePlan plan, ICandidateStore candidates, TimeProvider time, CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        if (plan.Existing is { } existing)
+        {
+            existing.SetDismissed(false, now);
+            existing.OpenVote(now);
+            return new SendTrackToVoteResult(false);
+        }
+
+        var candidate = Candidate.CreateManualRead(TrackMapping.ToMetadata(((TrackMetadataLookup.Found)plan.Lookup!).Track), now);
+        candidate.OpenVote(now);
+        await candidates.AddCandidateAsync(candidate, ct);
+        return new SendTrackToVoteResult(true);
     }
 }

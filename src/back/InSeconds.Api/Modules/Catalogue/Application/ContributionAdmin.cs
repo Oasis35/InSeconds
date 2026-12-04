@@ -61,7 +61,11 @@ public static class UpdateContributionsSettingsEndpoint
 
 /// <param name="Pseudo">Le pseudo du compte ; vide si le compte n'existe plus (ses propositions ont alors disparu aussi).</param>
 /// <param name="Recent">Les propositions les plus récentes d'abord, au plus <see cref="GetContributorEndpoint.HistoryLimit"/>.</param>
-public sealed record ContributorResponse(Guid PlayerId, string? Pseudo, int Proposed, int Pending, int Added, int Dismissed, IReadOnlyList<ProposalHistoryItem> Recent);
+/// <param name="Voted">Le nombre de morceaux sur lesquels le compte a voté.</param>
+/// <param name="RecentVotes">Ses votes les plus récents d'abord (le dernier avis du compte sur chaque morceau), au plus <see cref="GetContributorEndpoint.HistoryLimit"/>.</param>
+public sealed record ContributorResponse(
+    Guid PlayerId, string? Pseudo, int Proposed, int Pending, int Added, int Dismissed, IReadOnlyList<ProposalHistoryItem> Recent, int Voted,
+    IReadOnlyList<VoteHistoryItem> RecentVotes);
 
 public static class GetContributorEndpoint
 {
@@ -69,7 +73,7 @@ public static class GetContributorEndpoint
 
     /// <summary>
     /// <c>GET /api/admin/catalogue/contributors/{playerId}</c> : ce qu'un compte a proposé (le décompte de tout, et les plus récentes propositions
-    /// datées, avec ce que l'admin en a fait). Un compte qui n'a rien proposé ou qui n'existe pas : une fiche à zéro, jamais une erreur.
+    /// datées, avec ce que l'admin en a fait ; et ses votes, le dernier avis sur chaque morceau, datés). Un compte qui n'a rien proposé ou qui n'existe pas : une fiche à zéro, jamais une erreur.
     /// </summary>
     [WolverineGet("/api/admin/catalogue/contributors/{playerId}", OperationId = "getContributor")]
     public static async Task<ContributorResponse> Get(Guid playerId, ICatalogueQueries queries, IPlayerDirectory directory, CancellationToken ct)
@@ -77,6 +81,7 @@ public static class GetContributorEndpoint
         var history = await queries.GetContributorHistoryAsync(playerId, HistoryLimit, ct);
         var pseudos = await directory.GetPseudosAsync([playerId], ct);
         return new ContributorResponse(
-            playerId, pseudos.GetValueOrDefault(playerId), history.Pending + history.Added + history.Dismissed, history.Pending, history.Added, history.Dismissed, history.Recent);
+            playerId, pseudos.GetValueOrDefault(playerId), history.Pending + history.Added + history.Dismissed, history.Pending, history.Added, history.Dismissed, history.Recent,
+            history.Voted, history.RecentVotes);
     }
 }

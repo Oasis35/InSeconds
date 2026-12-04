@@ -24,6 +24,7 @@
   "catalogue.too_many_playlists",
   "catalogue.track_in_today_challenge",
   "catalogue.track_in_use",
+  "catalogue.vote_cap_reached",
   "common.bad_request",
   "common.conflict",
   "common.forbidden",

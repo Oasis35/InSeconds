@@ -14,6 +14,8 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
     searchDeezer: vi.fn(() => of(results)),
     updateTrack: vi.fn(() => of({})),
     clearTheme: vi.fn(() => of({ removed: 7 })),
+    sendTrackToVote: vi.fn(() => of({ created: true })),
+    getContributor: vi.fn(),
   };
   let api: CatalogueApi;
 
@@ -50,5 +52,26 @@ describe('CatalogueApi : extrait et versions d\'un morceau', () => {
   it('vide un thème en une requête et rend le nombre de liens retirés', async () => {
     expect(await api.clearTheme(3)).toBe(7);
     expect(client.clearTheme).toHaveBeenCalledWith(3);
+  });
+
+  it('envoie un morceau Deezer au vote et dit si le sas l\'a créé', async () => {
+    expect(await api.sendTrackToVote(42)).toEqual({ created: true });
+    expect(client.sendTrackToVote).toHaveBeenCalledWith({ deezerTrackId: 42 });
+  });
+
+  it('lit les votes donnés d\'un contributeur : choix et décision normalisés', async () => {
+    client.getContributor.mockReturnValue(of({
+      playerId: 'p1', proposed: 0, pending: 0, added: 0, dismissed: 0, recent: [], voted: 2,
+      recentVotes: [
+        { deezerTrackId: 1, artist: 'A', title: 'T1', choice: 'yes', votedAt: '2026-12-01T10:00:00Z', outcome: 'pending', decidedAt: undefined },
+        { deezerTrackId: 2, artist: 'B', title: 'T2', choice: 'autre', votedAt: '2026-12-02T10:00:00Z', outcome: 'added', decidedAt: '2026-12-03T10:00:00Z' },
+      ],
+    }));
+
+    const contributor = await api.getContributor('p1');
+
+    expect(contributor.voted).toBe(2);
+    expect(contributor.votes.map(v => [v.deezerTrackId, v.choice, v.outcome])).toEqual([[1, 'yes', 'pending'], [2, 'unknown', 'added']]);
+    expect(contributor.votes[0].decidedAt).toBeNull();
   });
 });

@@ -163,6 +163,86 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FicheContributeur_MontreLesVotesDonnes_ALAdminSeulement_ARienPourUnCompteSansVote()
+    {
+        var (voter, voterClient) = await NewPlayerAsync();
+        var (quiet, quietClient) = await NewPlayerAsync();
+        var first = await CandidateAsync(601);
+        var second = await CandidateAsync(602);
+        await SubmitAsync(open: true, first, second);
+        Assert.Equal(HttpStatusCode.NoContent, (await VoteAsync(voterClient, first, "yes")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await VoteAsync(voterClient, second, "unknown")).StatusCode);
+        await WaitForAsync("SELECT count(*) FROM catalogue.candidate_vote_history");
+
+        var sheet = (await _app.Admin().GetFromJsonAsync<ContributorResponse>($"/api/admin/catalogue/contributors/{voter}", Ct))!;
+        var none = (await _app.Admin().GetFromJsonAsync<ContributorResponse>($"/api/admin/catalogue/contributors/{quiet}", Ct))!;
+
+        Assert.Equal(2, sheet.Voted);
+        Assert.Equal(new[] { 601L, 602L }, sheet.RecentVotes.Select(v => v.DeezerTrackId).Order().ToArray());
+        Assert.Equal("yes", sheet.RecentVotes.Single(v => v.DeezerTrackId == 601).Choice);
+        Assert.Equal("unknown", sheet.RecentVotes.Single(v => v.DeezerTrackId == 602).Choice);
+        Assert.Equal(0, none.Voted);
+        Assert.Empty(none.RecentVotes);
+        Assert.Equal(HttpStatusCode.Forbidden, (await quietClient.GetAsync($"/api/admin/catalogue/contributors/{voter}", Ct)).StatusCode);
+    }
+
+    private const long NoPreview = 9_000_000_001;
+    private const long NotFound = 8_000_000_001;
+
+    private Task<HttpResponseMessage> SendToVoteAsync(long deezerId, HttpClient? client = null) =>
+        (client ?? _app.Admin()).PostAsJsonAsync($"{Candidates}/send-to-vote", new SendTrackToVote(deezerId), Ct);
+
+    [Fact]
+    public async Task EnvoyerAuVote_UnMorceauDeezerNeuf_EntreAuSasEnOrigineManuelle_EtLeContributeurLeVoit()
+    {
+        var (_, contributor) = await NewPlayerAsync();
+
+        var response = await SendToVoteAsync(501);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True((await response.Content.ReadFromJsonAsync<SendTrackToVoteResult>(Ct))!.Created);
+        Assert.Equal(1L, await CountAsync("catalogue.candidates WHERE deezer_track_id = 501 AND vote_opened_at IS NOT NULL AND source = 0"));
+        Assert.Equal(0L, await CountAsync("catalogue.tracks"));
+        Assert.True((await AdminItemAsync(501))!.InVote);
+        Assert.Single(await ListAsync(contributor));
+    }
+
+    [Fact]
+    public async Task EnvoyerAuVote_UnCandidatDuSas_OuEcarte_OuDejaAuVote_Marche_SansDoublon()
+    {
+        var existing = await CandidateAsync(502);
+        var dismissed = await CandidateAsync(503);
+        await _app.Admin().PutAsJsonAsync($"{Candidates}/dismissed", new DismissCandidates([dismissed], true), Ct);
+
+        var first = await SendToVoteAsync(502);
+        var again = await SendToVoteAsync(502);
+        var restored = await SendToVoteAsync(503);
+
+        foreach (var response in new[] { first, again, restored })
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((await first.Content.ReadFromJsonAsync<SendTrackToVoteResult>(Ct))!.Created);
+        Assert.Equal(2L, await CountAsync("catalogue.candidates WHERE vote_opened_at IS NOT NULL AND dismissed_at IS NULL"));
+        Assert.Equal(1L, await CountAsync("catalogue.candidates WHERE deezer_track_id = 502"));
+        Assert.Equal(existing, await _app.Api.ScalarAsync<int>("SELECT id FROM catalogue.candidates WHERE deezer_track_id = 502"));
+    }
+
+    [Fact]
+    public async Task EnvoyerAuVote_Refus_DejaAuPool409_Plafond409_SansExtrait422_Inconnu422_ContributeurOuAnonyme()
+    {
+        await _app.AddAsync(504);
+        foreach (var deezerId in new long[] { 511, 512, 513 })
+            await SendToVoteAsync(deezerId);
+
+        await CatalogueApi.AssertProblemAsync(await SendToVoteAsync(504), HttpStatusCode.Conflict, "catalogue.duplicate_deezer_id");
+        await CatalogueApi.AssertProblemAsync(await SendToVoteAsync(514), HttpStatusCode.Conflict, "catalogue.vote_cap_reached");
+        await CatalogueApi.AssertProblemAsync(await SendToVoteAsync(NoPreview), HttpStatusCode.UnprocessableEntity, "catalogue.candidate_preview_missing");
+        await CatalogueApi.AssertProblemAsync(await SendToVoteAsync(NotFound), HttpStatusCode.UnprocessableEntity, "catalogue.not_found_on_deezer");
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendToVoteAsync(515, (await NewPlayerAsync()).Client)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendToVoteAsync(515, _app.Api.CreateClient())).StatusCode);
+        Assert.Equal(3L, await CountAsync("catalogue.candidates"));
+    }
+
+    [Fact]
     public async Task Voter_RemplaceLaVoix_SansLaDoubler_EtLaMemeVoixRedonneeNeChangeRien()
     {
         var id = await CandidateAsync(101);

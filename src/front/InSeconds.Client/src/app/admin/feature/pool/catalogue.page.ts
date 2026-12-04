@@ -10,6 +10,7 @@ import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { TrackDetailComponent } from '../../ui/pool/track-detail/track-detail.component';
 import { injectDetailParam } from '../detail/detail-param';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
+import { firstValueFrom } from 'rxjs';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
@@ -25,6 +26,7 @@ import { PoolToolbarComponent } from '../../ui/pool/pool-toolbar/pool-toolbar.co
 import { PoolViewSelectorComponent } from '../../ui/pool/pool-view-selector/pool-view-selector.component';
 import { SearchPanelComponent } from '../../ui/pool/search-panel/search-panel.component';
 import { DeleteTrackDialog } from './delete-track/delete-track.dialog';
+import { ResultAction, ResultActionsSheet } from './result-actions/result-actions.sheet';
 import { EditTrackDialog } from './edit-track/edit-track.dialog';
 import { ReplaceTrackDialog } from './replace-track/replace-track.dialog';
 
@@ -92,7 +94,7 @@ const DIALOG_MAX_WIDTH = '26rem';
           (queryChange)="onSearchQuery($event)"
           (toggleLink)="toggleLink()"
           (preview)="previewResult($event)"
-          (add)="search.add($event.deezerTrackId)" />
+          (add)="chooseResultAction($event)" />
       }
 
       <app-pool-filter-bar
@@ -314,6 +316,14 @@ export class CataloguePage {
   /** Un résultat Deezer s'écoute dans la même fenêtre qu'un morceau du pool, avec l'extrait déjà reçu. */
   protected previewResult(result: DeezerResult): void {
     this.modal.open(PreviewTrackDialog, { data: result, maxWidth: DIALOG_MAX_WIDTH, injector: this.injector });
+  }
+
+  /** Le « + » d'un résultat Deezer ouvre un panneau bas : ajouter au pool, ou envoyer au vote des contributeurs. Fermé sans choix, rien ne part. */
+  protected async chooseResultAction(result: DeezerResult): Promise<void> {
+    const ref = this.modal.openSheet<ResultAction, DeezerResult, ResultActionsSheet>(ResultActionsSheet, { data: result, injector: this.injector });
+    const action = await firstValueFrom(ref.closed);
+    if (action === 'pool') await this.search.add(result.deezerTrackId);
+    else if (action === 'vote') await this.search.sendToVote(result.deezerTrackId);
   }
 
   protected listen(track: PoolTrack): void {
