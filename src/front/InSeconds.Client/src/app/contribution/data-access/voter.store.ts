@@ -11,6 +11,8 @@ export const UNDO_WINDOW_MS = 6000;
 interface VoterState {
   tracks: readonly VoteTrack[];
   loading: boolean;
+  /** Le vote est ouvert ? `null` tant que le serveur n'a pas répondu ; fermé, l'écran le dit au lieu d'une liste vide. */
+  open: boolean | null;
   loadError: AppError | null;
   /** Le morceau dont la voix est rouverte (« Changer mon vote », « Annuler »). */
   editingId: number | null;
@@ -26,7 +28,7 @@ interface VoterState {
  * n'en pose pas une autre. Un morceau qui n'est plus au vote (404) sort de la liste sans bruit (piège 54 : jamais de raison).
  */
 export const VoterStore = signalStore(
-  withState<VoterState>({ tracks: [], loading: false, loadError: null, editingId: null, undoId: null, sending: false, voteError: null }),
+  withState<VoterState>({ tracks: [], loading: false, open: null, loadError: null, editingId: null, undoId: null, sending: false, voteError: null }),
   withComputed(store => {
     const current = computed(() => {
       const editing = store.editingId();
@@ -39,7 +41,7 @@ export const VoterStore = signalStore(
       remaining: computed(() => store.tracks().filter(track => track.myChoice === null && track.candidateId !== current()?.candidateId).length),
       /** Les morceaux déjà votés (hors carte en cours). */
       voted: computed(() => store.tracks().filter(track => track.myChoice !== null && track.candidateId !== current()?.candidateId)),
-      empty: computed(() => !store.loading() && store.loadError() === null && store.tracks().length === 0),
+      empty: computed(() => !store.loading() && store.open() !== false && store.loadError() === null && store.tracks().length === 0),
       allVoted: computed(() => !store.loading() && store.tracks().length > 0 && current() === null),
     };
   }),
@@ -61,8 +63,11 @@ export const VoterStore = signalStore(
       async load(): Promise<void> {
         patchState(store, { loading: true, loadError: null });
         try {
-          sync(await api.listVotes());
-          patchState(store, { loading: false });
+          // Si le statut ne répond pas, l'écran reste utilisable (ouvert) : la liste dira elle-même ce qui ne va pas.
+          const open = await api.votesOpen().catch(() => true);
+          if (open) sync(await api.listVotes());
+          else sync([]);
+          patchState(store, { loading: false, open });
         } catch (error) {
           patchState(store, { loading: false, loadError: await toAppError(error) });
         }

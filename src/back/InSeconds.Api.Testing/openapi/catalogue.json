@@ -2287,11 +2287,15 @@
       },
       "ContribStatusResponse": {
         "required": [
-          "proposalsOpen"
+          "proposalsOpen",
+          "votesOpen"
         ],
         "type": "object",
         "properties": {
           "proposalsOpen": {
+            "type": "boolean"
+          },
+          "votesOpen": {
             "type": "boolean"
           }
         }

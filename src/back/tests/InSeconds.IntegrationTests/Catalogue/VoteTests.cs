@@ -66,6 +66,13 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
     private static Task<HttpResponseMessage> VoteAsync(HttpClient client, int candidateId, string choice) =>
         client.PutAsJsonAsync($"{Votes}/{candidateId}", new CastVote(choice), Ct);
 
+    [Fact]
+    public async Task Statut_DitQueLeVoteEstOuvert()
+    {
+        var (_, client) = await NewPlayerAsync();
+        Assert.True((await client.GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!.VotesOpen);
+    }
+
     private static async Task<List<VoteItem>> ListAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<List<VoteItem>>(Votes, Ct))!;
 

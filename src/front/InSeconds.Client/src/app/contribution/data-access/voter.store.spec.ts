@@ -25,6 +25,20 @@ describe('VoterStore', () => {
     expect(store.undoId()).toBeNull();
   });
 
+  it('vote fermé : pas de liste, l\'état le dit ; statut muet : l\'écran reste ouvert', async () => {
+    const store = TestBed.inject(VoterStore);
+    api.votesOpenValue = false;
+    await store.load();
+    expect(store.open()).toBe(false);
+    expect(store.empty()).toBe(false);
+    expect(api.calls).not.toContain('listVotes');
+
+    api.statusError = apiProblem(500, 'common.internal_error');
+    await store.load();
+    expect(store.open()).toBe(true);
+    expect(store.tracks().length).toBe(3);
+  });
+
   it('une seconde voix pendant l\'envoi de la première ne part pas', async () => {
     const store = TestBed.inject(VoterStore);
     await store.load();

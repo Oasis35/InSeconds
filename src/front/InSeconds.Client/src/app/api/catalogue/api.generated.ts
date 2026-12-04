@@ -2876,6 +2876,7 @@ export interface ClearThemeResult {
 
 export interface ContribStatusResponse {
     proposalsOpen: boolean;
+    votesOpen: boolean;
 
     [key: string]: any;
 }

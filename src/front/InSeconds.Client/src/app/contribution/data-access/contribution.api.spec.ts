@@ -29,6 +29,8 @@ describe('ContributionApi', () => {
     client.contribStatus.mockReturnValue(of({ proposalsOpen: false }));
 
     expect(await TestBed.inject(ContributionApi).proposalsOpen()).toBe(false);
+    client.contribStatus.mockReturnValue(of({ proposalsOpen: true, votesOpen: false }));
+    expect(await TestBed.inject(ContributionApi).votesOpen()).toBe(false);
   });
 
   it("propose un morceau par son identifiant Deezer", async () => {

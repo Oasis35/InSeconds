@@ -24,8 +24,11 @@ public sealed class VoteOptions
 
     public const int DefaultMinVotes = 3;
 
-    /// <summary>Interrupteur : fermé, la liste à voter est vide et toute voix est refusée comme celle d'un candidat qui n'est plus au vote.</summary>
-    public bool Enabled { get; set; }
+    /// <summary>
+    /// Interrupteur, **ouvert par défaut** et indépendant de celui des propositions (<c>Catalogue:Contributions:Enabled</c>) : fermé, la liste à voter
+    /// est vide et toute voix est refusée comme celle d'un candidat qui n'est plus au vote.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
 
     /// <summary>Le plafond de candidats soumis au vote en même temps : l'admin n'en ouvre pas plus, les contributeurs ne sont pas noyés.</summary>
     public int MaxOpen { get; set; } = DefaultMaxOpen;

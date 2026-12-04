@@ -33,6 +33,16 @@ describe('VoterPage', () => {
     return { fixture, el, q, click };
   }
 
+  it('vote fermé : dit « fermé pour le moment » sans charger la liste', async () => {
+    api.votesOpenValue = false;
+    const { el, q } = await render();
+
+    expect(q('voter-closed')).not.toBeNull();
+    expect(el.textContent).toContain('contribution.vote.closedTitle');
+    expect(q('voter-empty')).toBeNull();
+    expect(api.calls).not.toContain('listVotes');
+  });
+
   it('montre le premier morceau sans voix, sa question, ses trois réponses et ce qui reste, sans pochette', async () => {
     const { el, q } = await render();
 

@@ -9,6 +9,11 @@
         <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
         <button appButton type="button" variant="secondary" data-testid="voter-retry" (click)="store.load()">{{ 'common.retry' | translate }}</button>
       </div>
+    } @else if (store.open() === false) {
+      <output class="flex flex-col gap-1 py-6 text-center" data-testid="voter-closed">
+        <p class="text-base font-semibold" style="color:var(--text-hi)">{{ 'contribution.vote.closedTitle' | translate }}</p>
+        <p class="text-sm" style="color:var(--text-light)">{{ 'contribution.vote.closedText' | translate }}</p>
+      </output>
     } @else if (store.empty()) {
       <p class="text-sm" style="color:var(--text-muted)" data-testid="voter-empty">{{ 'contribution.vote.empty' | translate }}</p>
     } @else {

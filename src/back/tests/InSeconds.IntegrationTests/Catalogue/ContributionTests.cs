@@ -123,6 +123,8 @@ public class ContributionTests(PostgresFixture postgres) : IAsyncLifetime
         await closed.Api.ExecuteAsync($"INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{id}', 'y@example.com', 'yza')");
         await closed.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'catalogue.contribute', now())");
         Assert.False((await closed.Api.CreateClient(new TestUser(id, false)).GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!.ProposalsOpen);
+        // Le vote est ouvert par défaut, même propositions fermées : les deux interrupteurs sont indépendants.
+        Assert.True((await closed.Api.CreateClient(new TestUser(id, false)).GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!.VotesOpen);
     }
 
     [Fact]
