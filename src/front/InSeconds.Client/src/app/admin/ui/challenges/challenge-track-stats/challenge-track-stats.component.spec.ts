@@ -30,7 +30,7 @@ describe('ChallengeTrackStatsComponent', () => {
     const { element } = render(track({ position: 3 }));
 
     expect(element.querySelector('p')!.textContent!.trim()).toBe('3. Daft Punk - One More Time');
-    expect(element.querySelectorAll('p').length).toBe(1);
+    expect(element.querySelectorAll('p')).toHaveLength(1);
   });
 
   it('la barre de réussite (artiste ou titre trouvé)', () => {
