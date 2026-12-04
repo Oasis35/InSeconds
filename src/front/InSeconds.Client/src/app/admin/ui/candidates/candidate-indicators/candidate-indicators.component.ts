@@ -9,14 +9,14 @@ const COLUMN_OF: Readonly<Record<DataSource, string>> = {
   players: 'items-baseline @min-[40rem]:col-start-2',
   deezer:
     'items-start @min-[40rem]:col-start-3 not-first:mt-2 not-first:-mx-2 not-first:px-2 not-first:py-2 not-first:rounded-lg not-first:bg-[rgb(var(--rgb-violet)/0.14)] ' +
-    '@min-[40rem]:not-first:m-0 @min-[40rem]:not-first:p-0 @min-[40rem]:not-first:rounded-none @min-[40rem]:not-first:bg-transparent',
+    '@min-[40rem]:not-first:mt-0 @min-[40rem]:not-first:mx-0 @min-[40rem]:not-first:py-1.5',
 };
 
 /**
  * La bande d'indicateurs d'une carte du sas : **une ligne par source** (Contributeurs, Joueurs, puis les sources externes : Deezer), le nom de la
  * source à gauche, ses indicateurs à droite. Une source sans donnée n'a pas de ligne : ni tiret ni « 0 ». Ce qui vient de nos propres joueurs (le
  * taux « Trouvé » de l'artiste au pool) et des contributeurs est en violet, la couleur des autres joueurs ; Deezer reste neutre et se reconnaît à son
- * logo officiel (blanc, non modifié) ; sur un téléphone, sa ligne est un bloc à fond violet léger (14 %) qui la sépare des lignes de nos joueurs. Une source de plus (YouTube, Claude…) sera une ligne de plus.
+ * logo officiel (blanc, non modifié) ; sa ligne est un bloc à fond violet léger (14 %) qui la sépare des lignes de nos joueurs. Une source de plus (YouTube, Claude…) sera une ligne de plus.
  *
  * Repliée, une ligne ne montre que ses indicateurs principaux (vote, taux, rang et fans) ; au toucher de la bande, chaque ligne ajoute ses détails
  * (barre et totaux du vote, proposant, réponses derrière le taux, année et playlists suivies). La bande est un seul bouton de 44 px. Sur un téléphone
