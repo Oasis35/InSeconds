@@ -23,8 +23,16 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
             .Where(c => c.Status == CandidateStatus.Pending && c.DismissedAt == null)
             .OrderBy(c => c.Id).Select(c => c.Id).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<int>> ListMissingFansCandidateIdsAsync(CancellationToken ct) =>
+        await db.Set<Candidate>().AsNoTracking()
+            .Where(c => c.Status == CandidateStatus.Ready && c.ArtistFans == null && c.DismissedAt == null)
+            .OrderBy(c => c.Id).Select(c => c.Id).ToListAsync(ct);
+
     public async Task<IReadOnlyList<Candidate>> ListCandidatesToReadAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
-        await db.Set<Candidate>().AsNoTracking().Where(c => ids.Contains(c.Id) && c.Status == CandidateStatus.Pending).OrderBy(c => c.Id).ToListAsync(ct);
+        await db.Set<Candidate>().AsNoTracking()
+            .Where(c => ids.Contains(c.Id)
+                && (c.Status == CandidateStatus.Pending || (c.Status == CandidateStatus.Ready && c.ArtistFans == null && c.DismissedAt == null)))
+            .OrderBy(c => c.Id).ToListAsync(ct);
 
     // Une requête par candidat (ExecuteUpdate) : jamais la transaction d'un handler, la lecture de Deezer dure plusieurs secondes.
     public async Task SaveCandidateReadsAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct)
@@ -39,6 +47,8 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
             var rank = candidate.Rank;
             var preview = candidate.PreviewStatus;
             var albumId = candidate.AlbumId;
+            var artistId = candidate.ArtistId;
+            var artistFans = candidate.ArtistFans;
             var readAt = candidate.ReadAt;
             await db.Set<Candidate>().Where(c => c.Id == candidate.Id).ExecuteUpdateAsync(s => s
                 .SetProperty(c => c.Status, status)
@@ -49,8 +59,33 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
                 .SetProperty(c => c.Rank, rank)
                 .SetProperty(c => c.PreviewStatus, preview)
                 .SetProperty(c => c.AlbumId, albumId)
+                .SetProperty(c => c.ArtistId, artistId)
+                .SetProperty(c => c.ArtistFans, artistFans)
                 .SetProperty(c => c.ReadAt, readAt), ct);
         }
+    }
+
+    // Une requête par candidat, sur les deux colonnes seulement : un candidat écarté, ajouté ou supprimé pendant la lecture n'est jamais écrasé.
+    public async Task SaveArtistFansAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct)
+    {
+        foreach (var candidate in candidates)
+        {
+            var artistId = candidate.ArtistId;
+            var artistFans = candidate.ArtistFans;
+            await db.Set<Candidate>().Where(c => c.Id == candidate.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.ArtistId, artistId)
+                .SetProperty(c => c.ArtistFans, artistFans), ct);
+        }
+    }
+
+    public async Task<IReadOnlyDictionary<long, int>> FindKnownArtistFansAsync(IReadOnlyCollection<long> artistIds, CancellationToken ct)
+    {
+        if (artistIds.Count == 0)
+            return new Dictionary<long, int>();
+        var rows = await db.Set<Candidate>().AsNoTracking()
+            .Where(c => c.ArtistId != null && c.ArtistFans != null && artistIds.Contains(c.ArtistId.Value))
+            .Select(c => new { ArtistId = c.ArtistId!.Value, Fans = c.ArtistFans!.Value }).ToListAsync(ct);
+        return rows.GroupBy(r => r.ArtistId).ToDictionary(g => g.Key, g => g.Max(r => r.Fans));
     }
 
     public async Task<IReadOnlySet<long>> DeezerIdsKnownAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>

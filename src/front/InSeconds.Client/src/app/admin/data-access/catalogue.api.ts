@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CandidateItem, VoteHistoryItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
 } from '../../api/catalogue/api.generated';
-import { Candidate, CandidatePriority, CandidateSource, CandidateStatus } from '../domain/candidates';
+import { Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
 import { Contributor, ContributionsSettings, GivenVote, VoteChoice, VotesSettings, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
@@ -88,8 +88,13 @@ export class CatalogueApi {
   }
 
   /** Le sas « À valider » : tous les candidats (écartés compris), sans l'adresse d'un extrait (elle expire : voir `candidatePreviewUrl`). */
-  async listCandidates(): Promise<Candidate[]> {
-    return (await firstValueFrom(this.client.listCandidates())).map(toCandidate);
+  async listCandidates(sort: CandidateSort = 'default'): Promise<Candidate[]> {
+    return (await firstValueFrom(this.client.listCandidates(sort === 'default' ? undefined : sort))).map(toCandidate);
+  }
+
+  /** Remet à la lecture les candidats dont les fans de l'artiste sont vides (« Relire les fans ») ; rend leur nombre, la lecture se fait en arrière-plan. */
+  async rereadCandidateFans(): Promise<number> {
+    return (await firstValueFrom(this.client.rereadCandidateFans())).count;
   }
 
   /** Relance la lecture chez Deezer des candidats pas encore lus ; rend leur nombre. */
@@ -225,6 +230,11 @@ function toCandidate(item: CandidateItem): Candidate {
     inVote: item.inVote ?? false,
     votes: { yes: item.votesYes ?? 0, no: item.votesNo ?? 0, unknown: item.votesUnknown ?? 0 },
     voteResultReady: item.voteResultReady ?? false,
+    artistFans: item.artistFans ?? null,
+    playlistCount: item.playlistCount ?? null,
+    artistFoundPercent: item.artistFoundPercent ?? null,
+    artistAnswerCount: item.artistAnswerCount ?? 0,
+    artistPoolTrackCount: item.artistPoolTrackCount ?? 0,
   };
 }
 
@@ -332,6 +342,7 @@ function toSources(r: SourcesResponse): Sources {
     enabled: r.enabled,
     perRun: r.perRun,
     maxPlaylists: r.maxPlaylists,
+    candidatesWithoutFans: r.candidatesWithoutFans ?? 0,
     playlists: r.playlists.map(toFollowedPlaylist),
     pool: { total: r.pool.total, bands: r.pool.bands.map(b => ({ from: b.from ?? null, to: b.to ?? null, count: b.count, percent: b.percent, targetPercent: b.targetPercent })) },
   };

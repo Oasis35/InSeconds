@@ -61,6 +61,7 @@
       "theme_not_found": "This theme no longer exists: reload the list.",
       "track_in_use": "This track has already been used in a challenge: it cannot be deleted (disable it instead).",
       "vote_cap_reached": "The cap of tracks in the vote is reached: withdraw one first.",
+      "invalid_candidate_sort": "This sort does not exist: reload the page.",
       "track_in_today_challenge": "This track is in a challenge in progress: try again once it is over.",
       "candidate_not_found": "This track is no longer in the list: reload the list.",
       "candidate_preview_missing": "Deezer no longer has a preview for this track.",
@@ -1121,8 +1122,40 @@
       "withdrawDone": "{{ changed }} withdrawn from the vote, {{ skipped }} skipped.",
       "voteTotals": "{{ yes }} yes · {{ no }} no · {{ unknown }} don't know it",
       "voteTooFew": "Only {{ count }} vote(s): too few to conclude.",
-      "sourceBy": "Contributor · {{ pseudo }}",
-      "proposedBy": "proposed by {{ count }}"
+      "sortBy": "Sort by",
+      "sort": {
+        "default": "Priority, then rank",
+        "rank": "Deezer rank",
+        "fans": "Artist fans",
+        "rate": "Artist rate",
+        "added": "Date added"
+      },
+      "origin": {
+        "suggestion": "via Deezer",
+        "manual": "added by hand",
+        "contributor": "proposed by a contributor",
+        "contributorBy": "proposed by {{ pseudo }}"
+      },
+      "dataSource": {
+        "contributors": "Contributors",
+        "players": "Players"
+      },
+      "indicator": {
+        "details": "Details",
+        "vote": "Vote",
+        "voteYes": "{{ yes }} yes / {{ total }}",
+        "voteFew": "{{ count }} vote(s)",
+        "found": "Artist found",
+        "foundTitle": "\"Found\" rate of the artist's tracks already in the pool",
+        "percent": "{{ value }}%",
+        "foundDetail": "{{ answers }} answers, {{ tracks }} track(s) in the pool",
+        "rank": "Rank",
+        "fans": "Fans",
+        "year": "Year {{ year }}",
+        "playlists": "{{ count }} followed playlist(s)",
+        "proposedByFirst": "Proposed by {{ count }} account(s), {{ pseudo }} first",
+        "proposedByCount": "Proposed by {{ count }} account(s)"
+      }
     },
     "pageSize": {
       "label": "Per page"
@@ -1211,6 +1244,18 @@
       "pickAll": "Select the {{count}} filtered tracks"
     },
     "sasSources": {
+      "groups": {
+        "contributors": "Contributors"
+      },
+      "fans": {
+        "title": "Artist fans",
+        "help": "Candidates in the queue whose artist's fans are unknown are read again from Deezer, in small batches. An artist Deezer does not give is tried again on the next pass.",
+        "reread": "Read the fans again",
+        "queued": "{{ count }} candidate(s) queued: the fans show up in \"To validate\" in a few moments.",
+        "summaryTodo": "{{ count }} candidate(s) without fans",
+        "summaryQueued": "{{ count }} queued, reading",
+        "summaryDone": "Every candidate has its fans"
+      },
       "title": "Sources",
       "help": "Where the proposed tracks come from. Nothing enters the pool without your click.",
       "balance": {

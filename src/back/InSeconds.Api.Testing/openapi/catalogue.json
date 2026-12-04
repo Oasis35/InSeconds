@@ -154,7 +154,26 @@
           "Catalogue"
         ],
         "operationId": "listCandidates",
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -184,6 +203,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RereadCandidatesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/candidates/reread-fans": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "rereadCandidateFans",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RereadFansResult"
                 }
               }
             }
@@ -2382,6 +2421,44 @@
           "voteResultReady": {
             "type": "boolean",
             "default": false
+          },
+          "artistFans": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playlistCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "artistFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "artistAnswerCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "artistPoolTrackCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "addedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -3049,6 +3126,18 @@
           }
         }
       },
+      "RereadFansResult": {
+        "required": [
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RunSuggestionsResponse": {
         "required": [
           "started"
@@ -3138,6 +3227,11 @@
           },
           "pool": {
             "$ref": "#/components/schemas/PoolBalanceResponse"
+          },
+          "candidatesWithoutFans": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -3718,6 +3812,9 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.RereadCandidatesEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.RereadFansEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.DismissCandidatesEndpoint"

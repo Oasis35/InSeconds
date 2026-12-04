@@ -27,8 +27,14 @@ public interface ICandidateStore
     Task<IReadOnlyList<int>> ListPendingCandidateIdsAsync(CancellationToken ct);
 
     /// <summary>
+    /// Les identifiants des candidats lus dont les fans de l'artiste ne sont pas connus (écartés exclus), dans l'ordre d'import : ce que « Relire les
+    /// fans » remet à la lecture. Un candidat qui a déjà ses fans n'y figure pas.
+    /// </summary>
+    Task<IReadOnlyList<int>> ListMissingFansCandidateIdsAsync(CancellationToken ct);
+
+    /// <summary>
     /// Les candidats de ces identifiants encore à lire, renvoyés **détachés** : la lecture appelle Deezer, rien ne doit rester suivi ni sous
-    /// transaction pendant ce temps.
+    /// transaction pendant ce temps. « À lire » : pas encore lus chez Deezer, ou lus mais sans les fans de leur artiste (<see cref="Candidate.NeedsArtistFans"/>).
     /// </summary>
     Task<IReadOnlyList<Candidate>> ListCandidatesToReadAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
 
@@ -37,6 +43,15 @@ public interface ICandidateStore
     /// <see cref="Candidate.RecordRead"/> ou <see cref="Candidate.RecordNotFound"/>. Un candidat supprimé entre-temps est ignoré.
     /// </summary>
     Task SaveCandidateReadsAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct);
+
+    /// <summary>
+    /// Enregistre tout de suite (sa propre requête) l'artiste et ses fans de ces candidats (<see cref="Candidate.ArtistId"/>, <see cref="Candidate.ArtistFans"/>),
+    /// sans toucher au reste : un candidat écarté, ajouté ou supprimé entre-temps n'est jamais écrasé.
+    /// </summary>
+    Task SaveArtistFansAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct);
+
+    /// <summary>Les fans déjà lus de ces artistes (par identifiant Deezer d'artiste), pris sur les candidats qui les ont : un artiste n'est demandé qu'une fois à Deezer.</summary>
+    Task<IReadOnlyDictionary<long, int>> FindKnownArtistFansAsync(IReadOnlyCollection<long> artistIds, CancellationToken ct);
 
     /// <summary>Parmi ces identifiants Deezer, ceux qui sont déjà candidats (écartés compris : un morceau écarté n'est jamais reproposé).</summary>
     Task<IReadOnlySet<long>> DeezerIdsKnownAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);

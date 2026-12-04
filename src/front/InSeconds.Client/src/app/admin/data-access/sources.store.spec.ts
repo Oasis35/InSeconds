@@ -156,6 +156,40 @@ describe('SourcesStore', () => {
     expect(store.contributions()).not.toBeNull();
   });
 
+  describe('relire les fans', () => {
+    it('met les candidats sans fans en file, dit combien, et relit l\'écran', async () => {
+      await setup({ getSources: vi.fn(async () => sources({ candidatesWithoutFans: 12 })), rereadCandidateFans: vi.fn(async () => 12) });
+      expect(store.sources()?.candidatesWithoutFans).toBe(12);
+      expect(store.fansQueued()).toBeNull();
+
+      expect(await store.rereadFans()).toBeNull();
+
+      expect(api.rereadCandidateFans).toHaveBeenCalledTimes(1);
+      expect(store.fansQueued()).toBe(12);
+      expect(api.getSources).toHaveBeenCalledTimes(2);
+    });
+
+    it('rend l\'erreur du serveur sans rien dire de mis en file', async () => {
+      await setup({ rereadCandidateFans: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+
+      const error = await store.rereadFans();
+
+      expect(error?.code).toBe('common.unavailable');
+      expect(store.fansQueued()).toBeNull();
+    });
+
+    it('oublie le dernier compte rendu quand on relance', async () => {
+      await setup({ rereadCandidateFans: vi.fn(async () => 3) });
+      await store.rereadFans();
+      expect(store.fansQueued()).toBe(3);
+
+      api.rereadCandidateFans.mockResolvedValue(0);
+      await store.rereadFans();
+
+      expect(store.fansQueued()).toBe(0);
+    });
+  });
+
   it('garde l\'écran Sources quand seuls les réglages des contributeurs ne se lisent pas', async () => {
     await setup({ getContributionsSettings: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
 

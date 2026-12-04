@@ -127,6 +127,8 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
             table.HasCheckConstraint("ck_candidates_preview_status", "preview_status IN (0, 1, 2)");
             table.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
             table.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");
+            table.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
+            table.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
         });
         builder.HasKey(c => c.Id);
         // Identifiant tiré d'une séquence dès l'ajout : les messages de lecture le portent avant l'enregistrement de la transaction.
@@ -143,6 +145,8 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         // Ignoré : calculé depuis DismissedAt.
         builder.Ignore(c => c.IsDismissed);
         builder.Ignore(c => c.IsInVote);
+        builder.Ignore(c => c.NeedsArtistFans);
+        builder.Ignore(c => c.NeedsTrackRead);
     }
 }
 

@@ -16,7 +16,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
                 "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "contribCastVote", "contribCountVotes", "contribListProposals", "contribListVotes",
                 "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal", "deleteTheme", "deleteTrack", "dismissCandidates", "followPlaylist", "getCandidatePreview",
                 "getCatalogueHealth", "getContributionsSettings", "getContributor", "getSources", "getVotesSettings", "listCandidates", "listThemes", "listTracks",
-                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setThemeIcon", "setTrackDisabled",
+                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidateFans", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setThemeIcon", "setTrackDisabled",
                 "setTrackThemes", "submitCandidatesToVote", "unfollowPlaylist", "updateContributionsSettings", "updateSourcesSettings", "updateTrack", "updateVotesSettings",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
@@ -46,6 +46,11 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         Assert.Equal("/api/admin/catalogue/candidates/dismissed", PathOf(document, "dismissCandidates"));
         Assert.Equal("/api/admin/catalogue/candidates/add", PathOf(document, "addCandidates"));
         Assert.Equal("/api/admin/catalogue/candidates/reread", PathOf(document, "rereadCandidates"));
+        Assert.Equal("/api/admin/catalogue/candidates/reread-fans", PathOf(document, "rereadCandidateFans"));
+        Assert.Equal("post", MethodOf(document, "rereadCandidateFans"));
+        // Le tri du sas est un paramètre de requête, refusé en 400 s'il est inconnu.
+        Assert.Equal("sort", Operation(document, "listCandidates")["parameters"]![0]!["name"]!.GetValue<string>());
+        Assert.Contains("400", Codes(document, "listCandidates"));
         Assert.Equal("/api/admin/catalogue/candidates/{id}/preview", PathOf(document, "getCandidatePreview"));
     }
 
@@ -58,7 +63,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         foreach (var name in new[]
                  {
                      "AddTrack", "RenameTrack", "UpdateTrack", "SetTrackDisabled", "TrackSummary", "TrackListItem", "TrackDisabledResponse",
-                     "TrackSuggestion", "DeezerTrackResult", "ProblemDetails", "CandidateItem",
+                     "TrackSuggestion", "DeezerTrackResult", "ProblemDetails", "CandidateItem", "RereadFansResult",
                      "DismissCandidates", "AddCandidates", "AddCandidatesResult", "CandidatePreview",
                  })
             Assert.Contains(name, schemas);

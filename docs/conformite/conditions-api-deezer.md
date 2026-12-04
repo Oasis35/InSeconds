@@ -33,6 +33,7 @@ Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer 
 ### 3. Attribution : conforme
 
 - Le badge officiel « À écouter sur Deezer » et le lien vers la page Deezer de chaque morceau répondent à la demande de mentionner Deezer. Utiliser le badge tel quel, sans le modifier (les conditions intègrent les « Trademark Guidelines », art. II).
+- Le **logo de Deezer** (`public/logos/deezer.svg`, version blanche du kit de marque, ni déformé ni recoloré) n'apparaît que dans l'écran admin du sas, pour attribuer à Deezer le rang et les fans de l'artiste (ligne « Deezer » de la carte, intitulé du groupe Deezer de l'écran Sources), et dans les maquettes `docs/admin/maquettes/sas-indicateurs/` : une image statique de l'application, pas un contenu de l'API, jamais dans une page publique.
 - La page `/legal` (mentions légales) a une section « Contenus musicaux » : contenus fournis par Deezer, site non affilié.
 
 ### 4. Usage non commercial : conforme, avec une nuance
@@ -66,4 +67,4 @@ Le dépôt est public : une capture de l'app qui montrerait une pochette y stock
 ## Rappels
 
 - Deezer peut couper l'accès à tout moment, sans préavis (art. II c). Il n'existe ni API payante ni certification.
-- Quota d'environ 50 requêtes par 5 s : respecté par `catalogue-refresh` (lots de 10 toutes les 1,5 s, piège 16) ; `catalogue-suggest-new` fait une requête par liste suivie, puis la lecture des candidats déposés passe par les mêmes lots espacés.
+- Quota d'environ 50 requêtes par 5 s : respecté par `catalogue-refresh` (lots de 10 toutes les 1,5 s, piège 16) ; `catalogue-suggest-new` fait une requête par liste suivie, puis la lecture des candidats déposés passe par les mêmes lots espacés ; elle lit aussi les fans de l'artiste, **un appel `/artist/{id}` par artiste distinct** après une pause d'un lot (`Refresh:BatchDelay`), jamais deux lots à la fois (file locale `Sequential`).

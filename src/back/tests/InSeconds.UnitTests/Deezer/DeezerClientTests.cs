@@ -5,7 +5,7 @@ using InSeconds.UnitTests.Support;
 
 namespace InSeconds.UnitTests.Deezer;
 
-/// <summary>Le client Deezer : ses cinq ports, ses erreurs renvoyées en HTTP 200 (piège 16) et le téléchargement d'extrait (piège 50).</summary>
+/// <summary>Le client Deezer : ses sept ports, ses erreurs renvoyées en HTTP 200 (piège 16) et le téléchargement d'extrait (piège 50).</summary>
 public class DeezerClientTests
 {
     private const string Quota = """{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""";
@@ -183,6 +183,63 @@ public class DeezerClientTests
     [Fact]
     public async Task Preview_CorpsQuiNEstPasDuJson_Indisponible() =>
         Assert.IsType<PreviewLookup.Unavailable>(await Create(Ok("<html>oups</html>")).GetPreviewAsync(123, Ct));
+
+    // ---------- Artiste (IArtistLookup) : les fans ----------
+
+    [Fact]
+    public async Task Artiste_LitLesFans()
+    {
+        var handler = Ok("""{"id":27,"name":"Daft Punk","nb_fan":4521987}""");
+
+        var lookup = await Create(handler).GetArtistAsync(27, Ct);
+
+        Assert.Equal("/artist/27", handler.LastRequest!.RequestUri!.PathAndQuery);
+        Assert.Equal(new ArtistLookup.Found(27, 4_521_987), lookup);
+    }
+
+    // Zéro fan est une réponse : Deezer a répondu, l'artiste n'a simplement personne.
+    [Fact]
+    public async Task Artiste_ZeroFan_EstUneReponse() =>
+        Assert.Equal(new ArtistLookup.Found(5, 0), await Create(Ok("""{"id":5,"name":"A","nb_fan":0}""")).GetArtistAsync(5, Ct));
+
+    // Sans « nb_fan » (corps vide, réponse tronquée), la réponse ne dit rien de l'artiste : il ne doit jamais devenir « sans fan ».
+    [Theory]
+    [InlineData("""{"id":5,"name":"A"}""")]
+    [InlineData("null")]
+    public async Task Piege16_Artiste_ReponseSansNbFan_Indisponible_PasZeroFan(string body) =>
+        Assert.IsType<ArtistLookup.Unavailable>(await Create(Ok(body)).GetArtistAsync(5, Ct));
+
+    [Fact]
+    public async Task Piege16_Artiste_ErreurNoData800_NonTrouve() =>
+        Assert.IsType<ArtistLookup.NotFound>(await Create(Ok(NoData)).GetArtistAsync(5, Ct));
+
+    [Theory]
+    [InlineData(Quota)]
+    [InlineData(Busy)]
+    [InlineData("""{"error":{"type":"Exception","message":"?","code":9999}}""")]
+    public async Task Piege16_Artiste_ErreurDeezerEnHttp200_Indisponible_PasNonTrouve(string body) =>
+        Assert.IsType<ArtistLookup.Unavailable>(await Create(Ok(body)).GetArtistAsync(5, Ct));
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task Artiste_ErreurHttp_Indisponible(HttpStatusCode status) =>
+        Assert.IsType<ArtistLookup.Unavailable>(await Create(new StubHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(status)))).GetArtistAsync(5, Ct));
+
+    [Fact]
+    public async Task Artiste_CorpsQuiNEstPasDuJson_Indisponible() =>
+        Assert.IsType<ArtistLookup.Unavailable>(await Create(Ok("<html>oups</html>")).GetArtistAsync(5, Ct));
+
+    [Fact]
+    public async Task Morceau_LitLArtisteChezDeezer_OuRienSiLaReponseNeLeDonnePas()
+    {
+        var withId = await Create(Ok("""{"id":1,"title":"T","artist":{"id":27,"name":"Daft Punk"}}""")).GetTrackAsync(1, Ct);
+        var withoutId = await Create(Ok("""{"id":2,"title":"T","artist":{"name":"Daft Punk"}}""")).GetTrackAsync(2, Ct);
+
+        Assert.Equal(27, Assert.IsType<TrackMetadataLookup.Found>(withId).Track.ArtistId);
+        Assert.Null(Assert.IsType<TrackMetadataLookup.Found>(withoutId).Track.ArtistId);
+    }
 
     // ---------- Morceau (ITrackMetadataSource) ----------
 

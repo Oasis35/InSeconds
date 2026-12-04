@@ -51,8 +51,18 @@ describe('CandidateListComponent', () => {
     expect(withdrawn).toEqual([2]);
   });
 
-  it('montre les totaux sous la ligne au vote, lisibles une fois le minimum atteint', () => {
-    const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 } })]);
+  /** Touche la bande d'indicateurs d'une ligne : elle se déplie (ou se replie). */
+  function toggleIndicators(row: Element, fixture: { detectChanges: () => void }): void {
+    row.querySelector<HTMLButtonElement>('[data-testid="candidate-indicators"]')!.click();
+    fixture.detectChanges();
+  }
+
+  it('montre les totaux du vote une fois la bande dépliée, lisibles une fois le minimum atteint', () => {
+    const { rows, fixture } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 } })]);
+    expect(rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-vote-summary"]')).not.toBeNull();
+
+    toggleIndicators(rows()[0], fixture);
     const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
 
     expect(votes.getAttribute('data-ready')).toBe('true');
@@ -61,17 +71,68 @@ describe('CandidateListComponent', () => {
   });
 
   it('grise les totaux sous le minimum de votes et le dit', () => {
-    const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: false, votes: { yes: 1, no: 1, unknown: 0 } })]);
+    const { rows, fixture } = render([candidate({ id: 1, inVote: true, voteResultReady: false, votes: { yes: 1, no: 1, unknown: 0 } })]);
+
+    toggleIndicators(rows()[0], fixture);
     const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
 
     expect(votes.getAttribute('data-ready')).toBe('false');
     expect(votes.querySelector('[data-testid="candidate-vote-few"]')).not.toBeNull();
   });
 
-  it('ne montre aucun total pour un candidat hors vote, ni dans la vue des écartés', () => {
-    expect(render([candidate({ id: 1 })]).rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
+  it('ne montre aucune ligne de vote pour un candidat hors vote, ni dans la vue des écartés', () => {
+    const { rows, fixture } = render([candidate({ id: 1 })]);
+    toggleIndicators(rows()[0], fixture);
+    expect(rows()[0].querySelector('[data-testid="candidate-data-contributors"]')).toBeNull();
     TestBed.resetTestingModule();
-    expect(render([candidate({ id: 1, inVote: true })], [], true).rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
+    const dismissed = render([candidate({ id: 1, inVote: true, isDismissed: true })], [], true);
+    toggleIndicators(dismissed.rows()[0], dismissed.fixture);
+    expect(dismissed.rows()[0].querySelector('[data-testid="candidate-data-contributors"]')).toBeNull();
+  });
+
+  it('montre une ligne par source qui a une donnée, dans l\'ordre Contributeurs, Joueurs, Deezer', () => {
+    const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, artistFans: 4_100_000 })]);
+
+    const lines = Array.from(rows()[0].querySelectorAll('[data-testid^="candidate-data-"]')).map(l => l.getAttribute('data-testid'));
+
+    expect(lines).toEqual(['candidate-data-contributors', 'candidate-data-players', 'candidate-data-deezer']);
+    expect(rows()[0].querySelector('[data-testid="source-logo-deezer"]')!.getAttribute('src')).toBe('logos/deezer.svg');
+  });
+
+  it('une source sans donnée n\'a pas de ligne : ni taux, ni vote, ni fans quand ils manquent', () => {
+    const { rows } = render([candidate({ id: 1, rank: 500_000 })]);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-rank"]')).not.toBeNull();
+    for (const id of ['candidate-fans', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
+      expect(rows()[0].querySelector(`[data-testid="${id}"]`)).toBeNull();
+  });
+
+  it('n\'affiche jamais zéro à la place d\'une valeur absente, mais montre zéro quand Deezer l\'a dit', () => {
+    const { rows } = render([candidate({ id: 1, artistFans: 0 }), candidate({ id: 2, artistFans: null })]);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-fans"]')!.textContent).toContain('0');
+    expect(rows()[1].querySelector('[data-testid="candidate-fans"]')).toBeNull();
+  });
+
+  it('le détail ajoute l\'année, les playlists suivies, les réponses derrière le taux et les proposants', () => {
+    const { rows, fixture } = render([candidate({
+      id: 1, source: 'contributor', proposedBy: 'Lucas', proposalCount: 3, releaseYear: 1995, playlistCount: 2, artistFoundPercent: 62,
+      artistAnswerCount: 48, artistPoolTrackCount: 4, inVote: true,
+    })]);
+    expect(rows()[0].querySelector('[data-testid="candidate-year"]')).toBeNull();
+
+    toggleIndicators(rows()[0], fixture);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-year"]')).not.toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-playlists"]')).not.toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-found-detail"]')).not.toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-proposals"]')!.textContent).toContain('admin.candidates.indicator.proposedByFirst');
+  });
+
+  it('ne montre pas de bande pour un candidat pas encore lu', () => {
+    const { rows } = render([candidate({ id: 1, status: 'pending', preview: 'unknown', rank: null, releaseYear: null })]);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-indicators"]')).toBeNull();
   });
 
   it('met la case à gauche, puis le ▶, puis le titre, et la priorité', () => {
@@ -110,24 +171,21 @@ describe('CandidateListComponent', () => {
     }
   });
 
-  it('dit l\'origine de chaque candidat', () => {
+  it('dit l\'origine de chaque candidat sur la ligne de l\'artiste', () => {
     const { rows } = render([candidate({ id: 1, source: 'suggestion' }), candidate({ id: 2, source: 'contributor' }), candidate({ id: 3 })]);
 
     expect(rows().map(r => r.querySelector('[data-testid="candidate-source"]')?.textContent?.trim()))
-      .toEqual(['admin.candidates.source.suggestion', 'admin.candidates.source.contributor', 'admin.candidates.source.manual']);
+      .toEqual(['admin.candidates.origin.suggestion', 'admin.candidates.origin.contributor', 'admin.candidates.origin.manual']);
   });
 
-  it('nomme le contributeur et dit combien de comptes ont proposé le morceau (à partir de deux)', () => {
+  it('nomme le contributeur qui a proposé le morceau', () => {
     const { rows } = render([
       candidate({ id: 1, source: 'contributor', proposedBy: 'Lucas', proposalCount: 1 }),
-      candidate({ id: 2, source: 'contributor', proposedBy: 'Lucas', proposalCount: 3 }),
-      candidate({ id: 3, source: 'contributor', proposedBy: null, proposalCount: 2 }),
+      candidate({ id: 2, source: 'contributor', proposedBy: null, proposalCount: 2 }),
     ]);
 
-    const sources = rows().map(r => r.querySelector('[data-testid="candidate-source"]')?.textContent?.trim());
-    const counts = rows().map(r => r.querySelector('[data-testid="candidate-proposals"]')?.textContent?.trim() ?? null);
-    expect(sources).toEqual(['admin.candidates.sourceBy', 'admin.candidates.sourceBy', 'admin.candidates.source.contributor']);
-    expect(counts).toEqual([null, 'admin.candidates.proposedBy', 'admin.candidates.proposedBy']);
+    expect(rows().map(r => r.querySelector('[data-testid="candidate-source"]')?.textContent?.trim()))
+      .toEqual(['admin.candidates.origin.contributorBy', 'admin.candidates.origin.contributor']);
   });
 
   it('émet l\'écoute et la case cochée', () => {

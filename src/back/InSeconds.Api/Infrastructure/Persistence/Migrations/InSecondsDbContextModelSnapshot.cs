@@ -178,6 +178,14 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("artist");
 
+                    b.Property<int?>("ArtistFans")
+                        .HasColumnType("integer")
+                        .HasColumnName("artist_fans");
+
+                    b.Property<long?>("ArtistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("artist_id");
+
                     b.Property<string>("CoverHash")
                         .HasColumnType("text")
                         .HasColumnName("cover_hash");
@@ -193,6 +201,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("DismissedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("dismissed_at");
+
+                    b.Property<int?>("PlaylistCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("playlist_count");
 
                     b.Property<short>("PreviewStatus")
                         .HasColumnType("smallint")
@@ -242,6 +254,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("candidates", "catalogue", t =>
                         {
+                            t.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
+
+                            t.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
+
                             t.HasCheckConstraint("ck_candidates_preview_status", "preview_status IN (0, 1, 2)");
 
                             t.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");

@@ -109,6 +109,9 @@ public static class TrackNameKey
         return Normalize(artist) + "|" + Normalize(clean);
     }
 
+    /// <summary>La clé d'un artiste seul (même normalisation que <see cref="Of"/>) : de quoi retrouver ses morceaux au pool.</summary>
+    public static string OfArtist(string artist) => Normalize(artist);
+
     private static string Normalize(string text)
     {
         var builder = new StringBuilder(text.Length);
@@ -163,10 +166,15 @@ public static class SuggestNewTracksHandler
 
         // Pour chaque morceau, la première playlist qui le contient : c'est à elle qu'on compte le morceau déposé.
         var origin = new Dictionary<long, long>();
+        // Et dans combien de playlists suivies lues il figure (le palmarès n'est pas une playlist suivie) : gardé sur le candidat.
+        var playlistCounts = new Dictionary<long, int>();
         foreach (var (playlistId, lookup) in playlistLookups)
             if (lookup is TrackListLookup.Found found)
-                foreach (var track in found.Tracks)
-                    origin.TryAdd(track.DeezerTrackId, playlistId);
+                foreach (var trackId in found.Tracks.Select(t => t.DeezerTrackId).Distinct())
+                {
+                    origin.TryAdd(trackId, playlistId);
+                    playlistCounts[trackId] = playlistCounts.GetValueOrDefault(trackId) + 1;
+                }
 
         var tracks = lookups.OfType<TrackListLookup.Found>().SelectMany(l => l.Tracks)
             .GroupBy(t => t.DeezerTrackId).Select(g => g.First()).ToList();
@@ -202,7 +210,9 @@ public static class SuggestNewTracksHandler
         }
 
         var now = time.GetUtcNow();
-        var created = chosen.Select(t => Candidate.CreateSuggested(t.DeezerTrackId, now)).ToList();
+        var created = chosen
+            .Select(t => Candidate.CreateSuggested(t.DeezerTrackId, now, playlistCounts.GetValueOrDefault(t.DeezerTrackId) is > 0 and var count ? count : null))
+            .ToList();
         if (created.Count > 0)
         {
             await candidates.AddSuggestionsAsync(created, ct);

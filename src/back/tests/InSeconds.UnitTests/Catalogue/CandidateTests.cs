@@ -18,6 +18,79 @@ public class CandidateTests
         return candidate;
     }
 
+    private static TrackMetadata WithArtist(long? artistId) => new(321, "Prince", "Kiss", "abc", 1986, 839_000, PreviewStatus.Available, 77, artistId);
+
+    [Fact]
+    public void Lecture_NoteLArtisteDeezer_SansFansTantQueDeezerNeLesADonnes()
+    {
+        var candidate = Candidate.Create(321, null, T0);
+        candidate.RecordRead(WithArtist(27), T1);
+
+        Assert.Equal(27, candidate.ArtistId);
+        Assert.Null(candidate.ArtistFans);
+        Assert.True(candidate.NeedsArtistFans);
+        Assert.False(candidate.NeedsTrackRead);
+    }
+
+    [Fact]
+    public void Fans_ZeroEstUneReponse_NonNegatif()
+    {
+        var candidate = Candidate.Create(321, null, T0);
+        candidate.RecordRead(WithArtist(27), T1);
+
+        candidate.RecordArtistFans(0);
+        Assert.Equal(0, candidate.ArtistFans);
+        Assert.False(candidate.NeedsArtistFans);
+
+        candidate.RecordArtistFans(-5);
+        Assert.Equal(0, candidate.ArtistFans);
+    }
+
+    [Fact]
+    public void Relecture_MemeArtiste_GardeSesFans_AutreArtiste_Les_Oublie()
+    {
+        var candidate = Candidate.Create(321, null, T0);
+        candidate.RecordRead(WithArtist(27), T1);
+        candidate.RecordArtistFans(4_000_000);
+
+        candidate.RecordRead(WithArtist(27), T1.AddHours(1));
+        Assert.Equal(4_000_000, candidate.ArtistFans);
+
+        candidate.RecordRead(WithArtist(99), T1.AddHours(2));
+        Assert.Null(candidate.ArtistFans);
+        Assert.Equal(99, candidate.ArtistId);
+    }
+
+    [Fact]
+    public void ARelire_PasLuOuLuSansArtiste_EtJamaisUnEcarteNiUnIntrouvable()
+    {
+        var pending = Candidate.Create(321, null, T0);
+        Assert.True(pending.NeedsTrackRead);
+        Assert.False(pending.NeedsArtistFans);
+
+        var withoutArtist = Candidate.Create(322, null, T0);
+        withoutArtist.RecordRead(WithArtist(null), T1);
+        Assert.True(withoutArtist.NeedsTrackRead);
+
+        var dismissed = Candidate.Create(323, null, T0);
+        dismissed.RecordRead(WithArtist(27), T1);
+        dismissed.SetDismissed(true, T1);
+        Assert.False(dismissed.NeedsArtistFans);
+
+        var notFound = Candidate.Create(324, null, T0);
+        notFound.RecordNotFound(T1);
+        Assert.False(notFound.NeedsArtistFans);
+        Assert.False(notFound.NeedsTrackRead);
+    }
+
+    [Fact]
+    public void Suggestion_GardeLeNombreDePlaylists_SeulementPourUneSuggestion()
+    {
+        Assert.Equal(3, Candidate.CreateSuggested(321, T0, 3).PlaylistCount);
+        Assert.Null(Candidate.CreateSuggested(321, T0).PlaylistCount);
+        Assert.Null(Candidate.Create(321, null, T0).PlaylistCount);
+    }
+
     [Fact]
     public void Creation_EstEnAttenteDeLecture_SansDonneesDeDeezer()
     {

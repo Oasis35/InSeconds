@@ -42,6 +42,65 @@ test.describe('Admin - sas À valider', () => {
     expect(after).toBe(before);
   });
 
+  test('montre sous le titre les indicateurs par source : rang et fans de l\'artiste (Deezer), l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
+    // Les fans arrivent après la lecture du morceau (une pause d'un lot, puis la relecture de la liste) : plus que les 30 s d'un test ordinaire.
+    test.slow();
+    await openCandidates(page, api, [{ deezerTrackId: 6000001 }]);
+    const row = rowOf(page, 'E2E Track 6000001');
+
+    await expect(row.getByTestId('candidate-source')).toBeVisible();
+    await expect(row.getByTestId('candidate-rank')).toBeVisible();
+    // Les fans de l'artiste arrivent juste après la lecture du morceau : la liste est relue le temps qu'ils viennent.
+    await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId('source-logo-deezer')).toBeVisible();
+    // Aucun joueur n'a répondu sur les morceaux de cet artiste au pool : ni taux, ni vote.
+    await expect(row.getByTestId('candidate-found')).toHaveCount(0);
+    await expect(row.getByTestId('candidate-vote-summary')).toHaveCount(0);
+
+    // Le toucher de la bande ajoute l'année : elle ne figure plus sur la ligne de l'artiste.
+    await expect(row.getByTestId('candidate-year')).toHaveCount(0);
+    await row.getByTestId('candidate-indicators').click();
+    await expect(row.getByTestId('candidate-year')).toBeVisible();
+    await row.getByTestId('candidate-indicators').click();
+    await expect(row.getByTestId('candidate-year')).toHaveCount(0);
+  });
+
+  test('trie la liste par un indicateur depuis « Filtres », le tri compte dans le chiffre des filtres', async ({ page, api }) => {
+    await openCandidates(page, api, [{ deezerTrackId: 6000001, priority: 'A' }, { deezerTrackId: 6000002 }, { deezerTrackId: 6000003, priority: 'B' }]);
+    await expect(rows(page)).toHaveCount(3);
+    // Par défaut : A, B, puis sans priorité.
+    await expect(rows(page).first()).toContainText('E2E Track 6000001');
+    await expect(rows(page).last()).toContainText('E2E Track 6000002');
+
+    await page.getByTestId('candidates-filters-toggle').click();
+    await page.getByTestId('candidates-sort-rank').click();
+
+    // Le rang du faux Deezer grandit avec l'identifiant : le plus connu d'abord.
+    await expect(rows(page).first()).toContainText('E2E Track 6000003');
+    await expect(rows(page).last()).toContainText('E2E Track 6000001');
+    await expect(page.getByTestId('candidates-filters-toggle')).toContainText('1');
+
+    await page.getByTestId('candidates-sort-default').click();
+    await expect(rows(page).first()).toContainText('E2E Track 6000001');
+  });
+
+  test('téléphone : la bande d\'indicateurs tient dans la carte à 320 px, sans défilement horizontal', async ({ page, api }) => {
+    test.slow();
+    await api.seedCandidates([{ deezerTrackId: 6000001 }]);
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/admin/a-valider');
+    await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
+    const row = rowOf(page, 'E2E Track 6000001');
+    await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
+    await row.getByTestId('candidate-indicators').click();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test('dit ce qui ne se peut pas : pas d\'extrait, inconnu de Deezer', async ({ page, api }) => {
     await openCandidates(page, api, [{ deezerTrackId: 9000000101 }, { deezerTrackId: 8000000001 }, { deezerTrackId: 6000001 }]);
     await expect(rows(page)).toHaveCount(3);
@@ -168,6 +227,19 @@ test.describe('Admin - sas À valider', () => {
       await expect(admin.tab('Sources')).toHaveAttribute('aria-current', 'page');
       await expect(admin.tab(name)).not.toHaveAttribute('aria-current', 'page');
     }
+  });
+
+  test('Sources est regroupé par source : Contributeurs, puis Deezer (son logo) avec « Relire les fans »', async ({ page, api }) => {
+    const admin = await openCandidates(page, api);
+
+    await admin.tab('Sources').click();
+    await expect(page).toHaveURL(/\/admin\/sources$/);
+
+    await expect(page.getByTestId('sources-group-deezer-title').getByRole('img', { name: 'Deezer' })).toBeVisible();
+    await expect(page.getByTestId('sources-group-deezer').getByTestId('sources-fans-toggle')).toBeVisible();
+    await expect(page.getByTestId('sources-group-deezer').getByTestId('sources-playlists-toggle')).toBeVisible();
+    // Aucun candidat sans fans (le faux Deezer les donne tous) : rien à relire.
+    await expect(page.getByTestId('fans-reread')).toBeDisabled();
   });
 
   test('l\'ancien lien « Sources » d\'À valider n\'existe plus', async ({ page, api }) => {

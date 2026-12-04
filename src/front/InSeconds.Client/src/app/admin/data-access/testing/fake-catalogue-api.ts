@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
 import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignment } from '../../domain/pool-track';
-import { Candidate } from '../../domain/candidates';
+import { Candidate, CandidateSort } from '../../domain/candidates';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../../domain/sources';
 import { Contributor, ContributionsSettings, VotesSettings } from '../../domain/contributions';
 import { CatalogueApi } from '../catalogue.api';
@@ -22,7 +22,8 @@ export function candidate(overrides: Partial<Candidate> = {}): Candidate {
   return {
     id: 1, deezerTrackId: 1001, priority: null, source: 'manual', status: 'ready', artist: 'Artiste', title: 'Titre', releaseYear: 2024, rank: 500_000,
     preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, proposalCount: 0, proposedBy: null,
-    inVote: false, votes: { yes: 0, no: 0, unknown: 0 }, voteResultReady: false, ...overrides,
+    inVote: false, votes: { yes: 0, no: 0, unknown: 0 }, voteResultReady: false,
+    artistFans: null, playlistCount: null, artistFoundPercent: null, artistAnswerCount: 0, artistPoolTrackCount: 0, ...overrides,
   };
 }
 
@@ -32,6 +33,7 @@ export function sources(overrides: Partial<Sources> = {}): Sources {
     enabled: false,
     perRun: 20,
     maxPlaylists: 10,
+    candidatesWithoutFans: 0,
     playlists: [followedPlaylist()],
     pool: {
       total: 100,
@@ -98,8 +100,9 @@ function defaults() {
     clearTheme: vi.fn<(id: number) => Promise<number>>(() => Promise.resolve(0)),
     setTrackThemes: vi.fn<(id: number, themeIds: readonly number[]) => Promise<void>>(() => Promise.resolve()),
     assignTracksToThemes: vi.fn<(assignments: readonly ThemeAssignment[]) => Promise<number>>(a => Promise.resolve(a.reduce((n, x) => n + x.trackIds.length, 0))),
-    listCandidates: vi.fn<() => Promise<Candidate[]>>(() => Promise.resolve([])),
+    listCandidates: vi.fn<(sort?: CandidateSort) => Promise<Candidate[]>>(() => Promise.resolve([])),
     rereadCandidates: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
+    rereadCandidateFans: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
     dismissCandidates: vi.fn<(ids: readonly number[], dismissed: boolean) => Promise<void>>(() => Promise.resolve()),
     addCandidates: vi.fn<(ids: readonly number[]) => Promise<{ queued: number; skipped: number }>>(
       ids => Promise.resolve({ queued: ids.length, skipped: 0 }),
