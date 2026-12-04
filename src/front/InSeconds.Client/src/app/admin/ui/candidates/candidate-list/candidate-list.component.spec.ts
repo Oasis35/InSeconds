@@ -28,6 +28,52 @@ describe('CandidateListComponent', () => {
     return { el, rows, toggled, listened, added, dismissed, restored, fixture };
   }
 
+  it('propose « Au vote » sur une ligne à traiter, grisé si on ne peut pas la soumettre', () => {
+    const { rows, el } = render([candidate({ id: 1 }), candidate({ id: 2, preview: 'missing' })]);
+    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="candidate-vote"]'));
+
+    expect(buttons.map(b => b.disabled)).toEqual([false, true]);
+    expect(rows()[0].querySelector('[data-testid="candidate-withdraw"]')).toBeNull();
+  });
+
+  it('émet le vote d\'une ligne, et le retrait d\'une ligne au vote', () => {
+    const fixtureRender = render([candidate({ id: 1 }), candidate({ id: 2, inVote: true })]);
+    const voted: number[] = [];
+    const withdrawn: number[] = [];
+    fixtureRender.fixture.componentInstance.vote.subscribe(id => voted.push(id));
+    fixtureRender.fixture.componentInstance.withdraw.subscribe(id => withdrawn.push(id));
+
+    fixtureRender.rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-vote"]')!.click();
+    fixtureRender.fixture.componentRef.setInput('busy', false);
+    fixtureRender.rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-withdraw"]')!.click();
+
+    expect(voted).toEqual([1]);
+    expect(withdrawn).toEqual([2]);
+  });
+
+  it('montre les totaux sous la ligne au vote, lisibles une fois le minimum atteint', () => {
+    const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 } })]);
+    const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
+
+    expect(votes.getAttribute('data-ready')).toBe('true');
+    expect(votes.querySelector('[data-testid="candidate-vote-totals"]')!.textContent).toContain('admin.candidates.voteTotals');
+    expect(votes.querySelector('[data-testid="candidate-vote-few"]')).toBeNull();
+  });
+
+  it('grise les totaux sous le minimum de votes et le dit', () => {
+    const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: false, votes: { yes: 1, no: 1, unknown: 0 } })]);
+    const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
+
+    expect(votes.getAttribute('data-ready')).toBe('false');
+    expect(votes.querySelector('[data-testid="candidate-vote-few"]')).not.toBeNull();
+  });
+
+  it('ne montre aucun total pour un candidat hors vote, ni dans la vue des écartés', () => {
+    expect(render([candidate({ id: 1 })]).rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render([candidate({ id: 1, inVote: true })], [], true).rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
+  });
+
   it('met la case à gauche, puis le ▶, puis le titre, et la priorité', () => {
     const { rows } = render([candidate({ id: 1, priority: 'A' })]);
     const children = Array.from(rows()[0].children);

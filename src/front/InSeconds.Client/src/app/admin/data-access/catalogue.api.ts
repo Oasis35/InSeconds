@@ -1,11 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  CandidateItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
+  CandidateItem, VoteHistoryItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
 } from '../../api/catalogue/api.generated';
 import { Candidate, CandidatePriority, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
-import { Contributor, ContributionsSettings, Proposal, ProposalOutcome } from '../domain/contributions';
+import { Contributor, ContributionsSettings, GivenVote, VoteChoice, VotesSettings, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
 
 /**
@@ -108,7 +108,30 @@ export class CatalogueApi {
     return { queued: result.queued, skipped: result.skipped };
   }
 
-  /** Une adresse d'extrait toute fraîche (elle est signée et expire au bout de 15 min). */
+  /** Soumet ces candidats au vote des contributeurs (`open` vrai) ou les en retire (leurs voix restent) ; rend ce qui a changé et ce qui a été ignoré. */
+  async submitCandidatesToVote(candidateIds: readonly number[], open: boolean): Promise<{ changed: number; skipped: number }> {
+    const result = await firstValueFrom(this.client.submitCandidatesToVote({ candidateIds: [...candidateIds], open }));
+    return { changed: result.changed, skipped: result.skipped };
+  }
+
+  /**
+   * Envoie un morceau de la recherche Deezer au vote des contributeurs : il est relu chez Deezer, déposé au sas s'il n'y est pas, puis ouvert
+   * au vote. Dit si le morceau vient d'être déposé.
+   */
+  async sendTrackToVote(deezerTrackId: number): Promise<{ created: boolean }> {
+    const result = await firstValueFrom(this.client.sendTrackToVote({ deezerTrackId }));
+    return { created: result.created };
+  }
+
+  /** Les réglages du vote (interrupteur, plafond de morceaux ouverts, minimum de voix) et le nombre de morceaux au vote. */
+  async getVotesSettings(): Promise<VotesSettings> {
+    return await firstValueFrom(this.client.getVotesSettings());
+  }
+
+  async updateVotesSettings(enabled: boolean, maxOpen: number, minVotes: number): Promise<void> {
+    await firstValueFrom(this.client.updateVotesSettings({ enabled, maxOpen, minVotes }));
+  }
+
   /** Tout l'écran « Sources » : playlists suivies, répartition du pool par années, rythme. */
   async getSources(): Promise<Sources> {
     return toSources(await firstValueFrom(this.client.getSources()));
@@ -199,6 +222,9 @@ function toCandidate(item: CandidateItem): Candidate {
     isAdding: item.isAdding,
     proposalCount: item.proposalCount ?? 0,
     proposedBy: item.proposedBy ?? null,
+    inVote: item.inVote ?? false,
+    votes: { yes: item.votesYes ?? 0, no: item.votesNo ?? 0, unknown: item.votesUnknown ?? 0 },
+    voteResultReady: item.voteResultReady ?? false,
   };
 }
 
@@ -206,6 +232,17 @@ function toContributor(item: ContributorResponse): Contributor {
   return {
     playerId: item.playerId, proposed: item.proposed, pending: item.pending, added: item.added, dismissed: item.dismissed,
     recent: item.recent.map(toProposal),
+    voted: item.voted,
+    votes: item.recentVotes.map(toGivenVote),
+  };
+}
+
+function toGivenVote(item: VoteHistoryItem): GivenVote {
+  const choice: VoteChoice = item.choice === 'yes' || item.choice === 'no' ? item.choice : 'unknown';
+  const outcome: ProposalOutcome = item.outcome === 'added' || item.outcome === 'dismissed' ? item.outcome : 'pending';
+  return {
+    deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, choice, votedAt: toInstant(item.votedAt) ?? '', outcome,
+    decidedAt: toInstant(item.decidedAt),
   };
 }
 

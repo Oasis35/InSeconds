@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  Candidate, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, sortCandidates, todoCount,
+  Candidate, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, isVotable, sortCandidates, todoCount, voteCount,
 } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
@@ -21,6 +21,8 @@ interface CandidatesState {
   selectedIds: readonly number[];
   /** Ce que la dernière demande d'ajout a donné (message sous la liste) ; `null` : rien à dire. */
   lastAdd: { queued: number; skipped: number } | null;
+  /** Ce que la dernière soumission au vote a donné (message sous la liste, « plafond atteint » compris) ; `null` : rien à dire. */
+  lastVote: { changed: number; skipped: number; open: boolean } | null;
   /** Une action en cours d'envoi : les boutons attendent. */
   busy: boolean;
 }
@@ -33,7 +35,7 @@ interface CandidatesState {
 export const CandidatesStore = signalStore(
   withRequestStatus(),
   withState<CandidatesState>({
-    candidates: [], view: 'todo', priority: null, source: null, selectedIds: [], lastAdd: null, busy: false,
+    candidates: [], view: 'todo', priority: null, source: null, selectedIds: [], lastAdd: null, lastVote: null, busy: false,
   }),
   withComputed(({ candidates, view, priority, source, selectedIds }) => {
     const shown = computed(() => sortCandidates(candidatesOf(candidates(), view(), priority(), source())));
@@ -46,14 +48,26 @@ export const CandidatesStore = signalStore(
       dismissedCount: computed(() => candidates().filter(c => c.isDismissed).length),
       /** Pas encore lus chez Deezer : leur lecture est en cours. */
       pendingCount: computed(() => candidates().filter(c => c.status === 'pending' && !c.isDismissed).length),
+      /** Ceux qui sont au vote : le chiffre de la pastille « Au vote ». */
+      voteCount: computed(() => voteCount(candidates())),
       addingCount: computed(() => candidates().filter(c => c.isAdding).length),
       /** Ce que la sélection permet d'ajouter au pool. */
       addableSelectedIds: computed(() => {
         const selected = new Set(selectedIds());
         return candidates().filter(c => selected.has(c.id) && isAddable(c)).map(c => c.id);
       }),
+      /** Ce que la sélection permet de soumettre au vote. */
+      votableSelectedIds: computed(() => {
+        const selected = new Set(selectedIds());
+        return candidates().filter(c => selected.has(c.id) && isVotable(c)).map(c => c.id);
+      }),
+      /** Ce que la sélection permet de retirer du vote. */
+      withdrawableSelectedIds: computed(() => {
+        const selected = new Set(selectedIds());
+        return candidates().filter(c => selected.has(c.id) && c.inVote).map(c => c.id);
+      }),
       /** Les cases de la vue qu'on peut cocher pour ajouter (lues, avec extrait, pas au pool). */
-      addableShownIds: computed(() => shown().filter(isAddable).map(c => c.id)),
+      addableShownIds: computed(() => shown().filter(c => isAddable(c) || c.inVote).map(c => c.id)),
     };
   }),
   withMethods((store, api = inject(CatalogueApi), counts = inject(AdminCounts)) => {
@@ -116,6 +130,15 @@ export const CandidatesStore = signalStore(
       });
     }
 
+    function voteIds(ids: readonly number[], open: boolean, all: boolean): Promise<AppError | null> {
+      patchState(store, { lastVote: null });
+      return act(async () => {
+        const result = await api.submitCandidatesToVote(ids, open);
+        patchState(store, { lastVote: { ...result, open } });
+        unselect(ids, all);
+      });
+    }
+
     function dismissIds(ids: readonly number[], dismissed: boolean, all: boolean): Promise<AppError | null> {
       if (dismissed) patchState(store, { lastAdd: null });
       return act(async () => {
@@ -131,7 +154,7 @@ export const CandidatesStore = signalStore(
       },
 
       setView(view: CandidateView): void {
-        patchState(store, { view, selectedIds: [] });
+        patchState(store, { view, selectedIds: [], lastVote: null });
       },
       setPriority(priority: PriorityFilter): void {
         patchState(store, { priority });
@@ -158,10 +181,16 @@ export const CandidatesStore = signalStore(
       dismissSelected: () => dismissIds(store.selectedIds(), true, true),
       /** Remet les candidats cochés (vue « Écartés ») dans la liste à traiter. */
       restoreSelected: () => dismissIds(store.selectedIds(), false, true),
+      /** Soumet au vote les candidats cochés qui le peuvent ; ils restent dans le sas. */
+      voteSelected: () => voteIds(store.votableSelectedIds(), true, true),
+      /** Retire du vote les candidats cochés qui y sont (leurs voix sont gardées). */
+      withdrawSelected: () => voteIds(store.withdrawableSelectedIds(), false, true),
       /** Les mêmes actions pour un seul candidat, sur place dans sa ligne (la sélection garde les autres cases). */
       addOne: (id: number) => addIds([id], false),
       dismissOne: (id: number) => dismissIds([id], true, false),
       restoreOne: (id: number) => dismissIds([id], false, false),
+      voteOne: (id: number) => voteIds([id], true, false),
+      withdrawOne: (id: number) => voteIds([id], false, false),
 
       /** Relance la lecture des candidats que Deezer n'a pas encore rendus. */
       reread: () => act(async () => { await api.rereadCandidates(); }),

@@ -1696,6 +1696,76 @@
         }
       }
     },
+    "/api/admin/catalogue/candidates/send-to-vote": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "sendTrackToVote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendTrackToVote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendTrackToVoteResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/catalogue/contrib/votes": {
       "get": {
         "tags": [
@@ -2257,7 +2327,9 @@
           "pending",
           "added",
           "dismissed",
-          "recent"
+          "recent",
+          "voted",
+          "recentVotes"
         ],
         "type": "object",
         "properties": {
@@ -2291,6 +2363,16 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProposalHistoryItem"
+            }
+          },
+          "voted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recentVotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoteHistoryItem"
             }
           }
         }
@@ -2718,6 +2800,29 @@
         "type": "object",
         "properties": {
           "started": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SendTrackToVote": {
+        "required": [
+          "deezerTrackId"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SendTrackToVoteResult": {
+        "required": [
+          "created"
+        ],
+        "type": "object",
+        "properties": {
+          "created": {
             "type": "boolean"
           }
         }
@@ -3229,6 +3334,47 @@
           }
         }
       },
+      "VoteHistoryItem": {
+        "required": [
+          "deezerTrackId",
+          "artist",
+          "title",
+          "choice",
+          "votedAt",
+          "outcome",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "choice": {
+            "type": "string"
+          },
+          "votedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "VoteItem": {
         "required": [
           "candidateId",
@@ -3424,6 +3570,9 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.SubmitCandidatesToVoteEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.SendTrackToVoteEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.ListVotesEndpoint"

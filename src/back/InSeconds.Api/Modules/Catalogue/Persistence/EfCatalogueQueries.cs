@@ -84,10 +84,17 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         var recent = await proposals.OrderByDescending(p => p.ProposedAt).ThenByDescending(p => p.Id).Take(limit)
             .Select(p => new { p.DeezerTrackId, p.Artist, p.Title, p.ProposedAt, p.Outcome, p.DecidedAt })
             .ToListAsync(ct);
+        var votes = db.Set<CandidateVoteHistory>().AsNoTracking().Where(v => v.PlayerId == playerId);
+        var voted = await votes.CountAsync(ct);
+        var recentVotes = await votes.OrderByDescending(v => v.VotedAt).ThenByDescending(v => v.Id).Take(limit)
+            .Select(v => new { v.DeezerTrackId, v.Artist, v.Title, v.Choice, v.VotedAt, v.Outcome, v.DecidedAt })
+            .ToListAsync(ct);
         int Of(ProposalOutcome outcome) => counts.FirstOrDefault(c => c.Outcome == outcome)?.Count ?? 0;
         return new ContributorHistory(
             Of(ProposalOutcome.Pending), Of(ProposalOutcome.Added), Of(ProposalOutcome.Dismissed),
-            [.. recent.Select(r => new ProposalHistoryItem(r.DeezerTrackId, r.Artist, r.Title, r.ProposedAt, ProposalOutcomeName(r.Outcome), r.DecidedAt))]);
+            [.. recent.Select(r => new ProposalHistoryItem(r.DeezerTrackId, r.Artist, r.Title, r.ProposedAt, ProposalOutcomeName(r.Outcome), r.DecidedAt))],
+            voted,
+            [.. recentVotes.Select(v => new VoteHistoryItem(v.DeezerTrackId, v.Artist, v.Title, VoteChoices.Name(v.Choice)!, v.VotedAt, ProposalOutcomeName(v.Outcome), v.DecidedAt))]);
     }
 
     public Task<int> CountProposalsSinceAsync(DateTimeOffset since, CancellationToken ct) =>

@@ -102,6 +102,19 @@ export const DeezerSearchStore = signalStore(
         patchState(store, { open, query: '', results: [], searching: false, searchError: null, addStatuses: {}, addErrors: {} });
       },
 
+      /** Envoie ce résultat au vote des contributeurs (déposé au sas s'il n'y est pas) ; l'avancement de la ligne est celui de l'ajout. */
+      async sendToVote(deezerTrackId: number): Promise<void> {
+        setAddStatus(deezerTrackId, 'loading');
+        let error: AppError | null = null;
+        try {
+          await api.sendTrackToVote(deezerTrackId);
+        } catch (error_) {
+          error = await toAppError(error_);
+        }
+        setAddStatus(deezerTrackId, error === null ? 'success' : 'error', error);
+        scheduleReset(deezerTrackId, error === null ? 'success' : 'error', error === null ? SUCCESS_RESET_MS : ERROR_RESET_MS);
+      },
+
       /** Ajoute ce résultat au pool. Un doublon est refusé par l'API (409), l'avertissement reste non bloquant. */
       async add(deezerTrackId: number): Promise<void> {
         setAddStatus(deezerTrackId, 'loading');

@@ -36,6 +36,27 @@ describe('PlayerContributionsComponent', () => {
     expect(rows[1].querySelector('[data-testid="contribution-status"]')?.textContent).toContain('admin.players.contributions.outcome.added');
   });
 
+  it('montre les votes donnés : choix, date et décision, avec leur nombre', () => {
+    const { element } = renderHost(HostComponent);
+
+    expect(text(element, 'contributions-voted')).toContain('admin.players.contributions.voted');
+    const rows = element.querySelectorAll('[data-testid="contribution-vote"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('Moi... Lolita');
+    expect(rows[0].querySelector('[data-testid="contribution-vote-status"]')?.textContent).toContain('admin.players.contributions.choice.yes');
+    expect(rows[1].querySelector('[data-testid="contribution-vote-status"]')?.textContent).toContain('admin.players.contributions.choice.unknown');
+    expect(rows[1].querySelector('[data-testid="contribution-vote-status"]')?.textContent).toContain('admin.players.contributions.outcome.added');
+  });
+
+  it('sans vote donné, pas de section des votes', () => {
+    const { host, fixture, element } = renderHost(HostComponent);
+    host.value.set(contributor({ voted: 0, votes: [] }));
+    fixture.detectChanges();
+
+    expect(element.querySelector('[data-testid="contributions-voted"]')).toBeNull();
+    expect(element.querySelector('[data-testid="contributions-votes"]')).toBeNull();
+  });
+
   it('« Tout l\'historique » déplie au-delà de trois propositions, puis replie', () => {
     const { host, fixture, element, click } = renderHost(HostComponent);
     expect(element.querySelector('[data-testid="contributions-all"]')).toBeNull();

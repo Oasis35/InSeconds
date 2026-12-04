@@ -66,4 +66,71 @@ test.describe('Admin - contributeurs', () => {
     const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/contributions/settings`)).json()) as { enabled: boolean; maxSasToTreat: number };
     expect(settings).toMatchObject({ enabled: false, maxSasToTreat: 80 });
   });
+
+  test('le sas soumet un candidat au vote, le filtre « Au vote » le montre avec ses totaux, « Retirer » l\'en sort', async ({ page, api }) => {
+    // Un candidat posé directement : l'interrupteur des propositions, réglé par un test voisin, ne doit pas compter ici.
+    await api.seedCandidates([{ deezerTrackId: 6000002 }]);
+
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await page.goto('/admin/a-valider');
+    const row = page.getByTestId('candidate').filter({ hasText: 'E2E Track 6000002' });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId('candidate-votes')).toHaveCount(0);
+
+    await row.getByTestId('candidate-vote').click();
+    await expect(page.getByTestId('candidates-view-vote')).toContainText('1', { timeout: 30_000 });
+    await page.getByTestId('candidates-view-vote').click();
+    const voted = page.getByTestId('candidate').filter({ hasText: 'E2E Track 6000002' });
+    await expect(voted.getByTestId('candidate-votes')).toBeVisible();
+    // Aucune voix : le minimum n'est pas atteint, le résultat reste grisé.
+    await expect(voted.getByTestId('candidate-votes')).toHaveAttribute('data-ready', 'false');
+
+    await voted.getByTestId('candidate-withdraw').click();
+    await expect(page.getByTestId('candidates-empty')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('candidates-view-vote')).toContainText('0');
+  });
+
+  test('la recherche Deezer de Morceaux envoie un résultat au vote : la feuille de choix, puis le sas « Au vote »', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.clickTab('Morceaux');
+    await admin.addButton().click();
+    await admin.addPanelSearchInput().fill('E2E Track');
+    await expect(page.getByText('E2E Artist - E2E Track')).toBeVisible({ timeout: 10_000 });
+
+    await admin.addPanelAddButton().click();
+    await page.getByTestId('result-action-vote').click();
+
+    await page.goto('/admin/a-valider');
+    await expect(page.getByTestId('candidates-view-vote')).toContainText('1', { timeout: 30_000 });
+    await page.getByTestId('candidates-view-vote').click();
+    await expect(page.getByTestId('candidate').filter({ hasText: 'E2E Track' })).toBeVisible();
+    // Le morceau n'est pas entré au pool : seul le sas l'a reçu.
+    await admin.clickTab('Morceaux');
+    await expect(page.getByRole('cell', { name: 'E2E Artist', exact: true })).toHaveCount(0);
+  });
+
+  test('l\'écran Sources règle les votes : interrupteur, plafond et minimum', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await page.goto('/admin/sources');
+
+    await page.getByTestId('sources-contributors-toggle').click();
+    await expect(page.getByTestId('votes-enabled')).toBeVisible({ timeout: 30_000 });
+    const wasEnabled = (await page.getByTestId('votes-enabled').getAttribute('aria-checked')) === 'true';
+
+    await page.getByTestId('votes-max-open').fill('30');
+    await page.getByTestId('votes-min-votes').fill('5');
+    await page.getByTestId('votes-save').click();
+    await expect(page.getByTestId('votes-save')).toBeDisabled();
+
+    await page.getByTestId('votes-enabled').click();
+    await expect(page.getByTestId('votes-enabled')).toHaveAttribute('aria-checked', String(!wasEnabled));
+    const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/votes/settings`)).json()) as { enabled: boolean; maxOpen: number; minVotes: number };
+    expect(settings).toMatchObject({ enabled: !wasEnabled, maxOpen: 30, minVotes: 5 });
+  });
 });
