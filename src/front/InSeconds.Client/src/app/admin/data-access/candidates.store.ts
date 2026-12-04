@@ -11,9 +11,9 @@ import { CatalogueApi } from './catalogue.api';
 /** Tant que des candidats attendent leur lecture chez Deezer ou leur ajout, la liste est relue à ce rythme. */
 export const CANDIDATES_POLL_MS = 3000;
 /**
- * Les fans de l'artiste arrivent un peu **après** la lecture du morceau (le même message les lit, une pause plus loin) : une fois plus aucun candidat à lire, la
- * liste est relue encore ce nombre de fois tant qu'un candidat lu n'a pas ses fans, puis le sondage s'arrête (un candidat d'avant la colonne n'a pas de fans
- * et ne doit pas faire sonder à chaque ouverture : « Relire les fans » est dans Sources).
+ * Les fans de l'artiste arrivent un peu **après** la lecture du morceau (le même message les lit, une pause plus loin) : à l'ouverture de la page et à chaque
+ * fin de lecture, la liste est relue encore ce nombre de fois tant qu'un candidat lu n'a pas ses fans, puis le sondage s'arrête (un candidat d'avant la
+ * colonne n'a pas de fans et ne fait sonder que ce court délai : « Relire les fans » est dans Sources).
  */
 export const CANDIDATES_FANS_GRACE_POLLS = 5;
 /** Sans progrès (rien de lu ni d'ajouté) pendant ce nombre de relectures de suite, le sondage s'arrête : Deezer ne répond pas, « Relancer la lecture » reprend. */
@@ -169,6 +169,8 @@ export const CandidatesStore = signalStore(
     return {
       load: () => {
         idlePolls = 0;
+        // À l'ouverture, des fans peuvent être en route (la lecture finit pendant qu'on arrive) : le délai de grâce court aussi.
+        fansGrace = CANDIDATES_FANS_GRACE_POLLS;
         return load();
       },
 

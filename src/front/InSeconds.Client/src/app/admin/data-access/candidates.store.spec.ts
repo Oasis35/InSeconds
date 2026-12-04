@@ -240,9 +240,19 @@ describe('CandidatesStore', () => {
       expect(store.shown()[0].artistFans).toBe(4_100_000);
     });
 
-    it('ne sonde pas pour un candidat d\'avant, sans fans, quand rien n\'est à lire', async () => {
+    it('à l\'ouverture, un candidat lu sans fans ne fait sonder que le court délai de grâce (ses fans peuvent être en route)', async () => {
       vi.useFakeTimers();
       await setup([candidate({ id: 1, artistFans: null })]);
+      api.listCandidates.mockClear();
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_FANS_GRACE_POLLS + 10));
+
+      expect(api.listCandidates).toHaveBeenCalledTimes(CANDIDATES_FANS_GRACE_POLLS);
+    });
+
+    it('ne sonde rien quand tous les candidats ont leurs fans', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, artistFans: 1_200_000 })]);
       api.listCandidates.mockClear();
 
       await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 10);

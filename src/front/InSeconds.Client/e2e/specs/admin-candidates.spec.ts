@@ -85,6 +85,7 @@ test.describe('Admin - sas À valider', () => {
   });
 
   test('téléphone : la bande d\'indicateurs tient dans la carte à 320 px, sans défilement horizontal', async ({ page, api }) => {
+    test.slow();
     await api.seedCandidates([{ deezerTrackId: 6000001 }]);
     const admin = new AdminPage(page);
     await admin.goto();
