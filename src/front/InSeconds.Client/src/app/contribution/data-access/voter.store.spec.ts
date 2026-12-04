@@ -36,7 +36,7 @@ describe('VoterStore', () => {
     api.statusError = apiProblem(500, 'common.internal_error');
     await store.load();
     expect(store.open()).toBe(true);
-    expect(store.tracks().length).toBe(3);
+    expect(store.tracks()).toHaveLength(3);
   });
 
   it('une seconde voix pendant l\'envoi de la première ne part pas', async () => {
