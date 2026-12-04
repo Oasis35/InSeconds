@@ -113,24 +113,21 @@ test.describe('Admin - contributeurs', () => {
     await expect(page.getByRole('cell', { name: 'E2E Artist', exact: true })).toHaveCount(0);
   });
 
-  test('l\'écran Sources règle les votes : interrupteur, plafond et minimum', async ({ page }) => {
+  test('l\'écran Sources règle les votes : plafond et minimum', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
     await page.goto('/admin/sources');
 
     await page.getByTestId('sources-contributors-toggle').click();
-    await expect(page.getByTestId('votes-enabled')).toBeVisible({ timeout: 30_000 });
-    const wasEnabled = (await page.getByTestId('votes-enabled').getAttribute('aria-checked')) === 'true';
+    await expect(page.getByTestId('votes-max-open')).toBeVisible({ timeout: 30_000 });
 
     await page.getByTestId('votes-max-open').fill('30');
     await page.getByTestId('votes-min-votes').fill('5');
     await page.getByTestId('votes-save').click();
     await expect(page.getByTestId('votes-save')).toBeDisabled();
 
-    await page.getByTestId('votes-enabled').click();
-    await expect(page.getByTestId('votes-enabled')).toHaveAttribute('aria-checked', String(!wasEnabled));
-    const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/votes/settings`)).json()) as { enabled: boolean; maxOpen: number; minVotes: number };
-    expect(settings).toMatchObject({ enabled: !wasEnabled, maxOpen: 30, minVotes: 5 });
+    const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/votes/settings`)).json()) as { maxOpen: number; minVotes: number };
+    expect(settings).toMatchObject({ maxOpen: 30, minVotes: 5 });
   });
 });

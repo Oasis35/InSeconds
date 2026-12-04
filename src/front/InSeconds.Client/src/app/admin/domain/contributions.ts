@@ -64,9 +64,8 @@ export function isValidMaxSas(value: number): boolean {
   return Number.isInteger(value) && value >= MAX_SAS_MIN && value <= MAX_SAS_MAX;
 }
 
-/** Les réglages du vote : l'interrupteur, le plafond de morceaux ouverts en même temps, le minimum de voix pour lire un résultat. */
+/** Les réglages du vote : le plafond de morceaux ouverts en même temps, le minimum de voix pour lire un résultat. */
 export interface VotesSettings {
-  readonly enabled: boolean;
   readonly maxOpen: number;
   readonly minVotes: number;
   /** Les morceaux soumis au vote en ce moment. */

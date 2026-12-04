@@ -159,12 +159,6 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                 <div class="mt-4 pt-3" style="border-top:1px solid var(--border-subtle)" data-testid="sources-votes">
                   <h4 class="text-sm m-0" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.votesTitle' | translate }}</h4>
                   <div class="flex items-center justify-between gap-3 min-h-11">
-                    <span class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.votesEnabled' | translate }}</span>
-                    <button type="button" appButton size="sm" class="min-h-11" [variant]="votes.enabled ? 'accent' : 'neutral'" role="switch" [attr.aria-checked]="votes.enabled"
-                      [disabled]="store.busy()" (click)="toggleVotes(votes)" data-testid="votes-enabled">{{
-                      (votes.enabled ? 'admin.sasSources.rhythm.on' : 'admin.sasSources.rhythm.off') | translate }}</button>
-                  </div>
-                  <div class="flex items-center justify-between gap-3 min-h-11">
                     <label for="votes-max-open" class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.votesMaxOpen' | translate }}</label>
                     <input id="votes-max-open" type="number" inputmode="numeric" class="app-input w-24 text-center" [min]="maxOpenMin" [max]="maxOpenMax" step="1"
                       [value]="maxOpenShown(votes.maxOpen)" (input)="setMaxOpen($event)" data-testid="votes-max-open" />
@@ -177,7 +171,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                   <p class="mt-1 text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.votesHelp' | translate }}</p>
                   <div class="mt-3 flex flex-wrap gap-2">
                     <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !votesChanged(votes)"
-                      (click)="saveVotes(votes.enabled)" data-testid="votes-save">{{ 'admin.sasSources.rhythm.save' | translate }}</button>
+                      (click)="saveVotes()" data-testid="votes-save">{{ 'admin.sasSources.rhythm.save' | translate }}</button>
                   </div>
                   <dl class="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
                     <dt style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.votesOpen' | translate }}</dt>
@@ -330,14 +324,10 @@ export class SourcesPage {
     return isValidMaxOpen(nextMaxOpen) && isValidMinVotes(nextMinVotes) && (nextMaxOpen !== saved.maxOpen || nextMinVotes !== saved.minVotes);
   }
 
-  protected async toggleVotes(votes: { enabled: boolean; maxOpen: number; minVotes: number }): Promise<void> {
-    this.votesErrorKey.set(this.keyOf(await this.store.saveVotes(!votes.enabled, votes.maxOpen, votes.minVotes)));
-  }
-
-  protected async saveVotes(enabled: boolean): Promise<void> {
+  protected async saveVotes(): Promise<void> {
     const votes = this.store.votes();
     if (!votes) return;
-    const error = await this.store.saveVotes(enabled, Number(this.maxOpenDraft() ?? votes.maxOpen), Number(this.minVotesDraft() ?? votes.minVotes));
+    const error = await this.store.saveVotes(Number(this.maxOpenDraft() ?? votes.maxOpen), Number(this.minVotesDraft() ?? votes.minVotes));
     this.votesErrorKey.set(this.keyOf(error));
     if (!error) {
       this.maxOpenDraft.set(null);

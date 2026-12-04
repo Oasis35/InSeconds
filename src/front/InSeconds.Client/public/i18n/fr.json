@@ -1272,7 +1272,6 @@
         "week": "Propositions cette semaine",
         "weekCount": "{{ count }}",
         "votesTitle": "Votes",
-        "votesEnabled": "Votes ouverts",
         "votesMaxOpen": "Morceaux ouverts en même temps",
         "votesMinVotes": "Minimum de votes pour lire un résultat",
         "votesHelp": "Le vote n'est qu'un indice : rien n'entre dans le pool sans ton clic. Baisser le plafond ne retire aucun morceau du vote.",

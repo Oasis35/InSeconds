@@ -123,13 +123,13 @@ export class CatalogueApi {
     return { created: result.created };
   }
 
-  /** Les réglages du vote (interrupteur, plafond de morceaux ouverts, minimum de voix) et le nombre de morceaux au vote. */
+  /** Les réglages du vote (plafond de morceaux ouverts, minimum de voix) et le nombre de morceaux au vote. */
   async getVotesSettings(): Promise<VotesSettings> {
     return await firstValueFrom(this.client.getVotesSettings());
   }
 
-  async updateVotesSettings(enabled: boolean, maxOpen: number, minVotes: number): Promise<void> {
-    await firstValueFrom(this.client.updateVotesSettings({ enabled, maxOpen, minVotes }));
+  async updateVotesSettings(maxOpen: number, minVotes: number): Promise<void> {
+    await firstValueFrom(this.client.updateVotesSettings({ maxOpen, minVotes }));
   }
 
   /** Tout l'écran « Sources » : playlists suivies, répartition du pool par années, rythme. */

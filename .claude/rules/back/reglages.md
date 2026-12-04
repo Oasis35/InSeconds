@@ -54,7 +54,6 @@ paths:
 | `Catalogue:Suggestions:MinRank` / `IncludeChart` | `0` / `false` | rang Deezer minimal d'un morceau suggéré (à calibrer) ; lire aussi le palmarès du moment |
 | `Catalogue:Contributions:Enabled` | `false` | interrupteur des propositions des contributeurs : fermé, la recherche rend une liste vide, toute proposition est ignorée sans le dire et l'écran « Proposer » affiche « fermé pour le moment » (`GET …/contrib/status`) |
 | `Catalogue:Contributions:MaxSasToTreat` | `100` | le sas ne reçoit plus de proposition (à quelques unités près si deux arrivent ensemble) tant qu'il a déjà autant de candidats à traiter (ignorée en silence) ; aucun plafond par contributeur |
-| `Catalogue:Votes:Enabled` | `false` | interrupteur du vote des contributeurs : fermé, la liste à voter est vide et toute voix répond 404 comme pour un morceau retiré du vote |
 | `Catalogue:Votes:MaxOpen` / `MinVotes` | `20` / `3` | morceaux soumis au vote en même temps (l'admin n'en ouvre pas plus) ; total de voix à partir duquel l'écran de l'admin montre un résultat (`voteResultReady`) |
 | `Catalogue:Waveform:ComputeOnAdd` / `DelayMinutes` | `true` / `15` | `false` au staging (piège 50) |
 

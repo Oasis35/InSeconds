@@ -77,7 +77,7 @@ export function contributor(overrides: Partial<Contributor> = {}): Contributor {
 }
 
 export function votesSettings(overrides: Partial<VotesSettings> = {}): VotesSettings {
-  return { enabled: true, maxOpen: 20, minVotes: 3, open: 2, ...overrides };
+  return { maxOpen: 20, minVotes: 3, open: 2, ...overrides };
 }
 
 function defaults() {
@@ -109,7 +109,7 @@ function defaults() {
     ),
     sendTrackToVote: vi.fn<(deezerTrackId: number) => Promise<{ created: boolean }>>(() => Promise.resolve({ created: true })),
     getVotesSettings: vi.fn<() => Promise<VotesSettings>>(() => Promise.resolve(votesSettings())),
-    updateVotesSettings: vi.fn<(enabled: boolean, maxOpen: number, minVotes: number) => Promise<void>>(() => Promise.resolve()),
+    updateVotesSettings: vi.fn<(maxOpen: number, minVotes: number) => Promise<void>>(() => Promise.resolve()),
     getSources: vi.fn<() => Promise<Sources>>(() => Promise.resolve(sources())),
     checkPlaylist: vi.fn<(input: string) => Promise<CheckedPlaylist>>(() => Promise.resolve(checkedPlaylist())),
     followPlaylist: vi.fn<(input: string) => Promise<FollowedPlaylist>>(() => Promise.resolve(followedPlaylist({ playlistId: 888, title: 'Hits France 2020', trackCount: 50 }))),

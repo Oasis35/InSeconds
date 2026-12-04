@@ -3225,7 +3225,6 @@ export interface UpdateTrack {
 }
 
 export interface UpdateVotesSettings {
-    enabled: boolean;
     maxOpen: number;
     minVotes: number;
 
@@ -3261,7 +3260,6 @@ export interface VoteItem {
 }
 
 export interface VotesSettingsResponse {
-    enabled: boolean;
     maxOpen: number;
     minVotes: number;
     open: number;
@@ -3270,7 +3268,6 @@ export interface VotesSettingsResponse {
 }
 
 export interface VotesSwitchResponse {
-    enabled: boolean;
     maxOpen: number;
     minVotes: number;
 
