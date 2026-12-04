@@ -454,7 +454,7 @@
       "system": "Système",
       "candidates": "À valider",
       "sources": "Sources",
-      "sourcesAlert": "Sources, une playlist n'a jamais été lue",
+      "attention": "à regarder",
       "pool": "Morceaux",
       "themes": "Thèmes",
       "players": "Joueurs",
@@ -987,7 +987,6 @@
       "nextChallengeRetryAt": "échec · nouvel essai à {{ time }}",
       "nextChallengeFailed": "échec",
       "todayChallenge": "Défi du jour",
-      "summaryOpen": "Détail technique",
       "alertsLabel": "Alertes",
       "alert": {
         "deployMismatch": "Front et API ne viennent pas du même commit",

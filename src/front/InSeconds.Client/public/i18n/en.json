@@ -454,7 +454,7 @@
       "system": "System",
       "candidates": "To review",
       "sources": "Sources",
-      "sourcesAlert": "Sources, a playlist has never been read",
+      "attention": "needs a look",
       "pool": "Tracks",
       "themes": "Themes",
       "players": "Players",
@@ -987,7 +987,6 @@
       "nextChallengeRetryAt": "failed · next try at {{ time }}",
       "nextChallengeFailed": "failed",
       "todayChallenge": "Today's challenge",
-      "summaryOpen": "Technical details",
       "alertsLabel": "Alerts",
       "alert": {
         "deployMismatch": "Front and API are not on the same commit",

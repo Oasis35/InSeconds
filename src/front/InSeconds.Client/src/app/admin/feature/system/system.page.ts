@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ProfileStore } from '../../../account/data-access/profile.store';
-import { BrowserIdComponent } from '../../../account/feature/browser-id/browser-id.component';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -17,13 +15,12 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
 /**
  * Système (`/admin/systeme`, domaine Pilotage) : une grille de cartes (une colonne sur téléphone, jusqu'à trois sur un écran large) avec les
  * alertes en tête, puis le panneau technique (déploiement, API, sauvegardes, catalogue, tâches de la nuit, CI), la carte « Demain » (téléphone
- * seulement : sur PC elle est en bas du rail), les réglages du jeu modifiables, l'identifiant du navigateur et la déconnexion. Le `SystemStore`
- * et le `ProfileStore` sont ceux de la coque, qui lit l'état une fois l'admin reconnu ; la page ne lit que les réglages du jeu
- * (`GameSettingsStore`, à son ouverture).
+ * seulement : sur PC elle n'est nulle part), les réglages du jeu modifiables (l'identifiant du navigateur et la déconnexion sont dans le pied de menu de la coque). Le `SystemStore`
+ * est celui de la coque, qui lit l'état une fois l'admin reconnu ; la page ne lit que les réglages du jeu (`GameSettingsStore`, à son ouverture).
  */
 @Component({
   selector: 'app-system-page',
-  imports: [TranslatePipe, TechPanelComponent, BrowserIdComponent, GameSettingsComponent, TomorrowReadinessComponent],
+  imports: [TranslatePipe, TechPanelComponent, GameSettingsComponent, TomorrowReadinessComponent],
   providers: [GameSettingsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
@@ -47,20 +44,12 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
           <app-game-settings [settings]="settings.settings()" [loadFailed]="settings.loadFailed()" [saving]="settings.saving()" [feedback]="feedback()"
             (changeRequested)="change($event)" (retry)="settings.load()" />
         </div>
-        <div class="rounded-xl p-4 min-w-0 flex flex-col gap-2" style="background:var(--bg-surface)">
-          <app-browser-id labelKey="admin.system.browser" [spread]="true" />
-          <button type="button" (click)="profile.logout()" [disabled]="profile.logoutStatus() === 'pending'"
-            class="self-start min-h-11 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-faint)">
-            {{ 'admin.logout' | translate }}
-          </button>
-        </div>
       </app-tech-panel>
     </div>
   `,
 })
 export class SystemPage {
   protected readonly system = inject(SystemStore);
-  protected readonly profile = inject(ProfileStore);
   protected readonly settings = inject(GameSettingsStore);
   protected readonly wide = inject(WIDE_SCREEN);
   protected readonly jobsUrl = inject(JOBS_DASHBOARD_URL);

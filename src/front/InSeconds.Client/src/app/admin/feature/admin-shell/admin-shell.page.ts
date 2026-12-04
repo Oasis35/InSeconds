@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -24,7 +24,6 @@ import { AdminActionBarComponent } from '../../ui/nav/admin-action-bar/admin-act
 import { AdminBottomNavComponent } from '../../ui/nav/admin-bottom-nav/admin-bottom-nav.component';
 import { AdminRailComponent } from '../../ui/nav/admin-rail/admin-rail.component';
 import { AdminSegmentsComponent } from '../../ui/nav/admin-segments/admin-segments.component';
-import { SystemSummaryComponent } from '../../ui/system/system-summary/system-summary.component';
 import { rememberTabScroll } from './tab-scroll-memory';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
@@ -36,11 +35,11 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
  * - compte sans le rôle : accès refusé ;
  * - admin : trois domaines (Pilotage, Contenu, Communauté), deux mises en page. Sur téléphone, une ligne en haut (le logo « IN// », lien
  *   vers le jeu, et la pastille d'état, qui ouvre la page Système), sous elle le contrôle segmenté des pages du domaine, et la barre du bas
- *   à trois entrées. Sur PC (`lg`), un rail fixe à gauche (le logo IN//SECONDS, les domaines et leurs pages, un court résumé technique qui
- *   renvoie à Système) et le contenu, seul à défiler. Le panneau technique complet est la page Système, sur les deux mises en page.
+ *   à trois entrées. Sur PC (`lg`), un rail fixe à gauche (le logo IN//SECONDS, les domaines et leurs pages, son pied : identifiant du navigateur et déconnexion) et le contenu, seul à défiler. Le panneau technique complet est la page Système, sur les deux mises en page.
  *   Chaque page garde sa position de défilement pendant la visite (`rememberTabScroll`).
  * Entre pages d'un même domaine l'adresse est remplacée ; changer de domaine l'empile, pour que le bouton Retour d'Android ne sorte pas
- * de l'admin. L'identifiant du navigateur est affiché dans tous les cas (repérer ses propres parties), dans la page Système pour un admin.
+ * de l'admin. L'identifiant du navigateur est affiché dans tous les cas (repérer ses propres parties) ; pour un admin, il est avec la déconnexion
+ * dans le pied du rail (PC) ou en bas de page (téléphone).
  * Une nouvelle version s'applique quand l'onglet passe en arrière-plan, sauf pendant une saisie (un champ de texte a le
  * focus) : elle attend alors le prochain changement de page.
  */
@@ -51,8 +50,8 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
 @Component({
   selector: 'app-admin-shell-page',
   imports: [
-    RouterOutlet, RouterLink, TranslatePipe, BrowserIdComponent, DecorBackgroundComponent, ButtonComponent,
-    AdminBottomNavComponent, AdminRailComponent, AdminSegmentsComponent, AdminActionBarComponent, SystemSummaryComponent,
+    RouterOutlet, RouterLink, NgTemplateOutlet, TranslatePipe, BrowserIdComponent, DecorBackgroundComponent, ButtonComponent,
+    AdminBottomNavComponent, AdminRailComponent, AdminSegmentsComponent, AdminActionBarComponent,
   ],
   providers: [ProfileStore, SystemStore, AdminSearchStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +64,17 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
   template: `
     <main class="da-bg relative min-h-app" [class.admin-with-bottom-nav]="session.loaded() && session.isAdmin() && !wide()" style="color:var(--text-body)">
       <app-decor-background />
+
+        <!-- Pied de menu : l'identifiant du navigateur (repérer ses propres parties) et la déconnexion ; en bas du rail sur PC, en bas de page sur téléphone. -->
+        <ng-template #sessionFooter>
+          <div class="flex flex-col gap-1 px-3 pt-3" style="border-top:1px solid var(--border-subtle)" data-testid="admin-session-footer">
+            <app-browser-id labelKey="admin.system.browser" [spread]="true" />
+            <button type="button" (click)="profile.logout()" [disabled]="profile.logoutStatus() === 'pending'" data-testid="admin-logout"
+              class="self-start min-h-11 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-muted)">
+              {{ 'admin.logout' | translate }}
+            </button>
+          </div>
+        </ng-template>
       @if (session.loaded()) {
         @if (!session.isLinked()) {
           <section class="relative w-full max-w-2xl mx-auto px-4 pt-16 flex flex-col items-center gap-3 text-center" data-testid="admin-gate">
@@ -86,11 +96,8 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
             @if (wide()) {
               <!-- PC : le rail fixe à gauche (il défile seul s'il dépasse la fenêtre). -->
               <aside class="sticky-below-banner h-app w-56 shrink-0 overflow-y-auto" style="border-right:1px solid var(--border-subtle)" data-testid="admin-aside">
-                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [toolAlert]="sourcesAlert()" (searchRequested)="openSearch()">
-                  <app-system-summary
-                    [apiDown]="system.health.state() === 'ko'" [latencyMs]="system.health.latencyMs()"
-                    [backup]="system.backup()" [backupAt]="system.info()?.lastBackupAt ?? null" [backupExpected]="system.backupExpected()"
-                    [replaceUrl]="domain()?.id === 'pilotage'" />
+                <app-admin-rail [activeDomain]="domain()?.id ?? null" [page]="page()" [counts]="sectionCounts()" [systemAlerts]="railAlerts()" [attention]="attention()" (searchRequested)="openSearch()">
+                  <ng-container *ngTemplateOutlet="sessionFooter" />
                 </app-admin-rail>
               </aside>
             } @else {
@@ -116,7 +123,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
                   <app-admin-action-bar [count]="bar.count" [actions]="bar.actions" (cleared)="bar.clear()" (actionRun)="actionBar.run($event)" />
                 </div>
               } @else if (domain(); as current) {
-                <div class="pt-1"><app-admin-segments [domain]="current" [page]="page()" [counts]="sectionCounts()" [toolAlert]="sourcesAlert()" /></div>
+                <div class="pt-1"><app-admin-segments [domain]="current" [page]="page()" [counts]="sectionCounts()" [attention]="attention()" /></div>
               }
             </header>
             }
@@ -128,6 +135,9 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
                 </div>
               }
               <router-outlet />
+              @if (!wide()) {
+                <div class="pt-8"><ng-container *ngTemplateOutlet="sessionFooter" /></div>
+              }
             </div>
             @if (!wide()) {
               <app-admin-bottom-nav [active]="domain()?.id ?? null" />
@@ -144,6 +154,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
 })
 export class AdminShellPage {
   protected readonly session = inject(SessionStore);
+  protected readonly profile = inject(ProfileStore);
   private readonly counts = inject(AdminCounts);
   private readonly candidateCount = inject(CandidateCount);
   private readonly sourcesAttention = inject(SourcesAttention);
@@ -171,10 +182,10 @@ export class AdminShellPage {
   private readonly active = computed(() => sectionOfPage(adminPageOf(this.url())));
   /** Le domaine de la page ouverte ; `null` hors de la navigation (l'adresse est en cours de redirection). */
   protected readonly domain = computed(() => this.active()?.domain ?? null);
-  /** La page ouverte sous `/admin` (un segment, ou l'outil du domaine : les Sources) ; `null` hors de la navigation. */
+  /** La page ouverte sous `/admin` (un segment du domaine) ; `null` hors de la navigation. */
   protected readonly page = computed(() => (this.active() ? adminPageOf(this.url()) : null));
-  /** Une source du sas demande un coup d'œil (point du bouton « Sources ») ; faux tant qu'on ne le sait pas. */
-  protected readonly sourcesAlert = computed(() => this.counts.sourcesAttention() === true);
+  /** Les pages qui demandent un coup d'œil : « Sources » quand une playlist n'a jamais été lue (faux tant qu'on ne le sait pas). */
+  protected readonly attention = computed(() => (this.counts.sourcesAttention() === true ? ['sources'] : []));
   /** Les alertes pour la pastille du rail ; `null` tant que l'état de l'API et les tâches ne sont pas lus (pas de faux « tout va bien »). */
   protected readonly railAlerts = computed(() => (this.system.info() !== null && this.system.jobs() !== null ? this.system.alerts() : null));
   protected readonly sectionCounts = computed<AdminSectionCounts>(() => ({ candidates: this.counts.candidates() }));
