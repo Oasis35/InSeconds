@@ -57,13 +57,71 @@ describe('CandidatesPage', () => {
     await settle();
 
     expect(bar.state()?.count).toBe(1);
-    expect(bar.state()?.actions.map(a => [a.id, a.variant, a.disabled])).toEqual([['add', 'primary', false], ['dismiss', 'neutral', false]]);
+    expect(bar.state()?.actions.map(a => [a.id, a.variant, a.disabled])).toEqual([['add', 'primary', false], ['vote', 'neutral', false], ['dismiss', 'neutral', false]]);
     bar.run('add');
     await settle();
 
     expect(api.addCandidates).toHaveBeenCalledWith([1]);
     expect(q('candidates-add-result')).not.toBeNull();
     expect(bar.state()).toBeNull();
+  });
+
+  describe('vote', () => {
+    const voteList: Candidate[] = [
+      ...list.slice(0, 3),
+      candidate({ id: 5, deezerTrackId: 15, artist: 'Alizée', title: 'Moi... Lolita', inVote: true, votes: { yes: 1, no: 1, unknown: 0 } }),
+    ];
+
+    it('compte les morceaux au vote dans la pastille et filtre dessus', async () => {
+      const { q, rows, settle } = await render({ listCandidates: vi.fn(async () => voteList) });
+      expect(q('candidates-view-vote').textContent).toContain('admin.candidates.viewVote');
+      expect(rows()).toHaveLength(4);
+
+      q('candidates-view-vote').click();
+      await settle();
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].textContent).toContain('Moi... Lolita');
+      expect(rows()[0].querySelector('[data-testid="candidate-vote-totals"]')).not.toBeNull();
+    });
+
+    it('soumet une ligne au vote par son bouton', async () => {
+      const { rows, settle, q } = await render({ listCandidates: vi.fn(async () => voteList) });
+
+      rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-vote"]')!.click();
+      await settle();
+
+      expect(api.submitCandidatesToVote).toHaveBeenCalledWith([1], true);
+      expect(q('candidates-vote-result')).not.toBeNull();
+    });
+
+    it('met « Vote (N) » dans la barre de sélection, « Retirer (N) » dans la vue au vote', async () => {
+      const { rows, q, settle, bar } = await render({ listCandidates: vi.fn(async () => voteList) });
+      rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
+      await settle();
+
+      expect(bar.state()?.actions.map(a => [a.id, a.labelParams?.['count']])).toEqual([['add', 1], ['vote', 1], ['dismiss', undefined]]);
+      bar.run('vote');
+      await settle();
+      expect(api.submitCandidatesToVote).toHaveBeenCalledWith([1], true);
+
+      q('candidates-view-vote').click();
+      await settle();
+      rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.click();
+      await settle();
+      expect(bar.state()?.actions.map(a => a.id)).toEqual(['add', 'withdraw', 'dismiss']);
+      bar.run('withdraw');
+      await settle();
+      expect(api.submitCandidatesToVote).toHaveBeenLastCalledWith([5], false);
+    });
+
+    it('dit que rien n\'est au vote', async () => {
+      const { q, settle } = await render();
+      q('candidates-view-vote').click();
+      await settle();
+
+      expect(q('candidates-empty').textContent).toContain('admin.candidates.emptyVote');
+    });
   });
 
   it('ne propose que « Remettre » dans la vue des écartés', async () => {

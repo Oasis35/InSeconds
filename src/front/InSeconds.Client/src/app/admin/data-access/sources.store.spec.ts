@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AdminCounts } from './admin-counts';
 import { SourcesStore } from './sources.store';
-import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, votesSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
 
 describe('SourcesStore', () => {
   let api: FakeCatalogueApi;
@@ -135,6 +135,25 @@ describe('SourcesStore', () => {
     const error = await store.saveContributions(true, 0);
 
     expect(error?.code).toBe('common.bad_request');
+  });
+
+  it('lit les réglages du vote et les enregistre', async () => {
+    await setup();
+    expect(store.votes()).toEqual(votesSettings());
+
+    const error = await store.saveVotes(false, 30, 5);
+
+    expect(error).toBeNull();
+    expect(api.updateVotesSettings).toHaveBeenCalledWith(false, 30, 5);
+    expect(api.getVotesSettings).toHaveBeenCalledTimes(2);
+  });
+
+  it('garde l\'écran Sources quand seuls les réglages du vote ne se lisent pas', async () => {
+    await setup({ getVotesSettings: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+
+    expect(store.isFulfilled()).toBe(true);
+    expect(store.votes()).toBeNull();
+    expect(store.contributions()).not.toBeNull();
   });
 
   it('garde l\'écran Sources quand seuls les réglages des contributeurs ne se lisent pas', async () => {

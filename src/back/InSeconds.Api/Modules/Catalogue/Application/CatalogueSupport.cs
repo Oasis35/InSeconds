@@ -25,6 +25,7 @@ public static class CatalogueErrorCodes
     public const string PlaylistAlreadyFollowed = "catalogue.playlist_already_followed";
     public const string TooManyPlaylists = "catalogue.too_many_playlists";
     public const string NotContributor = "catalogue.not_contributor";
+    public const string VoteCapReached = "catalogue.vote_cap_reached";
 }
 
 internal static class CatalogueProblems
@@ -78,6 +79,9 @@ internal static class CatalogueProblems
 
     public static ProblemDetails TooManyPlaylists() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.TooManyPlaylists, $"Au plus {FollowedPlaylist.MaxFollowed} playlists suivies : retires-en une d'abord.");
+
+    public static ProblemDetails VoteCapReached() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.VoteCapReached, "Le plafond de morceaux au vote est atteint : retires-en un d'abord.");
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, CatalogueErrorCodes.DeezerUnavailable, "Deezer est momentanément indisponible, réessaie.");
@@ -252,9 +256,14 @@ public sealed record ProposalSummary(int Count, Guid FirstPlayerId);
 public sealed record ProposalHistoryItem(long DeezerTrackId, string Artist, string Title, DateTimeOffset ProposedAt, string Outcome, DateTimeOffset? DecidedAt);
 
 /// <summary>L'historique d'un contributeur : le décompte de toutes ses propositions, et les plus récentes.</summary>
-public sealed record ContributorHistory(int Pending, int Added, int Dismissed, IReadOnlyList<ProposalHistoryItem> Recent);
+public sealed record ContributorHistory(int Pending, int Added, int Dismissed, IReadOnlyList<ProposalHistoryItem> Recent, int Voted, IReadOnlyList<VoteHistoryItem> RecentVotes);
 
 public sealed record YearCount(int Year, int Count);
+
+/// <summary>Un vote donné par un contributeur, tel que sa fiche le montre.</summary>
+/// <param name="Choice"><c>yes</c>, <c>no</c> ou <c>unknown</c> (il ne connaît pas).</param>
+/// <param name="Outcome"><c>pending</c>, <c>added</c> ou <c>dismissed</c> : ce que l'admin a fait du morceau.</param>
+public sealed record VoteHistoryItem(long DeezerTrackId, string Artist, string Title, string Choice, DateTimeOffset VotedAt, string Outcome, DateTimeOffset? DecidedAt);
 
 /// <summary>Un candidat du sas, tel que l'écran de l'admin le montre.</summary>
 /// <param name="Priority">« A », « B » ou « C » si l'import en donnait une, vide sinon.</param>

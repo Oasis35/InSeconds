@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Contributor, Proposal, RECENT_PROPOSALS_SHOWN } from '../../../domain/contributions';
+import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../../domain/contributions';
 
 /**
  * La section « Contributions » de la feuille d'un compte qui a le droit de proposer : ses propositions comptées (toutes, ajoutées au pool,
@@ -44,6 +44,25 @@ import { Contributor, Proposal, RECENT_PROPOSALS_SHOWN } from '../../../domain/c
             data-testid="contributions-all">{{ (all() ? 'admin.players.contributions.fewer' : 'admin.players.contributions.all') | translate }}</button>
         }
       }
+      @if (c.voted > 0) {
+        <h4 class="text-xs font-semibold pt-3 pb-1 m-0" style="color:var(--text-muted)" data-testid="contributions-voted">{{ 'admin.players.contributions.voted' | translate: { count: c.voted } }}</h4>
+        <ul class="flex flex-col text-sm" data-testid="contributions-votes">
+          @for (v of shownVotes(); track v.deezerTrackId) {
+            <li class="flex flex-col gap-1 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="contribution-vote">
+              <span class="min-w-0 flex flex-col">
+                <span class="wrap-anywhere" style="color:var(--text-hi)">{{ v.title }}</span>
+                <span class="text-xs wrap-anywhere" style="color:var(--text-muted)">{{ v.artist }}</span>
+              </span>
+              <span class="text-xs tabular-nums wrap-anywhere" style="color:var(--text-muted)" data-testid="contribution-vote-status">
+                {{ 'admin.players.contributions.choice.' + v.choice | translate }} · {{ v.votedAt | date:'dd/MM/yy' }} · {{ 'admin.players.contributions.outcome.' + v.outcome | translate }}</span>
+            </li>
+          }
+        </ul>
+        @if (c.votes.length > shownCount) {
+          <button type="button" class="text-sm underline min-h-11 px-1" style="color:var(--text-muted)" [attr.aria-expanded]="allVotes()" (click)="allVotes.set(!allVotes())"
+            data-testid="contributions-all-votes">{{ (allVotes() ? 'admin.players.contributions.fewer' : 'admin.players.contributions.all') | translate }}</button>
+        }
+      }
     } @else if (status() === 'error') {
       <p class="text-xs" style="color:var(--text-error)" role="alert" data-testid="contributions-error">{{ 'admin.players.contributions.error' | translate }}</p>
     } @else {
@@ -58,6 +77,7 @@ export class PlayerContributionsComponent {
 
   protected readonly shownCount = RECENT_PROPOSALS_SHOWN;
   protected readonly all = signal(false);
+  protected readonly allVotes = signal(false);
 
   protected readonly rows = computed(() => {
     const c = this.contributor();
@@ -69,6 +89,11 @@ export class PlayerContributionsComponent {
         { key: 'pending', count: c.pending },
       ]
       : [];
+  });
+
+  protected readonly shownVotes = computed((): readonly GivenVote[] => {
+    const votes = this.contributor()?.votes ?? [];
+    return this.allVotes() ? votes : votes.slice(0, RECENT_PROPOSALS_SHOWN);
   });
 
   protected readonly shown = computed((): readonly Proposal[] => {

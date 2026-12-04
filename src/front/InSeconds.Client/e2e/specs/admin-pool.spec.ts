@@ -132,6 +132,8 @@ test.describe('Admin - pool', () => {
     const result = page.getByText('E2E Artist - E2E Track');
     await expect(result).toBeVisible({ timeout: 10000 });
     await admin.addPanelAddButton().click();
+    // « Ajouter » ouvre la feuille de choix : le pool (l'autre choix envoie au vote, voir admin-contributors).
+    await page.getByTestId('result-action-pool').click();
 
     // Le tableau du pool est rechargé, le panneau reste ouvert
     await expect(page.getByRole('cell', { name: 'E2E Artist', exact: true })).toBeVisible();

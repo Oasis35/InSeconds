@@ -39,6 +39,9 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
         <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-todo" [attr.aria-pressed]="store.view() === 'todo'"
           [style.color]="store.view() === 'todo' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'todo' ? 'var(--text-sep)' : 'transparent'"
           style="border:1px solid var(--border-neutral)" (click)="store.setView('todo')">{{ 'admin.candidates.viewTodo' | translate: { count: store.todoCount() } }}</button>
+        <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-vote" [attr.aria-pressed]="store.view() === 'vote'"
+          [style.color]="store.view() === 'vote' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'vote' ? 'var(--text-sep)' : 'transparent'"
+          style="border:1px solid var(--border-neutral)" (click)="store.setView('vote')">{{ 'admin.candidates.viewVote' | translate: { count: store.voteCount() } }}</button>
         <button type="button" class="text-sm px-3 min-h-11 rounded-full" data-testid="candidates-view-dismissed" [attr.aria-pressed]="store.view() === 'dismissed'"
           [style.color]="store.view() === 'dismissed' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.view() === 'dismissed' ? 'var(--text-sep)' : 'transparent'"
           style="border:1px solid var(--border-neutral)" (click)="store.setView('dismissed')">{{ 'admin.candidates.viewDismissed' | translate: { count: store.dismissedCount() } }}</button>
@@ -79,7 +82,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <button type="button" class="text-sm underline min-h-11 px-1" style="color:var(--text-muted)" (click)="store.toggleAllShown()" data-testid="candidates-toggle-all"
-          [disabled]="store.view() === 'todo' && store.addableShownIds().length === 0">
+          [disabled]="store.view() !== 'dismissed' && store.addableShownIds().length === 0">
           {{ (store.selectedIds().length > 0 ? 'admin.candidates.clearAll' : 'admin.candidates.selectAll') | translate }}
         </button>
         @if (hasPriority()) {
@@ -90,15 +93,19 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
       @if (store.lastAdd(); as result) {
         <p role="status" class="text-sm" style="color:var(--text-hi)" data-testid="candidates-add-result">{{ 'admin.candidates.addDone' | translate: result }}</p>
       }
+      @if (store.lastVote(); as result) {
+        <p role="status" class="text-sm" style="color:var(--text-hi)" data-testid="candidates-vote-result">{{
+          (result.open ? 'admin.candidates.voteDone' : 'admin.candidates.withdrawDone') | translate: result }}</p>
+      }
       @if (actionErrorKey(); as key) {
         <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="candidates-action-error">{{ key | translate }}</p>
       }
 
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
         [activeId]="activeId()" [playing]="player.playing()" [progress]="player.progress()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()"
-        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" />
+        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
-        <app-admin-empty-state testId="candidates-empty" [messageKey]="store.view() === 'todo' ? 'admin.candidates.empty' : 'admin.candidates.emptyDismissed'" />
+        <app-admin-empty-state testId="candidates-empty" [messageKey]="emptyKey()" />
       }
     </div>
   `,
@@ -122,6 +129,12 @@ export class CandidatesPage {
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai. */
   protected readonly failedId = signal<number | null>(null);
   /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
+  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
+  protected readonly emptyKey = computed(() => {
+    const view = this.store.view();
+    if (view === 'todo') return 'admin.candidates.empty';
+    return view === 'vote' ? 'admin.candidates.emptyVote' : 'admin.candidates.emptyDismissed';
+  });
   protected readonly hasPriority = computed(() => this.store.shown().some(c => c.priority !== null));
 
   constructor() {
@@ -134,9 +147,12 @@ export class CandidatesPage {
     // Une sélection remplace la barre de segments de la coque par ses actions groupées.
     effect(() => {
       const count = this.store.selectedIds().length;
-      const todo = this.store.view() === 'todo';
+      const todo = this.store.view() !== 'dismissed';
       const busy = this.store.busy();
       const addable = this.store.addableSelectedIds().length;
+      const votable = this.store.votableSelectedIds().length;
+      const withdrawable = this.store.withdrawableSelectedIds().length;
+      const voteView = this.store.view() === 'vote';
       untracked(() => {
         if (count === 0) {
           this.actionBar.clear();
@@ -148,6 +164,9 @@ export class CandidatesPage {
           actions: todo
             ? [
               { id: 'add', labelKey: 'admin.candidates.addBar', labelParams: { count: addable }, variant: 'primary', disabled: busy || addable === 0, run: () => void this.addSelected() },
+              voteView
+                ? { id: 'withdraw', labelKey: 'admin.candidates.withdrawBar', labelParams: { count: withdrawable }, variant: 'neutral' as const, disabled: busy || withdrawable === 0, run: () => void this.withdrawSelected() }
+                : { id: 'vote', labelKey: 'admin.candidates.voteBar', labelParams: { count: votable }, variant: 'neutral' as const, disabled: busy || votable === 0, run: () => void this.voteSelected() },
               { id: 'dismiss', labelKey: 'admin.candidates.dismiss', variant: 'neutral', disabled: busy, run: () => void this.dismiss() },
             ]
             : [{ id: 'restore', labelKey: 'admin.candidates.restore', variant: 'neutral', disabled: busy, run: () => void this.restore() }],
@@ -159,6 +178,24 @@ export class CandidatesPage {
 
   protected async addSelected(): Promise<void> {
     this.actionErrorKey.set(this.keyOf(await this.store.addSelected()));
+  }
+
+  protected async voteSelected(): Promise<void> {
+    this.actionErrorKey.set(this.keyOf(await this.store.voteSelected()));
+  }
+
+  protected async withdrawSelected(): Promise<void> {
+    this.actionErrorKey.set(this.keyOf(await this.store.withdrawSelected()));
+  }
+
+  protected async voteOne(id: number): Promise<void> {
+    this.player.stop();
+    this.actionErrorKey.set(this.keyOf(await this.store.voteOne(id)));
+  }
+
+  protected async withdrawOne(id: number): Promise<void> {
+    this.player.stop();
+    this.actionErrorKey.set(this.keyOf(await this.store.withdrawOne(id)));
   }
 
   protected async dismiss(): Promise<void> {
