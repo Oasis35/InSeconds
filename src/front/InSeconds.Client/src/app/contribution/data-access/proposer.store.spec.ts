@@ -100,7 +100,7 @@ describe('ProposerStore', () => {
     await store.propose(LOLITA);
 
     expect(store.statuses()[LOLITA.deezerTrackId]).toBe('received');
-    expect(api.calls).toEqual([`propose:${LOLITA.deezerTrackId}`]);
+    expect(api.calls).toEqual([`propose:${LOLITA.deezerTrackId}`, 'listProposals']);
   });
 
   it("un refus laisse la ligne proposable et garde son code pour l'afficher", async () => {
