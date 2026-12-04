@@ -95,6 +95,14 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('candidate-data-deezer')!.className).toContain('@min-[40rem]:col-start-3');
   });
 
+  it('la ligne Deezer est un bloc à fond violet léger, sur téléphone et sur PC', () => {
+    const { q } = render(candidate({ rank: 10, artistFans: 5 }));
+    const classes = q('candidate-data-deezer')!.className;
+
+    expect(classes).toContain('not-first:bg-[rgb(var(--rgb-violet)/0.14)]');
+    expect(classes).not.toContain('bg-transparent');
+  });
+
   it('une bande sans aucune donnée ne montre que « Détails »', () => {
     const { el, lines } = render(candidate({ rank: null, artistFans: null, releaseYear: null }));
 
