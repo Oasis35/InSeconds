@@ -16,7 +16,7 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
                 "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "contribCastVote", "contribCountVotes", "contribListVotes",
                 "contribPropose", "contribSearch", "contribVotePreview", "deleteTheme", "deleteTrack", "dismissCandidates", "followPlaylist", "getCandidatePreview",
                 "getCatalogueHealth", "getContributionsSettings", "getContributor", "getSources", "getVotesSettings", "listCandidates", "listThemes", "listTracks",
-                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "setThemeIcon", "setTrackDisabled",
+                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setThemeIcon", "setTrackDisabled",
                 "setTrackThemes", "submitCandidatesToVote", "unfollowPlaylist", "updateContributionsSettings", "updateSourcesSettings", "updateTrack", "updateVotesSettings",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
