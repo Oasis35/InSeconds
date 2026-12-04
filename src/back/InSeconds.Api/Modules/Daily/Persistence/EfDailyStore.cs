@@ -50,6 +50,19 @@ public sealed class EfDailyStore(InSecondsDbContext db) : IDailyStore
 
     public async ValueTask AddAsync(DailyChallenge challenge, CancellationToken ct) => await db.AddAsync(challenge, ct);
 
+    public async Task<IReadOnlyList<int>> GetForcedTrackIdsAsync(DateOnly day, CancellationToken ct) =>
+        await db.Set<ForcedTrack>().AsNoTracking().Where(f => f.Day == day).Select(f => f.TrackId).OrderBy(id => id).ToListAsync(ct);
+
+    public async Task ReplaceForcedTracksAsync(DateOnly day, IReadOnlyCollection<int> trackIds, CancellationToken ct)
+    {
+        // Suppression tout de suite (dans la transaction de Wolverine), ajouts enregistrés avec elle.
+        await db.Set<ForcedTrack>().Where(f => f.Day == day).ExecuteDeleteAsync(ct);
+        db.AddRange(trackIds.Distinct().Select(id => new ForcedTrack(day, id)));
+    }
+
+    public async Task PurgeForcedTracksBeforeAsync(DateOnly day, CancellationToken ct) =>
+        await db.Set<ForcedTrack>().Where(f => f.Day < day).ExecuteDeleteAsync(ct);
+
     public async Task LockSessionWritesAsync(CancellationToken ct)
     {
         RequireTransaction("La réparation d'un défi");

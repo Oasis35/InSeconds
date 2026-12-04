@@ -86,6 +86,9 @@
       "challenge_exists": "Le défi du jour existe déjà.",
       "challenge_missing": "Il n'y a pas de défi aujourd'hui : rien à réparer.",
       "pool_insufficient": "Pas assez de morceaux jouables hors cooldown pour ce tirage.",
+      "forced_track_unavailable": "Un des morceaux n'est pas tirable demain (cooldown, désactivé ou sans extrait).",
+      "forced_tracks_closed": "Le défi de demain est déjà tiré.",
+      "forced_tracks_too_many": "Pas plus de morceaux imposés qu'un défi n'en compte.",
       "repair_sessions_in_progress": "Des parties sont en cours sur ce défi : aucun morceau ne peut changer sous elles.",
       "repair_sessions_started": "Des parties ont déjà commencé sur ce défi : il ne se refait plus.",
       "repair_track_played": "Des joueurs ont déjà ce morceau (réponse ou écoute) : il ne se remplace plus."
@@ -464,6 +467,20 @@
       "game": "Jeu"
     },
     "pool": {
+      "forced": {
+        "label": "Morceaux imposés pour demain",
+        "title": "Demain : {{ count }} / {{ required }} imposé(s)",
+        "clear": "Tout retirer",
+        "remove": "Retirer {{ track }}",
+        "rest": "{{ count }} tiré(s) au sort comme d'habitude.",
+        "replacedToday": "{{ count }} morceau(x) imposé(s) pour aujourd'hui non retenu(s) dans le défi, remplacé(s) par le tirage (cooldown, désactivé, sans extrait ou trop nombreux).",
+        "action": "Imposer pour demain",
+        "blocked": {
+          "notDrawable": "Un morceau coché n'est pas tirable demain (cooldown, désactivé ou sans extrait).",
+          "tooMany": "Cela ferait plus de morceaux qu'un défi n'en compte.",
+          "closed": "Le défi de demain est déjà tiré."
+        }
+      },
       "cooldown": "cooldown {{ days }} j",
       "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage en haut de l'onglet).",
       "selected": "{{ count }} sélectionné(s)",

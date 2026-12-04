@@ -86,6 +86,9 @@
       "challenge_exists": "Today's challenge already exists.",
       "challenge_missing": "There's no challenge today: nothing to repair.",
       "pool_insufficient": "Not enough playable tracks outside cooldown for this draw.",
+      "forced_track_unavailable": "One of the tracks can't be drawn tomorrow (cooldown, disabled or no preview).",
+      "forced_tracks_closed": "Tomorrow's challenge is already drawn.",
+      "forced_tracks_too_many": "No more forced tracks than a challenge holds.",
       "repair_sessions_in_progress": "Games are in progress on this challenge: no track can change under them.",
       "repair_sessions_started": "Games have already started on this challenge: it can't be redone.",
       "repair_track_played": "Players already have this track (answer or listen): it can't be replaced."
@@ -464,6 +467,20 @@
       "game": "Game"
     },
     "pool": {
+      "forced": {
+        "label": "Tracks forced for tomorrow",
+        "title": "Tomorrow: {{ count }} / {{ required }} forced",
+        "clear": "Remove all",
+        "remove": "Remove {{ track }}",
+        "rest": "{{ count }} drawn at random as usual.",
+        "replacedToday": "{{ count }} track(s) forced for today left out of the challenge and replaced by the draw (cooldown, disabled, no preview or too many).",
+        "action": "Force for tomorrow",
+        "blocked": {
+          "notDrawable": "A selected track can't be drawn tomorrow (cooldown, disabled or no preview).",
+          "tooMany": "That would be more tracks than a challenge holds.",
+          "closed": "Tomorrow's challenge is already drawn."
+        }
+      },
       "cooldown": "cooldown {{ days }} d",
       "cooldownHint": "A drawn track becomes drawable again after this delay, computed from the catalogue size (setting at the top of the tab).",
       "selected": "{{ count }} selected",

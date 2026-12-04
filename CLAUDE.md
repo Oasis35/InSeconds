@@ -108,7 +108,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 |---|---|
 | `players` | `players`, `accounts` (`email` et `pseudo` en `citext` uniques), `account_permissions` (droits des comptes : `players.admin`, `players.tester`, `catalogue.contribute`), `device_sessions`, `legacy_tokens` (reprise des anciens cookies, à retirer), `auth_tokens` |
 | `catalogue` | `tracks`, `candidates` (sas « À valider », jamais tiré), `candidate_proposals` (historique des propositions des contributeurs), `candidate_votes` et `candidate_vote_history` (vote des contributeurs sur les candidats), `followed_playlists` (playlists Deezer suivies par les suggestions), `genres`, `track_genres`, `themes`, `track_themes` |
-| `daily` | `challenges`, `challenge_tracks`, `sessions` (0 en cours, 1 terminée, 2 abandonnée, 3 expirée), `answers`, `streaks`, `challenge_day_stats` |
+| `daily` | `challenges`, `challenge_tracks`, `forced_tracks` (morceaux imposés par l'admin au défi de demain), `sessions` (0 en cours, 1 terminée, 2 abandonnée, 3 expirée), `answers`, `streaks`, `challenge_day_stats` |
 | `runs` | `challenges`, `challenge_tracks`, `sessions` (0 en cours, 1 série complète, 2 perdue, 3 abandonnée), `answers`, `records`, `player_levels`, `received_challenges` |
 | `social` | `groups`, `group_members`, `ranking_identity` |
 | `infra` | `settings`, `data_protection_keys`, `backup_runs`, `__ef_migrations_history` |

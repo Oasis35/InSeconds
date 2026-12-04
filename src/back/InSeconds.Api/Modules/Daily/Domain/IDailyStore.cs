@@ -21,6 +21,15 @@ public interface IDailyStore
 
     ValueTask AddAsync(DailyChallenge challenge, CancellationToken ct);
 
+    /// <summary>Les morceaux que l'admin impose au défi de ce jour (par identifiant, sans ordre).</summary>
+    Task<IReadOnlyList<int>> GetForcedTrackIdsAsync(DateOnly day, CancellationToken ct);
+
+    /// <summary>Remplace les morceaux imposés de ce jour par cette liste (vide : plus aucun).</summary>
+    Task ReplaceForcedTracksAsync(DateOnly day, IReadOnlyCollection<int> trackIds, CancellationToken ct);
+
+    /// <summary>Oublie les morceaux imposés des jours avant celui-ci (la génération du jour s'en charge).</summary>
+    Task PurgeForcedTracksBeforeAsync(DateOnly day, CancellationToken ct);
+
     /// <summary>
     /// Gèle les écritures sur les parties jusqu'à la fin de la transaction (verrou de table en lecture seule) : une partie qui démarre ou une réponse
     /// qui arrive attend. Prise par la réparation du défi du jour **avant** de lire <see cref="GetChallengeUsageAsync"/>, pour que l'éligibilité

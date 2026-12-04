@@ -47,6 +47,7 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efDailyStatsQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStatsQueries(inSecondsDbContext);
             var efTrackDirectory = new InSeconds.Api.Modules.Catalogue.Persistence.EfTrackDirectory(inSecondsDbContext, _optionsMonitorOfCatalogueOptions);
+            var efDailyStore = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var dailyTrackUsage = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Daily.Application.IDailyTrackUsage>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Daily.Application.GetNextChallengeEndpoint").SetTag("http.route", "/api/admin/daily/next-challenge").SetTag("http.request.method", "GET");
@@ -64,7 +65,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                var nextChallengeResponse_response = await InSeconds.Api.Modules.Daily.Application.GetNextChallengeEndpoint.Get(efTrackDirectory, dailyTrackUsage, _trackSelector, efDailyStatsQueries, _optionsMonitorOfDailyOptions, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
+                var nextChallengeResponse_response = await InSeconds.Api.Modules.Daily.Application.GetNextChallengeEndpoint.Get(efDailyStore, efTrackDirectory, dailyTrackUsage, _trackSelector, efDailyStatsQueries, _optionsMonitorOfDailyOptions, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
