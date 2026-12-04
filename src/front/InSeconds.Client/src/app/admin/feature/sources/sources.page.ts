@@ -1,22 +1,20 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AppError } from '../../../core/errors/app-error';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { SourcesStore } from '../../data-access/sources.store';
-import { ADMIN_DOMAINS, toolReturnPage } from '../../domain/admin-navigation';
+import { MAX_OPEN_MAX, MAX_OPEN_MIN, MAX_SAS_MAX, MAX_SAS_MIN, MIN_VOTES_MAX, MIN_VOTES_MIN, isValidMaxOpen, isValidMaxSas, isValidMinVotes } from '../../domain/contributions';
 import { PER_RUN_MAX, PER_RUN_MIN, biggestShortfall, bandShape, isValidPerRun } from '../../domain/sources';
 import { PoolBalanceComponent } from '../../ui/sources/pool-balance/pool-balance.component';
 import { SourceTileComponent } from '../../ui/sources/source-tile/source-tile.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 
 /**
- * `/admin/sources` (le bouton icône à droite des segments de Contenu, `?depuis=` la page d'origine où le Retour revient) : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
+ * `/admin/sources` (l'onglet « Sources » de Contenu) : ce qui remplit le sas tout seul. Trois tuiles repliables : la répartition du pool par années face à une cible,
  * les playlists Deezer suivies (coller un lien ou un identifiant, vérifier, suivre, retirer) et le rythme (interrupteur, candidats par passage, « Lancer
  * maintenant »). Rien n'entre dans le pool sans le clic de l'admin dans « À valider ».
  */
@@ -28,7 +26,6 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
   host: { class: 'block w-full min-w-0' },
   template: `
     <div class="flex flex-col gap-3 w-full max-w-2xl lg:max-w-none">
-      <a [routerLink]="['/admin', back().path]" [replaceUrl]="true" class="text-sm min-h-11 inline-flex items-center self-start" style="color:var(--text-muted)" data-testid="sources-back">‹ {{ back().label | translate }}</a>
       <div>
         <h1 class="text-2xl font-semibold m-0" style="color:var(--text-hi)">{{ 'admin.sasSources.title' | translate }}</h1>
         <p class="text-sm mt-1" style="color:var(--text-muted)">{{ 'admin.sasSources.help' | translate }}</p>
@@ -39,7 +36,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
       }
 
       @if (store.sources(); as sources) {
-        <div class="grid gap-3 lg:grid-cols-3 lg:items-start">
+        <div class="grid gap-3 lg:grid-cols-2 xl:grid-cols-4 lg:items-start">
           <app-source-tile testId="sources-pool" [heading]="'admin.sasSources.balance.title' | translate" [summaryWarn]="shortfall() !== null"
             [summary]="(shortfall() ? 'admin.sasSources.balance.summaryShort' : 'admin.sasSources.balance.summaryOk') | translate: shortfallParams()">
             <app-pool-balance [pool]="sources.pool" />
@@ -121,6 +118,68 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
               <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="rhythm-error">{{ key | translate }}</p>
             }
           </app-source-tile>
+
+          @if (store.contributions(); as contributions) {
+            <app-source-tile testId="sources-contributors" [heading]="'admin.sasSources.contributors.title' | translate"
+              [summary]="(contributions.enabled ? 'admin.sasSources.contributors.summaryOn' : 'admin.sasSources.contributors.summaryOff') | translate: { count: contributions.contributors }">
+              <div class="flex items-center justify-between gap-3 min-h-11">
+                <span class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.enabled' | translate }}</span>
+                <button type="button" appButton size="sm" class="min-h-11" [variant]="contributions.enabled ? 'accent' : 'neutral'" role="switch" [attr.aria-checked]="contributions.enabled"
+                  [disabled]="store.busy()" (click)="toggleContributions(contributions.enabled, contributions.maxSasToTreat)" data-testid="contributors-enabled">{{
+                  (contributions.enabled ? 'admin.sasSources.rhythm.on' : 'admin.sasSources.rhythm.off') | translate }}</button>
+              </div>
+              <div class="flex items-center justify-between gap-3 min-h-11">
+                <label for="sources-max-sas" class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.maxSas' | translate }}</label>
+                <input id="sources-max-sas" type="number" inputmode="numeric" class="app-input w-24 text-center" [min]="maxSasMin" [max]="maxSasMax" step="1"
+                  [value]="maxSasShown(contributions.maxSasToTreat)" (input)="setMaxSas($event)" data-testid="contributors-max-sas" />
+              </div>
+              <p class="mt-1 text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.maxSasHelp' | translate }}</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !maxSasChanged(contributions.maxSasToTreat)"
+                  (click)="saveMaxSas(contributions.enabled)" data-testid="contributors-save">{{ 'admin.sasSources.rhythm.save' | translate }}</button>
+              </div>
+              <dl class="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+                <dt style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.people' | translate }}</dt>
+                <dd class="text-right m-0" data-testid="contributors-count">
+                  <a [routerLink]="['/admin/joueurs']" class="underline min-h-11 inline-flex items-center" style="color:var(--text-hi)"
+                    data-testid="contributors-link">{{ 'admin.sasSources.contributors.peopleLink' | translate: { count: contributions.contributors } }}</a>
+                </dd>
+                <dt style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.week' | translate }}</dt>
+                <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)" data-testid="contributors-week">{{
+                  'admin.sasSources.contributors.weekCount' | translate: { count: contributions.proposalsThisWeek } }}</dd>
+              </dl>
+              @if (contributorsErrorKey(); as key) {
+                <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="contributors-error">{{ key | translate }}</p>
+              }
+              @if (store.votes(); as votes) {
+                <div class="mt-4 pt-3" style="border-top:1px solid var(--border-subtle)" data-testid="sources-votes">
+                  <h4 class="text-sm m-0" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.votesTitle' | translate }}</h4>
+                  <div class="flex items-center justify-between gap-3 min-h-11">
+                    <label for="votes-max-open" class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.votesMaxOpen' | translate }}</label>
+                    <input id="votes-max-open" type="number" inputmode="numeric" class="app-input w-24 text-center" [min]="maxOpenMin" [max]="maxOpenMax" step="1"
+                      [value]="maxOpenShown(votes.maxOpen)" (input)="setMaxOpen($event)" data-testid="votes-max-open" />
+                  </div>
+                  <div class="flex items-center justify-between gap-3 min-h-11">
+                    <label for="votes-min-votes" class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.contributors.votesMinVotes' | translate }}</label>
+                    <input id="votes-min-votes" type="number" inputmode="numeric" class="app-input w-24 text-center" [min]="minVotesMin" [max]="minVotesMax" step="1"
+                      [value]="minVotesShown(votes.minVotes)" (input)="setMinVotes($event)" data-testid="votes-min-votes" />
+                  </div>
+                  <p class="mt-1 text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.votesHelp' | translate }}</p>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !votesChanged(votes)"
+                      (click)="saveVotes()" data-testid="votes-save">{{ 'admin.sasSources.rhythm.save' | translate }}</button>
+                  </div>
+                  <dl class="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+                    <dt style="color:var(--text-muted)">{{ 'admin.sasSources.contributors.votesOpen' | translate }}</dt>
+                    <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)" data-testid="votes-open">{{ votes.open }}</dd>
+                  </dl>
+                  @if (votesErrorKey(); as key) {
+                    <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="votes-error">{{ key | translate }}</p>
+                  }
+                </div>
+              }
+            </app-source-tile>
+          }
         </div>
       }
     </div>
@@ -128,9 +187,6 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 })
 export class SourcesPage {
   protected readonly store = inject(SourcesStore);
-  private readonly origin = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map(params => params.get('depuis'))), { initialValue: null });
-  /** La page de Contenu d'où l'on est venu, ou « À valider » (adresse partagée, `?depuis=` inconnu). */
-  protected readonly back = computed(() => toolReturnPage(ADMIN_DOMAINS.find(d => d.id === 'contenu')!, this.origin()));
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly perRunMin = PER_RUN_MIN;
   protected readonly perRunMax = PER_RUN_MAX;
@@ -140,6 +196,19 @@ export class SourcesPage {
   private readonly perRunDraft = signal<string | null>(null);
   protected readonly playlistErrorKey = signal<string | null>(null);
   protected readonly rhythmErrorKey = signal<string | null>(null);
+  protected readonly contributorsErrorKey = signal<string | null>(null);
+  protected readonly votesErrorKey = signal<string | null>(null);
+  protected readonly maxOpenMin = MAX_OPEN_MIN;
+  protected readonly maxOpenMax = MAX_OPEN_MAX;
+  protected readonly minVotesMin = MIN_VOTES_MIN;
+  protected readonly minVotesMax = MIN_VOTES_MAX;
+  /** Ce que l'admin a tapé dans les deux champs du vote ; `null` : il n'a pas touché au champ (on montre la valeur enregistrée). */
+  private readonly maxOpenDraft = signal<string | null>(null);
+  private readonly minVotesDraft = signal<string | null>(null);
+  protected readonly maxSasMin = MAX_SAS_MIN;
+  protected readonly maxSasMax = MAX_SAS_MAX;
+  /** Ce que l'admin a tapé dans « plafond du sas » ; `null` : il n'a pas touché au champ (on montre la valeur enregistrée). */
+  private readonly maxSasDraft = signal<string | null>(null);
 
   protected readonly shortfall = computed(() => {
     const sources = this.store.sources();
@@ -197,6 +266,66 @@ export class SourcesPage {
     const error = await this.store.saveSettings(enabled, Number(this.perRunDraft()));
     this.rhythmErrorKey.set(this.keyOf(error));
     if (!error) this.perRunDraft.set(null);
+  }
+
+  protected async toggleContributions(enabled: boolean, maxSas: number): Promise<void> {
+    this.contributorsErrorKey.set(this.keyOf(await this.store.saveContributions(!enabled, maxSas)));
+  }
+
+  protected maxSasShown(saved: number): string {
+    return this.maxSasDraft() ?? String(saved);
+  }
+
+  protected setMaxSas(event: Event): void {
+    this.maxSasDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected maxSasChanged(saved: number): boolean {
+    const draft = this.maxSasDraft();
+    return draft !== null && isValidMaxSas(Number(draft)) && Number(draft) !== saved;
+  }
+
+  protected async saveMaxSas(enabled: boolean): Promise<void> {
+    const error = await this.store.saveContributions(enabled, Number(this.maxSasDraft()));
+    this.contributorsErrorKey.set(this.keyOf(error));
+    if (!error) this.maxSasDraft.set(null);
+  }
+
+  protected maxOpenShown(saved: number): string {
+    return this.maxOpenDraft() ?? String(saved);
+  }
+
+  protected minVotesShown(saved: number): string {
+    return this.minVotesDraft() ?? String(saved);
+  }
+
+  protected setMaxOpen(event: Event): void {
+    this.maxOpenDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected setMinVotes(event: Event): void {
+    this.minVotesDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  /** Un champ du vote a changé, et chaque valeur tapée est dans ses bornes. */
+  protected votesChanged(saved: { maxOpen: number; minVotes: number }): boolean {
+    const maxOpen = this.maxOpenDraft();
+    const minVotes = this.minVotesDraft();
+    if (maxOpen === null && minVotes === null) return false;
+    const nextMaxOpen = Number(maxOpen ?? saved.maxOpen);
+    const nextMinVotes = Number(minVotes ?? saved.minVotes);
+    return isValidMaxOpen(nextMaxOpen) && isValidMinVotes(nextMinVotes) && (nextMaxOpen !== saved.maxOpen || nextMinVotes !== saved.minVotes);
+  }
+
+  protected async saveVotes(): Promise<void> {
+    const votes = this.store.votes();
+    if (!votes) return;
+    const error = await this.store.saveVotes(Number(this.maxOpenDraft() ?? votes.maxOpen), Number(this.minVotesDraft() ?? votes.minVotes));
+    this.votesErrorKey.set(this.keyOf(error));
+    if (!error) {
+      this.maxOpenDraft.set(null);
+      this.minVotesDraft.set(null);
+    }
   }
 
   protected async run(): Promise<void> {

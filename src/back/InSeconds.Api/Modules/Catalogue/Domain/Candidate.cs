@@ -22,7 +22,7 @@ public enum CandidateSource : short
     /// <summary>Suggéré par la tâche <c>catalogue-suggest-new</c> (playlists éditoriales et palmarès Deezer).</summary>
     Suggestion = 1,
 
-    /// <summary>Proposé par un contributeur (réservé : pas encore de route).</summary>
+    /// <summary>Proposé par un contributeur (<c>POST /api/catalogue/contrib/proposals</c>).</summary>
     Contributor = 2,
 }
 
@@ -80,7 +80,15 @@ public sealed class Candidate
     /// <summary>L'ajout au pool est demandé et pas encore fait (il passe par des messages espacés, pour le quota de Deezer).</summary>
     public DateTimeOffset? AddRequestedAt { get; private set; }
 
+    /// <summary>
+    /// Soumis au vote des contributeurs depuis cet instant ; vide : pas au vote. Retirer le vote ne supprime aucune voix (la remise au vote les
+    /// retrouve) ; l'ajout au pool supprime le candidat et ses voix, l'historique des votes reste (<see cref="CandidateVoteHistory"/>).
+    /// </summary>
+    public DateTimeOffset? VoteOpenedAt { get; private set; }
+
     public bool IsDismissed => DismissedAt is not null;
+
+    public bool IsInVote => VoteOpenedAt is not null;
 
     public static Candidate Create(long deezerTrackId, string? priority, DateTimeOffset now)
     {
@@ -96,6 +104,23 @@ public sealed class Candidate
     {
         var candidate = Create(deezerTrackId, null, now);
         candidate.Source = CandidateSource.Suggestion;
+        return candidate;
+    }
+
+    /// <summary>Un candidat proposé par un contributeur, déjà lu chez Deezer (la proposition vérifie le morceau chez Deezer avant de le déposer).</summary>
+    public static Candidate CreateContributed(TrackMetadata metadata, DateTimeOffset now)
+    {
+        var candidate = Create(metadata.DeezerTrackId, null, now);
+        candidate.Source = CandidateSource.Contributor;
+        candidate.RecordRead(metadata, now);
+        return candidate;
+    }
+
+    /// <summary>Un candidat posé par l'admin depuis la recherche Deezer, déjà lu (le morceau vient d'être relu chez Deezer).</summary>
+    public static Candidate CreateManualRead(TrackMetadata metadata, DateTimeOffset now)
+    {
+        var candidate = Create(metadata.DeezerTrackId, null, now);
+        candidate.RecordRead(metadata, now);
         return candidate;
     }
 
@@ -133,6 +158,15 @@ public sealed class Candidate
 
     /// <summary>Écarte le candidat, ou le remet (<paramref name="dismissed"/> faux).</summary>
     public void SetDismissed(bool dismissed, DateTimeOffset now) => DismissedAt = dismissed ? DismissedAt ?? now : null;
+
+    /// <summary>Peut être soumis au vote : lu, avec un extrait (les votants l'écoutent), ni écarté ni déjà en cours d'ajout.</summary>
+    public bool CanBeVotedOn(DateTimeOffset now) => CanBeAdded(now);
+
+    /// <summary>Soumet le candidat au vote (sans effet s'il l'est déjà : la date d'ouverture ne bouge pas).</summary>
+    public void OpenVote(DateTimeOffset now) => VoteOpenedAt ??= now;
+
+    /// <summary>Retire le candidat du vote ; ses voix sont gardées.</summary>
+    public void CloseVote() => VoteOpenedAt = null;
 
     /// <summary>Au-delà de ce délai, une demande d'ajout restée sans suite (le message a échoué, par exemple) est considérée comme perdue : le candidat peut être redemandé.</summary>
     public static readonly TimeSpan AddRequestTimeout = TimeSpan.FromMinutes(10);

@@ -29,6 +29,37 @@ export interface Candidate {
   readonly isDismissed: boolean;
   /** L'ajout au pool est demandé et pas encore fait. */
   readonly isAdding: boolean;
+  /** Combien de comptes ont proposé ce morceau (0 : il ne vient pas d'une proposition). */
+  readonly proposalCount: number;
+  /** Le pseudo du premier compte qui l'a proposé ; `null` : aucun, ou compte effacé. */
+  readonly proposedBy: string | null;
+  /** Soumis au vote des contributeurs (il reste dans le sas : le vote n'est qu'un indice, le dernier clic est celui de l'admin). */
+  readonly inVote: boolean;
+  /** Les voix reçues (jamais le détail par pseudo : l'API n'en donne pas). */
+  readonly votes: VoteTotals;
+  /** Le total des voix atteint le minimum réglé : le résultat est assez solide pour être lu. */
+  readonly voteResultReady: boolean;
+}
+
+/** Les voix d'un candidat au vote : oui, non, « ne connaît pas ». */
+export interface VoteTotals {
+  readonly yes: number;
+  readonly no: number;
+  readonly unknown: number;
+}
+
+export function voteTotal(votes: VoteTotals): number {
+  return votes.yes + votes.no + votes.unknown;
+}
+
+/** Ce qu'on peut soumettre au vote : un candidat qu'on pourrait ajouter, pas déjà au vote ni écarté (la même règle que l'API). */
+export function isVotable(candidate: Candidate): boolean {
+  return isAddable(candidate) && !candidate.isDismissed && !candidate.inVote;
+}
+
+/** Ceux qui sont au vote en ce moment (écartés exclus : un écarté n'est plus au vote) : le chiffre de la pastille « Au vote ». */
+export function voteCount(candidates: readonly Candidate[]): number {
+  return candidates.filter(c => c.inVote && !c.isDismissed).length;
 }
 
 /** Ce qu'on peut cocher, ajouter ou écouter : lu, avec un extrait, pas déjà au pool, pas déjà en cours d'ajout. */
@@ -41,8 +72,8 @@ export function todoCount(candidates: readonly Candidate[]): number {
   return candidates.filter(c => !c.isDismissed).length;
 }
 
-/** Le filtre de la liste : à traiter, ou écartés. */
-export type CandidateView = 'todo' | 'dismissed';
+/** Le filtre de la liste : à traiter, au vote (une partie de « à traiter »), ou écartés. */
+export type CandidateView = 'todo' | 'vote' | 'dismissed';
 
 export type PriorityFilter = CandidatePriority | 'none' | null;
 
@@ -55,6 +86,7 @@ export function candidatesOf(
 ): Candidate[] {
   return candidates
     .filter(c => c.isDismissed === (view === 'dismissed'))
+    .filter(c => view !== 'vote' || c.inVote)
     .filter(c => source === null || c.source === source)
     .filter(c => priority === null || (priority === 'none' ? c.priority === null : c.priority === priority));
 }

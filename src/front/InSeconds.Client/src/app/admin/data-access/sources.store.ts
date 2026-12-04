@@ -2,12 +2,17 @@ import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
+import { ContributionsSettings, VotesSettings } from '../domain/contributions';
 import { CheckedPlaylist, Sources, sourcesNeedAttention } from '../domain/sources';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
 
 interface SourcesState {
   sources: Sources | null;
+  /** Les réglages des propositions des contributeurs (interrupteur, plafond du sas) et leur semaine ; `null` tant qu'ils ne sont pas lus. */
+  contributions: ContributionsSettings | null;
+  /** Les réglages du vote (plafond ouvert, minimum de voix) ; `null` tant qu'ils ne sont pas lus. */
+  votes: VotesSettings | null;
   /** Ce que Deezer a répondu pour la playlist collée (« Vérifier ») ; `null` : rien de vérifié. */
   checked: CheckedPlaylist | null;
   /** Une action en cours d'envoi : les boutons attendent. */
@@ -22,7 +27,7 @@ interface SourcesState {
  */
 export const SourcesStore = signalStore(
   withRequestStatus(),
-  withState<SourcesState>({ sources: null, checked: null, busy: false, lastRun: null }),
+  withState<SourcesState>({ sources: null, contributions: null, votes: null, checked: null, busy: false, lastRun: null }),
   withMethods((store, api = inject(CatalogueApi), counts = inject(AdminCounts)) => {
     let latest = 0;
 
@@ -30,9 +35,12 @@ export const SourcesStore = signalStore(
       const mine = ++latest;
       if (showPending) patchState(store, setPending());
       try {
-        const sources = await api.getSources();
+        // Les réglages des contributeurs sont une tuile à part : leur échec ne vide pas le reste de l'écran.
+        const [sources, contributions, votes] = await Promise.all([
+          api.getSources(), api.getContributionsSettings().catch(() => null), api.getVotesSettings().catch(() => null),
+        ]);
         if (mine === latest) {
-          patchState(store, { sources }, setFulfilled());
+          patchState(store, { sources, contributions, votes }, setFulfilled());
           counts.setSourcesAttention(sourcesNeedAttention(sources));
         }
       } catch (error) {
@@ -75,6 +83,14 @@ export const SourcesStore = signalStore(
       unfollow: (playlistId: number): Promise<AppError | null> => act(() => api.unfollowPlaylist(playlistId)),
 
       saveSettings: (enabled: boolean, perRun: number): Promise<AppError | null> => act(() => api.updateSourcesSettings(enabled, perRun)),
+
+      /** Ouvre ou ferme les propositions des contributeurs et fixe le plafond du sas. */
+      saveContributions: (enabled: boolean, maxSasToTreat: number): Promise<AppError | null> =>
+        act(() => api.updateContributionsSettings(enabled, maxSasToTreat)),
+
+      /** Fixe le plafond de morceaux ouverts et le minimum de voix. */
+      saveVotes: (maxOpen: number, minVotes: number): Promise<AppError | null> =>
+        act(() => api.updateVotesSettings(maxOpen, minVotes)),
 
       async run(): Promise<AppError | null> {
         patchState(store, { lastRun: null });

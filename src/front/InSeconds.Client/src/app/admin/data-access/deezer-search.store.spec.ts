@@ -173,4 +173,33 @@ describe('DeezerSearchStore', () => {
       expect(pool.existingDeezerIds().get(42)).toBe(true);
     });
   });
+
+  describe('envoi au vote', () => {
+    it('envoie le résultat au vote, puis rend la ligne au repos', async () => {
+      setup();
+
+      const sending = store.sendToVote(42);
+      expect(store.addStatuses()[42]).toBe('loading');
+      await sending;
+
+      expect(api.sendTrackToVote).toHaveBeenCalledWith(42);
+      expect(api.addTrack).not.toHaveBeenCalled();
+      expect(store.addStatuses()[42]).toBe('success');
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(store.addStatuses()[42]).toBeUndefined();
+    });
+
+    it('garde la raison d\'un refus (plafond atteint) pour la ligne concernée', async () => {
+      setup();
+      api.sendTrackToVote.mockRejectedValueOnce(problem(409, 'catalogue.vote_cap_reached'));
+
+      await store.sendToVote(42);
+
+      expect(store.addStatuses()[42]).toBe('error');
+      expect(store.addErrors()[42]?.code).toBe('catalogue.vote_cap_reached');
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(store.addStatuses()).toEqual({});
+      expect(store.addErrors()).toEqual({});
+    });
+  });
 });

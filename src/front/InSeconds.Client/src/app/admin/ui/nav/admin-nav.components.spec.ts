@@ -12,7 +12,7 @@ function render<T>(component: new () => T, inputs: Record<string, unknown>) {
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   fixture.detectChanges();
   const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a'));
-  return { links, hrefs: links.map(a => a.getAttribute('href')), lit: links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href')) };
+  return { element: fixture.nativeElement as HTMLElement, links, hrefs: links.map(a => a.getAttribute('href')), lit: links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href')) };
 }
 
 describe('barre du bas de l\'admin', () => {
@@ -34,7 +34,7 @@ describe('contrôle segmenté de l\'admin', () => {
   it('les pages du domaine, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'themes', counts: { candidates: null } });
 
-    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources?depuis=themes']);
+    expect(hrefs).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources']);
     expect(lit).toEqual(['/admin/themes']);
   });
 
@@ -49,31 +49,22 @@ describe('contrôle segmenté de l\'admin', () => {
   });
 });
 
-describe('bouton des Sources dans le contrôle segmenté', () => {
+describe('point d\'attention des Sources dans le contrôle segmenté', () => {
   const contenu = ADMIN_DOMAINS[1];
   const counts = { candidates: null };
-  const tool = (inputs: Record<string, unknown>) => {
-    const { links } = render(AdminSegmentsComponent, { domain: contenu, counts, ...inputs });
-    return links.find(a => a.getAttribute('data-testid') === 'tool-sources')!;
-  };
 
-  it('vient après les segments, avec le segment d\'origine dans l\'adresse, et ne remplace aucun segment', () => {
-    const link = tool({ page: 'themes' });
+  it('Sources est un segment comme les autres, allumé quand il est ouvert', () => {
+    const { hrefs, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'sources', counts });
 
-    expect(link.getAttribute('href')).toBe('/admin/sources?depuis=themes');
-  });
-
-  it('les autres domaines n\'ont pas de bouton', () => {
-    const { links } = render(AdminSegmentsComponent, { domain: ADMIN_DOMAINS[2], counts });
-
-    expect(links.some(a => a.getAttribute('data-testid') === 'tool-sources')).toBe(false);
-  });
-
-  it('allumé sur les Sources, avec ses segments éteints', () => {
-    const { links, lit } = render(AdminSegmentsComponent, { domain: contenu, page: 'sources', counts });
-
+    expect(hrefs).toContain('/admin/sources');
     expect(lit).toEqual(['/admin/sources']);
-    expect(links[0].getAttribute('aria-current')).toBeNull();
+  });
+
+  it('le point n\'apparaît que sur la page qui demande un coup d\'œil', () => {
+    const { element } = render(AdminSegmentsComponent, { domain: contenu, counts, attention: ['sources'] });
+
+    expect(element.querySelector('[data-testid="segment-sources"] [data-testid="section-alert"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="segment-themes"] [data-testid="section-alert"]')).toBeNull();
   });
 });
 
@@ -81,7 +72,7 @@ describe('rail de l\'admin', () => {
   it('le logo puis les pages des trois domaines, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminRailComponent, { activeDomain: 'communaute', page: 'groupes', counts: { candidates: null } });
 
-    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/audience', '/admin/jeu', '/admin/systeme', '/admin/sources', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/joueurs', '/admin/groupes']);
+    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
     expect(lit).toEqual(['/admin/groupes']);
   });
 

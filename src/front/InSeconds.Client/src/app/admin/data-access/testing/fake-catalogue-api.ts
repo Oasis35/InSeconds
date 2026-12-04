@@ -2,6 +2,7 @@ import { Provider } from '@angular/core';
 import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignment } from '../../domain/pool-track';
 import { Candidate } from '../../domain/candidates';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../../domain/sources';
+import { Contributor, ContributionsSettings, VotesSettings } from '../../domain/contributions';
 import { CatalogueApi } from '../catalogue.api';
 
 /** Erreur telle que la lève le client NSwag quand l'API répond par un `ProblemDetails` (cf. `toAppError`). */
@@ -20,7 +21,8 @@ export function deezerResult(overrides: Partial<DeezerResult> = {}): DeezerResul
 export function candidate(overrides: Partial<Candidate> = {}): Candidate {
   return {
     id: 1, deezerTrackId: 1001, priority: null, source: 'manual', status: 'ready', artist: 'Artiste', title: 'Titre', releaseYear: 2024, rank: 500_000,
-    preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, ...overrides,
+    preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, proposalCount: 0, proposedBy: null,
+    inVote: false, votes: { yes: 0, no: 0, unknown: 0 }, voteResultReady: false, ...overrides,
   };
 }
 
@@ -53,6 +55,31 @@ export function checkedPlaylist(overrides: Partial<CheckedPlaylist> = {}): Check
   return { playlistId: 888, title: 'Hits France 2020', trackCount: 50, alreadyFollowed: false, ...overrides };
 }
 
+export function contributionsSettings(overrides: Partial<ContributionsSettings> = {}): ContributionsSettings {
+  return { enabled: true, maxSasToTreat: 50, contributors: 3, proposalsThisWeek: 7, ...overrides };
+}
+
+/** La fiche d'un contributeur pour les tests : douze propositions, huit ajoutées, trois écartées, une en attente. */
+export function contributor(overrides: Partial<Contributor> = {}): Contributor {
+  return {
+    playerId: 'p1', proposed: 12, pending: 1, added: 8, dismissed: 3, voted: 2,
+    votes: [
+      { deezerTrackId: 4, artist: 'Alizée', title: 'Moi... Lolita', choice: 'yes', votedAt: '2026-12-03T10:00:00Z', outcome: 'pending', decidedAt: null },
+      { deezerTrackId: 5, artist: 'Stromae', title: 'Alors on danse', choice: 'unknown', votedAt: '2026-12-02T10:00:00Z', outcome: 'added', decidedAt: '2026-12-02T20:00:00Z' },
+    ],
+    recent: [
+      { deezerTrackId: 1, artist: 'Danny Wilson', title: 'Mary\'s Prayer', proposedAt: '2026-12-02T10:00:00Z', outcome: 'pending', decidedAt: null },
+      { deezerTrackId: 2, artist: 'The Weeknd', title: 'Blinding Lights', proposedAt: '2026-12-01T10:00:00Z', outcome: 'added', decidedAt: '2026-12-01T18:00:00Z' },
+      { deezerTrackId: 3, artist: 'Los del Río', title: 'Macarena', proposedAt: '2026-11-29T10:00:00Z', outcome: 'dismissed', decidedAt: '2026-11-30T09:00:00Z' },
+    ],
+    ...overrides,
+  };
+}
+
+export function votesSettings(overrides: Partial<VotesSettings> = {}): VotesSettings {
+  return { maxOpen: 20, minVotes: 3, open: 2, ...overrides };
+}
+
 function defaults() {
   return {
     listTracks: vi.fn<() => Promise<PoolTrack[]>>(() => Promise.resolve([])),
@@ -77,12 +104,21 @@ function defaults() {
     addCandidates: vi.fn<(ids: readonly number[]) => Promise<{ queued: number; skipped: number }>>(
       ids => Promise.resolve({ queued: ids.length, skipped: 0 }),
     ),
+    submitCandidatesToVote: vi.fn<(ids: readonly number[], open: boolean) => Promise<{ changed: number; skipped: number }>>(
+      ids => Promise.resolve({ changed: ids.length, skipped: 0 }),
+    ),
+    sendTrackToVote: vi.fn<(deezerTrackId: number) => Promise<{ created: boolean }>>(() => Promise.resolve({ created: true })),
+    getVotesSettings: vi.fn<() => Promise<VotesSettings>>(() => Promise.resolve(votesSettings())),
+    updateVotesSettings: vi.fn<(maxOpen: number, minVotes: number) => Promise<void>>(() => Promise.resolve()),
     getSources: vi.fn<() => Promise<Sources>>(() => Promise.resolve(sources())),
     checkPlaylist: vi.fn<(input: string) => Promise<CheckedPlaylist>>(() => Promise.resolve(checkedPlaylist())),
     followPlaylist: vi.fn<(input: string) => Promise<FollowedPlaylist>>(() => Promise.resolve(followedPlaylist({ playlistId: 888, title: 'Hits France 2020', trackCount: 50 }))),
     unfollowPlaylist: vi.fn<(playlistId: number) => Promise<void>>(() => Promise.resolve()),
     updateSourcesSettings: vi.fn<(enabled: boolean, perRun: number) => Promise<void>>(() => Promise.resolve()),
     runSuggestions: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+    getContributionsSettings: vi.fn<() => Promise<ContributionsSettings>>(() => Promise.resolve(contributionsSettings())),
+    updateContributionsSettings: vi.fn<(enabled: boolean, maxSasToTreat: number) => Promise<void>>(() => Promise.resolve()),
+    getContributor: vi.fn<(playerId: string) => Promise<Contributor>>(playerId => Promise.resolve(contributor({ playerId }))),
     candidatePreviewUrl: vi.fn<(id: number) => Promise<string>>(() => Promise.resolve('https://preview/candidate.mp3')),
     searchDeezer: vi.fn<(query: string) => Promise<DeezerResult[]>>(() => Promise.resolve([])),
     findReplacements: vi.fn<(track: Pick<PoolTrack, 'artist' | 'title' | 'deezerTrackId'>) => Promise<DeezerResult[]>>(() => Promise.resolve([])),

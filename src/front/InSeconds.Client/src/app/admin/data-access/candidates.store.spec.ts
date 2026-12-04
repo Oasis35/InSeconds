@@ -51,6 +51,68 @@ describe('CandidatesStore', () => {
     expect(store.selectedIds()).toEqual([1]);
   });
 
+  describe('vote', () => {
+    const voted = candidate({ id: 5, inVote: true, votes: { yes: 2, no: 1, unknown: 0 } });
+
+    it('compte les candidats au vote et ne les montre que dans leur vue (ils restent à traiter)', async () => {
+      await setup([a, b, voted, dismissed]);
+
+      expect(store.voteCount()).toBe(1);
+      store.setView('vote');
+      expect(store.shown().map(c => c.id)).toEqual([5]);
+      store.setView('todo');
+      expect(store.shown().map(c => c.id)).toEqual([1, 2, 5]);
+    });
+
+    it('soumet au vote les cochés qui le peuvent, vide la sélection, relit et dit le résultat', async () => {
+      await setup([a, b, missing, voted]);
+      api.submitCandidatesToVote.mockResolvedValue({ changed: 1, skipped: 1 });
+      [1, 3, 5].forEach(id => store.toggleSelection(id));
+      expect(store.votableSelectedIds()).toEqual([1]);
+
+      const error = await store.voteSelected();
+
+      expect(error).toBeNull();
+      expect(api.submitCandidatesToVote).toHaveBeenCalledWith([1], true);
+      expect(store.lastVote()).toEqual({ changed: 1, skipped: 1, open: true });
+      expect(store.selectedIds()).toEqual([]);
+      expect(api.listCandidates).toHaveBeenCalledTimes(2);
+    });
+
+    it('retire du vote les cochés qui y sont', async () => {
+      await setup([a, voted]);
+      store.toggleSelection(1);
+      store.toggleSelection(5);
+      expect(store.withdrawableSelectedIds()).toEqual([5]);
+
+      await store.withdrawSelected();
+
+      expect(api.submitCandidatesToVote).toHaveBeenCalledWith([5], false);
+      expect(store.lastVote()?.open).toBe(false);
+    });
+
+    it('agit sur une seule ligne sans toucher aux autres cases', async () => {
+      await setup([a, b, voted]);
+      store.toggleSelection(2);
+
+      await store.voteOne(1);
+      expect(api.submitCandidatesToVote).toHaveBeenLastCalledWith([1], true);
+      expect(store.selectedIds()).toEqual([2]);
+
+      await store.withdrawOne(5);
+      expect(api.submitCandidatesToVote).toHaveBeenLastCalledWith([5], false);
+    });
+
+    it('rend l\'erreur du serveur et relit quand même', async () => {
+      await setup([a], { submitCandidatesToVote: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+
+      const error = await store.voteOne(1);
+
+      expect(error?.code).toBe('common.unavailable');
+      expect(api.listCandidates).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('coche tout ce qui est ajoutable dans la vue, puis décoche', async () => {
     await setup();
 

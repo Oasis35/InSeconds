@@ -42,6 +42,8 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efCandidateVoteStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateVoteStore(inSecondsDbContext);
+            var efCandidateProposalStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateProposalStore(inSecondsDbContext);
             var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.DismissCandidatesEndpoint").SetTag("http.route", "/api/admin/catalogue/candidates/dismissed").SetTag("http.request.method", "PUT");
             // Reading the request body via JSON deserialization
@@ -70,10 +72,10 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var candidateIReadOnlyList = await InSeconds.Api.Modules.Catalogue.Application.DismissCandidatesEndpoint.LoadAsync(request, efCandidateStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var dismissPlan = await InSeconds.Api.Modules.Catalogue.Application.DismissCandidatesEndpoint.LoadAsync(request, efCandidateStore, efCandidateProposalStore, efCandidateVoteStore, httpContext.RequestAborted).ConfigureAwait(false);
                 
                 // The actual HTTP request handler execution
-                InSeconds.Api.Modules.Catalogue.Application.DismissCandidatesEndpoint.Put(request, candidateIReadOnlyList, _timeProvider);
+                InSeconds.Api.Modules.Catalogue.Application.DismissCandidatesEndpoint.Put(request, dismissPlan, _timeProvider);
 
                 
                 // Added by EF Core Transaction Middleware

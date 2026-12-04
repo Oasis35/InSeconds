@@ -34,12 +34,14 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'catalogue.playlist_invalid': 'errors.catalogue.playlist_invalid',
   'catalogue.playlist_not_found': 'errors.catalogue.playlist_not_found',
   'catalogue.too_many_playlists': 'errors.catalogue.too_many_playlists',
+  'catalogue.not_contributor': 'errors.catalogue.not_contributor',
   'catalogue.not_found_on_deezer': 'errors.catalogue.not_found_on_deezer',
   'catalogue.track_in_today_challenge': 'errors.catalogue.track_in_today_challenge',
   'catalogue.theme_in_use': 'errors.catalogue.theme_in_use',
   'catalogue.theme_name_taken': 'errors.catalogue.theme_name_taken',
   'catalogue.theme_not_found': 'errors.catalogue.theme_not_found',
   'catalogue.track_in_use': 'errors.catalogue.track_in_use',
+  'catalogue.vote_cap_reached': 'errors.catalogue.vote_cap_reached',
 
   // Daily
   'daily.abandoned': 'errors.daily.abandoned',

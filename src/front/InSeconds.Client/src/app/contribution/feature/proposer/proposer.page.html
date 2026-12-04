@@ -1,0 +1,113 @@
+<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+  <app-decor-background />
+
+  <main class="relative flex-1 flex flex-col gap-5 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+    <app-contrib-header />
+
+    <h1 class="text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'contribution.proposer.title' | translate }}</h1>
+
+    @if (store.open() === false) {
+      <output class="flex flex-col gap-1 py-6 text-center" data-testid="proposer-closed">
+        <p class="text-base font-semibold" style="color:var(--text-hi)">{{ 'contribution.proposer.closedTitle' | translate }}</p>
+        <p class="text-sm" style="color:var(--text-light)">{{ 'contribution.proposer.closedText' | translate }}</p>
+      </output>
+    } @else if (store.open()) {
+      <div class="flex flex-col gap-2">
+        <input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-testid="proposer-query"
+               class="app-input w-full"
+               [attr.maxlength]="maxLength" [attr.aria-label]="'contribution.proposer.searchLabel' | translate"
+               [placeholder]="'contribution.proposer.searchPlaceholder' | translate"
+               [value]="store.query()" (input)="store.setQuery($any($event.target).value)" />
+
+        @if (store.searchError(); as error) {
+          <div class="flex flex-col gap-3" data-testid="proposer-error">
+            <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+            <button appButton type="button" variant="secondary" data-testid="proposer-retry" (click)="store.retry()">{{ 'common.retry' | translate }}</button>
+          </div>
+        } @else if (store.results().length > 0) {
+          <ul class="proposer-panel flex flex-col" data-testid="proposer-results">
+            @for (track of store.results(); track track.deezerTrackId) {
+              <li class="flex flex-col gap-1 px-3 py-2" [attr.data-testid]="'proposer-row-' + track.deezerTrackId">
+                <div class="flex items-center gap-3">
+                  <app-contrib-play-button testId="proposer-play" [playing]="player.playingKey() === '' + track.deezerTrackId" (pressed)="listen(track)" />
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-base font-semibold" style="color:var(--text-hi)">{{ track.title }}</p>
+                    <p class="truncate text-sm" style="color:var(--text-light)">{{ subtitle(track) }}</p>
+                  </div>
+                  @if (store.statuses()[track.deezerTrackId] === 'received') {
+                    <span class="proposer-sent" data-testid="proposer-received">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" [attr.aria-label]="'contribution.proposer.received' | translate"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    </span>
+                  } @else {
+                    <button type="button" class="proposer-add" data-testid="proposer-submit" [disabled]="store.statuses()[track.deezerTrackId] === 'sending'"
+                            [attr.aria-label]="'contribution.proposer.submit' | translate" (click)="store.propose(track)">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                  }
+                </div>
+                @if (store.errors()[track.deezerTrackId]; as error) {
+                  <p class="text-sm" role="alert" style="color:var(--text-error)" data-testid="proposer-row-error">{{ errorMessageKey(error.code) | translate }}</p>
+                }
+              </li>
+            }
+          </ul>
+        } @else if (searchable() && !store.searching()) {
+          <p class="text-sm" style="color:var(--text-muted)" data-testid="proposer-empty">{{ 'contribution.proposer.empty' | translate }}</p>
+        }
+      </div>
+    }
+
+    @if (store.proposals(); as proposals) {
+      @if (proposals.length > 0) {
+        <section class="flex flex-col gap-2" data-testid="proposals">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-sm font-semibold" style="color:var(--text-light)" data-testid="proposals-title">
+              {{ 'contribution.proposals.title' | translate }} · {{ proposals.length }}
+            </h2>
+            <button appButton type="button" size="sm" variant="secondary" data-testid="proposals-filters-toggle" [attr.aria-expanded]="filtersOpen()"
+                    (click)="filtersOpen.set(!filtersOpen())">{{ 'contribution.proposals.filters' | translate }}</button>
+          </div>
+
+          @if (filtersOpen()) {
+            <div class="flex flex-col gap-2" data-testid="proposals-filters">
+              <input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" class="app-input w-full" data-testid="proposals-filter-text"
+                     [attr.aria-label]="'contribution.proposals.filterLabel' | translate" [placeholder]="'contribution.proposals.filterPlaceholder' | translate"
+                     [value]="store.filterText()" (input)="store.setFilterText($any($event.target).value)" />
+              <fieldset class="flex gap-2 m-0 p-0 border-0 min-w-0">
+                <legend class="sr-only">{{ 'contribution.proposals.periodLabel' | translate }}</legend>
+                @for (period of periods; track period) {
+                  <button type="button" class="proposals-chip" [class.is-on]="store.period() === period" [attr.aria-pressed]="store.period() === period"
+                          [attr.data-testid]="'proposals-period-' + period" (click)="store.setPeriod(period)">{{ 'contribution.proposals.period.' + period | translate }}</button>
+                }
+              </fieldset>
+            </div>
+          }
+
+          @if (store.visibleProposals().length > 0) {
+            <ul class="flex flex-col" data-testid="proposals-list">
+              @for (item of store.visibleProposals(); track item.deezerTrackId) {
+                <li class="flex items-center gap-3 py-2" style="border-bottom:1px solid var(--border-subtle)" [attr.data-testid]="'proposal-' + item.deezerTrackId">
+                  <app-contrib-play-button testId="proposal-play" [playing]="player.playingKey() === 'p' + item.deezerTrackId" (pressed)="listenProposal(item.deezerTrackId)" />
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-base font-semibold" style="color:var(--text-hi)">{{ item.title }}</p>
+                    <p class="truncate text-sm" style="color:var(--text-light)">{{ item.artist }}</p>
+                  </div>
+                  <time class="text-sm shrink-0" style="color:var(--text-muted)" [attr.datetime]="item.proposedAt.toISOString()">{{ dateOf(item.proposedAt) }}</time>
+                  <button type="button" class="proposal-cancel" data-testid="proposal-cancel" [attr.aria-label]="'contribution.proposals.cancel' | translate" (click)="cancel(item)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-sm" style="color:var(--text-muted)" data-testid="proposals-none">{{ 'contribution.proposals.none' | translate }}</p>
+          }
+
+          @if (store.withdrawError(); as error) {
+            <app-error-message [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
+          }
+        </section>
+      }
+    }
+  </main>
+</div>

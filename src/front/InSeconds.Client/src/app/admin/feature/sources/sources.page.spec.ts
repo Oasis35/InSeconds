@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
-import { FakeCatalogueApi, checkedPlaylist, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, votesSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
 import { SourcesPage } from './sources.page';
 
 describe('SourcesPage', () => {
@@ -26,16 +26,10 @@ describe('SourcesPage', () => {
     return { el, q, settle, type };
   }
 
-  it('le Retour va à « À valider » par défaut, ou à la page d\'origine de l\'adresse (?depuis=)', async () => {
-    const { q } = await render();
-    expect(q<HTMLAnchorElement>('sources-back').getAttribute('href')).toBe('/admin/a-valider');
-    expect(q('sources-back').textContent).toContain('admin.nav.candidates');
-  });
-
-  it('arrive avec trois tuiles fermées, chacune avec son résumé', async () => {
+  it('arrive avec quatre tuiles fermées, chacune avec son résumé', async () => {
     const { q } = await render();
 
-    for (const id of ['sources-pool', 'sources-playlists', 'sources-rhythm']) {
+    for (const id of ['sources-pool', 'sources-playlists', 'sources-rhythm', 'sources-contributors']) {
       expect(q(`${id}-toggle`).getAttribute('aria-expanded')).toBe('false');
     }
     expect(q('sources-playlists-summary')).not.toBeNull();
@@ -175,5 +169,78 @@ describe('SourcesPage', () => {
     await settle();
 
     expect(q('playlist-checked').textContent).toContain('checkedFollowed');
+  });
+
+  describe('tuile Contributeurs', () => {
+    it('dit l\'état d\'ouverture, le nombre de contributeurs et la semaine, avec le lien vers Joueurs', async () => {
+      const { q } = await render({ getContributionsSettings: vi.fn(async () => contributionsSettings({ contributors: 3, proposalsThisWeek: 7 })) });
+
+      expect(q('sources-contributors-summary').textContent).toContain('summaryOn');
+      expect(q('contributors-week').textContent).toContain('weekCount');
+      expect(q<HTMLAnchorElement>('contributors-link').getAttribute('href')).toBe('/admin/joueurs');
+    });
+
+    it('ferme et rouvre les propositions par l\'interrupteur', async () => {
+      const { q, settle } = await render();
+
+      q('contributors-enabled').click();
+      await settle();
+
+      expect(api.updateContributionsSettings).toHaveBeenCalledWith(false, 50);
+    });
+
+    it('n\'enregistre le plafond que s\'il est dans les bornes et change', async () => {
+      const { q, settle, type } = await render();
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
+
+      await type('contributors-max-sas', '0');
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
+      await type('contributors-max-sas', '501');
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
+
+      await type('contributors-max-sas', '80');
+      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(false);
+      q('contributors-save').click();
+      await settle();
+
+      expect(api.updateContributionsSettings).toHaveBeenCalledWith(true, 80);
+    });
+
+    it('montre les votes dans la tuile : morceaux au vote, bornes', async () => {
+      const { q, settle, type } = await render({ getVotesSettings: vi.fn(async () => votesSettings({ open: 4 })) });
+      expect(q('votes-open').textContent).toBe('4');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
+
+      await type('votes-max-open', '201');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
+      await type('votes-max-open', '30');
+      await type('votes-min-votes', '0');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
+      await type('votes-min-votes', '5');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(false);
+      q('votes-save').click();
+      await settle();
+
+      expect(api.updateVotesSettings).toHaveBeenLastCalledWith(30, 5);
+    });
+
+    it('dit l\'erreur d\'un refus du serveur sur les votes', async () => {
+      const { q, settle, type } = await render({ updateVotesSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
+
+      await type('votes-max-open', '30');
+      q('votes-save').click();
+      await settle();
+
+      expect(q('votes-error')).not.toBeNull();
+    });
+
+    it('dit l\'erreur d\'un refus du serveur', async () => {
+      const { q, settle } = await render({ updateContributionsSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
+
+      q('contributors-enabled').click();
+      await settle();
+
+      expect(q('contributors-error')).not.toBeNull();
+    });
   });
 });

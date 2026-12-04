@@ -28,7 +28,6 @@ test.describe('Admin - login', () => {
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
     await expect(admin.tab('Jour')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('day-card')).toBeVisible();
-    await admin.openSystem();
     await expect(admin.logoutButton).toBeVisible();
   });
 
@@ -36,7 +35,6 @@ test.describe('Admin - login', () => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
-    await admin.openSystem();
     await admin.logoutButton.click();
     await expect(admin.notLoggedInMessage).toBeVisible();
   });

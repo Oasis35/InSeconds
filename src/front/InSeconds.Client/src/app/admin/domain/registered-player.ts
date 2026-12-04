@@ -109,6 +109,9 @@ export const ADMIN_PERMISSION = 'players.admin';
 /** Le droit de testeur : ouvre Survie. Un compteur de l'onglet Joueurs le compte et le filtre. */
 export const TESTER_PERMISSION = 'players.tester';
 
+/** Le droit de contributeur : propose des morceaux. Un compteur de l'onglet Joueurs le compte et le filtre. */
+export const CONTRIBUTE_PERMISSION = 'catalogue.contribute';
+
 /** Un compte est « récent » s'il s'est inscrit depuis ce nombre de jours. */
 export const RECENT_SIGNUP_DAYS = 7;
 
@@ -121,13 +124,14 @@ export function isRecentSignup(player: Pick<RegisteredPlayer, 'createdAt'>, now:
 }
 
 /** Un compteur de l'onglet Joueurs qui sert de filtre : les inscrits récents, les testeurs, ou une tranche de séries. */
-export type PlayerCountFilter = 'recent' | 'testers' | StreakBucketKey;
+export type PlayerCountFilter = 'recent' | 'testers' | 'contributors' | StreakBucketKey;
 
 /** Le compte passe ce filtre de compteur. */
 export function matchesCountFilter(player: RegisteredPlayer, filter: PlayerCountFilter, now: number): boolean {
   switch (filter) {
     case 'recent': return isRecentSignup(player, now);
     case 'testers': return hasPermission(player, TESTER_PERMISSION);
+    case 'contributors': return hasPermission(player, CONTRIBUTE_PERMISSION);
     default: return inStreakBucket(player, filter);
   }
 }

@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { ClipboardService } from '../../../core/clipboard/clipboard.service';
+import { SessionStore } from '../../../core/session/session.store';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { DashboardStore } from '../../data-access/dashboard.store';
@@ -37,7 +38,7 @@ describe('DashboardPage', () => {
     tracks: [challengeTrack({ position: 1, artist: 'Eminem', title: 'Lose Yourself' })],
   });
 
-  async function render(options: { api?: Partial<FakeDashboardApi>; wide?: boolean; query?: Record<string, string>; stalled?: boolean; stats?: ReturnType<typeof challengeStats>[]; months?: string[] } = {}) {
+  async function render(options: { api?: Partial<FakeDashboardApi>; wide?: boolean; query?: Record<string, string>; stalled?: boolean; stats?: ReturnType<typeof challengeStats>[]; months?: string[]; youId?: string } = {}) {
     api = fakeDashboardApi(options.api);
     challenges = fakeChallengesApi({ loadStats: options.stalled ? vi.fn(() => new Promise<never>(() => undefined)) : vi.fn(async () => statsPage(options.stats ?? [october5], options.months ? { months: options.months, totalCount: 2 } : {})) });
     repairApi = fakeTodayRepairApi();
@@ -53,6 +54,7 @@ describe('DashboardPage', () => {
         { provide: ClipboardService, useValue: { copy: vi.fn(async () => true) } },
         { provide: ModalService, useValue: { open: vi.fn(), confirm } },
         { provide: WIDE_SCREEN, useValue: signal(options.wide ?? false) },
+        ...(options.youId ? [{ provide: SessionStore, useValue: { player: () => ({ id: options.youId }) } }] : []),
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
       ],
@@ -225,6 +227,31 @@ describe('DashboardPage', () => {
     wide.set(false);
     await detect();
     expect(byTestId(element, 'day-tracks')).toBeNull();
+  });
+
+  describe('détail du défi : état d\'office du défi du jour', () => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    async function renderToday(status: string | null, wide: boolean) {
+      const stats = { ...challengeStats({ date: today }), players: status === null ? [] : [challengePlayer({ playerId: 'me', status })] };
+      return render({
+        wide, youId: 'me', stats: [stats],
+        api: { getDashboard: vi.fn(async () => dashboard({ kpis: { ...dashboard().kpis!, day: today } })) },
+      });
+    }
+
+    it.each([[null, true, false], ['InProgress', true, false], ['Abandoned', true, false], ['Completed', true, true], ['Completed', false, true], [null, false, false]])(
+      'statut %s, PC %s : ouvert = %s', async (status, wide, open) => {
+        const { element } = await renderToday(status, wide);
+
+        expect(byTestId(element, 'day-tracks') !== null).toBe(open);
+      });
+  });
+
+  it('un jour passé garde le réglage d\'office de la mise en page (ouvert sur PC, replié sur téléphone), même sans partie de l\'admin', async () => {
+    expect(byTestId((await render({ wide: true, youId: 'me' })).element, 'day-tracks')).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(byTestId((await render({ youId: 'me' })).element, 'day-tracks')).toBeNull();
   });
 
   it('un jour sans défi affiche le message à la place des chiffres', async () => {

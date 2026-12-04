@@ -87,7 +87,7 @@ export function mergeChallenges(current: readonly ChallengeStats[], incoming: re
 const SHORT_ID_LENGTH = 8;
 const KNOWN_STATUSES: ReadonlySet<string> = new Set(['Completed', 'Pending', 'Abandoned', 'Expired']);
 
-/** `2026-10-05` → `05/10/2026`, le format des dates de l'onglet Défis. */
+/** `2026-10-05` → `05/10/2026`, le format des dates du tableau des défis de la page Jour. */
 export function formatDay(day: string): string {
   const [year, month, date] = day.split('-');
   return `${date}/${month}/${year}`;

@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  CandidateItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, DeezerTrackResult, FollowedPlaylistItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
+  CandidateItem, VoteHistoryItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
 } from '../../api/catalogue/api.generated';
 import { Candidate, CandidatePriority, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
+import { Contributor, ContributionsSettings, GivenVote, VoteChoice, VotesSettings, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
 
 /**
@@ -107,7 +108,30 @@ export class CatalogueApi {
     return { queued: result.queued, skipped: result.skipped };
   }
 
-  /** Une adresse d'extrait toute fraîche (elle est signée et expire au bout de 15 min). */
+  /** Soumet ces candidats au vote des contributeurs (`open` vrai) ou les en retire (leurs voix restent) ; rend ce qui a changé et ce qui a été ignoré. */
+  async submitCandidatesToVote(candidateIds: readonly number[], open: boolean): Promise<{ changed: number; skipped: number }> {
+    const result = await firstValueFrom(this.client.submitCandidatesToVote({ candidateIds: [...candidateIds], open }));
+    return { changed: result.changed, skipped: result.skipped };
+  }
+
+  /**
+   * Envoie un morceau de la recherche Deezer au vote des contributeurs : il est relu chez Deezer, déposé au sas s'il n'y est pas, puis ouvert
+   * au vote. Dit si le morceau vient d'être déposé.
+   */
+  async sendTrackToVote(deezerTrackId: number): Promise<{ created: boolean }> {
+    const result = await firstValueFrom(this.client.sendTrackToVote({ deezerTrackId }));
+    return { created: result.created };
+  }
+
+  /** Les réglages du vote (plafond de morceaux ouverts, minimum de voix) et le nombre de morceaux au vote. */
+  async getVotesSettings(): Promise<VotesSettings> {
+    return await firstValueFrom(this.client.getVotesSettings());
+  }
+
+  async updateVotesSettings(maxOpen: number, minVotes: number): Promise<void> {
+    await firstValueFrom(this.client.updateVotesSettings({ maxOpen, minVotes }));
+  }
+
   /** Tout l'écran « Sources » : playlists suivies, répartition du pool par années, rythme. */
   async getSources(): Promise<Sources> {
     return toSources(await firstValueFrom(this.client.getSources()));
@@ -133,6 +157,20 @@ export class CatalogueApi {
   /** Lance un passage de suggestion en arrière-plan ; rend faux si l'interrupteur est fermé (rien n'est parti). */
   async runSuggestions(): Promise<boolean> {
     return (await firstValueFrom(this.client.runSuggestions())).started;
+  }
+
+  /** Les réglages des propositions des contributeurs et ce qui s'est passé cette semaine. */
+  async getContributionsSettings(): Promise<ContributionsSettings> {
+    return await firstValueFrom(this.client.getContributionsSettings());
+  }
+
+  async updateContributionsSettings(enabled: boolean, maxSasToTreat: number): Promise<void> {
+    await firstValueFrom(this.client.updateContributionsSettings({ enabled, maxSasToTreat }));
+  }
+
+  /** La fiche d'un contributeur : ses propositions comptées par décision, les 200 dernières datées. */
+  async getContributor(playerId: string): Promise<Contributor> {
+    return toContributor(await firstValueFrom(this.client.getContributor(playerId)));
   }
 
   async candidatePreviewUrl(id: number): Promise<string> {
@@ -182,6 +220,37 @@ function toCandidate(item: CandidateItem): Candidate {
     inCatalogue: item.inCatalogue,
     isDismissed: item.isDismissed,
     isAdding: item.isAdding,
+    proposalCount: item.proposalCount ?? 0,
+    proposedBy: item.proposedBy ?? null,
+    inVote: item.inVote ?? false,
+    votes: { yes: item.votesYes ?? 0, no: item.votesNo ?? 0, unknown: item.votesUnknown ?? 0 },
+    voteResultReady: item.voteResultReady ?? false,
+  };
+}
+
+function toContributor(item: ContributorResponse): Contributor {
+  return {
+    playerId: item.playerId, proposed: item.proposed, pending: item.pending, added: item.added, dismissed: item.dismissed,
+    recent: item.recent.map(toProposal),
+    voted: item.voted,
+    votes: item.recentVotes.map(toGivenVote),
+  };
+}
+
+function toGivenVote(item: VoteHistoryItem): GivenVote {
+  const choice: VoteChoice = item.choice === 'yes' || item.choice === 'no' ? item.choice : 'unknown';
+  const outcome: ProposalOutcome = item.outcome === 'added' || item.outcome === 'dismissed' ? item.outcome : 'pending';
+  return {
+    deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, choice, votedAt: toInstant(item.votedAt) ?? '', outcome,
+    decidedAt: toInstant(item.decidedAt),
+  };
+}
+
+function toProposal(item: ProposalHistoryItem): Proposal {
+  const outcome: ProposalOutcome = item.outcome === 'added' || item.outcome === 'dismissed' ? item.outcome : 'pending';
+  return {
+    deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, proposedAt: toInstant(item.proposedAt) ?? '', outcome,
+    decidedAt: toInstant(item.decidedAt),
   };
 }
 

@@ -20,6 +20,9 @@ public class PlayerDataExportCoverageTests(PostgresFixture postgres) : IAsyncLif
     /// <summary>Les tables portées par la copie : la section (ou la partie) de l'export qui les contient.</summary>
     private static readonly Dictionary<string, string> Exported = new()
     {
+        ["catalogue.candidate_proposals"] = "catalogue", // CatalogueDataExport : ses propositions de morceaux
+        ["catalogue.candidate_vote_history"] = "catalogue", // CatalogueDataExport.Votes : ses votes (dernier avis, date, décision de l'admin)
+        ["catalogue.candidate_votes"] = "catalogue", // CatalogueDataExport.Votes : ses voix sur les morceaux du sas, doublon vivant de l'historique
         ["daily.sessions"] = "daily",              // GameExport : les parties et leurs réponses
         ["daily.streaks"] = "daily",               // StreakExport : série, gels, meilleure série
         ["players.accounts"] = "account",          // AccountExport : adresse, pseudo, date de liaison, rôle

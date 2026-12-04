@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { candidatesOf, isAddable, sortCandidates } from './candidates';
+import { candidatesOf, isAddable, isVotable, sortCandidates, voteCount, voteTotal } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -25,6 +25,25 @@ describe('candidats', () => {
     expect(candidatesOf(list, 'todo', null, 'suggestion').map(c => c.id)).toEqual([1, 3]);
     expect(candidatesOf(list, 'todo', 'A', 'suggestion').map(c => c.id)).toEqual([1]);
     expect(candidatesOf(list, 'todo', null, null).map(c => c.id)).toEqual([1, 2, 3]);
+  });
+
+  it('filtre la vue « Au vote » : seulement les candidats au vote, jamais un écarté', () => {
+    const list = [candidate({ id: 1, inVote: true }), candidate({ id: 2 }), candidate({ id: 3, inVote: true, isDismissed: true })];
+    expect(candidatesOf(list, 'vote', null).map(c => c.id)).toEqual([1]);
+    expect(candidatesOf(list, 'todo', null).map(c => c.id)).toEqual([1, 2]);
+    expect(voteCount(list)).toBe(1);
+  });
+
+  it('ne laisse soumettre au vote que ce qu\'on pourrait ajouter, pas déjà au vote', () => {
+    expect(isVotable(candidate())).toBe(true);
+    expect(isVotable(candidate({ inVote: true }))).toBe(false);
+    expect(isVotable(candidate({ preview: 'missing' }))).toBe(false);
+    expect(isVotable(candidate({ isDismissed: true }))).toBe(false);
+    expect(isVotable(candidate({ inCatalogue: true }))).toBe(false);
+  });
+
+  it('additionne les voix', () => {
+    expect(voteTotal({ yes: 5, no: 2, unknown: 1 })).toBe(8);
   });
 
   it('ne laisse cocher que ce qui est lu, écoutable, pas au pool ni en cours d’ajout', () => {

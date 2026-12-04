@@ -18,7 +18,7 @@ internal sealed class TrackConflictExceptionHandler(IProblemDetailsService probl
         {
             TrackConfiguration.DeezerIdIndex => CatalogueProblems.DuplicateDeezerId(),
             // Deux imports du même identifiant au même moment : le second est refusé, il réessaie et retrouve le candidat.
-            GenreConfiguration.PrimaryKey or CandidateConfiguration.DeezerIdIndex => CatalogueProblems.ConcurrentAdd(),
+            GenreConfiguration.PrimaryKey or CandidateConfiguration.DeezerIdIndex or CandidateProposalConfiguration.PlayerTrackIndex => CatalogueProblems.ConcurrentAdd(),
             ThemeConfiguration.NameIndex => CatalogueProblems.ThemeNameTaken(),
             // Deux « Suivre » de la même playlist au même moment (double clic, deux onglets) : le second est refusé comme s'il était arrivé après.
             FollowedPlaylistConfiguration.PrimaryKey => CatalogueProblems.PlaylistAlreadyFollowed(),

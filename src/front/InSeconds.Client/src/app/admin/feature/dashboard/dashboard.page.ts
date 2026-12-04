@@ -14,7 +14,7 @@ import { DashboardStore } from '../../data-access/dashboard.store';
 import { TodayRepairStore } from '../../data-access/today-repair.store';
 import { ChallengeTrackStats, monthOf } from '../../domain/challenge';
 import { parseDay, shiftDay, todayUtc } from '../../domain/dashboard';
-import { isFrozenDay, kpisFromPhoto, rankTracks } from '../../domain/day-view';
+import { isFrozenDay, kpisFromPhoto, tracksInChallengeOrder } from '../../domain/day-view';
 import { RepairAction, trackLabel } from '../../domain/today-repair';
 import { ChallengePlayerChipsComponent } from '../../ui/challenges/challenge-player-chips/challenge-player-chips.component';
 import { ChallengeScoreChartComponent } from '../../ui/challenges/challenge-score-chart/challenge-score-chart.component';
@@ -52,15 +52,15 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
     <ng-template #tracks let-list>
-      <!-- Les morceaux du jour : dépliés d'office sur PC, repliés sur téléphone. -->
+      <!-- Le détail du défi : voir tracksOpen pour l'état d'office. -->
       <button type="button" (click)="tracksOpen.set(!tracksOpen())" [attr.aria-expanded]="tracksOpen()"
         class="self-start py-2 -my-2 text-xs hover:text-(--text-hi)" style="color:var(--text-muted)" data-testid="day-tracks-toggle">
         {{ 'admin.dashboard.dayTracks' | translate }} <span aria-hidden="true">{{ tracksOpen() ? '▴' : '▾' }}</span>
       </button>
       @if (tracksOpen()) {
         <div class="flex flex-col gap-2" data-testid="day-tracks">
-          @for (t of rankTracks(list); track t.track.position; let i = $index) {
-            <app-challenge-track-stats [ranked]="t" [rank]="i + 1" (showChart)="openChart($event)" />
+          @for (t of tracksInChallengeOrder(list); track t.track.position) {
+            <app-challenge-track-stats [ranked]="t" (showChart)="openChart($event)" />
           }
         </div>
       }
@@ -138,7 +138,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
 
         @if (wide()) {
           @if (dayChallenge(); as c) {
-            <!-- PC : comme le détail d'un défi dans l'onglet Défis, la répartition des scores, les joueurs, puis les morceaux. -->
+            <!-- PC : la répartition des scores, les joueurs, puis les morceaux. -->
             <div class="rounded-xl p-4 flex flex-col gap-3 min-w-0" style="background:var(--bg-surface)" data-testid="day-detail">
               <app-challenge-score-chart [challenge]="c" [ruled]="false" />
               <ng-container *ngTemplateOutlet="players; context: { $implicit: c }" />
@@ -169,13 +169,25 @@ export class DashboardPage {
   protected readonly repairs = inject(TodayRepairStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  protected readonly rankTracks = rankTracks;
+  protected readonly tracksInChallengeOrder = tracksInChallengeOrder;
   private readonly params = toSignal(this.route.queryParamMap);
 
   protected readonly locale = computed(() => this.language.current());
   protected readonly youId = computed(() => this.session.player()?.id ?? null);
-  /** Les morceaux du jour sont dépliés : d'office sur PC, repliés sur téléphone ; un clic garde le choix jusqu'au prochain changement de mise en page. */
-  protected readonly tracksOpen = linkedSignal(() => this.wide());
+  /**
+   * Le détail du défi est déplié d'office sur PC, replié sur téléphone, sauf pour le défi du jour : replié tant que l'admin connecté ne l'a pas
+   * fini (pour ne pas lui montrer les morceaux), déplié dès qu'il l'a fini. Un clic garde le choix jusqu'au prochain changement de mise en page,
+   * de jour ou de partie.
+   */
+  protected readonly tracksOpen = linkedSignal(() => {
+    if (this.store.isSelectedDayToday()) return this.todayFinishedByYou();
+    return this.wide();
+  });
+  /** L'admin connecté a fini la partie du défi du jour (statut `Completed` parmi les joueurs du jour) ; sans joueur lié ou sans partie : non. */
+  private readonly todayFinishedByYou = computed(() => {
+    const id = this.youId();
+    return id !== null && (this.dayChallenge()?.players.some(p => p.playerId === id && p.status === 'Completed') ?? false);
+  });
   /** Le défi du jour affiché, s'il est parmi les 30 derniers (ses joueurs et ses morceaux) ; sinon rien. */
   protected readonly dayChallenge = computed(() => this.challenges.stats().find(c => c.date === this.store.selectedDay()) ?? null);
 

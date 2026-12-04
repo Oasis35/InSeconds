@@ -54,4 +54,10 @@ public static class RateLimitPolicies
 
     /// <summary>Lecture du lien d'invitation d'un groupe (public, sans authentification) : par IP, contre l'énumération des codes.</summary>
     public const string SocialInvitation = "social-invitation";
+
+    /// <summary>Recherche d'un contributeur chez Deezer (quota partagé) : par joueur.</summary>
+    public const string ContributionSearch = "contribution-search";
+
+    /// <summary>Proposition d'un morceau par un contributeur (relit le morceau chez Deezer, écrit au sas) : par joueur.</summary>
+    public const string ContributionPropose = "contribution-propose";
 }

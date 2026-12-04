@@ -3,17 +3,19 @@ import { AdminPlayersStore, permissionId } from './players.store';
 import {
   FakeAdminPlayersApi, TESTER, fakeAdminPlayersApi, playerGame, provideAdminPlayersApiFake, registeredPlayer, playersPage,
 } from './testing/fake-admin-players-api';
-import { problem } from './testing/fake-catalogue-api';
+import { FakeCatalogueApi, contributor, fakeCatalogueApi, problem, provideCatalogueApiFake } from './testing/fake-catalogue-api';
 
 describe('AdminPlayersStore', () => {
   const alice = registeredPlayer({ id: 'a' });
   const bob = registeredPlayer({ id: 'b', pseudo: 'Bob', email: 'bob@test.fr' });
 
   let api: FakeAdminPlayersApi;
+  let catalogue: FakeCatalogueApi;
 
-  function create(overrides: Partial<FakeAdminPlayersApi> = {}) {
+  function create(overrides: Partial<FakeAdminPlayersApi> = {}, catalogueOverrides: Partial<FakeCatalogueApi> = {}) {
+    catalogue = fakeCatalogueApi(catalogueOverrides);
     api = fakeAdminPlayersApi({ list: vi.fn(async () => playersPage([alice, bob])), ...overrides });
-    TestBed.configureTestingModule({ providers: [provideAdminPlayersApiFake(api), AdminPlayersStore] });
+    TestBed.configureTestingModule({ providers: [provideAdminPlayersApiFake(api), provideCatalogueApiFake(catalogue), AdminPlayersStore] });
     return TestBed.inject(AdminPlayersStore);
   }
 
@@ -334,6 +336,52 @@ describe('AdminPlayersStore', () => {
       expect(await store.resetPseudo('b')).toBe(false);
       expect(store.players().find(p => p.id === 'b')?.pseudo).toBe('Bob');
       expect(store.pseudoResetError()?.code).toBe('common.not_found');
+    });
+  });
+
+  describe('contributeurs', () => {
+    const lucas = registeredPlayer({ id: 'l', pseudo: 'Lucas', permissions: ['catalogue.contribute'] });
+
+    it('compte les contributeurs et les filtre par leur droit', async () => {
+      const store = create({ list: vi.fn(async () => playersPage([alice, lucas])) });
+      await store.load();
+
+      expect(store.contributorCount()).toBe(1);
+      store.toggleCountFilter('contributors');
+      expect(store.filteredPlayers()).toEqual([lucas]);
+    });
+
+    it('lit la fiche de contributeur du compte ouvert et la garde pendant une relecture', async () => {
+      const store = create({ list: vi.fn(async () => playersPage([alice, lucas])) });
+      await store.load();
+      await store.show('l');
+
+      await store.loadContributions('l');
+
+      expect(catalogue.getContributor).toHaveBeenCalledWith('l');
+      expect(store.selectedContribution()).toEqual({ contributor: contributor({ playerId: 'l' }), status: 'idle' });
+
+      catalogue.getContributor.mockRejectedValueOnce(problem(500, 'common.unexpected'));
+      await store.loadContributions('l');
+      expect(store.selectedContribution()?.status).toBe('error');
+      expect(store.selectedContribution()?.contributor).not.toBeNull();
+    });
+
+    it('ignore une fiche arrivée après la lecture d\'un autre compte', async () => {
+      let resolveFirst!: (value: ReturnType<typeof contributor>) => void;
+      const getContributor = vi.fn()
+        .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }))
+        .mockImplementation(async (id: string) => contributor({ playerId: id, proposed: 1 }));
+      const store = create({ list: vi.fn(async () => playersPage([alice, lucas])) }, { getContributor });
+      await store.load();
+
+      const first = store.loadContributions('l');
+      await store.loadContributions('a');
+      resolveFirst(contributor({ playerId: 'l' }));
+      await first;
+
+      expect(store.contributions()['l']).toBeUndefined();
+      expect(store.contributions()['a']?.proposed).toBe(1);
     });
   });
 });

@@ -87,6 +87,40 @@ public class AdminGameSettingsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DefiPlusGrandQueLePoolTirable_400_RienNEstEcrit()
+    {
+        // 100 morceaux jouables, 90 % en cooldown : 10 tirables hors cooldown.
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("TrackCooldownPoolPercent", 90)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("TracksPerChallenge", 10)).StatusCode);
+
+        var response = await PutAsync("TracksPerChallenge", 11);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("admin.setting_invalid", await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(10, (await GetOneAsync("TracksPerChallenge")).Value);
+    }
+
+    [Fact]
+    public void UnProblemDejaEnVigueur_NeBloquePasUnAutreReglage_UnProblemNeuf_Bloque()
+    {
+        var cooldown = GameSettingDefinitions.Find(nameof(DailyOptions.TrackCooldownPoolPercent))!;
+        var freeze = GameSettingDefinitions.Find(nameof(DailyOptions.StreakFreezeMax))!;
+        var broken = new DailyOptions { StreakLostNudgeMinDays = -1 };
+
+        Assert.Null(GameSettingDefinitions.Problem(cooldown, 50, broken));
+        Assert.Null(GameSettingDefinitions.Problem(freeze, 3, broken));
+        Assert.NotNull(GameSettingDefinitions.Problem(freeze, 11, broken));
+    }
+
+    [Theory]
+    [InlineData(5, 100, 75, true)]
+    [InlineData(26, 100, 75, false)]
+    [InlineData(25, 100, 75, true)]
+    [InlineData(1, 0, 75, false)]
+    public void PoolProblem_ExigeAssezDeMorceauxHorsCooldown(int tracks, int playable, int percent, bool fits) =>
+        Assert.Equal(fits, GameSettingDefinitions.PoolProblem(tracks, playable, percent) is null);
+
+    [Fact]
     public async Task CorpsSansValeur_400_RienNEstEcrit_JamaisUnZeroParDefaut()
     {
         using var content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");

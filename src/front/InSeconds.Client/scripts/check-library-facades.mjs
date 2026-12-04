@@ -21,7 +21,8 @@ export function findViolations(files) {
   for (const { path, text } of files) {
     text.split('\n').forEach((line, index) => {
       for (const [library, facade] of Object.entries(FACADES)) {
-        const imports = new RegExp(`from\\s+['"]${library.replace('.', '\\.')}(/[^'"]*)?['"]`).test(line);
+        const name = library.replaceAll('.', String.raw`\.`);
+        const imports = new RegExp(String.raw`from\s+['"]${name}(/[^'"]*)?['"]`).test(line);
         if (imports && path !== facade) violations.push({ file: path, line: index + 1, library });
       }
     });
