@@ -662,7 +662,7 @@
       "kpiNewHint": "Players whose very first game was today's",
       "accountCreated": "Account created",
       "accountsCreated": "Accounts created",
-      "dayTracks": "Tracks of the day, hardest first",
+      "dayTracks": "Challenge detail",
       "details": "Details",
       "arrived": "Arrived",
       "amongFinishers": "Finished",
@@ -672,9 +672,6 @@
       "frozenAt": "Figures frozen on {{ date }}",
       "frozen": "Frozen figures",
       "live": "Live figures",
-      "trackSuccess": "found (artist or title)",
-      "trackAnswers": "{{ count }} answers",
-      "trackOfDay": "track {{ n }} of the challenge",
       "funnel": {
         "started": "Games started",
         "none": "No game started that day.",

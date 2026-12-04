@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { ClipboardService } from '../../../core/clipboard/clipboard.service';
+import { SessionStore } from '../../../core/session/session.store';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { DashboardStore } from '../../data-access/dashboard.store';
@@ -37,7 +38,7 @@ describe('DashboardPage', () => {
     tracks: [challengeTrack({ position: 1, artist: 'Eminem', title: 'Lose Yourself' })],
   });
 
-  async function render(options: { api?: Partial<FakeDashboardApi>; wide?: boolean; query?: Record<string, string>; stalled?: boolean; stats?: ReturnType<typeof challengeStats>[]; months?: string[] } = {}) {
+  async function render(options: { api?: Partial<FakeDashboardApi>; wide?: boolean; query?: Record<string, string>; stalled?: boolean; stats?: ReturnType<typeof challengeStats>[]; months?: string[]; youId?: string } = {}) {
     api = fakeDashboardApi(options.api);
     challenges = fakeChallengesApi({ loadStats: options.stalled ? vi.fn(() => new Promise<never>(() => undefined)) : vi.fn(async () => statsPage(options.stats ?? [october5], options.months ? { months: options.months, totalCount: 2 } : {})) });
     repairApi = fakeTodayRepairApi();
@@ -53,6 +54,7 @@ describe('DashboardPage', () => {
         { provide: ClipboardService, useValue: { copy: vi.fn(async () => true) } },
         { provide: ModalService, useValue: { open: vi.fn(), confirm } },
         { provide: WIDE_SCREEN, useValue: signal(options.wide ?? false) },
+        ...(options.youId ? [{ provide: SessionStore, useValue: { player: () => ({ id: options.youId }) } }] : []),
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: queryParams.value }, queryParamMap: queryParams } },
       ],
@@ -225,6 +227,24 @@ describe('DashboardPage', () => {
     wide.set(false);
     await detect();
     expect(byTestId(element, 'day-tracks')).toBeNull();
+  });
+
+  it('défi du jour : le détail est replié d\'office (même sur PC) tant que l\'admin ne l\'a pas fini, ouvert dès qu\'il l\'a fini', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const stats = (status: string) => ({ ...challengeStats({ date: today }), players: [challengePlayer({ playerId: 'me', status })] });
+    const run = async (status: string | null) => {
+      TestBed.resetTestingModule();
+      return render({
+        wide: true,
+        api: { getDashboard: vi.fn(async () => dashboard({ kpis: { ...dashboard().kpis!, day: today } })) },
+        stats: [status === null ? { ...challengeStats({ date: today }), players: [] } : stats(status)],
+        youId: 'me',
+      });
+    };
+
+    expect(byTestId((await run(null)).element, 'day-tracks')).toBeNull();
+    expect(byTestId((await run('InProgress')).element, 'day-tracks')).toBeNull();
+    expect(byTestId((await run('Completed')).element, 'day-tracks')).not.toBeNull();
   });
 
   it('un jour sans défi affiche le message à la place des chiffres', async () => {
