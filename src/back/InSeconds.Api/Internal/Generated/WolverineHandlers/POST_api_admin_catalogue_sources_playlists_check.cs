@@ -36,6 +36,8 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efFollowedPlaylistStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfFollowedPlaylistStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var shortLinkResolver = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IShortLinkResolver>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var trackListSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.ITrackListSource>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.CheckPlaylistEndpoint").SetTag("http.route", "/api/admin/catalogue/sources/playlists/check").SetTag("http.request.method", "POST");
             
@@ -53,7 +55,7 @@ namespace Internal.Generated.WolverineHandlers
                 // Reading the request body via JSON deserialization
                 var (request, jsonContinue) = await ReadJsonAsync<InSeconds.Api.Modules.Catalogue.Application.PlaylistRequest>(httpContext);
                 if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
-                var playlistState = await InSeconds.Api.Modules.Catalogue.Application.CheckPlaylistEndpoint.LoadAsync(request, trackListSource, efFollowedPlaylistStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistState = await InSeconds.Api.Modules.Catalogue.Application.CheckPlaylistEndpoint.LoadAsync(request, trackListSource, shortLinkResolver, efFollowedPlaylistStore, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.CheckPlaylistEndpoint.Validate(playlistState);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
