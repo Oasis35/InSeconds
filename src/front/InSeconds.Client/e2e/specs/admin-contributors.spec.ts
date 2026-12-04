@@ -66,4 +66,52 @@ test.describe('Admin - contributeurs', () => {
     const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/contributions/settings`)).json()) as { enabled: boolean; maxSasToTreat: number };
     expect(settings).toMatchObject({ enabled: false, maxSasToTreat: 80 });
   });
+
+  test('le sas soumet un candidat au vote, le filtre « Au vote » le montre avec ses totaux, « Retirer » l\'en sort', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'lucas@e2e.test', 'Lucas');
+    await api.grantPermission(playerId, 'catalogue.contribute');
+    const proposed = await page.request.post(`${BASE}/api/catalogue/contrib/proposals`, { data: { deezerTrackId: 6000002 } });
+    expect(proposed.ok()).toBe(true);
+
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await page.goto('/admin/a-valider');
+    const row = page.getByTestId('candidate').filter({ hasText: 'E2E Track 6000002' });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId('candidate-votes')).toHaveCount(0);
+
+    await row.getByTestId('candidate-vote').click();
+    await expect(page.getByTestId('candidates-view-vote')).toContainText('1', { timeout: 30_000 });
+    await page.getByTestId('candidates-view-vote').click();
+    const voted = page.getByTestId('candidate').filter({ hasText: 'E2E Track 6000002' });
+    await expect(voted.getByTestId('candidate-votes')).toBeVisible();
+    // Aucune voix : le minimum n'est pas atteint, le résultat reste grisé.
+    await expect(voted.getByTestId('candidate-votes')).toHaveAttribute('data-ready', 'false');
+
+    await voted.getByTestId('candidate-withdraw').click();
+    await expect(page.getByTestId('candidates-empty')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('candidates-view-vote')).toContainText('0');
+  });
+
+  test('l\'écran Sources règle les votes : interrupteur, plafond et minimum', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await page.goto('/admin/sources');
+
+    await page.getByTestId('sources-contributors-toggle').click();
+    await expect(page.getByTestId('votes-enabled')).toBeVisible({ timeout: 30_000 });
+    const wasEnabled = (await page.getByTestId('votes-enabled').getAttribute('aria-checked')) === 'true';
+
+    await page.getByTestId('votes-max-open').fill('30');
+    await page.getByTestId('votes-min-votes').fill('5');
+    await page.getByTestId('votes-save').click();
+    await expect(page.getByTestId('votes-save')).toBeDisabled();
+
+    await page.getByTestId('votes-enabled').click();
+    await expect(page.getByTestId('votes-enabled')).toHaveAttribute('aria-checked', String(!wasEnabled));
+    const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/votes/settings`)).json()) as { enabled: boolean; maxOpen: number; minVotes: number };
+    expect(settings).toMatchObject({ enabled: !wasEnabled, maxOpen: 30, minVotes: 5 });
+  });
 });

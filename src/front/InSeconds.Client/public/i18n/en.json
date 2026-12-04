@@ -1070,6 +1070,7 @@
       "reread": "Read again",
       "viewTodo": "To review · {{ count }}",
       "viewDismissed": "Dismissed · {{ count }}",
+      "viewVote": "In vote · {{ count }}",
       "priorityAll": "All",
       "priorityNone": "No priority",
       "filters": "Filters · {{ count }}",
@@ -1102,6 +1103,15 @@
       "noPreview": "No preview on Deezer",
       "empty": "Nothing to review right now.",
       "emptyDismissed": "No dismissed track.",
+      "emptyVote": "No track in the vote.",
+      "voteOne": "To vote",
+      "withdrawOne": "Withdraw",
+      "voteBar": "Vote ({{ count }})",
+      "withdrawBar": "Withdraw ({{ count }})",
+      "voteDone": "{{ changed }} sent to the vote, {{ skipped }} skipped (cap reached, not read, no preview or already in the vote).",
+      "withdrawDone": "{{ changed }} withdrawn from the vote, {{ skipped }} skipped.",
+      "voteTotals": "{{ yes }} yes · {{ no }} no · {{ unknown }} don't know it",
+      "voteTooFew": "Only {{ count }} vote(s): too few to conclude.",
       "sourceBy": "Contributor · {{ pseudo }}",
       "proposedBy": "proposed by {{ count }}"
     },
@@ -1247,7 +1257,13 @@
         "people": "Contributors",
         "peopleLink": "{{ count }} · see in Players ›",
         "week": "Proposals this week",
-        "weekCount": "{{ count }}"
+        "weekCount": "{{ count }}",
+        "votesTitle": "Votes",
+        "votesEnabled": "Votes open",
+        "votesMaxOpen": "Tracks open at the same time",
+        "votesMinVotes": "Minimum votes to read a result",
+        "votesHelp": "The vote is only a hint: nothing enters the pool without your click. Lowering the cap does not remove any track from the vote.",
+        "votesOpen": "In the vote right now"
       }
     },
     "detail": {

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
-import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, votesSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
 import { SourcesPage } from './sources.page';
 
 describe('SourcesPage', () => {
@@ -210,6 +210,37 @@ describe('SourcesPage', () => {
       await settle();
 
       expect(api.updateContributionsSettings).toHaveBeenCalledWith(true, 80);
+    });
+
+    it('montre les votes dans la tuile : morceaux au vote, interrupteur, bornes', async () => {
+      const { q, settle, type } = await render({ getVotesSettings: vi.fn(async () => votesSettings({ open: 4 })) });
+      expect(q('votes-open').textContent).toBe('4');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
+
+      q('votes-enabled').click();
+      await settle();
+      expect(api.updateVotesSettings).toHaveBeenCalledWith(false, 20, 3);
+
+      await type('votes-max-open', '201');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
+      await type('votes-max-open', '30');
+      await type('votes-min-votes', '0');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
+      await type('votes-min-votes', '5');
+      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(false);
+      q('votes-save').click();
+      await settle();
+
+      expect(api.updateVotesSettings).toHaveBeenLastCalledWith(true, 30, 5);
+    });
+
+    it('dit l\'erreur d\'un refus du serveur sur les votes', async () => {
+      const { q, settle } = await render({ updateVotesSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
+
+      q('votes-enabled').click();
+      await settle();
+
+      expect(q('votes-error')).not.toBeNull();
     });
 
     it('dit l\'erreur d\'un refus du serveur', async () => {

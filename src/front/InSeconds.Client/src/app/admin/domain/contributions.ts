@@ -44,3 +44,26 @@ export const MAX_SAS_MAX = 500;
 export function isValidMaxSas(value: number): boolean {
   return Number.isInteger(value) && value >= MAX_SAS_MIN && value <= MAX_SAS_MAX;
 }
+
+/** Les réglages du vote : l'interrupteur, le plafond de morceaux ouverts en même temps, le minimum de voix pour lire un résultat. */
+export interface VotesSettings {
+  readonly enabled: boolean;
+  readonly maxOpen: number;
+  readonly minVotes: number;
+  /** Les morceaux soumis au vote en ce moment. */
+  readonly open: number;
+}
+
+/** Les bornes permises (celles de l'API). */
+export const MAX_OPEN_MIN = 1;
+export const MAX_OPEN_MAX = 200;
+export const MIN_VOTES_MIN = 1;
+export const MIN_VOTES_MAX = 50;
+
+export function isValidMaxOpen(value: number): boolean {
+  return Number.isInteger(value) && value >= MAX_OPEN_MIN && value <= MAX_OPEN_MAX;
+}
+
+export function isValidMinVotes(value: number): boolean {
+  return Number.isInteger(value) && value >= MIN_VOTES_MIN && value <= MIN_VOTES_MAX;
+}

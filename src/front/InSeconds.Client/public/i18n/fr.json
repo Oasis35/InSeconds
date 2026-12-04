@@ -1070,6 +1070,7 @@
       "reread": "Relancer la lecture",
       "viewTodo": "À traiter · {{ count }}",
       "viewDismissed": "Écartés · {{ count }}",
+      "viewVote": "Au vote · {{ count }}",
       "priorityAll": "Toutes",
       "priorityNone": "Sans priorité",
       "filters": "Filtres · {{ count }}",
@@ -1102,6 +1103,15 @@
       "noPreview": "Pas d'extrait chez Deezer",
       "empty": "Rien à valider pour l'instant.",
       "emptyDismissed": "Aucun morceau écarté.",
+      "emptyVote": "Aucun morceau au vote.",
+      "voteOne": "Au vote",
+      "withdrawOne": "Retirer",
+      "voteBar": "Vote ({{ count }})",
+      "withdrawBar": "Retirer ({{ count }})",
+      "voteDone": "{{ changed }} soumis au vote, {{ skipped }} ignoré(s) (plafond atteint, pas lu, sans extrait ou déjà au vote).",
+      "withdrawDone": "{{ changed }} retiré(s) du vote, {{ skipped }} ignoré(s).",
+      "voteTotals": "{{ yes }} oui · {{ no }} non · {{ unknown }} ne connaît pas",
+      "voteTooFew": "Seulement {{ count }} vote(s) : trop peu pour conclure.",
       "sourceBy": "Contributeur · {{ pseudo }}",
       "proposedBy": "proposé par {{ count }}"
     },
@@ -1247,7 +1257,13 @@
         "people": "Contributeurs",
         "peopleLink": "{{ count }} · voir dans Joueurs ›",
         "week": "Propositions cette semaine",
-        "weekCount": "{{ count }}"
+        "weekCount": "{{ count }}",
+        "votesTitle": "Votes",
+        "votesEnabled": "Votes ouverts",
+        "votesMaxOpen": "Morceaux ouverts en même temps",
+        "votesMinVotes": "Minimum de votes pour lire un résultat",
+        "votesHelp": "Le vote n'est qu'un indice : rien n'entre dans le pool sans ton clic. Baisser le plafond ne retire aucun morceau du vote.",
+        "votesOpen": "Au vote en ce moment"
       }
     },
     "detail": {
