@@ -63,7 +63,7 @@ export function dayFunnel(kpis: DayKpis): DayFunnel {
   return { started, steps };
 }
 
-/** Un morceau du jour dans le classement par difficulté. */
+/** Un morceau du jour avec son taux de réussite (pour colorer la barre). */
 export interface RankedTrack {
   readonly track: ChallengeTrackStats;
   /** Part des réponses où l'artiste ou le titre est trouvé ; `null` sans réponse. */
@@ -78,18 +78,11 @@ export function successRate(track: ChallengeTrackStats): number | null {
   return Math.round(((track.totalAnswers - track.notFoundCount) / track.totalAnswers) * 100);
 }
 
-/** Les morceaux du jour du plus dur (taux le plus bas) au plus facile ; ceux sans réponse à la fin, dans l'ordre du défi. */
-export function rankTracks(tracks: readonly ChallengeTrackStats[]): RankedTrack[] {
+/** Les morceaux du jour dans l'ordre du défi (morceau 1, 2, 3…). */
+export function tracksInChallengeOrder(tracks: readonly ChallengeTrackStats[]): RankedTrack[] {
   return tracks
     .map(track => ({ track, successRate: successRate(track), small: isSmallSample(track.totalAnswers) }))
-    .sort((a, b) => {
-      const byPosition = a.track.position - b.track.position;
-      if (a.successRate === null && b.successRate === null) return byPosition;
-      // Sans réponse, un morceau passe après ceux qui en ont.
-      if (a.successRate === null) return 1;
-      if (b.successRate === null) return -1;
-      return a.successRate - b.successRate || byPosition;
-    });
+    .sort((a, b) => a.track.position - b.track.position);
 }
 
 /** Sous cette marge, en défis entiers de morceaux en plus, « demain » est prêt mais sans réserve : on propose d'en ajouter. */

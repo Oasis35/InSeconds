@@ -1,6 +1,6 @@
 import { ChallengeStats, ChallengeTrackStats } from './challenge';
 import { DayKpis } from './dashboard';
-import { dayFunnel, isFrozenDay, kpisFromPhoto, lastFrozenDay, rankTracks, successRate, tomorrowReadiness } from './day-view';
+import { dayFunnel, isFrozenDay, kpisFromPhoto, lastFrozenDay, tracksInChallengeOrder, successRate, tomorrowReadiness } from './day-view';
 import { JobLastRun } from './job';
 
 const kpis = (overrides: Partial<DayKpis> = {}): DayKpis => ({
@@ -68,25 +68,25 @@ describe('entonnoir', () => {
   });
 });
 
-describe('classement des morceaux par difficulté', () => {
+describe('morceaux du jour', () => {
   it('le taux de réussite est la part des réponses où artiste ou titre est trouvé, vide sans réponse', () => {
     expect(successRate(track({ totalAnswers: 20, notFoundCount: 5 }))).toBe(75);
     expect(successRate(track({ totalAnswers: 0, notFoundCount: 0 }))).toBeNull();
   });
 
-  it('du plus dur au plus facile, les morceaux sans réponse à la fin', () => {
-    const ranked = rankTracks([
+  it('dans l\'ordre du défi, quel que soit le taux de réussite', () => {
+    const ranked = tracksInChallengeOrder([
       track({ position: 1, totalAnswers: 20, notFoundCount: 2 }),
       track({ position: 2, totalAnswers: 0, notFoundCount: 0 }),
       track({ position: 3, totalAnswers: 20, notFoundCount: 15 }),
       track({ position: 4, totalAnswers: 20, notFoundCount: 10 }),
     ]);
 
-    expect(ranked.map(r => r.track.position)).toEqual([3, 4, 1, 2]);
+    expect(ranked.map(r => r.track.position)).toEqual([1, 2, 3, 4]);
   });
 
   it('un petit effectif est signalé pour être grisé', () => {
-    const [big, small] = rankTracks([track({ position: 1, totalAnswers: 2, notFoundCount: 0 }), track({ position: 2, totalAnswers: 30, notFoundCount: 30 })]);
+    const [small, big] = tracksInChallengeOrder([track({ position: 1, totalAnswers: 2, notFoundCount: 0 }), track({ position: 2, totalAnswers: 30, notFoundCount: 30 })]);
 
     expect(big.small).toBe(false);
     expect(small.small).toBe(true);
