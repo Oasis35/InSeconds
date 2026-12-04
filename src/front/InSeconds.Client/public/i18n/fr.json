@@ -1366,6 +1366,8 @@
       "listen": "Écouter l'extrait",
       "pause": "Mettre l'extrait en pause",
       "submit": "Proposer",
+      "closedTitle": "Les propositions sont fermées pour le moment.",
+      "closedText": "Repasse un peu plus tard, on rouvre bientôt !",
       "received": "Reçu",
       "empty": "Deezer ne trouve rien pour cette recherche.",
       "note": "Aucune pochette : « Reçu » est la seule réponse, que le morceau soit nouveau ou non."

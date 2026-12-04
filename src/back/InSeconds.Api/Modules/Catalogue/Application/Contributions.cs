@@ -91,6 +91,30 @@ public static class ContribSearchEndpoint
     ];
 }
 
+/// <param name="ProposalsOpen">L'interrupteur des propositions (<c>Catalogue:Contributions:Enabled</c>) est ouvert.</param>
+public sealed record ContribStatusResponse(bool ProposalsOpen);
+
+public static class ContribStatusEndpoint
+{
+    public static async Task<ContribStatusLookup> LoadAsync(
+        ICurrentPlayer current, IPlayerPermissions permissions, IOptionsMonitor<ContributionOptions> options, CancellationToken ct) =>
+        new(await ContributorAccess.IsContributorAsync(current, permissions, ct), options.CurrentValue.Enabled);
+
+    public static ProblemDetails Validate(ContribStatusLookup lookup) => lookup.Allowed ? WolverineContinue.NoProblems : CatalogueProblems.NotContributor();
+
+    /// <summary>
+    /// <c>GET /api/catalogue/contrib/status</c> : les propositions sont-elles ouvertes ? L'écran « Proposer » s'en sert pour dire « pas disponible pour
+    /// le moment » au lieu d'une recherche qui ne trouverait jamais rien (interrupteur fermé : liste vide, piège 54). 401 sans identité, 403
+    /// <c>catalogue.not_contributor</c> sans le droit.
+    /// </summary>
+    [Authorize]
+    [WolverineGet("/api/catalogue/contrib/status", OperationId = "contribStatus")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public static ContribStatusResponse Get([NotBody] ContribStatusLookup lookup) => new(lookup.ProposalsOpen);
+}
+
+public sealed record ContribStatusLookup(bool Allowed, bool ProposalsOpen);
+
 public sealed record ProposeTrack(long DeezerTrackId);
 
 /// <summary>La réponse à une proposition : toujours « reçu », que le morceau soit nouveau, déjà connu ou refusé.</summary>

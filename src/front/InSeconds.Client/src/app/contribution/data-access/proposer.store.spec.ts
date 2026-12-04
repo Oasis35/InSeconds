@@ -19,6 +19,24 @@ describe('ProposerStore', () => {
     await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
   };
 
+  it("lit l'interrupteur des propositions : inconnu au départ, fermé ou ouvert ensuite, ouvert si la réponse échoue", async () => {
+    expect(store.open()).toBeNull();
+    api.proposalsOpenValue = false;
+    await store.loadStatus();
+    expect(store.open()).toBe(false);
+
+    api.proposalsOpenValue = true;
+    await store.loadStatus();
+    expect(store.open()).toBe(true);
+
+  });
+
+  it("statut illisible : les propositions restent ouvertes", async () => {
+    api.statusError = apiProblem(503, 'x');
+    await store.loadStatus();
+    expect(store.open()).toBe(true);
+  });
+
   it('cherche 300 ms après la dernière frappe, une seule fois', async () => {
     store.setQuery('al');
     store.setQuery('ali');

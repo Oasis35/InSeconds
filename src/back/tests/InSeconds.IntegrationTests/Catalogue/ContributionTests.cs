@@ -105,6 +105,27 @@ public class ContributionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Statut_DitSiLesPropositionsSontOuvertes_ReserveAuxContributeurs()
+    {
+        var (_, contributor) = await NewPlayerAsync(contributor: true);
+        Assert.True((await contributor.GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!.ProposalsOpen);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _app.Api.CreateClient().GetAsync("/api/catalogue/contrib/status", Ct)).StatusCode);
+        var plain = (await NewPlayerAsync(contributor: false)).Client;
+        var refused = await plain.GetAsync("/api/catalogue/contrib/status", Ct);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("catalogue.not_contributor", await CodeOfAsync(refused));
+
+        await using var closed = CatalogueApi.Create(await postgres.CreateDatabaseAsync());
+        _ = closed.Api.Server;
+        var id = Guid.NewGuid();
+        await closed.Api.ExecuteAsync($"INSERT INTO players.players (id, created_at) VALUES ('{id}', now())");
+        await closed.Api.ExecuteAsync($"INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{id}', 'y@example.com', 'yza')");
+        await closed.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'catalogue.contribute', now())");
+        Assert.False((await closed.Api.CreateClient(new TestUser(id, false)).GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!.ProposalsOpen);
+    }
+
+    [Fact]
     public async Task Recherche_DeezerIndisponible_503()
     {
         var (_, client) = await NewPlayerAsync(contributor: true);

@@ -496,6 +496,46 @@
         }
       }
     },
+    "/api/catalogue/contrib/status": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribStatus",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContribStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/catalogue/contrib/proposals": {
       "post": {
         "tags": [
@@ -2245,6 +2285,17 @@
           }
         }
       },
+      "ContribStatusResponse": {
+        "required": [
+          "proposalsOpen"
+        ],
+        "type": "object",
+        "properties": {
+          "proposalsOpen": {
+            "type": "boolean"
+          }
+        }
+      },
       "ContribTrackResult": {
         "required": [
           "deezerTrackId",
@@ -3495,6 +3546,9 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.ContribSearchEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint"
