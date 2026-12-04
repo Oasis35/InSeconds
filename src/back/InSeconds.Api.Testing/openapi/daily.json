@@ -106,6 +106,67 @@
         }
       }
     },
+    "/api/admin/daily/forced-tracks": {
+      "get": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "getForcedTracks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForcedTracksResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "setForcedTracks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetForcedTracks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/daily/players/stats": {
       "get": {
         "tags": [
@@ -3800,6 +3861,55 @@
             ]
           }
         }
+      },
+      "ForcedTracksResponse": {
+        "required": [
+          "date",
+          "required",
+          "generated",
+          "trackIds",
+          "replacedToday"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "required": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "generated": {
+            "type": "boolean"
+          },
+          "trackIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "replacedToday": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SetForcedTracks": {
+        "required": [
+          "trackIds"
+        ],
+        "type": "object",
+        "properties": {
+          "trackIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
       }
     }
   },
@@ -3836,6 +3946,12 @@
     },
     {
       "name": "InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Daily.Application.GetForcedTracksEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Daily.Application.SetForcedTracksEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Daily.Application.RecomputeAllDayStatsEndpoint"

@@ -57,6 +57,17 @@ public static class DailyErrorCodes
 
     /// <summary>Des parties ont commencé : le défi entier ne se refait plus.</summary>
     public const string RepairSessionsStarted = "daily.repair_sessions_started";
+
+    // Morceaux imposés au défi de demain (Admin/ForcedTracks.cs).
+
+    /// <summary>Plus de morceaux imposés qu'un défi n'en compte.</summary>
+    public const string ForcedTracksTooMany = "daily.forced_tracks_too_many";
+
+    /// <summary>Un morceau imposé n'est pas tirable demain (en cooldown, désactivé, sans extrait ou inconnu).</summary>
+    public const string ForcedTrackUnavailable = "daily.forced_track_unavailable";
+
+    /// <summary>Le défi de demain est déjà tiré : il ne reçoit plus de morceau imposé.</summary>
+    public const string ForcedTracksClosed = "daily.forced_tracks_closed";
 }
 
 /// <summary>

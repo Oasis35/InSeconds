@@ -21,7 +21,7 @@ public static class GetNextChallengeEndpoint
     /// </summary>
     [WolverineGet("/api/admin/daily/next-challenge", OperationId = "getNextChallenge")]
     public static async Task<NextChallengeResponse> Get(
-        ITrackDirectory tracks, IDailyTrackUsage usage, ITrackSelector selector, IDailyStatsQueries stats, IOptionsMonitor<DailyOptions> options, IGameCalendar calendar,
+        IDailyStore store, ITrackDirectory tracks, IDailyTrackUsage usage, ITrackSelector selector, IDailyStatsQueries stats, IOptionsMonitor<DailyOptions> options, IGameCalendar calendar,
         CancellationToken ct)
     {
         var day = calendar.Today.AddDays(1);
@@ -29,7 +29,8 @@ public static class GetNextChallengeEndpoint
         var inCooldown = await usage.GetTracksInCooldownAsync(day, ct);
         var required = options.CurrentValue.EffectiveTracksPerChallenge;
         // Le sélecteur de la génération compte lui-même les morceaux tirables : les deux ne peuvent pas diverger.
-        var eligible = selector.Select(playable, inCooldown, required, DailyChallenge.SeedOf(day)).EligibleCount;
+        var forced = await store.GetForcedTrackIdsAsync(day, ct);
+        var eligible = ForcedTrackSelection.Select(selector, playable, inCooldown, forced, required, DailyChallenge.SeedOf(day)).EligibleCount;
         var generated = await stats.FindChallengeIdAsync(day, ct) is not null;
         return new NextChallengeResponse(day, eligible, required, generated);
     }

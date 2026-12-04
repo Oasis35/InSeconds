@@ -30,6 +30,15 @@ internal static class DailyProblems
     public static ProblemDetails RepairSessionsInProgress() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.RepairSessionsInProgress, "Des parties sont en cours sur ce défi.");
 
+    public static ProblemDetails ForcedTracksTooMany(int max) =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, DailyErrorCodes.ForcedTracksTooMany, $"Un défi compte {max} morceaux : pas plus d'imposés.");
+
+    public static ProblemDetails ForcedTrackUnavailable() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.ForcedTrackUnavailable, "Un des morceaux n'est pas tirable demain (cooldown, désactivé ou sans extrait).");
+
+    public static ProblemDetails ForcedTracksClosed() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.ForcedTracksClosed, "Le défi de demain est déjà tiré.");
+
     public static ProblemDetails RepairSessionsStarted() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.RepairSessionsStarted, "Des parties ont déjà commencé sur ce défi.");
 
@@ -128,6 +137,9 @@ internal static partial class DailyLog
 
     [LoggerMessage(EventId = 1310, Level = LogLevel.Error, Message = "Impossible d'expirer les parties en cours des défis passés.")]
     public static partial void ExpireStaleSessionsFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1316, Level = LogLevel.Information, Message = "Morceaux imposés au défi du {Day} par l'admin : {Count}.")]
+    public static partial void ForcedTracksSet(ILogger logger, DateOnly day, int count);
 
     [LoggerMessage(EventId = 1312, Level = LogLevel.Information, Message = "Défi du jour généré par l'admin : {TrackCount} morceaux.")]
     public static partial void TodayChallengeGeneratedByAdmin(ILogger logger, int trackCount);

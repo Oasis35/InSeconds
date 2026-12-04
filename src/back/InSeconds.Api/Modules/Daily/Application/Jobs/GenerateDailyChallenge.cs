@@ -76,7 +76,8 @@ public static class GenerateDailyChallengeHandler
 
         var candidates = await tracks.ListPlayableIdsAsync(ct);
         var inCooldown = await usage.GetTracksInCooldownAsync(day, ct);
-        var selection = selector.Select(candidates, inCooldown, requested, DailyChallenge.SeedOf(day));
+        var forced = await store.GetForcedTrackIdsAsync(day, ct);
+        var selection = ForcedTrackSelection.Select(selector, candidates, inCooldown, forced, requested, DailyChallenge.SeedOf(day));
         if (!selection.IsSufficient)
         {
             DailyLog.PoolInsufficient(logger, selection.EligibleCount, requested, day);
@@ -85,6 +86,11 @@ public static class GenerateDailyChallengeHandler
 
         var challenge = DailyChallenge.Create(day, command.Origin, selection.TrackIds);
         await store.AddAsync(challenge, ct);
+        await store.PurgeForcedTracksBeforeAsync(day, ct);
+
+        var lost = forced.Count(id => !selection.TrackIds.Contains(id));
+        if (lost > 0)
+            DailyLog.ForcedTracksReplaced(logger, lost, forced.Count, day);
 
         DailyLog.ChallengeGenerated(logger, day, challenge.Tracks.Count, command.Origin);
         return new GenerateChallengeResult(GenerationOutcome.Created, day, challenge.Id, challenge.Tracks.Count, selection.EligibleCount, requested);
@@ -126,6 +132,10 @@ internal static partial class DailyLog
     [LoggerMessage(EventId = 1300, Level = LogLevel.Information,
         Message = "Défi du {Day} généré : {TrackCount} morceaux ({Origin}).")]
     public static partial void ChallengeGenerated(ILogger logger, DateOnly day, int trackCount, ChallengeOrigin origin);
+
+    [LoggerMessage(EventId = 1315, Level = LogLevel.Warning,
+        Message = "{Lost} morceau(x) imposé(s) sur {Forced} remplacé(s) par le tirage pour le défi du {Day} (cooldown, désactivé ou sans extrait).")]
+    public static partial void ForcedTracksReplaced(ILogger logger, int lost, int forced, DateOnly day);
 
     [LoggerMessage(EventId = 1301, Level = LogLevel.Information,
         Message = "Défi du {Day} déjà présent, génération ignorée.")]

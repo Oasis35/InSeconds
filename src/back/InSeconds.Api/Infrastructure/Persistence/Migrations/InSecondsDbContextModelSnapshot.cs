@@ -830,6 +830,25 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("challenge_day_stats", "daily");
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ForcedTrack", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<int>("TrackId")
+                        .HasColumnType("integer")
+                        .HasColumnName("track_id");
+
+                    b.HasKey("Day", "TrackId")
+                        .HasName("pk_forced_tracks");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("ix_forced_tracks_track_id");
+
+                    b.ToTable("forced_tracks", "daily");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.SessionAnswer", b =>
                 {
                     b.Property<int>("SessionId")
@@ -1690,6 +1709,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_challenge_day_stats_challenges_challenge_id");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ForcedTrack", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Track", null)
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forced_tracks_tracks_track_id");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.SessionAnswer", b =>
