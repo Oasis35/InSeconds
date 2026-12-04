@@ -125,9 +125,10 @@ test.describe('Admin - contributeurs', () => {
     await page.getByTestId('votes-max-open').fill('30');
     await page.getByTestId('votes-min-votes').fill('5');
     await page.getByTestId('votes-save').click();
+    // Le bouton est aussi désactivé pendant l'enregistrement : on attend la valeur côté serveur, pas seulement ce signal.
     await expect(page.getByTestId('votes-save')).toBeDisabled();
-
-    const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/votes/settings`)).json()) as { maxOpen: number; minVotes: number };
-    expect(settings).toMatchObject({ maxOpen: 30, minVotes: 5 });
+    await expect
+      .poll(async () => (await page.request.get(`${BASE}/api/admin/catalogue/votes/settings`)).json(), { timeout: 15_000 })
+      .toMatchObject({ maxOpen: 30, minVotes: 5 });
   });
 });
