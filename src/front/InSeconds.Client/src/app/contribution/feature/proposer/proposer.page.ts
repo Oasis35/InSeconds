@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ButtonComponent } from '../../../ui/button/button.component';
@@ -8,12 +9,13 @@ import { ErrorMessageComponent } from '../../../ui/error-message/error-message.c
 import { ContribPlayButtonComponent } from '../contrib-tabs/contrib-play-button.component';
 import { ContribHeaderComponent } from '../contrib-tabs/contrib-header.component';
 import { ProposerStore } from '../../data-access/proposer.store';
+import { PROPOSAL_PERIODS, Proposal } from '../../domain/proposal';
 import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../../domain/contrib-track';
 
 /**
  * « Proposer » (`/contribuer`, réservé au droit `catalogue.contribute`) : un champ de recherche Deezer, des résultats sans pochette (piège 47), un
- * ▶ par ligne (un seul son à la fois) et « Proposer », qui devient « Reçu ». « Reçu » est la seule réponse : le contributeur n'apprend rien du
- * pool (piège 54). Une panne de Deezer se dit, avec « Réessayer ». Propositions fermées par l'admin : ni champ ni note, un message qui le dit.
+ * ▶ par ligne (un seul son à la fois) et « + », qui devient une coche. Rien d'autre n'est dit : le contributeur n'apprend rien du
+ * pool (piège 54). Sous le champ, « Tes envois » : ▶ pour réécouter, date, croix d'annulation (confirmée en bas d'écran), filtres repliés (texte, période). Une panne de Deezer se dit, avec « Réessayer ». Propositions fermées par l'admin : ni champ ni note, un message qui le dit.
  */
 @Component({
   selector: 'app-proposer-page',
@@ -22,10 +24,19 @@ import { ContribTrack, MAX_QUERY_LENGTH, isSearchable, trackSubtitle } from '../
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './proposer.page.html',
   styles: `
-    .proposer-received {
-      display: inline-flex; align-items: center; gap: 0.375rem; height: 2.25rem; padding: 0 0.875rem; flex-shrink: 0; border-radius: var(--radius-button);
-      border: 1px solid var(--color-success); color: var(--color-success); font-size: 0.875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    .proposer-panel { border: 1px solid var(--border-medium); border-radius: var(--radius-card); background: var(--bg-surface); }
+    .proposer-panel > li + li { border-top: 1px solid var(--border-subtle); }
+    .proposer-add, .proposer-sent, .proposal-cancel {
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: var(--radius-button); touch-action: manipulation;
     }
+    .proposer-add { width: 2.75rem; height: 2.75rem; border: 1px solid var(--color-accent-3); color: var(--color-accent-3); background: transparent; }
+    .proposer-add:disabled { opacity: 0.5; }
+    .proposer-sent { width: 2.75rem; height: 2.75rem; color: var(--color-success); }
+    .proposal-cancel { width: 2.75rem; height: 2.75rem; margin-right: -0.5rem; border: 0; background: transparent; color: var(--text-muted); }
+    .proposals-chip {
+      height: 2.75rem; padding: 0 0.875rem; border-radius: var(--radius-button); border: 1px solid var(--border-subtle); background: transparent; color: var(--text-light); font-size: 0.875rem;
+    }
+    .proposals-chip.is-on { border-color: var(--color-accent-3); color: var(--color-accent-3); }
   `,
 })
 export class ProposerPage implements OnInit {
@@ -34,9 +45,35 @@ export class ProposerPage implements OnInit {
   protected readonly maxLength = MAX_QUERY_LENGTH;
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly subtitle = trackSubtitle;
+  protected readonly periods = PROPOSAL_PERIODS;
+  protected readonly filtersOpen = signal(false);
+  private readonly modal = inject(ModalService);
+  private readonly translate = inject(TranslateService);
 
   ngOnInit(): void {
     void this.store.loadStatus();
+    void this.store.loadProposals();
+  }
+
+  /** « 4 déc. » : le jour de l'envoi. */
+  protected dateOf(date: Date): string {
+    return date.toLocaleDateString(this.translate.currentLang() || 'fr', { day: 'numeric', month: 'short' });
+  }
+
+  protected listenProposal(deezerTrackId: number): void {
+    void this.player.listen('p' + deezerTrackId, () => this.store.proposalPreviewUrlOf(deezerTrackId));
+  }
+
+  /** Confirmation en bas d'écran avant d'annuler : pas de clic accidentel. */
+  protected async cancel(item: Proposal): Promise<void> {
+    const confirmed = await this.modal.confirm({
+      title: this.translate.instant('contribution.proposals.cancelTitle'),
+      body: `${item.title} · ${item.artist}`,
+      confirmLabel: this.translate.instant('contribution.proposals.cancelYes'),
+      cancelLabel: this.translate.instant('contribution.proposals.cancelKeep'),
+      tone: 'danger',
+    });
+    if (confirmed) await this.store.withdraw(item.deezerTrackId);
   }
 
   /** Une recherche est en attente de texte : ni résultat ni erreur à montrer. */

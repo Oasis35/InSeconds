@@ -1360,7 +1360,6 @@
     },
     "proposer": {
       "title": "Proposer un morceau",
-      "subtitle": "Cherche un morceau que tu aimerais voir dans le jeu, écoute-le, puis propose-le.",
       "searchLabel": "Rechercher un morceau",
       "searchPlaceholder": "Artiste ou titre",
       "listen": "Écouter l'extrait",
@@ -1368,9 +1367,25 @@
       "submit": "Proposer",
       "closedTitle": "Les propositions sont fermées pour le moment.",
       "closedText": "Repasse un peu plus tard, on rouvre bientôt !",
-      "received": "Reçu",
-      "empty": "Deezer ne trouve rien pour cette recherche.",
-      "note": "Aucune pochette : « Reçu » est la seule réponse, que le morceau soit nouveau ou non."
+      "received": "Envoyé",
+      "empty": "Deezer ne trouve rien pour cette recherche."
+    },
+    "proposals": {
+      "title": "Tes envois",
+      "filters": "Filtres",
+      "filterLabel": "Filtrer tes envois",
+      "filterPlaceholder": "Artiste ou titre",
+      "periodLabel": "Période",
+      "period": {
+        "7d": "7 jours",
+        "30d": "30 jours",
+        "all": "Tout"
+      },
+      "none": "Aucun envoi ne correspond.",
+      "cancel": "Annuler cet envoi",
+      "cancelTitle": "Annuler cet envoi ?",
+      "cancelKeep": "Garder",
+      "cancelYes": "Annuler l'envoi"
     }
   },
   "daily": {

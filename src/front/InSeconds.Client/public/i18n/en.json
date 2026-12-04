@@ -1360,7 +1360,6 @@
     },
     "proposer": {
       "title": "Suggest a track",
-      "subtitle": "Search for a track you'd like to see in the game, listen to it, then suggest it.",
       "searchLabel": "Search for a track",
       "searchPlaceholder": "Artist or title",
       "listen": "Play the preview",
@@ -1368,9 +1367,25 @@
       "submit": "Suggest",
       "closedTitle": "Suggestions are closed for now.",
       "closedText": "Come back a little later, we'll reopen soon!",
-      "received": "Received",
-      "empty": "Deezer finds nothing for this search.",
-      "note": "No cover art: \"Received\" is the only answer, whether the track is new or not."
+      "received": "Sent",
+      "empty": "Deezer finds nothing for this search."
+    },
+    "proposals": {
+      "title": "Your submissions",
+      "filters": "Filters",
+      "filterLabel": "Filter your submissions",
+      "filterPlaceholder": "Artist or title",
+      "periodLabel": "Period",
+      "period": {
+        "7d": "7 days",
+        "30d": "30 days",
+        "all": "All"
+      },
+      "none": "No submission matches.",
+      "cancel": "Cancel this submission",
+      "cancelTitle": "Cancel this submission?",
+      "cancelKeep": "Keep",
+      "cancelYes": "Cancel submission"
     }
   },
   "daily": {

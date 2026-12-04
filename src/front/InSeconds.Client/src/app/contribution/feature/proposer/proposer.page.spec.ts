@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { PREVIEW_AUDIO_FACTORY } from '../../../core/audio-preview/audio-preview.player';
 import { flushMicrotasks, settle } from '../../../core/testing/settle';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { SEARCH_DEBOUNCE_MS } from '../../data-access/proposer.store';
 import { FakeAudio } from '../../data-access/testing/fake-audio';
 import { FakeContributionApi, apiProblem, LOLITA, MARRE, provideFakeContributionApi } from '../../data-access/testing/fake-contribution-api';
@@ -45,8 +46,7 @@ describe('ProposerPage', () => {
 
     expect(el.querySelector('[data-testid="proposer-closed"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="proposer-query"]')).toBeNull();
-    expect(el.querySelector('[data-testid="proposer-note"]')).toBeNull();
-    expect(api.calls).toEqual(['proposalsOpen']);
+    expect(api.calls).toEqual(['proposalsOpen', 'listProposals']);
   });
 
   it("statut illisible : l'écran reste utilisable", async () => {
@@ -68,7 +68,7 @@ describe('ProposerPage', () => {
     expect(el.querySelector('img')).toBeNull();
   });
 
-  it('« Proposer » devient « Reçu » sans rien dire du pool', async () => {
+  it('« + » devient une coche sans rien dire du pool', async () => {
     const { el, fixture, type, rows } = await render();
     await type('alizée');
 
@@ -132,5 +132,95 @@ describe('ProposerPage', () => {
 
     expect(played.map(audio => audio.url)).toEqual([LOLITA.previewUrl, MARRE.previewUrl]);
     expect(played[0].pause).toHaveBeenCalled();
+  });
+
+  describe('Tes envois', () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
+    beforeEach(() => {
+      api.proposals = [
+        { deezerTrackId: 31, artist: 'Alizée', title: 'Moi... Lolita', proposedAt: daysAgo(1) },
+        { deezerTrackId: 32, artist: 'Air', title: 'Sexy Boy', proposedAt: daysAgo(20) },
+      ];
+    });
+
+    it('le tableau compte les envois et ne montre aucun statut', async () => {
+      const { el } = await render();
+
+      expect(el.querySelector('[data-testid="proposals-title"]')?.textContent).toContain('2');
+      expect(el.querySelectorAll('[data-testid^="proposal-3"]')).toHaveLength(2);
+      expect(el.querySelector('[data-testid="proposals-filters"]')).toBeNull();
+    });
+
+    it("un tableau vide n'affiche rien", async () => {
+      api.proposals = [];
+      const { el } = await render();
+
+      expect(el.querySelector('[data-testid="proposals"]')).toBeNull();
+    });
+
+    it('propositions fermées : le tableau reste lisible', async () => {
+      api.proposalsOpenValue = false;
+      const { el } = await render();
+
+      expect(el.querySelector('[data-testid="proposer-closed"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="proposals"]')).not.toBeNull();
+    });
+
+    it('les filtres sont repliés, puis filtrent par texte et par période', async () => {
+      const { fixture, el } = await render();
+
+      el.querySelector<HTMLElement>('[data-testid="proposals-filters-toggle"]')!.click();
+      await settle(fixture);
+      const input = el.querySelector<HTMLInputElement>('[data-testid="proposals-filter-text"]')!;
+      input.value = 'air';
+      input.dispatchEvent(new Event('input'));
+      await settle(fixture);
+      expect(el.querySelectorAll('[data-testid^="proposal-3"]')).toHaveLength(1);
+
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      el.querySelector<HTMLElement>('[data-testid="proposals-period-7d"]')!.click();
+      await settle(fixture);
+      expect(el.querySelectorAll('[data-testid^="proposal-3"]')).toHaveLength(1);
+      expect(el.querySelector('[data-testid="proposal-31"]')).not.toBeNull();
+    });
+
+    it("la croix demande confirmation : « Garder » ne retire rien, « Annuler l'envoi » retire la ligne", async () => {
+      const { fixture, el } = await render();
+      const modal = TestBed.inject(ModalService);
+      const confirm = vi.spyOn(modal, 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+      el.querySelector<HTMLElement>('[data-testid="proposal-31"] [data-testid="proposal-cancel"]')!.click();
+      await settle(fixture);
+      expect(api.calls).not.toContain('withdraw:31');
+      expect(el.querySelector('[data-testid="proposal-31"]')).not.toBeNull();
+
+      el.querySelector<HTMLElement>('[data-testid="proposal-31"] [data-testid="proposal-cancel"]')!.click();
+      await settle(fixture);
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(api.calls).toContain('withdraw:31');
+      expect(el.querySelector('[data-testid="proposal-31"]')).toBeNull();
+    });
+
+    it('le ▶ réécoute un envoi par une adresse fraîche', async () => {
+      const { fixture, el } = await render();
+
+      el.querySelector<HTMLElement>('[data-testid="proposal-31"] [data-testid="proposal-play"]')!.click();
+      await settle(fixture);
+
+      expect(api.calls).toContain('proposalPreview:31');
+      expect(played.map(audio => audio.url)).toContain('https://cdn.example/sent-31.mp3');
+    });
+
+    it('un morceau déjà envoyé porte la coche dans la recherche, sans « + »', async () => {
+      api.results = [{ ...LOLITA, alreadyProposed: true }, MARRE];
+      const { type, rows } = await render();
+
+      await type('alizee');
+
+      expect(rows()[0].querySelector('[data-testid="proposer-received"]')).not.toBeNull();
+      expect(rows()[0].querySelector('[data-testid="proposer-submit"]')).toBeNull();
+      expect(rows()[1].querySelector('[data-testid="proposer-submit"]')).not.toBeNull();
+    });
   });
 });

@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures/test';
 import { loginAsPlayer } from '../fixtures/player-login';
 
 // Les contributeurs (droit `catalogue.contribute`, donné par l'admin) : le bouton « Contribuer » de l'en-tête de l'accueil, l'écran « Proposer »
-// (recherche Deezer, ▶, « Proposer » qui devient « Reçu ») et la porte fermée aux autres comptes. L'interrupteur des propositions est ouvert dans
+// (recherche Deezer, ▶, « + » qui devient une coche) et la porte fermée aux autres comptes. L'interrupteur des propositions est ouvert dans
 // `appsettings.Testing.json` de l'hôte de test.
 
 test.describe('Contributeurs', () => {
@@ -10,7 +10,7 @@ test.describe('Contributeurs', () => {
     await api.reseed();
   });
 
-  test("un contributeur voit « Contribuer », cherche un morceau et le propose : « Reçu » est la seule réponse", async ({ page, api }) => {
+  test("un contributeur voit « Contribuer », cherche un morceau et le propose : la coche est la seule réponse", async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'contributeur@e2e.test', 'Contrib');
     await api.grantPermission(playerId, 'catalogue.contribute');
 
@@ -27,6 +27,17 @@ test.describe('Contributeurs', () => {
     await row.getByTestId('proposer-submit').click();
     await expect(row.getByTestId('proposer-received')).toBeVisible();
     await expect(row.getByTestId('proposer-submit')).toHaveCount(0);
+
+    // « Tes envois » : l'envoi y est, sans statut ; la croix demande confirmation puis annule.
+    const proposals = page.getByTestId('proposals-list').locator('li');
+    await expect(proposals).toHaveCount(1);
+    await proposals.first().getByTestId('proposal-cancel').click();
+    await page.getByRole('button', { name: 'Garder' }).click();
+    await expect(proposals).toHaveCount(1);
+    await proposals.first().getByTestId('proposal-cancel').click();
+    await page.getByRole('button', { name: "Annuler l'envoi" }).click();
+    await expect(page.getByTestId('proposals')).toHaveCount(0);
+    await expect(row.getByTestId('proposer-submit')).toBeVisible();
   });
 
   test("un compte sans le droit ne voit ni le bouton ni l'écran : /contribuer le renvoie à l'accueil", async ({ page }) => {

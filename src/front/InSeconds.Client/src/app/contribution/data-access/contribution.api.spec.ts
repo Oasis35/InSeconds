@@ -4,7 +4,7 @@ import { CatalogueClient } from '../../api/catalogue/api.generated';
 import { ContributionApi } from './contribution.api';
 
 describe('ContributionApi', () => {
-  const client = { contribSearch: vi.fn(), contribStatus: vi.fn(), contribPropose: vi.fn(), contribListVotes: vi.fn(), contribCountVotes: vi.fn(), contribCastVote: vi.fn(), contribVotePreview: vi.fn() };
+  const client = { contribSearch: vi.fn(), contribStatus: vi.fn(), contribPropose: vi.fn(), contribListVotes: vi.fn(), contribCountVotes: vi.fn(), contribCastVote: vi.fn(), contribVotePreview: vi.fn(), contribListProposals: vi.fn(), contribWithdrawProposal: vi.fn(), contribProposalPreview: vi.fn() };
 
   beforeEach(() => {
     client.contribSearch.mockReset();
@@ -14,15 +14,15 @@ describe('ContributionApi', () => {
 
   it("rend des morceaux du domaine, l'année absente devenant null", async () => {
     client.contribSearch.mockReturnValue(of([
-      { deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3' },
-      { deezerTrackId: 2, artist: 'Alizée', title: 'Inconnu', releaseYear: undefined, previewUrl: 'https://cdn.example/2.mp3' },
+      { deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false },
+      { deezerTrackId: 2, artist: 'Alizée', title: 'Inconnu', releaseYear: undefined, previewUrl: 'https://cdn.example/2.mp3', alreadyProposed: false },
     ]));
 
     const tracks = await TestBed.inject(ContributionApi).search('alizée');
 
     expect(client.contribSearch).toHaveBeenCalledWith('alizée');
     expect(tracks.map(track => track.releaseYear)).toEqual([2000, null]);
-    expect(tracks[0]).toEqual({ deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3' });
+    expect(tracks[0]).toEqual({ deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false });
   });
 
   it("lit l'interrupteur des propositions", async () => {
@@ -37,6 +37,20 @@ describe('ContributionApi', () => {
     await TestBed.inject(ContributionApi).propose(42);
 
     expect(client.contribPropose).toHaveBeenCalledWith({ deezerTrackId: 42 });
+  });
+
+  it("rend ses envois avec une vraie date, annule et relit l'extrait d'un envoi", async () => {
+    client.contribListProposals.mockReturnValue(of([{ deezerTrackId: 5, artist: 'A', title: 'T', proposedAt: new Date('2026-12-01T10:00:00Z') }]));
+    client.contribWithdrawProposal.mockReturnValue(of(undefined));
+    client.contribProposalPreview.mockReturnValue(of({ url: 'https://cdn.example/5.mp3' }));
+    const api = TestBed.inject(ContributionApi);
+
+    const list = await api.listProposals();
+    await api.withdrawProposal(5);
+
+    expect(list).toEqual([{ deezerTrackId: 5, artist: 'A', title: 'T', proposedAt: new Date('2026-12-01T10:00:00Z') }]);
+    expect(client.contribWithdrawProposal).toHaveBeenCalledWith(5);
+    expect(await api.proposalPreviewUrl(5)).toBe('https://cdn.example/5.mp3');
   });
 
   it("rend les morceaux à voter : l'année absente et un choix inconnu deviennent null", async () => {

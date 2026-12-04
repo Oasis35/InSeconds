@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CatalogueClient, ContribTrackResult, VoteItem } from '../../api/catalogue/api.generated';
+import { CatalogueClient, ContribTrackResult, ProposalItem, VoteItem } from '../../api/catalogue/api.generated';
 import { ContribTrack } from '../domain/contrib-track';
+import { Proposal } from '../domain/proposal';
 import { VoteChoice, VoteTrack, isVoteChoice } from '../domain/vote';
 
 /**
@@ -25,6 +26,21 @@ export class ContributionApi {
   /** Propose ce morceau. L'API répond toujours « reçu » : le contributeur n'apprend rien du pool (piège 54). */
   async propose(deezerTrackId: number): Promise<void> {
     await firstValueFrom(this.client.contribPropose({ deezerTrackId }));
+  }
+
+  /** Ses envois non annulés (morceau et date seulement, piège 54). Lisible même propositions fermées. */
+  async listProposals(): Promise<Proposal[]> {
+    return (await firstValueFrom(this.client.contribListProposals())).map(toProposal);
+  }
+
+  /** Annule un de ses envois (204 toujours : on n'apprend rien). */
+  async withdrawProposal(deezerTrackId: number): Promise<void> {
+    await firstValueFrom(this.client.contribWithdrawProposal(deezerTrackId));
+  }
+
+  /** Une adresse d'extrait fraîche pour réécouter un de ses envois (signée 15 minutes : piège 14). */
+  async proposalPreviewUrl(deezerTrackId: number): Promise<string> {
+    return (await firstValueFrom(this.client.contribProposalPreview(deezerTrackId))).url;
   }
 
   /** Les morceaux soumis au vote, avec la voix de ce contributeur. */
@@ -53,5 +69,9 @@ function toVoteTrack(item: VoteItem): VoteTrack {
 }
 
 function toTrack(item: ContribTrackResult): ContribTrack {
-  return { deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, releaseYear: item.releaseYear ?? null, previewUrl: item.previewUrl };
+  return { deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, releaseYear: item.releaseYear ?? null, previewUrl: item.previewUrl, alreadyProposed: item.alreadyProposed };
+}
+
+function toProposal(item: ProposalItem): Proposal {
+  return { deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, proposedAt: new Date(item.proposedAt) };
 }

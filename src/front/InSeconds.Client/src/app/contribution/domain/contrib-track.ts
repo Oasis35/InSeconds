@@ -6,6 +6,8 @@ export interface ContribTrack {
   readonly releaseYear: number | null;
   /** Adresse d'extrait signée, valable 15 minutes (piège 14). */
   readonly previewUrl: string;
+  /** Déjà envoyé par ce contributeur (d'après ses propres envois, piège 54). */
+  readonly alreadyProposed: boolean;
 }
 
 /** Une recherche plus courte ou plus longue n'interroge pas Deezer (mêmes bornes que l'API). */
