@@ -5,10 +5,10 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
 
 /** La colonne de chaque source sur PC (une classe complète : Tailwind ne devine pas un nom de classe construit). */
 const COLUMN_OF: Readonly<Record<DataSource, string>> = {
-  contributors: '@min-[40rem]:col-start-1',
-  players: '@min-[40rem]:col-start-2',
+  contributors: 'items-baseline @min-[40rem]:col-start-1',
+  players: 'items-baseline @min-[40rem]:col-start-2',
   deezer:
-    '@min-[40rem]:col-start-3 not-first:mt-2 not-first:-mx-2 not-first:px-2 not-first:py-2 not-first:rounded-lg not-first:bg-[rgb(var(--rgb-violet)/0.14)] ' +
+    'items-start @min-[40rem]:col-start-3 not-first:mt-2 not-first:-mx-2 not-first:px-2 not-first:py-2 not-first:rounded-lg not-first:bg-[rgb(var(--rgb-violet)/0.14)] ' +
     '@min-[40rem]:not-first:m-0 @min-[40rem]:not-first:p-0 @min-[40rem]:not-first:rounded-none @min-[40rem]:not-first:bg-transparent',
 };
 
@@ -33,14 +33,14 @@ const COLUMN_OF: Readonly<Record<DataSource, string>> = {
       [attr.aria-expanded]="open()" (click)="toggled.emit()" data-testid="candidate-indicators">
       <span class="flex-1 min-w-0 flex flex-col py-1.5 @min-[40rem]:grid @min-[40rem]:grid-cols-[190px_165px_minmax(235px,1fr)] @min-[40rem]:gap-x-3">
         @for (source of sources(); track source) {
-          <span class="grid grid-cols-[5.5rem_1fr] items-baseline gap-x-1.5 py-0.5 @min-[40rem]:py-0" [class]="column(source)" [attr.data-testid]="'candidate-data-' + source">
+          <span class="grid grid-cols-[5.5rem_1fr] gap-x-1.5 py-0.5 @min-[40rem]:py-0" [class]="column(source)" [attr.data-testid]="'candidate-data-' + source">
             @if (source === 'deezer') {
-              <img src="logos/deezer.svg" alt="Deezer" class="block h-[22px] w-auto max-w-full self-start" data-testid="source-logo-deezer" />
+              <img src="logos/deezer.svg" alt="Deezer" class="block h-[22px] w-auto max-w-full" data-testid="source-logo-deezer" />
             } @else {
               <span class="text-xs" style="color:var(--color-violet)">{{ 'admin.candidates.dataSource.' + source | translate }}</span>
             }
             <span class="min-w-0 flex flex-col gap-0.5">
-              <span class="flex flex-wrap gap-x-2.5 gap-y-0.5 min-h-5">
+              <span class="flex flex-wrap gap-x-2.5 gap-y-0.5 min-h-5" [class]="source === 'deezer' ? 'flex-nowrap items-center min-h-[22px]' : ''">
                 @switch (source) {
                   @case ('contributors') {
                     @if (inVote()) {
