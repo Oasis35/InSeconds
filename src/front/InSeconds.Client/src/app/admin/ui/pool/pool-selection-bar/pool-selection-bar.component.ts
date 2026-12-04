@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
+import { ForceBlock } from '../../../domain/forced-tracks';
 
 /**
  * La barre contextuelle des actions groupées du pool : elle n'existe que tant que des morceaux sont cochés. Collée en bas de l'écran
  * (au-dessus de la barre des domaines sur téléphone, en bas de la fenêtre sur PC), elle reste sous le doigt quand la liste est longue :
  * le nombre de morceaux cochés, « Tout déselectionner », « Revérifier » (l'extrait chez Deezer) et « Supprimer » (grisé, avec sa raison
- * écrite, si la sélection contient un morceau déjà joué). Le contenant est neutre : aucune couleur n'y est posée, le rouge est celui du bouton.
+ * écrite, si la sélection contient un morceau déjà joué), et « Imposer pour demain » (ces morceaux seront ceux du défi de demain ; grisé, avec sa
+ * raison écrite, si l'un n'est pas tirable demain, si ça fait plus qu'un défi, ou si demain est déjà tiré ; absent si l'API ne l'a pas dit). Le contenant est neutre : aucune couleur n'y est posée, le rouge est celui du bouton.
  */
 @Component({
   selector: 'app-pool-selection-bar',
@@ -25,11 +27,20 @@ import { ButtonComponent } from '../../../../ui/button/button.component';
           [title]="'admin.pool.recheckSelectionTitle' | translate" data-testid="recheck-selection">
           {{ (rechecking() ? 'admin.pool.rechecking' : 'admin.pool.recheck') | translate: { count: count() } }}
         </button>
+        @if (forceAvailable()) {
+          <button type="button" appButton variant="primary" size="sm" class="touch-target" (click)="force.emit()" [disabled]="forceBlock() !== null || forcing()"
+            [attr.aria-describedby]="forceBlock() ? 'selection-force-hint' : null" data-testid="force-selection">
+            {{ 'admin.pool.forced.action' | translate }}
+          </button>
+        }
         <button type="button" appButton variant="danger" size="sm" class="touch-target" (click)="delete.emit()" [disabled]="hasUsedTrack()"
           [attr.aria-describedby]="hasUsedTrack() ? 'selection-delete-hint' : null" data-testid="delete-selection">
           {{ 'admin.pool.delete' | translate: { count: count() } }}
         </button>
       </div>
+      @if (forceBlock(); as block) {
+        <p id="selection-force-hint" class="text-xs" style="color:var(--text-muted)" data-testid="force-hint">{{ 'admin.pool.forced.blocked.' + block | translate }}</p>
+      }
       @if (hasUsedTrack()) {
         <p id="selection-delete-hint" class="text-xs" style="color:var(--text-muted)" data-testid="delete-hint">{{ 'admin.pool.deleteUsedSelection' | translate }}</p>
       }
@@ -48,7 +59,15 @@ export class PoolSelectionBarComponent {
   /** Un contrôle d'extraits est en cours pour la sélection. */
   readonly rechecking = input(false);
 
+  /** L'API a dit les morceaux imposés : le bouton « Imposer pour demain » existe. */
+  readonly forceAvailable = input(false);
+  /** Ce qui empêche d'imposer la sélection pour demain ; `null` : elle peut l'être. */
+  readonly forceBlock = input<ForceBlock | null>(null);
+  /** Un enregistrement des imposés est en cours. */
+  readonly forcing = input(false);
+
   readonly deselectAll = output();
+  readonly force = output();
   readonly recheck = output();
   readonly delete = output();
 }
