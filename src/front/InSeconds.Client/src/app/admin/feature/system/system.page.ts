@@ -15,7 +15,7 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
 /**
  * Système (`/admin/systeme`, domaine Pilotage) : une grille de cartes (une colonne sur téléphone, jusqu'à trois sur un écran large) avec les
  * alertes en tête, puis le panneau technique (déploiement, API, sauvegardes, catalogue, tâches de la nuit, CI), la carte « Demain » (téléphone
- * seulement : sur PC elle est en bas du rail), les réglages du jeu modifiables (l'identifiant du navigateur et la déconnexion sont dans le pied de menu de la coque). Le `SystemStore`
+ * seulement : sur PC elle n'est nulle part), les réglages du jeu modifiables (l'identifiant du navigateur et la déconnexion sont dans le pied de menu de la coque). Le `SystemStore`
  * est celui de la coque, qui lit l'état une fois l'admin reconnu ; la page ne lit que les réglages du jeu (`GameSettingsStore`, à son ouverture).
  */
 @Component({

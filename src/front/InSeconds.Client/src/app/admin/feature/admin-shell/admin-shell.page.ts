@@ -70,7 +70,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
           <div class="flex flex-col gap-1 px-3 pt-3" style="border-top:1px solid var(--border-subtle)" data-testid="admin-session-footer">
             <app-browser-id labelKey="admin.system.browser" [spread]="true" />
             <button type="button" (click)="profile.logout()" [disabled]="profile.logoutStatus() === 'pending'" data-testid="admin-logout"
-              class="self-start min-h-11 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-faint)">
+              class="self-start min-h-11 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-muted)">
               {{ 'admin.logout' | translate }}
             </button>
           </div>
@@ -182,7 +182,7 @@ export class AdminShellPage {
   private readonly active = computed(() => sectionOfPage(adminPageOf(this.url())));
   /** Le domaine de la page ouverte ; `null` hors de la navigation (l'adresse est en cours de redirection). */
   protected readonly domain = computed(() => this.active()?.domain ?? null);
-  /** La page ouverte sous `/admin` (un segment, ou l'outil du domaine : les Sources) ; `null` hors de la navigation. */
+  /** La page ouverte sous `/admin` (un segment du domaine) ; `null` hors de la navigation. */
   protected readonly page = computed(() => (this.active() ? adminPageOf(this.url()) : null));
   /** Les pages qui demandent un coup d'œil : « Sources » quand une playlist n'a jamais été lue (faux tant qu'on ne le sait pas). */
   protected readonly attention = computed(() => (this.counts.sourcesAttention() === true ? ['sources'] : []));

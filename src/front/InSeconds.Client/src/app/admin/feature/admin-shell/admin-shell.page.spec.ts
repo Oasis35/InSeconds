@@ -284,7 +284,6 @@ describe('AdminShellPage', () => {
       expect(footer).not.toBeNull();
       expect(footer.closest('[data-testid="admin-rail"]') !== null).toBe(wide);
       expect(footer.querySelector('[data-testid="browser-id"]')?.textContent).toBe(admin.id.slice(0, 8));
-      expect(element.querySelector('[data-testid="system-summary"]')).toBeNull();
       expect(element.querySelector('[data-testid="admin-tech-panel"]')).toBeNull();
 
       element.querySelector<HTMLButtonElement>('[data-testid="admin-logout"]')!.click();
