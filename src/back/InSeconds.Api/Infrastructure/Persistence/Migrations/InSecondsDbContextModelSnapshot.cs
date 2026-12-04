@@ -297,6 +297,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("title");
 
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at");
+
                     b.HasKey("Id")
                         .HasName("pk_candidate_proposals");
 
@@ -306,7 +310,7 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("candidate_proposals", "catalogue", t =>
                         {
-                            t.HasCheckConstraint("ck_candidate_proposals_outcome", "outcome IN (0, 1, 2)");
+                            t.HasCheckConstraint("ck_candidate_proposals_outcome", "outcome IN (0, 1, 2, 3)");
                         });
                 });
 

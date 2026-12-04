@@ -1,7 +1,8 @@
-import { DestroyRef, inject } from '@angular/core';
-import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { DestroyRef, computed, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { ContribTrack, PREVIEW_URL_MAX_AGE_MS, isSearchable } from '../domain/contrib-track';
+import { Proposal, ProposalPeriod, filterProposals } from '../domain/proposal';
 import { ContributionApi } from './contribution.api';
 
 /** Une ligne : en cours d'envoi, reçue, ou en échec (le bouton redevient « Proposer »). */
@@ -20,6 +21,14 @@ interface ProposerState {
   statuses: Readonly<Record<number, ProposalStatus>>;
   /** Pourquoi la proposition d'une ligne a échoué, pour son message. */
   errors: Readonly<Record<number, AppError>>;
+  /** Ses envois non annulés (« Tes envois »), les plus récents d'abord. `null` tant qu'ils ne sont pas lus. */
+  proposals: readonly Proposal[] | null;
+  proposalsError: AppError | null;
+  /** Filtres du tableau (côté navigateur, sur la liste complète). */
+  filterText: string;
+  period: ProposalPeriod;
+  /** L'annulation d'un envoi a échoué : son message, sous le tableau. */
+  withdrawError: AppError | null;
 }
 
 /**
@@ -28,7 +37,11 @@ interface ProposerState {
  * 15 minutes (piège 14) : `previewUrlOf` relance la recherche si elles sont trop vieilles.
  */
 export const ProposerStore = signalStore(
-  withState<ProposerState>({ open: null, query: '', results: [], searching: false, searchError: null, statuses: {}, errors: {} }),
+  withState<ProposerState>({ open: null, query: '', results: [], searching: false, searchError: null, statuses: {}, errors: {}, proposals: null, proposalsError: null, filterText: '', period: 'all', withdrawError: null }),
+  withComputed(store => ({
+    /** Les envois qui passent les filtres. */
+    visibleProposals: computed(() => filterProposals(store.proposals() ?? [], store.filterText(), store.period(), new Date())),
+  })),
   withMethods((store, api = inject(ContributionApi), destroyRef = inject(DestroyRef)) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     /** Numéro de la dernière recherche lancée : la réponse d'une plus ancienne n'écrit plus rien. */
@@ -41,7 +54,9 @@ export const ProposerStore = signalStore(
         const results = await api.search(text);
         if (generation !== latest) return null;
         searchedAt = Date.now();
-        patchState(store, { results, searching: false, searchError: null });
+        const statuses = { ...store.statuses() };
+        for (const track of results) if (track.alreadyProposed && !statuses[track.deezerTrackId]) statuses[track.deezerTrackId] = 'received';
+        patchState(store, { results, searching: false, searchError: null, statuses });
         return results;
       } catch (error) {
         const appError = await toAppError(error);
@@ -57,7 +72,52 @@ export const ProposerStore = signalStore(
       patchState(store, { statuses: { ...store.statuses(), [id]: status }, errors });
     };
 
+    const loadProposals = async (): Promise<void> => {
+      try {
+        patchState(store, { proposals: await api.listProposals(), proposalsError: null });
+      } catch (error) {
+        patchState(store, { proposalsError: await toAppError(error) });
+      }
+    };
+
     return {
+      loadProposals,
+
+      setFilterText(filterText: string): void {
+        patchState(store, { filterText });
+      },
+
+      setPeriod(period: ProposalPeriod): void {
+        patchState(store, { period });
+      },
+
+      /** Annule un envoi : il quitte le tableau et le morceau redevient proposable dans la recherche. */
+      async withdraw(deezerTrackId: number): Promise<void> {
+        try {
+          await api.withdrawProposal(deezerTrackId);
+        } catch (error) {
+          patchState(store, { withdrawError: await toAppError(error) });
+          return;
+        }
+        const statuses = { ...store.statuses() };
+        delete statuses[deezerTrackId];
+        patchState(store, {
+          withdrawError: null,
+          statuses,
+          proposals: (store.proposals() ?? []).filter(item => item.deezerTrackId !== deezerTrackId),
+          results: store.results().map(track => (track.deezerTrackId === deezerTrackId ? { ...track, alreadyProposed: false } : track)),
+        });
+      },
+
+      /** L'adresse d'extrait fraîche d'un de ses envois ; `null` si elle ne vient pas (l'extrait ne se joue simplement pas). */
+      async proposalPreviewUrlOf(deezerTrackId: number): Promise<string | null> {
+        try {
+          return await api.proposalPreviewUrl(deezerTrackId);
+        } catch {
+          return null;
+        }
+      },
+
       /**
        * Demande si les propositions sont ouvertes. Si la réponse n'arrive pas, l'écran reste utilisable (ouvert) : la recherche dira elle-même
        * si Deezer est en panne.
@@ -100,6 +160,7 @@ export const ProposerStore = signalStore(
         try {
           await api.propose(track.deezerTrackId);
           setStatus(track.deezerTrackId, 'received');
+          void loadProposals();
         } catch (error) {
           setStatus(track.deezerTrackId, 'error', await toAppError(error));
         }

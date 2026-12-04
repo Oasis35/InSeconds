@@ -5,11 +5,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
-/// <summary>Une proposition dans la copie des données du joueur : le morceau (artiste, titre), la date et ce que l'admin en a fait.</summary>
-public sealed record ProposalExport(string Artist, string Title, DateTimeOffset ProposedAt, string Outcome, DateTimeOffset? DecidedAt);
+/// <summary>
+/// Une proposition dans la copie des données du joueur : le morceau (artiste, titre), la date et, s'il l'a annulée, la date d'annulation. **Jamais la
+/// décision de l'admin** ni « sans suite » : l'écran ne les montre pas (piège 54), la copie non plus.
+/// </summary>
+public sealed record ProposalExport(string Artist, string Title, DateTimeOffset ProposedAt, DateTimeOffset? WithdrawnAt);
 
-/// <summary>Un vote dans la copie des données du joueur : le morceau (artiste, titre), son dernier avis, la date du premier vote et ce que l'admin en a fait.</summary>
-public sealed record VoteExport(string Artist, string Title, string Choice, DateTimeOffset VotedAt, string Outcome, DateTimeOffset? DecidedAt);
+/// <summary>Un vote dans la copie des données du joueur : le morceau (artiste, titre), son dernier avis et la date du premier vote (jamais la décision de l'admin).</summary>
+public sealed record VoteExport(string Artist, string Title, string Choice, DateTimeOffset VotedAt);
 
 public sealed record CatalogueDataExport(IReadOnlyList<ProposalExport> Proposals, IReadOnlyList<VoteExport> Votes);
 
@@ -31,8 +34,8 @@ public sealed class CataloguePlayerData(InSecondsDbContext db) : IPlayerDataCont
         var votes = await db.Set<CandidateVoteHistory>().AsNoTracking()
             .Where(v => v.PlayerId == playerId).OrderBy(v => v.VotedAt).ThenBy(v => v.Id).ToListAsync(ct);
         return new CatalogueDataExport(
-            [.. rows.Select(p => new ProposalExport(p.Artist, p.Title, p.ProposedAt, p.Outcome.ToString(), p.DecidedAt))],
-            [.. votes.Select(v => new VoteExport(v.Artist, v.Title, v.Choice.ToString(), v.VotedAt, v.Outcome.ToString(), v.DecidedAt))]);
+            [.. rows.Select(p => new ProposalExport(p.Artist, p.Title, p.ProposedAt, p.WithdrawnAt))],
+            [.. votes.Select(v => new VoteExport(v.Artist, v.Title, v.Choice.ToString(), v.VotedAt))]);
     }
 
     public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)

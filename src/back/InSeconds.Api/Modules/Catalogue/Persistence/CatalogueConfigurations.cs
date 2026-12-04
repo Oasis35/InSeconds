@@ -171,7 +171,7 @@ internal sealed class CandidateProposalConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<CandidateProposal> builder)
     {
         builder.ToTable("candidate_proposals", DbSchemas.Catalogue, table =>
-            table.HasCheckConstraint("ck_candidate_proposals_outcome", "outcome IN (0, 1, 2)"));
+            table.HasCheckConstraint("ck_candidate_proposals_outcome", "outcome IN (0, 1, 2, 3)"));
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).UseHiLo("candidate_proposals_hilo", DbSchemas.Catalogue);
         builder.Property(p => p.PlayerId).IsRequired();

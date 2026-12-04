@@ -100,7 +100,7 @@ describe('ProposerStore', () => {
     await store.propose(LOLITA);
 
     expect(store.statuses()[LOLITA.deezerTrackId]).toBe('received');
-    expect(api.calls).toEqual([`propose:${LOLITA.deezerTrackId}`]);
+    expect(api.calls).toEqual([`propose:${LOLITA.deezerTrackId}`, 'listProposals']);
   });
 
   it("un refus laisse la ligne proposable et garde son code pour l'afficher", async () => {
@@ -150,5 +150,56 @@ describe('ProposerStore', () => {
       expect(store.results()).toEqual([LOLITA, MARRE]);
       expect(store.searchError()).toBeNull();
     });
+  });
+
+  it("lit ses envois ; une erreur de lecture se garde sans vider la liste", async () => {
+    api.proposals = [{ deezerTrackId: 1, artist: 'A', title: 'T', proposedAt: new Date() }];
+    await store.loadProposals();
+    expect(store.proposals()).toHaveLength(1);
+
+    api.proposalsError = apiProblem(500, 'server.error');
+    await store.loadProposals();
+    expect(store.proposals()).toHaveLength(1);
+    expect(store.proposalsError()).not.toBeNull();
+  });
+
+  it("un morceau déjà envoyé arrive coché dans la recherche", async () => {
+    api.results = [{ ...LOLITA, alreadyProposed: true }, MARRE];
+    store.setQuery('alizee');
+    await settleSearch();
+
+    expect(store.statuses()[LOLITA.deezerTrackId]).toBe('received');
+    expect(store.statuses()[MARRE.deezerTrackId]).toBeUndefined();
+  });
+
+  it("proposer relit ses envois ; annuler retire la ligne et rend le morceau proposable", async () => {
+    store.setQuery('alizee');
+    await settleSearch();
+    await store.propose(LOLITA);
+    api.proposals = [{ deezerTrackId: LOLITA.deezerTrackId, artist: LOLITA.artist, title: LOLITA.title, proposedAt: new Date() }];
+    await store.loadProposals();
+
+    await store.withdraw(LOLITA.deezerTrackId);
+
+    expect(store.proposals()).toEqual([]);
+    expect(store.statuses()[LOLITA.deezerTrackId]).toBeUndefined();
+    expect(store.results()[0].alreadyProposed).toBe(false);
+  });
+
+  it("annulation en échec : la ligne reste et l'erreur se dit", async () => {
+    api.proposals = [{ deezerTrackId: 1, artist: 'A', title: 'T', proposedAt: new Date() }];
+    await store.loadProposals();
+    api.withdrawError = apiProblem(500, 'server.error');
+
+    await store.withdraw(1);
+
+    expect(store.proposals()).toHaveLength(1);
+    expect(store.withdrawError()).not.toBeNull();
+  });
+
+  it("extrait d'un envoi : null si l'adresse ne vient pas", async () => {
+    expect(await store.proposalPreviewUrlOf(1)).toBe('https://cdn.example/sent-1.mp3');
+    api.proposalPreviewError = apiProblem(503, 'catalogue.deezer_unavailable');
+    expect(await store.proposalPreviewUrlOf(1)).toBeNull();
   });
 });
