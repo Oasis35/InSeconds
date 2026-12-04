@@ -67,6 +67,24 @@ public class VoteTests(PostgresFixture postgres) : IAsyncLifetime
         client.PutAsJsonAsync($"{Votes}/{candidateId}", new CastVote(choice), Ct);
 
     [Fact]
+    public async Task LeVote_NeDependPasDeLInterrupteurDesPropositions()
+    {
+        var id = await CandidateAsync(101);
+        await SubmitAsync(open: true, id);
+        var (_, voter) = await NewPlayerAsync();
+
+        var closed = await _app.Admin().PutAsJsonAsync("/api/admin/catalogue/contributions/settings", new UpdateContributionsSettings(false, 50), Ct);
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+
+        var status = (await voter.GetFromJsonAsync<ContribStatusResponse>("/api/catalogue/contrib/status", Ct))!;
+        Assert.False(status.ProposalsOpen);
+        Assert.True(status.VotesOpen);
+        Assert.Equal(id, Assert.Single(await ListAsync(voter)).CandidateId);
+        Assert.Equal(1, (await voter.GetFromJsonAsync<VoteCountResponse>($"{Votes}/count", Ct))!.ToVote);
+        Assert.Equal(204, (int)(await VoteAsync(voter, id, "yes")).StatusCode);
+    }
+
+    [Fact]
     public async Task Statut_DitQueLeVoteEstOuvert()
     {
         var (_, client) = await NewPlayerAsync();
