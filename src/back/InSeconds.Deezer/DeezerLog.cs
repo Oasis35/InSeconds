@@ -66,6 +66,6 @@ internal static partial class DeezerLog
     public static partial void TrackListRequestFailed(ILogger logger, Exception? exception, long listId);
 
     [LoggerMessage(EventId = 1224, Level = LogLevel.Warning,
-        Message = "Résolution d'un lien court Deezer impossible (panne ou délai).")]
-    public static partial void ShortLinkRequestFailed(ILogger logger, Exception exception);
+        Message = "Résolution d'un lien court Deezer impossible (panne ou délai) : {ExceptionType}.")]
+    public static partial void ShortLinkRequestFailed(ILogger logger, string exceptionType);
 }

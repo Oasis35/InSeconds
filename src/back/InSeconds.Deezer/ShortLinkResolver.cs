@@ -95,7 +95,8 @@ public sealed partial class ShortLinkResolver(HttpClient http, ILogger<ShortLink
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or UriFormatException)
         {
-            DeezerLog.ShortLinkRequestFailed(logger, ex);
+            // Le type seulement : le message d'une exception HTTP peut citer l'adresse demandée.
+            DeezerLog.ShortLinkRequestFailed(logger, ex.GetType().Name);
             return new ShortLinkLookup.Unavailable();
         }
     }
