@@ -13,7 +13,7 @@ describe('CandidateIndicatorsComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const toggled: number[] = [];
-    fixture.componentInstance.toggle.subscribe(() => toggled.push(1));
+    fixture.componentInstance.toggled.subscribe(() => toggled.push(1));
     const q = (testid: string) => el.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
     const lines = () => Array.from(el.querySelectorAll('[data-testid^="candidate-data-"]')).map(l => l.getAttribute('data-testid'));
     return { el, q, lines, toggled, fixture };

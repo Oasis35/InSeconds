@@ -73,7 +73,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             </div>
           }
           @if (hasIndicators(c)) {
-            <app-candidate-indicators class="basis-full lg:basis-auto lg:col-start-3 lg:row-start-3 min-w-0" [candidate]="c" [open]="isOpen(c.id)" (toggle)="toggleOpen(c.id)" />
+            <app-candidate-indicators class="basis-full lg:basis-auto lg:col-start-3 lg:row-start-3 min-w-0" [candidate]="c" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)" />
           }
           <span class="ml-auto basis-full flex flex-wrap justify-end gap-2 lg:basis-auto lg:ml-0 lg:col-start-5 lg:row-start-1 lg:row-span-3 lg:self-center" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
             @if (dismissedView()) {

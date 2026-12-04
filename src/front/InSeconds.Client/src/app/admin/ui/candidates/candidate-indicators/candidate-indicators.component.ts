@@ -3,6 +3,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
 import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
 
+/** La colonne de chaque source sur PC (une classe complète : Tailwind ne devine pas un nom de classe construit). */
+const COLUMN_OF: Readonly<Record<DataSource, string>> = {
+  contributors: '@min-[40rem]:col-start-1',
+  players: '@min-[40rem]:col-start-2',
+  deezer: '@min-[40rem]:col-start-3',
+};
+
 /**
  * La bande d'indicateurs d'une carte du sas : **une ligne par source** (Contributeurs, Joueurs, puis les sources externes : Deezer), le nom de la
  * source à gauche, ses indicateurs à droite. Une source sans donnée n'a pas de ligne : ni tiret ni « 0 ». Ce qui vient de nos propres joueurs (le
@@ -21,7 +28,7 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
   host: { class: 'block @container' },
   template: `
     <button type="button" class="w-full min-h-11 py-1 px-2 flex items-start justify-between gap-2 text-left" style="border-top:1px solid var(--text-sep)"
-      [attr.aria-expanded]="open()" (click)="toggle.emit()" data-testid="candidate-indicators">
+      [attr.aria-expanded]="open()" (click)="toggled.emit()" data-testid="candidate-indicators">
       <span class="flex-1 min-w-0 flex flex-col py-1.5 @min-[40rem]:grid @min-[40rem]:grid-cols-[190px_165px_minmax(235px,1fr)] @min-[40rem]:gap-x-3">
         @for (source of sources(); track source) {
           <span class="grid grid-cols-[5.5rem_1fr] items-baseline gap-x-1.5 py-0.5 @min-[40rem]:py-0" [class]="column(source)" [attr.data-testid]="'candidate-data-' + source">
@@ -124,8 +131,8 @@ export class CandidateIndicatorsComponent {
   readonly candidate = input.required<Candidate>();
   /** La bande est dépliée : chaque ligne ajoute ses détails. */
   readonly open = input(false);
-  /** Le toucher de la bande : replier ou déplier. */
-  readonly toggle = output<void>();
+  /** Le toucher de la bande : replier ou déplier (jamais nommée `toggle`, un événement du DOM). */
+  readonly toggled = output<void>();
 
   /** Les lignes à montrer, dans l'ordre de la carte (Contributeurs, Joueurs, Deezer). */
   protected readonly sources = computed(() => sourcesWithData(this.candidate(), this.open()));
@@ -134,6 +141,6 @@ export class CandidateIndicatorsComponent {
 
   /** Sur PC, la colonne de la source (fixe : une source absente laisse un vide, les colonnes restent alignées d'une carte à l'autre). */
   protected column(source: DataSource): string {
-    return source === 'contributors' ? '@min-[40rem]:col-start-1' : source === 'players' ? '@min-[40rem]:col-start-2' : '@min-[40rem]:col-start-3';
+    return COLUMN_OF[source];
   }
 }
