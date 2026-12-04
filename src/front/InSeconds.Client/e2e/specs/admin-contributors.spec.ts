@@ -68,10 +68,8 @@ test.describe('Admin - contributeurs', () => {
   });
 
   test('le sas soumet un candidat au vote, le filtre « Au vote » le montre avec ses totaux, « Retirer » l\'en sort', async ({ page, api }) => {
-    const playerId = await loginAsPlayer(page, 'lucas@e2e.test', 'Lucas');
-    await api.grantPermission(playerId, 'catalogue.contribute');
-    const proposed = await page.request.post(`${BASE}/api/catalogue/contrib/proposals`, { data: { deezerTrackId: 6000002 } });
-    expect(proposed.ok()).toBe(true);
+    // Un candidat posé directement : l'interrupteur des propositions, réglé par un test voisin, ne doit pas compter ici.
+    await api.seedCandidates([{ deezerTrackId: 6000002 }]);
 
     const admin = new AdminPage(page);
     await admin.goto();
