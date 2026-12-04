@@ -72,11 +72,12 @@ export function isInVote(candidate: Candidate): boolean {
 /**
  * Les sources qui ont quelque chose à dire de ce candidat, dans l'ordre de la carte : une source sans donnée n'a pas de ligne (pas de tiret, pas de « 0 »).
  * Repliée, une ligne ne montre que ses indicateurs principaux (le vote, le taux, le rang et les fans) ; dépliée (`open`), elle ajoute ses détails (voix,
- * proposants, réponses derrière le taux, année et playlists), qui peuvent à eux seuls faire exister la ligne de Deezer.
+ * proposants, réponses derrière le taux, année et playlists), qui peuvent à eux seuls faire exister la ligne de Deezer ou celle des contributeurs.
  */
 export function sourcesWithData(candidate: Candidate, open: boolean): readonly DataSource[] {
   const result: DataSource[] = [];
-  if (isInVote(candidate)) result.push('contributors');
+  // Un candidat proposé par des contributeurs mais pas au vote garde sa ligne dépliée : c'est là que se lisent les proposants.
+  if (isInVote(candidate) || (open && candidate.proposalCount > 0)) result.push('contributors');
   if (candidate.artistFoundPercent !== null) result.push('players');
   if (candidate.rank !== null || candidate.artistFans !== null || (open && (candidate.releaseYear !== null || candidate.playlistCount !== null)))
     result.push('deezer');

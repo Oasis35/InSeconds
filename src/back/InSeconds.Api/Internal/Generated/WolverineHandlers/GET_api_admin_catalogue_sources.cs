@@ -39,7 +39,6 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
-            var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext);
             var efCatalogueQueries = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueQueries(inSecondsDbContext, _timeProvider);
             var efFollowedPlaylistStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfFollowedPlaylistStore(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint").SetTag("http.route", "/api/admin/catalogue/sources").SetTag("http.request.method", "GET");
@@ -57,7 +56,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                var sourcesResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint.Get(efFollowedPlaylistStore, efCatalogueQueries, efCandidateStore, _optionsMonitorOfSuggestionOptions, httpContext.RequestAborted).ConfigureAwait(false);
+                var sourcesResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint.Get(efFollowedPlaylistStore, efCatalogueQueries, _optionsMonitorOfSuggestionOptions, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

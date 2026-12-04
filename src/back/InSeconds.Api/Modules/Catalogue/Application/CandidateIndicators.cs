@@ -52,7 +52,8 @@ internal static class ArtistRates
     public static async Task<IReadOnlyDictionary<string, ArtistRate>> ComputeAsync(
         IEnumerable<string?> candidateArtists, ICatalogueQueries queries, ITrackPoolUsage usage, CancellationToken ct)
     {
-        var wanted = candidateArtists.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => TrackNameKey.OfArtist(a!)).ToHashSet();
+        // Un nom sans lettre ni chiffre (« !!! ») donne une clé vide : elle ne reconnaît aucun artiste (elle se confondrait avec tous les noms de ce genre).
+        var wanted = candidateArtists.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => TrackNameKey.OfArtist(a!)).Where(k => k.Length > 0).ToHashSet();
         if (wanted.Count == 0)
             return new Dictionary<string, ArtistRate>();
 

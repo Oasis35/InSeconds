@@ -4,6 +4,7 @@ using System.Text;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Testing.Deezer;
+using Microsoft.Extensions.DependencyInjection;
 using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 
 namespace InSeconds.IntegrationTests.Catalogue;
@@ -196,6 +197,20 @@ public class CandidateIndicatorsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RelireLesFans_TacheManuelle_MetLesMemesCandidatsEnFile_EtRendLeCompte()
+    {
+        await InsertReadAsync(1001, "E2E Artist");
+        await InsertReadAsync(1002, "Autre");
+
+        Dictionary<string, int> report;
+        await using (var scope = _app.Api.Services.CreateAsyncScope())
+            report = Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<RereadArtistFansJob>().RunAsync(Ct));
+
+        Assert.Equal(2, report["queued"]);
+        await ListUntilAsync(l => l.All(c => c.ArtistFans is not null));
+    }
+
+    [Fact]
     public async Task RelireLesFans_ReserveAuxAdmins()
     {
         var response = await _app.Api.CreateClient(TestUser.Player).PostAsync($"{Candidates}/reread-fans", null, Ct);
@@ -251,6 +266,21 @@ public class CandidateIndicatorsTests(PostgresFixture postgres) : IAsyncLifetime
         var track = await _app.AddAsync(11);
         _app.Usage.Set(track.Id, new TrackUsage(null, 1, null, false, AnswerCount: 50, FoundCount: 50));
         await InsertReadAsync(1001, "Un artiste inconnu du pool");
+
+        var item = (await ListAsync()).Single();
+
+        Assert.Null(item.ArtistFoundPercent);
+        Assert.Equal(0, item.ArtistAnswerCount);
+        Assert.Equal(0, item.ArtistPoolTrackCount);
+    }
+
+    [Fact]
+    public async Task Taux_UnNomSansLettreNiChiffre_NeSeConfondPasAvecLesAutres()
+    {
+        var track = await _app.AddAsync(11);
+        await _app.Api.ExecuteAsync($"UPDATE catalogue.tracks SET artist = '???' WHERE id = {track.Id}");
+        _app.Usage.Set(track.Id, new TrackUsage(null, 1, null, false, AnswerCount: 50, FoundCount: 50));
+        await InsertReadAsync(1001, "!!!");
 
         var item = (await ListAsync()).Single();
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
-import { Candidate, DataSource, sourcesWithData, voteTotal } from '../../../domain/candidates';
+import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
 
 /**
  * La bande d'indicateurs d'une carte du sas : **une ligne par source** (Contributeurs, Joueurs, puis les sources externes : Deezer), le nom de la
@@ -24,7 +24,7 @@ import { Candidate, DataSource, sourcesWithData, voteTotal } from '../../../doma
       [attr.aria-expanded]="open()" (click)="toggle.emit()" data-testid="candidate-indicators">
       <span class="flex-1 min-w-0 flex flex-col py-1.5 @min-[40rem]:grid @min-[40rem]:grid-cols-[190px_165px_minmax(235px,1fr)] @min-[40rem]:gap-x-3">
         @for (source of sources(); track source) {
-          <span class="grid grid-cols-[5rem_1fr] items-baseline gap-x-1.5 py-0.5 @min-[40rem]:py-0" [class]="column(source)" [attr.data-testid]="'candidate-data-' + source">
+          <span class="grid grid-cols-[5.5rem_1fr] items-baseline gap-x-1.5 py-0.5 @min-[40rem]:py-0" [class]="column(source)" [attr.data-testid]="'candidate-data-' + source">
             @if (source === 'deezer') {
               <img src="logos/deezer.svg" alt="Deezer" class="block h-[22px] w-auto max-w-full self-start" data-testid="source-logo-deezer" />
             } @else {
@@ -34,14 +34,16 @@ import { Candidate, DataSource, sourcesWithData, voteTotal } from '../../../doma
               <span class="flex flex-wrap gap-x-2.5 gap-y-0.5 min-h-5">
                 @switch (source) {
                   @case ('contributors') {
-                    <span class="inline-flex items-baseline gap-1.5 whitespace-nowrap" data-testid="candidate-vote-summary">
-                      <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.vote' | translate }}</span>
-                      @if (candidate().voteResultReady) {
-                        <span class="text-sm tabular-nums" style="color:var(--text-hi)">{{ 'admin.candidates.indicator.voteYes' | translate: { yes: candidate().votes.yes, total: total() } }}</span>
-                      } @else {
-                        <span class="text-sm tabular-nums" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.voteFew' | translate: { count: total() } }}</span>
-                      }
-                    </span>
+                    @if (inVote()) {
+                      <span class="inline-flex items-baseline gap-1.5 whitespace-nowrap" data-testid="candidate-vote-summary">
+                        <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.vote' | translate }}</span>
+                        @if (candidate().voteResultReady) {
+                          <span class="text-sm tabular-nums" style="color:var(--text-hi)">{{ 'admin.candidates.indicator.voteYes' | translate: { yes: candidate().votes.yes, total: total() } }}</span>
+                        } @else {
+                          <span class="text-sm tabular-nums" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.voteFew' | translate: { count: total() } }}</span>
+                        }
+                      </span>
+                    }
                   }
                   @case ('players') {
                     <span class="inline-flex items-baseline gap-1.5 whitespace-nowrap" [title]="'admin.candidates.indicator.foundTitle' | translate" data-testid="candidate-found">
@@ -68,18 +70,22 @@ import { Candidate, DataSource, sourcesWithData, voteTotal } from '../../../doma
               @if (open()) {
                 @switch (source) {
                   @case ('contributors') {
-                    <span class="flex flex-col gap-1" data-testid="candidate-votes" [attr.data-ready]="candidate().voteResultReady ? 'true' : 'false'">
-                      @if (total() > 0) {
-                        <span class="flex h-1.5 rounded-full overflow-hidden" style="background:var(--bg-inactive)" aria-hidden="true" [style.opacity]="candidate().voteResultReady ? 1 : 0.45">
-                          <span [style.flex-grow]="candidate().votes.yes" style="background:var(--color-success)"></span>
-                          <span [style.flex-grow]="candidate().votes.no" style="background:var(--color-fail)"></span>
-                          <span [style.flex-grow]="candidate().votes.unknown" style="background:var(--text-slate)"></span>
+                    <span class="flex flex-col gap-1">
+                      @if (inVote()) {
+                        <span class="flex flex-col gap-1" data-testid="candidate-votes" [attr.data-ready]="candidate().voteResultReady ? 'true' : 'false'">
+                          @if (total() > 0) {
+                            <span class="flex h-1.5 rounded-full overflow-hidden" style="background:var(--bg-inactive)" aria-hidden="true" [style.opacity]="candidate().voteResultReady ? 1 : 0.45">
+                              <span [style.flex-grow]="candidate().votes.yes" style="background:var(--color-success)"></span>
+                              <span [style.flex-grow]="candidate().votes.no" style="background:var(--color-fail)"></span>
+                              <span [style.flex-grow]="candidate().votes.unknown" style="background:var(--text-slate)"></span>
+                            </span>
+                          }
+                          <span class="text-xs tabular-nums" [style.color]="candidate().voteResultReady ? 'var(--text-hi)' : 'var(--text-muted)'" data-testid="candidate-vote-totals">{{
+                            'admin.candidates.voteTotals' | translate: { yes: candidate().votes.yes, no: candidate().votes.no, unknown: candidate().votes.unknown } }}</span>
+                          @if (!candidate().voteResultReady) {
+                            <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-vote-few">{{ 'admin.candidates.voteTooFew' | translate: { count: total() } }}</span>
+                          }
                         </span>
-                      }
-                      <span class="text-xs tabular-nums" [style.color]="candidate().voteResultReady ? 'var(--text-hi)' : 'var(--text-muted)'" data-testid="candidate-vote-totals">{{
-                        'admin.candidates.voteTotals' | translate: { yes: candidate().votes.yes, no: candidate().votes.no, unknown: candidate().votes.unknown } }}</span>
-                      @if (!candidate().voteResultReady) {
-                        <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-vote-few">{{ 'admin.candidates.voteTooFew' | translate: { count: total() } }}</span>
                       }
                       @if (candidate().proposalCount > 0) {
                         <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-proposals">{{
@@ -124,6 +130,7 @@ export class CandidateIndicatorsComponent {
   /** Les lignes à montrer, dans l'ordre de la carte (Contributeurs, Joueurs, Deezer). */
   protected readonly sources = computed(() => sourcesWithData(this.candidate(), this.open()));
   protected readonly total = computed(() => voteTotal(this.candidate().votes));
+  protected readonly inVote = computed(() => isInVote(this.candidate()));
 
   /** Sur PC, la colonne de la source (fixe : une source absente laisse un vide, les colonnes restent alignées d'une carte à l'autre). */
   protected column(source: DataSource): string {

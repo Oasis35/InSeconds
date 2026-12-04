@@ -51,7 +51,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 
           @if (store.contributions(); as contributions) {
             <section class="flex flex-col gap-2" data-testid="sources-group-contributors">
-              <h2 class="m-0 flex items-center gap-2.5 text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.sasSources.groups.contributors' | translate }}<span class="flex-1 h-px" style="background:var(--border-subtle)" aria-hidden="true"></span></h2>
+              <h2 class="m-0 flex items-center gap-2.5 text-sm font-semibold" style="color:var(--color-violet)">{{ 'admin.sasSources.groups.contributors' | translate }}<span class="flex-1 h-px" style="background:var(--border-subtle)" aria-hidden="true"></span></h2>
               <div class="grid gap-3 lg:grid-cols-2 xl:grid-cols-4 lg:items-start">
                 <app-source-tile testId="sources-contributors" [heading]="'admin.sasSources.contributors.title' | translate"
                   [summary]="(contributions.enabled ? 'admin.sasSources.contributors.summaryOn' : 'admin.sasSources.contributors.summaryOff') | translate: { count: contributions.contributors }">

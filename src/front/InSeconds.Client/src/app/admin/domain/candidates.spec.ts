@@ -74,6 +74,13 @@ describe('candidats', () => {
       expect(sourcesWithData(candidate({ rank: null, artistFans: null, releaseYear: null }), false)).toEqual([]);
     });
 
+    it('un candidat proposé hors vote garde sa ligne Contributeurs dépliée, pour lire ses proposants', () => {
+      const proposed = candidate({ source: 'contributor', proposalCount: 3, proposedBy: 'Lucas', inVote: false, rank: 10 });
+
+      expect(sourcesWithData(proposed, false)).toEqual(['deezer']);
+      expect(sourcesWithData(proposed, true)).toEqual(['contributors', 'deezer']);
+    });
+
     it('a de quoi se déplier dès qu\'une source ou un proposant a quelque chose à dire', () => {
       expect(hasIndicatorDetail(candidate({ rank: null, releaseYear: null }))).toBe(false);
       expect(hasIndicatorDetail(candidate({ rank: null, releaseYear: null, proposalCount: 2 }))).toBe(true);

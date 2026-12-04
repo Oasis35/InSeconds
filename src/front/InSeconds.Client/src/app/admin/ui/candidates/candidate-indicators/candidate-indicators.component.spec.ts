@@ -68,6 +68,15 @@ describe('CandidateIndicatorsComponent', () => {
     for (const id of ['candidate-year', 'candidate-playlists', 'candidate-found-detail', 'candidate-votes', 'candidate-proposals']) expect(open.q(id)).not.toBeNull();
   });
 
+  it('un candidat proposé hors vote montre ses proposants dépliés, sans vote ni barre', () => {
+    const { q, lines } = render(candidate({ source: 'contributor', proposedBy: 'Lucas', proposalCount: 3, inVote: false, rank: null, artistFans: null, releaseYear: null }), true);
+
+    expect(lines()).toEqual(['candidate-data-contributors']);
+    expect(q('candidate-proposals')!.textContent).toContain('admin.candidates.indicator.proposedByFirst');
+    expect(q('candidate-vote-summary')).toBeNull();
+    expect(q('candidate-votes')).toBeNull();
+  });
+
   it('émet le repli ou le dépli au toucher de la bande, et dit son état', () => {
     const { q, toggled, fixture } = render(candidate({ rank: 10 }));
     expect(q('candidate-indicators')!.getAttribute('aria-expanded')).toBe('false');

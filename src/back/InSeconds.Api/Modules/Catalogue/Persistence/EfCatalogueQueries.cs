@@ -69,6 +69,9 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         ];
     }
 
+    public Task<int> CountCandidatesWithoutFansAsync(CancellationToken ct) =>
+        db.Set<Candidate>().CountAsync(c => c.Status == CandidateStatus.Ready && c.ArtistFans == null && c.DismissedAt == null, ct);
+
     public async Task<IReadOnlyList<PoolTrackArtist>> ListPoolTrackArtistsAsync(CancellationToken ct) =>
         await db.Set<Track>().AsNoTracking().Select(t => new PoolTrackArtist(t.Id, t.Artist)).ToListAsync(ct);
 

@@ -62,12 +62,12 @@ public static class GetSourcesEndpoint
     /// <summary><c>GET /api/admin/catalogue/sources</c> : tout l'écran « Sources » en une lecture.</summary>
     [WolverineGet("/api/admin/catalogue/sources", OperationId = "getSources")]
     public static async Task<SourcesResponse> Get(
-        IFollowedPlaylistStore playlists, ICatalogueQueries queries, ICandidateStore candidates, IOptionsMonitor<SuggestionOptions> options, CancellationToken ct)
+        IFollowedPlaylistStore playlists, ICatalogueQueries queries, IOptionsMonitor<SuggestionOptions> options, CancellationToken ct)
     {
         var settings = options.CurrentValue;
         var followed = await playlists.ListAsync(ct);
         var pool = PoolBalance.Build(await queries.ListPoolYearCountsAsync(ct), settings.EffectiveYearTargets);
-        var withoutFans = (await candidates.ListMissingFansCandidateIdsAsync(ct)).Count;
+        var withoutFans = await queries.CountCandidatesWithoutFansAsync(ct);
         return new SourcesResponse(
             settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool, withoutFans);
     }

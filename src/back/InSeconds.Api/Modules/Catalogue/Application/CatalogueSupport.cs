@@ -220,6 +220,9 @@ public interface ICatalogueQueries
     /// <summary>Les candidats du sas (écartés compris), dans l'ordre d'import, chacun avec son état : déjà au pool ou non.</summary>
     Task<IReadOnlyList<CandidateItem>> ListCandidatesAsync(CancellationToken ct);
 
+    /// <summary>Les candidats lus, pas écartés, dont les fans de l'artiste ne sont pas connus : le décompte de la tuile « Fans des artistes » (même règle que <see cref="ICandidateStore.ListMissingFansCandidateIdsAsync"/>).</summary>
+    Task<int> CountCandidatesWithoutFansAsync(CancellationToken ct);
+
     /// <summary>Tous les morceaux du pool (désactivés compris : ils ont été joués) avec leur artiste : de quoi retrouver ceux d'un artiste pour son taux « Trouvé ».</summary>
     Task<IReadOnlyList<PoolTrackArtist>> ListPoolTrackArtistsAsync(CancellationToken ct);
 

@@ -83,6 +83,10 @@ test.describe('Admin - contributeurs', () => {
     await expect(page.getByTestId('candidates-view-vote')).toContainText('1', { timeout: 30_000 });
     await page.getByTestId('candidates-view-vote').click();
     const voted = page.getByTestId('candidate').filter({ hasText: 'E2E Track 6000002' });
+    // La ligne Contributeurs de la bande dit le vote ; ses totaux s'ouvrent au toucher de la bande.
+    await expect(voted.getByTestId('candidate-vote-summary')).toBeVisible();
+    await expect(voted.getByTestId('candidate-votes')).toHaveCount(0);
+    await voted.getByTestId('candidate-indicators').click();
     await expect(voted.getByTestId('candidate-votes')).toBeVisible();
     // Aucune voix : le minimum n'est pas atteint, le résultat reste grisé.
     await expect(voted.getByTestId('candidate-votes')).toHaveAttribute('data-ready', 'false');
