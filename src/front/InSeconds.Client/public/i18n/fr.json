@@ -1115,8 +1115,6 @@
       "addOne": "Ajouter",
       "restoreOne": "Remettre",
       "pauseTitle": "Mettre en pause",
-      "loadingPreview": "Chargement de l'extrait…",
-      "progress": "Avancement de l'extrait",
       "listenFailed": "Extrait illisible, réessaie",
       "priorityLabel": "Priorité {{ priority }}",
       "legend": "Priorité : A d'abord, puis B, puis C ; sans lettre, en dernier.",
@@ -1158,11 +1156,9 @@
         "players": "Joueurs"
       },
       "indicator": {
-        "details": "Détails",
         "vote": "Vote",
         "voteYes": "{{ yes }} oui / {{ total }}",
         "voteFew": "{{ count }} voix",
-        "found": "Artiste trouvé",
         "foundTitle": "Taux « Trouvé » des morceaux de l'artiste déjà au pool",
         "percent": "{{ value }}\u00a0%",
         "foundDetail": "{{ answers }} réponses, {{ tracks }} morceau(x) au pool",

@@ -145,30 +145,25 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector('[data-testid="candidate-priority"]')!.textContent).toBe('A');
   });
 
-  it('dit le temps écoulé à côté de la barre courte', () => {
-    const { rows } = render([candidate({ id: 1 })], [], false, { activeId: 1, playing: true, progress: 40 });
+  it('les boutons sont des icônes de 44 px, avec une infobulle et un nom accessible, sans texte', () => {
+    const { el } = render([candidate({ id: 1 })]);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-elapsed"]')!.textContent).toBe('0:12');
+    for (const id of ['candidate-add', 'candidate-vote', 'candidate-dismiss']) {
+      const button = el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+      expect(button.style.minHeight).toBe('2.75rem');
+      expect(button.querySelector('svg')).not.toBeNull();
+      expect(button.textContent!.trim()).toBe('');
+      expect(button.getAttribute('aria-label')).toContain('admin.candidates');
+      expect(button.getAttribute('title')).toBe(button.getAttribute('aria-label'));
+    }
   });
 
-  it('garde « Remettre » des écartés à sa taille aussi', () => {
-    const { rows } = render([candidate({ id: 1 })], [], true, { activeId: 1 });
+  it('la vue des écartés porte « Remettre » en icône', () => {
+    const { rows } = render([candidate({ id: 1 })], [], true);
     const button = rows()[0].querySelector<HTMLElement>('[data-testid="candidate-restore"]')!;
 
-    expect(button.classList.contains('flex-1')).toBe(false);
-    expect(button.style.minHeight).toBe('2.75rem');
-  });
-
-  it('garde les boutons de la ligne ouverte à leur taille : jamais étirés, 44 px de haut', () => {
-    const { el, fixture } = render([candidate({ id: 1 })]);
-    fixture.componentRef.setInput('activeId', 1);
-    fixture.detectChanges();
-
-    for (const id of ['candidate-add', 'candidate-dismiss']) {
-      const button = el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-      expect(button.classList.contains('flex-1')).toBe(false);
-      expect(button.style.minHeight).toBe('2.75rem');
-    }
+    expect(button.querySelector('svg')).not.toBeNull();
+    expect(button.getAttribute('aria-label')).toBe('admin.candidates.restoreOne');
   });
 
   it('dit l\'origine de chaque candidat sur la ligne de l\'artiste', () => {
@@ -215,22 +210,20 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.disabled).toBe(true);
   });
 
-  it('n\'ouvre en carte que la ligne écoutée, avec sa progression', () => {
-    const { rows, el } = render([candidate({ id: 1 }), candidate({ id: 2 })], [], false, { activeId: 2, playing: true, progress: 40 });
+  it('ne marque que la ligne écoutée, sans barre de lecture ni temps écoulé', () => {
+    const { rows, el } = render([candidate({ id: 1 }), candidate({ id: 2 })], [], false, { activeId: 2, playing: true });
 
     expect(rows()[0].getAttribute('data-active')).toBeNull();
     expect(rows()[1].getAttribute('data-active')).toBe('true');
-    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(1);
+    expect(el.querySelector('[data-testid="candidate-progress"], [data-testid="candidate-elapsed"], [data-testid="candidate-card"]')).toBeNull();
     expect(rows()[1].querySelector('[data-testid="candidate-listen"]')!.textContent).toContain('❚❚');
-    expect(rows()[1].querySelector('[data-testid="candidate-progress"]')!.getAttribute('aria-valuenow')).toBe('40');
     expect(rows()[0].querySelector('[data-testid="candidate-listen"]')!.textContent).toContain('▶');
   });
 
-  it('dit que l\'extrait se charge, sans barre de progression', () => {
+  it('dit que l\'extrait se charge sur le ▶ lui-même', () => {
     const { rows } = render([candidate({ id: 1 })], [], false, { activeId: 1, loading: true });
 
-    expect(rows()[0].querySelector('[data-testid="candidate-loading"]')).not.toBeNull();
-    expect(rows()[0].querySelector('[data-testid="candidate-progress"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-listen"]')!.textContent).toContain('…');
   });
 
   it('émet Ajouter et Écarter de la ligne ouverte', () => {
@@ -245,8 +238,7 @@ describe('CandidateListComponent', () => {
     const { rows, added, dismissed } = render([candidate({ id: 1 }), candidate({ id: 2 })]);
 
     expect(rows().every(r => r.querySelector('[data-testid="candidate-add"]') && r.querySelector('[data-testid="candidate-dismiss"]'))).toBe(true);
-    expect(rows()[1].querySelector('[data-testid="candidate-card"]')).toBeNull();
-    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.click();
+        rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.click();
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-dismiss"]')!.click();
     expect(added).toEqual([2]);
     expect(dismissed).toEqual([1]);
@@ -259,8 +251,8 @@ describe('CandidateListComponent', () => {
     fixture.detectChanges();
 
     const add = rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!;
-    expect(add.textContent).toContain('admin.candidates.working');
-    expect(rows()[0].querySelector('[data-testid="candidate-dismiss"]')!.textContent).toContain('admin.candidates.dismiss');
+    expect(add.getAttribute('aria-label')).toBe('admin.candidates.working');
+    expect(rows()[0].querySelector('[data-testid="candidate-dismiss"]')!.getAttribute('aria-label')).toBe('admin.candidates.dismiss');
     expect(rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.disabled).toBe(true);
     expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.disabled).toBe(true);
     add.click();
@@ -271,7 +263,7 @@ describe('CandidateListComponent', () => {
 
     fixture.componentRef.setInput('busy', false);
     fixture.detectChanges();
-    expect(rows()[0].querySelector('[data-testid="candidate-add"]')!.textContent).toContain('admin.candidates.addOne');
+    expect(rows()[0].querySelector('[data-testid="candidate-add"]')!.getAttribute('aria-label')).toBe('admin.candidates.addOne');
   });
 
   it('« Écarter » pressé passe en cours, « Ajouter » garde son libellé', () => {
@@ -279,8 +271,8 @@ describe('CandidateListComponent', () => {
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-dismiss"]')!.click();
     fixture.componentRef.setInput('busy', true);
     fixture.detectChanges();
-    expect(rows()[0].querySelector('[data-testid="candidate-add"]')!.textContent).toContain('admin.candidates.addOne');
-    expect(rows()[0].querySelector('[data-testid="candidate-dismiss"]')!.textContent).toContain('admin.candidates.working');
+    expect(rows()[0].querySelector('[data-testid="candidate-add"]')!.getAttribute('aria-label')).toBe('admin.candidates.addOne');
+    expect(rows()[0].querySelector('[data-testid="candidate-dismiss"]')!.getAttribute('aria-label')).toBe('admin.candidates.working');
   });
 
   it('« Remettre » pressé passe en cours', () => {
@@ -288,7 +280,7 @@ describe('CandidateListComponent', () => {
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-restore"]')!.click();
     fixture.componentRef.setInput('busy', true);
     fixture.detectChanges();
-    expect(rows()[0].querySelector('[data-testid="candidate-restore"]')!.textContent).toContain('admin.candidates.working');
+    expect(rows()[0].querySelector('[data-testid="candidate-restore"]')!.getAttribute('aria-label')).toBe('admin.candidates.working');
   });
 
   it('grise Ajouter pour un candidat déjà au pool', () => {
