@@ -14,6 +14,7 @@
   --rgb-accent-2:  0 229 255;   /* cyan */
   --rgb-accent-3:  255 149 0;    /* ambre vif : l'orange du joueur, du bouton principal et de ce qu'il fait */
   --rgb-violet:    168 85 247;
+  --rgb-sky:       125 211 252;  /* bleu glace : ce qui vient de nos joueurs et contributeurs dans le sas « À valider » de l'admin (le violet y est réservé à Deezer) */
   --rgb-success:   16 185 129;
   --rgb-danger:    255 61 90;
   --rgb-warning:   240 180 0;
@@ -57,6 +58,7 @@
   --color-accent-2: rgb(var(--rgb-accent-2));
   --color-accent-3: rgb(var(--rgb-accent-3));
   --color-violet:   rgb(var(--rgb-violet));
+  --color-sky:      rgb(var(--rgb-sky));
   /* Les pastilles des autres joueurs d'un classement : quatre teintes de la famille du violet, données au pseudo (jamais à une couleur de sens). */
   --avatar-1: rgb(130 95 215);
   --avatar-2: rgb(176 140 255);

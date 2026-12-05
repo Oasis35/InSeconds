@@ -4,8 +4,6 @@ import { ButtonComponent } from '../../../../ui/button/button.component';
 import { Candidate, hasIndicatorDetail, isAddable, isVotable } from '../../../domain/candidates';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
 
-const PREVIEW_SECONDS = 30;
-
 /** L'action d'une ligne qui attend la fin de son appel. */
 type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
 
@@ -13,10 +11,10 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
  * l'artiste suivi de l'origine du candidat (« via Deezer », « proposé par pseudo », « ajout manuel ») et ce qui empêche l'ajout le cas échéant, la
- * priorité (A, B, C). Sous le titre, la **bande d'indicateurs** (`CandidateIndicatorsComponent`) : une ligne par source de données, dépliable.
- * Chaque ligne porte en permanence « Ajouter » (ambre) et « Écarter » (« Remettre » dans les écartés), au contenu, jamais étirés : à droite de la rangée
- * sur PC (colonnes alignées), sur une dernière rangée sous `lg`. La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) et montre en plus
- * la progression (une barre courte et le temps écoulé, sous le titre). La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
+ * priorité (A, B, C), puis la **bande d'indicateurs** (`CandidateIndicatorsComponent` : deux pastilles, « nos joueurs » et Deezer, dépliables en détails).
+ * Chaque ligne porte en permanence quatre boutons **icônes** de 44 px (plus : Ajouter, urne : Au vote, flèche : Retirer ou Remettre, croix : Écarter, avec
+ * infobulle et nom accessible) : sur PC tout tient sur une seule rangée, à droite ; sous `lg`, le texte, la bande, puis les boutons d'égale largeur sur une
+ * dernière rangée. Aucune barre de lecture : le ▶ passe en ❚❚ pendant l'écoute. La page n'a qu'un lecteur.
  */
 @Component({
   selector: 'app-candidate-list',
@@ -25,26 +23,22 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 lg:gap-y-0 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
-          style="border-width:1px;border-style:solid"
-          [style.border-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'transparent'"
-          [style.border-top-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'var(--border-subtle)'"
-          [style.border-radius]="c.id === activeId() ? 'var(--radius-card)' : '0'"
-          [style.background]="c.id === activeId() ? 'var(--bg-surface)' : 'transparent'">
-          <label class="shrink-0 lg:col-start-1 lg:row-start-1 lg:row-span-3 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-3 gap-y-1 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+          style="border-top:1px solid var(--border-subtle)">
+          <label class="shrink-0 lg:col-start-1 lg:row-start-1 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="(!addable(c) && !c.inVote && !dismissedView()) || isPressed(c)"
               [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
           </label>
           <button type="button" (click)="listen.emit(c)" [disabled]="c.status !== 'ready' || c.preview === 'missing' || isPressed(c)"
-            class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 lg:col-start-2 lg:row-start-1 lg:row-span-3 disabled:opacity-30"
+            class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 lg:col-start-2 lg:row-start-1 disabled:opacity-30"
             style="color:var(--color-accent-2);border:1px solid rgb(var(--rgb-accent-2) / 0.4)"
             [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             [attr.aria-label]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
-            data-testid="candidate-listen">{{ c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
+            data-testid="candidate-listen">{{ c.id === activeId() && loading() ? '…' : c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
           <span class="flex-1 min-w-0 flex flex-col lg:col-start-3 lg:row-start-1">
             @if (c.status === 'ready') {
               <span class="text-sm lg:truncate" style="color:var(--text-hi)">{{ c.title }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span></span>
+              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span></span>
             } @else {
               <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
               <span class="truncate text-xs" style="color:var(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>
@@ -54,38 +48,40 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             }
           </span>
           @if (c.priority) {
-            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-4 lg:row-start-1 lg:row-span-3 lg:self-center" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-5 lg:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
               [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
           } @else {
-            <span class="hidden lg:block shrink-0 w-7 lg:col-start-4 lg:row-start-1 lg:row-span-3 lg:self-center" aria-hidden="true"></span>
-          }
-          @if (c.id === activeId()) {
-            <div class="basis-full min-w-0 px-2 lg:px-0 lg:basis-auto lg:col-start-3 lg:row-start-2 flex items-center gap-2" data-testid="candidate-card">
-              @if (loading()) {
-                <span class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
-              } @else {
-                <span class="w-full max-w-sm shrink rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
-                  [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
-                  <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
-                </span>
-                <span class="text-xs tabular-nums shrink-0" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
-              }
-            </div>
+            <span class="hidden lg:block shrink-0 w-7 lg:col-start-5 lg:row-start-1" aria-hidden="true"></span>
           }
           @if (hasIndicators(c)) {
-            <app-candidate-indicators class="basis-full lg:basis-auto lg:col-start-3 lg:row-start-3 min-w-0" [candidate]="c" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)" />
+            <app-candidate-indicators [candidate]="c" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)" />
           }
-          <span class="ml-auto basis-full flex flex-wrap justify-end gap-2 lg:basis-auto lg:ml-0 lg:col-start-5 lg:row-start-1 lg:row-span-3 lg:self-center" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
+          <span class="basis-full flex gap-2 lg:basis-auto lg:col-start-6 lg:row-start-1 lg:justify-end" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
             @if (dismissedView()) {
-              <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'restore')" data-testid="candidate-restore">{{ (isPressed(c) ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate }}</button>
+              <button type="button" appButton variant="neutral" size="sm" class="shrink-0 flex-1 lg:flex-none lg:w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'restore')"
+                [title]="(isPressed(c, 'restore') ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate" [attr.aria-label]="(isPressed(c, 'restore') ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate" data-testid="candidate-restore">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10" /></svg>
+              </button>
             } @else {
-              <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="press(c.id, 'add')" data-testid="candidate-add">{{ (isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate }}</button>
+              <button type="button" appButton variant="accent" size="sm" class="shrink-0 flex-1 lg:flex-none lg:w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy() || !addable(c)" (click)="press(c.id, 'add')"
+                [title]="(isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate" [attr.aria-label]="(isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate" data-testid="candidate-add">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
               @if (c.inVote) {
-                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-20" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'withdraw')" data-testid="candidate-withdraw">{{ (isPressed(c, 'withdraw') ? 'admin.candidates.working' : 'admin.candidates.withdrawOne') | translate }}</button>
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 flex-1 lg:flex-none lg:w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'withdraw')"
+                [title]="(isPressed(c, 'withdraw') ? 'admin.candidates.working' : 'admin.candidates.withdrawOne') | translate" [attr.aria-label]="(isPressed(c, 'withdraw') ? 'admin.candidates.working' : 'admin.candidates.withdrawOne') | translate" data-testid="candidate-withdraw">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10" /></svg>
+              </button>
               } @else {
-                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-20" style="min-height:2.75rem" [disabled]="busy() || !votable(c)" (click)="press(c.id, 'vote')" data-testid="candidate-vote">{{ (isPressed(c, 'vote') ? 'admin.candidates.working' : 'admin.candidates.voteOne') | translate }}</button>
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 flex-1 lg:flex-none lg:w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy() || !votable(c)" (click)="press(c.id, 'vote')"
+                [title]="(isPressed(c, 'vote') ? 'admin.candidates.working' : 'admin.candidates.voteOne') | translate" [attr.aria-label]="(isPressed(c, 'vote') ? 'admin.candidates.working' : 'admin.candidates.voteOne') | translate" data-testid="candidate-vote">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h18v6H3zM7 14V10M17 14V10" /><path d="M9 4h6v6H9z" /><path d="M10.5 7l1.2 1.2L14 5.8" /></svg>
+              </button>
               }
-              <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'dismiss')" data-testid="candidate-dismiss">{{ (isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate }}</button>
+              <button type="button" appButton variant="neutral" size="sm" class="shrink-0 flex-1 lg:flex-none lg:w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'dismiss')"
+                [title]="(isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate" [attr.aria-label]="(isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate" data-testid="candidate-dismiss">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
             }
           </span>
         </li>
@@ -102,9 +98,7 @@ export class CandidateListComponent {
   readonly activeId = input<number | null>(null);
   /** Le son de la ligne ouverte joue (sinon il est en pause, ou pas encore chargé). */
   readonly playing = input(false);
-  /** L'avancement de l'extrait de la ligne ouverte, de 0 à 100. */
-  readonly progress = input(0);
-  /** L'adresse de l'extrait de la ligne ouverte est en cours de demande. */
+  /** L'adresse de l'extrait de la ligne qu'on écoute est en cours de demande : le ▶ affiche « … ». */
   readonly loading = input(false);
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai, `null` si aucun. */
   readonly failedId = input<number | null>(null);
@@ -161,15 +155,6 @@ export class CandidateListComponent {
   protected isPressed(candidate: Candidate, kind?: RowAction): boolean {
     const pressed = this.pressed();
     return this.busy() && pressed !== null && pressed.id === candidate.id && (kind === undefined || pressed.kind === kind);
-  }
-
-  /**
-   * Le temps écoulé, en horloge « 0:12 » (choix voulu, plus lisible que « 12 s » sous une barre). Déduit de l'avancement sur 30 s, la durée d'un
-   * extrait Deezer (piège 47) : un extrait plus court se lit approximativement.
-   */
-  protected elapsed(): string {
-    const seconds = Math.min(PREVIEW_SECONDS, Math.floor((this.progress() * PREVIEW_SECONDS) / 100));
-    return `0:${String(seconds).padStart(2, '0')}`;
   }
 
   protected label(candidate: Candidate): string {
