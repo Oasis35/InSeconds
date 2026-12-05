@@ -60,8 +60,9 @@ export const SourcesStore = signalStore(
       } catch (error_) {
         error = await toAppError(error_);
       }
-      patchState(store, { busy: false });
+      // `busy` ne retombe qu'une fois l'écran relu : sinon un second clic part avec les valeurs d'avant l'enregistrement.
       if (reload) await load(false);
+      patchState(store, { busy: false });
       return error;
     }
 
