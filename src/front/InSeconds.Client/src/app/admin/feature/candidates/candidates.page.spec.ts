@@ -185,8 +185,7 @@ describe('CandidatesPage', () => {
     expect(player.key()).toBe('1');
     expect(player.url()).toBe('https://preview/candidate.mp3');
     expect(rows()[0].getAttribute('data-active')).toBe('true');
-    expect(rows()[0].querySelector('[data-testid="candidate-progress"]')).not.toBeNull();
-    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(1);
+    expect(el.querySelector('[data-testid="candidate-progress"]')).toBeNull();
     expect(q('candidate-add')).not.toBeNull();
     expect(q('candidate-dismiss')).not.toBeNull();
   });
@@ -200,7 +199,6 @@ describe('CandidatesPage', () => {
     await settle();
 
     expect(player.key()).toBe('2');
-    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(1);
     expect(rows()[0].getAttribute('data-active')).toBeNull();
     expect(rows()[1].getAttribute('data-active')).toBe('true');
   });
@@ -212,7 +210,6 @@ describe('CandidatesPage', () => {
     await settle();
 
     expect(player.key()).toBeNull();
-    expect(el.querySelectorAll('[data-testid="candidate-card"]')).toHaveLength(0);
     expect(rows()[0].querySelector('[data-testid="candidate-note"]')?.textContent).toContain('admin.candidates.listenFailed');
   });
 

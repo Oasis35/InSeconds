@@ -62,6 +62,20 @@ describe('SourcesStore', () => {
     expect(store.busy()).toBe(false);
   });
 
+  it('reste occupé jusqu\'à la relecture de l\'écran, pour qu\'un second clic ne parte pas avec les anciennes valeurs', async () => {
+    await setup();
+    let release: () => void = () => undefined;
+    api.getSources.mockImplementationOnce(() => new Promise(resolve => { release = () => resolve(sources()); }));
+
+    const saving = store.saveContributions(true, 80);
+    await vi.waitFor(() => expect(api.getSources).toHaveBeenCalledTimes(2));
+    expect(store.busy()).toBe(true);
+
+    release();
+    await saving;
+    expect(store.busy()).toBe(false);
+  });
+
   it('suit une playlist puis relit l\'écran', async () => {
     await setup();
     await store.check('888');

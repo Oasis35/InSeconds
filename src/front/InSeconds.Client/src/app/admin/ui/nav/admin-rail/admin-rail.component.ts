@@ -5,7 +5,7 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
 
 /**
  * Le rail fixe à gauche de l'admin sur PC : le logo (lien vers le jeu), la recherche, les trois domaines avec leurs pages en retrait
- * dessous, la page ouverte marquée (fond et trait clair à gauche), et en bas (`<ng-content />`) le pied de menu (navigateur, déconnexion). L'état technique se lit
+ * dessous, la page ouverte marquée (fond et trait clair à gauche), et juste sous la liste (`<ng-content />`, collé à elle, pas poussé en bas) le pied de menu (navigateur, déconnexion). L'état technique se lit
  * aussi sur l'entrée « Système » : une pastille (verte, ou rouge avec le nombre d'alertes). Passer d'une page à une autre du même domaine
  * remplace l'adresse ; changer de domaine l'empile.
  */
@@ -51,7 +51,7 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
           </div>
         }
       </div>
-      <div class="mt-auto"><ng-content /></div>
+      <div><ng-content /></div>
     </nav>
   `,
   styles: `

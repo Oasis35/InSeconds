@@ -112,7 +112,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
       }
 
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
-        [activeId]="activeId()" [playing]="player.playing()" [progress]="player.progress()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()"
+        [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()"
         (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
         <app-admin-empty-state testId="candidates-empty" [messageKey]="emptyKey()" />

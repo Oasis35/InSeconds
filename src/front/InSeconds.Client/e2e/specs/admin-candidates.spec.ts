@@ -114,15 +114,16 @@ test.describe('Admin - sas À valider', () => {
     await expect(rows(page)).toHaveCount(2);
     await expect(page.getByTestId('candidates-legend')).toBeVisible();
 
-    // Le ▶ est à gauche de la ligne : elle s'ouvre en carte (le son), sans fenêtre.
+    // Le ▶ est à gauche de la ligne : elle est marquée (le son), sans fenêtre ni barre de lecture.
     await rowOf(page, 'E2E Track 6000001').getByTestId('candidate-listen').click();
-    await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-card')).toBeVisible();
+    await expect(rowOf(page, 'E2E Track 6000001')).toHaveAttribute('data-active', 'true');
+    await expect(page.getByTestId('candidate-progress')).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Un seul lecteur : écouter l'autre ligne ferme la première carte.
+    // Un seul lecteur : écouter l'autre ligne démarque la première.
     await rowOf(page, 'E2E Track 6000002').getByTestId('candidate-listen').click();
-    await expect(page.getByTestId('candidate-card')).toHaveCount(1);
-    await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-card')).toHaveCount(0);
+    await expect(page.locator('[data-testid="candidate"][data-active="true"]')).toHaveCount(1);
+    await expect(rowOf(page, 'E2E Track 6000001')).not.toHaveAttribute('data-active', 'true');
 
     // Ajouter est sur la ligne fermée : pas besoin d'écouter d'abord.
     await expect(rowOf(page, 'E2E Track 6000001').getByTestId('candidate-add')).toBeVisible();

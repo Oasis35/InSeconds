@@ -41,11 +41,12 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('candidate-fans')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
   });
 
-  it('le taux de l\'artiste est un pourcentage, en violet (la couleur des autres joueurs)', () => {
+  it('le taux de l\'artiste est un pourcentage dans la pastille bleu glace de nos joueurs, avec son nom en infobulle', () => {
     const { q } = render(candidate({ artistFoundPercent: 62 }));
 
     expect(q('candidate-found')!.textContent).toContain('admin.candidates.indicator.percent');
-    expect(q('candidate-found')!.querySelector<HTMLElement>('span:last-child')!.style.color).toBe('var(--color-violet)');
+    expect(q('candidate-data-players')!.parentElement!.style.background).toContain('--rgb-sky');
+    expect(q('candidate-data-players')!.getAttribute('title')).toBe('admin.candidates.indicator.foundTitle');
   });
 
   it('un vote sous le minimum se lit en gris, « N voix », sans « oui sur total »', () => {
@@ -71,7 +72,8 @@ describe('CandidateIndicatorsComponent', () => {
   it('un candidat proposé hors vote montre ses proposants dépliés, sans vote ni barre', () => {
     const { q, lines } = render(candidate({ source: 'contributor', proposedBy: 'Lucas', proposalCount: 3, inVote: false, rank: null, artistFans: null, releaseYear: null }), true);
 
-    expect(lines()).toEqual(['candidate-data-contributors']);
+    expect(lines()).toEqual([]);
+    expect(q('candidate-detail-contributors')).not.toBeNull();
     expect(q('candidate-proposals')!.textContent).toContain('admin.candidates.indicator.proposedByFirst');
     expect(q('candidate-vote-summary')).toBeNull();
     expect(q('candidate-votes')).toBeNull();
@@ -89,24 +91,23 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('candidate-indicators')!.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('place les colonnes de la source sur PC : chacune a la sienne, même quand sa voisine est absente', () => {
-    const { q } = render(candidate({ rank: 10, artistFans: 5 }));
+  it('la pastille Deezer garde sa colonne de PC, à côté de celle de nos joueurs, même seule', () => {
+    const { q } = render(candidate({ rank: 10, artistFans: 5, artistFoundPercent: null }));
 
-    expect(q('candidate-data-deezer')!.className).toContain('@min-[40rem]:col-start-3');
+    expect(q('candidate-data-deezer')!.parentElement!.className).toContain('lg:w-64');
   });
 
-  it('la ligne Deezer est un bloc à fond violet léger, sur téléphone et sur PC', () => {
-    const { q } = render(candidate({ rank: 10, artistFans: 5 }));
-    const classes = q('candidate-data-deezer')!.className;
+  it('la pastille Deezer est un bloc à fond violet léger, même seule, sur téléphone et sur PC', () => {
+    const { q } = render(candidate({ rank: 10, artistFans: 5, artistFoundPercent: null, votes: { yes: 0, no: 0, unknown: 0 } }));
+    const block = q('candidate-data-deezer')!;
 
-    expect(classes).toContain('not-first:bg-[rgb(var(--rgb-violet)/0.14)]');
-    expect(classes).not.toContain('bg-transparent');
+    expect(block.style.background).toContain('--rgb-violet');
+    expect(block.style.background).toContain('0.14');
   });
 
-  it('une bande sans aucune donnée ne montre que « Détails »', () => {
-    const { el, lines } = render(candidate({ rank: null, artistFans: null, releaseYear: null }));
+  it('une bande sans aucune donnée ne montre aucune pastille', () => {
+    const { lines } = render(candidate({ rank: null, artistFans: null, releaseYear: null }));
 
     expect(lines()).toEqual([]);
-    expect(el.textContent).toContain('admin.candidates.indicator.details');
   });
 });
