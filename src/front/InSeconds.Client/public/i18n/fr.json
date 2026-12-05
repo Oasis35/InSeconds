@@ -1156,7 +1156,6 @@
         "players": "Joueurs"
       },
       "indicator": {
-        "vote": "Vote",
         "voteYes": "{{ yes }} oui / {{ total }}",
         "voteFew": "{{ count }} voix",
         "foundTitle": "Taux « Trouvé » des morceaux de l'artiste déjà au pool",

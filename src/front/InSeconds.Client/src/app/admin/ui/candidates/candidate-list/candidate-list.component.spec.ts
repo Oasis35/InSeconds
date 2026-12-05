@@ -158,6 +158,21 @@ describe('CandidateListComponent', () => {
     }
   });
 
+  it('dit l\'année du morceau sur la ligne de l\'artiste, et rien sans année', () => {
+    const { rows } = render([candidate({ id: 1, releaseYear: 1995 }), candidate({ id: 2, releaseYear: null })]);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-year-line"]')!.textContent).toBe('1995');
+    expect(rows()[1].querySelector('[data-testid="candidate-year-line"]')).toBeNull();
+  });
+
+  it('« Retirer du vote » est une icône aussi, avec son nom accessible', () => {
+    const { rows } = render([candidate({ id: 1, inVote: true })]);
+    const button = rows()[0].querySelector<HTMLElement>('[data-testid="candidate-withdraw"]')!;
+
+    expect(button.querySelector('svg')).not.toBeNull();
+    expect(button.getAttribute('aria-label')).toBe('admin.candidates.withdrawOne');
+  });
+
   it('la vue des écartés porte « Remettre » en icône', () => {
     const { rows } = render([candidate({ id: 1 })], [], true);
     const button = rows()[0].querySelector<HTMLElement>('[data-testid="candidate-restore"]')!;
@@ -238,7 +253,7 @@ describe('CandidateListComponent', () => {
     const { rows, added, dismissed } = render([candidate({ id: 1 }), candidate({ id: 2 })]);
 
     expect(rows().every(r => r.querySelector('[data-testid="candidate-add"]') && r.querySelector('[data-testid="candidate-dismiss"]'))).toBe(true);
-        rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.click();
+    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-add"]')!.click();
     rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-dismiss"]')!.click();
     expect(added).toEqual([2]);
     expect(dismissed).toEqual([1]);

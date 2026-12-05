@@ -1156,7 +1156,6 @@
         "players": "Players"
       },
       "indicator": {
-        "vote": "Vote",
         "voteYes": "{{ yes }} yes / {{ total }}",
         "voteFew": "{{ count }} vote(s)",
         "foundTitle": "\"Found\" rate of the artist's tracks already in the pool",
