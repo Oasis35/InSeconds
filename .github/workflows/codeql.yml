@@ -1,0 +1,77 @@
+name: CodeQL
+
+# Analyse de code GitHub (code scanning), en complément de SonarCloud (qui reste en place). Hors de ci.yml : aucun job
+# ici n'entre dans « CI OK », donc rien n'est exigé par le ruleset et un échec de CodeQL ne bloque ni une PR ni un
+# déploiement. Les alertes se lisent dans l'onglet Security > Code scanning du dépôt.
+on:
+  pull_request:
+    branches: [env/staging, main]
+    paths-ignore: ['**/*.md', 'docs/**', '.claude/**']
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+env:
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
+# Un run par ref : un nouveau push sur la même PR annule l'analyse précédente.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        if: matrix.language == 'csharp'
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/back/global.json
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - '**/Internal/Generated/**'
+              - '**/Migrations/**'
+              - '**/api.generated.ts'
+              - '**/node_modules/**'
+
+      - name: Build back
+        if: matrix.language == 'csharp'
+        working-directory: src/back
+        run: dotnet build InSeconds.slnx -c Release
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
