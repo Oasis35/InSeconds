@@ -39,7 +39,7 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
  *   Chaque page garde sa position de défilement pendant la visite (`rememberTabScroll`).
  * Entre pages d'un même domaine l'adresse est remplacée ; changer de domaine l'empile, pour que le bouton Retour d'Android ne sorte pas
  * de l'admin. L'identifiant du navigateur est affiché dans tous les cas (repérer ses propres parties) ; pour un admin, il est avec la déconnexion
- * dans le pied du rail (PC) ou en bas de page (téléphone).
+ * dans le pied du rail (PC, collé sous la liste) ou en bas de page (téléphone).
  * Une nouvelle version s'applique quand l'onglet passe en arrière-plan, sauf pendant une saisie (un champ de texte a le
  * focus) : elle attend alors le prochain changement de page.
  */
@@ -65,12 +65,12 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
     <main class="da-bg relative min-h-app" [class.admin-with-bottom-nav]="session.loaded() && session.isAdmin() && !wide()" style="color:var(--text-body)">
       <app-decor-background />
 
-        <!-- Pied de menu : l'identifiant du navigateur (repérer ses propres parties) et la déconnexion ; en bas du rail sur PC, en bas de page sur téléphone. -->
+        <!-- Pied de menu : l'identifiant du navigateur (repérer ses propres parties) et la déconnexion ; collé sous la liste du rail sur PC, en bas de page sur téléphone. -->
         <ng-template #sessionFooter>
-          <div class="flex flex-col gap-1 px-3 pt-3" style="border-top:1px solid var(--border-subtle)" data-testid="admin-session-footer">
+          <div class="flex flex-col px-3 pt-3" style="border-top:1px solid var(--border-subtle)" data-testid="admin-session-footer">
             <app-browser-id labelKey="admin.system.browser" [spread]="true" />
             <button type="button" (click)="profile.logout()" [disabled]="profile.logoutStatus() === 'pending'" data-testid="admin-logout"
-              class="self-start min-h-11 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-muted)">
+              class="self-start min-h-11 lg:min-h-9 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-muted)">
               {{ 'admin.logout' | translate }}
             </button>
           </div>
