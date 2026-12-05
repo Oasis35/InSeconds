@@ -42,6 +42,18 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
     }
 }
 
+internal sealed class ForcedTrackConfiguration : IEntityTypeConfiguration<ForcedTrack>
+{
+    public void Configure(EntityTypeBuilder<ForcedTrack> builder)
+    {
+        builder.ToTable("forced_tracks", DbSchemas.Daily);
+        builder.HasKey(f => new { f.Day, f.TrackId });
+        // Un morceau disparu du catalogue n'est plus imposé : l'intention s'efface avec lui.
+        builder.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Track", navigationName: null).WithMany()
+            .HasForeignKey(nameof(ForcedTrack.TrackId)).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class DailySessionConfiguration : IEntityTypeConfiguration<DailySession>
 {
     /// <summary>Index unique <c>(joueur, défi)</c> : une seule partie par joueur et par défi, la règle anti-rejeu.</summary>

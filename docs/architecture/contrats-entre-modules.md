@@ -45,7 +45,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily, Runs (adresse de l'extrait) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily, Runs (forme d'onde envoyée avec le morceau) |
 | `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, `RunsTrackUsage` **dans Runs**, chacun **ajouté** au conteneur | Catalogue, par `ITrackPoolUsage` |
-| `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés) |
+| `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés, taux « Trouvé » de l'artiste d'un candidat du sas : un agrégat calculé à la lecture de la liste) |
 | `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily, Runs |
 | `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |
 | `IMemberPerformanceSource` | Social | `RunsMemberPerformance` **dans Runs** | Social (le classement d'un groupe et le classement général) |

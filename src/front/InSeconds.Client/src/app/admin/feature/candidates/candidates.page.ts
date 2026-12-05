@@ -6,7 +6,7 @@ import { errorMessageKey } from '../../../core/errors/error-messages';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { CandidatesStore } from '../../data-access/candidates.store';
-import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
+import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 
@@ -48,7 +48,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
       </div>
 
       @if (filtersOpen()) {
-        <div id="candidates-filters" class="flex flex-col gap-3 p-3" style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-card)" data-testid="candidates-filters">
+        <div id="candidates-filters" class="flex flex-col gap-3 p-3 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-8" style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-card)" data-testid="candidates-filters">
           <div class="flex flex-col gap-1.5">
             <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.filterSource' | translate }}</span>
             <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.candidates.filterSource' | translate">
@@ -70,6 +70,16 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
               <option value="none">{{ 'admin.candidates.priorityNone' | translate }}</option>
             </select>
           </label>
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.sortBy' | translate }}</span>
+            <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'admin.candidates.sortBy' | translate">
+              @for (s of sorts; track s) {
+                <button type="button" class="text-sm px-3 min-h-11 rounded-full" [attr.data-testid]="'candidates-sort-' + s" [attr.aria-pressed]="store.sort() === s"
+                  [style.color]="store.sort() === s ? 'var(--text-hi)' : 'var(--text-muted)'" [style.background]="store.sort() === s ? 'var(--text-sep)' : 'transparent'"
+                  style="border:1px solid var(--border-neutral)" (click)="store.setSort(s)">{{ 'admin.candidates.sort.' + s | translate }}</button>
+              }
+            </div>
+          </div>
         </div>
       }
 
@@ -117,6 +127,7 @@ export class CandidatesPage {
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly priorities = CANDIDATE_PRIORITIES;
   protected readonly sources: readonly CandidateSource[] = CANDIDATE_SOURCES;
+  protected readonly sorts = CANDIDATE_SORTS;
   protected readonly filtersOpen = signal(false);
   protected readonly actionErrorKey = signal<string | null>(null);
   /** La ligne ouverte : celle dont le lecteur a la clé (l'identifiant du candidat). */

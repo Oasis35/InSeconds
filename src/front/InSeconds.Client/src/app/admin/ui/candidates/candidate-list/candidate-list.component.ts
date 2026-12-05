@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { Candidate, isAddable, isVotable, voteTotal } from '../../../domain/candidates';
+import { Candidate, hasIndicatorDetail, isAddable, isVotable } from '../../../domain/candidates';
+import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
 
 const PREVIEW_SECONDS = 30;
 
@@ -11,30 +12,31 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
 /**
  * La liste du sas « À valider » : une ligne par candidat. À gauche, la case à cocher (on ne coche que ce qu'on peut ajouter) puis un ▶ qui écoute
  * un extrait tout frais **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), au milieu le titre,
- * l'artiste, l'année, l'origine du candidat (« Contributeur · pseudo » pour une proposition, puis « proposé par N » quand plusieurs comptes l'ont proposé) et ce qui empêche l'ajout le cas échéant, la priorité (A, B, C).
+ * l'artiste suivi de l'origine du candidat (« via Deezer », « proposé par pseudo », « ajout manuel ») et ce qui empêche l'ajout le cas échéant, la
+ * priorité (A, B, C). Sous le titre, la **bande d'indicateurs** (`CandidateIndicatorsComponent`) : une ligne par source de données, dépliable.
  * Chaque ligne porte en permanence « Ajouter » (ambre) et « Écarter » (« Remettre » dans les écartés), au contenu, jamais étirés : à droite de la rangée
- * sur PC (colonnes alignées), sur une seconde rangée sous `lg`. La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) et montre en plus
- * la progression (une barre courte et le temps écoulé). La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
+ * sur PC (colonnes alignées), sur une dernière rangée sous `lg`. La ligne qu'on écoute s'ouvre en carte (filet cyan : c'est le son) et montre en plus
+ * la progression (une barre courte et le temps écoulé, sous le titre). La page n'a qu'un lecteur : une seule ligne est ouverte à la fois.
  */
 @Component({
   selector: 'app-candidate-list',
-  imports: [TranslatePipe, ButtonComponent],
+  imports: [TranslatePipe, ButtonComponent, CandidateIndicatorsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_11rem_auto_auto] items-center gap-x-3 gap-y-1 lg:gap-y-0 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 lg:gap-y-0 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-width:1px;border-style:solid"
           [style.border-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'transparent'"
           [style.border-top-color]="c.id === activeId() ? 'rgb(var(--rgb-accent-2) / 0.5)' : 'var(--border-subtle)'"
           [style.border-radius]="c.id === activeId() ? 'var(--radius-card)' : '0'"
           [style.background]="c.id === activeId() ? 'var(--bg-surface)' : 'transparent'">
-          <label class="shrink-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+          <label class="shrink-0 lg:col-start-1 lg:row-start-1 lg:row-span-3 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="(!addable(c) && !c.inVote && !dismissedView()) || isPressed(c)"
               [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
           </label>
           <button type="button" (click)="listen.emit(c)" [disabled]="c.status !== 'ready' || c.preview === 'missing' || isPressed(c)"
-            class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 disabled:opacity-30"
+            class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full shrink-0 lg:col-start-2 lg:row-start-1 lg:row-span-3 disabled:opacity-30"
             style="color:var(--color-accent-2);border:1px solid rgb(var(--rgb-accent-2) / 0.4)"
             [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             [attr.aria-label]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
@@ -42,74 +44,50 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
           <span class="flex-1 min-w-0 flex flex-col lg:col-start-3 lg:row-start-1">
             @if (c.status === 'ready') {
               <span class="text-sm lg:truncate" style="color:var(--text-hi)">{{ c.title }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear) { · {{ c.releaseYear }}}</span>
+              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span></span>
             } @else {
               <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
+              <span class="truncate text-xs" style="color:var(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>
             }
-            <span class="mt-0.5 flex flex-wrap gap-1">
-              <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap max-w-full truncate" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-source">{{
-                (c.source === 'contributor' && c.proposedBy ? 'admin.candidates.sourceBy' : 'admin.candidates.source.' + c.source) | translate: { pseudo: c.proposedBy } }}</span>
-              @if (c.proposalCount > 1) {
-                <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-proposals">{{
-                  'admin.candidates.proposedBy' | translate: { count: c.proposalCount } }}</span>
-              }
-            </span>
             @if (note(c); as key) {
               <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
             }
           </span>
           @if (c.priority) {
-            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-5 lg:row-start-1 lg:row-span-2 lg:self-center" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-4 lg:row-start-1 lg:row-span-3 lg:self-center" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
               [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
           } @else {
-            <span class="hidden lg:block shrink-0 w-7 lg:col-start-5 lg:row-start-1 lg:row-span-2 lg:self-center" aria-hidden="true"></span>
+            <span class="hidden lg:block shrink-0 w-7 lg:col-start-4 lg:row-start-1 lg:row-span-3 lg:self-center" aria-hidden="true"></span>
           }
-          <div class="basis-full flex items-center gap-2 lg:contents">
-            @if (c.id === activeId()) {
-              <div class="min-w-0 flex items-center gap-2 lg:col-start-4 lg:row-start-1 lg:row-span-2" data-testid="candidate-card">
-                @if (loading()) {
-                  <span class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
-                } @else {
-                  <span class="w-20 lg:w-32 shrink-0 rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
-                    [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
-                    <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
-                  </span>
-                  <span class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
-                }
-              </div>
-            } @else {
-              <span class="hidden lg:block lg:col-start-4 lg:row-start-1" aria-hidden="true"></span>
-            }
-            <span class="ml-auto flex flex-wrap justify-end gap-2 lg:ml-0 lg:col-start-6 lg:row-start-1 lg:row-span-2 lg:self-center" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
-              @if (dismissedView()) {
-                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'restore')" data-testid="candidate-restore">{{ (isPressed(c) ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate }}</button>
+          @if (c.id === activeId()) {
+            <div class="basis-full min-w-0 px-2 lg:px-0 lg:basis-auto lg:col-start-3 lg:row-start-2 flex items-center gap-2" data-testid="candidate-card">
+              @if (loading()) {
+                <span class="text-xs" style="color:var(--text-muted)" role="status" data-testid="candidate-loading">{{ 'admin.candidates.loadingPreview' | translate }}</span>
               } @else {
-                <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="press(c.id, 'add')" data-testid="candidate-add">{{ (isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate }}</button>
-                @if (c.inVote) {
-                  <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-20" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'withdraw')" data-testid="candidate-withdraw">{{ (isPressed(c, 'withdraw') ? 'admin.candidates.working' : 'admin.candidates.withdrawOne') | translate }}</button>
-                } @else {
-                  <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-20" style="min-height:2.75rem" [disabled]="busy() || !votable(c)" (click)="press(c.id, 'vote')" data-testid="candidate-vote">{{ (isPressed(c, 'vote') ? 'admin.candidates.working' : 'admin.candidates.voteOne') | translate }}</button>
-                }
-                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'dismiss')" data-testid="candidate-dismiss">{{ (isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate }}</button>
-              }
-            </span>
-          </div>
-          @if (c.inVote && !dismissedView()) {
-            <div class="basis-full flex flex-col gap-1 px-2 lg:pl-[7.5rem]" data-testid="candidate-votes" [attr.data-ready]="c.voteResultReady ? 'true' : 'false'">
-              @if (total(c) > 0) {
-                <span class="flex h-1.5 rounded-full overflow-hidden" style="background:var(--bg-inactive)" aria-hidden="true" [style.opacity]="c.voteResultReady ? 1 : 0.45">
-                  <span [style.flex-grow]="c.votes.yes" style="background:var(--color-success)"></span>
-                  <span [style.flex-grow]="c.votes.no" style="background:var(--color-fail)"></span>
-                  <span [style.flex-grow]="c.votes.unknown" style="background:var(--text-slate)"></span>
+                <span class="w-full max-w-sm shrink rounded-full h-1" style="background:var(--bg-inactive)" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
+                  [attr.aria-label]="'admin.candidates.progress' | translate" data-testid="candidate-progress">
+                  <span class="block h-1 rounded-full" style="background:var(--color-accent-2)" [style.width.%]="progress()"></span>
                 </span>
-              }
-              <span class="text-xs tabular-nums" [style.color]="c.voteResultReady ? 'var(--text-hi)' : 'var(--text-muted)'" data-testid="candidate-vote-totals">{{
-                'admin.candidates.voteTotals' | translate: { yes: c.votes.yes, no: c.votes.no, unknown: c.votes.unknown } }}</span>
-              @if (!c.voteResultReady) {
-                <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-vote-few">{{ 'admin.candidates.voteTooFew' | translate: { count: total(c) } }}</span>
+                <span class="text-xs tabular-nums shrink-0" style="color:var(--text-muted)" data-testid="candidate-elapsed">{{ elapsed() }}</span>
               }
             </div>
           }
+          @if (hasIndicators(c)) {
+            <app-candidate-indicators class="basis-full lg:basis-auto lg:col-start-3 lg:row-start-3 min-w-0" [candidate]="c" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)" />
+          }
+          <span class="ml-auto basis-full flex flex-wrap justify-end gap-2 lg:basis-auto lg:ml-0 lg:col-start-5 lg:row-start-1 lg:row-span-3 lg:self-center" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
+            @if (dismissedView()) {
+              <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'restore')" data-testid="candidate-restore">{{ (isPressed(c) ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate }}</button>
+            } @else {
+              <button type="button" appButton variant="accent" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy() || !addable(c)" (click)="press(c.id, 'add')" data-testid="candidate-add">{{ (isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate }}</button>
+              @if (c.inVote) {
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-20" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'withdraw')" data-testid="candidate-withdraw">{{ (isPressed(c, 'withdraw') ? 'admin.candidates.working' : 'admin.candidates.withdrawOne') | translate }}</button>
+              } @else {
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-20" style="min-height:2.75rem" [disabled]="busy() || !votable(c)" (click)="press(c.id, 'vote')" data-testid="candidate-vote">{{ (isPressed(c, 'vote') ? 'admin.candidates.working' : 'admin.candidates.voteOne') | translate }}</button>
+              }
+              <button type="button" appButton variant="neutral" size="sm" class="shrink-0 min-w-24" style="min-height:2.75rem" [disabled]="busy()" (click)="press(c.id, 'dismiss')" data-testid="candidate-dismiss">{{ (isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate }}</button>
+            }
+          </span>
         </li>
       }
     </ul>
@@ -142,8 +120,23 @@ export class CandidateListComponent {
 
   protected addable = isAddable;
   protected votable = isVotable;
-  protected total(candidate: Candidate): number {
-    return voteTotal(candidate.votes);
+
+  /** Les cartes dont la bande d'indicateurs est dépliée (plusieurs peuvent l'être : chacune garde la sienne). */
+  private readonly opened = signal<ReadonlySet<number>>(new Set());
+
+  /** Le candidat a de quoi montrer une bande : au moins une source avec une donnée. */
+  protected hasIndicators(candidate: Candidate): boolean {
+    return candidate.status === 'ready' && hasIndicatorDetail(candidate);
+  }
+
+  protected isOpen(id: number): boolean {
+    return this.opened().has(id);
+  }
+
+  protected toggleOpen(id: number): void {
+    const next = new Set(this.opened());
+    if (!next.delete(id)) next.add(id);
+    this.opened.set(next);
   }
 
   /** Le bouton pressé et sa ligne : ils attendent la fin de l'appel (un second clic ne part pas). */
@@ -181,6 +174,12 @@ export class CandidateListComponent {
 
   protected label(candidate: Candidate): string {
     return candidate.status === 'ready' ? `${candidate.artist} - ${candidate.title}` : String(candidate.deezerTrackId);
+  }
+
+  /** La clé de l'origine du candidat, dite sur la ligne de l'artiste (jamais confondue avec la source d'une donnée) : « via Deezer », « proposé par … », « ajout manuel ». */
+  protected originKey(candidate: Candidate): string {
+    if (candidate.source === 'contributor') return candidate.proposedBy ? 'admin.candidates.origin.contributorBy' : 'admin.candidates.origin.contributor';
+    return `admin.candidates.origin.${candidate.source}`;
   }
 
   /** Ce qui explique qu'on ne puisse pas ajouter le candidat ; `null` quand rien n'est à dire. */

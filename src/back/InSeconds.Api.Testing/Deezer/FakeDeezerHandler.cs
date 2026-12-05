@@ -45,6 +45,8 @@ public sealed class FakeDeezerState
 /// <item><description>un identifiant ≥ <see cref="QuotaFrom"/> (et en dessous) : quota dépassé (erreur 4 en HTTP 200, piège 16) ;</description></item>
 /// <item><description>l'album d'un morceau est <see cref="AlbumIdOf"/> et ses genres (<c>/album/{id}</c>) se déduisent de son identifiant
 /// (<see cref="GenresOf"/>) : aucun, Pop, Rap/Hip Hop et Dance, ou Rock ; les erreurs d'un album se simulent par <see cref="FakeDeezerState.Intercept"/> ;</description></item>
+/// <item><description>un artiste (<c>/artist/{id}</c>) a <see cref="FansOf"/> fans ; un identifiant ≥ <see cref="NotFoundFrom"/> est inconnu (800) et ≥ <see cref="QuotaFrom"/>
+/// dépasse le quota (4), comme pour un morceau ;</description></item>
 /// <item><description>la recherche répond un seul morceau, ou, pour une requête contenant <c>dedup-test</c>,
 /// trois variantes parenthésées du même morceau et un morceau distinct.</description></item>
 /// </list>
@@ -92,6 +94,9 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         if (path.StartsWith("/album/", StringComparison.OrdinalIgnoreCase) && long.TryParse(path["/album/".Length..], out var albumId))
             return Json(AlbumJson(albumId));
 
+        if (path.StartsWith("/artist/", StringComparison.OrdinalIgnoreCase) && long.TryParse(path["/artist/".Length..], out var artistId))
+            return Json(ArtistJson(artistId));
+
         if (path.StartsWith("/search", StringComparison.OrdinalIgnoreCase))
         {
             var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace('+', ' '));
@@ -110,6 +115,18 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         if (id >= QuotaFrom)
             return Json("""{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""");
         return Json(TrackJson(id, PreviewUrl));
+    }
+
+    /// <summary>Les fans du faux artiste, déduits de son identifiant (le faux morceau a l'artiste 1 : 1 200 001 fans).</summary>
+    public static int FansOf(long artistId) => 1_200_000 + (int)(artistId % 1000);
+
+    private static string ArtistJson(long artistId)
+    {
+        if (artistId >= NotFoundFrom)
+            return """{"error":{"type":"DataException","message":"no data","code":800}}""";
+        if (artistId >= QuotaFrom)
+            return """{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""";
+        return $$"""{ "id": {{artistId}}, "name": "E2E Artist", "nb_fan": {{FansOf(artistId)}} }""";
     }
 
     /// <summary>L'album du faux morceau : dix albums se partagent les morceaux, de 1 à 10.</summary>

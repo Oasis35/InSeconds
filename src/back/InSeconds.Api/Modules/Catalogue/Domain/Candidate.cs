@@ -67,6 +67,18 @@ public sealed class Candidate
 
     public long? AlbumId { get; private set; }
 
+    /// <summary>L'artiste chez Deezer, lu avec le morceau : de quoi demander ses fans. Vide tant que le morceau n'a pas été lu (ou relu depuis l'ajout de la colonne).</summary>
+    public long? ArtistId { get; private set; }
+
+    /// <summary>
+    /// Les fans de l'artiste chez Deezer. Vide : inconnu (pas encore lus, ou Deezer n'a pas répondu), jamais zéro par défaut ; zéro est une vraie
+    /// réponse de Deezer.
+    /// </summary>
+    public int? ArtistFans { get; private set; }
+
+    /// <summary>Dans combien de playlists suivies le morceau figurait quand la tâche de suggestion l'a déposé ; vide pour un morceau manuel ou proposé par un contributeur.</summary>
+    public int? PlaylistCount { get; private set; }
+
     /// <summary>D'où vient le candidat ; l'écran de l'admin pourra filtrer dessus.</summary>
     public CandidateSource Source { get; private set; }
 
@@ -100,10 +112,11 @@ public sealed class Candidate
     }
 
     /// <summary>Un candidat suggéré par la tâche : même chose qu'un import, avec son origine (lu ensuite chez Deezer, par lots espacés).</summary>
-    public static Candidate CreateSuggested(long deezerTrackId, DateTimeOffset now)
+    public static Candidate CreateSuggested(long deezerTrackId, DateTimeOffset now, int? playlistCount = null)
     {
         var candidate = Create(deezerTrackId, null, now);
         candidate.Source = CandidateSource.Suggestion;
+        candidate.PlaylistCount = playlistCount;
         return candidate;
     }
 
@@ -146,8 +159,21 @@ public sealed class Candidate
         Rank = metadata.Rank;
         PreviewStatus = metadata.Preview;
         AlbumId = metadata.AlbumId;
+        // Un autre artiste que celui dont les fans étaient lus : ses fans ne sont plus ceux de ce morceau.
+        if (ArtistId != metadata.ArtistId)
+            ArtistFans = null;
+        ArtistId = metadata.ArtistId;
         ReadAt = now;
     }
+
+    /// <summary>Note les fans de l'artiste que Deezer vient de donner.</summary>
+    public void RecordArtistFans(int fans) => ArtistFans = Math.Max(0, fans);
+
+    /// <summary>Lu, pas écarté, et les fans de l'artiste ne sont pas connus : la lecture des fans doit passer.</summary>
+    public bool NeedsArtistFans => Status == CandidateStatus.Ready && ArtistFans is null && !IsDismissed;
+
+    /// <summary>Le morceau doit être relu chez Deezer avant de lire ses fans : pas encore lu, ou lu sans que l'artiste soit noté.</summary>
+    public bool NeedsTrackRead => Status == CandidateStatus.Pending || (Status == CandidateStatus.Ready && ArtistId is null);
 
     /// <summary>Note que Deezer ne connaît pas ce morceau.</summary>
     public void RecordNotFound(DateTimeOffset now)
@@ -183,5 +209,5 @@ public sealed class Candidate
 
     /// <summary>Les informations du morceau, telles que le pool les garde (valable une fois le candidat lu).</summary>
     public TrackMetadata ToMetadata() =>
-        new(DeezerTrackId, Artist ?? string.Empty, Title ?? string.Empty, CoverHash, ReleaseYear, Rank, PreviewStatus, AlbumId);
+        new(DeezerTrackId, Artist ?? string.Empty, Title ?? string.Empty, CoverHash, ReleaseYear, Rank, PreviewStatus, AlbumId, ArtistId);
 }

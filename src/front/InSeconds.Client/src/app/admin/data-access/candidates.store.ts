@@ -3,13 +3,19 @@ import { patchState, signalStore, withComputed, withHooks, withMethods, withStat
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  Candidate, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, isVotable, sortCandidates, todoCount, voteCount,
+  Candidate, CandidateSort, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, isVotable, sortCandidates, todoCount, voteCount,
 } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
 
 /** Tant que des candidats attendent leur lecture chez Deezer ou leur ajout, la liste est relue à ce rythme. */
 export const CANDIDATES_POLL_MS = 3000;
+/**
+ * Les fans de l'artiste arrivent un peu **après** la lecture du morceau (le même message les lit, une pause plus loin) : à l'ouverture de la page et à chaque
+ * fin de lecture, la liste est relue encore ce nombre de fois tant qu'un candidat lu n'a pas ses fans, puis le sondage s'arrête (un candidat d'avant la
+ * colonne n'a pas de fans et ne fait sonder que ce court délai : « Relire les fans » est dans Sources).
+ */
+export const CANDIDATES_FANS_GRACE_POLLS = 5;
 /** Sans progrès (rien de lu ni d'ajouté) pendant ce nombre de relectures de suite, le sondage s'arrête : Deezer ne répond pas, « Relancer la lecture » reprend. */
 export const CANDIDATES_MAX_IDLE_POLLS = 20;
 
@@ -18,6 +24,8 @@ interface CandidatesState {
   view: CandidateView;
   priority: PriorityFilter;
   source: SourceFilter;
+  /** Le tri de la liste, fait par le serveur ; `default` : l'ordre de l'écran (priorité, puis rang). */
+  sort: CandidateSort;
   selectedIds: readonly number[];
   /** Ce que la dernière demande d'ajout a donné (message sous la liste) ; `null` : rien à dire. */
   lastAdd: { queued: number; skipped: number } | null;
@@ -35,14 +43,18 @@ interface CandidatesState {
 export const CandidatesStore = signalStore(
   withRequestStatus(),
   withState<CandidatesState>({
-    candidates: [], view: 'todo', priority: null, source: null, selectedIds: [], lastAdd: null, lastVote: null, busy: false,
+    candidates: [], view: 'todo', priority: null, source: null, sort: 'default', selectedIds: [], lastAdd: null, lastVote: null, busy: false,
   }),
-  withComputed(({ candidates, view, priority, source, selectedIds }) => {
-    const shown = computed(() => sortCandidates(candidatesOf(candidates(), view(), priority(), source())));
+  withComputed(({ candidates, view, priority, source, sort, selectedIds }) => {
+    // Le tri par défaut est celui de l'écran ; un autre tri vient du serveur, la liste le garde tel quel (le filtre ne change pas l'ordre).
+    const shown = computed(() => {
+      const list = candidatesOf(candidates(), view(), priority(), source());
+      return sort() === 'default' ? sortCandidates(list) : list;
+    });
     return {
       shown,
-      /** Les filtres posés (priorité, origine) : le chiffre du bouton « Filtres ». */
-      activeFilterCount: computed(() => (priority() === null ? 0 : 1) + (source() === null ? 0 : 1)),
+      /** Les filtres posés (priorité, origine, tri autre que le défaut) : le chiffre du bouton « Filtres ». */
+      activeFilterCount: computed(() => (priority() === null ? 0 : 1) + (source() === null ? 0 : 1) + (sort() === 'default' ? 0 : 1)),
       /** Ceux qui restent à traiter (ni écartés, ni ajoutés) : le chiffre de l'onglet. */
       todoCount: computed(() => todoCount(candidates())),
       dismissedCount: computed(() => candidates().filter(c => c.isDismissed).length),
@@ -51,6 +63,8 @@ export const CandidatesStore = signalStore(
       /** Ceux qui sont au vote : le chiffre de la pastille « Au vote ». */
       voteCount: computed(() => voteCount(candidates())),
       addingCount: computed(() => candidates().filter(c => c.isAdding).length),
+      /** Lus, pas écartés, et les fans de l'artiste ne sont pas encore connus. */
+      withoutFansCount: computed(() => candidates().filter(c => c.status === 'ready' && !c.isDismissed && c.artistFans === null).length),
       /** Ce que la sélection permet d'ajouter au pool. */
       addableSelectedIds: computed(() => {
         const selected = new Set(selectedIds());
@@ -76,13 +90,18 @@ export const CandidatesStore = signalStore(
     let destroyed = false;
     let idlePolls = 0;
     let lastWaiting = -1;
+    let fansGrace = 0;
 
     function schedulePoll(): void {
       clearTimeout(timer);
       const waiting = store.pendingCount() + store.addingCount();
       idlePolls = waiting === lastWaiting ? idlePolls + 1 : 0;
       lastWaiting = waiting;
-      if (destroyed || waiting === 0 || idlePolls >= CANDIDATES_MAX_IDLE_POLLS) return;
+      // Des lectures viennent de finir : leurs fans arrivent dans le même message, encore quelques relectures.
+      if (waiting > 0) fansGrace = CANDIDATES_FANS_GRACE_POLLS;
+      const fansComing = waiting === 0 && fansGrace > 0 && store.withoutFansCount() > 0;
+      if (fansComing) fansGrace--;
+      if (destroyed || (waiting === 0 && !fansComing) || idlePolls >= CANDIDATES_MAX_IDLE_POLLS) return;
       timer = setTimeout(() => void load(false), CANDIDATES_POLL_MS);
     }
 
@@ -90,7 +109,7 @@ export const CandidatesStore = signalStore(
       const mine = ++latest;
       if (showPending) patchState(store, setPending());
       try {
-        const candidates = await api.listCandidates();
+        const candidates = await api.listCandidates(store.sort());
         if (mine !== latest) return;
         const known = new Set(candidates.map(c => c.id));
         counts.setCandidates(todoCount(candidates));
@@ -150,6 +169,8 @@ export const CandidatesStore = signalStore(
     return {
       load: () => {
         idlePolls = 0;
+        // À l'ouverture, des fans peuvent être en route (la lecture finit pendant qu'on arrive) : le délai de grâce court aussi.
+        fansGrace = CANDIDATES_FANS_GRACE_POLLS;
         return load();
       },
 
@@ -161,6 +182,11 @@ export const CandidatesStore = signalStore(
       },
       setSource(source: SourceFilter): void {
         patchState(store, { source });
+      },
+      /** Change le tri : le serveur trie, la liste est relue (la sélection est gardée). */
+      setSort(sort: CandidateSort): Promise<void> {
+        patchState(store, { sort });
+        return load(false);
       },
 
       toggleSelection(id: number): void {

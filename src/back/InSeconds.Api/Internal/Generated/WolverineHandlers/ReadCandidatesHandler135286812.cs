@@ -2,6 +2,7 @@
 #pragma warning disable
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 
 namespace Internal.Generated.WolverineHandlers
@@ -12,12 +13,14 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ReadCandidates> _loggerForMessage;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> _optionsMonitorOfRefreshOptions;
         private readonly System.TimeProvider _timeProvider;
 
-        public ReadCandidatesHandler135286812(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ReadCandidates> loggerForMessage, System.TimeProvider timeProvider)
+        public ReadCandidatesHandler135286812(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ReadCandidates> loggerForMessage, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> optionsMonitorOfRefreshOptions, System.TimeProvider timeProvider)
         {
             _serviceScopeFactory = serviceScopeFactory;
             _loggerForMessage = loggerForMessage;
+            _optionsMonitorOfRefreshOptions = optionsMonitorOfRefreshOptions;
             _timeProvider = timeProvider;
         }
 
@@ -29,6 +32,8 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var artistLookup = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IArtistLookup>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var trackMetadataSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.ITrackMetadataSource>(serviceScope.ServiceProvider);
             // The actual message body
             var readCandidates = (InSeconds.Api.Modules.Catalogue.Application.ReadCandidates)context.Envelope.Message;
@@ -37,7 +42,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ReadCandidatesHandler");
             
             // The actual message execution
-            await InSeconds.Api.Modules.Catalogue.Application.ReadCandidatesHandler.Handle(readCandidates, efCandidateStore, trackMetadataSource, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
+            await InSeconds.Api.Modules.Catalogue.Application.ReadCandidatesHandler.Handle(readCandidates, efCandidateStore, trackMetadataSource, artistLookup, _timeProvider, _optionsMonitorOfRefreshOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
         }
     }
 

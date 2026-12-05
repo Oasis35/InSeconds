@@ -42,6 +42,7 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'catalogue.theme_not_found': 'errors.catalogue.theme_not_found',
   'catalogue.track_in_use': 'errors.catalogue.track_in_use',
   'catalogue.vote_cap_reached': 'errors.catalogue.vote_cap_reached',
+  'catalogue.invalid_candidate_sort': 'errors.catalogue.invalid_candidate_sort',
 
   // Daily
   'daily.abandoned': 'errors.daily.abandoned',
@@ -55,6 +56,9 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'daily.listened_duration_below_verified_minimum': 'errors.daily.listened_duration_below_verified_minimum',
   'daily.no_challenge': 'errors.daily.no_challenge',
   'daily.pool_insufficient': 'errors.daily.pool_insufficient',
+  'daily.forced_track_unavailable': 'errors.daily.forced_track_unavailable',
+  'daily.forced_tracks_closed': 'errors.daily.forced_tracks_closed',
+  'daily.forced_tracks_too_many': 'errors.daily.forced_tracks_too_many',
   'daily.repair_sessions_in_progress': 'errors.daily.repair_sessions_in_progress',
   'daily.repair_sessions_started': 'errors.daily.repair_sessions_started',
   'daily.repair_track_played': 'errors.daily.repair_track_played',

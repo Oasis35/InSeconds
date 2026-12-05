@@ -14,9 +14,12 @@ import { firstValueFrom } from 'rxjs';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { DeezerSearchStore } from '../../data-access/deezer-search.store';
+import { ForcedTracksStore } from '../../data-access/forced-tracks.store';
 import { PoolStore } from '../../data-access/pool.store';
+import { forceBlockOf } from '../../domain/forced-tracks';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
 import { MODE_VIEWS, POOL_VIEW } from '../../domain/pool-views';
+import { PoolForcedTracksComponent } from '../../ui/pool/pool-forced-tracks/pool-forced-tracks.component';
 import { PoolCooldownComponent } from '../../ui/pool/pool-cooldown/pool-cooldown.component';
 import { PoolSelectionBarComponent } from '../../ui/pool/pool-selection-bar/pool-selection-bar.component';
 import { PoolSummaryComponent } from '../../ui/pool/pool-summary/pool-summary.component';
@@ -45,9 +48,9 @@ const DIALOG_MAX_WIDTH = '26rem';
   selector: 'app-catalogue-page',
   imports: [
     TranslatePipe, AdminLoadErrorComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
-    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolSelectionBarComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
+    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolSelectionBarComponent, PoolForcedTracksComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
   ],
-  providers: [PoolStore, DeezerSearchStore, AudioPreviewPlayer],
+  providers: [PoolStore, ForcedTracksStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Pleine largeur : centrée par la coquille (`items-center`), la page prendrait sinon la largeur du
   // tableau et déborderait de l'écran du téléphone au lieu de faire défiler le tableau seul.
@@ -57,6 +60,14 @@ const DIALOG_MAX_WIDTH = '26rem';
       <app-pool-cooldown [cooldown]="pool.cooldown()" [status]="pool.cooldownSave()" (savePercent)="pool.saveCooldown($event)" />
 
       <app-pool-view-selector [view]="pool.view()" (viewChange)="setView($event)" />
+
+      @if (isPool()) {
+        <app-pool-forced-tracks [forced]="forced.forced()" [tracks]="pool.tracks()" [saving]="forced.saving()"
+          (remove)="forced.remove($event)" (clear)="forced.clear()" />
+        @if (forced.error(); as forcedError) {
+          <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="forced-error">{{ errorMessageKey(forcedError.code) | translate }}</p>
+        }
+      }
 
       @if (isPool() && pool.tracks().length > 0) {
         <app-pool-summary [headcounts]="pool.headcounts()" />
@@ -145,6 +156,7 @@ const DIALOG_MAX_WIDTH = '26rem';
       @if (isPool() && pool.selectedIds().length > 0) {
         <app-pool-selection-bar [count]="pool.selectedIds().length" [hasUsedTrack]="pool.selectionHasUsedTrack()"
           [rechecking]="pool.recheckingIds().length > 0" (deselectAll)="pool.clearSelection()" (delete)="deleteSelection()"
+          [forceAvailable]="forced.forced() !== null" [forceBlock]="forceBlock()" [forcing]="forced.saving()" (force)="forceSelection()"
           (recheck)="pool.recheckPreviews(pool.selectedIds())" />
       }
     </div>
@@ -179,6 +191,7 @@ const DIALOG_MAX_WIDTH = '26rem';
 })
 export class CataloguePage {
   protected readonly pool = inject(PoolStore);
+  protected readonly forced = inject(ForcedTracksStore);
   protected readonly search = inject(DeezerSearchStore);
   private readonly player = inject(AudioPreviewPlayer);
   private readonly catalogue = inject(CatalogueApi);
@@ -206,6 +219,9 @@ export class CataloguePage {
     return this.pool.tracks().find(t => t.id === Number(value)) ?? null;
   });
 
+  /** Pourquoi la sélection ne peut pas être imposée pour demain (règle de l'API) ; `null` : elle le peut. */
+  protected readonly forceBlock = computed(() => forceBlockOf(this.pool.selectedTracks(), this.forced.forced(), new Date(this.pool.readAt())));
+
   protected readonly searchErrorKey = computed(() => {
     const error = this.search.searchError();
     return error ? errorMessageKey(error.code) : null;
@@ -219,6 +235,7 @@ export class CataloguePage {
     // rechargement ou un lien partagé rouvre la même vue et la même page. La vue d'abord : en changer remet la page à zéro.
     const view = this.route.snapshot.queryParamMap.get('view');
     if (MODE_VIEWS.some(mode => mode.id === view)) this.pool.setView(view as string);
+    void this.forced.load();
     const page = Number(this.route.snapshot.queryParamMap.get('page'));
     if (Number.isInteger(page) && page >= 1) this.pool.goToPage(page - 1);
     // Le lien « Actifs sans extrait » de la page Système (`?extrait=absent`) ouvre le pool filtré sur le même nombre que la santé du catalogue
@@ -355,6 +372,13 @@ export class CataloguePage {
 
   protected deleteTracks(tracks: readonly PoolTrack[]): void {
     this.modal.open(DeleteTrackDialog, { data: tracks, maxWidth: DIALOG_MAX_WIDTH, injector: this.injector });
+  }
+
+  /** Impose les morceaux cochés au défi de demain (en plus de ceux déjà imposés) ; réussi, la sélection se vide. */
+  protected async forceSelection(): Promise<void> {
+    // Garde-fou : le bouton est désactivé quand la règle de l'API refuserait.
+    if (this.forceBlock() !== null || this.pool.selectedIds().length === 0) return;
+    if (await this.forced.add(this.pool.selectedIds())) this.pool.clearSelection();
   }
 
   protected deleteSelection(): void {

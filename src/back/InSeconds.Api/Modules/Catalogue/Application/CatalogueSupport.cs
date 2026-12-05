@@ -26,6 +26,7 @@ public static class CatalogueErrorCodes
     public const string TooManyPlaylists = "catalogue.too_many_playlists";
     public const string NotContributor = "catalogue.not_contributor";
     public const string VoteCapReached = "catalogue.vote_cap_reached";
+    public const string InvalidCandidateSort = "catalogue.invalid_candidate_sort";
 }
 
 internal static class CatalogueProblems
@@ -82,6 +83,9 @@ internal static class CatalogueProblems
 
     public static ProblemDetails VoteCapReached() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.VoteCapReached, "Le plafond de morceaux au vote est atteint : retires-en un d'abord.");
+
+    public static ProblemDetails InvalidCandidateSort() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, CatalogueErrorCodes.InvalidCandidateSort, "Le tri doit être default, rank, fans, rate ou added.");
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, CatalogueErrorCodes.DeezerUnavailable, "Deezer est momentanément indisponible, réessaie.");
@@ -153,7 +157,7 @@ internal static class TrackMapping
     /// <summary>L'état de l'extrait et l'identité d'un morceau lus chez Deezer, tels que le pool les garde.</summary>
     public static TrackMetadata ToMetadata(DeezerTrack track) => new(
         track.DeezerTrackId, track.Artist, track.Title, track.CoverHash, ToYear(track.ReleaseYear), track.Rank,
-        string.IsNullOrEmpty(track.PreviewUrl) ? PreviewStatus.Missing : PreviewStatus.Available, track.AlbumId);
+        string.IsNullOrEmpty(track.PreviewUrl) ? PreviewStatus.Missing : PreviewStatus.Available, track.AlbumId, track.ArtistId);
 
     /// <summary>
     /// Les genres de l'album lu à l'ajout ou à l'actualisation d'un morceau. Album supprimé chez Deezer : sans genre, et inutile de le
@@ -215,6 +219,12 @@ public interface ICatalogueQueries
 
     /// <summary>Les candidats du sas (écartés compris), dans l'ordre d'import, chacun avec son état : déjà au pool ou non.</summary>
     Task<IReadOnlyList<CandidateItem>> ListCandidatesAsync(CancellationToken ct);
+
+    /// <summary>Les candidats lus, pas écartés, dont les fans de l'artiste ne sont pas connus : le décompte de la tuile « Fans des artistes » (même règle que <see cref="ICandidateStore.ListMissingFansCandidateIdsAsync"/>).</summary>
+    Task<int> CountCandidatesWithoutFansAsync(CancellationToken ct);
+
+    /// <summary>Tous les morceaux du pool (désactivés compris : ils ont été joués) avec leur artiste : de quoi retrouver ceux d'un artiste pour son taux « Trouvé ».</summary>
+    Task<IReadOnlyList<PoolTrackArtist>> ListPoolTrackArtistsAsync(CancellationToken ct);
 
     /// <summary>Les morceaux actifs sans extrait chez Deezer, et ceux qui ont un extrait mais pas encore de forme d'onde.</summary>
     Task<CatalogueHealthResponse> GetHealthAsync(CancellationToken ct);
@@ -279,10 +289,20 @@ public sealed record VoteHistoryItem(long DeezerTrackId, string Artist, string T
 /// <param name="VotesNo">Les voix « non ».</param>
 /// <param name="VotesUnknown">Les voix « ne connaît pas ».</param>
 /// <param name="VoteResultReady">Le total des voix atteint le minimum réglé (<c>Catalogue:Votes:MinVotes</c>) : le résultat est assez solide pour être montré.</param>
+/// <param name="ArtistFans">Les fans de l'artiste chez Deezer ; vide : pas encore lus, ou Deezer n'a pas répondu (jamais zéro faute de réponse).</param>
+/// <param name="PlaylistCount">Dans combien de playlists suivies la tâche de suggestion l'a trouvé ; vide pour un morceau manuel ou d'un contributeur.</param>
+/// <param name="ArtistFoundPercent">Le taux « Trouvé » (en %) des morceaux de l'artiste déjà au pool ; vide sous <see cref="ArtistRate.MinAnswers"/> réponses ou sans morceau de lui au pool.</param>
+/// <param name="ArtistAnswerCount">Les réponses cumulées derrière ce taux (0 sans morceau de l'artiste au pool).</param>
+/// <param name="ArtistPoolTrackCount">Les morceaux de l'artiste déjà au pool.</param>
+/// <param name="AddedAt">Quand le candidat est entré dans le sas.</param>
 public sealed record CandidateItem(
     int Id, long DeezerTrackId, string? Priority, string Status, string? Artist, string? Title, int? ReleaseYear, int? Rank, string PreviewStatus,
     bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null, bool InVote = false,
-    int VotesYes = 0, int VotesNo = 0, int VotesUnknown = 0, bool VoteResultReady = false);
+    int VotesYes = 0, int VotesNo = 0, int VotesUnknown = 0, bool VoteResultReady = false, int? ArtistFans = null, int? PlaylistCount = null,
+    int? ArtistFoundPercent = null, int ArtistAnswerCount = 0, int ArtistPoolTrackCount = 0, DateTimeOffset? AddedAt = null);
+
+/// <summary>Un morceau du pool et son artiste, pour retrouver les morceaux d'un même artiste.</summary>
+public sealed record PoolTrackArtist(int TrackId, string Artist);
 
 /// <summary>Un thème de la liste de l'admin.</summary>
 /// <param name="TrackCount">Les morceaux du pool qui ont ce thème (désactivés compris) ; la suppression n'est permise qu'à zéro.</param>
@@ -358,6 +378,15 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1209, Level = LogLevel.Information,
         Message = "Candidats ajoutés au pool : {Added} ajouté(s), {Gone} retiré(s) du sas sans ajout (déjà au pool).")]
     public static partial void CandidatesAdded(ILogger logger, int added, int gone);
+
+    // Jamais le nom d'un artiste ni son identifiant : des compteurs seulement.
+    [LoggerMessage(EventId = 1237, Level = LogLevel.Information,
+        Message = "Fans des artistes des candidats : {Read} artiste(s) lu(s) chez Deezer, {Reused} repris d'un autre candidat, {NotFound} introuvable(s), {Unavailable} à relire (Deezer n'a pas répondu).")]
+    public static partial void ArtistFansRead(ILogger logger, int read, int reused, int notFound, int unavailable);
+
+    [LoggerMessage(EventId = 1238, Level = LogLevel.Information,
+        Message = "Relire les fans : {Queued} candidat(s) mis en file.")]
+    public static partial void ArtistFansRereadQueued(ILogger logger, int queued);
 
     [LoggerMessage(EventId = 1230, Level = LogLevel.Information,
         Message = "Revérification des extraits manquants : {CheckedCount} contrôlé(s), {Recovered} redevenu(s) disponible(s), {StillMissing} toujours manquant(s), {Failed} sans réponse de Deezer.")]

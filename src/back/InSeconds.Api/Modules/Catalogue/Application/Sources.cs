@@ -53,7 +53,9 @@ public sealed record FollowedPlaylistItem(long PlaylistId, string Title, int Tra
 /// <param name="Enabled">L'interrupteur des suggestions (<c>Catalogue:Suggestions:Enabled</c>).</param>
 /// <param name="PerRun">Candidats déposés au plus à chaque passage.</param>
 /// <param name="MaxPlaylists">Le plafond de playlists suivies.</param>
-public sealed record SourcesResponse(bool Enabled, int PerRun, int MaxPlaylists, IReadOnlyList<FollowedPlaylistItem> Playlists, PoolBalanceResponse Pool);
+/// <param name="CandidatesWithoutFans">Les candidats du sas (lus, pas écartés) dont les fans de l'artiste ne sont pas connus : ce que « Relire les fans » remet à la lecture.</param>
+public sealed record SourcesResponse(
+    bool Enabled, int PerRun, int MaxPlaylists, IReadOnlyList<FollowedPlaylistItem> Playlists, PoolBalanceResponse Pool, int CandidatesWithoutFans = 0);
 
 public static class GetSourcesEndpoint
 {
@@ -65,11 +67,16 @@ public static class GetSourcesEndpoint
         var settings = options.CurrentValue;
         var followed = await playlists.ListAsync(ct);
         var pool = PoolBalance.Build(await queries.ListPoolYearCountsAsync(ct), settings.EffectiveYearTargets);
-        return new SourcesResponse(settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool);
+        var withoutFans = await queries.CountCandidatesWithoutFansAsync(ct);
+        return new SourcesResponse(
+            settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool, withoutFans);
     }
 }
 
-/// <summary>Reconnaît l'identifiant d'une playlist Deezer dans ce que l'admin colle : l'identifiant seul, ou un lien <c>deezer.com/…/playlist/123</c>.</summary>
+/// <summary>
+/// Reconnaît l'identifiant d'une playlist Deezer dans ce que l'admin colle : l'identifiant seul, ou un lien <c>deezer.com/…/playlist/123</c>. Un lien
+/// court de partage (<c>link.deezer.com/s/…</c>) ne se lit pas ici : il se résout chez Deezer (<see cref="IShortLinkResolver"/>, par <c>PlaylistStates</c>).
+/// </summary>
 public static partial class PlaylistInput
 {
     [GeneratedRegex(@"^(?:https?://)?(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?playlist/(\d{1,18})(?:[/?#].*)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -87,7 +94,7 @@ public static partial class PlaylistInput
     }
 }
 
-/// <param name="Input">Un lien de playlist Deezer ou son identifiant.</param>
+/// <param name="Input">Un lien de playlist Deezer (long, ou court de partage <c>link.deezer.com/s/…</c>) ou son identifiant.</param>
 public sealed record PlaylistRequest(string Input);
 
 /// <summary>Ce que Deezer dit de la playlist collée, avant de la suivre.</summary>
@@ -98,10 +105,28 @@ public sealed record PlaylistState(PlaylistInfoLookup? Lookup, bool AlreadyFollo
 
 internal static class PlaylistStates
 {
-    public static async Task<PlaylistState> LoadAsync(PlaylistRequest request, ITrackListSource deezer, IFollowedPlaylistStore store, CancellationToken ct)
+    public static async Task<PlaylistState> LoadAsync(
+        PlaylistRequest request, ITrackListSource deezer, IShortLinkResolver shortLinks, IFollowedPlaylistStore store, CancellationToken ct)
     {
-        if (!PlaylistInput.TryParse(request.Input, out var id))
+        var id = 0L;
+        if (ShortLinkResolver.TryParseShortLink(request.Input, out _))
+        {
+            switch (await shortLinks.ResolvePlaylistAsync(request.Input, ct))
+            {
+                case ShortLinkLookup.Found found:
+                    id = found.PlaylistId;
+                    break;
+                case ShortLinkLookup.Unavailable:
+                    return new PlaylistState(new PlaylistInfoLookup.Unavailable(), false, 0);
+                default:
+                    return new PlaylistState(null, false, 0);
+            }
+        }
+        else if (!PlaylistInput.TryParse(request.Input, out id))
+        {
             return new PlaylistState(null, false, 0);
+        }
+
         var lookup = await deezer.GetPlaylistInfoAsync(id, ct);
         return new PlaylistState(lookup, await store.IsFollowedAsync(id, ct), await store.CountAsync(ct));
     }
@@ -119,8 +144,9 @@ internal static class PlaylistStates
 
 public static class CheckPlaylistEndpoint
 {
-    public static Task<PlaylistState> LoadAsync(PlaylistRequest request, ITrackListSource deezer, IFollowedPlaylistStore store, CancellationToken ct) =>
-        PlaylistStates.LoadAsync(request, deezer, store, ct);
+    public static Task<PlaylistState> LoadAsync(
+        PlaylistRequest request, ITrackListSource deezer, IShortLinkResolver shortLinks, IFollowedPlaylistStore store, CancellationToken ct) =>
+        PlaylistStates.LoadAsync(request, deezer, shortLinks, store, ct);
 
     public static ProblemDetails Validate(PlaylistState state) => PlaylistStates.Check(state);
 
@@ -141,8 +167,9 @@ public static class CheckPlaylistEndpoint
 
 public static class FollowPlaylistEndpoint
 {
-    public static Task<PlaylistState> LoadAsync(PlaylistRequest request, ITrackListSource deezer, IFollowedPlaylistStore store, CancellationToken ct) =>
-        PlaylistStates.LoadAsync(request, deezer, store, ct);
+    public static Task<PlaylistState> LoadAsync(
+        PlaylistRequest request, ITrackListSource deezer, IShortLinkResolver shortLinks, IFollowedPlaylistStore store, CancellationToken ct) =>
+        PlaylistStates.LoadAsync(request, deezer, shortLinks, store, ct);
 
     public static ProblemDetails Validate(PlaylistState state)
     {

@@ -97,6 +97,29 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task LeCandidat_GardeDansCombienDePlaylistsSuiviesIlFigure()
+    {
+        await using var app = await CreateAsync(enabled: true);
+        await app.Api.ExecuteAsync("INSERT INTO catalogue.followed_playlists (deezer_playlist_id, title, track_count, added_at) VALUES (778, 'Seconde', 10, now())");
+        static HttpResponseMessage Playlist(params string[] items) => new(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$"""{"data":[{{string.Join(",", items)}}]}""", Encoding.UTF8, "application/json"),
+        };
+        app.Deezer.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(request.RequestUri!.AbsolutePath switch
+        {
+            "/playlist/777/tracks" => Playlist(Item(101, "Art A", "Song One", 900_000), Item(105, "Art D", "Song Four", 600_000), Item(105, "Art D", "Song Four", 600_000)),
+            "/playlist/778/tracks" => Playlist(Item(101, "Art A", "Song One", 900_000)),
+            _ => null,
+        });
+
+        await RunAsync(app);
+
+        // 101 est dans les deux playlists, 105 dans une seule (même deux fois dans sa liste : une playlist ne compte qu'une fois).
+        Assert.Equal(2, await app.Api.ScalarAsync<int>("SELECT playlist_count FROM catalogue.candidates WHERE deezer_track_id = 101"));
+        Assert.Equal(1, await app.Api.ScalarAsync<int>("SELECT playlist_count FROM catalogue.candidates WHERE deezer_track_id = 105"));
+    }
+
+    [Fact]
     public async Task LePassage_NoteSurChaquePlaylistCeQuIlEnADepose()
     {
         await using var app = await CreateAsync(enabled: true);

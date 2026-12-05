@@ -223,10 +223,15 @@ export class CatalogueClient {
     }
 
     /**
+     * @param sort (optional) 
      * @return OK
      */
-    listCandidates(): Observable<CandidateItem[]> {
-        let url_ = this.baseUrl + "/api/admin/catalogue/candidates";
+    listCandidates(sort: string | undefined): Observable<CandidateItem[]> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/candidates?";
+        if (sort === null)
+            throw new globalThis.Error("The parameter 'sort' cannot be null.");
+        else if (sort !== undefined)
+            url_ += "sort=" + encodeURIComponent("" + sort) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -263,6 +268,12 @@ export class CatalogueClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CandidateItem[];
             return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -312,6 +323,56 @@ export class CatalogueClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RereadCandidatesResult;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    rereadCandidateFans(): Observable<RereadFansResult> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/candidates/reread-fans";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRereadCandidateFans(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRereadCandidateFans(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RereadFansResult>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RereadFansResult>;
+        }));
+    }
+
+    protected processRereadCandidateFans(response: HttpResponseBase): Observable<RereadFansResult> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RereadFansResult;
             return _observableOf(result200);
             }));
         } else if (status !== 200 && status !== 204) {
@@ -3049,6 +3110,12 @@ export interface CandidateItem {
     votesNo?: number;
     votesUnknown?: number;
     voteResultReady?: boolean;
+    artistFans?: number | undefined;
+    playlistCount?: number | undefined;
+    artistFoundPercent?: number | undefined;
+    artistAnswerCount?: number;
+    artistPoolTrackCount?: number;
+    addedAt?: Date | undefined;
 
     [key: string]: any;
 }
@@ -3276,6 +3343,12 @@ export interface RereadCandidatesResult {
     [key: string]: any;
 }
 
+export interface RereadFansResult {
+    count: number;
+
+    [key: string]: any;
+}
+
 export interface RunSuggestionsResponse {
     started: boolean;
 
@@ -3312,6 +3385,7 @@ export interface SourcesResponse {
     maxPlaylists: number;
     playlists: FollowedPlaylistItem[];
     pool: PoolBalanceResponse;
+    candidatesWithoutFans?: number;
 
     [key: string]: any;
 }

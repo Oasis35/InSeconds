@@ -25,7 +25,7 @@ public sealed class DeezerOptions
 public static class DeezerServiceCollectionExtensions
 {
     /// <summary>
-    /// Enregistre le client Deezer et ses six ports, tous le client brut, l'état réel chez Deezer.
+    /// Enregistre le client Deezer et ses sept ports, tous le client brut, l'état réel chez Deezer.
     /// <see cref="IPreviewProvider"/> n'a pas de cache : Deezer signe ses adresses d'extrait pour 15 min
     /// seulement (piège 14). La recherche publique demande <see cref="CachedTrackSearch"/>. Ce sont des
     /// fabriques : l'API déclare ces types à Wolverine en service location (<c>WolverineSetup</c>).
@@ -49,9 +49,15 @@ public static class DeezerServiceCollectionExtensions
             });
         }
 
+        // Résolution des liens courts : redirections suivies à la main (chaque saut est revérifié), aucun cookie, délai court par requête.
+        services.AddHttpClient<ShortLinkResolver>(client => client.Timeout = TimeSpan.FromSeconds(4))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+        services.AddTransient<IShortLinkResolver>(sp => sp.GetRequiredService<ShortLinkResolver>());
+
         services.AddTransient<ITrackMetadataSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IAlbumSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<ITrackListSource>(sp => sp.GetRequiredService<DeezerClient>());
+        services.AddTransient<IArtistLookup>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<ITrackSearch>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IPreviewProvider>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IPreviewAudioSource>(sp => sp.GetRequiredService<DeezerClient>());
@@ -68,6 +74,7 @@ public static class DeezerServiceCollectionExtensions
         this IServiceCollection services, Func<IServiceProvider, HttpMessageHandler> createHandler)
     {
         services.AddHttpClient<DeezerClient>().ConfigurePrimaryHttpMessageHandler(createHandler);
+        services.AddHttpClient<ShortLinkResolver>().ConfigurePrimaryHttpMessageHandler(createHandler);
         return services;
     }
 }

@@ -29,6 +29,8 @@ export interface Sources {
   /** Candidats déposés au plus à chaque passage. */
   perRun: number;
   maxPlaylists: number;
+  /** Les candidats du sas dont les fans de l'artiste ne sont pas connus : ce que « Relire les fans » remet à la lecture. */
+  candidatesWithoutFans: number;
   playlists: readonly FollowedPlaylist[];
   pool: PoolBalance;
 }

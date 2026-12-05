@@ -19,6 +19,7 @@ import { ReplaceTrackDialog } from './replace-track/replace-track.dialog';
 import { DeleteTrackDialog } from './delete-track/delete-track.dialog';
 import { PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
 import { fakeCooldownApi, provideCooldownApiFake } from '../../data-access/testing/fake-cooldown-api';
+import { FakeForcedTracksApi, fakeForcedTracksApi, provideForcedTracksApiFake } from '../../data-access/testing/fake-forced-tracks-api';
 import { flushMicrotasks } from '../../../core/testing/settle';
 
 class FakeAudio implements PreviewAudio {
@@ -33,6 +34,7 @@ describe('CataloguePage', () => {
   const nicki = poolTrack({ id: 3, deezerTrackId: 13, artist: 'Nicki Minaj', title: 'Starships' });
 
   let api: FakeCatalogueApi;
+  let forcedApi: FakeForcedTracksApi;
   let modal: { open: ReturnType<typeof vi.fn>; openSheet: ReturnType<typeof vi.fn> };
   /** Ce que la feuille d'un résultat Deezer rend à la page (« pool » par défaut ; `undefined` : fermée sans choix). */
   let chosen: 'pool' | 'vote' | undefined = 'pool';
@@ -41,7 +43,8 @@ describe('CataloguePage', () => {
   let location: { back: ReturnType<typeof vi.fn> };
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
-  async function render(options: { tracks?: PoolTrack[]; query?: Record<string, string>; api?: Partial<FakeCatalogueApi> } = {}) {
+  async function render(options: { tracks?: PoolTrack[]; query?: Record<string, string>; api?: Partial<FakeCatalogueApi>; forcedApi?: Partial<FakeForcedTracksApi> } = {}) {
+    forcedApi = fakeForcedTracksApi(options.forcedApi);
     api = fakeCatalogueApi({ listTracks: vi.fn(async () => options.tracks ?? [eminem, sabrina, nicki]), ...options.api });
     modal = { open: vi.fn(), openSheet: vi.fn(() => ({ closed: of(chosen) })) };
     // Le routeur de test applique `?morceau=` à l'adresse, comme le vrai : la page le relit par `queryParamMap`.
@@ -63,6 +66,7 @@ describe('CataloguePage', () => {
         provideTranslateService(),
         provideCatalogueApiFake(api),
         provideCooldownApiFake(fakeCooldownApi()),
+        provideForcedTracksApiFake(forcedApi),
         { provide: ModalService, useValue: modal },
         { provide: Router, useValue: router },
         { provide: Location, useValue: location },
@@ -630,6 +634,47 @@ describe('CataloguePage', () => {
 
       expect(pool.selectedIds()).toEqual([]);
       expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
+    });
+  });
+
+  describe('morceaux imposés pour demain', () => {
+    it('« Imposer pour demain » envoie la sélection, la vide, et la bande des imposés se montre', async () => {
+      const state = { date: '2026-12-05', required: 5, generated: false, trackIds: [] as number[], replacedToday: 0 };
+      const { element, pool, click, detect } = await render({
+        forcedApi: {
+          get: vi.fn(async () => ({ ...state })),
+          set: vi.fn(async (ids: readonly number[]) => { state.trackIds = [...ids]; }),
+        },
+      });
+      pool.toggleSelection(2);
+      pool.toggleSelection(3);
+      await detect();
+
+      click(b => b.getAttribute('data-testid') === 'force-selection');
+      await detect();
+      await detect();
+
+      expect(forcedApi.set).toHaveBeenCalledWith([2, 3]);
+      expect(pool.selectedIds()).toEqual([]);
+      expect(element.querySelectorAll('[data-testid="forced-item"]')).toHaveLength(2);
+    });
+
+    it('grise « Imposer pour demain » pour un morceau en cooldown', async () => {
+      const cooling = poolTrack({ id: 9, deezerTrackId: 99, usageCount: 1, unlockDate: '2999-01-01' });
+      const { element, pool, detect } = await render({ tracks: [cooling] });
+      pool.toggleSelection(9);
+      await detect();
+
+      expect(element.querySelector<HTMLButtonElement>('[data-testid="force-selection"]')!.disabled).toBe(true);
+      expect(element.querySelector('[data-testid="force-hint"]')?.textContent).toContain('notDrawable');
+    });
+
+    it('sans état lu (échec), le bouton n\'est pas proposé', async () => {
+      const { element, pool, detect } = await render({ forcedApi: { get: vi.fn(() => Promise.reject(new Error('x'))) } });
+      pool.toggleSelection(2);
+      await detect();
+
+      expect(element.querySelector('[data-testid="force-selection"]')).toBeNull();
     });
   });
 

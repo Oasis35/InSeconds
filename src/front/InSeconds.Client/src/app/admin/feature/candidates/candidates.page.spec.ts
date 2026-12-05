@@ -82,7 +82,7 @@ describe('CandidatesPage', () => {
 
       expect(rows()).toHaveLength(1);
       expect(rows()[0].textContent).toContain('Moi... Lolita');
-      expect(rows()[0].querySelector('[data-testid="candidate-vote-totals"]')).not.toBeNull();
+      expect(rows()[0].querySelector('[data-testid="candidate-vote-summary"]')).not.toBeNull();
     });
 
     it('soumet une ligne au vote par son bouton', async () => {

@@ -61,10 +61,11 @@
       "theme_not_found": "Ce thème n'existe plus : recharge la liste.",
       "track_in_use": "Ce morceau a déjà servi dans un défi : il ne peut pas être supprimé (désactive-le).",
       "vote_cap_reached": "Le plafond de morceaux au vote est atteint : retires-en un d'abord.",
+      "invalid_candidate_sort": "Ce tri n'existe pas : recharge la page.",
       "track_in_today_challenge": "Ce morceau est dans un défi en cours : réessaie une fois ce défi terminé.",
       "candidate_not_found": "Ce morceau n'est plus dans la liste : recharge la liste.",
       "candidate_preview_missing": "Deezer n'a plus d'extrait pour ce morceau.",
-      "playlist_invalid": "Colle un lien de playlist Deezer (deezer.com/…/playlist/…) ou son identifiant.",
+      "playlist_invalid": "Colle un lien de playlist Deezer (deezer.com/…/playlist/… ou lien de partage link.deezer.com/s/…) ou son identifiant.",
       "playlist_not_found": "Cette playlist est introuvable chez Deezer.",
       "playlist_already_followed": "Cette playlist est déjà suivie.",
       "too_many_playlists": "Le nombre maximal de playlists suivies est atteint : retires-en une d'abord.",
@@ -85,6 +86,9 @@
       "challenge_exists": "Le défi du jour existe déjà.",
       "challenge_missing": "Il n'y a pas de défi aujourd'hui : rien à réparer.",
       "pool_insufficient": "Pas assez de morceaux jouables hors cooldown pour ce tirage.",
+      "forced_track_unavailable": "Un des morceaux n'est pas tirable demain (cooldown, désactivé ou sans extrait).",
+      "forced_tracks_closed": "Le défi de demain est déjà tiré.",
+      "forced_tracks_too_many": "Pas plus de morceaux imposés qu'un défi n'en compte.",
       "repair_sessions_in_progress": "Des parties sont en cours sur ce défi : aucun morceau ne peut changer sous elles.",
       "repair_sessions_started": "Des parties ont déjà commencé sur ce défi : il ne se refait plus.",
       "repair_track_played": "Des joueurs ont déjà ce morceau (réponse ou écoute) : il ne se remplace plus."
@@ -463,6 +467,20 @@
       "game": "Jeu"
     },
     "pool": {
+      "forced": {
+        "label": "Morceaux imposés pour demain",
+        "title": "Demain : {{ count }} / {{ required }} imposé(s)",
+        "clear": "Tout retirer",
+        "remove": "Retirer {{ track }}",
+        "rest": "{{ count }} tiré(s) au sort comme d'habitude.",
+        "replacedToday": "{{ count }} morceau(x) imposé(s) pour aujourd'hui non retenu(s) dans le défi, remplacé(s) par le tirage (cooldown, désactivé, sans extrait ou trop nombreux).",
+        "action": "Imposer pour demain",
+        "blocked": {
+          "notDrawable": "Un morceau coché n'est pas tirable demain (cooldown, désactivé ou sans extrait).",
+          "tooMany": "Cela ferait plus de morceaux qu'un défi n'en compte.",
+          "closed": "Le défi de demain est déjà tiré."
+        }
+      },
       "cooldown": "cooldown {{ days }} j",
       "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage en haut de l'onglet).",
       "selected": "{{ count }} sélectionné(s)",
@@ -1121,8 +1139,40 @@
       "withdrawDone": "{{ changed }} retiré(s) du vote, {{ skipped }} ignoré(s).",
       "voteTotals": "{{ yes }} oui · {{ no }} non · {{ unknown }} ne connaît pas",
       "voteTooFew": "Seulement {{ count }} vote(s) : trop peu pour conclure.",
-      "sourceBy": "Contributeur · {{ pseudo }}",
-      "proposedBy": "proposé par {{ count }}"
+      "sortBy": "Trier par",
+      "sort": {
+        "default": "Priorité, puis rang",
+        "rank": "Rang Deezer",
+        "fans": "Fans de l'artiste",
+        "rate": "Taux de l'artiste",
+        "added": "Date d'ajout"
+      },
+      "origin": {
+        "suggestion": "via Deezer",
+        "manual": "ajout manuel",
+        "contributor": "proposé par un contributeur",
+        "contributorBy": "proposé par {{ pseudo }}"
+      },
+      "dataSource": {
+        "contributors": "Contributeurs",
+        "players": "Joueurs"
+      },
+      "indicator": {
+        "details": "Détails",
+        "vote": "Vote",
+        "voteYes": "{{ yes }} oui / {{ total }}",
+        "voteFew": "{{ count }} voix",
+        "found": "Artiste trouvé",
+        "foundTitle": "Taux « Trouvé » des morceaux de l'artiste déjà au pool",
+        "percent": "{{ value }}\u00a0%",
+        "foundDetail": "{{ answers }} réponses, {{ tracks }} morceau(x) au pool",
+        "rank": "Rang",
+        "fans": "Fans",
+        "year": "Année {{ year }}",
+        "playlists": "{{ count }} playlist(s) suivie(s)",
+        "proposedByFirst": "Proposé par {{ count }} compte(s), {{ pseudo }} en premier",
+        "proposedByCount": "Proposé par {{ count }} compte(s)"
+      }
     },
     "pageSize": {
       "label": "Par page"
@@ -1211,6 +1261,18 @@
       "pickAll": "Cocher les {{count}} morceaux filtrés"
     },
     "sasSources": {
+      "groups": {
+        "contributors": "Contributeurs"
+      },
+      "fans": {
+        "title": "Fans des artistes",
+        "help": "Les candidats du sas dont les fans de l'artiste ne sont pas connus sont relus chez Deezer, par petits lots. Un artiste que Deezer ne renseigne pas sera retenté au passage suivant.",
+        "reread": "Relire les fans",
+        "queued": "{{ count }} candidat(s) mis en file : les fans arrivent dans « À valider » dans quelques instants.",
+        "summaryTodo": "{{ count }} candidat(s) sans fans",
+        "summaryQueued": "{{ count }} en file, lecture en cours",
+        "summaryDone": "Tous les candidats ont leurs fans"
+      },
       "title": "Sources",
       "help": "D'où viennent les morceaux proposés. Rien n'entre dans le pool sans ton clic.",
       "balance": {

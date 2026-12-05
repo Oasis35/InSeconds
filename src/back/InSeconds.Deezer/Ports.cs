@@ -2,10 +2,11 @@ namespace InSeconds.Deezer;
 
 /// <summary>
 /// Un morceau tel que Deezer le décrit. <see cref="Rank"/> est le rang Deezer (popularité), qui servira à la
-/// tranches de notoriété du mode Runs ; <see cref="PreviewUrl"/> est vide quand Deezer n'a pas d'extrait.
+/// tranches de notoriété du mode Runs ; <see cref="PreviewUrl"/> est vide quand Deezer n'a pas d'extrait. <see cref="ArtistId"/> est
+/// l'artiste chez Deezer (de quoi lire ses fans par <see cref="IArtistLookup"/>), vide quand la réponse ne le donne pas.
 /// </summary>
 public sealed record DeezerTrack(
-    long DeezerTrackId, string Artist, string Title, string? PreviewUrl, string? CoverHash, int? ReleaseYear, int? Rank, long? AlbumId);
+    long DeezerTrackId, string Artist, string Title, string? PreviewUrl, string? CoverHash, int? ReleaseYear, int? Rank, long? AlbumId, long? ArtistId = null);
 
 /// <summary>Un genre musical de Deezer (identifiant et nom). Un album peut en avoir plusieurs, ou aucun.</summary>
 public sealed record DeezerGenre(long Id, string Name);
@@ -173,4 +174,52 @@ public interface ITrackListSource
     Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default);
 
     Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Résultat de la lecture d'un artiste chez Deezer, avec les mêmes trois cas que <see cref="PreviewLookup"/> : un artiste dont Deezer ne donne pas le
+/// nombre de fans (réponse sans le champ, panne, quota) n'est jamais « sans fans », il est <see cref="Unavailable"/> (piège 16).
+/// </summary>
+public abstract record ArtistLookup
+{
+    private ArtistLookup()
+    {
+    }
+
+    /// <summary>Les fans de l'artiste (le champ <c>nb_fan</c> de Deezer, zéro compris : zéro fan est une réponse).</summary>
+    public sealed record Found(long ArtistId, int Fans) : ArtistLookup;
+
+    /// <summary>Réponse déterminée : cet artiste n'existe pas (ou plus) chez Deezer.</summary>
+    public sealed record NotFound : ArtistLookup;
+
+    public sealed record Unavailable : ArtistLookup;
+}
+
+/// <summary>Un artiste chez Deezer : ses fans, pour juger la notoriété d'un candidat du sas « À valider ».</summary>
+public interface IArtistLookup
+{
+    Task<ArtistLookup> GetArtistAsync(long artistId, CancellationToken ct = default);
+}
+
+/// <summary>Résultat de la résolution d'un lien court Deezer (<c>link.deezer.com/s/…</c>) vers une playlist, avec les trois cas de <see cref="PlaylistInfoLookup"/>.</summary>
+public abstract record ShortLinkLookup
+{
+    private ShortLinkLookup()
+    {
+    }
+
+    /// <summary>Le lien mène à une playlist : son identifiant.</summary>
+    public sealed record Found(long PlaylistId) : ShortLinkLookup;
+
+    /// <summary>Réponse déterminée : ce lien ne mène pas à une playlist (autre type de page, hôte étranger, lien inconnu).</summary>
+    public sealed record NotAPlaylist : ShortLinkLookup;
+
+    /// <summary>Aucune réponse exploitable (panne, délai, trop de redirections, refus de Deezer) : on ne conclut rien.</summary>
+    public sealed record Unavailable : ShortLinkLookup;
+}
+
+/// <summary>Retrouve la playlist derrière un lien court de partage Deezer, pour l'écran « Sources » de l'admin.</summary>
+public interface IShortLinkResolver
+{
+    Task<ShortLinkLookup> ResolvePlaylistAsync(string shortLink, CancellationToken ct = default);
 }

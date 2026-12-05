@@ -178,6 +178,14 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("artist");
 
+                    b.Property<int?>("ArtistFans")
+                        .HasColumnType("integer")
+                        .HasColumnName("artist_fans");
+
+                    b.Property<long?>("ArtistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("artist_id");
+
                     b.Property<string>("CoverHash")
                         .HasColumnType("text")
                         .HasColumnName("cover_hash");
@@ -193,6 +201,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("DismissedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("dismissed_at");
+
+                    b.Property<int?>("PlaylistCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("playlist_count");
 
                     b.Property<short>("PreviewStatus")
                         .HasColumnType("smallint")
@@ -242,6 +254,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("candidates", "catalogue", t =>
                         {
+                            t.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
+
+                            t.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
+
                             t.HasCheckConstraint("ck_candidates_preview_status", "preview_status IN (0, 1, 2)");
 
                             t.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");
@@ -812,6 +828,25 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasName("pk_challenge_day_stats");
 
                     b.ToTable("challenge_day_stats", "daily");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ForcedTrack", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<int>("TrackId")
+                        .HasColumnType("integer")
+                        .HasColumnName("track_id");
+
+                    b.HasKey("Day", "TrackId")
+                        .HasName("pk_forced_tracks");
+
+                    b.HasIndex("TrackId")
+                        .HasDatabaseName("ix_forced_tracks_track_id");
+
+                    b.ToTable("forced_tracks", "daily");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.SessionAnswer", b =>
@@ -1674,6 +1709,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_challenge_day_stats_challenges_challenge_id");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ForcedTrack", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Track", null)
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forced_tracks_tracks_track_id");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.SessionAnswer", b =>

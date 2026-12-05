@@ -19,6 +19,8 @@ interface SourcesState {
   busy: boolean;
   /** Le dernier « Lancer maintenant » : `true` parti, `false` interrupteur fermé, `null` pas lancé. */
   lastRun: boolean | null;
+  /** Le dernier « Relire les fans » : le nombre de candidats mis en file ; `null` : pas lancé. */
+  fansQueued: number | null;
 }
 
 /**
@@ -27,7 +29,7 @@ interface SourcesState {
  */
 export const SourcesStore = signalStore(
   withRequestStatus(),
-  withState<SourcesState>({ sources: null, contributions: null, votes: null, checked: null, busy: false, lastRun: null }),
+  withState<SourcesState>({ sources: null, contributions: null, votes: null, checked: null, busy: false, lastRun: null, fansQueued: null }),
   withMethods((store, api = inject(CatalogueApi), counts = inject(AdminCounts)) => {
     let latest = 0;
 
@@ -91,6 +93,12 @@ export const SourcesStore = signalStore(
       /** Fixe le plafond de morceaux ouverts et le minimum de voix. */
       saveVotes: (maxOpen: number, minVotes: number): Promise<AppError | null> =>
         act(() => api.updateVotesSettings(maxOpen, minVotes)),
+
+      /** Remet à la lecture les candidats sans fans d'artiste ; la lecture se fait en arrière-plan, l'écran est relu. */
+      async rereadFans(): Promise<AppError | null> {
+        patchState(store, { fansQueued: null });
+        return act(async () => patchState(store, { fansQueued: await api.rereadCandidateFans() }));
+      },
 
       async run(): Promise<AppError | null> {
         patchState(store, { lastRun: null });

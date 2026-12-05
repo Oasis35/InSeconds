@@ -26,10 +26,63 @@ describe('SourcesPage', () => {
     return { el, q, settle, type };
   }
 
-  it('arrive avec quatre tuiles fermées, chacune avec son résumé', async () => {
+  it('regroupe les tuiles par source : Contributeurs, puis Deezer (son logo en intitulé)', async () => {
+    const { el, q } = await render();
+
+    const groups = Array.from(el.querySelectorAll('[data-testid^="sources-group-"]')).filter(g => g.tagName === 'SECTION').map(g => g.getAttribute('data-testid'));
+    expect(groups).toEqual(['sources-group-contributors', 'sources-group-deezer']);
+    expect(q('sources-group-deezer').contains(q('sources-playlists-toggle'))).toBe(true);
+    expect(q('sources-group-deezer').contains(q('sources-rhythm-toggle'))).toBe(true);
+    expect(q('sources-group-deezer').contains(q('sources-fans-toggle'))).toBe(true);
+    expect(q('sources-group-contributors').contains(q('sources-contributors-toggle'))).toBe(true);
+    expect(q('sources-group-deezer').contains(q('sources-pool-toggle'))).toBe(false);
+    expect(q('sources-group-deezer-title').querySelector('img')!.getAttribute('src')).toBe('logos/deezer.svg');
+  });
+
+  describe('fans des artistes', () => {
+    it('dit combien de candidats attendent leurs fans, avec « Relire les fans » actif', async () => {
+      const { q } = await render({ getSources: vi.fn(async () => sources({ candidatesWithoutFans: 12 })) });
+
+      expect(q('sources-fans-summary').textContent).toContain('admin.sasSources.fans.summaryTodo');
+      expect(q<HTMLButtonElement>('fans-reread').disabled).toBe(false);
+    });
+
+    it('grise le bouton quand tous les candidats ont leurs fans', async () => {
+      const { q } = await render();
+
+      expect(q('sources-fans-summary').textContent).toContain('admin.sasSources.fans.summaryDone');
+      expect(q<HTMLButtonElement>('fans-reread').disabled).toBe(true);
+    });
+
+    it('met les candidats en file au clic et le dit', async () => {
+      const { q, settle } = await render({ getSources: vi.fn(async () => sources({ candidatesWithoutFans: 12 })), rereadCandidateFans: vi.fn(async () => 12) });
+
+      q('fans-reread').click();
+      await settle();
+
+      expect(api.rereadCandidateFans).toHaveBeenCalledTimes(1);
+      expect(q('fans-queued')).not.toBeNull();
+      expect(q('sources-fans-summary').textContent).toContain('admin.sasSources.fans.summaryQueued');
+    });
+
+    it('dit l\'erreur d\'un refus du serveur', async () => {
+      const { q, settle } = await render({
+        getSources: vi.fn(async () => sources({ candidatesWithoutFans: 2 })),
+        rereadCandidateFans: vi.fn(async () => { throw problem(503, 'common.unavailable'); }),
+      });
+
+      q('fans-reread').click();
+      await settle();
+
+      expect(q('fans-error')).not.toBeNull();
+      expect(q('fans-queued')).toBeNull();
+    });
+  });
+
+  it('arrive avec cinq tuiles fermées, chacune avec son résumé', async () => {
     const { q } = await render();
 
-    for (const id of ['sources-pool', 'sources-playlists', 'sources-rhythm', 'sources-contributors']) {
+    for (const id of ['sources-pool', 'sources-playlists', 'sources-rhythm', 'sources-contributors', 'sources-fans']) {
       expect(q(`${id}-toggle`).getAttribute('aria-expanded')).toBe('false');
     }
     expect(q('sources-playlists-summary')).not.toBeNull();
