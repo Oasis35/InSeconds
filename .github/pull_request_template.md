@@ -16,4 +16,4 @@ Une ou deux phrases : le résultat et la raison.
 
 ## À regarder au staging
 
-Comment vérifier sur `dev.inseconds.cc`.
+Le staging (`dev.inseconds.cc`) est protégé : contacte le mainteneur pour le tester.
