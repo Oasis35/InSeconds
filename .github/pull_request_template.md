@@ -16,4 +16,4 @@ Une ou deux phrases : le résultat et la raison.
 
 ## À regarder au staging
 
-Le staging (`dev.inseconds.cc`) est protégé : contacte le mainteneur pour le tester.
+Le staging (`dev.inseconds.cc`) est protégé : teste en local (voir `CLAUDE.md`) ou contacte le mainteneur pour le tester.
