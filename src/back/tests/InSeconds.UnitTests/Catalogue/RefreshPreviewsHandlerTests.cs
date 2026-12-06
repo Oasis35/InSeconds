@@ -5,6 +5,8 @@ using InSeconds.Waveform;
 using System.Diagnostics.Metrics;
 using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
+using InSeconds.UnitTests.Support;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -78,10 +80,10 @@ public class RefreshPreviewsHandlerTests
 
     private static PreviewRefreshResult WithoutWaveforms(PreviewRefreshResult result) => result with { WaveformsComputed = 0, WaveformsFailed = 0 };
 
-    private Task<PreviewRefreshResult> RunWithWaveformsAsync(IOptionsMonitor<RefreshOptions>? options = null) =>
+    private Task<PreviewRefreshResult> RunWithWaveformsAsync(IOptionsMonitor<RefreshOptions>? options = null, ILogger<RefreshPreviews>? logger = null) =>
         RefreshPreviewsHandler.Handle(
             new RefreshPreviews(), _store, _deezer, _albums, _calculator, _lock, _telemetry, _time,
-            options ?? new MutableMonitor(new RefreshOptions { BatchDelay = TimeSpan.Zero }), NullLogger<RefreshPreviews>.Instance, Ct);
+            options ?? new MutableMonitor(new RefreshOptions { BatchDelay = TimeSpan.Zero }), logger ?? NullLogger<RefreshPreviews>.Instance, Ct);
 
     [Fact]
     public async Task AucunMorceau_RienAVerifier()
@@ -322,6 +324,21 @@ public class RefreshPreviewsHandlerTests
 
         Assert.Equal(new PreviewRefreshResult(1, 1, 0), result);
         Assert.Equal(PreviewStatus.Missing, track.PreviewStatus);
+    }
+
+    [Fact]
+    public async Task DeezerIndisponible_JournaliseChaqueMorceauSansReponse_ParIdentifiants()
+    {
+        var first = _store.Add(1, PreviewStatus.Available);
+        _store.Add(2, PreviewStatus.Available);
+        _deezer.Reply(1, new TrackMetadataLookup.Unavailable());
+        var logger = new CapturingLogger<RefreshPreviews>();
+
+        await RunWithWaveformsAsync(logger: logger);
+
+        var warning = Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains($"morceau {first.Id}", warning.Message);
+        Assert.Contains("identifiant Deezer 1", warning.Message);
     }
 
     [Fact]

@@ -346,6 +346,12 @@ internal static partial class CatalogueLog
         Message = "Genres des albums : {Albums} album(s) lu(s), {Failed} échec(s) Deezer (rattrapés à la prochaine exécution).")]
     public static partial void GenresRefreshed(ILogger logger, int albums, int failed);
 
+    // Un morceau que Deezer n'a pas renseigné pendant le contrôle (quota, service occupé, panne) : son état est conservé. Seulement des
+    // identifiants, jamais le titre ni l'adresse de l'extrait (signée, piège 14). Au plus 50 lignes par passage.
+    [LoggerMessage(EventId = 1210, Level = LogLevel.Warning,
+        Message = "Contrôle des previews : Deezer n'a pas répondu pour le morceau {TrackId} (identifiant Deezer {DeezerTrackId}), état conservé.")]
+    public static partial void PreviewCheckUnanswered(ILogger logger, int trackId, long deezerTrackId);
+
     [LoggerMessage(EventId = 1201, Level = LogLevel.Information,
         Message = "Contrôle des previews terminé : {CheckedCount} morceaux vérifiés, {Updated} état(s) de preview changé(s), {Failed} échec(s) Deezer (états conservés).")]
     public static partial void RefreshCompleted(ILogger logger, int checkedCount, int updated, int failed);

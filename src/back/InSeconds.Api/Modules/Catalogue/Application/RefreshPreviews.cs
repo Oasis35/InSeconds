@@ -43,6 +43,9 @@ public sealed record PreviewRefreshResult(int Checked, int Updated, int Failed, 
 
 public static class RefreshPreviewsHandler
 {
+    // Plafond de lignes de journal « sans réponse » par passage : un quota épuisé touche tout le pool.
+    private const int MaxUnansweredLogged = 50;
+
     // Pas de transaction Wolverine : le contrôle dure plusieurs minutes (lots espacés), une transaction ouverte pendant
     // les pauses retiendrait une connexion pour rien, et un seul enregistrement final perdrait tout si un morceau était
     // supprimé entre-temps. Chaque lot est enregistré tout de suite par le store (SaveRefreshedAsync).
@@ -100,7 +103,8 @@ public static class RefreshPreviewsHandler
                 if (!applied.Answered)
                 {
                     // Deezer n'a pas répondu (quota, panne, service occupé) : l'état du morceau est inconnu, on n'y touche pas (piège 16).
-                    failed++;
+                    if (++failed <= MaxUnansweredLogged)
+                        CatalogueLog.PreviewCheckUnanswered(logger, batch[i].Id, batch[i].DeezerTrackId);
                     continue;
                 }
 
