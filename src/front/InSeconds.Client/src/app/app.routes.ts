@@ -11,11 +11,7 @@ export function redirectKeepingQuery(target: string): RedirectFunction {
     inject(Router).createUrlTree([target], { queryParams, fragment: fragment ?? undefined });
 }
 
-/** `/runs/<code>` et `/setlist/<code>` deviennent `/survie/<code>` : les liens d'ami déjà envoyés restent valables, query string et fragment gardés. */
-export const redirectRunsLink: RedirectFunction = ({ params, queryParams, fragment }) =>
-  inject(Router).createUrlTree(['/survie', params['code']], { queryParams, fragment: fragment ?? undefined });
-
-/** `/daily/archive/<jour>` et `/setlist/history/<partie>` : mêmes pages sous `/history`, query string et fragment gardés. */
+/** `/daily/archive/<jour>` : même page sous `/history`, query string et fragment gardés. */
 export function redirectHistoryLink(base: string): RedirectFunction {
   return ({ params, queryParams, fragment }) =>
     inject(Router).createUrlTree([base, params['date'] ?? params['id']], { queryParams, fragment: fragment ?? undefined });
@@ -32,26 +28,14 @@ export const routes: Routes = [
   { path: 'confidentialite', pathMatch: 'full', redirectTo: redirectKeepingQuery('/privacy') },
   { path: 'mentions-legales', pathMatch: 'full', redirectTo: redirectKeepingQuery('/legal') },
   { path: 'legal-notice', pathMatch: 'full', redirectTo: redirectKeepingQuery('/legal') },
-  // Le mode Run s'appelle Survie à l'écran (ex-Setlist, ex-Platines) : les anciennes adresses et les liens déjà partagés suivent.
-  { path: 'runs', pathMatch: 'full', redirectTo: redirectKeepingQuery('/survie') },
-  { path: 'runs/:code', pathMatch: 'full', redirectTo: redirectRunsLink },
-  { path: 'setlist', pathMatch: 'full', redirectTo: redirectKeepingQuery('/survie') },
-  { path: 'setlist/hits', pathMatch: 'full', redirectTo: redirectKeepingQuery('/survie/hits') },
   // L'historique et les réponses des jours passés sont sous `/history`, un onglet de la barre du bas.
   { path: 'daily/history', pathMatch: 'full', redirectTo: redirectKeepingQuery('/history/daily') },
   { path: 'daily/archive', pathMatch: 'full', redirectTo: redirectKeepingQuery('/history/daily/latest') },
   { path: 'daily/archive/:date', pathMatch: 'full', redirectTo: redirectHistoryLink('/history/daily') },
-  { path: 'setlist/history', pathMatch: 'full', redirectTo: redirectKeepingQuery('/history/survie') },
-  { path: 'setlist/history/:id', pathMatch: 'full', redirectTo: redirectHistoryLink('/history/survie') },
-  { path: 'setlist/:code', pathMatch: 'full', redirectTo: redirectRunsLink },
-  { path: 'history/setlist', pathMatch: 'full', redirectTo: redirectKeepingQuery('/history/survie') },
-  { path: 'history/setlist/:id', pathMatch: 'full', redirectTo: redirectHistoryLink('/history/survie') },
 
   // Domaines : chacun remplace sa page d'attente par ses routes (chargées à la demande, avec leurs stores).
   { path: 'history', pathMatch: 'full', redirectTo: redirectKeepingQuery('/history/daily') },
   { path: 'history/daily', loadChildren: () => import('./daily/feature/daily.routes').then(m => m.DAILY_HISTORY_ROUTES) },
-  { path: 'history/survie', loadChildren: () => import('./runs/feature/runs.routes').then(m => m.RUNS_HISTORY_ROUTES) },
-  { path: 'survie', loadChildren: () => import('./runs/feature/runs.routes').then(m => m.RUNS_ROUTES) },
   { path: 'ranking', loadChildren: () => import('./social/feature/social.routes').then(m => m.SOCIAL_ROUTES) },
   { path: 'account', loadChildren: () => import('./account/feature/account.routes').then(m => m.ACCOUNT_ROUTES) },
   { path: 'contribuer', loadChildren: () => import('./contribution/feature/contribution.routes').then(m => m.CONTRIBUTION_ROUTES) },

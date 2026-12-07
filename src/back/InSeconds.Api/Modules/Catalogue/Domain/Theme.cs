@@ -4,8 +4,8 @@ namespace InSeconds.Api.Modules.Catalogue.Domain;
 
 /// <summary>
 /// Un thème : une sélection de morceaux que l'admin nomme (« Années 80 », « Films »…), à part des genres de Deezer. La liste est celle de l'admin
-/// (ajout, renommage, suppression d'un thème que plus aucun morceau n'a) et un morceau n'en prend jamais un hors de cette liste. Runs en tire les
-/// playlists à thème.
+/// (ajout, renommage, suppression d'un thème que plus aucun morceau n'a) et un morceau n'en prend jamais un hors de cette liste. Un mode de jeu peut en tirer
+/// des playlists à thème.
 /// </summary>
 public sealed partial class Theme
 {

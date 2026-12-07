@@ -9,10 +9,6 @@
 - [ ] **Fin de la reprise des anciens cookies** (#237, vers le 14/01/2027) - `legacy_tokens`, `LegacyCookieTransitionMiddleware`, anciennes clés Data Protection non chiffrées
 - [ ] **Petites dettes du front** - clés i18n de l'admin qui ne servent plus ; formats de date numériques qui ne suivent pas la langue
 
-## Mode Survie
-
-Le reste à faire du mode (réglage des barèmes, catalogue épuisé, ouverture à tous) est dans [`runs/plan.md`](runs/plan.md).
-
 ## Rétention & engagement
 
 > Inspiré des mécaniques Wordle / Heardle / NYT Connections. Priorité décroissante.

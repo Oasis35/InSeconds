@@ -14,7 +14,7 @@ Specs dans `e2e/specs/`, page objects dans `e2e/pages/`, fixtures dans `e2e/fixt
 - **Piège 9** (`--no-launch-profile` pour l'hôte de test) : cf. `CLAUDE.md` racine.
 - **Piège 10 : ports** - hôte de test et front sur 5175 / 5176 en CI (`--configuration e2e-ci`, `proxy.e2e.ci.conf.json`), 5177 / 5178 en local (`--configuration e2e`, `proxy.e2e.conf.json`). L'extrait du faux Deezer pointe sur le front de test (`E2E_FRONT_PORT`, 5178 posé en local par la configuration). Un port de front oublié dans `Auth:TrustedOrigins` de l'hôte de test casse silencieusement le lien magique (piège 22).
 - `ng serve --configuration e2e` ne relaie pas `/health` : les E2E coupent la sonde (`__disableHealthPolling`) ; pour lancer l'app à la main, utiliser `npm start`.
-- `serviceWorkers: 'block'` et `reducedMotion: 'reduce'` dans `playwright.config.ts` ; la fixture `test.ts` pose `__disableAnimations`. En mouvement réduit, l'enchaînement automatique de la Survie est coupé : chaque morceau et chaque manche se lancent par leur bouton.
+- `serviceWorkers: 'block'` et `reducedMotion: 'reduce'` dans `playwright.config.ts` ; la fixture `test.ts` pose `__disableAnimations`.
 - **Projet `webkit`** (moteur WebKit, profil iPhone 13) : joué en CI, et en local avec `E2E_WEBKIT=1` après `npx playwright install webkit`. Il ne joue que les tests marqués `{ tag: '@webkit' }` : le son sur un clic (`sound-on-click`), l'échec de lecture (`audio-error`), la partie complète (`happy-path`) et le menu de partage du téléphone (`share-button`). Un test de plus y passe en prenant l'étiquette ; un test qui lit le presse-papier de bureau ou suppose un pointeur fin n'y va pas. Chromium joue toujours tout.
 
 ## Données
@@ -23,7 +23,6 @@ Specs dans `e2e/specs/`, page objects dans `e2e/pages/`, fixtures dans `e2e/fixt
 - L'admin se connecte par `POST /api/e2e/login-as-admin` ; les données de l'admin viennent de `POST /api/e2e/reseed` (défis à J-5, J-15, J-30… : compter par `AdminPage.apiGetChallengeDates`, pas par une valeur fixe).
 - Les liens des emails se lisent dans le dernier email capturé (`/api/e2e/last-email`) ; l'email part de l'outbox après la réponse 204 : attendre un lien différent du précédent.
 - `error-reporting.spec.ts` provoque une erreur par `GET /api/e2e/throw`.
-- Survie : `api.grantRunAccess` donne le droit `players.tester` ; le tirage est paresseux, `api.latestRunTracks()` ne rend que les morceaux déjà tirés et `RunPage.winRound` le relit à chaque manche. `runs.spec.ts` ne garde que la coque, l'accès, l'invitation et un seul parcours aux règles actuelles (manches de 3 morceaux) ; les règles d'une manche (vies, thèmes, morceau retiré, chrono, reprise) sont tenues par les tests d'intégration du back et par Vitest (`runs.page.spec.ts` monte le vrai gabarit de la page).
 
 ## Écrire une spec
 

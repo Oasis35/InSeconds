@@ -42,14 +42,14 @@ test.describe('Admin - sas À valider', () => {
     expect(after).toBe(before);
   });
 
-  test('montre les indicateurs par source : les fans de l\'artiste sur la pastille Deezer, le rang dans le détail, l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
+  test('montre les indicateurs par source : le rang et les fans de l\'artiste sur la pastille Deezer, l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
     // Les fans arrivent après la lecture du morceau (une pause d'un lot, puis la relecture de la liste) : plus que les 30 s d'un test ordinaire.
     test.slow();
     await openCandidates(page, api, [{ deezerTrackId: 6000001 }]);
     const row = rowOf(page, 'E2E Track 6000001');
 
     await expect(row.getByTestId('candidate-source')).toBeVisible();
-    // Le rang ne se lit que dans le détail : rien sur la ligne repliée.
+    // Le libellé du rang n'est que dans le détail : rien de tel sur la ligne repliée (le chiffre est sur la pastille).
     await expect(row.getByTestId('candidate-rank')).toHaveCount(0);
     // Les fans de l'artiste arrivent juste après la lecture du morceau : la liste est relue le temps qu'ils viennent.
     await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });

@@ -10,9 +10,9 @@ public class SocialOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests
 
         Assert.Equal(
             [
-                "createGroup", "deleteAdminGroup", "deleteGroup", "drawRankingAlias", "getGeneralRanking", "getGroup", "getGroupDayScores", "getGroupRanking", "getGroupScores",
+                "createGroup", "deleteAdminGroup", "deleteGroup", "getGroup", "getGroupDayScores", "getGroupScores",
                 "getInvitation", "joinGroup", "leaveGroup", "listAdminGroupMembers", "listAdminGroups", "listMyGroups", "removeAdminGroupMember", "renameAdminGroup", "renameGroup", "resetAdminGroupName", "rotateGroupInviteCode",
-                "setRankingIdentity", "transferAdminGroupOwner", "transferGroupOwner",
+                "transferAdminGroupOwner", "transferGroupOwner",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path =>
@@ -24,12 +24,11 @@ public class SocialOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests
     {
         var document = await ReadDocumentAsync();
 
-        foreach (var id in new[] { "listMyGroups", "getGroup", "getGroupRanking", "getGroupScores", "getGroupDayScores", "getInvitation", "joinGroup", "leaveGroup", "deleteGroup", "rotateGroupInviteCode" })
+        foreach (var id in new[] { "listMyGroups", "getGroup", "getGroupScores", "getGroupDayScores", "getInvitation", "joinGroup", "leaveGroup", "deleteGroup", "rotateGroupInviteCode" })
             Assert.Null(Operation(document, id)["requestBody"]);
         Assert.NotNull(Operation(document, "createGroup")["requestBody"]);
         foreach (var status in new[] { "400", "403", "409" })
             Assert.NotNull(Operation(document, "createGroup")["responses"]![status]);
-        Assert.NotNull(Operation(document, "getGroupRanking")["responses"]!["404"]);
         Assert.NotNull(Operation(document, "getGroupScores")["responses"]!["404"]);
         Assert.NotNull(Operation(document, "joinGroup")["responses"]!["409"]);
         foreach (var id in new[] { "deleteAdminGroup", "resetAdminGroupName", "listAdminGroups", "listAdminGroupMembers" })
@@ -37,13 +36,5 @@ public class SocialOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests
         Assert.NotNull(Operation(document, "renameAdminGroup")["requestBody"]);
         Assert.NotNull(Operation(document, "renameAdminGroup")["responses"]!["400"]);
         Assert.Null(Operation(document, "deleteAdminGroup")["responses"]!["204"]!["content"]);
-        Assert.Null(Operation(document, "getGeneralRanking")["requestBody"]);
-        Assert.NotNull(Operation(document, "setRankingIdentity")["requestBody"]);
-        Assert.Null(Operation(document, "drawRankingAlias")["requestBody"]);
-        foreach (var id in new[] { "setRankingIdentity", "drawRankingAlias" })
-        {
-            Assert.NotNull(Operation(document, id)["responses"]!["403"]);
-            Assert.NotNull(Operation(document, id)["responses"]!["409"]);
-        }
     }
 }

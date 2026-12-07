@@ -171,7 +171,7 @@ export class FriendsHomeCardComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    // Elle arrive juste après la carte du défi, avant la carte Survie.
+    // Elle arrive juste après la carte du défi.
     afterNextRender(() => enterHomeCard(this.host.nativeElement, 0.06));
   }
 

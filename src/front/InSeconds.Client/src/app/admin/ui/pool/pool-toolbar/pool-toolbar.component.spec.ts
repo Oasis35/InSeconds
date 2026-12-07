@@ -100,7 +100,7 @@ describe('PoolToolbarComponent', () => {
     });
 
     it('les extraits manquants ne se comptent que dans la vue générale', () => {
-      expect(render({ view: 'runs', missingPreviewCount: 4 }).byTestId('pool-counts')!.textContent).not.toContain('admin.pool.missingPreviewCount');
+      expect(render({ view: 'daily', missingPreviewCount: 4 }).byTestId('pool-counts')!.textContent).not.toContain('admin.pool.missingPreviewCount');
     });
 
     it.each([['low', 'var(--color-fail)'], ['medium', 'var(--color-warn)'], ['high', 'var(--color-success)']] as const)(

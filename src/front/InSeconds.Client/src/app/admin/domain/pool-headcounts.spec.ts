@@ -24,13 +24,6 @@ describe('pool-headcounts', () => {
     expect(isDrawableTomorrow(poolTrack({ preview: 'unknown' }), NOW)).toBe(false);
   });
 
-  it('seul le cooldown du Daily compte : un morceau joué par la Survie reste tirable', () => {
-    const runsOnly = poolTrack({
-      usages: [{ mode: 'runs', usageCount: 3, lastUsedDate: '2026-12-02', unlockDate: '2026-12-30', inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
-    });
-    expect(isDrawableTomorrow(runsOnly, NOW)).toBe(true);
-  });
-
   it('poolHeadcounts : total, jouables, tirables demain', () => {
     const tracks = [
       poolTrack({ id: 1 }),

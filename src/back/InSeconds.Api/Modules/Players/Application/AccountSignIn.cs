@@ -44,15 +44,14 @@ public sealed class AccountSignIn(
     IEnumerable<IAccountCreationHook> accountCreationHooks,
     IDeviceSessionValidationCache validationCache,
     IHttpContextAccessor httpContext,
-    TimeProvider time,
-    IReservedPseudos reserved)
+    TimeProvider time)
 {
     public async Task<AccountSignInPlan> PrepareAsync(string email, string? pseudo, CancellationToken ct)
     {
         var existing = await store.FindAccountByEmailAsync(email, ct);
-        // Un pseudo est pris par un autre compte, ou par l'alias d'un autre joueur au classement général.
+        // Un pseudo est pris par un autre compte.
         var pseudoTaken = existing is null && pseudo is not null
-            && (await store.IsPseudoTakenAsync(pseudo, ct) || await reserved.IsReservedAsync(pseudo, current.PlayerId, ct));
+            && await store.IsPseudoTakenAsync(pseudo, ct);
 
         Guid? guest = null;
         if (existing is null && current.PlayerId is { } playerId && !await store.HasAccountAsync(playerId, ct))
@@ -85,8 +84,6 @@ public sealed class AccountSignIn(
             if (plan.GuestToConvert is { } guest)
             {
                 playerId = guest;
-                // Le compte a son pseudo : celui que l'invité s'était donné ne sert plus (rien n'est gardé en double).
-                (await store.FindPlayerAsync(guest, ct))?.SetGuestPseudo(null);
             }
             else
             {

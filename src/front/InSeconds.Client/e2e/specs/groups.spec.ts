@@ -1,10 +1,9 @@
 import type { Browser, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
-import { RunPage } from '../pages/run.page';
+import { loginAsPlayer } from '../fixtures/player-login';
 
 // Le classement entre amis (`/ranking`) : un compte crée un groupe, l'invitation (`/ranking/join/<code>`) le fait rejoindre, et seuls ses
-// membres voient son classement du Défi du jour (« Cette semaine », « Aujourd'hui »). Tout cela sans l'accès Survie, qui n'ajoute que la
-// pastille « Général » et l'onglet « Survie ».
+// membres voient son classement du Défi du jour (« Cette semaine », « Aujourd'hui »).
 
 /** Un autre joueur, dans son propre navigateur. */
 async function otherPlayer(browser: Browser): Promise<{ page: Page; close: () => Promise<void> }> {
@@ -27,8 +26,8 @@ test.describe('Groupes entre amis', () => {
     await api.reseed();
   });
 
-  test("sans l'accès Survie : un compte crée un groupe, un invité garde l'invitation jusqu'à son compte, un ami rejoint, le classement suit le défi", async ({ page, api, browser }) => {
-    const ownerId = await new RunPage(page).loginAsPlayer('lea-groupes@e2e.test', 'LeaGroupes');
+  test("un compte crée un groupe, un invité garde l'invitation jusqu'à son compte, un ami rejoint, le classement suit le défi", async ({ page, api, browser }) => {
+    await loginAsPlayer(page, 'lea-groupes@e2e.test', 'LeaGroupes');
 
     // L'onglet de la barre du bas ouvre le classement : sans groupe, l'invitation à en créer un.
     await page.goto('/daily');
@@ -61,7 +60,7 @@ test.describe('Groupes entre amis', () => {
     await expect(guest.page.getByTestId('join-name')).toHaveText('Les copains');
     await expect(guest.page.getByTestId('join-login')).toBeVisible();
     await expect(guest.page.getByTestId('join-submit')).toHaveCount(0);
-    await new RunPage(guest.page).loginAsPlayer('max-groupes@e2e.test', 'MaxGroupes');
+    await loginAsPlayer(guest.page, 'max-groupes@e2e.test', 'MaxGroupes');
     await guest.page.goto('/ranking');
     await guest.page.getByTestId('ranking-pending').click();
     await guest.page.getByTestId('join-submit').click();
@@ -71,7 +70,7 @@ test.describe('Groupes entre amis', () => {
 
     // Un ami qui a un compte rejoint le groupe et voit les trois membres, sans aucun point : personne n'a joué.
     const friend = await otherPlayer(browser);
-    await new RunPage(friend.page).loginAsPlayer('tom-groupes@e2e.test', 'TomGroupes');
+    await loginAsPlayer(friend.page, 'tom-groupes@e2e.test', 'TomGroupes');
     await friend.page.goto(link);
     await expect(friend.page.getByTestId('join-name')).toHaveText('Les copains');
     await friend.page.getByTestId('join-submit').click();
@@ -79,7 +78,6 @@ test.describe('Groupes entre amis', () => {
     await expect(friend.page.getByTestId('score-row')).toHaveCount(3);
     await expect(friend.page.getByTestId('score-pseudo')).toContainText(['LeaGroupes', 'MaxGroupes']);
     await expect(friend.page.getByTestId('score-unplayed')).toHaveCount(3);
-    await expect(friend.page.getByTestId('ranking-period-survie')).toHaveCount(0);
 
     // Léa joue son défi. Tom, qui n'a pas joué le sien, voit qu'elle a joué, sans son score.
     await api.completeSessionAs(await cookieOf(page));
@@ -113,53 +111,5 @@ test.describe('Groupes entre amis', () => {
     await page.reload();
     await expect(page.getByTestId('score-row')).toHaveCount(2);
     await expect(page.locator('[data-testid="score-row"][data-me="true"]')).toHaveCount(1);
-
-    // L'accès Survie n'ajoute que la pastille « Général » : le groupe garde son classement du Défi, sans onglet « Survie ».
-    await api.grantRunAccess(ownerId);
-    await page.goto('/ranking?period=survie');
-    await expect(page.getByTestId('ranking-general')).toBeVisible();
-    await expect(page.getByTestId('ranking-period-week')).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByTestId('ranking-period-survie')).toHaveCount(0);
-    await expect(page.getByTestId('score-row')).toHaveCount(2);
-    await expect(page.getByTestId('ranking-row')).toHaveCount(0);
-  });
-
-  test("le classement général : vide sans partie finie, le profil y mène ; les Hits se lisent depuis la Survie", async ({ page, api }) => {
-    const player = new RunPage(page);
-    const playerId = await player.loginAsPlayer('zoe-general@e2e.test', 'ZoeGeneral');
-    await api.grantRunAccess(playerId);
-
-    // La pastille « Général » : vide tant que personne n'a fini de partie.
-    await page.goto('/ranking');
-    await page.getByTestId('ranking-general').click();
-    await expect(page).toHaveURL(/\/ranking\?view=general$/);
-    await expect(page.getByTestId('general-empty')).toBeVisible();
-    // Pas de fenêtre : la ligne « Tu apparais sous ZoeGeneral · Modifier » ; l'alias musical se tire dans la feuille et se garde au rechargement.
-    await expect(page.getByTestId('general-identity-name')).toHaveText('ZoeGeneral');
-    await page.getByTestId('general-identity-edit').click();
-    await page.getByTestId('name-alias').click();
-    await expect(page.getByTestId('name-alias-value')).toHaveText(/^\S+ \S+ \d{2,3}$/);
-    const alias = (await page.getByTestId('name-alias-value').textContent())!.trim();
-    await page.getByTestId('name-save').click();
-    await expect(page.getByTestId('general-identity-name')).toHaveText(alias);
-    await page.reload();
-    await expect(page.getByTestId('general-identity-name')).toHaveText(alias);
-
-    // Le profil y mène, et ouvre directement le choix du nom.
-    await page.goto('/account/profile');
-    await page.getByTestId('profile-general-ranking').click();
-    await expect(page).toHaveURL(/\/ranking\?view=general&edit=name$/);
-    await expect(page.getByTestId('name-alias')).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('Escape');
-
-    // Les Hits : la ligne de l'accueil du mode ouvre la liste, rien n'est obtenu sans partie finie.
-    await page.goto('/survie');
-    await expect(page.getByTestId('run-hits-count')).toHaveText('0 / 17');
-    await page.getByTestId('run-hits-line').click();
-    await expect(page).toHaveURL(/\/survie\/hits$/);
-    await expect(page.getByTestId('hit')).toHaveCount(17);
-    await expect(page.getByTestId('hits-count')).toHaveText('0 / 17');
-    await page.getByTestId('hits-back').click();
-    await expect(page).toHaveURL(/\/survie$/);
   });
 });

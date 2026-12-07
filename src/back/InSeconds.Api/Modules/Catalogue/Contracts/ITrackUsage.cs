@@ -7,7 +7,7 @@ namespace InSeconds.Api.Modules.Catalogue.Contracts;
 /// <param name="UnlockDate">Premier jour où il redevient tirable (<c>LastUsedDate</c> + cooldown + 1, le cooldown se déduisant de la taille du
 /// pool), vide s'il n'a jamais servi.</param>
 /// <param name="UsedByMode">Le mode le déclare utilisé **sans** que cet usage compte pour le cooldown ni pour les dates : un mode dont les
-/// parties référencent le morceau (une clé étrangère) mais qui n'a pas de cooldown (Runs) répond ainsi, tout le reste à « aucun ».</param>
+/// parties référencent le morceau (une clé étrangère) mais qui n'a pas de cooldown répond ainsi, tout le reste à « aucun ».</param>
 /// <param name="AnswerCount">Réponses données sur ce morceau dans ce mode (un « Passer » compte).</param>
 /// <param name="FoundCount">Parmi elles, celles qui ont trouvé l'artiste ou le titre : l'admin en tire un taux, « les moins trouvés ».</param>
 public sealed record TrackUsage(

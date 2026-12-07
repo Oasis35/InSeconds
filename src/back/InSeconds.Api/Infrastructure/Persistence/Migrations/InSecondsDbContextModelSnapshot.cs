@@ -36,9 +36,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence("challenges_hilo", "daily")
                 .IncrementsBy(10);
 
-            modelBuilder.HasSequence("challenges_hilo", "runs")
-                .IncrementsBy(10);
-
             modelBuilder.HasSequence("device_sessions_hilo", "players")
                 .IncrementsBy(10);
 
@@ -46,9 +43,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                 .IncrementsBy(10);
 
             modelBuilder.HasSequence("sessions_hilo", "daily")
-                .IncrementsBy(10);
-
-            modelBuilder.HasSequence("sessions_hilo", "runs")
                 .IncrementsBy(10);
 
             modelBuilder.HasSequence("themes_hilo", "catalogue")
@@ -1101,11 +1095,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("device_class");
 
-                    b.Property<string>("GuestPseudo")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("guest_pseudo");
-
                     b.Property<DateTimeOffset?>("LastSeenAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_seen_at");
@@ -1114,277 +1103,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasName("pk_players");
 
                     b.ToTable("players", "players");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunAnswer", b =>
-                {
-                    b.Property<int>("SessionId")
-                        .HasColumnType("integer")
-                        .HasColumnName("session_id");
-
-                    b.Property<short>("Position")
-                        .HasColumnType("smallint")
-                        .HasColumnName("position");
-
-                    b.Property<DateTimeOffset>("AnsweredAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("answered_at");
-
-                    b.Property<bool>("ArtistCorrect")
-                        .HasColumnType("boolean")
-                        .HasColumnName("artist_correct");
-
-                    b.Property<bool>("Neutralized")
-                        .HasColumnType("boolean")
-                        .HasColumnName("neutralized");
-
-                    b.Property<int>("Points")
-                        .HasColumnType("integer")
-                        .HasColumnName("points");
-
-                    b.Property<bool>("TitleCorrect")
-                        .HasColumnType("boolean")
-                        .HasColumnName("title_correct");
-
-                    b.HasKey("SessionId", "Position")
-                        .HasName("pk_answers1");
-
-                    b.ToTable("answers", "runs");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunChallenge", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "challenges_hilo", "runs");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasColumnType("char(6)")
-                        .HasColumnName("code");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<string>("Rules")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("rules");
-
-                    b.Property<int>("Seed")
-                        .HasColumnType("integer")
-                        .HasColumnName("seed");
-
-                    b.HasKey("Id")
-                        .HasName("pk_challenges1");
-
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("ix_challenges_code");
-
-                    b.HasIndex("CreatedBy")
-                        .HasDatabaseName("ix_challenges_created_by");
-
-                    b.ToTable("challenges", "runs");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunChallengeTrack", b =>
-                {
-                    b.Property<int>("ChallengeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("challenge_id");
-
-                    b.Property<short>("Position")
-                        .HasColumnType("smallint")
-                        .HasColumnName("position");
-
-                    b.Property<short>("Round")
-                        .HasColumnType("smallint")
-                        .HasColumnName("round");
-
-                    b.Property<int>("TrackId")
-                        .HasColumnType("integer")
-                        .HasColumnName("track_id");
-
-                    b.HasKey("ChallengeId", "Position")
-                        .HasName("pk_challenge_tracks1");
-
-                    b.HasIndex("TrackId")
-                        .HasDatabaseName("ix_challenge_tracks_track_id1");
-
-                    b.HasIndex("ChallengeId", "TrackId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_challenge_tracks_challenge_id_track_id1");
-
-                    b.ToTable("challenge_tracks", "runs");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunLevel", b =>
-                {
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("player_id");
-
-                    b.Property<int>("LastDelta")
-                        .HasColumnType("integer")
-                        .HasColumnName("last_delta");
-
-                    b.Property<int?>("LastSessionId")
-                        .HasColumnType("integer")
-                        .HasColumnName("last_session_id");
-
-                    b.Property<int>("Points")
-                        .HasColumnType("integer")
-                        .HasColumnName("points");
-
-                    b.Property<int>("RunsPlayed")
-                        .HasColumnType("integer")
-                        .HasColumnName("runs_played");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("PlayerId")
-                        .HasName("pk_player_levels");
-
-                    b.ToTable("player_levels", "runs");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunReceivedChallenge", b =>
-                {
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("player_id");
-
-                    b.Property<int>("ChallengeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("challenge_id");
-
-                    b.Property<DateTimeOffset?>("DismissedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("dismissed_at");
-
-                    b.Property<DateTimeOffset>("ReceivedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("received_at");
-
-                    b.HasKey("PlayerId", "ChallengeId")
-                        .HasName("pk_received_challenges");
-
-                    b.HasIndex("ChallengeId")
-                        .HasDatabaseName("ix_received_challenges_challenge_id");
-
-                    b.ToTable("received_challenges", "runs");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunRecord", b =>
-                {
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("player_id");
-
-                    b.Property<DateTimeOffset>("AchievedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("achieved_at");
-
-                    b.Property<short>("BestRoundsPassed")
-                        .HasColumnType("smallint")
-                        .HasColumnName("best_rounds_passed");
-
-                    b.Property<int>("BestScore")
-                        .HasColumnType("integer")
-                        .HasColumnName("best_score");
-
-                    b.Property<int>("SessionId")
-                        .HasColumnType("integer")
-                        .HasColumnName("session_id");
-
-                    b.HasKey("PlayerId")
-                        .HasName("pk_records");
-
-                    b.HasIndex("SessionId")
-                        .HasDatabaseName("ix_records_session_id");
-
-                    b.ToTable("records", "runs");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunSession", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "sessions_hilo", "runs");
-
-                    b.Property<int>("ChallengeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("challenge_id");
-
-                    b.Property<DateTimeOffset?>("CurrentClockAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("current_clock_at");
-
-                    b.Property<decimal?>("CurrentListenedSeconds")
-                        .HasPrecision(4, 2)
-                        .HasColumnType("numeric(4,2)")
-                        .HasColumnName("current_listened_seconds");
-
-                    b.Property<short?>("CurrentPosition")
-                        .HasColumnType("smallint")
-                        .HasColumnName("current_position");
-
-                    b.Property<DateTimeOffset?>("CurrentServedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("current_served_at");
-
-                    b.Property<DateTimeOffset?>("EndedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("ended_at");
-
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("player_id");
-
-                    b.Property<short>("RoundsPassed")
-                        .HasColumnType("smallint")
-                        .HasColumnName("rounds_passed");
-
-                    b.Property<DateTimeOffset>("StartedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("started_at");
-
-                    b.Property<short>("Status")
-                        .HasColumnType("smallint")
-                        .HasColumnName("status");
-
-                    b.Property<int>("TotalScore")
-                        .HasColumnType("integer")
-                        .HasColumnName("total_score");
-
-                    b.HasKey("Id")
-                        .HasName("pk_sessions1");
-
-                    b.HasIndex("ChallengeId", "PlayerId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_sessions_challenge_player");
-
-                    b.HasIndex("PlayerId", "Status")
-                        .HasDatabaseName("ix_sessions_player_id_status");
-
-                    b.ToTable("sessions", "runs", t =>
-                        {
-                            t.HasCheckConstraint("ck_sessions_status", "status IN (0, 1, 2, 3)");
-                        });
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
@@ -1449,32 +1167,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_group_members_player_id");
 
                     b.ToTable("group_members", "social");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.RankingIdentity", b =>
-                {
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("player_id");
-
-                    b.Property<string>("Alias")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("citext")
-                        .HasColumnName("alias");
-
-                    b.Property<DateTimeOffset>("ChosenAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("chosen_at");
-
-                    b.HasKey("PlayerId")
-                        .HasName("pk_ranking_identity");
-
-                    b.HasIndex("Alias")
-                        .IsUnique()
-                        .HasDatabaseName("ix_ranking_identity_alias");
-
-                    b.ToTable("ranking_identity", "social");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -1791,103 +1483,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_legacy_tokens_player_player_id");
                 });
 
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunAnswer", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Runs.Domain.RunSession", null)
-                        .WithMany("Answers")
-                        .HasForeignKey("SessionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_answers_sessions_session_id");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunChallenge", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
-                        .WithMany()
-                        .HasForeignKey("CreatedBy")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_challenges_players_created_by");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunChallengeTrack", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Runs.Domain.RunChallenge", null)
-                        .WithMany("Tracks")
-                        .HasForeignKey("ChallengeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_challenge_tracks_challenges_challenge_id");
-
-                    b.HasOne("InSeconds.Api.Modules.Catalogue.Domain.Track", null)
-                        .WithMany()
-                        .HasForeignKey("TrackId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_challenge_tracks_tracks_track_id");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunLevel", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_player_levels_players_player_id");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunReceivedChallenge", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Runs.Domain.RunChallenge", null)
-                        .WithMany()
-                        .HasForeignKey("ChallengeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_received_challenges_challenges_challenge_id");
-
-                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_received_challenges_players_player_id");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunRecord", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_records_players_player_id");
-
-                    b.HasOne("InSeconds.Api.Modules.Runs.Domain.RunSession", null)
-                        .WithMany()
-                        .HasForeignKey("SessionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_records_run_session_session_id");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunSession", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Runs.Domain.RunChallenge", null)
-                        .WithMany()
-                        .HasForeignKey("ChallengeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_sessions_challenges_challenge_id");
-
-                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_sessions_players_player_id");
-                });
-
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
                 {
                     b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
@@ -1913,16 +1508,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_group_members_players_player_id");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.RankingIdentity", b =>
-                {
-                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_ranking_identity_players_player_id");
                 });
 
             modelBuilder.Entity("track_genres", b =>
@@ -1965,16 +1550,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.DailySession", b =>
-                {
-                    b.Navigation("Answers");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunChallenge", b =>
-                {
-                    b.Navigation("Tracks");
-                });
-
-            modelBuilder.Entity("InSeconds.Api.Modules.Runs.Domain.RunSession", b =>
                 {
                     b.Navigation("Answers");
                 });

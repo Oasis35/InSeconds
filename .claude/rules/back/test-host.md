@@ -20,16 +20,15 @@ Conventions des tests d'intégration (fixture, `ApiFactory`, harnais, noms) : `s
 
 ## Routes `/api/e2e` (`E2E/E2EEndpoints.cs`)
 
-`reset`, `reseed`, `seed-catalogue`, `seed-candidates` (met des candidats dans le sas et lance leur lecture : plus aucune route ne les importe), `generate-today`, `delete-challenge`, `login-as-admin`, `set-streak`, `runs/latest-tracks`, `last-email`, `throw`. Points à savoir :
+`reset`, `reseed`, `seed-catalogue`, `seed-candidates` (met des candidats dans le sas et lance leur lecture : plus aucune route ne les importe), `generate-today`, `delete-challenge`, `login-as-admin`, `set-streak`, `last-email`, `throw`. Points à savoir :
 
 - `reset` (`DatabaseResetter`, Respawn) vide **tous les schémas sauf** `public`, `infra`, `extensions`, `messaging` et `jobs`, lus en base à chaque appel : un nouveau module est couvert sans rien changer. Il remet aussi à zéro les emails capturés, le faux Deezer et son cache.
 - `seed-catalogue` (`CatalogueSeed`) : 55 morceaux dans un **ordre fixe**, les index comptent (défis d'avant-hier, d'hier et du jour, cooldowns variés, morceaux sans extrait) ; l'usage est écrit en **vrais défis** que le vrai `IDailyTrackUsage` relit. Genres et album notés comme lus : un contrôle nocturne lancé sur ce pool ne les change pas.
-- `login-as-admin` : le compte `admin-e2e@e2e.test`, par le chemin du dev-login, puis les droits `players.admin` et `players.tester` en base (le rôle ne donne pas l'accès Survie d'office) ; la session est neuve, le rôle relu en base.
-- `runs/latest-tracks` : les morceaux de la dernière playlist (rien ne les montre avant la réponse, piège 31) pour que les E2E sachent quoi répondre.
+- `login-as-admin` : le compte `admin-e2e@e2e.test`, par le chemin du dev-login, puis les droits `players.admin` et `players.tester` en base (le rôle ne donne pas le droit testeur d'office) ; la session est neuve, le rôle relu en base.
 
 ## Documents OpenAPI (`ApiDocs/OpenApiDocuments.cs`)
 
-- Un document par module, filtré par préfixes de routes : `players` (`api/players`, `api/admin/accounts`, `api/admin/players`), `catalogue` (`api/catalogue`, `api/admin/catalogue`), `daily` (`api/daily`, `api/admin/daily`), `runs` (`api/runs`, `api/admin/runs`), `social` (`api/social`, `api/admin/social`), `admin` (`api/admin/jobs`, `api/admin/system`). Un nouveau module = un `AddModuleDocument`, une classe fille de `Testing/OpenApiDocumentTests`, un client au front. `Microsoft.AspNetCore.OpenApi` n'est référencé que par l'hôte de test : l'API de prod ne sert aucun document (testé).
+- Un document par module, filtré par préfixes de routes : `players` (`api/players`, `api/admin/accounts`, `api/admin/players`), `catalogue` (`api/catalogue`, `api/admin/catalogue`), `daily` (`api/daily`, `api/admin/daily`), `social` (`api/social`, `api/admin/social`), `admin` (`api/admin/jobs`, `api/admin/system`). Un nouveau module = un `AddModuleDocument`, une classe fille de `Testing/OpenApiDocumentTests`, un client au front. `Microsoft.AspNetCore.OpenApi` n'est référencé que par l'hôte de test : l'API de prod ne sert aucun document (testé).
 - Contrat porté par les endpoints : `OperationId` de l'attribut Wolverine et `[ProducesResponseType<ProblemDetails>]`. Ces attributs ne changent ni le comportement ni le code généré.
 - Transformers de l'hôte : un seul tag par module, ni titre ni description déduits, pas de serveur, entiers en `integer`, décimaux en `number` sans le « nombre ou texte » de .NET, propriétés nulles d'un corps facultatives, pas de corps sur les 204, et suppression du 404 sans schéma que Wolverine déclare partout. Un changement de transformer change tous les documents : les régénérer tous.
 - Sous Windows, `OpenApi/` et `openapi/` sont le même dossier : le code est dans `ApiDocs/`, les JSON dans `openapi/`.

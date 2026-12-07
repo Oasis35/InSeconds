@@ -172,9 +172,9 @@ describe('TrackRoundComponent', () => {
       start();
       expect(element.querySelector('[data-testid="round-skip"]')?.textContent?.trim()).toBe('gameplay.round.skip');
 
-      fixture.componentInstance.skipLabelKey.set('runs.skip.label');
+      fixture.componentInstance.skipLabelKey.set('custom.skip.label');
       refresh();
-      expect(element.querySelector('[data-testid="round-skip"]')?.textContent?.trim()).toBe('runs.skip.label');
+      expect(element.querySelector('[data-testid="round-skip"]')?.textContent?.trim()).toBe('custom.skip.label');
     });
 
     it.each(['stacked', 'inline'] as const)('« Passer » est le même lien discret sous « Valider » (disposition %s)', (layout) => {

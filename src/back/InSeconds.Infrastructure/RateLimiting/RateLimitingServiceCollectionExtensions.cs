@@ -47,12 +47,6 @@ public static class RateLimitingServiceCollectionExtensions
             [RateLimitPolicies.DailyArchive] = (300, TimeSpan.FromMinutes(5), PartitionBy.Ip),
             // Un jour feuilleté a cinq morceaux, qu'on réécoute parfois : jamais gêné, mais pas de quoi vider le quota Deezer.
             [RateLimitPolicies.DailyArchivePreview] = (40, TimeSpan.FromMinutes(5), PartitionBy.Ip),
-            // Un run dure plusieurs minutes : 20 lancements en 10 minutes ne gênent aucun joueur, et bornent les tirages et les lignes créées.
-            [RateLimitPolicies.RunLaunch] = (20, TimeSpan.FromMinutes(10), PartitionBy.Player),
-            // Un lien s'ouvre une fois par ami : large pour un NAT partagé, trop étroit pour deviner des codes (31⁶ possibles).
-            [RateLimitPolicies.RunLink] = (60, TimeSpan.FromMinutes(5), PartitionBy.Ip),
-            // Même borne que l'extrait d'un jour passé : on réécoute quelques morceaux d'un run, sans vider le quota Deezer.
-            [RateLimitPolicies.RunHistoryPreview] = (40, TimeSpan.FromMinutes(5), PartitionBy.Player),
             // Un joueur crée ou rejoint quelques groupes : 20 écritures en 10 minutes ne gênent personne et bornent les lignes créées.
             [RateLimitPolicies.SocialWrite] = (20, TimeSpan.FromMinutes(10), PartitionBy.Player),
             // Valeurs très larges, à resserrer seulement après avoir regardé les 429 : une partie du jour, c'est un démarrage, cinq réponses. Par joueur, donc un réseau partagé (école, bureau) n'est jamais gêné ; sans identité, par IP.

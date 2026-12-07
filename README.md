@@ -20,7 +20,7 @@
 - A "Skip (0 pts)" button (with confirmation) moves on to the next track without answering
 - Scoring is entirely server-side - no client-side manipulation possible
 - On each reveal, see a histogram of how long other players needed to guess that track
-- Guest mode: play without signing up (only the anonymous global stats of the day; friend groups and the Survie general ranking need an account)
+- Guest mode: play without signing up (only the anonymous global stats of the day; friend groups need an account)
 - History of the daily challenge: a calendar of the month (one square per day, tinted by your score), the answers of every past day with your friends' scores that day, "Listen again" (the tracks you missed) and your "ear profile" (your average over time against the players, your best streak, when you find)
 - Optional linked accounts (open signup, passwordless magic-link login) - keeps history/streak across devices; guest play stays fully open regardless
 - Daily streak shown under the Start button (details panel on tap), with streak freezes for linked accounts (1 free on signup, +1 every 7 days, 2 max, used automatically on a missed day)
@@ -32,9 +32,7 @@
 - Installable on the home screen (PWA), updated automatically at a safe moment (never in the middle of a round)
 - List of the devices signed in to your account, sign out one device or all the others
 - Your data (GDPR): download a JSON copy of all your data and permanently delete your account ("Your data" section of the profile); devices unseen for 91 days and accounts inactive for 3 years are deleted automatically every night; what you type as an answer is never stored
-- Survie mode (`Runs` in the code, invitation-only for now): you chain rounds of 3 tracks, less and less well known, until you lose your 3 lives or finish the 8th round ("complete Series", with a bonus per remaining life); a round without a lost life gives one back and shortens the listening time (10, 5, 3, 2, 1, 0.5 s), a round with a lost life keeps it the same; a found track earns the points of its step, 45 s per track to answer, a theme to pick for each round from the 2nd; send the same playlist to friends with a link, beat their ghost and compare scores once you have played it
 - Friend groups for every account: a private ranking on the daily challenge (this week and today), with an invite link
-- Around Survie: a level shown as a disc (seven discs, from Scratched to Diamond), your Survie place in each friend group, a general ranking by level for the accounts that have access (under your pseudo or a musical alias), Hits (milestones earned by playing) and the history of your games (`/survie`; rules, screens and design in [`docs/runs/`](docs/runs/README.md))
 
 ## Quick start
 
@@ -80,7 +78,7 @@ Open `http://localhost:5176`.
 
 | Layer | Tech |
 |-------|------|
-| Backend | .NET 10, modular monolith (Players, Catalogue, Gameplay, Daily, Runs, Social), Wolverine (HTTP endpoints, transactions, outbox), FluentValidation, EF Core 10, Hangfire |
+| Backend | .NET 10, modular monolith (Players, Catalogue, Gameplay, Daily, Social), Wolverine (HTTP endpoints, transactions, outbox), FluentValidation, EF Core 10, Hangfire |
 | Database | PostgreSQL 17, one schema per module (Docker in dev, shared Postgres container on the VPS in production) |
 | Frontend | Angular 22 (standalone, zoneless, signals), NgRx SignalStore, Tailwind CSS v4, HTML audio element, PWA |
 | Music | Deezer API (search, 30s previews, covers) |
@@ -93,10 +91,10 @@ Open `http://localhost:5176`.
 ```
 InSeconds/
 ├── deploy/                    # VPS: shared Postgres and backups, Caddy, deploy scripts, Grafana dashboards
-├── docs/                      # Documentation (FR): entry point, game rules, tasks, architecture, operations, compliance, Survie mode, history
+├── docs/                      # Documentation (FR): entry point, game rules, tasks, architecture, operations, compliance, history
 ├── src/
 │   ├── back/                  # InSeconds.slnx: Api (modules), Infrastructure, Deezer, Waveform, Api.Testing, tests/
-│   └── front/InSeconds.Client/  # Angular app (account, gameplay, daily, runs, social, admin domains)
+│   └── front/InSeconds.Client/  # Angular app (account, gameplay, daily, social, admin domains)
 ├── docker-compose.yml         # Dev: database
 ├── docker-compose.staging.yml # Staging
 ├── docker-compose.prod.yml    # Production
@@ -136,7 +134,7 @@ cd src/front/InSeconds.Client
 E2E_DB_CONNECTION="Host=localhost;Port=5432;Database=inseconds_e2e;Username=inseconds;Password=<DB_PASSWORD>" npm run e2e
 ```
 
-`playwright.config.ts` starts the test host (port 5177) and `ng serve` (port 5178). The specs cover the game, login, profile, devices, your data, streak and freezes, Survie, groups, admin…
+`playwright.config.ts` starts the test host (port 5177) and `ng serve` (port 5178). The specs cover the game, login, profile, devices, your data, streak and freezes, groups, admin…
 
 ## Documentation
 
@@ -150,7 +148,6 @@ The detailed docs are in French.
 - [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md) - game rules (scoring, extensions, anti-cheat, streak) - what is actually enforced vs merely configured
 - [`docs/exploitation/`](docs/exploitation/) - VPS deployment, staging, backups, CI, emergency access
 - [`docs/conformite/`](docs/conformite/) - Deezer API terms, GDPR
-- [`docs/runs/`](docs/runs/README.md) - the Survie mode (rules, screens, design, what is left)
 - [`docs/taches.md`](docs/taches.md) - what is left to do
 - [`docs/historique/`](docs/historique/) - the project's history
 

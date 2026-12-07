@@ -40,13 +40,13 @@ describe('ShareButtonComponent', () => {
     expect(daily.querySelector('button')!.textContent).toContain('gameplay.share.button');
 
     TestBed.resetTestingModule();
-    const runs = render({ labelKey: 'runs.finished.share', copiedKey: 'runs.finished.shareCopied', failedKey: 'runs.finished.shareFailed', failed: true }).nativeElement as HTMLElement;
-    expect(runs.querySelector('button')!.textContent).toContain('runs.finished.share');
-    expect(runs.querySelector('p')!.textContent).toContain('runs.finished.shareFailed');
+    const custom = render({ labelKey: 'custom.share.share', copiedKey: 'custom.share.shareCopied', failedKey: 'custom.share.shareFailed', failed: true }).nativeElement as HTMLElement;
+    expect(custom.querySelector('button')!.textContent).toContain('custom.share.share');
+    expect(custom.querySelector('p')!.textContent).toContain('custom.share.shareFailed');
 
     TestBed.resetTestingModule();
-    const copied = render({ labelKey: 'runs.finished.share', copiedKey: 'runs.finished.shareCopied', copied: true }).nativeElement as HTMLElement;
-    expect(copied.querySelector('button')!.textContent).toContain('runs.finished.shareCopied');
+    const copied = render({ labelKey: 'custom.share.share', copiedKey: 'custom.share.shareCopied', copied: true }).nativeElement as HTMLElement;
+    expect(copied.querySelector('button')!.textContent).toContain('custom.share.shareCopied');
   });
 
   it('copié : un message de confirmation, une seule fois ; pas de message tant que rien n\'est copié', () => {

@@ -23,7 +23,7 @@ MAX_AGE_HOURS=$(read_env BACKUP_VERIFY_MAX_AGE_HOURS 26)
 MIN_ROW_PERCENT=$(read_env BACKUP_VERIFY_MIN_ROW_PERCENT 95)
 # Tables comparées à la prod : celles qui ne font que grossir (une purge nocturne vide les autres, ex. appareils, jetons).
 CHECKED_TABLES=(players.players players.accounts catalogue.tracks daily.challenges daily.challenge_tracks daily.sessions
-  daily.answers daily.streaks runs.challenges runs.sessions)
+  daily.answers daily.streaks)
 
 check_freshness() { # pose $latest (daily/<nom>) : la sauvegarde la plus récente de R2
   local names month now taken age_hours

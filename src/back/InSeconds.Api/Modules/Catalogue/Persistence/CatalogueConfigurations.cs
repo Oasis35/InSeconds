@@ -36,7 +36,7 @@ internal sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
         builder.Property(t => t.GenresCheckedAt);
         // genres_manual : le genre a été saisi par l'admin (relu chez Deezer chaque mois).
         builder.Property(t => t.GenresManual).HasDefaultValue(false);
-        // Les thèmes que l'admin a associés au morceau (Runs en tire les playlists à thème) : table de jonction track_themes, supprimée avec le morceau ;
+        // Les thèmes que l'admin a associés au morceau (un mode peut en tirer des playlists à thème) : table de jonction track_themes, supprimée avec le morceau ;
         // un thème que des morceaux ont ne se supprime pas (Restrict).
         builder.HasMany(t => t.Themes).WithMany().UsingEntity<Dictionary<string, object>>(
             TrackThemesTable,

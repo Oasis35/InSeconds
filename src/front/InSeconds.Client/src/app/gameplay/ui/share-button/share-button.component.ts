@@ -5,8 +5,7 @@ import { pop } from '../../../ui/motion/motion';
 import { ToastService } from '../../../ui/toast/toast.service';
 
 /**
- * Le bouton de partage de la fin d'une partie, commun aux modes (un mode n'importe pas l'autre) : « Partager mon score » au Daily, « Partager mon
- * score » (en contour neutre sous « Rejouer ») et « Partager la playlist » aux Setlist. Chaque mode donne ses clés de traduction ; les défauts sont ceux du Daily.
+ * Le bouton de partage de la fin d'une partie, commun aux modes (un mode n'importe pas l'autre) : « Partager mon score » au Daily, Chaque mode donne ses clés de traduction ; les défauts sont ceux du Daily.
  * Quand le navigateur n'a pas de partage natif, la grille est copiée : le bouton prend son libellé « copié », fait un petit rebond et un message le confirme
  * en bas de l'écran (le menu de partage du téléphone, lui, est celui du système : rien n'est animé).
  */
@@ -23,7 +22,7 @@ export class ShareButtonComponent {
   readonly labelKey = input('gameplay.share.button');
   readonly copiedKey = input('gameplay.share.copied');
   readonly failedKey = input('gameplay.share.failed');
-  /** Principal (le Daily) ; neutre quand une autre action est la principale de l'écran (« Rejouer » à la fin d'un run). */
+  /** Principal (le Daily) ; neutre quand une autre action est la principale de l'écran. */
   readonly variant = input<ButtonVariant>('primary');
   readonly share = output<void>();
 

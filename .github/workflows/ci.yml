@@ -373,7 +373,7 @@ jobs:
         group: [1, 2, 3]
     env:
       GROUP_1: Daily Social
-      GROUP_2: Catalogue Runs
+      GROUP_2: Catalogue
     defaults:
       run:
         working-directory: src/back

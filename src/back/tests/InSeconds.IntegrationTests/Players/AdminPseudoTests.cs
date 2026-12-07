@@ -58,19 +58,6 @@ public class AdminPseudoTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UnInvite_VoitSonPseudoRetire()
-    {
-        var guest = await _game.NewPlayerAsync();
-        await _game.Api.ExecuteAsync($"UPDATE players.players SET guest_pseudo = 'Insulte' WHERE id = '{guest.Id}'");
-
-        var response = await _admin.PostAsync(Route(guest.Id), null, Ct);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Null((await response.Content.ReadFromJsonAsync<ResetPseudoResponse>(Ct))!.Pseudo);
-        Assert.Equal(0L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM players.players WHERE id = '{guest.Id}' AND guest_pseudo IS NOT NULL"));
-    }
-
-    [Fact]
     public async Task JoueurInconnu_404()
     {
         var response = await _admin.PostAsync(Route(Guid.NewGuid()), null, Ct);

@@ -371,7 +371,7 @@ public class RefreshPreviewsHandlerTests
     [Fact]
     public async Task TousLesMorceauxSontControles_SaufLesDesactives_LeCooldownNExcluPlusRien()
     {
-        // Un mode (un run) peut tirer n'importe quel morceau, ceux du cooldown du Daily compris : le contrôle ne connaît plus le cooldown.
+        // Un mode (à venir) peut tirer n'importe quel morceau, ceux du cooldown du Daily compris : le contrôle ne connaît plus le cooldown.
         _store.Add(1, PreviewStatus.Available);
         _store.Add(2, PreviewStatus.Available);
         _store.Add(3, PreviewStatus.Available).Disable(Now);

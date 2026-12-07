@@ -29,7 +29,7 @@ public sealed record MemberPeriodScores(bool PlayedToday, int? TodayScore, int W
 public sealed record ModeScores(DateOnly Day, bool TodayRevealed, IReadOnlyDictionary<Guid, MemberPeriodScores> Members);
 
 /// <summary>
-/// Ce qu'un mode de jeu donne au classement par score d'un groupe (jour et semaine), sur le principe de <see cref="IMemberPerformanceSource"/> :
+/// Ce qu'un mode de jeu donne au classement par score d'un groupe (jour et semaine) :
 /// chaque mode qui a un score par jour **ajoute** son implémentation au conteneur (<c>services.AddScoped&lt;IMemberScoreSource, …&gt;()</c>), Social
 /// les interroge toutes sans connaître aucun mode et fait **un classement par mode**, jamais une moyenne des modes. Le mode décide de ce que le joueur
 /// qui regarde a le droit de voir (<see cref="ModeScores.TodayRevealed"/>).

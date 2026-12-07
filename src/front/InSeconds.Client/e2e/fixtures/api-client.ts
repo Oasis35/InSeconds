@@ -48,15 +48,6 @@ async function createGuestCookie(): Promise<string> {
 const MAGIC_LINK = /https?:\/\/[^\s"'<>]+\/account\/login\/verify\?token=[\w-]+/;
 const EMAIL_CHANGE_LINK = /https?:\/\/[^\s"'<>]+\/account\/confirm-email\?token=[\w-]+/;
 
-/** Un morceau de la dernière playlist de Run tirée (hôte de test) : de quoi y répondre juste, ou le priver d'extrait. */
-export interface RunTrack {
-  position: number;
-  round: number;
-  deezerTrackId: number;
-  artist: string;
-  title: string;
-}
-
 export class ApiTestClient {
   /** Dernier lien lu par adresse : un nouveau lien est attendu tant qu'il n'a pas changé (chaque jeton est neuf). */
   private readonly lastLinks = new Map<string, string>();
@@ -163,31 +154,12 @@ export class ApiTestClient {
     if (!abandonRes.ok) throw new Error(`abandon failed: ${abandonRes.status}`);
   }
 
-  /** Les 20 morceaux de la dernière playlist de Run tirée, dans l'ordre (le tirage est aléatoire, rien ne les montre avant la réponse). */
-  async latestRunTracks(): Promise<RunTrack[]> {
-    const res = await fetch(`${BASE}/api/e2e/runs/latest-tracks`);
-    if (!res.ok) throw new Error(`runs/latest-tracks failed: ${res.status}`);
-    return ((await res.json()) as { tracks: RunTrack[] }).tracks;
-  }
-
-  /** Le code (le lien `/survie/<code>`) de la dernière playlist de Run tirée. */
-  async latestRunCode(): Promise<string> {
-    const res = await fetch(`${BASE}/api/e2e/runs/latest-tracks`);
-    if (!res.ok) throw new Error(`runs/latest-tracks failed: ${res.status}`);
-    return ((await res.json()) as { code: string }).code;
-  }
-
   /** Met ces morceaux du faux Deezer dans le sas « À valider » (aucun écran ne les y dépose) ; leur lecture part en arrière-plan. */
   async seedCandidates(items: readonly { deezerTrackId: number; priority?: 'A' | 'B' | 'C' }[]): Promise<void> {
     const res = await fetch(`${BASE}/api/e2e/seed-candidates`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items }),
     });
     if (!res.ok) throw new Error(`E2E seed-candidates failed: ${res.status}`);
-  }
-
-  /** L'admin donne le droit « testeur » à ce joueur (ouvre Survie ; interrupteur de l'onglet Joueurs). */
-  async grantRunAccess(playerId: string): Promise<void> {
-    await this.grantPermission(playerId, 'players.tester');
   }
 
   /**

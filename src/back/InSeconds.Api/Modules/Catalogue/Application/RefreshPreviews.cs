@@ -12,7 +12,7 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 
 /// <summary>
 /// Recontrôle l'extrait (et met à jour le rang) de **tout le pool jouable**, cooldown compris : un mode peut tirer n'importe quel morceau
-/// (un run), pas seulement ceux que le défi de demain tirerait. Il (re)calcule aussi la forme des extraits dont elle manque, d'une ancienne
+/// (à venir), pas seulement ceux que le défi de demain tirerait. Il (re)calcule aussi la forme des extraits dont elle manque, d'une ancienne
 /// version ou périmée (Deezer a remplacé l'extrait : le nom du fichier a changé), avec l'adresse fraîche que le contrôle vient de lire. Lancé
 /// par la tâche <c>catalogue-refresh</c> chaque nuit, ou à la main depuis <c>/jobs</c> (c'est ainsi qu'on remplit les formes du pool existant).
 /// </summary>
@@ -64,7 +64,7 @@ public static class RefreshPreviewsHandler
         CancellationToken ct)
     {
         // Tout le pool, sauf les morceaux désactivés (jamais tirés par personne) : le cooldown n'exclut plus rien, car il n'est qu'une règle du
-        // Daily. Un run tire n'importe quel morceau ; le rang et l'extrait doivent être à jour partout.
+        // Daily. un mode peut tirer n'importe quel morceau ; le rang et l'extrait doivent être à jour partout.
         var candidates = await store.ListRefreshCandidatesAsync(ct);
         if (candidates.Count == 0)
         {

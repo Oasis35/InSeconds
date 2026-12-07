@@ -1,6 +1,6 @@
 import { patchState, signalStoreFeature, withMethods, withState } from '@ngrx/signals';
 
-/** État de l'historique d'un joueur sur un mode, un mois à la fois (Daily et Survie ont la même mécanique, pas la même forme de réponse). */
+/** État de l'historique d'un joueur sur un mode, un mois à la fois. */
 export interface MonthHistoryState<H> {
   status: 'loading' | 'ready' | 'error';
   history: H | null;

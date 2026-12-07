@@ -46,7 +46,7 @@ public static class ResetPseudoEndpoint
 
     /// <summary>
     /// <c>POST /api/admin/accounts/{playerId}/pseudo/reset</c> : remet à zéro un pseudo inapproprié. Un compte reçoit un pseudo de remplacement
-    /// (« Joueur4821 », libre) ; le pseudo d'un invité est simplement retiré. Le joueur le change ensuite à sa guise (profil). 404
+    /// (« Joueur4821 », libre) ; un invité n'a pas de pseudo, rien ne change. Le joueur le change ensuite à sa guise (profil). 404
     /// <c>common.not_found</c> pour un joueur inconnu.
     /// </summary>
     [WolverinePost("/api/admin/accounts/{playerId}/pseudo/reset", OperationId = "resetPlayerPseudo")]
@@ -60,8 +60,7 @@ public static class ResetPseudoEndpoint
             return new ResetPseudoResponse(account.Pseudo);
         }
 
-        moderation.Player!.SetGuestPseudo(null);
-        PlayersLog.PseudoReset(logger, moderation.Player.Id, moderation.AdminId);
+        PlayersLog.PseudoReset(logger, moderation.Player!.Id, moderation.AdminId);
         return new ResetPseudoResponse(null);
     }
 }

@@ -29,7 +29,7 @@ connectés au réseau `shared-postgres`.
 
 ### Contenu de la base `inseconds`
 
-Un schéma par module de l'API (`players`, `catalogue`, `daily`, `runs`, `social`),
+Un schéma par module de l'API (`players`, `catalogue`, `daily`, `social`),
 plus `infra` (réglages, clés Data Protection, passages des sauvegardes), `messaging` (outbox Wolverine), `jobs`
 (Hangfire) et `extensions` (`citext`). Les migrations de l'API créent ces schémas : rien à
 faire à la main (détail : `CLAUDE.md` racine § Modèle de données). L'utilisateur `inseconds`
@@ -236,7 +236,7 @@ en cinq étapes (chaque ligne du journal et chaque message d'échec les nomment,
 4. **contenu** : défi du jour de la sauvegarde présent (ou celui de la veille), dernière migration de la sauvegarde connue de la prod, et
    nombre de lignes des tables qui ne font que grossir au moins égal à 95 % de la prod (`BACKUP_VERIFY_MIN_ROW_PERCENT`) ; la prod n'est
    que lue. Tables comptées (`CHECKED_TABLES` de `backup-verify.sh`) : `players.players`, `players.accounts`, `catalogue.tracks`,
-   `daily.challenges`, `daily.challenge_tracks`, `daily.sessions`, `daily.answers`, `daily.streaks`, `runs.challenges`, `runs.sessions` ;
+   `daily.challenges`, `daily.challenge_tracks`, `daily.sessions`, `daily.answers`, `daily.streaks` ;
 5. **compte rendu** : ligne `verify` dans `infra.backup_runs`, signal au contrôle healthchecks.io `inseconds-backup-restore`, logs vers Grafana.
 
 Il tourne **chaque nuit à 4 h UTC**, une heure après la sauvegarde, par le timer `inseconds-backup-verify.timer` (`systemd/`,

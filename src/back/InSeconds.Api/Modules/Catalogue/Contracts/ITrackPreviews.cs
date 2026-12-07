@@ -13,8 +13,7 @@ public interface ITrackPreviews
     Task<IReadOnlyDictionary<int, string>> GetUrlsAsync(IReadOnlyCollection<TrackInfo> tracks, CancellationToken ct);
 
     /// <summary>
-    /// L'extrait d'un morceau, en distinguant « Deezer n'en a pas » (réponse déterminée : un mode peut en tirer une conséquence, Runs neutralise le
-    /// morceau) de « Deezer n'a pas répondu » (panne, quota : l'état réel est inconnu, rien ne doit en être conclu, piège 16).
+    /// L'extrait d'un morceau, en distinguant « Deezer n'en a pas » (réponse déterminée : un mode peut en tirer une conséquence) de « Deezer n'a pas répondu » (panne, quota : l'état réel est inconnu, rien ne doit en être conclu, piège 16).
     /// </summary>
     Task<TrackPreview> GetAsync(TrackInfo track, CancellationToken ct);
 }

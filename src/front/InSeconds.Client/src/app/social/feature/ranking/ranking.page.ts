@@ -23,7 +23,6 @@ import { GroupView, groupViewOf, playLinkOf, todayRows, weekRows } from '../../d
 import { LeaveOwnerData, LeaveOwnerSheet } from './leave-owner.sheet';
 import { ManageGroupChoice, ManageGroupData, ManageGroupSheet } from './manage-group.sheet';
 import { RenameGroupData, RenameGroupSheet } from './rename-group.sheet';
-import { GeneralRankingComponent } from '../general-ranking/general-ranking.component';
 import { ScoreListComponent } from '../../ui/score-list/score-list.component';
 import { TodayPlayedComponent } from '../../ui/today-played/today-played.component';
 
@@ -34,8 +33,7 @@ const VIEWS: readonly { readonly id: GroupView; readonly labelKey: string }[] = 
 ];
 
 /**
- * Le classement (`/ranking`, `?group=<id>`, `?period=today`, `?view=general`) : une pastille par groupe et, sous le groupe, « Créer un nouveau groupe » (plus « Général », le
- * classement général par niveau, pour qui a l'accès Survie), puis le classement du Défi du jour du groupe choisi, « Cette semaine » (points des
+ * Le classement (`/ranking`, `?group=<id>`, `?period=today`) : une pastille par groupe et, sous le groupe, « Créer un nouveau groupe », puis le classement du Défi du jour du groupe choisi, « Cette semaine » (points des
  * sept derniers jours et un point par jour joué) ou « Aujourd'hui » (fermé tant que le joueur n'a pas fini son défi : seulement qui a joué). La
  * ligne du joueur est en orange. Puis « Inviter un ami » et « Quitter le groupe ». Seul dans son groupe : l'invitation à y faire venir ses amis. Sans groupe : « Joue contre tes amis ». Sans compte : l'invitation à en
  * créer un (un groupe exige un compte). Seuls les membres d'un groupe voient les pseudos des autres : le serveur le garantit.
@@ -44,7 +42,7 @@ const VIEWS: readonly { readonly id: GroupView; readonly labelKey: string }[] = 
   selector: 'app-ranking-page',
   imports: [HomeLegalLineComponent,
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, InstagramLinkComponent, ButtonComponent,
-    GeneralRankingComponent, ScoreListComponent, TodayPlayedComponent,
+    ScoreListComponent, TodayPlayedComponent,
   ],
   providers: [GroupsStore, GroupShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,13 +75,7 @@ export class RankingPage {
     { initialValue: null },
   );
 
-  /** `?edit=name` (le lien du profil) : le choix du nom s'ouvre avec le classement général. */
-  protected readonly editName = toSignal(this.params.pipe(map(params => params.get('edit') === 'name')), { initialValue: false });
-
   protected readonly chrome = inject(ShellChromeStore);
-  private readonly generalRequested = toSignal(this.params.pipe(map(params => params.get('view') === 'general')), { initialValue: false });
-  /** `?view=general` : le classement général à la place de celui d'un groupe, pour qui a l'accès Survie (il se classe par niveau). */
-  protected readonly general = computed(() => this.generalRequested() && this.chrome.survieKnown() && this.chrome.survie());
 
   private readonly period = toSignal(this.params.pipe(map(params => params.get('period'))), { initialValue: null });
   /** L'onglet du groupe : la semaine par défaut. */

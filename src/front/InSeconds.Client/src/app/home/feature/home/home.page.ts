@@ -15,7 +15,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
 /**
  * L'accueil (`/`), neutre : l'en-tête, la carte du défi (`HOME_CHALLENGE`, fournie par le domaine du défi) et les cartes des autres domaines
  * (`<app-home-mode-entries>`), avec **une seule tuile du moment** (la prochaine action). Défi à jouer : la carte du défi en tête, puis les
- * autres cartes. Défi fait : les cartes de tête des autres modes (la Survie, si le joueur y a accès) passent devant, puis le résultat, puis le
+ * autres cartes. Défi fait : les cartes de tête des autres modes passent devant, puis le résultat, puis le
  * reste. Cette page ne connaît ni le défi ni aucun mode : elle lit seulement l'avancement de la carte (`HomePhase`).
  */
 @Component({

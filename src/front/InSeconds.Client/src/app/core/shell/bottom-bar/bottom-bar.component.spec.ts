@@ -41,13 +41,13 @@ describe('BottomBarComponent', () => {
   });
 
   it('disparaît pendant une manche et hors du jeu', async () => {
-    expect((await render('/survie', { immersive: true })).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
+    expect((await render('/ranking', { immersive: true })).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
     TestBed.resetTestingModule();
     expect((await render('/legal', {})).el.querySelector('[data-testid="bottom-bar"]')).toBeNull();
   });
 
   it("le défi du jour à faire s'agite, pas quand il est joué", async () => {
-    const { el, fixture, chrome } = await render('/survie', { dailyDone: false });
+    const { el, fixture, chrome } = await render('/ranking', { dailyDone: false });
     expect(el.querySelector('[data-testid="daily-pending"]')).not.toBeNull();
     chrome.setChallengePending('daily', false);
     fixture.detectChanges();
@@ -63,7 +63,7 @@ describe('BottomBarComponent', () => {
   });
 
   it("l'historique a un seul onglet pour ses deux pages, et n'allume pas celui du mode", async () => {
-    const { el } = await render('/history/survie/12', {});
+    const { el } = await render('/history/daily/2026-12-01', {});
     expect(el.querySelector('[data-testid="tab-history"]')?.getAttribute('aria-current')).toBe('page');
     expect(el.querySelector('[data-testid="tab-history"]')?.getAttribute('href')).toBe('/history');
     expect(el.querySelector('[data-testid="tab-daily"]')?.getAttribute('aria-current')).toBeNull();
@@ -78,8 +78,8 @@ describe('BottomBarComponent', () => {
     expect(el.querySelector('[data-testid="tab-daily"]')?.getAttribute('aria-current')).toBeNull();
   });
 
-  it("quatre entrées : pas d'onglet Setlist, l'accueil reste allumé sur ses pages et la barre ne porte plus les liens légaux", async () => {
-    const { el } = await render('/survie', {});
+  it("quatre entrées : l'accueil reste allumé sur ses pages et la barre ne porte plus les liens légaux", async () => {
+    const { el } = await render('/daily', {});
     expect([...el.querySelectorAll('nav a')].map(a => a.getAttribute('data-testid'))).toEqual(['tab-daily', 'tab-ranking', 'tab-history', 'tab-account']);
     expect(el.querySelector('[data-testid="tab-daily"]')?.getAttribute('aria-current')).toBe('page');
     expect(el.querySelector('a[href="/legal"]')).toBeNull();
@@ -103,7 +103,7 @@ describe('BottomBarComponent', () => {
     const daily = vi.fn(async () => false);
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([{ path: '**', children: [] }]), { provide: CHALLENGE_STATUS_SOURCES, multi: true, useValue: source(daily) }] });
     const chrome = TestBed.inject(ShellChromeStore);
-    await TestBed.inject(Router).navigateByUrl('/survie');
+    await TestBed.inject(Router).navigateByUrl('/ranking');
     TestBed.createComponent(BottomBarComponent).detectChanges();
     for (let i = 0; i < 6; i++) { TestBed.tick(); await Promise.resolve(); }
     expect(daily).toHaveBeenCalledTimes(1);

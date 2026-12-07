@@ -45,7 +45,7 @@ internal sealed class CatalogueApi : IAsyncDisposable
     /// <summary>L'usage par le premier mode (le Daily, dans l'esprit des tests).</summary>
     public TestTrackUsage Usage { get; }
 
-    /// <summary>L'usage par un second mode, qui n'a ni cooldown ni défi du jour (Runs) : il peut seulement déclarer un morceau utilisé.</summary>
+    /// <summary>L'usage par un second mode, qui n'a ni cooldown ni défi du jour : il peut seulement déclarer un morceau utilisé.</summary>
     public TestTrackUsage OtherMode { get; }
 
     public FakeTimeProvider Time { get; }

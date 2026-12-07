@@ -75,12 +75,6 @@ public static class SocialErrorCodes
     /// <summary>Le membre à retirer n'est pas (ou plus) dans le groupe.</summary>
     public const string MemberNotFound = "social.member_not_found";
 
-    /// <summary>Deux tirages ont donné le même alias au même instant : le second recommence (rarissime, le tirage est sous verrou).</summary>
-    public const string AliasTaken = "social.alias_taken";
-
-    /// <summary>Le nom au classement général se choisit entre <c>pseudo</c> et <c>alias</c>.</summary>
-    public const string InvalidRankingMode = "social.invalid_ranking_mode";
-
     /// <summary>Le jour des scores d'un groupe s'écrit <c>aaaa-mm-jj</c> et n'est pas dans le futur.</summary>
     public const string InvalidDate = "social.invalid_date";
 }
@@ -114,9 +108,6 @@ internal static class GroupHandOver
 
 internal static class SocialProblems
 {
-    public static ProblemDetails AliasTaken() =>
-        ApiProblem.Of(StatusCodes.Status409Conflict, SocialErrorCodes.AliasTaken, "Cet alias vient d'être pris : tires-en un autre.");
-
     public static ProblemDetails AccountRequired() =>
         ApiProblem.Of(StatusCodes.Status403Forbidden, SocialErrorCodes.AccountRequired, "Il faut un compte pour utiliser un groupe.");
 
@@ -198,7 +189,4 @@ internal static partial class SocialLog
     [LoggerMessage(EventId = 1812, Level = LogLevel.Information, Message = "Groupe {GroupId} renommé par son créateur {PlayerId}")]
     public static partial void GroupRenamed(ILogger logger, int groupId, Guid playerId);
 
-    /// <summary>Jamais l'alias ni le pseudo : l'identifiant et le mode seulement.</summary>
-    [LoggerMessage(EventId = 1808, Level = LogLevel.Information, Message = "{PlayerId} a changé son nom au classement général ({RankingNameMode})")]
-    public static partial void RankingIdentityChanged(ILogger logger, Guid playerId, string rankingNameMode);
 }

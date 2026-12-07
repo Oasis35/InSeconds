@@ -1,8 +1,8 @@
 namespace InSeconds.Deezer;
 
 /// <summary>
-/// Un morceau tel que Deezer le décrit. <see cref="Rank"/> est le rang Deezer (popularité), qui servira à la
-/// tranches de notoriété du mode Runs ; <see cref="PreviewUrl"/> est vide quand Deezer n'a pas d'extrait. <see cref="ArtistId"/> est
+/// Un morceau tel que Deezer le décrit. <see cref="Rank"/> est le rang Deezer (popularité), qui sert aux
+/// tranches de notoriété ; <see cref="PreviewUrl"/> est vide quand Deezer n'a pas d'extrait. <see cref="ArtistId"/> est
 /// l'artiste chez Deezer (de quoi lire ses fans par <see cref="IArtistLookup"/>), vide quand la réponse ne le donne pas.
 /// </summary>
 public sealed record DeezerTrack(

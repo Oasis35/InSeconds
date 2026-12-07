@@ -41,12 +41,12 @@ describe('anyFoundRate et petit effectif', () => {
     const track = poolTrack({
       usages: [
         { mode: 'daily', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 10, foundCount: 6 },
-        { mode: 'runs', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 10, foundCount: 2 },
+        { mode: 'autre', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 10, foundCount: 2 },
       ],
     });
     expect(anyFoundRate(track)).toBe(40);
     expect(anyFoundRate(track, 'daily')).toBe(60);
-    expect(anyFoundRate(track, 'runs')).toBe(20);
+    expect(anyFoundRate(track, 'autre')).toBe(20);
   });
 
   it('sans réponse, pas de taux', () => {

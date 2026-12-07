@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { Group, GroupRanking, GroupStanding, preferredGroupId, standingOf } from '../domain/group';
+import { Group, preferredGroupId } from '../domain/group';
 import { GroupScores } from '../domain/group-scores';
 import { LastGroup } from './last-group';
 import { SocialApi } from './social.api';
@@ -17,15 +17,13 @@ interface GroupsState {
   scores: GroupScores | null;
   scoresFor: number | null;
   scoresStatus: Status;
-  /** La place du joueur dans chacun de ses groupes, par niveau Survie (la fin d'une partie de Survie) ; `null` tant qu'elle n'est pas lue. */
-  standings: readonly GroupStanding[] | null;
 }
 
 const NOTHING_READ = { scores: null, scoresFor: null, scoresStatus: 'idle' } as const;
 
-/** Les groupes du joueur, le classement du Défi de celui qu'il regarde et sa place Survie dans chacun. À fournir à la page. */
+/** Les groupes du joueur et le classement du Défi de celui qu'il regarde. À fournir à la page. */
 export const GroupsStore = signalStore(
-  withState<GroupsState>({ status: 'idle', groups: [], maxGroups: 0, selectedId: null, ...NOTHING_READ, standings: null }),
+  withState<GroupsState>({ status: 'idle', groups: [], maxGroups: 0, selectedId: null, ...NOTHING_READ }),
   withComputed(store => ({
     selected: computed(() => store.groups().find(group => group.id === store.selectedId()) ?? null),
     canCreate: computed(() => store.status() === 'ready' && store.groups().length < store.maxGroups()),
@@ -108,18 +106,6 @@ export const GroupsStore = signalStore(
         }
         await this.load(groupId);
         return true;
-      },
-
-      /** Lit mes groupes et ma place dans chacun (la fin d'une partie, avec ce que la partie a ajouté au niveau pour en tirer une montée). Une erreur laisse la liste vide : ces lignes sont un plus. */
-      async loadStandings(delta: number | null = null): Promise<void> {
-        try {
-          const { groups, maxGroups } = await api.myGroups();
-          patchState(store, { status: 'ready', groups, maxGroups });
-          const rankings = await Promise.all(groups.map(group => api.ranking(group.id).catch(() => null)));
-          patchState(store, { standings: rankings.filter((ranking): ranking is GroupRanking => ranking !== null).map(ranking => standingOf(ranking, delta)) });
-        } catch {
-          patchState(store, { status: 'error', standings: [] });
-        }
       },
     };
   }),

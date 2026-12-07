@@ -12,7 +12,7 @@ function render<T>(component: new () => T, inputs: Record<string, unknown>) {
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   fixture.detectChanges();
   const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a'));
-  return { element: fixture.nativeElement as HTMLElement, links, hrefs: links.map(a => a.getAttribute('href')), lit: links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href')) };
+  return { fixture, element: fixture.nativeElement as HTMLElement, links, hrefs: links.map(a => a.getAttribute('href')), lit: links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href')) };
 }
 
 describe('barre du bas de l\'admin', () => {
@@ -74,6 +74,18 @@ describe('rail de l\'admin', () => {
 
     expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
     expect(lit).toEqual(['/admin/groupes']);
+  });
+
+  it('la loupe de recherche est sur la même ligne que le logo et demande la recherche au clic', () => {
+    const { element, fixture } = render(AdminRailComponent, { counts: { candidates: null } });
+    let requested = 0;
+    fixture.componentInstance.searchRequested.subscribe(() => requested++);
+    const search = element.querySelector<HTMLButtonElement>('[data-testid="search-open"]')!;
+
+    expect(search.parentElement).toBe(element.querySelector('a[href="/"]')!.parentElement);
+    expect(search.getAttribute('aria-label')).toBe('admin.search.open');
+    search.click();
+    expect(requested).toBe(1);
   });
 
   it('l\'entrée Système porte la pastille de l\'état : verte, ou rouge avec le nombre d\'alertes ; rien tant que l\'état n\'est pas lu', () => {

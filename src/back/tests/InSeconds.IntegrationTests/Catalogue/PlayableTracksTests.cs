@@ -7,7 +7,7 @@ using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 namespace InSeconds.IntegrationTests.Catalogue;
 
 /// <summary>
-/// Les morceaux jouables (<see cref="ITrackDirectory.ListPlayableIdsAsync"/>) : ceux que le Daily et la Survie ont le droit de tirer. Non désactivés et
+/// Les morceaux jouables (<see cref="ITrackDirectory.ListPlayableIdsAsync"/>) : ceux que le Daily a le droit de tirer. Non désactivés et
 /// extrait disponible, triés par identifiant : le tirage du défi en dépend (piège 16 : un extrait de statut inconnu ou absent ne se tire pas).
 /// </summary>
 public class PlayableTracksTests(PostgresFixture postgres) : IAsyncLifetime
