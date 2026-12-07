@@ -27,6 +27,22 @@ public sealed class DailyLogTests
     }
 
     [Fact]
+    public void Indice_TexteLuParLeTableauGrafana_SansLeContenuDeLIndice()
+    {
+        var logger = new CapturingLogger<DailyLogTests>();
+
+        DailyLog.HintTaken(logger, 2, PlayerId, 42, 3);
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(1317, entry.EventId.Id);
+        Assert.Equal($"Indice niveau 2 pris par {PlayerId} (partie 42, morceau n°3)", entry.Message);
+        // Le niveau et la position seulement : jamais ce que l'indice révèle.
+        Assert.Equal(
+            new[] { "HintLevel", "PlayerId", "SessionId", "TrackPosition" }.Order(),
+            entry.Properties.Select(p => p.Key).Where(k => k != "{OriginalFormat}").Order());
+    }
+
+    [Fact]
     public void Reponse_SansLaReponseSaisie()
     {
         var logger = new CapturingLogger<DailyLogTests>();

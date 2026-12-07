@@ -74,6 +74,8 @@
     "daily": {
       "abandoned": "Tu as abandonné le défi d'aujourd'hui.",
       "already_answered": "Tu as déjà répondu à ce morceau.",
+      "hint_limit_reached": "Tu as pris tous les indices de ce défi.",
+      "hint_locked": "Pas encore d'indice : écoute un peu plus.",
       "already_played": "Tu as déjà joué le défi d'aujourd'hui.",
       "invalid_month": "Mois invalide : le format attendu est aaaa-mm.",
       "listened_duration_below_verified_minimum": "Le palier annoncé est plus court que ce que tu as écouté.",
@@ -1441,6 +1443,24 @@
     }
   },
   "daily": {
+    "hint": {
+      "take": "Prendre l'indice : {{ level }}",
+      "fromSeconds": "Indice dès {{ seconds }}",
+      "none": "Plus d'indice",
+      "ofChallenge": "du défi",
+      "stock": "{{ remaining }} sur {{ total }} indices restants pour ce défi",
+      "level": {
+        "1": "Décennie",
+        "2": "Initiales artiste",
+        "3": "Initiales titre",
+        "4": "Tout"
+      },
+      "fact": {
+        "decade": "Années {{ short }}",
+        "artist_initials": "Artiste : {{ value }}",
+        "title_initials": "Titre : {{ value }}"
+      }
+    },
     "header": {
       "track": "Piste {{ current }} / {{ total }}"
     },

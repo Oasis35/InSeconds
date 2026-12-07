@@ -30,6 +30,8 @@ paths:
 | `Daily:AllowedDurationsSeconds` | `[0.5,1,1.5,2,3,5,10]` | positifs, moins de 100 s, deux décimales au plus (`numeric(4,2)`) |
 | `Daily:DurationScores` | `[{"seconds":0.5,"score":1000},{"seconds":1,"score":850},{"seconds":1.5,"score":700},{"seconds":2,"score":550},{"seconds":3,"score":400},{"seconds":5,"score":250},{"seconds":10,"score":100}]` | liste d'objets ; secondes positives, points non négatifs |
 | `Daily:RetryScorePercent` | `70` | 0 à 100 ; part du score de la seconde tentative, 0 la désactive (piège 51) |
+| `Daily:HintsPerChallenge` | `2` | 0 à 5 ; indices pour tout le défi (0 : aucun), piège 55 |
+| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | de 1 à 4 durées positives et strictement croissantes, de moins de 100 s, deux décimales au plus (liste : pas de valeur initiale, propriété `EffectiveHintUnlockDurationsSeconds`) ; le niveau `n` s'ouvre à la `n`-ième durée |
 | `Daily:StreakFreezeEveryDays` / `StreakFreezeMax` / `StreakLostNudgeMinDays` | `7` / `2` / `2` | non négatifs ; 0 jour : aucun gel gagné |
 | `Runs:Lives` | `3` | 1 à 10, figé |
 | `Runs:TracksPerRound` | `3` | 1 à 20, figé |

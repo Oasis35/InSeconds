@@ -3,7 +3,9 @@ import { Provider } from '@angular/core';
 import { DailyApi } from '../daily.api';
 import {
   AnswerToSend, AnsweredTrack, DailySettings, DailyToday, DayStats, StartOutcome, StartedSession, SubmitOutcome,
+
 } from '../../domain/daily';
+import { HintOutcome } from '../../domain/hint';
 import { EMPTY_STREAK } from '../../domain/streak';
 import { ArchiveDay, ArchiveMe, ArchiveTrack, NOBODY } from '../../domain/archive';
 import { DailyHistory } from '../../domain/history';
@@ -16,6 +18,8 @@ export const SETTINGS: DailySettings = {
   allowedDurationsSeconds: [0.5, 1, 2, 5],
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 2, score: 550 }, { seconds: 5, score: 250 }],
   retryScorePercent: 70,
+  hintsPerChallenge: 2,
+  hintUnlockSeconds: [1, 2, 5, 10],
 };
 
 export const TODAY = (over: Partial<DailyToday> = {}): DailyToday => ({
@@ -30,6 +34,7 @@ export const SESSION = (over: Partial<StartedSession> = {}): StartedSession => (
   nextPosition: 1,
   completedAnswers: [],
   currentTrack: null,
+  hintsRemaining: 2,
   ...over,
 });
 
@@ -131,6 +136,14 @@ export class FakeDailyApi {
     return this.result(outcome).then<SubmitOutcome>(answered => ({ kind: 'answered', answered }));
   }
 
+  /** Ce que le serveur répond à la prochaine demande d'indice (le stock restant diminue de lui-même à chaque « ok »). */
+  hintOutcome: HintOutcome = { kind: 'ok', hint: { level: 1, facts: [{ kind: 'decade', value: '1990' }] }, hintsRemaining: 1 };
+
+  requestHint(sessionId: number, position: number): Promise<HintOutcome> {
+    this.calls.push(`hint ${sessionId}/${position}`);
+    return Promise.resolve(this.hintOutcome);
+  }
+
   /** Vrai : l'abandon échoue (le serveur ne répond pas). */
   abandonError = false;
 
@@ -194,6 +207,7 @@ export function provideFakeDailyApi(fake: FakeDailyApi): Provider {
       settings: () => fake.settingsCall(),
       start: () => fake.startCall(),
       updateListening: (s: number, p: number, sec: number) => fake.updateListening(s, p, sec),
+      requestHint: (s: number, p: number) => fake.requestHint(s, p),
       submitAnswer: (s: number, a: AnswerToSend) => fake.submitAnswer(s, a),
       abandon: (s: number) => fake.abandon(s),
       stats: () => fake.statsCall(),

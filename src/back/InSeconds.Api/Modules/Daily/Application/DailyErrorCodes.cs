@@ -38,6 +38,12 @@ public static class DailyErrorCodes
     /// <summary>Le palier annoncé est inférieur à la durée que le serveur a vu écouter sur ce morceau (anti-triche).</summary>
     public const string ListenedBelowMinimum = "daily.listened_duration_below_verified_minimum";
 
+    /// <summary>Pas d'indice avant le premier seuil d'écoute (<c>Daily:HintUnlockDurationsSeconds</c>).</summary>
+    public const string HintLocked = "daily.hint_locked";
+
+    /// <summary>Tous les indices du défi sont pris (<c>Daily:HintsPerChallenge</c>).</summary>
+    public const string HintLimitReached = "daily.hint_limit_reached";
+
     // Réparation du défi du jour par l'admin (Admin/RepairTodayChallenge.cs).
 
     /// <summary>Pas de défi aujourd'hui : rien à remplacer ni à refaire.</summary>

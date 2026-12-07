@@ -44,6 +44,45 @@ public sealed class DailyMetricsAnswerScoreTests
     }
 }
 
+/// <summary>Les indices sont comptés par niveau (hint_level), sans joueur ni morceau en étiquette.</summary>
+public sealed class DailyHintMetricsTests
+{
+    private sealed class HintMeterFactory : IMeterFactory
+    {
+        private readonly List<Meter> _meters = [];
+
+        public Meter Create(MeterOptions options)
+        {
+            var meter = new Meter(options.Name, options.Version, options.Tags, scope: this);
+            _meters.Add(meter);
+            return meter;
+        }
+
+        public void Dispose() => _meters.ForEach(meter => meter.Dispose());
+    }
+
+    [Fact]
+    public void IndicePris_ComptePar_Niveau()
+    {
+        using var factory = new HintMeterFactory();
+        var metrics = new DailyMetrics(factory);
+        var recorded = new List<(long Value, string? Level, int Tags)>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (ReferenceEquals(instrument.Meter.Scope, factory) && instrument.Name == DailyMetrics.HintsName)
+                l.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<long>((_, value, tags, _) =>
+            recorded.Add((value, tags.ToArray().Single(t => t.Key == "hint_level").Value as string, tags.Length)));
+        listener.Start();
+
+        metrics.HintTaken(3);
+
+        Assert.Equal([(1L, "3", 1)], recorded);
+    }
+}
+
 /// <summary>Chaque série de compteur existe dès le démarrage : Prometheus ne compte pas le premier échantillon d'une série neuve.</summary>
 public sealed class MetricsSeedTests
 {

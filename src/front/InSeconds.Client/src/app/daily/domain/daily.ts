@@ -1,4 +1,5 @@
 import { ReturnRecap } from './home-line';
+import { DailyHint } from './hint';
 import { Streak } from './streak';
 
 /** Ce que le serveur dit de la partie du jour pour ce navigateur (`GET /api/daily/today`). */
@@ -30,6 +31,10 @@ export interface DailySettings {
   readonly durationScores: readonly DurationScoreSetting[];
   /** Le pourcentage du score à la seconde tentative (0 : pas de seconde tentative). */
   readonly retryScorePercent: number;
+  /** Les indices accordés pour tout le défi (0 : aucun). */
+  readonly hintsPerChallenge: number;
+  /** Les durées d'écoute qui ouvrent chaque niveau d'indice, dans l'ordre. */
+  readonly hintUnlockSeconds: readonly number[];
 }
 
 /** Un palier d'écoute et ses points. */
@@ -81,6 +86,8 @@ export interface ResumedTrack {
   /** À la seconde tentative : ce qui était juste à la première (les pastilles reviennent à la reprise). */
   readonly artistFound: boolean;
   readonly titleFound: boolean;
+  /** L'indice déjà pris sur ce morceau, s'il y en a un (rendu à la reprise). */
+  readonly hint?: DailyHint | null;
 }
 
 export interface StartedSession {
@@ -92,6 +99,8 @@ export interface StartedSession {
   readonly nextPosition: number;
   readonly completedAnswers: readonly AnsweredTrack[];
   readonly currentTrack: ResumedTrack | null;
+  /** Les indices qu'il reste au joueur pour ce défi. */
+  readonly hintsRemaining: number;
 }
 
 /** La réponse du joueur au serveur : un `RoundSubmission` de la manche, sans l'identifiant de morceau (c'est la position). */

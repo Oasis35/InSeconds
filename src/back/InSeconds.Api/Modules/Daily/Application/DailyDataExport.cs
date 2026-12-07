@@ -18,4 +18,4 @@ public sealed record GameExport(
 /// <param name="Artist">L'artiste attendu, rien si le morceau a été supprimé du catalogue depuis.</param>
 /// <param name="Title">Le titre attendu, tel que montré au joueur.</param>
 public sealed record GameTrackExport(
-    int Position, string? Artist, string? Title, decimal ListenedSeconds, bool ArtistFound, bool TitleFound, int Score, DateTimeOffset? AnsweredAt);
+    int Position, string? Artist, string? Title, decimal ListenedSeconds, bool ArtistFound, bool TitleFound, int Score, int HintLevel, DateTimeOffset? AnsweredAt);

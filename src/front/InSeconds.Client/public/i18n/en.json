@@ -74,6 +74,8 @@
     "daily": {
       "abandoned": "You abandoned today's challenge.",
       "already_answered": "You've already answered this track.",
+      "hint_limit_reached": "You've used every hint for this challenge.",
+      "hint_locked": "No hint yet: listen a little longer.",
       "already_played": "You've already played today's challenge.",
       "invalid_month": "Invalid month: the expected format is yyyy-mm.",
       "listened_duration_below_verified_minimum": "The announced step is shorter than what you listened to.",
@@ -1441,6 +1443,24 @@
     }
   },
   "daily": {
+    "hint": {
+      "take": "Take the hint: {{ level }}",
+      "fromSeconds": "Hint from {{ seconds }}",
+      "none": "No hints left",
+      "ofChallenge": "per challenge",
+      "stock": "{{ remaining }} of {{ total }} hints left for this challenge",
+      "level": {
+        "1": "Decade",
+        "2": "Artist initials",
+        "3": "Title initials",
+        "4": "Everything"
+      },
+      "fact": {
+        "decade": "{{ year }}s",
+        "artist_initials": "Artist: {{ value }}",
+        "title_initials": "Title: {{ value }}"
+      }
+    },
     "header": {
       "track": "Track {{ current }} / {{ total }}"
     },

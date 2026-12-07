@@ -47,6 +47,8 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   // Daily
   'daily.abandoned': 'errors.daily.abandoned',
   'daily.already_answered': 'errors.daily.already_answered',
+  'daily.hint_limit_reached': 'errors.daily.hint_limit_reached',
+  'daily.hint_locked': 'errors.daily.hint_locked',
   'daily.already_played': 'errors.daily.already_played',
   'daily.challenge_exists': 'errors.daily.challenge_exists',
   'daily.challenge_missing': 'errors.daily.challenge_missing',

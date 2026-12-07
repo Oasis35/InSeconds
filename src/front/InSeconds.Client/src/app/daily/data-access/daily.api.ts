@@ -1,13 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, retry, throwError, timer } from 'rxjs';
 import {
-  ArchiveDayResponse, ArchiveMeResponse, DailyClient, DailyHistoryResponse, DailySettingsResponse, EarProfileResponse, ReplayResponse, WeekReviewResponse, GuessBucketResponse, ResumedAnswer, StartSessionResponse, StreakResponse, SubmitAnswerResponse, TodayResponse,
+  ArchiveDayResponse, ArchiveMeResponse, DailyClient, HintResponse, DailyHistoryResponse, DailySettingsResponse, EarProfileResponse, ReplayResponse, WeekReviewResponse, GuessBucketResponse, ResumedAnswer, StartSessionResponse, StreakResponse, SubmitAnswerResponse, TodayResponse,
   TodayStatsResponse,
 } from '../../api/daily/api.generated';
 import { toAppError } from '../../core/errors/app-error';
 import {
   AnswerToSend, AnsweredTrack, DailySettings, SubmitOutcome, DailyToday, DayStats, GuessBucket, StartOutcome, StartedSession, TodayState,
 } from '../domain/daily';
+import { DailyHint, HintFactKind, HintOutcome } from '../domain/hint';
 import { Streak } from '../domain/streak';
 import { ArchiveDay, ArchiveMe } from '../domain/archive';
 import { DailyHistory, HistoryDayState, emptyHistory } from '../domain/history';
@@ -19,6 +20,9 @@ import { WeekReview } from '../domain/week-review';
 const ALREADY_PLAYED = 'daily.already_played';
 const ABANDONED = 'daily.abandoned';
 const NO_CHALLENGE = 'daily.no_challenge';
+/** Refus d'un indice : écoute sous le premier seuil, ou tous les indices du défi pris. */
+const HINT_LOCKED = 'daily.hint_locked';
+const HINT_LIMIT_REACHED = 'daily.hint_limit_reached';
 /** Les réponses de ce jour ne sont pas publiées (le jour même, un jour sans défi, une date mal écrite). */
 const ARCHIVE_NOT_AVAILABLE = 'daily.archive_not_available';
 
@@ -52,6 +56,21 @@ export class DailyApi {
       if (code === ALREADY_PLAYED) return { kind: 'already_played', abandoned: false };
       if (code === ABANDONED) return { kind: 'already_played', abandoned: true };
       if (code === NO_CHALLENGE) return { kind: 'no_challenge' };
+      return { kind: 'error' };
+    }
+  }
+
+  /**
+   * Prend l'indice du morceau en cours : le serveur en choisit le niveau d'après l'écoute qu'il a vue. Les refus attendus sont des issues, pas des erreurs.
+   */
+  async requestHint(sessionId: number, position: number): Promise<HintOutcome> {
+    try {
+      const response = await firstValueFrom(this.client.requestHint(sessionId, { position }));
+      return { kind: 'ok', hint: toHint(response), hintsRemaining: response.hintsRemaining };
+    } catch (error) {
+      const { code } = await toAppError(error);
+      if (code === HINT_LOCKED) return { kind: 'locked' };
+      if (code === HINT_LIMIT_REACHED) return { kind: 'limit' };
       return { kind: 'error' };
     }
   }
@@ -204,6 +223,10 @@ function toToday(today: TodayResponse): DailyToday {
   };
 }
 
+function toHint(hint: HintResponse): DailyHint {
+  return { level: hint.level, facts: hint.facts.map(f => ({ kind: f.kind as HintFactKind, value: f.value })) };
+}
+
 function toSettings(settings: DailySettingsResponse): DailySettings {
   return {
     guessTimerSeconds: settings.guessTimerSeconds,
@@ -211,6 +234,8 @@ function toSettings(settings: DailySettingsResponse): DailySettings {
     allowedDurationsSeconds: settings.allowedDurationsSeconds,
     durationScores: settings.durationScores.map(d => ({ seconds: d.seconds, score: d.score })),
     retryScorePercent: settings.retryScorePercent,
+    hintsPerChallenge: settings.hintsPerChallenge,
+    hintUnlockSeconds: settings.hintUnlockSeconds,
   };
 }
 
@@ -260,6 +285,7 @@ function toSession(r: StartSessionResponse): StartedSession {
     isResuming: r.isResuming,
     nextPosition: r.nextPosition,
     completedAnswers: r.completedAnswers.map(toResumed),
+    hintsRemaining: r.hintsRemaining,
     currentTrack: r.currentTrack
       ? {
           position: r.currentTrack.position,
@@ -267,6 +293,7 @@ function toSession(r: StartSessionResponse): StartedSession {
           failedAttempts: r.currentTrack.failedAttempts ?? 0,
           artistFound: r.currentTrack.artistFound ?? false,
           titleFound: r.currentTrack.titleFound ?? false,
+          hint: r.currentTrack.hint ? toHint(r.currentTrack.hint) : null,
         }
       : null,
   };

@@ -19,7 +19,9 @@ public sealed record DailySettingsResponse(
     IReadOnlyList<DurationScoreResponse> DurationScores,
     int StreakFreezeEveryDays,
     int StreakFreezeMax,
-    int RetryScorePercent);
+    int RetryScorePercent,
+    int HintsPerChallenge,
+    IReadOnlyList<decimal> HintUnlockSeconds);
 
 public static class GetDailySettingsEndpoint
 {
@@ -35,7 +37,9 @@ public static class GetDailySettingsEndpoint
             options.EffectiveDurationScores.Select(d => new DurationScoreResponse(d.Seconds, d.Score)).ToList(),
             options.StreakFreezeEveryDays,
             options.StreakFreezeMax,
-            rules.RetryScorePercent);
+            rules.RetryScorePercent,
+            rules.HintsPerChallenge,
+            rules.HintUnlockSeconds);
     }
 }
 
