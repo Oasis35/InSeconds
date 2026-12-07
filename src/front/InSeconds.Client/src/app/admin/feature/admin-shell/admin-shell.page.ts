@@ -67,10 +67,10 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
 
         <!-- Pied de menu : l'identifiant du navigateur (repérer ses propres parties) et la déconnexion ; collé sous la liste du rail sur PC, en bas de page sur téléphone. -->
         <ng-template #sessionFooter>
-          <div class="flex flex-col px-3 pt-3" style="border-top:1px solid var(--border-subtle)" data-testid="admin-session-footer">
+          <div class="flex flex-col px-3 pt-3 lg:pt-1.5" style="border-top:1px solid var(--border-subtle)" data-testid="admin-session-footer">
             <app-browser-id labelKey="admin.system.browser" [spread]="true" />
             <button type="button" (click)="profile.logout()" [disabled]="profile.logoutStatus() === 'pending'" data-testid="admin-logout"
-              class="self-start min-h-11 lg:min-h-9 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-muted)">
+              class="self-start min-h-11 lg:min-h-7 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-muted)">
               {{ 'admin.logout' | translate }}
             </button>
           </div>
