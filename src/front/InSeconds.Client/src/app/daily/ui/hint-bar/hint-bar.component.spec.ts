@@ -1,0 +1,110 @@
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { DailyHint } from '../../domain/hint';
+import { HintBarComponent } from './hint-bar.component';
+
+describe('HintBarComponent', () => {
+  const DECADE: DailyHint = { level: 1, facts: [{ kind: 'decade', value: '1990' }] };
+  const ALL: DailyHint = {
+    level: 4,
+    facts: [{ kind: 'decade', value: '1990' }, { kind: 'artist_initials', value: 'D. P.' }, { kind: 'title_initials', value: 'G. L.' }],
+  };
+
+  function render(inputs: { remaining?: number; levelOffered?: number; hint?: DailyHint | null; loading?: boolean; error?: 'locked' | 'error' | null } = {}) {
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    const fixture = TestBed.createComponent(HintBarComponent);
+    fixture.componentRef.setInput('perChallenge', 2);
+    fixture.componentRef.setInput('remaining', inputs.remaining ?? 2);
+    fixture.componentRef.setInput('levelOffered', inputs.levelOffered ?? 1);
+    fixture.componentRef.setInput('firstSeconds', 1);
+    fixture.componentRef.setInput('hint', inputs.hint ?? null);
+    fixture.componentRef.setInput('loading', inputs.loading ?? false);
+    fixture.componentRef.setInput('error', inputs.error ?? null);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, bulbs: () => Array.from(el.querySelectorAll('[data-testid="hint-bulb"]')).map(b => b.getAttribute('data-full')) };
+  }
+
+  it("avant le premier seuil : « Indice dès… » grisé, aucun bouton, les deux ampoules pleines", () => {
+    const { el, bulbs } = render({ levelOffered: 0 });
+
+    expect(el.querySelector('[data-testid="hint-locked"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
+    expect(bulbs()).toEqual(['true', 'true']);
+  });
+
+  it("disponible : un bouton qui nomme le niveau que l'écoute ouvre, et un clic demande l'indice", () => {
+    const { fixture, el } = render({ levelOffered: 2 });
+    const taken = vi.fn();
+    fixture.componentInstance.take.subscribe(taken);
+
+    const button = el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!;
+    expect(button.textContent).toContain('daily.hint.level.2');
+    button.click();
+
+    expect(taken).toHaveBeenCalledTimes(1);
+  });
+
+  it('le bouton est désactivé pendant la demande', () => {
+    const { el } = render({ loading: true });
+
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!.disabled).toBe(true);
+  });
+
+  it("pris : le texte de l'indice remplace le bouton, une ampoule est vide", () => {
+    const { el, bulbs } = render({ hint: DECADE, remaining: 1 });
+
+    expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
+    expect(el.querySelector('[data-testid="hint-taken"]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="hint-fact"]')).toHaveLength(1);
+    expect(bulbs()).toEqual(['true', 'false']);
+  });
+
+  it("le niveau 4 montre les trois indices, dans l'ordre", () => {
+    const { el } = render({ hint: ALL, remaining: 1 });
+
+    expect(Array.from(el.querySelectorAll('[data-testid="hint-fact"]')).map(f => f.getAttribute('data-kind'))).toEqual([
+      'decade', 'artist_initials', 'title_initials',
+    ]);
+  });
+
+  it("le bouton porte un nom accessible complet (« Prendre l'indice : … »), et signale l'attente", () => {
+    const { el } = render({ levelOffered: 3, loading: true });
+
+    const button = el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!;
+    expect(button.getAttribute('aria-label')).toContain('daily.hint.take');
+    expect(button.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it("une demande refusée se dit sous la rangée, sans changer l'état du bouton", () => {
+    const locked = render({ error: 'locked' });
+    expect(locked.el.querySelector('[data-testid="hint-error"]')!.getAttribute('data-error')).toBe('locked');
+    expect(locked.el.querySelector('[data-testid="hint-button"]')).not.toBeNull();
+  });
+
+  it("aucun message d'erreur quand tout va bien", () => {
+    expect(render().el.querySelector('[data-testid="hint-error"]')).toBeNull();
+  });
+
+  it("stock vide : « plus d'indice », grisé, aucune ampoule pleine", () => {
+    const { el, bulbs } = render({ remaining: 0 });
+
+    expect(el.querySelector('[data-testid="hint-exhausted"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
+    expect(bulbs()).toEqual(['false', 'false']);
+  });
+
+  it("un indice déjà pris reste affiché même quand le stock est vide (c'est le dernier)", () => {
+    const { el } = render({ hint: DECADE, remaining: 0 });
+
+    expect(el.querySelector('[data-testid="hint-taken"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="hint-exhausted"]')).toBeNull();
+  });
+
+  it('le stock se dit aussi aux lecteurs d\'écran', () => {
+    const { el } = render({ remaining: 1 });
+
+    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('role')).toBe('img');
+    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('data-remaining')).toBe('1');
+  });
+});

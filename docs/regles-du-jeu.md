@@ -57,6 +57,19 @@ Moins on écoute, plus on marque. Le score de base est un **lookup exact** du pa
 - Les statistiques du morceau (« en combien de temps les autres ont trouvé », médiane) comptent la réponse définitive comme une réponse ordinaire, seconde tentative comprise. Si le réglage est coupé alors qu'un joueur est entre ses deux tentatives, sa réponse est notée sans réduction.
 - L'état est gardé côté serveur (`daily.sessions.current_failed_attempts`, `current_artist_found` et `current_title_found`, remis à 0 à chaque morceau) : une reprise de partie retrouve la seconde tentative. Le texte saisi n'est jamais stocké.
 
+## Indices
+
+Un coup de pouce pour les joueurs qui débutent, rare pour ne pas rendre le jeu facile. Au Daily seulement (la Survie n'a pas d'indice).
+
+- **Un stock pour tout le défi** : `Daily:HintsPerChallenge` indices (2 par défaut, de 0 à 5), à placer où l'on veut parmi les morceaux. Le stock se lit sous le lecteur, en ampoules « du défi » (une ampoule se vide à chaque indice pris). Aucun point en moins : le coût est la rareté.
+- **Au clic seulement**, jamais automatiquement, sur le morceau en cours. Le niveau est celui que l'écoute **vue par le serveur** ouvre (`Daily:HintUnlockDurationsSeconds`, `[1, 3, 5, 10]`) et il est **figé à la prise** : prolonger l'écoute ensuite ne l'enrichit pas, et redemander le même indice ne coûte rien.
+- **Les niveaux ne se cumulent pas** (sauf le dernier) : de 1 s à 2 s la **décennie** (« Années 90 », d'après l'année de sortie ; année inconnue : les initiales de l'artiste), à 3 s les **initiales de l'artiste** (« D. P. », jamais la longueur des mots), à 5 s les **initiales du titre**, à 10 s les trois ensemble. Avant 1 s, pas d'indice (« Indice dès 1 s »).
+- Le bouton nomme le niveau que l'écoute choisie ouvre (« Décennie », « Initiales artiste », « Initiales titre », « Tout ») : le nom change quand on prolonge, avant la prise.
+- **Cumulable avec la seconde tentative** : prendre un indice ne retire rien, et l'indice reste disponible après un premier essai raté tant qu'il en reste. Le second essai garde son prix (§ Seconde tentative).
+- Refus : 409 `daily.hint_locked` (écoute sous le premier seuil), 409 `daily.hint_limit_reached` (stock vide). Un indice déjà pris sur le morceau est rendu tel quel, sans refus.
+- L'état est gardé côté serveur (`daily.sessions.current_hint_level`, remis à 0 à chaque morceau, et `daily.answers.hint_level`) : une reprise de partie retrouve l'indice pris et le stock. Le stock se déduit des réponses, rien d'autre n'est stocké.
+- L'indice n'est jamais dans le démarrage de partie : il n'arrive qu'au clic (piège 31).
+
 ## Feedback après chaque réponse
 
 - L'écran de révélation d'un morceau affiche un **histogramme « en combien de temps les autres ont trouvé »** : une barre par palier d'écoute (« 0,5 s » … « 10 s ») = nombre de joueurs ayant trouvé (artiste OU titre) à ce palier, plus une barre « ✗ » finale = nombre de joueurs n'ayant pas trouvé. La colonne du palier écouté par le joueur courant est mise en avant (ou la barre « ✗ » s'il n'a pas trouvé). Purement informatif, n'affecte pas le score. Données : la réponse de `POST /api/daily/sessions/{id}/answers` (réponse courante incluse dans les comptes ; joueurs effacés exclus). **[Back + Front]**
@@ -157,5 +170,7 @@ Tous relus à chaud (`IOptionsMonitor`), sans redémarrage. L'API refuse de dém
 | `Catalogue:CoverUrlTemplate` | URL Deezer | ✅ Back (reconstruction des pochettes depuis leur hash) |
 | `Daily:GuessTimerSeconds` | `20` | ❌ Non appliqué : aucun chrono réel au défi du jour |
 | `Daily:RetryScorePercent` | `70` (de 0 à 100) | ✅ Back (score de la seconde tentative ; 0 = pas de seconde tentative), exposé aux réglages publics |
+| `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics, modifiable depuis l'écran Système de l'admin |
+| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics, modifiable depuis l'écran Système de l'admin par quatre champs en secondes entières (« Indice niveau 1 dès » à « niveau 4 dès », de 1 à 99 ; la liste doit croître, on règle le plus haut d'abord) |
 
 Mécanisme de chargement : [`CLAUDE.md`](../CLAUDE.md) (§ Réglages) et [`.claude/rules/back/reglages.md`](../.claude/rules/back/reglages.md).

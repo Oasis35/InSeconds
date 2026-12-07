@@ -15,7 +15,7 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
             [
                 "abandonSession", "generateTodayChallenge", "getAdminDailySettings", "getAdminGameSettings", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks",
                 "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayRepair", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats", "regenerateTodayChallenge", "replaceTodayTrack",
-                "setForcedTracks", "startSession", "submitAnswer", "updateAdminGameSetting", "updateListening", "updateTrackCooldownPoolPercent",
+                "requestHint", "setForcedTracks", "startSession", "submitAnswer", "updateAdminGameSetting", "updateListening", "updateTrackCooldownPoolPercent",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni Players, ni Catalogue, ni /api/e2e.
@@ -55,6 +55,7 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
         Assert.Equal(("post", "/api/daily/sessions"), (MethodOf(document, "startSession"), PathOf(document, "startSession")));
         Assert.Equal(("patch", "/api/daily/sessions/{id}/listening"), (MethodOf(document, "updateListening"), PathOf(document, "updateListening")));
         Assert.Equal(("post", "/api/daily/sessions/{id}/answers"), (MethodOf(document, "submitAnswer"), PathOf(document, "submitAnswer")));
+        Assert.Equal(("post", "/api/daily/sessions/{id}/hints"), (MethodOf(document, "requestHint"), PathOf(document, "requestHint")));
         Assert.Equal(("post", "/api/daily/sessions/{id}/abandon"), (MethodOf(document, "abandonSession"), PathOf(document, "abandonSession")));
         Assert.Equal(("get", "/api/daily/stats/today"), (MethodOf(document, "getTodayStats"), PathOf(document, "getTodayStats")));
     }

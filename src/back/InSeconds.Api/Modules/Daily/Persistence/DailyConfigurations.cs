@@ -70,6 +70,7 @@ internal sealed class DailySessionConfiguration : IEntityTypeConfiguration<Daily
         builder.Property(s => s.TotalListenedSeconds).HasPrecision(6, 2);
         builder.Property(s => s.CurrentListenedSeconds).HasPrecision(4, 2);
         builder.Property(s => s.CurrentFailedAttempts).HasDefaultValue((short)0);
+        builder.Property(s => s.CurrentHintLevel).HasDefaultValue((short)0);
         builder.Property(s => s.CurrentArtistFound).HasDefaultValue(false);
         builder.Property(s => s.CurrentTitleFound).HasDefaultValue(false);
         builder.Property(s => s.FreezesUsed).HasDefaultValue((short)0);
@@ -92,6 +93,7 @@ internal sealed class SessionAnswerConfiguration : IEntityTypeConfiguration<Sess
         // Une réponse par morceau et par partie : le double envoi d'une même réponse ne passe jamais.
         builder.HasKey(a => new { a.SessionId, a.Position });
         builder.Property(a => a.ListenedSeconds).HasPrecision(4, 2);
+        builder.Property(a => a.HintLevel).HasDefaultValue((short)0);
     }
 }
 

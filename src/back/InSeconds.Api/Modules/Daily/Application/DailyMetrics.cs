@@ -17,6 +17,7 @@ public sealed class DailyMetrics
     public const string SessionsName = "inseconds.daily.sessions";
     public const string AnswersName = "inseconds.daily.answers";
     public const string RetriesName = "inseconds.daily.retries";
+    public const string HintsName = "inseconds.daily.hints";
     public const string SessionScoreName = "inseconds.daily.session.score";
     public const string AnswerScoreName = "inseconds.daily.answer.score";
 
@@ -35,6 +36,7 @@ public sealed class DailyMetrics
     private readonly Counter<long> _sessions;
     private readonly Counter<long> _answers;
     private readonly Counter<long> _retries;
+    private readonly Counter<long> _hints;
     private readonly Histogram<int> _sessionScore;
     private readonly Histogram<int> _answerScore;
 
@@ -44,6 +46,7 @@ public sealed class DailyMetrics
         _sessions = meter.CreateCounter<long>(SessionsName, description: "Parties du défi du jour, par événement (event).");
         _answers = meter.CreateCounter<long>(AnswersName, description: "Réponses définitives données, par palier écouté, artiste et titre trouvés, seconde tentative (retry).");
         _retries = meter.CreateCounter<long>(RetriesName, description: "Secondes tentatives ouvertes par une réponse non complète.");
+        _hints = meter.CreateCounter<long>(HintsName, description: "Indices pris, par niveau (hint_level).");
         _sessionScore = meter.CreateHistogram(
             SessionScoreName, description: "Score total d'une partie terminée.",
             advice: new InstrumentAdvice<int> { HistogramBucketBoundaries = ScoreBuckets });
@@ -86,4 +89,7 @@ public sealed class DailyMetrics
 
     /// <summary>Une réponse non complète a ouvert la seconde tentative (la réponse définitive est comptée par <see cref="AnswerSubmitted"/>).</summary>
     public void RetryOffered() => _retries.Add(1);
+
+    /// <summary>Un indice a été pris (une seule fois par morceau : un rappel du même indice n'est pas compté).</summary>
+    public void HintTaken(int level) => _hints.Add(1, new KeyValuePair<string, object?>("hint_level", level.ToString(CultureInfo.InvariantCulture)));
 }

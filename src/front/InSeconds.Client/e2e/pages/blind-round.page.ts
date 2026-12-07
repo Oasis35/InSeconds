@@ -27,6 +27,12 @@ export class BlindRoundPage {
    * « 0,0 s / 0,5 s » en lecture, « 0,5 s / 0,5 s » une fois le palier joué.
    */
   readonly timer: Locator;
+  readonly hintButton: Locator;
+  readonly hintTaken: Locator;
+  readonly hintFacts: Locator;
+  readonly hintStock: Locator;
+  readonly hintLocked: Locator;
+  readonly hintExhausted: Locator;
 
   constructor(readonly page: Page) {
     this.answerInput         = page.getByPlaceholder('Artiste - Titre');
@@ -45,6 +51,13 @@ export class BlindRoundPage {
     this.guessTimeBars        = this.guessTimeChart.locator('[data-bucket]');
     this.guessTimeHighlighted = this.guessTimeChart.locator('[data-highlight="true"]');
     this.timer                = page.getByTestId('round-timer');
+    // Rangée d'aide du défi (piège 55) : le bouton d'indice, l'indice pris, le stock du défi en ampoules.
+    this.hintButton           = page.getByTestId('hint-button');
+    this.hintTaken            = page.getByTestId('hint-taken');
+    this.hintFacts            = page.getByTestId('hint-fact');
+    this.hintStock            = page.getByTestId('hint-stock');
+    this.hintLocked           = page.getByTestId('hint-locked');
+    this.hintExhausted        = page.getByTestId('hint-exhausted');
   }
 
   /** Bouton « ↺ X s » (nom accessible « Réécouter l'extrait depuis le début, palier de X s » ; rejoue le palier courant en entier) - visible une fois le palier terminé. */

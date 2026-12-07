@@ -74,6 +74,8 @@
     "daily": {
       "abandoned": "You abandoned today's challenge.",
       "already_answered": "You've already answered this track.",
+      "hint_limit_reached": "You've used every hint for this challenge.",
+      "hint_locked": "No hint yet: listen a little longer.",
       "already_played": "You've already played today's challenge.",
       "invalid_month": "Invalid month: the expected format is yyyy-mm.",
       "listened_duration_below_verified_minimum": "The announced step is shorter than what you listened to.",
@@ -1040,14 +1042,24 @@
           "TrackCooldownPoolPercent": "Share of the pool in cooldown (%)",
           "RetryScorePercent": "Second attempt score (%)",
           "StreakFreezeEveryDays": "One streak freeze every (days)",
-          "StreakFreezeMax": "Streak freezes kept at most"
+          "StreakFreezeMax": "Streak freezes kept at most",
+          "HintsPerChallenge": "Hints per challenge",
+          "HintLevel1Seconds": "Hint level 1 from (s)",
+          "HintLevel2Seconds": "Hint level 2 from (s)",
+          "HintLevel3Seconds": "Hint level 3 from (s)",
+          "HintLevel4Seconds": "Hint level 4 from (s)"
         },
         "help": {
           "TracksPerChallenge": "Size of the next challenges; a challenge already drawn does not change. Keep some margin in the Tomorrow card: without enough drawable tracks, the midnight draw fails.",
           "TrackCooldownPoolPercent": "A drawn track waits until this share of the pool has gone by before coming back.",
           "RetryScorePercent": "Share of the score kept on the second attempt; 0 turns it off.",
           "StreakFreezeEveryDays": "One more freeze at every multiple of this many streak days; 0: no freeze earned.",
-          "StreakFreezeMax": "Most freezes a player can keep in reserve."
+          "StreakFreezeMax": "Most freezes a player can keep in reserve.",
+          "HintsPerChallenge": "Hints a player can take across the whole challenge, to place wherever they like; 0 turns them off.",
+          "HintLevel1Seconds": "Listening time that opens the decade. Thresholds must increase: set the highest first.",
+          "HintLevel2Seconds": "Listening time that opens the artist's initials.",
+          "HintLevel3Seconds": "Listening time that opens the title's initials.",
+          "HintLevel4Seconds": "Listening time that opens all three hints together."
         }
       }
     },
@@ -1441,6 +1453,24 @@
     }
   },
   "daily": {
+    "hint": {
+      "take": "Take the hint: {{ level }}",
+      "fromSeconds": "Hint from {{ seconds }}",
+      "none": "No hints left",
+      "ofChallenge": "per challenge",
+      "stock": "{{ remaining }} of {{ total }} hints left for this challenge",
+      "level": {
+        "1": "Decade",
+        "2": "Artist initials",
+        "3": "Title initials",
+        "4": "Everything"
+      },
+      "fact": {
+        "decade": "{{ year }}s",
+        "artist_initials": "Artist: {{ value }}",
+        "title_initials": "Title: {{ value }}"
+      }
+    },
     "header": {
       "track": "Track {{ current }} / {{ total }}"
     },

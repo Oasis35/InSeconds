@@ -85,6 +85,12 @@ public sealed class DailySession
     /// <summary>Ce que la tentative ratée du morceau en cours avait de juste : le titre.</summary>
     public bool CurrentTitleFound { get; private set; }
 
+    /// <summary>
+    /// Le niveau de l'indice pris sur le morceau verrouillé (0 : aucun), **figé à la prise** : écouter plus ensuite ne l'enrichit pas. Jamais envoyé
+    /// par le client : le serveur le déduit de l'écoute qu'il a vue (piège 35).
+    /// </summary>
+    public short CurrentHintLevel { get; private set; }
+
     /// <summary>Gels consommés par la complétion (relu pour les toasts de fin de partie).</summary>
     public short FreezesUsed { get; private set; }
 
@@ -119,6 +125,37 @@ public sealed class DailySession
         if (CurrentPosition != NextPosition)
             return TrackRound.Start;
         return TrackRound.Resume(CurrentListenedSeconds ?? 0);
+    }
+
+    /// <summary>Le niveau de l'indice déjà pris sur le morceau en cours (0 si aucun, ou si le verrou est sur un autre morceau).</summary>
+    public int HintLevelOfCurrentTrack => CurrentPosition == NextPosition ? CurrentHintLevel : 0;
+
+    /// <summary>
+    /// Un indice peut-il être pris sur le morceau en cours ? Toujours si le joueur en a déjà pris un dessus (il lui est rendu tel quel), sinon tant que le
+    /// stock du défi (<paramref name="hintsPerChallenge"/>) n'est pas épuisé : l'invariant « pas plus de N indices par défi » vit ici, pas dans l'endpoint.
+    /// </summary>
+    public bool CanTakeHint(int hintsPerChallenge) => HintLevelOfCurrentTrack > 0 || HintsUsed < hintsPerChallenge;
+
+    /// <summary>Les indices déjà pris dans le défi : ceux des morceaux répondus, plus celui du morceau en cours.</summary>
+    public int HintsUsed => _answers.Count(a => a.HintLevel > 0) + (HintLevelOfCurrentTrack > 0 ? 1 : 0);
+
+    /// <summary>
+    /// Prend l'indice du morceau en cours au niveau que l'écoute vue par le serveur ouvre. Le niveau est figé : un second appel ne change rien.
+    /// Le plancher d'écoute et le verrou du morceau sont posés (piège 35), l'écoute déjà vue est gardée.
+    /// </summary>
+    public void TakeHint(int level, int hintsPerChallenge)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(level, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(level, TrackHints.LevelCount);
+        if (HintLevelOfCurrentTrack > 0)
+            return;
+        if (!CanTakeHint(hintsPerChallenge))
+            throw new InvalidOperationException("Tous les indices du défi sont pris.");
+
+        var floor = CurrentPosition == NextPosition ? CurrentListenedSeconds : null;
+        CurrentPosition = (short)NextPosition;
+        CurrentListenedSeconds = floor ?? 0;
+        CurrentHintLevel = (short)level;
     }
 
     /// <summary>Les tentatives déjà ratées sur le morceau en cours (0 si le verrou est sur un autre morceau).</summary>
@@ -163,7 +200,7 @@ public sealed class DailySession
         RoundOutcome outcome, int score, bool wasExtended, int trackCount, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(outcome);
-        _answers.Add(new SessionAnswer(Id, (short)NextPosition, outcome, score, wasExtended, now));
+        _answers.Add(new SessionAnswer(Id, (short)NextPosition, outcome, score, wasExtended, (short)HintLevelOfCurrentTrack, now));
         TotalScore += score;
         TotalListenedSeconds += outcome.ListenedSeconds;
         ReleaseLock();
@@ -200,6 +237,7 @@ public sealed class DailySession
         CurrentPosition = null;
         CurrentListenedSeconds = null;
         CurrentFailedAttempts = 0;
+        CurrentHintLevel = 0;
         CurrentArtistFound = false;
         CurrentTitleFound = false;
     }
@@ -213,8 +251,9 @@ public sealed class SessionAnswer
     }
 
     internal SessionAnswer(
-        int sessionId, short position, RoundOutcome outcome, int score, bool wasExtended, DateTimeOffset answeredAt)
+        int sessionId, short position, RoundOutcome outcome, int score, bool wasExtended, short hintLevel, DateTimeOffset answeredAt)
     {
+        HintLevel = hintLevel;
         SessionId = sessionId;
         Position = position;
         ListenedSeconds = outcome.ListenedSeconds;
@@ -238,6 +277,9 @@ public sealed class SessionAnswer
     public bool TitleCorrect { get; private set; }
 
     public int Score { get; private set; }
+
+    /// <summary>Le niveau de l'indice pris sur ce morceau (0 : aucun). Compte dans le plafond d'indices du défi.</summary>
+    public short HintLevel { get; private set; }
 
     /// <summary>Vide pour les plus anciennes réponses, dont l'heure n'était pas enregistrée.</summary>
     public DateTimeOffset? AnsweredAt { get; private set; }

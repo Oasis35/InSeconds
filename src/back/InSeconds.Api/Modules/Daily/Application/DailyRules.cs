@@ -1,4 +1,5 @@
 using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.Api.Modules.Daily.Application;
@@ -40,6 +41,29 @@ public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<Da
         }
     }
 
+    /// <summary>Les indices du défi (0 : aucun). Un réglage hors bornes retombe sur le défaut (le contrôle du démarrage le refuse).</summary>
+    public int HintsPerChallenge =>
+        DailyOptions.IsValidHintsPerChallenge(Options.HintsPerChallenge) ? Options.HintsPerChallenge : DailyOptions.DefaultHintsPerChallenge;
+
+    public IReadOnlyList<decimal> HintUnlockSeconds => Options.EffectiveHintUnlockDurationsSeconds;
+
+    /// <summary>
+    /// Le niveau d'indice que cette écoute ouvre : le plus haut dont le seuil est atteint, 0 si aucun (avant le premier seuil, pas d'indice).
+    /// <paramref name="listenedSeconds"/> est ce que le serveur a vu, jamais ce que le client annonce (piège 35).
+    /// </summary>
+    public int HintLevelAt(decimal listenedSeconds)
+    {
+        var thresholds = HintUnlockSeconds;
+        var level = 0;
+        for (var i = 0; i < thresholds.Count; i++)
+        {
+            if (listenedSeconds >= thresholds[i])
+                level = i + 1;
+        }
+
+        return level;
+    }
+
     /// <summary>Le joueur a-t-il droit à une seconde tentative après une réponse non complète ?</summary>
     public bool RetryEnabled => RetryScorePercent > 0;
 
@@ -71,6 +95,14 @@ public static class DailyOptionsChecks
 
         if (!DailyOptions.IsValidRetryScorePercent(options.RetryScorePercent))
             problems.Add("Daily:RetryScorePercent : un pourcentage de 0 (pas de seconde tentative) à 100.");
+
+        if (!DailyOptions.IsValidHintsPerChallenge(options.HintsPerChallenge))
+            problems.Add($"Daily:HintsPerChallenge : de 0 (pas d'indice) à {DailyOptions.MaxHintsPerChallenge}.");
+        if (options.HintUnlockDurationsSeconds is { } unlocks && !DailyOptions.IsValidHintUnlockDurations(unlocks))
+        {
+            problems.Add(
+                $"Daily:HintUnlockDurationsSeconds : de 1 à {TrackHints.LevelCount} durées positives et strictement croissantes, de moins de 100 s, avec au plus deux décimales.");
+        }
 
         if (options.StreakFreezeEveryDays < 0 || options.StreakFreezeMax < 0 || options.StreakLostNudgeMinDays < 0)
             problems.Add("Daily:StreakFreeze* et StreakLostNudgeMinDays ne peuvent pas être négatifs.");

@@ -34,9 +34,11 @@ public sealed record ResumedAnswer(
 /// <param name="FailedAttempts">Les réponses fausses déjà données sur ce morceau (0 ou 1) : à 1, la reprise rouvre la seconde tentative.</param>
 /// <param name="ArtistFound">À la seconde tentative : l'artiste était trouvé à la première (les pastilles reviennent à la reprise, piège 51).</param>
 /// <param name="TitleFound">À la seconde tentative : le titre était trouvé à la première.</param>
+/// <param name="Hint">L'indice déjà pris sur ce morceau, s'il y en a un (rendu à la reprise).</param>
 public sealed record CurrentTrackState(
-    int Position, decimal ListenedSeconds, int FailedAttempts = 0, bool ArtistFound = false, bool TitleFound = false);
+    int Position, decimal ListenedSeconds, int FailedAttempts = 0, bool ArtistFound = false, bool TitleFound = false, HintResponse? Hint = null);
 
+/// <param name="HintsRemaining">Les indices qu'il reste au joueur pour ce défi (le plafond moins ceux déjà pris).</param>
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
 /// <param name="CurrentTrack">Ce que la partie a déjà vu du morceau en cours ; vide si le joueur n'a encore rien écouté dessus.</param>
 public sealed record StartSessionResponse(
@@ -46,7 +48,8 @@ public sealed record StartSessionResponse(
     bool IsResuming,
     int NextPosition,
     IReadOnlyList<ResumedAnswer> CompletedAnswers,
-    CurrentTrackState? CurrentTrack);
+    CurrentTrackState? CurrentTrack,
+    int HintsRemaining);
 
 /// <summary>Ce que le démarrage a trouvé : le défi du jour (peut-être généré à l'instant) et la partie du joueur, s'il en a une.</summary>
 public sealed record StartContext(Guid PlayerId, DailyChallenge? Challenge, DailySession? Session);
@@ -150,7 +153,7 @@ public static class StartSessionEndpoint
         {
             DailyLog.SessionStarted(logger, session.Id, playerId, challenge.Id);
             metrics.SessionStarted();
-            return new StartSessionResponse(session.Id, slots, StreakResponse.From(view), false, 1, [], null);
+            return new StartSessionResponse(session.Id, slots, StreakResponse.From(view), false, 1, [], null, rules.HintsPerChallenge);
         }
 
         DailyLog.SessionResumed(logger, session.Id, playerId, session.AnsweredCount);
@@ -162,17 +165,25 @@ public static class StartSessionEndpoint
         }).ToList();
 
         return new StartSessionResponse(
-            session.Id, slots, StreakResponse.From(view), true, session.NextPosition, completed, CurrentTrackOf(session));
+            session.Id, slots, StreakResponse.From(view), true, session.NextPosition, completed, CurrentTrackOf(session, positions, infos, rules),
+            Math.Max(0, rules.HintsPerChallenge - session.HintsUsed));
     }
 
-    private static CurrentTrackState? CurrentTrackOf(DailySession session)
+    private static CurrentTrackState? CurrentTrackOf(
+        DailySession session, IReadOnlyList<ChallengeTrack> positions, IReadOnlyDictionary<int, TrackInfo> infos, DailyRules rules)
     {
         if (session.CurrentPosition != session.NextPosition)
             return null;
 
         var round = session.RoundOfCurrentTrack();
         var retry = session.FailedAttemptsOfCurrentTrack > 0;
+        // L'indice déjà pris revient à la reprise (le joueur l'a demandé) ; jamais celui d'un morceau qu'il n'a pas pris (piège 31).
+        // Un morceau disparu du catalogue depuis la prise ne bloque pas la reprise : la partie reprend sans rappeler l'indice.
+        var track = positions.FirstOrDefault(t => t.Position == session.NextPosition);
+        var hint = session.HintLevelOfCurrentTrack is > 0 and var level && track is not null && infos.TryGetValue(track.TrackId, out var info)
+            ? HintResponse.Of(level, info, rules.HintsPerChallenge - session.HintsUsed)
+            : null;
         return new CurrentTrackState(
-            session.NextPosition, round.ListenedSeconds, session.FailedAttemptsOfCurrentTrack, retry && session.CurrentArtistFound, retry && session.CurrentTitleFound);
+            session.NextPosition, round.ListenedSeconds, session.FailedAttemptsOfCurrentTrack, retry && session.CurrentArtistFound, retry && session.CurrentTitleFound, hint);
     }
 }

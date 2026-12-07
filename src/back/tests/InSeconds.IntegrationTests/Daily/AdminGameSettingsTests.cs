@@ -33,8 +33,12 @@ public class AdminGameSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         var all = (await _game.App.Admin().GetFromJsonAsync<GameSettingsResponse>(Route, Ct))!.Settings;
 
         Assert.Equal(
-            ["Daily:TracksPerChallenge", "Daily:TrackCooldownPoolPercent", "Daily:RetryScorePercent", "Daily:StreakFreezeEveryDays", "Daily:StreakFreezeMax"],
+            [
+                "Daily:TracksPerChallenge", "Daily:TrackCooldownPoolPercent", "Daily:RetryScorePercent", "Daily:StreakFreezeEveryDays", "Daily:StreakFreezeMax",
+                "Daily:HintsPerChallenge", "Daily:HintLevel1Seconds", "Daily:HintLevel2Seconds", "Daily:HintLevel3Seconds", "Daily:HintLevel4Seconds",
+            ],
             all.Select(s => s.Key));
+        Assert.Equal([2, 1, 3, 5, 10], all.Skip(5).Select(s => s.Value));
         Assert.Equal(new GameSettingResponse("Daily:TracksPerChallenge", 5, 5, 1, 20), all[0]);
         // La valeur en vigueur d'une seconde tentative n'est pas testée ici : le harnais la règle à 0.
         Assert.Equal((70, 0, 100), (all[2].Default, all[2].Min, all[2].Max));
@@ -49,6 +53,40 @@ public class AdminGameSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(new GameSettingResponse("Daily:RetryScorePercent", 40, 70, 0, 100), await response.Content.ReadFromJsonAsync<GameSettingResponse>(Ct));
         Assert.Equal("40", await _game.Api.ScalarAsync<string>("SELECT value::text FROM infra.settings WHERE key = 'Daily:RetryScorePercent'"));
         Assert.Equal(40, (await GetOneAsync("RetryScorePercent")).Value);
+    }
+
+    [Fact]
+    public async Task Indices_LePlafondDuDefi_SeRegleEtSApplique()
+    {
+        var response = await PutAsync("HintsPerChallenge", 4);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(4, (await GetOneAsync("HintsPerChallenge")).Value);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutAsync("HintsPerChallenge", 6)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Indices_UnSeuil_ReecritLaListeEntiere_EtSApplique()
+    {
+        // Le plus haut d'abord : 10 devient 15, sinon une liste qui ne croît plus serait refusée.
+        var response = await PutAsync("HintLevel4Seconds", 15);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("[1, 3, 5, 15]", await _game.Api.ScalarAsync<string>("SELECT value::text FROM infra.settings WHERE key = 'Daily:HintUnlockDurationsSeconds'"));
+        Assert.Equal([1, 3, 5, 15], (await _game.App.Admin().GetFromJsonAsync<GameSettingsResponse>(Route, Ct))!.Settings.Skip(6).Select(s => s.Value));
+        var publicSettings = (await _game.Api.CreateClient().GetFromJsonAsync<DailySettingsResponse>("/api/daily/settings", Ct))!;
+        Assert.Equal([1m, 3m, 5m, 15m], publicSettings.HintUnlockSeconds);
+    }
+
+    [Fact]
+    public async Task Indices_UnSeuilQuiCasseLOrdre_EstRefuse_SansRienEcrire()
+    {
+        // Le niveau 1 à 4 s passerait devant le niveau 2 (3 s) : la liste doit croître strictement.
+        var response = await PutAsync("HintLevel1Seconds", 4);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("admin.setting_invalid", await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(0L, await RowsAsync());
     }
 
     [Fact]
@@ -150,9 +188,12 @@ public class AdminGameSettingsTests(PostgresFixture postgres) : IAsyncLifetime
     {
         foreach (var d in GameSettingDefinitions.All)
         {
+            Assert.Null(GameSettingDefinitions.Problem(d, d.Default));
+            // Un seuil d'indice doit rester au-dessus du précédent : ses bornes seules ne suffisent pas, la liste entière est contrôlée (testé à part).
+            if (d.Name.StartsWith("HintLevel", StringComparison.Ordinal))
+                continue;
             Assert.Null(GameSettingDefinitions.Problem(d, d.Min));
             Assert.Null(GameSettingDefinitions.Problem(d, d.Max));
-            Assert.Null(GameSettingDefinitions.Problem(d, d.Default));
         }
     }
 

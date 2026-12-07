@@ -74,6 +74,8 @@
     "daily": {
       "abandoned": "Tu as abandonné le défi d'aujourd'hui.",
       "already_answered": "Tu as déjà répondu à ce morceau.",
+      "hint_limit_reached": "Tu as pris tous les indices de ce défi.",
+      "hint_locked": "Pas encore d'indice : écoute un peu plus.",
       "already_played": "Tu as déjà joué le défi d'aujourd'hui.",
       "invalid_month": "Mois invalide : le format attendu est aaaa-mm.",
       "listened_duration_below_verified_minimum": "Le palier annoncé est plus court que ce que tu as écouté.",
@@ -1040,14 +1042,24 @@
           "TrackCooldownPoolPercent": "Part du pool en cooldown (%)",
           "RetryScorePercent": "Score de la seconde tentative (%)",
           "StreakFreezeEveryDays": "Un gel de série tous les (jours)",
-          "StreakFreezeMax": "Gels de série gardés au plus"
+          "StreakFreezeMax": "Gels de série gardés au plus",
+          "HintsPerChallenge": "Indices par défi",
+          "HintLevel1Seconds": "Indice niveau 1 dès (s)",
+          "HintLevel2Seconds": "Indice niveau 2 dès (s)",
+          "HintLevel3Seconds": "Indice niveau 3 dès (s)",
+          "HintLevel4Seconds": "Indice niveau 4 dès (s)"
         },
         "help": {
           "TracksPerChallenge": "Taille des prochains défis ; le défi déjà tiré ne change pas. Garde de la marge dans « Demain » : sans assez de morceaux tirables, le tirage de minuit échoue.",
           "TrackCooldownPoolPercent": "Un morceau tiré attend que cette part du pool ait passé avant de revenir.",
           "RetryScorePercent": "Part du score gardée à la seconde tentative ; 0 la désactive.",
           "StreakFreezeEveryDays": "Un gel de plus à chaque multiple de ce nombre de jours de série ; 0 : aucun gel gagné.",
-          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve."
+          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve.",
+          "HintsPerChallenge": "Indices qu'un joueur peut prendre sur tout le défi, à placer où il veut ; 0 les désactive.",
+          "HintLevel1Seconds": "Durée d'écoute qui ouvre la décennie. Les seuils doivent croître : régler le plus haut d'abord.",
+          "HintLevel2Seconds": "Durée d'écoute qui ouvre les initiales de l'artiste.",
+          "HintLevel3Seconds": "Durée d'écoute qui ouvre les initiales du titre.",
+          "HintLevel4Seconds": "Durée d'écoute qui ouvre les trois indices ensemble."
         }
       }
     },
@@ -1441,6 +1453,24 @@
     }
   },
   "daily": {
+    "hint": {
+      "take": "Prendre l'indice : {{ level }}",
+      "fromSeconds": "Indice dès {{ seconds }}",
+      "none": "Plus d'indice",
+      "ofChallenge": "du défi",
+      "stock": "{{ remaining }} sur {{ total }} indices restants pour ce défi",
+      "level": {
+        "1": "Décennie",
+        "2": "Initiales artiste",
+        "3": "Initiales titre",
+        "4": "Tout"
+      },
+      "fact": {
+        "decade": "Années {{ short }}",
+        "artist_initials": "Artiste : {{ value }}",
+        "title_initials": "Titre : {{ value }}"
+      }
+    },
     "header": {
       "track": "Piste {{ current }} / {{ total }}"
     },
