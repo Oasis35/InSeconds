@@ -581,9 +581,11 @@
       "sortBy": "Sort by",
       "sortDirection": "Reverse the sort",
       "answersCount": "{{ count }} answer(s)",
-      "selectionBar": {
+      "actionsMenu": {
+        "button": "Actions ({{ count }})",
         "label": "Actions on the selection"
       },
+      "rowMore": "More actions for this track",
       "colFound": "Artist or title found",
       "foundHint": "Over {{ count }} answers",
       "hardestFirst": "Least found",
