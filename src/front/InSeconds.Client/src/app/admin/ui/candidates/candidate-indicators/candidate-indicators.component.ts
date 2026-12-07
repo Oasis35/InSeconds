@@ -43,7 +43,7 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
         @if (has('deezer')) {
           <span class="inline-flex items-center gap-2.5 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer">
             <span class="block w-7 overflow-hidden lg:w-auto shrink-0">
-              <img src="logos/deezer.svg" alt="Deezer" class="block h-[20px] w-auto max-w-none" data-testid="source-logo-deezer" />
+              <img src="logos/deezer.svg" alt="Deezer" class="block h-[28px] w-auto max-w-none lg:h-[20px]" data-testid="source-logo-deezer" />
             </span>
             @if (candidate().rank !== null) {
               <span class="inline-flex items-baseline gap-1.5" data-testid="candidate-rank">
@@ -62,7 +62,7 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
       </span>
       <span class="shrink-0 w-6 inline-flex items-center justify-center text-sm" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
-    @if (open()) {
+    @if (open() && expandable()) {
       <div class="basis-full lg:col-start-3 lg:col-span-4 flex flex-col gap-1.5 px-2 pb-2 pt-1" data-testid="candidate-details">
         @if (has('contributors')) {
           <div class="flex flex-col gap-1" data-testid="candidate-detail-contributors">

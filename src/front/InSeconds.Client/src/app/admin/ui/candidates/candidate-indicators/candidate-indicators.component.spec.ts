@@ -98,6 +98,12 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('candidate-indicators')!.getAttribute('aria-expanded')).toBeNull();
   });
 
+  it('ouvert mais plus dépliable : pas de panneau, que personne ne pourrait replier', () => {
+    const { q } = render(candidate({ rank: 10, artistFans: 5, playlistCount: null, artistFoundPercent: null, proposalCount: 0, inVote: false }), true);
+
+    expect(q('candidate-details')).toBeNull();
+  });
+
   it('la pastille Deezer garde sa colonne de PC, à côté de celle de nos joueurs, même seule', () => {
     const { q } = render(candidate({ rank: 10, artistFans: 5, artistFoundPercent: null }));
 
