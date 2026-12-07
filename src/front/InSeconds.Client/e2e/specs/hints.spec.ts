@@ -8,7 +8,7 @@ test.describe('Indices du défi', () => {
     await api.reseed();
   });
 
-  test("avant le premier seuil, pas d'indice ; à 1 s, la décennie, une ampoule se vide et le second essai reste offert", async ({ page }) => {
+  test("avant le premier seuil, pas d'indice ; à 1 s, la décennie, le stock passe à un et le second essai reste offert", async ({ page }) => {
     const game = new GamePage(page);
     const round = new BlindRoundPage(page);
     await game.startWithFakeClock();

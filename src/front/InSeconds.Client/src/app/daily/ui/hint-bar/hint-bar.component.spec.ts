@@ -31,7 +31,7 @@ describe('HintBarComponent', () => {
     expect(el.querySelector('[data-testid="hint-locked"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
     expect(stock().getAttribute('data-remaining')).toBe('2');
-    expect(stock().textContent).toContain('daily.hint.left');
+    expect(stock().textContent!.trim()).toBe('daily.hint.left');
   });
 
   it("disponible : un bouton qui nomme le niveau que l'écoute ouvre, et un clic demande l'indice", () => {
@@ -59,7 +59,7 @@ describe('HintBarComponent', () => {
     expect(el.querySelector('[data-testid="hint-taken"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid="hint-fact"]')).toHaveLength(1);
     expect(stock().getAttribute('data-remaining')).toBe('1');
-    expect(stock().textContent).toContain('daily.hint.leftOne');
+    expect(stock().textContent!.trim()).toBe('daily.hint.leftOne');
   });
 
   it("le niveau 4 montre les trois indices, dans l'ordre", () => {
@@ -103,10 +103,17 @@ describe('HintBarComponent', () => {
     expect(el.querySelector('[data-testid="hint-exhausted"]')).toBeNull();
   });
 
-  it('le stock se dit aussi aux lecteurs d\'écran', () => {
+  it("le stock se lit en texte dans la rangée (une zone live), sans étiquette en double", () => {
     const { el } = render({ remaining: 1 });
 
-    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('aria-label')).toContain('daily.hint.stock');
-    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('data-remaining')).toBe('1');
+    const stock = el.querySelector('[data-testid="hint-stock"]')!;
+    expect(stock.getAttribute('aria-label')).toBeNull();
+    expect(stock.closest('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  it("la pastille de l'indice disponible nomme le niveau que l'écoute ouvre", () => {
+    const { el } = render({ levelOffered: 2 });
+
+    expect(el.querySelector('[data-testid="hint-button"]')!.textContent).toContain('daily.hint.level.2');
   });
 });

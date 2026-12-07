@@ -1469,7 +1469,6 @@
       "take": "Prendre l'indice : {{ level }}",
       "fromSeconds": "Indice dès {{ seconds }}",
       "none": "Plus d'indice",
-      "stock": "{{ remaining }} sur {{ total }} indices restants pour ce défi",
       "title": "Indice",
       "leftOne": "{{ count }} restant",
       "left": "{{ count }} restants",

@@ -462,7 +462,7 @@ describe('DailyRoundStore', () => {
       expect(store.firstHintSeconds()).toBe(1);
     });
 
-    it("prendre l'indice garde ce que le serveur rend et vide une ampoule", async () => {
+    it("prendre l'indice garde ce que le serveur rend et baisse le stock", async () => {
       await startGame();
       round.listenMore();
 

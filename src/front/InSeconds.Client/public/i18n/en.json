@@ -1469,7 +1469,6 @@
       "take": "Take the hint: {{ level }}",
       "fromSeconds": "Hint from {{ seconds }}",
       "none": "No hints left",
-      "stock": "{{ remaining }} of {{ total }} hints left for this challenge",
       "title": "Hint",
       "leftOne": "{{ count }} left",
       "left": "{{ count }} left",

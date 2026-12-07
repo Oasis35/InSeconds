@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DailyHint, HintError, HintFact, decadeLabel } from '../../domain/hint';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
+import { ButtonComponent } from '../../../ui/button/button.component';
 
 /**
  * La rangée d'aide du défi, entre le lecteur et la saisie : à gauche une **pastille** (jamais un champ : auto-largeur, ronde, pas de pointillés),
@@ -13,7 +14,7 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
  */
 @Component({
   selector: 'app-hint-bar',
-  imports: [TranslatePipe, SecondsPipe, NgTemplateOutlet],
+  imports: [TranslatePipe, SecondsPipe, ButtonComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // En bloc, pour que le formulaire mette sa marge entre la pastille et la saisie (un élément personnalisé est en ligne par défaut).
   host: { class: 'block' },
@@ -21,7 +22,7 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
     <div class="space-y-1.5" aria-live="polite">
       <div class="flex items-center justify-between gap-3" data-testid="hint-bar">
         @if (hint(); as taken) {
-          <div class="inline-flex items-start gap-2 px-3.5 py-2 min-h-[38px] min-w-0" role="status" data-testid="hint-taken"
+          <div class="inline-flex items-start gap-2 px-3.5 py-2 min-h-11 min-w-0" role="status" data-testid="hint-taken"
             style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius-card);color:var(--text-hi)">
             <svg class="shrink-0 mt-0.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" /><path d="M9.7 17h4.6" />
@@ -33,21 +34,22 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
             </p>
           </div>
         } @else if (remaining() <= 0) {
-          <span class="inline-flex items-center gap-2 h-[38px] px-3.5 text-[15px] min-w-0" data-testid="hint-exhausted"
+          <span class="inline-flex items-center gap-2 min-h-11 px-3.5 text-[15px] min-w-0" data-testid="hint-exhausted"
             style="border:1px solid var(--border-medium);border-radius:999px;color:var(--text-muted)">
             <ng-container *ngTemplateOutlet="bulb" />
             <span class="truncate">{{ 'daily.hint.none' | translate }}</span>
           </span>
         } @else if (levelOffered() === 0) {
-          <span class="inline-flex items-center gap-2 h-[38px] px-3.5 text-[15px] min-w-0" data-testid="hint-locked"
+          <span class="inline-flex items-center gap-2 min-h-11 px-3.5 text-[15px] min-w-0" data-testid="hint-locked"
             style="border:1px solid var(--border-medium);border-radius:999px;color:var(--text-muted)">
             <ng-container *ngTemplateOutlet="bulb" />
             <span class="truncate">{{ 'daily.hint.fromSeconds' | translate: { seconds: (firstSeconds() ?? 0 | appSeconds) } }}</span>
           </span>
         } @else {
-          <button type="button" class="inline-flex items-center gap-2 h-[38px] px-3.5 text-[15px] min-w-0 touch-manipulation transition active:scale-95 disabled:opacity-60 disabled:active:scale-100"
-            style="background:var(--bg-surface);border:1.5px solid var(--border-strong);border-radius:999px;color:var(--text-hi)"
-            data-testid="hint-button" [disabled]="loading()" [attr.aria-busy]="loading()"
+          <!-- La pastille de la DA : un appButton, avec la forme ronde et le texte courant (pas les capitales espacées du bouton plein). -->
+          <button appButton variant="secondary" size="sm" type="button"
+            class="!min-h-11 !px-3.5 !gap-2 !rounded-full !text-[15px] !font-normal !normal-case !tracking-normal min-w-0 !justify-start"
+            style="font-family:var(--font-body)" data-testid="hint-button" [disabled]="loading()" [attr.aria-busy]="loading()"
             [attr.aria-label]="'daily.hint.take' | translate: { level: ('daily.hint.level.' + levelOffered() | translate) }" (click)="take.emit()">
             <ng-container *ngTemplateOutlet="bulb" />
             <span class="truncate">{{ 'daily.hint.title' | translate }} <span style="color:var(--text-muted)" aria-hidden="true">·</span> {{ ('daily.hint.level.' + levelOffered()) | translate }}</span>
@@ -55,7 +57,7 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
         }
 
         <span class="shrink-0 text-[13px]" style="color:var(--text-muted)" data-testid="hint-stock" [attr.data-remaining]="remaining()"
-          [hidden]="remaining() <= 0 && !hint()" [attr.aria-label]="'daily.hint.stock' | translate: { remaining: remaining(), total: perChallenge() }">
+          [hidden]="remaining() <= 0 && !hint()">
           {{ (remaining() === 1 ? 'daily.hint.leftOne' : 'daily.hint.left') | translate: { count: remaining() } }}
         </span>
       </div>
