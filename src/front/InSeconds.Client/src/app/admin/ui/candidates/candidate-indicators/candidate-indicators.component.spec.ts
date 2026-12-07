@@ -27,7 +27,14 @@ describe('CandidateIndicatorsComponent', () => {
     expect(render(candidate({ rank: null, artistFans: 4_100_000 })).lines()).toEqual(['candidate-data-deezer']);
 
     TestBed.resetTestingModule();
-    expect(render(candidate({ rank: 845_000, artistFans: null })).lines()).toEqual([]);
+    expect(render(candidate({ rank: 845_000, artistFans: null })).lines()).toEqual(['candidate-data-deezer']);
+  });
+
+  it('sans fans mais avec un rang, la pastille Deezer reste et montre le rang seul', () => {
+    const { q } = render(candidate({ rank: 1_000_000, artistFans: null }));
+    expect(q('candidate-data-deezer')).not.toBeNull();
+    expect(q('candidate-rank-chip')).not.toBeNull();
+    expect(q('candidate-fans')).toBeNull();
   });
 
   it('montre le logo de Deezer, jamais son nom en texte', () => {
@@ -37,17 +44,19 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('source-logo-deezer')!.getAttribute('alt')).toBe('Deezer');
   });
 
-  it('abrège le rang et les fans selon la langue (« 846 k », « 4,12 M ») : les fans sur la pastille, le rang dans le détail', () => {
+  it('abrège le rang et les fans selon la langue (« 846 k », « 4,12 M ») : rang et fans sur la pastille, sans les mots', () => {
     const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }), true);
 
     expect(q('candidate-fans')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
+    expect(q('candidate-rank-chip')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
     expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
-    expect(q('candidate-data-deezer')!.textContent).not.toContain('admin.candidates.indicator.rank');
+    expect(q('candidate-data-deezer')!.textContent).not.toContain('admin.candidates.indicator');
   });
 
-  it('le rang n\'est jamais sur la pastille, replié', () => {
+  it('replié, le rang est sur la pastille mais pas son détail', () => {
     const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }));
 
+    expect(q('candidate-rank-chip')).not.toBeNull();
     expect(q('candidate-rank')).toBeNull();
   });
 
@@ -117,7 +126,7 @@ describe('CandidateIndicatorsComponent', () => {
   it('la pastille Deezer garde sa colonne de PC, à côté de celle de nos joueurs, même seule', () => {
     const { q } = render(candidate({ rank: 10, artistFans: 5, artistFoundPercent: null }));
 
-    expect(q('candidate-data-deezer')!.parentElement!.className).toContain('lg:w-28');
+    expect(q('candidate-data-deezer')!.parentElement!.className).toContain('lg:w-44');
   });
 
   it('la pastille Deezer est un bloc à fond violet léger, même seule, sur téléphone et sur PC', () => {
