@@ -29,8 +29,9 @@ public static class AuthSetup
     public const string TestingEnvironment = "Testing";
 
     /// <summary>
-    /// <c>__Host-</c> en prod et en staging : cookie limité à l'hôte de l'API, HTTPS seulement, sur
-    /// tout le site. Le préfixe exige <c>Secure</c> : sans, en HTTP local.
+    /// <c>__Host-</c> dès que le cookie est <c>Secure</c> (tout environnement sauf Development et Testing) :
+    /// cookie limité à l'hôte de l'API, HTTPS seulement, sur tout le site. Le préfixe exige <c>Secure</c> :
+    /// sans, en HTTP local.
     /// </summary>
     public static string CookieName(IHostEnvironment environment) =>
         UsesSecureCookie(environment) ? "__Host-inseconds" : "inseconds";
@@ -45,7 +46,7 @@ public static class AuthSetup
                 options.Cookie.HttpOnly = true;
                 options.Cookie.Path = "/";
                 options.Cookie.SecurePolicy = secure ? CookieSecurePolicy.Always : CookieSecurePolicy.None;
-                // Lax en prod et en staging (front et API same-site, piège 23), Strict en HTTP local.
+                // Lax quand le cookie est Secure (front et API same-site, piège 23), Strict en HTTP local.
                 options.Cookie.SameSite = secure ? SameSiteMode.Lax : SameSiteMode.Strict;
                 options.ExpireTimeSpan = CookieLifetime;
                 options.SlidingExpiration = true;
