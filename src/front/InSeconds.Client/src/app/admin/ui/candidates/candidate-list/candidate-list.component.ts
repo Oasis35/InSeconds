@@ -23,7 +23,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-3 gap-y-1 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+        <li class="flex flex-wrap lg:grid lg:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 py-2 px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-top:1px solid var(--border-subtle)">
           <label class="shrink-0 lg:col-start-1 lg:row-start-1 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-6 h-6 cursor-pointer disabled:opacity-30" [disabled]="(!addable(c) && !c.inVote && !dismissedView()) || isPressed(c)"
@@ -35,7 +35,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             [attr.aria-label]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             data-testid="candidate-listen">{{ c.id === activeId() && loading() ? '…' : c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
-          <span class="flex-1 min-w-0 flex flex-col lg:col-start-3 lg:row-start-1">
+          <span class="flex-1 min-w-0 flex flex-col lg:col-start-4 lg:row-start-1">
             @if (c.status === 'ready') {
               <span class="text-sm lg:truncate" style="color:var(--text-hi)">{{ c.title }}</span>
               <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span></span>
@@ -48,15 +48,15 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             }
           </span>
           @if (c.priority) {
-            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-5 lg:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+            <span class="shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-6 lg:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
               [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
           } @else {
-            <span class="hidden lg:block shrink-0 w-7 lg:col-start-5 lg:row-start-1" aria-hidden="true"></span>
+            <span class="hidden lg:block shrink-0 w-7 lg:col-start-6 lg:row-start-1" aria-hidden="true"></span>
           }
           @if (hasIndicators(c)) {
             <app-candidate-indicators [candidate]="c" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)" />
           }
-          <span class="basis-full flex gap-2 lg:basis-auto lg:col-start-6 lg:row-start-1 lg:justify-end" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
+          <span class="basis-full flex gap-2 lg:basis-auto lg:col-start-3 lg:row-start-1" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
             @if (dismissedView()) {
               <button type="button" appButton variant="neutral" size="sm" class="shrink-0 flex-1 lg:flex-none lg:w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'restore')"
                 [title]="(isPressed(c, 'restore') ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate" [attr.aria-label]="(isPressed(c, 'restore') ? 'admin.candidates.working' : 'admin.candidates.restoreOne') | translate" data-testid="candidate-restore">

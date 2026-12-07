@@ -19,7 +19,7 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <button type="button" class="basis-full lg:basis-auto lg:col-start-4 lg:row-start-1 min-h-11 flex items-center gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
+    <button type="button" class="basis-full lg:basis-auto lg:col-start-5 lg:row-start-1 min-h-11 flex items-center gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
       <span class="lg:w-36 flex items-center">
         @if (hasOurs()) {
           <span class="inline-flex items-center gap-3 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
@@ -63,7 +63,7 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
       <span class="shrink-0 w-6 inline-flex items-center justify-center text-sm" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
     @if (open() && expandable()) {
-      <div class="basis-full lg:col-start-3 lg:col-span-4 flex flex-col gap-1.5 px-2 pb-2 pt-1" data-testid="candidate-details">
+      <div class="basis-full lg:col-start-4 lg:col-span-3 flex flex-col gap-1.5 px-2 pb-2 pt-1" data-testid="candidate-details">
         @if (has('contributors')) {
           <div class="flex flex-col gap-1" data-testid="candidate-detail-contributors">
             <span class="text-xs" style="color:var(--color-sky)">{{ 'admin.candidates.dataSource.contributors' | translate }}</span>
