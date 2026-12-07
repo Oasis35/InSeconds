@@ -40,9 +40,10 @@
 # fetch du front ne pouvant pas suivre la redirection de connexion Access (cf. CLAUDE.md racine
 # § Staging).
 #
-# Google a pourtant exploré dev.inseconds.cc (Search Console, 3 décembre 2026) : les deux hôtes du
-# staging répondent donc aussi X-Robots-Tag noindex. Pas de Disallow dans un robots.txt : Google ne
-# pourrait plus lire l'en-tête et l'adresse pourrait rester listée.
+# Access peut être levé un temps (c'était le cas début décembre 2026 : Google a alors exploré
+# dev.inseconds.cc, Search Console, 3 décembre) : les deux hôtes du staging répondent donc aussi
+# X-Robots-Tag noindex, qui couvre ce cas. Pas de Disallow dans un robots.txt : Google ne pourrait
+# plus lire l'en-tête et l'adresse pourrait rester listée.
 (staging_noindex) {
 	header X-Robots-Tag "noindex, nofollow"
 }

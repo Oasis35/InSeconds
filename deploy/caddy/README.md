@@ -30,7 +30,8 @@ cf. `docs/exploitation/deploiement.md` § Staging). Jamais déployé par la CI :
 `caddy reload` relirait l'ancien fichier (piège 26 du `CLAUDE.md` racine).
 
 Les deux hôtes du staging ajoutent `X-Robots-Tag: noindex, nofollow` (snippet `staging_noindex` du
-`Caddyfile`) : Google a déjà exploré `dev.inseconds.cc`. Après un déploiement, vérifier avec
+`Caddyfile`), au cas où Cloudflare Access serait levé un temps : Google a déjà exploré `dev.inseconds.cc`
+pendant un trou de ce genre. Après un déploiement, vérifier avec
 `curl -sI https://dev.inseconds.cc/ | grep -i x-robots` ; la prod ne doit pas porter cet en-tête.
 
 Seule route qui ne suit pas le domaine : `/sitemap.xml` du domaine du front (et de
