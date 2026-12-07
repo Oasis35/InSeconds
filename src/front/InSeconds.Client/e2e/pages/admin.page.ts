@@ -103,7 +103,7 @@ export class AdminPage {
     return this.page.getByTestId('admin-detail');
   }
 
-  /** Ouvre la feuille d'un morceau du tableau par le nom de son artiste ; les actions du morceau sont dedans. */
+  /** Ouvre la feuille d'un morceau par le nom de son artiste : sur téléphone (carte) ou dans la vue d'un mode ; le pool général sur PC n'a plus de feuille (ses actions sont sur la ligne). */
   async openTrack(artist: string): Promise<void> {
     await this.poolItem(artist).getByTestId('open-track').click();
     await this.trackDetail().waitFor({ state: 'visible' });

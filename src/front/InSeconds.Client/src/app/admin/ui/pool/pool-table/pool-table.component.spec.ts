@@ -53,29 +53,64 @@ describe('PoolTableComponent', () => {
   });
 
   describe('ouverture du détail', () => {
-    it('une ligne porte le nom de l\'artiste qui ouvre le détail et les actions d\'un clic : écouter, modifier, supprimer', () => {
+    it('une ligne du pool porte ses actions : écouter, modifier, supprimer, puis le menu « ⋯ » ; le nom de l\'artiste n\'est pas un bouton', () => {
       const { row } = render([track({ id: 3 })]);
 
       const testIds = Array.from(row().querySelectorAll('button')).map(b => b.getAttribute('data-testid'));
-      expect(testIds).toEqual(['listen-track', 'edit-track', 'delete-track', 'open-track']);
-      expect(row().querySelector('[data-testid="open-track"]')?.textContent?.trim()).toBe('Artiste');
+      expect(testIds).toEqual(['listen-track', 'edit-track', 'delete-track', 'row-more']);
+      expect(row().querySelector('[data-testid="open-track"]')).toBeNull();
+      expect(row().textContent).toContain('Artiste');
       expect(row().textContent).toContain('admin.pool.neverPlayed');
     });
 
-    it('émet le morceau au clic sur la ligne et sur le nom de l\'artiste, mais pas sur la case à cocher', () => {
+    it('un morceau déjà joué ou désactivé a « Désactiver » (« Réactiver ») à la place de la corbeille ; celui du défi du jour est grisé', () => {
+      const { row } = render([track({ usageCount: 1 }), track({ id: 2, isDisabled: true }), track({ id: 3, usageCount: 1, inCurrentChallenge: true })]);
+
+      expect(row(0).querySelector('[data-testid="toggle-disabled-track"]')?.getAttribute('aria-label')).toBe('admin.pool.disable');
+      expect(row(1).querySelector('[data-testid="toggle-disabled-track"]')?.getAttribute('aria-label')).toBe('admin.pool.enable');
+      expect(row(2).querySelector<HTMLButtonElement>('[data-testid="toggle-disabled-track"]')!.disabled).toBe(true);
+      expect(row(0).querySelector('[data-testid="delete-track"]')).toBeNull();
+    });
+
+    it('un clic sur la ligne du pool n\'ouvre rien ; seule la case émet la sélection', () => {
       const { component, row } = render([track({ id: 3 })]);
       const open = vi.fn(), toggle = vi.fn();
       component.open.subscribe(open);
       component.toggleSelection.subscribe(toggle);
 
       row().click();
-      row().querySelector<HTMLButtonElement>('[data-testid="open-track"]')!.click();
-      expect(open).toHaveBeenCalledTimes(2);
-      expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+      expect(open).not.toHaveBeenCalled();
 
       (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click();
       expect(toggle).toHaveBeenCalledWith(3);
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it('vue d\'un mode : la ligne et le nom de l\'artiste ouvrent le détail', () => {
+      const { component, row } = render([track({ id: 3, usageCount: 1 })], { view: 'daily' });
+      const open = vi.fn();
+      component.open.subscribe(open);
+
+      row().click();
+      row().querySelector<HTMLButtonElement>('[data-testid="open-track"]')!.click();
+
       expect(open).toHaveBeenCalledTimes(2);
+      expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+    });
+
+    it('le menu « ⋯ » et « Désactiver » de la ligne émettent le morceau', () => {
+      const { component, row, fixture } = render([track({ id: 3, usageCount: 1, preview: 'missing' })]);
+      const toggle = vi.fn(), recheck = vi.fn();
+      component.toggleDisabled.subscribe(toggle);
+      component.recheck.subscribe(recheck);
+
+      row().querySelector<HTMLButtonElement>('[data-testid="toggle-disabled-track"]')!.click();
+      expect(toggle).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+
+      row().querySelector<HTMLButtonElement>('[data-testid="row-more"]')!.click();
+      fixture.detectChanges();
+      document.querySelector<HTMLButtonElement>('[data-testid="row-recheck"]')!.click();
+      expect(recheck).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
     });
 
     it('les actions de la ligne émettent le morceau sans ouvrir le détail', () => {

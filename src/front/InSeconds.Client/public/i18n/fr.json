@@ -581,9 +581,11 @@
       "sortBy": "Trier par",
       "sortDirection": "Inverser le tri",
       "answersCount": "{{ count }} réponse(s)",
-      "selectionBar": {
+      "actionsMenu": {
+        "button": "Actions ({{ count }})",
         "label": "Actions sur la sélection"
       },
+      "rowMore": "Autres actions du morceau",
       "colFound": "Artiste ou titre trouvé",
       "foundHint": "Sur {{ count }} réponses",
       "hardestFirst": "Les moins trouvés",

@@ -43,7 +43,7 @@ describe('CataloguePage', () => {
   let location: { back: ReturnType<typeof vi.fn> };
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
-  async function render(options: { tracks?: PoolTrack[]; query?: Record<string, string>; api?: Partial<FakeCatalogueApi>; forcedApi?: Partial<FakeForcedTracksApi> } = {}) {
+  async function render(options: { tracks?: PoolTrack[]; query?: Record<string, string>; api?: Partial<FakeCatalogueApi>; forcedApi?: Partial<FakeForcedTracksApi>; wide?: boolean } = {}) {
     forcedApi = fakeForcedTracksApi(options.forcedApi);
     api = fakeCatalogueApi({ listTracks: vi.fn(async () => options.tracks ?? [eminem, sabrina, nicki]), ...options.api });
     modal = { open: vi.fn(), openSheet: vi.fn(() => ({ closed: of(chosen) })) };
@@ -70,7 +70,7 @@ describe('CataloguePage', () => {
         { provide: ModalService, useValue: modal },
         { provide: Router, useValue: router },
         { provide: Location, useValue: location },
-        { provide: WIDE_SCREEN, useValue: signal(true) },
+        { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
         { provide: ActivatedRoute, useValue: { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
         { provide: PREVIEW_AUDIO_FACTORY, useValue: () => new FakeAudio() },
       ],
@@ -90,8 +90,21 @@ describe('CataloguePage', () => {
       detect: async () => { await fixture.whenStable(); fixture.detectChanges(); },
       /** Ouvre la feuille de détail d'un morceau par le nom de son artiste, comme au clic. */
       openDetail: async (artist: string) => {
-        const cell = Array.from(element.querySelectorAll<HTMLButtonElement>('[data-testid="open-track"]')).find(b => b.textContent?.trim() === artist)!;
+        const cell = Array.from(element.querySelectorAll<HTMLButtonElement>('[data-testid="open-track"]')).find(b => b.querySelector('span')?.textContent?.trim() === artist || b.textContent?.trim() === artist)!;
         cell.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      },
+      /** Ouvre le menu « Actions (N) » de la barre d'outils. */
+      openActions: async () => {
+        element.querySelector<HTMLButtonElement>('[data-testid="actions-menu"]')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      },
+      /** Ouvre le menu « ⋯ » de la ligne d'un morceau (PC) : son panneau est posé dans la couche du CDK, hors de la page. */
+      openRowMenu: async (artist: string) => {
+        const row = Array.from(element.querySelectorAll('tbody tr')).find(r => r.textContent?.includes(artist))!;
+        row.querySelector<HTMLButtonElement>('[data-testid="row-more"]')!.click();
         await fixture.whenStable();
         fixture.detectChanges();
       },
@@ -403,15 +416,15 @@ describe('CataloguePage', () => {
     });
   });
 
-  describe('feuille de détail', () => {
+  describe('feuille de détail (téléphone)', () => {
     it('est fermée à l\'arrivée', async () => {
-      const { element } = await render();
+      const { element } = await render({ wide: false });
 
       expect(element.querySelector('app-admin-detail')).toBeNull();
     });
 
     it('un clic sur une ligne empile ?morceau= dans l\'adresse et ouvre la feuille de ce morceau', async () => {
-      const { element, openDetail } = await render();
+      const { element, openDetail } = await render({ wide: false });
 
       await openDetail('Sabrina Carpenter');
 
@@ -420,13 +433,13 @@ describe('CataloguePage', () => {
     });
 
     it('rouvre la feuille d\'un lien partagé (?morceau=)', async () => {
-      const { element } = await render({ query: { morceau: '3' } });
+      const { element } = await render({ query: { morceau: '3' }, wide: false });
 
       expect(element.querySelector('[data-testid="admin-detail-title"]')?.textContent?.trim()).toBe('Nicki Minaj');
     });
 
     it('un morceau que le pool ne connaît pas referme la feuille', async () => {
-      const { element, detect } = await render({ query: { morceau: '999' } });
+      const { element, detect } = await render({ query: { morceau: '999' }, wide: false });
       await detect();
 
       expect(element.querySelector('app-admin-detail')).toBeNull();
@@ -434,7 +447,7 @@ describe('CataloguePage', () => {
     });
 
     it('la croix revient en arrière dans l\'historique et la ferme ; passer d\'un morceau à l\'autre remplace l\'adresse', async () => {
-      const { element, openDetail, detect } = await render();
+      const { element, openDetail, detect } = await render({ wide: false });
       await openDetail('Sabrina Carpenter');
       await openDetail('Nicki Minaj');
       expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { morceau: '3' }, replaceUrl: true }));
@@ -447,7 +460,7 @@ describe('CataloguePage', () => {
     });
 
     it('le Retour du navigateur la ferme (l\'adresse perd ?morceau=)', async () => {
-      const { element, openDetail, detect } = await render();
+      const { element, openDetail, detect } = await render({ wide: false });
       await openDetail('Sabrina Carpenter');
 
       params$.next(convertToParamMap({}));
@@ -456,18 +469,18 @@ describe('CataloguePage', () => {
       expect(element.querySelector('app-admin-detail')).toBeNull();
     });
 
-    it('marque la ligne ouverte dans le tableau', async () => {
-      const { element, openDetail } = await render();
+    it('marque la carte ouverte', async () => {
+      const { element, openDetail } = await render({ wide: false });
 
       await openDetail('Sabrina Carpenter');
 
-      const rows = Array.from(element.querySelectorAll<HTMLElement>('tbody tr'));
-      expect(rows.filter(r => r.style.background.includes('--bg-inactive'))).toHaveLength(1);
+      const cards = Array.from(element.querySelectorAll<HTMLElement>('[data-testid="pool-card"]'));
+      expect(cards.filter(c => c.style.background.includes('--bg-inactive'))).toHaveLength(1);
     });
 
     it('désactiver un morceau relit le pool, sans rien muter localement', async () => {
       const used = poolTrack({ id: 5, deezerTrackId: 55, usageCount: 2 });
-      const { openDetail, detailButton, fixture } = await render({ tracks: [used] });
+      const { openDetail, detailButton, fixture } = await render({ tracks: [used], wide: false });
       await openDetail('Artiste');
 
       detailButton('detail-toggle-disabled')!.click();
@@ -476,6 +489,108 @@ describe('CataloguePage', () => {
 
       expect(api.setTrackDisabled).toHaveBeenCalledWith(5, true);
       expect(api.listTracks).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('pool général sur PC : actions de la ligne', () => {
+    it('un clic sur la ligne n\'ouvre aucune feuille, et le nom de l\'artiste n\'est pas un bouton', async () => {
+      const { element, detect } = await render();
+
+      element.querySelector<HTMLElement>('tbody tr')!.click();
+      await detect();
+
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+      expect(element.querySelector('[data-testid="open-track"]')).toBeNull();
+      expect(router.navigate).not.toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { morceau: '1' } }));
+    });
+
+    it('un lien partagé ?morceau= ne rouvre pas de feuille sur PC : l\'adresse est nettoyée', async () => {
+      const { element, detect } = await render({ query: { morceau: '3' } });
+      await detect();
+
+      expect(element.querySelector('app-admin-detail')).toBeNull();
+      expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { morceau: null }, replaceUrl: true }));
+    });
+
+    it('« Désactiver » de la ligne relit le pool, sans rien muter localement ; un morceau jamais joué n\'en a pas (il se supprime)', async () => {
+      const used = poolTrack({ id: 5, deezerTrackId: 55, artist: 'Utilisé', usageCount: 2 });
+      const fresh = poolTrack({ id: 6, deezerTrackId: 66, artist: 'Neuf' });
+      const { element, fixture } = await render({ tracks: [used, fresh] });
+
+      const buttons = element.querySelectorAll<HTMLButtonElement>('[data-testid="toggle-disabled-track"]');
+      expect(buttons).toHaveLength(1);
+      buttons[0].click();
+      await fixture.whenStable();
+      await flushMicrotasks();
+
+      expect(api.setTrackDisabled).toHaveBeenCalledWith(5, true);
+      expect(api.listTracks).toHaveBeenCalledTimes(2);
+    });
+
+    it('le morceau du défi du jour n\'a pas de « Désactiver » actif', async () => {
+      const { element } = await render({ tracks: [eminem] });
+
+      expect(element.querySelector<HTMLButtonElement>('[data-testid="toggle-disabled-track"]')!.disabled).toBe(true);
+    });
+
+    it('le menu « ⋯ » revérifie l\'extrait de ce seul morceau', async () => {
+      const { openRowMenu, fixture } = await render();
+      await openRowMenu('Sabrina Carpenter');
+
+      document.querySelector<HTMLButtonElement>('[data-testid="row-recheck"]')!.click();
+      await fixture.whenStable();
+      await flushMicrotasks();
+
+      expect(api.recheckPreviews).toHaveBeenCalledWith([2]);
+    });
+
+    it('le menu « ⋯ » impose ce seul morceau pour demain, sans toucher à la sélection', async () => {
+      const state = { date: '2026-12-05', required: 5, generated: false, trackIds: [] as number[], replacedToday: 0 };
+      const { pool, openRowMenu, fixture, detect } = await render({
+        forcedApi: {
+          get: vi.fn(async () => ({ ...state })),
+          set: vi.fn(async (ids: readonly number[]) => { state.trackIds = [...ids]; }),
+        },
+      });
+      pool.toggleSelection(3);
+      await detect();
+      await openRowMenu('Sabrina Carpenter');
+
+      document.querySelector<HTMLButtonElement>('[data-testid="row-force"]')!.click();
+      await fixture.whenStable();
+      await flushMicrotasks();
+
+      expect(forcedApi.set).toHaveBeenCalledWith([2]);
+      expect(pool.selectedIds()).toEqual([3]);
+    });
+
+    it('le menu « ⋯ » grise « Imposer pour demain » pour un morceau en cooldown, avec sa raison', async () => {
+      const cooling = poolTrack({ id: 9, deezerTrackId: 99, usageCount: 1, unlockDate: '2999-01-01' });
+      const { openRowMenu } = await render({ tracks: [cooling] });
+      await openRowMenu('Artiste');
+
+      expect(document.querySelector<HTMLButtonElement>('[data-testid="row-force"]')!.disabled).toBe(true);
+      expect(document.querySelector('[data-testid="row-force-hint"]')?.textContent).toContain('notDrawable');
+    });
+
+    it('le menu « ⋯ » ouvre « Remplacer » pour un extrait manquant, avec l\'injecteur de la page', async () => {
+      const missing = poolTrack({ id: 5, deezerTrackId: 15, artist: 'Queen', title: 'Under Pressure', preview: 'missing' });
+      const { fixture, openRowMenu } = await render({ tracks: [missing] });
+      await openRowMenu('Queen');
+
+      document.querySelector<HTMLButtonElement>('[data-testid="row-replace"]')!.click();
+
+      const [dialog, options] = modal.open.mock.calls[0];
+      expect(dialog).toBe(ReplaceTrackDialog);
+      expect(options.data).toEqual(expect.objectContaining({ id: 5 }));
+      expect(options.injector.get(PoolStore)).toBe(fixture.debugElement.injector.get(PoolStore));
+    });
+
+    it('le menu « ⋯ » n\'a pas « Remplacer » quand l\'extrait est là', async () => {
+      const { openRowMenu } = await render({ tracks: [sabrina] });
+      await openRowMenu('Sabrina Carpenter');
+
+      expect(document.querySelector('[data-testid="row-replace"]')).toBeNull();
     });
   });
 
@@ -511,7 +626,7 @@ describe('CataloguePage', () => {
 
   describe('fenêtres', () => {
     it('ouvre l\'écoute, le renommage et la suppression avec l\'injecteur de la page', async () => {
-      const { fixture, openDetail, detailButton } = await render();
+      const { fixture, openDetail, detailButton } = await render({ wide: false });
       await openDetail('Sabrina Carpenter');
 
       detailButton('detail-listen')!.click();
@@ -535,7 +650,7 @@ describe('CataloguePage', () => {
 
     it('ouvre « Remplacer par une version avec extrait » pour un morceau manquant, avec l\'injecteur de la page', async () => {
       const missing = poolTrack({ id: 5, deezerTrackId: 15, artist: 'Queen', title: 'Under Pressure', preview: 'missing' });
-      const { fixture, openDetail, detailButton } = await render({ tracks: [missing] });
+      const { fixture, openDetail, detailButton } = await render({ tracks: [missing], wide: false });
       await openDetail('Queen');
 
       detailButton('detail-replace')!.click();
@@ -564,11 +679,12 @@ describe('CataloguePage', () => {
       expect(player.url()).toBeNull();
     });
 
-    it('supprime la sélection par la barre d\'outils', async () => {
-      const { pool, click, detect } = await render();
+    it('supprime la sélection par le menu « Actions »', async () => {
+      const { pool, click, detect, openActions } = await render();
       pool.toggleSelection(2);
       pool.toggleSelection(3);
       await detect();
+      await openActions();
 
       click(b => b.textContent?.includes('admin.pool.delete') ?? false);
 
@@ -576,11 +692,12 @@ describe('CataloguePage', () => {
       expect(modal.open.mock.calls[0][1].data.map((t: PoolTrack) => t.id)).toEqual([2, 3]);
     });
 
-    it('revérifie la sélection par la barre d\'outils, et affiche le bilan', async () => {
-      const { pool, element, click, detect } = await render();
+    it('revérifie la sélection par le menu « Actions », et affiche le bilan', async () => {
+      const { pool, element, click, detect, openActions } = await render();
       pool.toggleSelection(2);
       pool.toggleSelection(3);
       await detect();
+      await openActions();
 
       click(b => b.getAttribute('data-testid') === 'recheck-selection');
       await flushMicrotasks();
@@ -591,10 +708,11 @@ describe('CataloguePage', () => {
     });
 
     it('ne supprime pas une sélection qui contient un morceau utilisé', async () => {
-      const { pool, element, detect } = await render();
+      const { pool, element, detect, openActions } = await render();
       pool.toggleSelection(1);
       pool.toggleSelection(2);
       await detect();
+      await openActions();
 
       const button = Array.from(element.querySelectorAll('button')).find(b => b.textContent?.includes('admin.pool.delete'))!;
       expect(button.disabled).toBe(true);
@@ -603,7 +721,7 @@ describe('CataloguePage', () => {
     });
   });
 
-  describe("effectifs, tout cocher et barre d'actions", () => {
+  describe("effectifs, tout cocher et menu d'actions", () => {
     it('affiche la tuile des jouables et des tirables, seulement dans la vue générale', async () => {
       const { element, pool, detect } = await render();
 
@@ -613,34 +731,39 @@ describe('CataloguePage', () => {
       expect(element.querySelector('[data-testid="pool-summary"]')).toBeNull();
     });
 
-    it("« Tout cocher » de l'en-tête coche la page, et la barre d'actions apparaît avec le nombre", async () => {
+    it("« Tout cocher » de l'en-tête coche la page, et le menu « Actions » s'ouvre avec le nombre ; sans rien de coché il est grisé, et aucune barre ne flotte", async () => {
       const { element, pool, detect } = await render();
-      expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
+      const menu = () => element.querySelector<HTMLButtonElement>('[data-testid="actions-menu"]')!;
+      expect(menu().disabled).toBe(true);
 
       element.querySelector<HTMLInputElement>('[data-testid="check-page"]')!.click();
       await detect();
 
       expect(pool.selectedIds()).toHaveLength(3);
-      expect(element.querySelector('[data-testid="selection-count"]')?.textContent).toContain('admin.pool.selected');
+      expect(menu().disabled).toBe(false);
+      expect(menu().textContent).toContain('admin.pool.actionsMenu.button');
+      expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
     });
 
-    it('« Tout déselectionner » de la barre vide la sélection et la barre disparaît', async () => {
-      const { element, pool, click, detect } = await render();
+    it('« Tout déselectionner » du menu vide la sélection et grise le menu', async () => {
+      const { element, pool, click, detect, openActions } = await render();
       pool.toggleSelection(2);
       await detect();
+      await openActions();
 
       click(b => b.getAttribute('data-testid') === 'deselect-all');
       await detect();
 
       expect(pool.selectedIds()).toEqual([]);
-      expect(element.querySelector('[data-testid="selection-bar"]')).toBeNull();
+      expect(element.querySelector<HTMLButtonElement>('[data-testid="actions-menu"]')!.disabled).toBe(true);
+      expect(element.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
     });
   });
 
   describe('morceaux imposés pour demain', () => {
     it('« Imposer pour demain » envoie la sélection, la vide, et la bande des imposés se montre', async () => {
       const state = { date: '2026-12-05', required: 5, generated: false, trackIds: [] as number[], replacedToday: 0 };
-      const { element, pool, click, detect } = await render({
+      const { element, pool, click, detect, openActions } = await render({
         forcedApi: {
           get: vi.fn(async () => ({ ...state })),
           set: vi.fn(async (ids: readonly number[]) => { state.trackIds = [...ids]; }),
@@ -649,6 +772,7 @@ describe('CataloguePage', () => {
       pool.toggleSelection(2);
       pool.toggleSelection(3);
       await detect();
+      await openActions();
 
       click(b => b.getAttribute('data-testid') === 'force-selection');
       await detect();
@@ -661,18 +785,20 @@ describe('CataloguePage', () => {
 
     it('grise « Imposer pour demain » pour un morceau en cooldown', async () => {
       const cooling = poolTrack({ id: 9, deezerTrackId: 99, usageCount: 1, unlockDate: '2999-01-01' });
-      const { element, pool, detect } = await render({ tracks: [cooling] });
+      const { element, pool, detect, openActions } = await render({ tracks: [cooling] });
       pool.toggleSelection(9);
       await detect();
+      await openActions();
 
       expect(element.querySelector<HTMLButtonElement>('[data-testid="force-selection"]')!.disabled).toBe(true);
       expect(element.querySelector('[data-testid="force-hint"]')?.textContent).toContain('notDrawable');
     });
 
     it('sans état lu (échec), le bouton n\'est pas proposé', async () => {
-      const { element, pool, detect } = await render({ forcedApi: { get: vi.fn(() => Promise.reject(new Error('x'))) } });
+      const { element, pool, detect, openActions } = await render({ forcedApi: { get: vi.fn(() => Promise.reject(new Error('x'))) } });
       pool.toggleSelection(2);
       await detect();
+      await openActions();
 
       expect(element.querySelector('[data-testid="force-selection"]')).toBeNull();
     });
@@ -682,7 +808,7 @@ describe('CataloguePage', () => {
     it('montre pourquoi une désactivation est refusée, puis l\'efface seule', async () => {
       const used = poolTrack({ id: 5, deezerTrackId: 55, usageCount: 2 });
       const { fixture, element, openDetail, detailButton } = await render({
-        tracks: [used],
+        tracks: [used], wide: false,
         api: { setTrackDisabled: vi.fn(async () => Promise.reject(problem(409, 'catalogue.track_in_today_challenge'))) },
       });
       await openDetail('Artiste');

@@ -21,7 +21,7 @@ import { DeezerResult, PoolTrack } from '../../domain/pool-track';
 import { MODE_VIEWS, POOL_VIEW } from '../../domain/pool-views';
 import { PoolForcedTracksComponent } from '../../ui/pool/pool-forced-tracks/pool-forced-tracks.component';
 import { PoolCooldownComponent } from '../../ui/pool/pool-cooldown/pool-cooldown.component';
-import { PoolSelectionBarComponent } from '../../ui/pool/pool-selection-bar/pool-selection-bar.component';
+import { PoolActionsMenuComponent } from '../../ui/pool/pool-actions-menu/pool-actions-menu.component';
 import { PoolSummaryComponent } from '../../ui/pool/pool-summary/pool-summary.component';
 import { PoolFilterBarComponent } from '../../ui/pool/pool-filter-bar/pool-filter-bar.component';
 import { PoolTableComponent } from '../../ui/pool/pool-table/pool-table.component';
@@ -48,7 +48,7 @@ const DIALOG_MAX_WIDTH = '26rem';
   selector: 'app-catalogue-page',
   imports: [
     TranslatePipe, AdminLoadErrorComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
-    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolSelectionBarComponent, PoolForcedTracksComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
+    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolActionsMenuComponent, PoolForcedTracksComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
   ],
   providers: [PoolStore, ForcedTracksStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,7 +90,12 @@ const DIALOG_MAX_WIDTH = '26rem';
         [addPanelOpen]="search.open()"
         [hardestFirst]="pool.sort()?.column === 'found' && pool.sort()?.direction === 'asc'"
         (sortHardest)="pool.sortByHardest()"
-        (toggleAdd)="togglePanel()" />
+        (toggleAdd)="togglePanel()">
+        <app-pool-actions-menu [count]="pool.selectedIds().length" [hasUsedTrack]="pool.selectionHasUsedTrack()"
+          [rechecking]="pool.recheckingIds().length > 0" (deselectAll)="pool.clearSelection()" (delete)="deleteSelection()"
+          [forceAvailable]="forced.forced() !== null" [forceBlock]="forceBlock()" [forcing]="forced.saving()" (force)="forceSelection()"
+          (recheck)="pool.recheckPreviews(pool.selectedIds())" />
+      </app-pool-toolbar>
 
       @if (isPool() && search.open()) {
         <app-search-panel
@@ -149,15 +154,11 @@ const DIALOG_MAX_WIDTH = '26rem';
         [activeId]="activeId()" [playing]="player.playing()" [loadingId]="loadingId()" [failedId]="failedId()"
         (open)="detail.open($event.id.toString())"
         (listen)="listenInRow($event)" (edit)="edit($event)" (delete)="deleteTracks([$event])"
+        [togglingIds]="pool.togglingIds()" [recheckingIds]="pool.recheckingIds()" [forceAvailable]="forced.forced() !== null"
+        [forceBlocks]="forceBlocks()" [forcing]="forced.saving()"
+        (toggleDisabled)="pool.toggleDisabled($event)" (recheck)="pool.recheckPreviews([$event.id])" (force)="forceTrack($event)" (replace)="replace($event)"
         (previousPage)="pool.previousPage()"
         (nextPage)="pool.nextPage()" />
-      }
-
-      @if (isPool() && pool.selectedIds().length > 0) {
-        <app-pool-selection-bar [count]="pool.selectedIds().length" [hasUsedTrack]="pool.selectionHasUsedTrack()"
-          [rechecking]="pool.recheckingIds().length > 0" (deselectAll)="pool.clearSelection()" (delete)="deleteSelection()"
-          [forceAvailable]="forced.forced() !== null" [forceBlock]="forceBlock()" [forcing]="forced.saving()" (force)="forceSelection()"
-          (recheck)="pool.recheckPreviews(pool.selectedIds())" />
       }
     </div>
 
@@ -215,12 +216,20 @@ export class CataloguePage {
   protected readonly failedId = signal<number | null>(null);
   protected readonly selected = computed(() => {
     const value = this.detail.value();
-    if (value === null) return null;
+    // Le pool général sur PC n'a pas de feuille de détail (ses actions sont sur la ligne) : une adresse `?morceau=` s'y referme.
+    if (value === null || (this.wide() && this.isPool())) return null;
     return this.pool.tracks().find(t => t.id === Number(value)) ?? null;
   });
 
   /** Pourquoi la sélection ne peut pas être imposée pour demain (règle de l'API) ; `null` : elle le peut. */
   protected readonly forceBlock = computed(() => forceBlockOf(this.pool.selectedTracks(), this.forced.forced(), new Date(this.pool.readAt())));
+
+  /** Pourquoi chaque morceau de la page ne peut pas être imposé seul pour demain (menu « ⋯ » de sa ligne) ; `null` : il le peut. */
+  protected readonly forceBlocks = computed(() => {
+    const now = new Date(this.pool.readAt());
+    const forced = this.forced.forced();
+    return Object.fromEntries(this.pool.pageTracks().map(t => [t.id, forceBlockOf([t], forced, now)]));
+  });
 
   protected readonly searchErrorKey = computed(() => {
     const error = this.search.searchError();
@@ -379,6 +388,13 @@ export class CataloguePage {
     // Garde-fou : le bouton est désactivé quand la règle de l'API refuserait.
     if (this.forceBlock() !== null || this.pool.selectedIds().length === 0) return;
     if (await this.forced.add(this.pool.selectedIds())) this.pool.clearSelection();
+  }
+
+  /** Impose ce seul morceau au défi de demain (menu « ⋯ » de sa ligne), en plus de ceux déjà imposés ; la sélection n'est pas touchée. */
+  protected async forceTrack(track: PoolTrack): Promise<void> {
+    // Garde-fou : l'entrée du menu est grisée quand la règle de l'API refuserait.
+    if (this.forced.forced() === null || this.forceBlocks()[track.id] !== null) return;
+    await this.forced.add([track.id]);
   }
 
   protected deleteSelection(): void {
