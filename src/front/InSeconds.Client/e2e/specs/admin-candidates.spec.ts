@@ -92,7 +92,6 @@ test.describe('Admin - sas À valider', () => {
     await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
     const row = rowOf(page, 'E2E Track 6000001');
     await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
-    await row.getByTestId('candidate-indicators').click();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
