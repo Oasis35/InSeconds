@@ -55,6 +55,8 @@ test.describe('Indices du défi', () => {
     await expect(round.hintExhausted).toBeVisible();
     await expect(round.hintButton).toHaveCount(0);
     await expect(round.hintStock).toHaveAttribute('data-remaining', '0');
+    // « Plus d'indice » le dit déjà : le compteur « 0 restant » n'est pas affiché.
+    await expect(round.hintStock).toBeHidden();
   });
 
   test("après un rechargement, la reprise retrouve l'indice pris et le stock", async ({ page }) => {
