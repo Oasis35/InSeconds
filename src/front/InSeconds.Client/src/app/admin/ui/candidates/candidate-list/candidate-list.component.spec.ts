@@ -114,16 +114,14 @@ describe('CandidateListComponent', () => {
     expect(rows()[1].querySelector('[data-testid="candidate-fans"]')).toBeNull();
   });
 
-  it('le détail ajoute l\'année, les playlists suivies, les réponses derrière le taux et les proposants', () => {
+  it('le détail ajoute les playlists suivies, les réponses derrière le taux et les proposants', () => {
     const { rows, fixture } = render([candidate({
       id: 1, source: 'contributor', proposedBy: 'Lucas', proposalCount: 3, releaseYear: 1995, playlistCount: 2, artistFoundPercent: 62,
       artistAnswerCount: 48, artistPoolTrackCount: 4, inVote: true,
     })]);
-    expect(rows()[0].querySelector('[data-testid="candidate-year"]')).toBeNull();
-
     toggleIndicators(rows()[0], fixture);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-year"]')).not.toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-year"]')).toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-playlists"]')).not.toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-found-detail"]')).not.toBeNull();
     expect(rows()[0].querySelector('[data-testid="candidate-proposals"]')!.textContent).toContain('admin.candidates.indicator.proposedByFirst');

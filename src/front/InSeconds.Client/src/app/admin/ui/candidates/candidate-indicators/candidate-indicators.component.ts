@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
-import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
+import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
 
 /**
  * La bande d'indicateurs d'une ligne du sas : **deux pastilles collées à leur contenu**, sans libellé (le nom de la source est en infobulle) :
@@ -19,7 +19,7 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <button type="button" class="basis-full lg:basis-auto lg:col-start-4 lg:row-start-1 min-h-11 flex items-center gap-2 text-left" [attr.aria-expanded]="open()" (click)="toggled.emit()" data-testid="candidate-indicators">
+    <button type="button" class="basis-full lg:basis-auto lg:col-start-4 lg:row-start-1 min-h-11 flex items-center gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
       <span class="lg:w-36 flex items-center">
         @if (hasOurs()) {
           <span class="inline-flex items-center gap-3 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
@@ -42,7 +42,9 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
       <span class="lg:w-64 flex items-center">
         @if (has('deezer')) {
           <span class="inline-flex items-center gap-2.5 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer">
-            <img src="logos/deezer.svg" alt="Deezer" class="block h-[20px] w-auto" data-testid="source-logo-deezer" />
+            <span class="block w-7 overflow-hidden lg:w-auto shrink-0">
+              <img src="logos/deezer.svg" alt="Deezer" class="block h-[20px] w-auto max-w-none" data-testid="source-logo-deezer" />
+            </span>
             @if (candidate().rank !== null) {
               <span class="inline-flex items-baseline gap-1.5" data-testid="candidate-rank">
                 <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.rank' | translate }}</span>
@@ -58,7 +60,7 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
           </span>
         }
       </span>
-      <span class="shrink-0 w-6 inline-flex items-center justify-center text-sm" style="color:var(--text-muted)" aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>
+      <span class="shrink-0 w-6 inline-flex items-center justify-center text-sm" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
     @if (open()) {
       <div class="basis-full lg:col-start-3 lg:col-span-4 flex flex-col gap-1.5 px-2 pb-2 pt-1" data-testid="candidate-details">
@@ -96,10 +98,6 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
         }
         @if (has('deezer')) {
           <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-deezer-detail">
-            @if (candidate().releaseYear !== null) {
-              <span data-testid="candidate-year">{{ 'admin.candidates.indicator.year' | translate: { year: candidate().releaseYear } }}</span>
-            }
-            @if (candidate().releaseYear !== null && candidate().playlistCount !== null) { · }
             @if (candidate().playlistCount !== null) {
               <span data-testid="candidate-playlists">{{ 'admin.candidates.indicator.playlists' | translate: { count: candidate().playlistCount } }}</span>
             }
@@ -119,6 +117,8 @@ export class CandidateIndicatorsComponent {
   /** Les sources à montrer, dans l'ordre de la carte (Contributeurs, Joueurs, Deezer). */
   protected readonly sources = computed(() => sourcesWithData(this.candidate(), this.open()));
   protected readonly total = computed(() => voteTotal(this.candidate().votes));
+  /** Un détail à déplier existe (sinon la bande n'est qu'une lecture : pas de chevron, rien à toucher). */
+  protected readonly expandable = computed(() => isExpandable(this.candidate()));
   protected readonly inVote = computed(() => isInVote(this.candidate()));
   /** La pastille « nos joueurs » a quelque chose à dire : un vote en cours ou le taux de l'artiste (un proposant seul reste dans le panneau). */
   protected readonly hasOurs = computed(() => this.inVote() || this.has('players'));

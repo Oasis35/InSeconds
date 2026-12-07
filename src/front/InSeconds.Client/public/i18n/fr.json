@@ -1175,7 +1175,6 @@
         "foundDetail": "{{ answers }} réponses, {{ tracks }} morceau(x) au pool",
         "rank": "Rang",
         "fans": "Fans",
-        "year": "Année {{ year }}",
         "playlists": "{{ count }} playlist(s) suivie(s)",
         "proposedByFirst": "Proposé par {{ count }} compte(s), {{ pseudo }} en premier",
         "proposedByCount": "Proposé par {{ count }} compte(s)"
