@@ -39,10 +39,19 @@
 # Access (seules les adresses autorisées passent) ; api-dev.inseconds.cc ne l'est pas, les appels
 # fetch du front ne pouvant pas suivre la redirection de connexion Access (cf. CLAUDE.md racine
 # § Staging).
+#
+# Google a pourtant exploré dev.inseconds.cc (Search Console, 3 décembre 2026) : les deux hôtes du
+# staging répondent donc aussi X-Robots-Tag noindex. Pas de Disallow dans un robots.txt : Google ne
+# pourrait plus lire l'en-tête et l'adresse pourrait rester listée.
+(staging_noindex) {
+	header X-Robots-Tag "noindex, nofollow"
+}
+
 dev.inseconds.cc {
 	tls {
 		dns cloudflare {env.CF_API_TOKEN}
 	}
+	import staging_noindex
 	handle /sitemap.xml {
 		reverse_proxy inseconds-staging.api:8080
 	}
@@ -55,5 +64,6 @@ api-dev.inseconds.cc {
 	tls {
 		dns cloudflare {env.CF_API_TOKEN}
 	}
+	import staging_noindex
 	reverse_proxy inseconds-staging.api:8080
 }
