@@ -67,8 +67,8 @@ public class PlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.NotNull(export.Account.LinkedAt);
         Assert.Empty(export.Account.EmailChangeRequests);
         Assert.Equal("Safari · iPhone", Assert.Single(export.Devices).Label);
-        // Une section par mode : Daily (sa série et ses parties) et Runs (vide ici).
-        Assert.Equal(["catalogue", "daily", "runs", "social"], export.Modules.Keys.Order(StringComparer.Ordinal));
+        // Une section par mode : Daily (sa série et ses parties).
+        Assert.Equal(["catalogue", "daily", "social"], export.Modules.Keys.Order(StringComparer.Ordinal));
         var daily = ExportReading.Daily(export);
         Assert.Equal(1, daily.Streak!.Freezes);
         Assert.Equal(9, daily.Streak.BestStreak);
@@ -137,8 +137,6 @@ public class PlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
         await PlayerDataSeed.AddGameAsync(_app.Api, bob.PlayerId);
         await _app.Api.ExecuteAsync(
             $"INSERT INTO players.legacy_tokens (player_id, token_hash) VALUES ('{phone.PlayerId}', '\\x0102')");
-        // Un alias au classement général (Social) : il part aussi.
-        (await phone.Client.PutAsJsonAsync("/api/social/ranking/identity", new { mode = "alias" }, Ct)).EnsureSuccessStatusCode();
         // Un lien de connexion demandé pour son adresse, pas encore utilisé : il ne porte que l'adresse.
         await _app.RequestTokenAsync("efface@example.com");
 

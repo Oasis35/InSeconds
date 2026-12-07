@@ -1,11 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  GroupRankingResponse, GroupScoresResponse, GroupSummaryResponse, InvitationResponse, ModeScoresResponse, RankingEntryResponse, RankingIdentityResponse,
-  SocialClient,
+  GroupScoresResponse, GroupSummaryResponse, InvitationResponse, ModeScoresResponse, SocialClient,
 } from '../../api/social/api.generated';
 import { toAppError } from '../../core/errors/app-error';
-import { GeneralRanking, Group, GroupRanking, Invitation, MyGroups, RankingEntry, RankingIdentity } from '../domain/group';
+import { Group, Invitation, MyGroups } from '../domain/group';
 import { GroupDayScores, GroupScores, ModeScores } from '../domain/group-scores';
 
 /** Les refus que les écrans connaissent : ils deviennent des issues, pas des erreurs. */
@@ -38,11 +37,6 @@ export class SocialApi {
     return { groups: response.groups.map(toGroup), maxGroups: response.maxGroups };
   }
 
-  /** Le classement du groupe en Survie (par niveau). */
-  async ranking(groupId: number): Promise<GroupRanking> {
-    return toRanking(await firstValueFrom(this.client.getGroupRanking(groupId)));
-  }
-
   /** Le classement du groupe dans chaque mode servi : le jour et la semaine glissante. */
   async scores(groupId: number): Promise<GroupScores> {
     return toScores(await firstValueFrom(this.client.getGroupScores(groupId)));
@@ -58,25 +52,6 @@ export class SocialApi {
           entries: scores.entries.map(entry => ({ rank: entry.rank ?? null, pseudo: entry.pseudo, isMe: entry.isMe, played: entry.played, score: entry.score ?? null })),
         }
       : null;
-  }
-
-  /** Le classement général : la tête, ma place et le nom sous lequel j'y apparais. */
-  async generalRanking(): Promise<GeneralRanking> {
-    const response = await firstValueFrom(this.client.getGeneralRanking());
-    return {
-      top: response.top.map(toEntry), around: response.around.map(toEntry), total: response.total,
-      hasAccount: response.hasAccount, identity: response.identity ? toIdentity(response.identity) : null,
-    };
-  }
-
-  /** Apparaître sous son pseudo ou sous un alias musical (tiré s'il n'en a pas) ; un compte seulement. */
-  async setRankingIdentity(mode: 'pseudo' | 'alias'): Promise<RankingIdentity> {
-    return toIdentity(await firstValueFrom(this.client.setRankingIdentity({ mode })));
-  }
-
-  /** « Autre alias » : un nouvel alias, toujours libre. */
-  async drawRankingAlias(): Promise<RankingIdentity> {
-    return toIdentity(await firstValueFrom(this.client.drawRankingAlias()));
   }
 
   create(name: string): Promise<GroupOutcome> {
@@ -131,14 +106,6 @@ function toGroup(response: GroupSummaryResponse): Group {
   };
 }
 
-function toRanking(response: GroupRankingResponse): GroupRanking {
-  return {
-    groupId: response.groupId,
-    name: response.name,
-    entries: response.entries.map(toEntry),
-  };
-}
-
 function toScores(response: GroupScoresResponse): GroupScores {
   return { groupId: response.groupId, name: response.name, modes: response.modes.map(toModeScores) };
 }
@@ -156,14 +123,6 @@ function toModeScores(mode: ModeScoresResponse): ModeScores {
 /** Un jour `aaaa-mm-jj` : le JSON le livre en texte, le client généré l'annonce en `Date`. */
 function toDay(value: Date | string): string {
   return (typeof value === 'string' ? value : value.toISOString()).slice(0, 10);
-}
-
-function toIdentity(identity: RankingIdentityResponse): RankingIdentity {
-  return { mode: identity.mode === 'alias' ? 'alias' : 'pseudo', name: identity.name, alias: identity.alias ?? null };
-}
-
-function toEntry(entry: RankingEntryResponse): RankingEntry {
-  return { rank: entry.rank ?? null, pseudo: entry.pseudo, isMe: entry.isMe, points: entry.points ?? null, badge: entry.badge ?? null };
 }
 
 function toInvitation(response: InvitationResponse): Invitation {

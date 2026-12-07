@@ -2,7 +2,6 @@ import { InjectionToken, Provider } from '@angular/core';
 import { ADMIN_API_BASE_URL, AdminClient } from '../../api/admin/api.generated';
 import { CATALOGUE_API_BASE_URL, CatalogueClient } from '../../api/catalogue/api.generated';
 import { DAILY_API_BASE_URL, DailyClient } from '../../api/daily/api.generated';
-import { RUNS_API_BASE_URL, RunsClient } from '../../api/runs/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
 import { CooldownApi } from './cooldown.api';
@@ -30,7 +29,7 @@ export const GRAFANA_DASHBOARD_URL = 'https://smartfennec1267.grafana.net/d/inse
 
 /**
  * Les clients générés dont l'admin se sert (le suivi des tâches `api/admin`, le pool `api/catalogue`, les routes admin du jeu du jour `api/daily`
- * l'accès au mode Run `api/runs` et la modération des groupes `api/social`), leurs adresses et les adaptateurs de l'admin, fournis par les **routes** de l'admin, chargées à la demande,
+ * et la modération des groupes `api/social`), leurs adresses et les adaptateurs de l'admin, fournis par les **routes** de l'admin, chargées à la demande,
  * et non au démarrage : un fournisseur du démarrage qui importe le jeton d'un client met tout ce client dans le bundle initial. Les clients sont
  * redonnés ici pour lire l'adresse de la route, absente de la racine. Vide en dev et en E2E : le proxy d'`ng serve` relaie `/api`.
  */
@@ -39,10 +38,9 @@ export function provideAdminApi(): Provider[] {
     { provide: ADMIN_API_BASE_URL, useValue: environment.apiUrl },
     { provide: CATALOGUE_API_BASE_URL, useValue: environment.apiUrl },
     { provide: DAILY_API_BASE_URL, useValue: environment.apiUrl },
-    { provide: RUNS_API_BASE_URL, useValue: environment.apiUrl },
     { provide: SOCIAL_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
-    AdminClient, CatalogueClient, DailyClient, RunsClient, SocialClient,
+    AdminClient, CatalogueClient, DailyClient, SocialClient,
     CooldownApi, ForcedTracksApi, TodayRepairApi, GameSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminSearchApi, SystemApi, GithubCiApi,
   ];
 }

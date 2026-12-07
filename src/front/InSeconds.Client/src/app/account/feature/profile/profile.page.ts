@@ -10,7 +10,6 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { InstallPromptService } from '../../../core/pwa/install-prompt.service';
 import { InstallMode } from '../../../core/pwa/install-environment';
 import { SoundService } from '../../../core/sound/sound.service';
-import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { SessionStore } from '../../../core/session/session.store';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
@@ -71,7 +70,6 @@ export class ProfilePage implements OnInit {
   private readonly language = inject(LanguageService);
   protected readonly locale = this.language.current;
   protected readonly sounds = inject(SoundService);
-  protected readonly chrome = inject(ShellChromeStore);
   private readonly modal = inject(ModalService);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);

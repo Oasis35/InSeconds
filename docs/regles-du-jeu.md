@@ -1,6 +1,6 @@
 # Règles du défi du jour (score, anti-triche, série)
 
-Les règles du défi du jour (Daily), en une seule source : si le code diverge, c'est le code qui fait foi et ce document qui se corrige. Les règles du mode Survie sont dans [`runs/regles.md`](runs/regles.md).
+Les règles du défi du jour (Daily), en une seule source : si le code diverge, c'est le code qui fait foi et ce document qui se corrige.
 
 Pour chaque règle, la mention **[Back]** / **[Front]** indique où elle est réellement appliquée (utile pour savoir si modifier un réglage en base suffit, ou s'il faut aussi toucher au code).
 
@@ -59,7 +59,7 @@ Moins on écoute, plus on marque. Le score de base est un **lookup exact** du pa
 
 ## Indices
 
-Un coup de pouce pour les joueurs qui débutent, rare pour ne pas rendre le jeu facile. Au Daily seulement (la Survie n'a pas d'indice).
+Un coup de pouce pour les joueurs qui débutent, rare pour ne pas rendre le jeu facile.
 
 - **Un stock pour tout le défi** : `Daily:HintsPerChallenge` indices (2 par défaut, de 0 à 5), à placer où l'on veut parmi les morceaux. Une pastille sous le lecteur ouvre l'indice (« Indice · Décennie »), et le stock restant pour tout le défi se lit à côté, en texte (« 2 restants »). Aucun point en moins : le coût est la rareté.
 - **Au clic seulement**, jamais automatiquement, sur le morceau en cours. Le niveau est celui que l'écoute **vue par le serveur** ouvre (`Daily:HintUnlockDurationsSeconds`, `[1, 3, 5, 10]`) et il est **figé à la prise** : prolonger l'écoute ensuite ne l'enrichit pas, et redemander le même indice ne coûte rien.
@@ -105,7 +105,7 @@ Un coup de pouce pour les joueurs qui débutent, rare pour ne pas rendre le jeu 
 
 ## Passer un morceau
 
-Pendant l'écoute, un lien **« Passer (0 pts) »** sous « Valider » permet d'abandonner le morceau en cours sans répondre. Il demande une confirmation (même encart que la confirmation d'une réponse vide), puis envoie une réponse vide au palier déjà écouté : **0 point**, le morceau compte comme « pas trouvé » dans les stats. Aucune règle serveur spécifique : c'est une réponse vide ordinaire. **[Front]** En Survie, le même lien s'appelle « Passer (une vie) » et coûte une vie ([`runs/regles.md`](runs/regles.md#un-morceau)).
+Pendant l'écoute, un lien **« Passer (0 pts) »** sous « Valider » permet d'abandonner le morceau en cours sans répondre. Il demande une confirmation (même encart que la confirmation d'une réponse vide), puis envoie une réponse vide au palier déjà écouté : **0 point**, le morceau compte comme « pas trouvé » dans les stats. Aucune règle serveur spécifique : c'est une réponse vide ordinaire.
 
 ## Morceaux sans preview
 
@@ -147,7 +147,12 @@ Seuls les morceaux dont l'extrait est **disponible** (`preview_status` = 1, jama
 
 ## Les groupes
 
-Un groupe d'amis (compte obligatoire, ouvert à tous les comptes, avec ou sans l'accès Survie ; règles des groupes : [`runs/regles.md`](runs/regles.md#les-groupes)) a un classement du Défi du jour, à part de celui de la Survie (un classement par mode, jamais une moyenne des modes). Tout se calcule à la lecture sur les parties du Défi, rien n'est stocké en plus. L'onglet Groupes (`/ranking`) le montre en deux vues, « Cette semaine » (par défaut) et « Aujourd'hui », les mêmes pour tous ; un compte qui a l'accès Survie y a en plus la pastille « Général » (le classement général par niveau).
+Un groupe réunit des amis autour d'un classement du Défi du jour. Il exige un **compte** (jamais un invité), est ouvert à tous les comptes, et son classement se calcule à la lecture sur les parties du Défi, rien n'est stocké en plus. L'onglet Groupes (`/ranking`) le montre en deux vues, « Cette semaine » (par défaut) et « Aujourd'hui », les mêmes pour tous. Il n'y a pas de classement général : seuls les membres d'un groupe voient ses pseudos.
+
+- **15 membres** au plus par groupe (`Social:MaxMembersPerGroup`), **5 groupes** au plus par joueur (`Social:MaxGroupsPerPlayer`), un nom de **24 caractères** au plus (`Social:MaxNameLength`), contrôlé comme un pseudo.
+- On le rejoint par un **lien d'invitation** (`/ranking/join/<code>`, 8 caractères), que le créateur peut renouveler. L'aperçu d'une invitation ne montre que le nom du groupe et ses places.
+- **Seuls les membres** voient le groupe, les pseudos des autres membres et le classement.
+- Le créateur qui quitte un groupe où il reste d'autres membres **désigne d'abord son successeur**, parmi les membres déjà présents, par son pseudo : rien n'est automatique, et sans choix il ne part pas (le changement et le départ se font en un seul appel). L'ancien créateur devient un simple membre. Le créateur peut renommer son groupe (mêmes règles de nom qu'à la création). Il peut aussi passer la main sans partir (« Changer de créateur », même choix parmi les membres) ; il ne retrouve alors le statut que si le nouveau créateur le désigne de nouveau. Le dernier qui part supprime le groupe, et l'écran le prévient. Seul l'effacement du compte du créateur passe la main au plus ancien membre (personne ne peut alors choisir). L'admin peut renommer un groupe, remettre son nom à zéro (« Groupe 12 »), le supprimer, confier le groupe à un autre membre, ou retirer un membre ; retirer le créateur oblige à désigner le nouveau, et retirer le dernier membre supprime le groupe. Chaque action de l'admin se confirme sur place.
 
 - **Un jour passé** (« Tes amis ce jour-là », sur la page d'un jour de l'historique, `GET /api/social/groups/{id}/scores/{date}`) : le score de chaque membre qui a fini sa partie ce jour-là, dans le groupe regardé en dernier au classement (une pastille par groupe s'il en a plusieurs) ; rien tant qu'il peut encore jouer ce défi (la veille encore en cours, piège 18), et rien pour un invité ou un compte sans groupe.
 - **Le jour** : le score de la partie **terminée** du défi du jour (jour UTC) ; un membre qui n'a pas fini n'a pas de rang. Une partie abandonnée ou expirée n'a pas de score. Les scores du jour des autres ne sont montrés **qu'à un joueur qui a fini son propre défi du jour** (terminé, ou abandonné après au moins une réponse, comme les réponses du jour) ; avant, il voit seulement qui a joué (« 2 sur 5 ont joué », « A joué » ou « Pas encore » par membre, sans score) et un bouton « Jouer le défi du jour ».

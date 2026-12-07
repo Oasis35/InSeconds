@@ -11,14 +11,13 @@ import { DailyHistoryPage } from './daily-history.page';
 const TODAY = utcDayOf(new Date());
 
 describe('DailyHistoryPage', () => {
-  async function render(url = '/history/daily', fake = new FakeDailyApi(), { survie = true, dailyDone = false as boolean | null } = {}) {
+  async function render(url = '/history/daily', fake = new FakeDailyApi(), { dailyDone = false as boolean | null } = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([{ path: 'history/daily', component: DailyHistoryPage }, { path: '**', children: [] }]),
         providePlayersApiFake(fakePlayersApi()), provideFakeDailyApi(fake),
       ],
     });
-    TestBed.inject(ShellChromeStore).setSurvie(survie);
     TestBed.inject(ShellChromeStore).setChallengePending('daily', dailyDone === null ? null : !dailyDone);
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(DailyHistoryPage);
@@ -37,20 +36,12 @@ describe('DailyHistoryPage', () => {
     expect(el.querySelector('[data-testid="history-calendar"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="ear-profile-card"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="history-replay"]')?.getAttribute('href')).toBe('/history/daily/a-reecouter');
-    expect(el.querySelector('[data-testid="history-tab-daily"]')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('lit le mois de l’adresse', async () => {
     const { fake } = await render('/history/daily?mois=2026-09');
 
     expect(fake.calls).toContain('history 2026-09');
-  });
-
-  it("sans l'accès Survie, pas d'onglets", async () => {
-    const { el } = await render('/history/daily', new FakeDailyApi(), { survie: false });
-
-    expect(el.querySelector('[data-testid="history-tab-daily"]')).toBeNull();
-    expect(el.querySelector('[data-testid="history-calendar"]')).not.toBeNull();
   });
 
   it("le défi d'aujourd'hui à jouer est la tuile de focus ; joué, il montre son score", async () => {

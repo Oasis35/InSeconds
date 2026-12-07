@@ -10,7 +10,7 @@ namespace InSeconds.IntegrationTests.Players;
 
 /// <summary>
 /// Les droits RGPD avec **plusieurs modes de jeu** : Players ne connaît aucun mode, il appelle chaque
-/// <see cref="IPlayerDataContributor"/> enregistré. Daily et Runs sont les vrais, un troisième mode (« autre ») est un faux qui note ses appels.
+/// <see cref="IPlayerDataContributor"/> enregistré. Daily est le vrai, un autre mode (« autre ») est un faux qui note ses appels.
 /// </summary>
 public class PlayerDataContributorsTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -37,7 +37,7 @@ public class PlayerDataContributorsTests(PostgresFixture postgres) : IAsyncLifet
 
         var export = (await device.Client.GetFromJsonAsync<PlayerDataExport>("/api/players/me/export", Ct))!;
 
-        Assert.Equal(["daily", "runs", "social", "catalogue", "autre"], export.Modules.Keys);
+        Assert.Equal(["daily", "social", "catalogue", "autre"], export.Modules.Keys);
         Assert.Single(ExportReading.Daily(export).Games);
         Assert.Equal(3, ExportReading.Section<OtherSection>(export, "autre").Rounds);
         Assert.Equal([device.PlayerId], _log.Exported);

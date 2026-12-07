@@ -256,14 +256,14 @@ describe('genres', () => {
 describe('taux « Trouvé »', () => {
   const daily = (answerCount: number, foundCount: number) =>
     ({ mode: 'daily', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount, foundCount });
-  const runs = (answerCount: number, foundCount: number) => ({ ...daily(answerCount, foundCount), mode: 'runs' });
+  const autre = (answerCount: number, foundCount: number) => ({ ...daily(answerCount, foundCount), mode: 'autre' });
 
   it('tous modes réunis dans le pool, un seul mode dans sa vue ; vide sans réponse', () => {
-    const t = track({ usages: [daily(8, 2), runs(2, 2)] });
+    const t = track({ usages: [daily(8, 2), autre(2, 2)] });
     expect(anyFoundRate(t)).toBe(40);
     expect(answerCount(t)).toBe(10);
     expect(anyFoundRate(t, 'daily')).toBe(25);
-    expect(anyFoundRate(t, 'runs')).toBe(100);
+    expect(anyFoundRate(t, 'autre')).toBe(100);
     expect(anyFoundRate(track())).toBeNull();
   });
 

@@ -49,7 +49,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 
         @if (round.showsInput()) {
           <form (submit)="onSubmit($event)" class="space-y-3">
-            <!-- Le thème de la manche (mode Run), juste au-dessus de la saisie. -->
+            <!-- Le thème de la manche (si le mode en a un), juste au-dessus de la saisie. -->
             <ng-content select="[roundTheme]" />
 
 
@@ -112,7 +112,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
                   style="color:var(--text-light)" [disabled]="phase === 'submitting' || locked()" (click)="round.askSkip()" data-testid="round-skip">
                   {{ skipLabelKey() | translate }}
                 </button>
-                <!-- Le lien du mode à côté de « Passer » (le mode Run : « Changer de morceau »). -->
+                <!-- Le lien du mode à côté de « Passer » (un mode peut en poser un). -->
                 <ng-content select="[roundLinks]" />
               </div>
             }
@@ -156,7 +156,7 @@ export class TrackRoundComponent {
   /** Les textes de « Passer » : le mode qui retire une vie les remplace (« Passer (une vie) »). */
   readonly skipLabelKey = input('gameplay.round.skip');
   readonly skipConfirmKey = input('gameplay.answer.skipConfirm');
-  /** Le texte de la confirmation d'une réponse vide ; le mode Run y dit qu'une vie sera perdue. */
+  /** Le texte de la confirmation d'une réponse vide . */
   readonly emptyConfirmKey = input('gameplay.answer.emptyConfirm');
   /** Le bord de la carte s'éclaircit (en ligne seulement) : les dernières secondes du chrono du mode. */
   readonly alert = input(false);

@@ -47,50 +47,6 @@ describe('SocialApi', () => {
     expect((await api.scores(4)).modes).toEqual([]);
   });
 
-  it('lit un classement, vides en null', async () => {
-    client['getGroupRanking'].mockReturnValue(of({
-      groupId: 4, name: 'Potes',
-      entries: [
-        { rank: 1, pseudo: 'Théo', isMe: false, performance: 0.56, gamesPlayed: 4, bestScore: 2100, points: 1910, badge: 'runs.discs.gold' },
-        { rank: undefined, pseudo: 'Sam', isMe: true, performance: undefined, gamesPlayed: 0, bestScore: undefined, points: undefined, badge: undefined },
-      ],
-    }));
-
-    expect(await api.ranking(4)).toEqual({
-      groupId: 4, name: 'Potes',
-      entries: [
-        { rank: 1, pseudo: 'Théo', isMe: false, points: 1910, badge: 'runs.discs.gold' },
-        { rank: null, pseudo: 'Sam', isMe: true, points: null, badge: null },
-      ],
-    });
-  });
-
-  it('lit le classement général et le nom sous lequel j\'y apparais', async () => {
-    const row = { rank: 1, pseudo: 'Nova', isMe: false, performance: 0.9, gamesPlayed: 9, bestScore: 3300, points: 3100, badge: 'runs.discs.platinum' };
-    client['getGeneralRanking'].mockReturnValue(of({ top: [row], around: [], total: 1, hasAccount: true, identity: { mode: 'pseudo', name: 'Léa', alias: undefined } }));
-
-    expect(await api.generalRanking()).toEqual({
-      top: [{ rank: 1, pseudo: 'Nova', isMe: false, points: 3100, badge: 'runs.discs.platinum' }],
-      around: [], total: 1, hasAccount: true, identity: { mode: 'pseudo', name: 'Léa', alias: null },
-    });
-  });
-
-  it('un invité : pas de nom au classement', async () => {
-    client['getGeneralRanking'].mockReturnValue(of({ top: [], around: [], total: 0, hasAccount: false, identity: undefined }));
-
-    expect((await api.generalRanking()).identity).toBeNull();
-  });
-
-  it('choisit le pseudo ou un alias, et tire un autre alias', async () => {
-    const alias = { mode: 'alias', name: 'Hibou rêveur 12', alias: 'Hibou rêveur 12' };
-    client['setRankingIdentity'].mockReturnValue(of(alias));
-    client['drawRankingAlias'].mockReturnValue(of({ ...alias, name: 'Cigale folle 45', alias: 'Cigale folle 45' }));
-
-    expect(await api.setRankingIdentity('alias')).toEqual(alias);
-    expect(client['setRankingIdentity']).toHaveBeenCalledWith({ mode: 'alias' });
-    expect((await api.drawRankingAlias()).alias).toBe('Cigale folle 45');
-  });
-
   it('crée un groupe, le nom rogné', async () => {
     client['createGroup'].mockReturnValue(of(summary));
 

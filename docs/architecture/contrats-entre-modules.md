@@ -4,7 +4,7 @@ Règle résumée dans le [`CLAUDE.md`](../../CLAUDE.md#règles-dures-vérifiées
 
 ## 1. L'idée en une phrase
 
-Chaque module (Players, Catalogue, Gameplay, Daily, Runs, Social) a une partie privée et une partie publique. La partie publique, c'est son dossier `Contracts/`. Un autre module n'a le droit d'utiliser **que** ce dossier, jamais le reste.
+Chaque module (Players, Catalogue, Gameplay, Daily, Social) a une partie privée et une partie publique. La partie publique, c'est son dossier `Contracts/`. Un autre module n'a le droit d'utiliser **que** ce dossier, jamais le reste.
 
 ```
 Modules/Players/
@@ -18,7 +18,7 @@ Modules/Players/
 
 C'est le principe d'une « API interne » : `Contracts/` est la vitrine, le reste est la cuisine.
 
-Trois modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux) et Social (les groupes entre amis et le classement). Deux sont des **modes de jeu** : Daily (le défi du jour) et Runs (la Survie). Gameplay porte la mécanique d'une manche, partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
+Trois modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux) et Social (les groupes entre amis et leurs classements). Daily (le défi du jour) est aujourd'hui le seul **mode de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
 
 ## 2. Ce qu'on met dans `Contracts/`
 
@@ -34,21 +34,19 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 
 | Contrat | Module propriétaire | Implémenté par | Utilisé par |
 |---|---|---|---|
-| `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Runs, Social |
+| `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Social |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
-| `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Runs, Social (pseudos affichés ; Social vérifie aussi qu'un alias n'est pas le pseudo d'un compte, et retire les admins du classement général par `ListAdminsAsync`) |
-| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | Runs (le droit `players.tester` ouvre Survie), Social (le classement général lit les testeurs) |
-| `IReservedPseudos` | Players | `SocialReservedPseudos` **dans Social** | Players (un compte ne prend pas pour pseudo l'alias d'un autre : `AccountSignIn`, profil) |
+| `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social (pseudos affichés) |
+| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test (le droit `players.tester`) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
-| `IPlayerDataContributor` | Players | `DailyPlayerData`, `RunsPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
-| `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, Runs, commande `--export-player` |
-| `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily, Runs (adresse de l'extrait) |
-| `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily, Runs (forme d'onde envoyée avec le morceau) |
-| `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, `RunsTrackUsage` **dans Runs**, chacun **ajouté** au conteneur | Catalogue, par `ITrackPoolUsage` |
+| `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
+| `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player` |
+| `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait) |
+| `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau) |
+| `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, ajouté au conteneur (un futur mode ajoute le sien) | Catalogue, par `ITrackPoolUsage` |
 | `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés, taux « Trouvé » de l'artiste d'un candidat du sas : un agrégat calculé à la lecture de la liste) |
-| `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily, Runs |
+| `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily |
 | `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |
-| `IMemberPerformanceSource` | Social | `RunsMemberPerformance` **dans Runs** | Social (le classement d'un groupe et le classement général) |
 | `IMemberScoreSource` | Social | `DailyMemberScores` **dans Daily** | Social (le classement d'un groupe par score, jour, semaine et jour passé, un par mode) |
 | `ISitemapContributor` | `Infrastructure/Seo` | `DailySitemapContributor` **dans Daily** (les jours passés publiés) | `/sitemap.xml` (pages fixes, puis celles de chaque module) |
 
@@ -56,7 +54,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 
 Exemple : `IPlayerSessions.GetStatusAsync` renvoie un `DeviceSessionStatus(IsActive, IsAdmin, LastSeenAt, Permissions)`. L'authentification n'a pas besoin de savoir qu'il existe une table `players.device_sessions`, une colonne `revoked_at` ou une suppression du joueur : elle reçoit juste « actif ou pas ». Si Players change ses tables, l'authentification ne bouge pas.
 
-`ITrackUsage` montre l'inversion : Catalogue a besoin de savoir si un morceau a déjà servi, mais l'usage se calcule sur les tables des modes (`daily.challenge_tracks`, les parties de Runs). Catalogue déclare le port dans ses propres `Contracts`, chaque mode l'implémente, et `ITrackPoolUsage` les réunit : Catalogue ne connaît aucun mode. Un consommateur n'injecte jamais `ITrackUsage` seul (il recevrait celui du dernier mode enregistré). `IPlayerDataContributor`, `IReservedPseudos` et `IMemberPerformanceSource` suivent le même schéma.
+`ITrackUsage` montre l'inversion : Catalogue a besoin de savoir si un morceau a déjà servi, mais l'usage se calcule sur les tables des modes (`daily.challenge_tracks`, et les parties de chaque futur mode). Catalogue déclare le port dans ses propres `Contracts`, chaque mode l'implémente, et `ITrackPoolUsage` les réunit : Catalogue ne connaît aucun mode. Un consommateur n'injecte jamais `ITrackUsage` seul (il recevrait celui du dernier mode enregistré). `IPlayerDataContributor` et `IMemberScoreSource` suivent le même schéma.
 
 ## 4. Comment la règle est vérifiée
 
@@ -68,41 +66,39 @@ C'est un test qui casse la CI, pas une convention. Les tests sont dans `src/back
 
 Les autres fichiers du dossier (`PersistenceTests`, `ClockUsageTests`, `InfrastructureDependencyTests`, `ProjectDependencyTests`) tiennent les autres règles dures.
 
-Côté front, Sheriff (`sheriff.config.ts`) tient le même principe : `gameplay` et `social` ne connaissent aucun mode, `daily` et `runs` ne s'importent jamais ; `daily` importe `gameplay` et `account`, `runs` importe `gameplay`, `account` et `social` (les groupes du joueur à la fin d'une partie).
+Côté front, Sheriff (`sheriff.config.ts`) tient le même principe : `gameplay` et `social` ne connaissent aucun mode, deux modes ne s'importent jamais ; `daily` importe `gameplay` et `account`.
 
-## 5. Runs et Social
+## 5. Les modes et Social
 
-Partager un noyau ne veut pas dire lire ses tables. Runs utilise Players et Catalogue **par leurs contrats**, comme Daily. Runs n'a pas de dossier `Contracts/` : il n'expose rien, il implémente les contrats des noyaux.
+Partager un noyau ne veut pas dire lire ses tables. Un mode utilise Players et Catalogue **par leurs contrats**, comme Daily. Il n'a pas besoin d'un dossier `Contracts/` s'il n'expose rien : il implémente les contrats des noyaux.
 
 ```
-            Daily ───────✕─────── Runs          (un mode ne voit jamais l'autre)
-              │  \               /  │
-              │   └──► Gameplay ◄┘  │
-              │           │         │
-              ▼           ▼         ▼
-     Players/Contracts   Catalogue/Contracts   Social/Contracts
-              ▲                                  ▲      │
-              └──────────────── Social ──────────┘      │
-                                            Runs implémente IMemberPerformanceSource
-                                            Daily implémente IMemberScoreSource
+              Daily  (un autre mode ne le verra jamais)
+                │
+        ┌───────┼──────────────┐
+        ▼       ▼              ▼
+   Gameplay   Players/Contracts   Catalogue/Contracts   Social/Contracts
+                  ▲                                          ▲
+                  └──────────────── Social ──────────────────┘
+                                    Daily implémente IMemberScoreSource
 ```
 
-- **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir l'email, les appareils ni le rôle admin (seul Social lit la liste des admins, pour les retirer du classement général).
+- **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir l'email, les appareils ni le rôle admin.
 - **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`.
-- **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Runs, Social et Catalogue l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
-- **Le classement** : Social ne connaît aucun mode ; la performance de chaque membre arrive par `IMemberPerformanceSource`, que Runs implémente, et ses scores du jour, de la semaine et d'un jour passé par `IMemberScoreSource`, que Daily implémente (un classement par mode, jamais une moyenne des modes). Daily et Runs ne voient de Social que ces contrats.
+- **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Social et Catalogue l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
+- **Le classement** : Social ne connaît aucun mode ; les scores du jour, de la semaine et d'un jour passé de chaque membre arrivent par `IMemberScoreSource`, que Daily implémente (un classement par mode, jamais une moyenne des modes). Un mode ne voit de Social que ses contrats.
 
-Si Runs lisait directement les entités de Players ou de Catalogue, une évolution faite pour Runs dans ces noyaux pourrait casser Daily, et inversement.
+Si un mode lisait directement les entités de Players ou de Catalogue, une évolution faite pour lui dans ces noyaux pourrait casser un autre mode.
 
 ## 6. Ce qu'on perdrait sans `Contracts/`
 
 - **Aucune frontière vérifiable.** Tout le monde pourrait injecter `IPlayerStore`, charger un `Player` et le modifier, comme un `DbContext` injecté partout.
-- **Des modules soudés.** Renommer une colonne de Players obligerait à corriger Daily et Runs ; l'indépendance des modes ne tiendrait qu'à la discipline.
+- **Des modules soudés.** Renommer une colonne de Players obligerait à corriger chaque mode ; l'indépendance des modes ne tiendrait qu'à la discipline.
 - **Des invariants contournables.** Piège 30 : un compte connecté a déjà été converti par erreur parce que n'importe quel code touchait `Player`. Seul Players modifie un `Player`, par ses méthodes métier ; les autres demandent par contrat.
 
 ## 7. Garder les contrats légers
 
-- **Pas de `Contracts/` par principe** : un module qui n'expose rien n'en a pas (Runs).
+- **Pas de `Contracts/` par principe** : un module qui n'expose rien n'en a pas.
 - **Un contrat naît d'un besoin réel**, pas « au cas où ».
 - **Des DTO étroits** : `PlayerSummary(Id, Pseudo)`, pas l'entité entière.
 - **Synchrone ou événement ?** Interface quand l'appelant a besoin de la réponse tout de suite ou dans la même transaction (le gel doit être visible au récap, d'où `IAccountCreationHook`). Événement Wolverine par l'outbox quand un léger décalage est sans effet.

@@ -45,15 +45,15 @@ test.describe('Admin - joueurs', () => {
     await expect(page.getByTestId('admin-detail')).toHaveCount(0);
   });
 
-  test('donne le droit « testeur » à un compte (ouvre Survie), gardé au rechargement', async ({ page, api }) => {
-    await linkAccount(page, api, 'acces-run@e2e.test', 'JoueurRun');
+  test('donne le droit « testeur » à un compte, gardé au rechargement', async ({ page, api }) => {
+    await linkAccount(page, api, 'acces-test@e2e.test', 'JoueurTest');
 
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
     await admin.clickTab('Joueurs');
 
-    const row = () => page.getByTestId('registered-player').filter({ hasText: 'JoueurRun' });
+    const row = () => page.getByTestId('registered-player').filter({ hasText: 'JoueurTest' });
     await row().getByTestId('open-player').click();
     const toggle = () => page.getByTestId('player-permissions').locator('[data-permission="players.tester"]');
     await expect(toggle()).toHaveAttribute('aria-checked', 'false');

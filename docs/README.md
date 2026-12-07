@@ -1,6 +1,6 @@
 # Documentation d'InSeconds
 
-InSeconds est un blind test musical : un défi du jour, le même pour tout le monde, et un second mode, la Survie (`Runs` dans le code), sur invitation. Ce tableau dit où vit chaque information ; chacune n'est écrite qu'à un seul endroit, pour qu'aucune copie ne dérive du code.
+InSeconds est un blind test musical : un défi du jour, le même pour tout le monde. Un second mode est à construire. Ce tableau dit où vit chaque information ; chacune n'est écrite qu'à un seul endroit, pour qu'aucune copie ne dérive du code.
 
 ## Où trouver quoi
 
@@ -16,12 +16,6 @@ InSeconds est un blind test musical : un défi du jour, le même pour tout le mo
 | **Le jeu** | |
 | Règles du défi du jour (score, anti-triche, série, seconde tentative) | [`regles-du-jeu.md`](regles-du-jeu.md) |
 | Ce qui reste à faire | [`taches.md`](taches.md) |
-| **La Survie** | |
-| Sommaire du mode | [`runs/README.md`](runs/README.md) |
-| Règles (vies, paliers, thèmes, fantôme, niveau) | [`runs/regles.md`](runs/regles.md) |
-| Écrans | [`runs/ecrans.md`](runs/ecrans.md) |
-| Conception technique | [`runs/conception.md`](runs/conception.md) |
-| Ce qui reste, idées | [`runs/plan.md`](runs/plan.md) |
 | **Architecture** | |
 | Décisions déjà prises, et pourquoi | [`architecture/decisions.md`](architecture/decisions.md) |
 | Frontières entre modules (`Contracts/`) | [`architecture/contrats-entre-modules.md`](architecture/contrats-entre-modules.md) |
@@ -37,6 +31,6 @@ InSeconds est un blind test musical : un défi du jour, le même pour tout le mo
 | Conditions de l'API Deezer | [`conformite/conditions-api-deezer.md`](conformite/conditions-api-deezer.md) |
 | RGPD : ce qui est en place | [`conformite/rgpd.md`](conformite/rgpd.md) |
 | **Historique** | |
-| L'histoire du projet (refonte, anciens modèles et prototypes de la Survie) | [`historique/README.md`](historique/README.md) |
+| L'histoire du projet (refonte, anciens modèles et anciens modes, dont la Survie, retirée) | [`historique/README.md`](historique/README.md) |
 
 Avant une nouvelle fonctionnalité : [`CLAUDE.md`](../CLAUDE.md), [`architecture/decisions.md`](architecture/decisions.md), puis [`taches.md`](taches.md).

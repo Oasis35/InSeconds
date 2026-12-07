@@ -17,7 +17,6 @@ describe('group-scores (domaine social)', () => {
   it("la vue de l'adresse : la semaine par défaut, « Aujourd'hui » sur demande, rien d'autre", () => {
     expect(groupViewOf(null)).toBe('week');
     expect(groupViewOf('today')).toBe('today');
-    expect(groupViewOf('survie')).toBe('week');
     expect(groupViewOf('n-importe')).toBe('week');
   });
 

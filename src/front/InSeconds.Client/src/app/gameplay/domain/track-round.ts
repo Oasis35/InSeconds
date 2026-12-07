@@ -23,7 +23,7 @@ export type RoundPhase =
   | 'submit-error'
   | 'revealed';
 
-/** Les paliers d'écoute que le mode propose. Daily : plusieurs, prolongeables ; Runs : une durée fixe. */
+/** Les paliers d'écoute que le mode propose. Daily : plusieurs, prolongeables. */
 export interface ListenPolicy {
   /** Les paliers, en secondes. */
   readonly steps: readonly number[];
@@ -31,7 +31,7 @@ export interface ListenPolicy {
   readonly extendable: boolean;
   /**
    * Les points en jeu à un palier, si le mode a un barème (Daily) : le lecteur les montre à gauche
-   * de son bouton. Le calcul est celui du mode ; sans lui, le lecteur n'en montre pas (Runs).
+   * de son bouton. Le calcul est celui du mode ; sans lui, le lecteur n'en montre pas.
    */
   readonly stake?: StakePolicy;
 }
@@ -261,7 +261,7 @@ export function skipUnplayable(round: TrackRound): TrackRound {
 }
 
 /**
- * Le temps du mode est écoulé (le chrono d'un morceau de Run) : la saisie part telle quelle, sans confirmation, une confirmation en attente
+ * Le temps du mode est écoulé (le chrono d'un mode chronométré) : la saisie part telle quelle, sans confirmation, une confirmation en attente
  * comprise. Rien ne part une fois la réponse envoyée.
  */
 export function timeUp(round: TrackRound, answer: RoundAnswer): TrackRound {

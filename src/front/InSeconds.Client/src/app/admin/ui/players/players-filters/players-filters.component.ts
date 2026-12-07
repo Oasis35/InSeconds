@@ -5,7 +5,7 @@ import { CountChipComponent } from '../../count-chip/count-chip.component';
 
 /**
  * Les pastilles-compteurs de l'onglet Joueurs, qui sont des filtres : « Tous · N » (les défait tous), « Récents · N » (inscrits depuis une semaine)
- * « Testeurs · N » (le droit qui ouvre Survie) et « Contributeurs · N » (le droit de proposer des morceaux). Un compteur à zéro disparaît, sauf s'il est le filtre en cours. À côté, le tri : les derniers
+ * « Testeurs · N » (le droit d'accès aux fonctions en test) et « Contributeurs · N » (le droit de proposer des morceaux). Un compteur à zéro disparaît, sauf s'il est le filtre en cours. À côté, le tri : les derniers
  * inscrits d'abord, ou les plus récemment vus (l'ordre de l'API). Les séries (1 jour, 2 à 6, 7 et plus) sont des filtres du même ordre, posés par
  * le bloc des séries ; « Tous » est allumé tant qu'aucun filtre n'est posé.
  */

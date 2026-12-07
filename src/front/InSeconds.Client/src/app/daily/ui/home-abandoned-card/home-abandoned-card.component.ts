@@ -8,7 +8,7 @@ import { trackBar } from '../result-rows/result-rows';
 /**
  * La carte du défi du jour abandonné sur l'accueil de la V4. Abandonné après au moins une réponse : le score des morceaux répondus, « partie abandonnée »,
  * une petite barre par morceau et « Détail », qui déplie sur place les morceaux répondus. Abandonné sans réponse : ni score ni détail, seulement ce
- * qui s'est passé. Dans les deux cas, le compte à rebours du prochain défi. Contour discret : la prochaine action est la carte Survie.
+ * qui s'est passé. Dans les deux cas, le compte à rebours du prochain défi. Contour discret.
  */
 @Component({
   selector: 'app-home-abandoned-card',

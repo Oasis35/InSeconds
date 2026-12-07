@@ -1,18 +1,9 @@
-import { GeneralRanking, Group, GroupRanking, Invitation, MyGroups, RankingIdentity } from '../../domain/group';
+import { Group, Invitation, MyGroups } from '../../domain/group';
 import { GroupDayScores, GroupScores, ModeScores } from '../../domain/group-scores';
 import { GroupOutcome, InvitationOutcome, SocialApi } from '../social.api';
 
 export const GROUP: Group = { id: 4, name: 'Potes', inviteCode: 'ABCD2345', memberCount: 3, maxMembers: 15, isOwner: true };
 export const OTHER_GROUP: Group = { id: 7, name: 'Famille', inviteCode: 'WXYZ6789', memberCount: 2, maxMembers: 15, isOwner: false };
-
-export const RANKING: GroupRanking = {
-  groupId: 4, name: 'Potes',
-  entries: [
-    { rank: 1, pseudo: 'Théo', isMe: false, points: 1910, badge: 'runs.discs.gold' },
-    { rank: 2, pseudo: 'Moi', isMe: true, points: 1380, badge: 'runs.discs.silver' },
-    { rank: null, pseudo: 'Sam', isMe: false, points: null, badge: null },
-  ],
-};
 
 /** Le Défi du jour de « Potes » vu par un joueur qui a fini le sien : Théo devant, Sam pas encore joué. */
 export const DAILY: ModeScores = {
@@ -38,22 +29,9 @@ export const DAILY_LOCKED: ModeScores = {
 
 export const INVITATION: Invitation = { groupName: 'Potes', memberCount: 3, maxMembers: 15, isFull: false, alreadyMember: false };
 
-export const GENERAL: GeneralRanking = {
-  top: [
-    { rank: 1, pseudo: 'Nova', isMe: false, points: 3100, badge: 'runs.discs.platinum' },
-    { rank: 2, pseudo: 'Théo', isMe: false, points: 1910, badge: 'runs.discs.gold' },
-  ],
-  around: [
-    { rank: 41, pseudo: 'Iris', isMe: false, points: 1400, badge: 'runs.discs.silver' },
-    { rank: 42, pseudo: 'Moi', isMe: true, points: 1380, badge: 'runs.discs.silver' },
-  ],
-  total: 60, hasAccount: true, identity: { mode: 'pseudo', name: 'Moi', alias: null },
-};
-
 /** Un faux adaptateur de l'API Social : il rend ce qu'on lui a posé et note les appels. */
 export class FakeSocialApi {
   groups: MyGroups = { groups: [GROUP, OTHER_GROUP], maxGroups: 5 };
-  rankings = new Map<number, GroupRanking>([[4, RANKING], [7, { groupId: 7, name: 'Famille', entries: [{ rank: 1, pseudo: 'Moi', isMe: true, points: 1380, badge: 'runs.discs.silver' }] }]]);
   scoresByGroup = new Map<number, GroupScores>([
     [4, { groupId: 4, name: 'Potes', modes: [DAILY] }],
     [7, {
@@ -67,10 +45,6 @@ export class FakeSocialApi {
   createOutcome: GroupOutcome = { kind: 'ok', group: GROUP };
   joinOutcome: GroupOutcome = { kind: 'ok', group: GROUP };
   invitationOutcome: InvitationOutcome = { kind: 'ok', invitation: INVITATION };
-  general: GeneralRanking = GENERAL;
-  failGeneral = false;
-  failIdentity = false;
-  private aliasCount = 0;
   failGroups = false;
   failLeave = false;
   readonly calls: string[] = [];
@@ -79,13 +53,6 @@ export class FakeSocialApi {
     this.calls.push('myGroups');
     if (this.failGroups) return Promise.reject(new Error('down'));
     return Promise.resolve(this.groups);
-  }
-
-  ranking(groupId: number): Promise<GroupRanking> {
-    this.calls.push(`ranking:${groupId}`);
-    const ranking = this.rankings.get(groupId);
-    if (!ranking) return Promise.reject(new Error('not found'));
-    return Promise.resolve(ranking);
   }
 
   scores(groupId: number): Promise<GroupScores> {
@@ -109,35 +76,6 @@ export class FakeSocialApi {
     this.calls.push(`dayScores:${groupId}:${day}:${mode}`);
     const scores = this.dayScoresByGroup.get(groupId);
     return scores ? Promise.resolve(scores) : Promise.reject(new Error('not found'));
-  }
-
-  generalRanking(): Promise<GeneralRanking> {
-    this.calls.push('generalRanking');
-    if (this.failGeneral) return Promise.reject(new Error('down'));
-    return Promise.resolve(this.general);
-  }
-
-  setRankingIdentity(mode: 'pseudo' | 'alias'): Promise<RankingIdentity> {
-    this.calls.push(`identity:${mode}`);
-    if (this.failIdentity) return Promise.reject(new Error('down'));
-    let identity: RankingIdentity = { mode: 'pseudo', name: 'Moi', alias: null };
-    if (mode === 'alias') identity = this.general.identity?.mode === 'alias' ? this.general.identity : this.alias();
-    this.general = { ...this.general, identity };
-    return Promise.resolve(identity);
-  }
-
-  drawRankingAlias(): Promise<RankingIdentity> {
-    this.calls.push('alias');
-    if (this.failIdentity) return Promise.reject(new Error('down'));
-    const identity = this.alias();
-    this.general = { ...this.general, identity };
-    return Promise.resolve(identity);
-  }
-
-  private alias(): RankingIdentity {
-    this.aliasCount++;
-    const alias = `Hibou rêveur ${10 + this.aliasCount}`;
-    return { mode: 'alias', name: alias, alias };
   }
 
   create(name: string): Promise<GroupOutcome> {

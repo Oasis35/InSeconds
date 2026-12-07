@@ -9,7 +9,7 @@ namespace InSeconds.Api.Modules.Players.Contracts;
 public interface IPlayerDataContributor
 {
     /// <summary>
-    /// Le nom de la section du mode dans l'export (<c>daily</c>, <c>runs</c>), en minuscules : **unique** parmi les modes, sans quoi l'export
+    /// Le nom de la section du mode dans l'export (<c>daily</c>), en minuscules : **unique** parmi les modes, sans quoi l'export
     /// refuse de se faire. Il fait partie du format que le joueur télécharge : ne jamais le renommer.
     /// </summary>
     string Module { get; }

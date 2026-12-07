@@ -2,10 +2,6 @@ import { computed } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 
 interface ShellChromeState {
-  /** Le joueur a-t-il l'accès Survie ? Posé par le domaine qui le porte (`SetlistAccessStore`). Seul ce qui touche Survie en dépend : la coque (barre du bas, accueil) est pour tout le monde. */
-  survie: boolean;
-  /** L'accès Survie est-il répondu ? Avant, `survie` vaut « non » sans que ce soit une réponse (l'accès se lit après l'identité). */
-  survieKnown: boolean;
   /** Une manche est en cours : la barre du bas disparaît pour ne pas distraire ni créer de sortie par erreur. Posé par les pages de jeu. */
   immersive: boolean;
   /** Pour chaque défi qu'un mode déclare (`ChallengeStatusSource.id`), reste-t-il à jouer ? `null` tant qu'on ne le sait pas. Posé par le mode du défi, lu par la barre (le défi qui s'agite) et les autres modes. */
@@ -22,7 +18,7 @@ interface ShellChromeState {
  */
 export const ShellChromeStore = signalStore(
   { providedIn: 'root' },
-  withState<ShellChromeState>({ survie: false, survieKnown: false, immersive: false, challenges: {}, groupsNew: false, adminAlerts: null }),
+  withState<ShellChromeState>({ immersive: false, challenges: {}, groupsNew: false, adminAlerts: null }),
   withComputed(store => {
     /** Combien de défis restent à jouer ; `null` tant qu'aucun mode n'a dit où il en est. */
     const challengesLeft = computed(() => {
@@ -38,10 +34,6 @@ export const ShellChromeStore = signalStore(
     };
   }),
   withMethods(store => ({
-    /** `known` : faux tant que l'accès n'est pas lu (les tests qui posent seulement `survie` le sont d'office). */
-    setSurvie(survie: boolean, known = true): void {
-      patchState(store, { survie, survieKnown: known });
-    },
     setImmersive(immersive: boolean): void {
       patchState(store, { immersive });
     },

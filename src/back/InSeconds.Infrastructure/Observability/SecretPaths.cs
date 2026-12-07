@@ -11,10 +11,10 @@ public sealed class SecretPaths(IEnumerable<string> prefixes)
 
     private readonly string[] _prefixes = [.. prefixes.Select(prefix => prefix.TrimEnd('/') + "/")];
 
-    /// <summary>Les sous-chemins qui ne sont pas des codes (« /setlist/history »), laissés tels quels.</summary>
+    /// <summary>Les sous-chemins qui ne sont pas des codes (« /ranking/new »), laissés tels quels.</summary>
     public IReadOnlySet<string> Keep { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Masque un chemin (« /setlist/K7P2QX ») ou une adresse complète (« https://api…/api/social/invitations/ABCD2345/join ») : l'origine est gardée.</summary>
+    /// <summary>Masque un chemin (« /ranking/join/K7P2QX ») ou une adresse complète (« https://api…/api/social/invitations/ABCD2345/join ») : l'origine est gardée.</summary>
     public string? Mask(string? path)
     {
         if (string.IsNullOrEmpty(path))

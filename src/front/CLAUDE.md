@@ -21,10 +21,10 @@ E2E_DB_CONNECTION="Host=localhost;…;Database=inseconds_e2e;…" npm run e2e   
 
 ## Couches et dossiers
 
-- `src/app/<domaine>/` pour `gameplay`, `daily`, `runs`, `social`, `account`, `admin`, `contribution`, chacun en quatre couches : `domain/` (TypeScript pur), `data-access/` (stores, adaptateurs de l'API), `feature/` (pages routées, fenêtres, `provide-*.ts`, gardes, routes), `ui/` (présentation).
+- `src/app/<domaine>/` pour `gameplay`, `daily`, `social`, `account`, `admin`, `contribution`, chacun en quatre couches : `domain/` (TypeScript pur), `data-access/` (stores, adaptateurs de l'API), `feature/` (pages routées, fenêtres, `provide-*.ts`, gardes, routes), `ui/` (présentation).
 - `core/` : transverse (session, erreurs, langue, version, santé, partage, presse-papier, stockage, bruitages, coque) ; `ui/` : kit visuel de la DA ; `api/<module>/api.generated.ts` : clients NSwag générés.
 - `app.ts`, `app.config.ts`, `app.routes.ts` : la composition (seuls fichiers qui voient toutes les couches `feature`).
-- Dans `feature/` et `ui/`, un composant = un dossier à son nom (`login/login.page.ts`, `run-disc/run-disc.component.ts`) avec son `.spec.ts`. Restent à la racine de la couche : routes, `provide-*.ts`, gardes, `reload-moment.ts`.
+- Dans `feature/` et `ui/`, un composant = un dossier à son nom (`login/login.page.ts`, `daily-progress/daily-progress.component.ts`) avec son `.spec.ts`. Restent à la racine de la couche : routes, `provide-*.ts`, gardes, `reload-moment.ts`.
 - Aides de test dans `testing/` de la couche qui s'en sert, exclues du build par `tsconfig.app.json` comme les `.spec.ts`.
 
 ## Frontières (Sheriff)
@@ -34,7 +34,6 @@ E2E_DB_CONNECTION="Host=localhost;…;Database=inseconds_e2e;…" npm run e2e   
 ```ts
 gameplay: [],
 daily: ['domain:gameplay', 'domain:account'],
-runs: ['domain:gameplay', 'domain:account', 'domain:social'],
 social: [],
 contribution: ['domain:account'],
 account: [],
@@ -52,14 +51,14 @@ Sheriff ne vérifie que les fichiers atteignables depuis `src/main.ts` (routes �
 
 ## Fournir un domaine
 
-- **Par sa route, chargée à la demande** : `DAILY_ROUTES` (`provideDailyApi()` ; la manche `/daily` est une route enfant à la demande, `DAILY_ROUND_ROUTES` : `provideGameplay()`), `RUNS_ROUTES` (`provideRunsApi()`, `provideSocialApi()`, `provideGameplay()`), `SOCIAL_ROUTES` (`provideSocialApi()`), `CONTRIBUTION_ROUTES` (`provideContributionApi()` : client Catalogue), `ADMIN_ROUTES` (`provideAdminApi()` : clients admin, catalogue, daily, runs et social). Seul le client Players est au démarrage (`provideAccount()`, l'accueil lit `/me`). Raisons : importer le jeton d'un client met tout le fichier généré dans le bundle initial (budget 500 kB) ; un client généré pris à la racine n'y trouve pas son adresse et appelle le domaine du front, sans erreur en dev et en E2E où l'adresse est vide. Les adaptateurs de ces clients sont en `@Injectable()` sans `providedIn` : hors de leur route, ils lèvent « No provider ».
-- **Stores de page** : `providers: [XStore]` sur la page (ou la coque qui porte l'état, `DailyShellComponent` : `HomeStore`). Seuls stores à la racine : `SessionStore`, `ShellChromeStore`, `SetlistAccessStore`.
-- **Brancher un domaine dans `core`** : `core` ne connaît aucun domaine. Il déclare un jeton (`HOME_MODE_ENTRIES` multi, `BOTTOM_BAR_SLOT`, `DAY_FRIENDS_SLOT`, `CHALLENGE_STATUS_SOURCES`, multi), le domaine le remplit dans son `provideX()` appelé par `app.config.ts` (`provideSocial()`, `provideRuns()`, `provideDailyStatus()`, `provideAdminStatus()` : il pose `ShellChromeStore.adminAlerts`, son lecteur ne se charge que pour un admin), composants en `load: () => import(…)` qui fournissent eux-mêmes le client de leur API (`providers: [provideSocialApi()]`). Les entrées de `HOME_MODE_ENTRIES` se rangent par leur `order` (`HOME_ENTRY_ORDER` : la carte amis, puis la carte Survie), pas par l'ordre des fournisseurs.
+- **Par sa route, chargée à la demande** : `DAILY_ROUTES` (`provideDailyApi()` ; la manche `/daily` est une route enfant à la demande, `DAILY_ROUND_ROUTES` : `provideGameplay()`), `SOCIAL_ROUTES` (`provideSocialApi()`), `CONTRIBUTION_ROUTES` (`provideContributionApi()` : client Catalogue), `ADMIN_ROUTES` (`provideAdminApi()` : clients admin, catalogue, daily et social). Seul le client Players est au démarrage (`provideAccount()`, l'accueil lit `/me`). Raisons : importer le jeton d'un client met tout le fichier généré dans le bundle initial (budget 500 kB) ; un client généré pris à la racine n'y trouve pas son adresse et appelle le domaine du front, sans erreur en dev et en E2E où l'adresse est vide. Les adaptateurs de ces clients sont en `@Injectable()` sans `providedIn` : hors de leur route, ils lèvent « No provider ».
+- **Stores de page** : `providers: [XStore]` sur la page (ou la coque qui porte l'état, `DailyShellComponent` : `HomeStore`). Seuls stores à la racine : `SessionStore`, `ShellChromeStore`.
+- **Brancher un domaine dans `core`** : `core` ne connaît aucun domaine. Il déclare un jeton (`HOME_MODE_ENTRIES` multi, `BOTTOM_BAR_SLOT`, `DAY_FRIENDS_SLOT`, `CHALLENGE_STATUS_SOURCES`, multi), le domaine le remplit dans son `provideX()` appelé par `app.config.ts` (`provideSocial()`, `provideDailyStatus()`, `provideAdminStatus()` : il pose `ShellChromeStore.adminAlerts`, son lecteur ne se charge que pour un admin), composants en `load: () => import(…)` qui fournissent eux-mêmes le client de leur API (`providers: [provideSocialApi()]`). Les entrées de `HOME_MODE_ENTRIES` se rangent par leur `order` (`HOME_ENTRY_ORDER` : la carte amis, puis la carte Survie), pas par l'ordre des fournisseurs.
 - **Client d'un domaine hors de sa route** : injecteur jetable, `createEnvironmentInjector(provideXApi(), parent)` détruit dans un `finally`, derrière un jeton que les tests remplacent (`SETLIST_ACCESS_LOADER`, `CHALLENGE_STATUS_SOURCES`).
 
 ## Clients de l'API (NSwag)
 
-Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier généré, commité, seul fichier exclu de Sonar dans l'UI SonarCloud), généré par `nswag/<module>.nswag.json` (`players`, `catalogue`, `daily`, `runs`, `social`, `admin`) depuis `src/back/InSeconds.Api.Testing/openapi/<module>.json`. Après tout changement d'endpoint : régénérer le document côté back (`src/back/CLAUDE.md`), `npm run generate-api`, commiter les deux ; le job CI `api-clients` régénère et échoue sur un écart. Un nouveau module ajoute son `nswag/<module>.nswag.json` (jeton `<MODULE>_API_BASE_URL`, `SingleClientFromOperationId`) et sa ligne dans le script `generate-api`.
+Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier généré, commité, seul fichier exclu de Sonar dans l'UI SonarCloud), généré par `nswag/<module>.nswag.json` (`players`, `catalogue`, `daily`, `social`, `admin`) depuis `src/back/InSeconds.Api.Testing/openapi/<module>.json`. Après tout changement d'endpoint : régénérer le document côté back (`src/back/CLAUDE.md`), `npm run generate-api`, commiter les deux ; le job CI `api-clients` régénère et échoue sur un écart. Un nouveau module ajoute son `nswag/<module>.nswag.json` (jeton `<MODULE>_API_BASE_URL`, `SingleClientFromOperationId`) et sa ligne dans le script `generate-api`.
 
 ## Stores et adaptateurs
 
@@ -90,7 +89,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 ## Tests (Vitest)
 
 - Un `.spec.ts` à côté de chaque fichier ; tout nouveau composant (page et fenêtre comprises) a le sien.
-- Faux adaptateurs dans `data-access/testing/fake-*-api.ts`, fournis par leur fonction (`provideFakeDailyApi`, `provideFakeRunsApi`, `provideFakeSocialApi`, `providePlayersApiFake`, `provideCatalogueApiFake`…). Lecteur : `FakeAudioPort` / `provideFakeAudio`, `FakeWaveformPort` / `provideFakeWaveform`, `makeToneUrl` (un vrai son WAV en adresse `blob:`) dans `gameplay/data-access/testing/`.
+- Faux adaptateurs dans `data-access/testing/fake-*-api.ts`, fournis par leur fonction (`provideFakeDailyApi`, `provideFakeSocialApi`, `providePlayersApiFake`, `provideCatalogueApiFake`…). Lecteur : `FakeAudioPort` / `provideFakeAudio`, `FakeWaveformPort` / `provideFakeWaveform`, `makeToneUrl` (un vrai son WAV en adresse `blob:`) dans `gameplay/data-access/testing/`.
 - `provideTranslateService()` sans loader : le gabarit affiche les clés, les assertions portent sur des clés ou des `data-testid`, jamais sur un libellé français.
 - Entrées par `fixture.componentRef.setInput(…)`. `settle(fixture)` (`account/feature/testing/dom.ts`) laisse passer les promesses des stores puis rafraîchit (`whenStable` seul ne suffit pas) ; `type()` y écrit dans un champ des Signal Forms. `renderHost` (`admin/ui/testing/host.ts`) monte un composant de présentation dans un hôte.
 - `restoreMocks: true` (`vitest.config.mts`) restaure les `vi.spyOn` ; minuteries par `vi.useFakeTimers()`, rendues en fin de test.
@@ -99,7 +98,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 ## Routes (mécanisme)
 
 - `/` et `/daily` : une route vide (`path: ''`, la **dernière** avant `**` : le routeur charge ses enfants pour l'essayer, les autres adresses ne doivent pas payer ce chargement) les envoie à `DAILY_ROUTES` ; la coque `DailyShellComponent` porte l'état du jour (`HomeStore`) et la carte du jour de l'accueil (`provideDailyHome()`), que la page `HomePage` du domaine `home` pose ; la manche (`DailyPage`, ses stores et le lecteur) est une route enfant chargée à la demande, ouverte par le clic de l'accueil (intention dans l'état de la navigation) : `/daily` sans clic renvoie à `/` (`startIntentGuard`). Détail : `daily.md`.
-- Toute ancienne adresse redirige en gardant query string et fragment : `redirectKeepingQuery`, ou `redirectRunsLink` / `redirectHistoryLink` pour un paramètre (lien magique, `from=legacy`, `utm_source`). Chaque redirection a son test dans `app.routes.spec.ts`.
+- Toute ancienne adresse redirige en gardant query string et fragment : `redirectKeepingQuery`, ou `redirectHistoryLink` pour un paramètre (lien magique, `from=legacy`, `utm_source`). Chaque redirection a son test dans `app.routes.spec.ts`.
 - **Prérendu** : `/`, `/legal` et `/privacy` sont rendues à la construction (`@angular/ssr`, `outputMode: 'static'`, `app.routes.server.ts` ; toute autre route reste `RenderMode.Client`). Ce qui lit le navigateur ou l'API au démarrage se garde par `isPlatformBrowser(inject(PLATFORM_ID))` (`App`, `provideAccount`, `DailyShellComponent`, `BottomBarComponent`) ; l'accueil prérendu garde son écran d'attente et un titre et une présentation en `sr-only` (`daily.common.seoTitle` / `seoBody`). Pas d'hydratation : le navigateur refait la page au démarrage. Détail : `core-pwa.md`.
 - Tout le reste : `NotFoundPage`. Liste fonctionnelle des routes : `CLAUDE.md` racine.
 
@@ -133,7 +132,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - `gameplay-audio.md` : la manche, le lecteur audio, la forme d'onde, la fenêtre d'écoute.
 - `daily.md` : le jeu du jour, sa coque, la série, le partage, les jours passés.
 - `contribution.md` : les contributeurs, l'écran « Proposer » et le bouton « Contribuer ».
-- `runs-social.md` : la Survie, les groupes et le classement, la coque de l'interface Survie.
+- `social.md` : les groupes et leurs classements, la coque de l'interface.
 - `account.md` : identité, lien magique, profil, droits RGPD.
 - `admin.md` : coquille, onglets, panneau technique.
 - `core-pwa.md` : coque de l'app, nouvelle version, service worker, CSP, remontée des erreurs, partage.

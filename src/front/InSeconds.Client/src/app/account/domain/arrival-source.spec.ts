@@ -5,7 +5,7 @@ describe('arrivalSource', () => {
 
   it('lit le utm_source du lien', () => {
     expect(arrivalSource('https://inseconds.cc/?utm_source=instagram', '')).toBe('instagram');
-    expect(arrivalSource('https://inseconds.cc/runs/K7Q2M9?utm_source=share', 'https://www.google.com/')).toBe('share');
+    expect(arrivalSource('https://inseconds.cc/daily/K7Q2M9?utm_source=share', 'https://www.google.com/')).toBe('share');
   });
 
   it('sinon le domaine du référent, sans www ni chemin', () => {

@@ -85,7 +85,7 @@ describe('HomeDoneCardComponent', () => {
     expect(element.querySelector('app-score-distribution-chart')).toBeNull();
   });
 
-  it('tuile du moment (tube ambre, partage plein), simple carte quand la Survie passe devant', () => {
+  it('tuile du moment (tube ambre, partage plein), simple carte quand un autre mode passe devant', () => {
     const focus = render();
     expect(focus.q('home-done')?.classList).toContain('tube-amber');
     expect(focus.element.querySelector('app-share-button button')?.className).toContain('primary');
