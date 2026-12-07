@@ -20,7 +20,6 @@
     "multi-tab.spec.ts": 17,
     "answers-hidden.spec.ts": 16,
     "devices.spec.ts": 15,
-    "runs.spec.ts": 13,
     "account-data.spec.ts": 12,
     "profile.spec.ts": 12,
     "login.spec.ts": 10,

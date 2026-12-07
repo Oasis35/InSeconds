@@ -9,7 +9,6 @@ import { InstallMode } from '../../../core/pwa/install-environment';
 import { InstallPromptService } from '../../../core/pwa/install-prompt.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { SessionStore } from '../../../core/session/session.store';
-import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { ToastService } from '../../../ui/toast/toast.service';
 import { FakePlayersApi, device, fakePlayersApi, linkedPlayer, problem, providePlayersApiFake } from '../../data-access/testing/fake-players-api';
@@ -106,14 +105,6 @@ describe('ProfilePage', () => {
       expect(localStorage.getItem('inseconds.sounds')).toBeNull();
     });
 
-    it("le lien du nom au classement général n'est là qu'avec l'accès Survie", async () => {
-      const fixture = await render();
-      expect(query(fixture, '[data-testid="profile-general-ranking"]')).toBeNull();
-
-      TestBed.inject(ShellChromeStore).setSurvie(true);
-      await settle(fixture);
-      expect(query(fixture, '[data-testid="profile-general-ranking"]')).not.toBeNull();
-    });
   });
 
   describe("installer l'appli", () => {

@@ -40,28 +40,16 @@
         }
         @case ('ready') {
           <nav class="flex flex-wrap gap-2" [attr.aria-label]="'social.ranking.groupsLabel' | translate">
-            @if (chrome.survie()) {
-              <a [routerLink]="['/ranking']" [queryParams]="{ view: 'general' }" [attr.aria-current]="general() ? 'page' : null"
-                 class="flex items-center px-4 min-h-11 text-sm touch-manipulation rounded-(--radius-button)" data-testid="ranking-general"
-                 [style.border]="general() ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
-                 [style.background]="general() ? 'rgb(var(--rgb-accent-3) / 0.1)' : null"
-                 [style.color]="general() ? 'var(--text-hi)' : 'var(--text-muted)'">{{ 'social.general.tab' | translate }}</a>
-            }
             @for (group of store.groups(); track group.id) {
-              <a [routerLink]="['/ranking']" [queryParams]="{ group: group.id, period: periodParam() }" [attr.aria-current]="!general() && group.id === store.selectedId() ? 'page' : null"
+              <a [routerLink]="['/ranking']" [queryParams]="{ group: group.id, period: periodParam() }" [attr.aria-current]="group.id === store.selectedId() ? 'page' : null"
                  class="flex items-center px-4 min-h-11 text-sm touch-manipulation rounded-(--radius-button) max-w-full truncate" data-testid="ranking-group"
-                 [style.border]="!general() && group.id === store.selectedId() ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
-                 [style.background]="!general() && group.id === store.selectedId() ? 'rgb(var(--rgb-accent-3) / 0.1)' : null"
-                 [style.color]="!general() && group.id === store.selectedId() ? 'var(--text-hi)' : 'var(--text-muted)'">{{ group.name }}</a>
+                 [style.border]="group.id === store.selectedId() ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
+                 [style.background]="group.id === store.selectedId() ? 'rgb(var(--rgb-accent-3) / 0.1)' : null"
+                 [style.color]="group.id === store.selectedId() ? 'var(--text-hi)' : 'var(--text-muted)'">{{ group.name }}</a>
             }
           </nav>
 
-          @if (general()) {
-            <app-general-ranking [lang]="language.current()" [openNameOnLoad]="editName()" />
-            @if (store.canCreate()) {
-              <a appButton variant="neutral" routerLink="/ranking/new" [block]="true" data-testid="ranking-new-group">{{ (store.groups().length > 0 ? 'social.home.newGroup' : 'social.empty.create') | translate }}</a>
-            }
-          } @else if (store.selected(); as group) {
+          @if (store.selected(); as group) {
             @if (alone()) {
               <!-- Seul dans le groupe : rien à classer, l'invitation est la seule action. -->
               <section class="p-5 flex flex-col gap-3" data-testid="ranking-alone"

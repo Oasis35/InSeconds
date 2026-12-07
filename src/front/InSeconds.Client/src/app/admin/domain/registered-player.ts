@@ -106,7 +106,7 @@ export function streakBuckets(players: readonly Pick<RegisteredPlayer, 'currentS
 /** Le droit du rôle admin : montré par le badge « Admin » (pas de pastille), jamais retiré au dernier admin. */
 export const ADMIN_PERMISSION = 'players.admin';
 
-/** Le droit de testeur : ouvre Survie. Un compteur de l'onglet Joueurs le compte et le filtre. */
+/** Le droit de testeur : ouvre les fonctions en test. Un compteur de l'onglet Joueurs le compte et le filtre. */
 export const TESTER_PERMISSION = 'players.tester';
 
 /** Le droit de contributeur : propose des morceaux. Un compteur de l'onglet Joueurs le compte et le filtre. */

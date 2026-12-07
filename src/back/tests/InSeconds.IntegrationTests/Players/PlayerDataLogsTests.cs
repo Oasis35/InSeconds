@@ -14,7 +14,7 @@ namespace InSeconds.IntegrationTests.Players;
 /// vérifient route par route ; celui-ci attrape un journal ajouté à l'écart.
 /// <para>
 /// Limites : <see cref="CapturedLogs"/> lit le message et le texte de l'exception, pas les scopes ni les propriétés qui ne sont pas dans le gabarit ;
-/// le niveau est celui de l'hôte (Information, et Warning pour le framework). Ne sont pas jouées ici : le jeu (Daily et Survie, par leurs propres tests),
+/// le niveau est celui de l'hôte (Information, et Warning pour le framework). Ne sont pas jouées ici : le jeu (Daily, par ses propres tests),
 /// la recherche Deezer, les erreurs du front, la purge nocturne et la modération de l'admin (leurs tests ont chacun leur capture).
 /// </para>
 /// </summary>

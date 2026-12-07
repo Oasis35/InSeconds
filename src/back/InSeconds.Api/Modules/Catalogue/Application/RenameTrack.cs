@@ -34,7 +34,7 @@ public static class RenameTrackEndpoint
     /// <c>PATCH /api/admin/catalogue/tracks/{id}</c> : corrige l'artiste et le titre, **à tout moment, défi du
     /// jour compris** (#246 : une faute se corrige sans attendre le lendemain). Le genre se saisit dans la même fenêtre (<c>Genre</c> : voir <see cref="RenameTrack"/>). Aucun verrou, pas de
     /// code <c>catalogue.track_locked</c> : les réponses déjà enregistrées gardent leur verdict, les suivantes
-    /// sont corrigées avec le nouveau nom, et le nom affiché change pour tout le monde (Daily, Runs). Le front
+    /// sont corrigées avec le nouveau nom, et le nom affiché change pour tout le monde (Daily). Le front
     /// avertit dans la modale quand le morceau est dans le défi du jour (<c>inCurrentChallenge</c> du pool).
     /// </summary>
     [WolverinePatch("/api/admin/catalogue/tracks/{id}", OperationId = "renameTrack")]

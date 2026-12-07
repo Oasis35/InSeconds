@@ -23,7 +23,7 @@ describe('RankingPage', () => {
   /** Ce que le créateur choisit dans « Gérer le groupe » (renommer ou changer de créateur). */
   let manageChoice: 'rename' | 'transfer' | null;
 
-  async function render(url = '/ranking', who: 'account' | 'guest' | 'nobody' = 'account', pending: string | null = null, survie = true, dailyDone: boolean | null = null) {
+  async function render(url = '/ranking', who: 'account' | 'guest' | 'nobody' = 'account', pending: string | null = null, dailyDone: boolean | null = null) {
     api ??= new FakeSocialApi();
     shared = [];
     TestBed.configureTestingModule({
@@ -44,7 +44,6 @@ describe('RankingPage', () => {
     const invite = TestBed.inject(PendingInvite);
     invite.clear();
     if (pending) invite.set(pending);
-    TestBed.inject(ShellChromeStore).setSurvie(survie);
     TestBed.inject(ShellChromeStore).setChallengePending('daily', dailyDone === null ? null : !dailyDone);
     signIn(who);
     await TestBed.inject(Router).navigateByUrl(url);
@@ -69,32 +68,6 @@ describe('RankingPage', () => {
     manageChoice = null;
   });
   afterEach(() => TestBed.inject(PendingInvite).clear());
-
-  it('ouvre le classement général par sa pastille, même sans groupe', async () => {
-    api.groups = { groups: [], maxGroups: 5 };
-    const { el } = await render('/ranking?view=general');
-
-    expect(find(el, 'ranking-general')?.getAttribute('aria-current')).toBe('page');
-    expect(find(el, 'ranking-general')?.getAttribute('href')).toBe('/ranking?view=general');
-    expect(find(el, 'general-ranking')).not.toBeNull();
-    expect(find(el, 'ranking-new-group')?.getAttribute('href')).toBe('/ranking/new');
-    expect(find(el, 'ranking-new-group')?.textContent).toContain('social.empty.create');
-    expect(find(el, 'ranking-empty')).toBeNull();
-  });
-
-  it("sans l'accès Survie, pas de pastille « Général », même demandée par l'adresse : seulement les groupes", async () => {
-    const { el } = await render('/ranking?view=general', 'account', null, false);
-
-    expect(find(el, 'ranking-general')).toBeNull();
-    expect(find(el, 'general-ranking')).toBeNull();
-  });
-
-  it('garde la pastille « Général » éteinte sur le classement d\'un groupe', async () => {
-    const { el } = await render();
-
-    expect(find(el, 'ranking-general')?.getAttribute('aria-current')).toBeNull();
-    expect(find(el, 'general-ranking')).toBeNull();
-  });
 
   it('montre mes groupes en pastilles et la semaine du premier au Défi du jour', async () => {
     const { el } = await render();
@@ -164,7 +137,7 @@ describe('RankingPage', () => {
 
   it('« Aujourd\'hui » fermé alors que le défi est joué (abandonné sans réponse) : le dire, sans bouton vers un défi clos', async () => {
     api.scoresByGroup.set(4, { groupId: 4, name: 'Potes', modes: [DAILY_LOCKED] });
-    const { el } = await render('/ranking?period=today', 'account', null, true, true);
+    const { el } = await render('/ranking?period=today', 'account', null, true);
 
     expect(find(el, 'today-locked-reason')?.textContent?.trim()).toBe('social.scores.lockedAbandoned');
     expect(find(el, 'ranking-play')).toBeNull();
@@ -186,13 +159,12 @@ describe('RankingPage', () => {
     expect(el.querySelectorAll('[data-testid="score-row"]')).toHaveLength(1);
   });
 
-  it("même avec l'accès Survie, deux onglets seulement et jamais le classement par niveau d'un groupe", async () => {
-    const { el } = await render('/ranking?period=survie');
+  it("deux onglets seulement, une période inconnue de l'adresse retombe sur la semaine", async () => {
+    const { el } = await render('/ranking?period=inconnue');
 
     expect(el.querySelectorAll('[data-testid^="ranking-period-"]')).toHaveLength(2);
     expect(find(el, 'ranking-period-week')?.getAttribute('aria-current')).toBe('page');
     expect(find(el, 'ranking-list')).toBeNull();
-    expect(api.calls).not.toContain('ranking:4');
   });
 
   it('seul dans son groupe : pas de classement, l\'invitation à faire venir ses amis', async () => {

@@ -55,7 +55,7 @@ Les URL d'extrait ne sont pas mises en cache (signées pour 15 min, piège 14), 
 
 Le dépôt est public : une capture de l'app qui montrerait une pochette y stockerait une image Deezer. Les captures de `docs/**/maquettes/` se prennent pochettes remplacées par un aplat (le navigateur de capture intercepte `cdn-images.dzcdn.net`) ; le catalogue de test porte de vrais hash de pochette, une capture prise sans cette précaution les montrerait. Le badge officiel « À écouter sur Deezer » y reste, tel quel (§ 3).
 
-**Exception assumée** : dix captures de l'ancien modèle de Survie (`maquettes/app/*.png`, retirées du dépôt depuis) ont été versées une fois avec de vraies pochettes, remplacées par un aplat au commit suivant ; elles restent dans l'historique git, qui n'est pas réécrit. Toute nouvelle capture suit la règle ci-dessus.
+**Exception assumée** : dix captures d'un ancien modèle de maquettes (`maquettes/app/*.png`, retirées du dépôt depuis) ont été versées une fois avec de vraies pochettes, remplacées par un aplat au commit suivant ; elles restent dans l'historique git, qui n'est pas réécrit. Toute nouvelle capture suit la règle ci-dessus.
 
 ## Ce que les pages publiques disent
 

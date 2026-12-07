@@ -60,7 +60,7 @@ export const DAILY_ROUTES: Routes = [
 /**
  * L'historique du joueur sur le défi du jour (`/history/daily`), « À réécouter » (`a-reecouter`), son profil d'oreille (`profil`) et les
  * réponses d'un jour passé (`/history/daily/aaaa-mm-jj`, sans lecteur de manche ;
- * `/history/daily/latest` ouvre le dernier jour publié). L'historique des setlists est la page du mode (`/history/survie`).
+ * `/history/daily/latest` ouvre le dernier jour publié).
  */
 export const DAILY_HISTORY_ROUTES: Routes = [
   {

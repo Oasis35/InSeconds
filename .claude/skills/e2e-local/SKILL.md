@@ -1,7 +1,7 @@
 ---
 name: e2e-local
 description: Lancer les tests E2E Playwright d'InSeconds en local (hôte de test sur 5177, front sur 5178, base dédiée). À utiliser pour rejouer un spec E2E, vérifier un parcours avant de pousser, ou diagnostiquer un échec du job CI e2e.
-argument-hint: [fichier de spec ou filtre -g] (ex. e2e/runs.spec.ts)
+argument-hint: [fichier de spec ou filtre -g] (ex. e2e/groups.spec.ts)
 ---
 
 # E2E en local

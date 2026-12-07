@@ -6,7 +6,7 @@ namespace InSeconds.Api.Modules.Players.Contracts;
 /// </summary>
 public static class PlayerPermissionKeys
 {
-    /// <summary>Le testeur : accès aux modes qui ne sont pas encore ouverts à tous (aujourd'hui la Survie).</summary>
+    /// <summary>Le testeur : accès aux modes qui ne sont pas encore ouverts à tous (le prochain mode en test).</summary>
     public const string Tester = "players.tester";
 
     /// <summary>

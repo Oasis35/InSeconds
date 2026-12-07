@@ -24,7 +24,8 @@ PROD_DIR="${PROD_DIR:-$HOME/apps/InSeconds}"
 STAGING_DIR="${STAGING_DIR:-$HOME/apps/InSeconds-staging}"
 ANONYMIZE_SQL=$(realpath "${STAGING_ANONYMIZE_SQL:?à renseigner : chemin de staging-anonymize.sql}")
 PG_IMAGE=postgres:17-alpine
-# Un schéma absent de la prod (module pas encore déployé) ne gêne pas le dump.
+# Un schéma absent de la prod (module pas encore déployé, ou retiré) ne gêne pas le dump. `runs` (le mode Survie, retiré du code) reste
+# listé tant que la prod le porte : la migration RemoveSurvie du staging le supprime après la copie.
 SCHEMAS=(players catalogue daily runs social infra)
 
 read_env() { # read_env <fichier> <clé>

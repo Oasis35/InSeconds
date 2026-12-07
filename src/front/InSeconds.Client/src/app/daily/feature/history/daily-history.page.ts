@@ -12,7 +12,6 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { dayLabel, isMonthText, utcDayOf } from '../../../ui/format/day-label';
 import { PointsPipe } from '../../../ui/format/points.pipe';
-import { HistoryTabsComponent } from '../../../ui/history/history-tabs.component';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { DailyHistoryStore } from '../../data-access/daily-history.store';
 import { EarProfileStore } from '../../data-access/ear-profile.store';
@@ -25,14 +24,12 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 
 /**
  * L'historique du joueur sur le défi du jour (`/history/daily`, `?mois=aaaa-mm`) : le défi d'aujourd'hui en tête, « Ta semaine » (la semaine dernière, du lundi au dimanche), la carte de son profil d'oreille,
- * le calendrier du mois (une case par jour de défi, qui mène à ses réponses) et l'entrée « À réécouter ». L'onglet « Survie » est la page du mode
- * (`/history/survie`) : les modes ne se connaissent pas.
- */
+ * le calendrier du mois (une case par jour de défi, qui mène à ses réponses) et l'entrée « À réécouter ». */
 @Component({
   selector: 'app-daily-history-page',
   imports: [
     HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, InstagramLinkComponent, AccountLinkComponent,
-    HistoryTabsComponent, HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent,
+    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent,
   ],
   providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

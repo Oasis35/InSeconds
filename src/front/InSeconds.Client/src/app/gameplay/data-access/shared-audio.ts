@@ -47,7 +47,7 @@ export function silenceWavBytes(): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * Déverrouille l'élément partagé depuis un clic, avant que le lecteur de la page suivante n'existe (la carte Survie ou la carte du défi de l'accueil).
+ * Déverrouille l'élément partagé depuis un clic, avant que le lecteur de la page suivante n'existe (la carte du défi de l'accueil).
  * Rien ne joue : un silence de 10 ms. Sans effet une fois l'élément déverrouillé ou si le navigateur refuse (le prochain clic réessaie).
  */
 export function unlockSharedAudio(): void {

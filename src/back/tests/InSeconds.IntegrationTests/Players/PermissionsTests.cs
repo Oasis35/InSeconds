@@ -59,7 +59,7 @@ public class PermissionsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Donner_LeDroitContributeur_ApparaitSurLeCompteSansOuvrirSurvie()
+    public async Task Donner_LeDroitContributeur_ApparaitSurLeCompteSansDonnerLeDroitTesteur()
     {
         var alice = await _game.NewPlayerAsync("Alice");
 

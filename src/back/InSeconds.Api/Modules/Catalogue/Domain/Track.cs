@@ -42,7 +42,7 @@ public sealed class Track
 
     public short? ReleaseYear { get; private set; }
 
-    /// <summary>Rang (popularité) chez Deezer, qui sert aux tranches de notoriété de Runs.</summary>
+    /// <summary>Rang (popularité) chez Deezer.</summary>
     public int? DeezerRank { get; private set; }
 
     public DateTimeOffset? RankUpdatedAt { get; private set; }

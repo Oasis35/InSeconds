@@ -6,7 +6,7 @@ using InSeconds.IntegrationTests.Daily;
 namespace InSeconds.IntegrationTests.Social;
 
 /// <summary>
-/// Ce que les classements d'un groupe supposent, ou taisent, du joueur qui les lit : l'accès Survie ne conditionne pas le classement d'un groupe (celui du
+/// Ce que les classements d'un groupe supposent, ou taisent, du joueur qui les lit : le droit testeur ne conditionne pas le classement d'un groupe (celui du
 /// Défi du jour, ouvert à tout compte), et rien de ce qu'ils rendent ne permet de deviner un morceau avant la réponse (piège 31).
 /// </summary>
 public class SocialAccessAndRevealTests(PostgresFixture postgres) : IAsyncLifetime
@@ -25,7 +25,7 @@ public class SocialAccessAndRevealTests(PostgresFixture postgres) : IAsyncLifeti
 
     public ValueTask DisposeAsync() => _game.DisposeAsync();
 
-    /// <summary>Alice (sans l'accès Survie) crée le groupe, Bob (avec l'accès) et Carol (sans) le rejoignent.</summary>
+    /// <summary>Alice (sans le droit testeur) crée le groupe, Bob (avec le droit) et Carol (sans) le rejoignent.</summary>
     private async Task<(Gamer Alice, Gamer Bob, Gamer Carol, GroupSummaryResponse Group)> GroupAsync()
     {
         var (alice, bob, carol) = (await _game.NewPlayerAsync("Alice"), await _game.NewPlayerAsync("Bob"), await _game.NewPlayerAsync("Carol"));
@@ -44,7 +44,7 @@ public class SocialAccessAndRevealTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Single((await gamer.Client.GetFromJsonAsync<GroupScoresResponse>($"/api/social/groups/{group.Id}/scores", Ct))!.Modes);
 
     [Fact]
-    public async Task UnMembreSansAccesSurvie_VoitLeClassementDeSonGroupe_CommeUnMembreQuiAL_Acces()
+    public async Task UnMembreSansDroitTesteur_VoitLeClassementDeSonGroupe_CommeUnMembreQuiLAvoit()
     {
         var (alice, bob, carol, group) = await GroupAsync();
         await AddGameAsync(alice, 0, 600);

@@ -35,7 +35,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 
 ## Structure
 
-- `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Runs`, `Social`), `Internal/Generated/` (code Wolverine, commité).
+- `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`), `Internal/Generated/` (code Wolverine, commité).
 - `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.Waveform` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
 - `InSeconds.Api.Testing` : hôte de test, jamais dans l'image de prod (S9).
 - `tests/` : `InSeconds.UnitTests`, `InSeconds.ArchitectureTests`, `InSeconds.IntegrationTests` (un dossier par module, plus `Security/`, `Jobs/`, `Messaging/`, `Operations/`, `Testing/`), `InSeconds.MigrationTests` (scripts de `deploy/vps` et `deploy/infra`).
@@ -62,7 +62,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 2. **Étapes Wolverine**, dans l'ordre du code généré : `Before` (rare : contrôle d'origine), `LoadAsync` (agrégat ou record de chargement, par le store), `Validate` ou `ValidateAsync` (renvoie `<M>Problems.X()` ou `WolverineContinue.NoProblems`), puis `Get` / `Post` / `Put` / `Delete`. Jamais de `SaveChangesAsync` ni d'`IResult` ; `[EmptyResponse]` pour un 204 ; un message à publier se renvoie (ou `OutgoingMessages`) et part dans la même transaction.
 3. **`[NotBody]`** sur tout paramètre complexe chargé ou injecté qui n'est pas le corps (sinon Wolverine tente de le lire dans le corps, 400 sans message), y compris un service concret (`DailyRules`, `DailyMetrics`) quand il est le seul paramètre complexe.
 4. **Attributs** : `[WolverinePost("/api/<m>/…", OperationId = "verbeNom")]`, `[Authorize]` si un joueur est exigé (rien à poser pour `/api/admin*` : la policy Admin est automatique, `SecurityTests` le vérifie), `[ProducesResponseType<ProblemDetails>(StatusCodes.Status4xx…)]` pour chaque 401/403/404/409/429 (le 400 de validation est déduit), `[EnableRateLimiting(RateLimitPolicies.X)]` si la route crée, écrit en rafale ou appelle Deezer (politique existante ou nouvelle dans `InSeconds.Infrastructure/RateLimiting`). `[NonTransactional]` seulement pour un traitement long ou une écriture qui doit être visible avant la fin (cas écrits dans les règles des modules).
-5. **Code d'erreur** `module.raison` dans `<M>ErrorCodes` (`PlayersErrorCodes`, `CatalogueErrorCodes`, `DailyErrorCodes` / `DailyAdminErrorCodes`, `RunsErrorCodes`, `SocialErrorCodes`, `ErrorCodes` pour `common.*`), ProblemDetails fabriqué dans `<M>Problems` ; jamais renommé ; ajouté à `published-error-codes.json` (liste commitée côté front, vérifiée par `PublishedErrorCodesTests` : `UPDATE_PUBLISHED_ERROR_CODES=1` la réécrit) puis au front dans `ERROR_MESSAGE_KEYS`.
+5. **Code d'erreur** `module.raison` dans `<M>ErrorCodes` (`PlayersErrorCodes`, `CatalogueErrorCodes`, `DailyErrorCodes` / `DailyAdminErrorCodes`, `SocialErrorCodes`, `ErrorCodes` pour `common.*`), ProblemDetails fabriqué dans `<M>Problems` ; jamais renommé ; ajouté à `published-error-codes.json` (liste commitée côté front, vérifiée par `PublishedErrorCodesTests` : `UPDATE_PUBLISHED_ERROR_CODES=1` la réécrit) puis au front dans `ERROR_MESSAGE_KEYS`.
 6. **Port** nommé par l'intention (méthode ajoutée au store ou au port de lecture), **migration** si le schéma change.
 7. **Codegen** : `rm -rf InSeconds.Api/Internal/Generated && dotnet run --project InSeconds.Api -- codegen write`, **avant les tests** (ils relisent le code commité).
 8. **Test d'intégration** dans `tests/InSeconds.IntegrationTests/<M>/` (cf. [Tests d'intégration](#tests-dintégration)).
@@ -72,7 +72,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 ## Autres recettes
 
 - **Nouvelle entité** : classe du domaine à constructeur privé et `private set`, configuration `IEntityTypeConfiguration` dans `Persistence/` (schéma `DbSchemas.X`, HiLo si l'identifiant sert avant l'enregistrement, CHECK, clés étrangères inter-modules par le nom du type), méthodes au store, migration générée et relue (`Up` et `Down`), contributeur RGPD si `player_id`.
-- **Nouveau réglage** : propriété dans les options du module avec sa valeur par défaut ; options enregistrées par `services.AddOptions<X>().BindConfiguration(X.Section)` et lues par `IOptionsMonitor<X>` (relu à chaud). Pas de valeur initiale sur une liste ou un dictionnaire (défaut dans une propriété `Effective…`), pas de clé de dictionnaire décimale (liste d'objets). Une valeur incohérente fait refuser le démarrage (`DailyOptionsStartupCheck`, `RunsOptionsStartupCheck`) et retombe sur le défaut à l'usage. Ajouter la ligne au tableau de la règle `reglages.md`.
+- **Nouveau réglage** : propriété dans les options du module avec sa valeur par défaut ; options enregistrées par `services.AddOptions<X>().BindConfiguration(X.Section)` et lues par `IOptionsMonitor<X>` (relu à chaud). Pas de valeur initiale sur une liste ou un dictionnaire (défaut dans une propriété `Effective…`), pas de clé de dictionnaire décimale (liste d'objets). Une valeur incohérente fait refuser le démarrage (`DailyOptionsStartupCheck`) et retombe sur le défaut à l'usage. Ajouter la ligne au tableau de la règle `reglages.md`.
 - **Nouvelle tâche Hangfire** : classe `IScheduledJob` avec `Id` et `DefaultCron`, `[DisableConcurrentExecution]` et `[AutomaticRetry]`, enregistrée par `services.AddScheduledJob<TJob>(TJob.Id, TJob.DefaultCron)` ; la tâche n'appelle que des commandes Wolverine (`bus.InvokeAsync`), **une par étape** pour une transaction par étape ; un échec métier lève `JobFailedException("module.code")` ; compte rendu en **dictionnaire** (Hangfire n'écrit pas les propriétés à zéro d'un objet). Ajouter l'identifiant à `ExpectedJobs` de `Jobs/ScheduledJobsTests` et au tableau de la racine ; décaler le cron du staging (`appsettings.Staging.json`). Une tâche **lancée à la main seulement** (`Cron.Never()`) se déclare avec `signalHealthchecks: false` : son contrôle healthchecks.io, créé au premier signal, alerterait faute de passage régulier.
 - **Nouveau message Wolverine** : record de message, handler statique `<Message>Handler.Handle`. Un nom stable par `[MessageIdentity("module.nom")]` (posé sur ceux de Players) garde lisible un message en attente dans `messaging` après un renommage de classe. Une file qui ne doit jamais traiter deux messages à la fois se déclare dans `WolverineSetup` (`opts.LocalQueueFor<…>().Sequential()`).
 
@@ -120,7 +120,6 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1110 | `RateLimitLog` | requête refusée par une limite (la route seulement, `InSeconds.Infrastructure`) |
 | 1200 à 1209, 1230 à 1238 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs |
 | 1210 à 1227 | `DeezerLog` | client Deezer |
-| 1400 à 1416 (sans 1401, 1402, 1412 à 1414) | `RunsLog` | Survie |
 | 1800 à 1812 | `SocialLog` | groupes, classement |
 
 Un nouvel identifiant prend le suivant de sa plage ; un nouveau module prend une centaine libre (15xx à 17xx).
@@ -138,7 +137,6 @@ Dans `.claude/rules/back/`, chargées quand Claude lit un fichier qui correspond
 | `players-auth.md` | module Players, authentification, cookie, RGPD |
 | `catalogue-deezer.md` | module Catalogue, `InSeconds.Deezer`, `InSeconds.Waveform` |
 | `daily.md` | module Daily |
-| `runs.md` | module Runs (Survie) |
 | `social.md` | module Social (groupes, classement) |
 | `gameplay.md` | module Gameplay |
 | `transverse.md` | `InSeconds.Infrastructure`, `InSeconds.Api/Infrastructure` (erreurs, télémétrie, Hangfire, démarrage) |

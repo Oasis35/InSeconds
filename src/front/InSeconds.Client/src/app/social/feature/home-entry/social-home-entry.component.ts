@@ -31,7 +31,7 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
           [inviteState]="inviteState()" (groupSelected)="select($event)" (invite)="invite($event)" />
       </div>
     } @else if (reserving() && view() === null) {
-      <!-- La place de la carte pendant sa lecture : la carte Survie, souvent prête avant, ne saute pas quand celle-ci arrive au-dessus. -->
+      <!-- La place de la carte pendant sa lecture : les cartes qui suivent ne sautent pas quand celle-ci arrive au-dessus. -->
       <div class="pt-3" aria-hidden="true" data-testid="friends-card-placeholder">
         <div class="rounded-(--radius-card) min-h-36" style="background:var(--bg-surface);border:1px solid var(--border-medium)"></div>
       </div>

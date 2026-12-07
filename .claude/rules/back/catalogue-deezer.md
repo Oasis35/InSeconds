@@ -33,8 +33,8 @@ Conditions de l'API Deezer : piège 47 (seules des métadonnées sont gardées, 
 
 ## Contrats (`Contracts/`)
 
-- `ITrackDirectory` (morceaux pour Daily et Runs : nom brut, titre affiché nettoyé par `TrackTitles.CleanDisplayTitle`, pochette reconstruite, genres, thèmes, titres alternatifs ; `ListPlayableIdsAsync` : non désactivés et extrait **disponible**, triés par identifiant).
-- `ITrackPreviews` : extrait demandé à Deezer à chaque appel ; `GetAsync` distingue absent et indisponible (pour la neutralisation de Runs).
+- `ITrackDirectory` (morceaux pour le jeu : nom brut, titre affiché nettoyé par `TrackTitles.CleanDisplayTitle`, pochette reconstruite, genres, thèmes, titres alternatifs ; `ListPlayableIdsAsync` : non désactivés et extrait **disponible**, triés par identifiant).
+- `ITrackPreviews` : extrait demandé à Deezer à chaque appel ; `GetAsync` distingue absent et indisponible.
 - `ITrackUsage` : **chaque mode ajoute le sien** (`AddScoped<ITrackUsage, …>`, jamais `Replace`) ; Catalogue les réunit dans `ITrackPoolUsage` (en service location : ajouter un mode ne régénère pas le code de Catalogue). Un morceau est utilisé dès qu'un mode le dit, et « dans un défi en cours » (`InCurrentChallenge`, garde de la désactivation et de l'actualisation ; code publié `catalogue.track_in_today_challenge`, jamais renommé) dès qu'un mode le dit. Dates, nombre d'apparitions et déblocage restent **par mode** (`ModeUsage`, `GetByModeAsync`) : le réuni de `GetAsync` n'a pas de date. Le cooldown est une règle du Daily (`IDailyTrackUsage`), absente de ce contrat.
 - `ITrackWaveforms` : la forme courante des morceaux d'une partie ; un morceau sans forme déclenche le Warning 1203.
 

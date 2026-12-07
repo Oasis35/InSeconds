@@ -14,8 +14,6 @@ UPDATE players.accounts
        -- 19 caractères (CHECK de 3 à 20), unique : tiré de l'identifiant du joueur, jamais du pseudo d'origine.
        pseudo = 'joueur-' || left(replace(player_id::text, '-', ''), 12)
  WHERE lower(email::text) <> lower(:'keep');
--- Le pseudo qu'un invité donne dans le mode Run est un texte libre : effacé (l'invité le redonnera).
-UPDATE players.players SET guest_pseudo = NULL WHERE guest_pseudo IS NOT NULL;
 -- Le nom d'un groupe d'amis est un texte libre choisi par un joueur : remplacé, et le code d'invitation (un secret de lien) renouvelé.
 -- La table vient d'une migration de l'API : absente d'une copie d'une prod qui ne l'a pas encore.
 -- Le nouveau code est en hexadécimal, hors de l'alphabet des vrais codes : les liens des groupes copiés ne se rejoignent pas au staging (voulu : ni lien de la prod, ni secret devinable) ; un groupe créé au staging a un vrai code.
@@ -34,10 +32,6 @@ BEGIN
     END IF;
     IF to_regclass('catalogue.candidate_vote_history') IS NOT NULL THEN
         TRUNCATE catalogue.candidate_vote_history;
-    END IF;
-    -- Les alias musicaux du classement général : tout le monde revient à son pseudo, anonymisé plus haut (aucun nom de la prod ne reste).
-    IF to_regclass('social.ranking_identity') IS NOT NULL THEN
-        TRUNCATE social.ranking_identity;
     END IF;
 END $$;
 -- TRUNCATE plutôt que DELETE sans WHERE : même effet ici (aucune table ne les référence), et l'intention « tout vider » est explicite.

@@ -159,7 +159,7 @@ public static class ReservedNameDefaults
     [
         "equipe", "team", "crew", "aide", "help", "info", "infos", "contact", "systeme", "system", "root", "bot", "null", "undefined", "test",
         "claude", "genius", "anonyme", "anonymous", "invite", "guest", "classement", "ranking", "general", "defi", "daily",
-        "survie", "hits", "moderation",
+        "moderation",
         "tidal", "apple", "amazon", "google", "pandora", "vevo", "twitch", "tiktok", "instagram", "facebook", "snapchat", "discord", "reddit",
     ];
 }

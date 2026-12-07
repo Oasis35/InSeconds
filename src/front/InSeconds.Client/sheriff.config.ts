@@ -8,14 +8,14 @@ import { SheriffConfig } from '@softarc/sheriff-core';
  * - `api` : clients NSwag, importés seulement par la couche `data-access`.
  * - `environment` : `src/environments` (adresse de l'API, nom de l'environnement).
  * - Un domaine (`daily`, `account`…) a quatre couches : `domain`, `data-access`, `feature`, `ui`.
- * - `gameplay` (la manche) ne connaît aucun mode ; `daily` et `runs` ne s'importent jamais ; `social` (les groupes) et `home` (l'accueil) ne connaissent aucun mode.
+ * - `gameplay` (la manche) ne connaît aucun mode ; `daily` (le seul mode) n'importe aucun autre domaine de jeu ; `social` (les groupes) et `home` (l'accueil) ne connaissent aucun mode.
  * - `domain/` n'importe rien d'Angular : vérifié à part par `scripts/check-pure-domain.mjs`
  *   (Sheriff ne contrôle que les imports internes).
  *
  * Un module a le droit d'en importer un autre si **chacun** de ses tags autorise au moins un tag
  * de la cible.
  */
-const DOMAINS = ['gameplay', 'daily', 'runs', 'social', 'account', 'admin', 'home', 'contribution'] as const;
+const DOMAINS = ['gameplay', 'daily', 'social', 'account', 'admin', 'home', 'contribution'] as const;
 const LAYERS = ['domain', 'data-access', 'feature', 'ui'] as const;
 
 const domainModules = Object.fromEntries(
@@ -32,7 +32,6 @@ const DOMAIN_DEPENDENCIES: Record<(typeof DOMAINS)[number], string[]> = {
   daily: ['domain:gameplay', 'domain:account', 'domain:home'],
   // Runs réutilise la manche de gameplay ; jamais Daily. Il lit `SessionLoader` du domaine account : le lien d'un ami crée son invité avant la partie.
   // Il montre aussi les groupes du joueur à la fin d'une partie et invite dans un groupe (domaine social, qui ne connaît aucun mode).
-  runs: ['domain:gameplay', 'domain:account', 'domain:social'],
   // Les groupes entre amis : aucun mode, aucun autre domaine (le logo vient de `ui/brand`).
   social: [],
   account: [],

@@ -9,9 +9,9 @@ import { CHALLENGE_STATUS_SOURCES } from '../challenge-status';
 import { ShellChromeStore } from '../shell-chrome.store';
 
 /**
- * La barre du bas : Jouer (l’accueil : le jeu du jour et la carte Survie), Groupes (`/ranking`), Historique et Profil (« Connexion » pour un invité).
- * Pour tous les joueurs, sur l'accueil, sur Survie, sur le classement, l'historique et le profil, et jamais pendant une manche.
- * « Jouer » respire en cyan tant que le défi du jour n'est pas joué. « Groupes » porte un point violet tant que l'annonce des groupes n'est pas passée par là (`ShellChromeStore.groupsNew`). Les liens légaux ne sont plus dans la barre : ils vivent sous la carte Survie.
+ * La barre du bas : Jouer (l’accueil : le jeu du jour), Groupes (`/ranking`), Historique et Profil (« Connexion » pour un invité).
+ * Pour tous les joueurs, sur l'accueil, sur le classement, l'historique et le profil, et jamais pendant une manche.
+ * « Jouer » respire en cyan tant que le défi du jour n'est pas joué. « Groupes » porte un point violet tant que l'annonce des groupes n'est pas passée par là (`ShellChromeStore.groupsNew`). Les liens légaux ne sont plus dans la barre : ils vivent sous la carte du défi.
  */
 @Component({
   selector: 'app-bottom-bar',
@@ -20,7 +20,7 @@ import { ShellChromeStore } from '../shell-chrome.store';
   template: `
     @if (visible()) {
       <div class="fixed inset-x-0 bottom-0 z-30" data-testid="bottom-bar" style="background:var(--bg-bar);backdrop-filter:var(--blur-tile);-webkit-backdrop-filter:var(--blur-tile);border-top:1px solid rgb(var(--rgb-text) / 0.14)">
-        <nav class="flex w-full max-w-lg mx-auto" style="padding-bottom:env(safe-area-inset-bottom)" [attr.aria-label]="'runs.v4.bar.label' | translate">
+        <nav class="flex w-full max-w-lg mx-auto" style="padding-bottom:env(safe-area-inset-bottom)" [attr.aria-label]="'shell.bar.label' | translate">
           @for (tab of tabs(); track tab.link) {
             <a [routerLink]="tab.link" [attr.data-testid]="'tab-' + tab.id" [attr.aria-current]="tab.active ? 'page' : null"
                class="bar-tab relative flex-1 flex flex-col items-center gap-0.5 py-2 text-xs touch-manipulation min-h-11"
@@ -75,34 +75,33 @@ export class BottomBarComponent {
     { initialValue: this.router.url },
   );
 
-  private readonly section = computed<'daily' | 'setlist' | 'ranking' | 'history' | 'account' | null>(() => {
+  private readonly section = computed<'daily' | 'ranking' | 'history' | 'account' | null>(() => {
     const path = this.url().split(/[?#]/)[0];
-    // L'historique a une page par mode (`/history/daily`, `/history/survie`) et un seul onglet.
+    // L'historique est la page du défi (`/history/daily`).
     if (/^\/history(\/|$)/.test(path)) return 'history';
     // Le classement entre amis ; la création d'un groupe et le lien d'invitation sont des écrans pleins, sans barre.
     if (path === '/ranking') return 'ranking';
     // Profil : l’écran du profil existant ; la connexion et le reste du compte sont des écrans pleins, sans barre.
     if (path === '/account/profile') return 'account';
-    // L'accueil est la racine ; le défi (`/daily`) et la Setlist (`/survie`) lui appartiennent.
+    // L'accueil est la racine ; le défi (`/daily`) lui appartient.
     if (path === '/' || path === '/daily' || path.startsWith('/daily/')) return 'daily';
-    if (path === '/survie' || path.startsWith('/survie/')) return 'setlist';
     return null;
   });
 
   protected readonly visible = computed(() => !this.chrome.immersive() && this.section() !== null);
 
-  /** Quatre entrées : Setlist n'a plus d'onglet (sa carte est sur l'accueil, qui reste allumé sur ses pages). */
+  /** Quatre entrées. */
   protected readonly tabs = computed(() => [
-    { id: 'daily', link: '/', labelKey: 'runs.v4.bar.daily', active: this.section() === 'daily' || this.section() === 'setlist' },
-    { id: 'ranking', link: '/ranking', labelKey: 'runs.v4.bar.ranking', active: this.section() === 'ranking' },
-    { id: 'history', link: '/history', labelKey: 'runs.v4.bar.history', active: this.section() === 'history' },
+    { id: 'daily', link: '/', labelKey: 'shell.bar.daily', active: this.section() === 'daily' },
+    { id: 'ranking', link: '/ranking', labelKey: 'shell.bar.ranking', active: this.section() === 'ranking' },
+    { id: 'history', link: '/history', labelKey: 'shell.bar.history', active: this.section() === 'history' },
     this.session.isLinked()
-      ? { id: 'account', link: '/account/profile', labelKey: 'runs.v4.bar.account', active: this.section() === 'account' }
-      : { id: 'account', link: '/account/login', labelKey: 'runs.v4.bar.login', active: false },
+      ? { id: 'account', link: '/account/profile', labelKey: 'shell.bar.account', active: this.section() === 'account' }
+      : { id: 'account', link: '/account/login', labelKey: 'shell.bar.login', active: false },
   ]);
 
   constructor() {
-    // Arrivé directement sur Survie, le classement ou l'historique, la page d'un défi n'a rien dit : on lit chaque défi déclaré par un mode, pour le point qui s'agite.
+    // Arrivé directement sur le classement ou l'historique, la page d'un défi n'a rien dit : on lit chaque défi déclaré par un mode, pour le point qui s'agite.
     const sources = inject(CHALLENGE_STATUS_SOURCES);
     // Prérendu (construction) : pas de joueur, pas d'API.
     const asked = new Set<string>();

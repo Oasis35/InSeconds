@@ -2,8 +2,7 @@ import { InjectionToken, Type } from '@angular/core';
 
 /**
  * L'entrée d'un autre domaine sur l'accueil du jeu du jour (et sur « déjà joué ») : un composant chargé à la demande, qui décide seul s'il
- * s'affiche. Le Daily n'importe ni les modes ni les groupes : chacun fournit la sienne (`provideSocial()` la carte amis, `provideRuns()` la carte
- * Survie), le Daily affiche ce qu'il reçoit, rangé par `order`.
+ * s'affiche. Le Daily n'importe ni les modes ni les groupes : chacun fournit la sienne (`provideSocial()` la carte amis), le Daily affiche ce qu'il reçoit, rangé par `order`.
  */
 export interface HomeModeEntry {
   /** La place sous la carte du défi, la plus petite d'abord : `HOME_ENTRY_ORDER`. */
@@ -19,8 +18,8 @@ export interface HomeModeEntry {
 /** Quelles entrées un emplacement pose : toutes (défi à jouer), celles qui passent en tête, ou les autres (défi fait). */
 export type HomeEntryPlacement = 'all' | 'lead' | 'rest';
 
-/** L'ordre des cartes sous celle du défi : la carte amis, puis la carte Survie. */
-export const HOME_ENTRY_ORDER = { friends: 10, survie: 20 } as const;
+/** L'ordre des cartes sous celle du défi : la carte amis, puis les cartes des autres modes. */
+export const HOME_ENTRY_ORDER = { friends: 10 } as const;
 
 /** Jeton multiple : un `{ provide: HOME_MODE_ENTRIES, multi: true, useValue }` par domaine ; aucun, aucune entrée. */
 export const HOME_MODE_ENTRIES = new InjectionToken<readonly HomeModeEntry[]>('HOME_MODE_ENTRIES', { factory: () => [] });

@@ -70,7 +70,7 @@ public sealed class EfGroupStore(InSecondsDbContext db) : IGroupStore
     public void Remove(Group group) => db.Set<Group>().Remove(group);
 
     // hashtext donne un entier de 32 bits à partir de l'identifiant : deux joueurs peuvent partager un verrou (collision rarissime), ils s'attendent
-    // alors un instant, sans autre conséquence. Comme EfRunsStore.
+    // alors un instant, sans autre conséquence.
     public async Task LockPlayerAsync(Guid playerId, CancellationToken ct)
     {
         RequireTransaction("Le compte des groupes d'un joueur");

@@ -159,7 +159,7 @@ public class ModuleDependencyTests
 
     /// <summary>
     /// Social (les groupes entre amis) est un noyau : il ne voit ni Daily, ni Catalogue, ni Gameplay, ni Deezer, et des joueurs que leurs
-    /// <c>Contracts</c>. Il reçoit la performance et les scores de chaque mode par des contrats qu'il définit (<c>IMemberPerformanceSource</c>, <c>IMemberScoreSource</c>).
+    /// <c>Contracts</c>. Il reçoit les scores de chaque mode par un contrat qu'il définit (<c>IMemberScoreSource</c>).
     /// </summary>
     [Fact]
     public void Social_NeDependQueDesContratsDesAutresModules_EtDAucunMode()

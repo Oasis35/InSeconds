@@ -95,25 +95,9 @@
       "repair_sessions_started": "Games have already started on this challenge: it can't be redone.",
       "repair_track_played": "Players already have this track (answer or listen): it can't be replaced."
     },
-    "runs": {
-      "abandoned": "You abandoned this playlist.",
-      "access_denied": "Survival is invitation-only for now.",
-      "already_answered": "You've already answered this track.",
-      "already_played": "You've already played this playlist.",
-      "challenge_not_found": "This playlist doesn't exist. Check the link.",
-      "comparison_locked": "The comparison opens once your game is over.",
-      "invalid_month": "Invalid month: the expected format is yyyy-mm.",
-      "no_challenge": "Not enough tracks for a playlist, try again later.",
-      "session_not_found": "This game no longer exists.",
-      "theme_locked": "This round's theme is already chosen.",
-      "track_lock_not_released": "Answer the current track first.",
-      "track_not_found": "This track isn't in this playlist."
-    },
     "social": {
       "account_required": "You need an account for groups.",
       "group_full": "This group is full.",
-      "alias_taken": "This alias was just taken: draw another one.",
-      "invalid_ranking_mode": "Choose your nickname or an alias.",
       "invitation_not_found": "This invitation no longer exists.",
       "not_owner": "Only the group's creator can do that.",
       "owner_must_hand_over": "The owner must name a new owner first.",
@@ -162,7 +146,15 @@
       "profileTitle": "Install the app",
       "profileHint": "A shortcut on your home screen"
     },
-    "instagram": "InSeconds on Instagram"
+    "instagram": "InSeconds on Instagram",
+    "bar": {
+      "label": "Navigation",
+      "daily": "Play",
+      "account": "Profile",
+      "login": "Log in",
+      "history": "History",
+      "ranking": "Groups"
+    }
   },
   "ui": {
     "sound": {
@@ -176,29 +168,13 @@
     "history": {
       "title": "History",
       "tabs": {
-        "daily": "Daily challenges",
-        "setlist": "Survival"
+        "daily": "Daily challenges"
       },
       "average": "Average",
       "today": "Today",
       "yesterday": "Yesterday",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
-      "setlist": {
-        "count": "Survival",
-        "best": "Record",
-        "empty": "No Survival run played this month.",
-        "detailTitle": "Your {{count}} tracks",
-        "back": "Back to history",
-        "allTracks": "All",
-        "missed": "Missed · {{count}}",
-        "round": "Round {{round}}",
-        "listen": "Listen to {{title}}",
-        "noMissed": "No missed track.",
-        "notFound": "This game cannot be found.",
-        "withdrawn": "Track withdrawn",
-        "rounds": "Rounds: {{ count }}"
-      },
       "loading": "Loading…"
     },
     "scoreChart": {
@@ -329,7 +305,7 @@
       "pseudoLabel": "Pseudo",
       "pseudoPlaceholder": "Your pseudo",
       "pseudoHint": "3 to 20 characters. Visible to other players.",
-      "rankingInfo": "Your pseudo appears in the Survival overall ranking. You can replace it with an alias at any time.",
+      "rankingInfo": "Your pseudo is visible to the members of your groups.",
       "pseudoSubmit": "Confirm",
       "invalidPseudo": "Invalid pseudo (3 to 20 allowed characters).",
       "missingToken": "Incomplete login link.",
@@ -550,8 +526,7 @@
       "views": {
         "label": "Pool view",
         "pool": "Pool",
-        "daily": "Daily challenge",
-        "runs": "Survival"
+        "daily": "Daily challenge"
       },
       "filters": "Filters",
       "filtersActive": "Filters ({{ count }})",
@@ -844,7 +819,7 @@
         },
         "tester": {
           "label": "Tester",
-          "description": "Access to Survival"
+          "description": "Access to modes and features in testing"
         }
       }
     },
@@ -1885,7 +1860,7 @@
     },
     "data": {
       "title": "Data collected, purposes and legal basis",
-      "body": "No data is required to play: guest mode asks for no name, no email, no registration.\nDepending on how you use the app, the following categories of data may be processed:\n· pseudonymous technical identifier: randomly generated and stored in a cookie, used to recognize your browser from one visit to the next (resuming a game, one game per day, win streak). Purpose: providing the game. Legal basis: performance of the requested service (Article 6.1.b GDPR);\n· connected devices: for each browser you play on, the app keeps the date of first login, the date of the last visit and a rough label of the browser and device (for example \"Safari · iPhone\", never the full technical header). With an account, the list of your devices is shown in your profile, where you can log out each one. Purpose: account security and cross-device login. Legal basis: performance of the requested service (Article 6.1.b);\n· email and pseudo, only if you create an account: an optional account, activated via a login link sent by email (no password), lets you find your history and streak again on any device; the pseudo is a display name you choose freely. Purpose: account management and cross-device login. Legal basis: your consent (Article 6.1.a GDPR), you remain free to play as a guest without ever providing this information;\n· game data: the result of each answer (whether the artist and title were found, without the text you type, which is never kept), chosen listening durations, scores and play dates. Purpose: running the game and computing anonymous global statistics (median score, players' average per week or per month, success rate per track and per listening step; never below 5 games or 100 answers). Legal basis: performance of the requested service (Article 6.1.b). With an account, the publisher can view in the administration area your username, email address, streak and the history of your games over the last 30 days, solely to run the service and answer your requests;\n· Survival mode (invitation only): for each game, the result of each track (whether the artist and title were found, never the text you type), its points, the time of the answer, the rounds passed, the score and the dates played (lives lost and the listening step are derived from these results; each round's theme is set for every player of the playlist by whoever arrives first and is not tied to your account); your record (best score and highest number of rounds passed); your Survival level (your points, the number of games counted, the date of the last one, after which it drops if you stop playing, and the point change it brought), visible to the members of your groups and, if you have access to the Survival mode, in the overall ranking; the playlists you launch and their author; the access the publisher granted you. A playlist is shared through a link: whoever opens it sees its author's pseudo (their account pseudo, otherwise their guest pseudo, otherwise \"Guest\"), during their game the author's running total track by track (up to the track they have reached) if the author finished the playlist, and, once their own game is over, the pseudo (account pseudo, otherwise guest pseudo, otherwise \"Guest\"), disc and score of everyone who played it. This is not a public leaderboard: only people with the link can see them. Without an account, you give a guest pseudo at the end of your first game on a friend's playlist: it is required to see the comparison, tied to your technical identifier (so to your browser) so that you find it again on each visit, editable at any time, and never the same as an account's pseudo; if two players of the same comparison share a pseudo, a short mark derived from their identifier tells them apart. It appears in the copy of your data and is erased automatically 91 days after your last visit (and if you create an account, the account's pseudo is the one that counts). If you delete your account, your games are deleted; the playlists you launched stay playable, without an author. Purpose: running this mode, varying the tracks and themes it offers you (the draw takes your recent games into account, computed on the fly and not kept anywhere else) and enabling the comparison between people who played the same playlist. Legal basis: performance of the requested service (Article 6.1.b);\n· friend challenges received (account required): if you open, with your account, the link to a playlist launched by another player, we keep the link to that playlist, the date you received it and whether you declined it, to remind you of it for 7 days on your home screen, with the author's nickname and their score if they finished the playlist. Purpose: running the game. Legal basis: performance of the service requested (Article 6.1.b). Retention: until the playlist or your account is deleted (the row only says which playlist you opened). You can decline the challenge; this data is part of your export and is erased with your account;\n· track proposals (account with the contributor right): for each track you propose, we keep its artist and title (as Deezer gives them), the date, the cancellation date if you cancel the submission (the publisher does not see it), and the publisher's decision (added, dismissed, or no action if the track was already known). You can reread your submissions, without that decision, in \"Your submissions\" and cancel them. If the publisher submits a track to a contributor vote, we also keep your vote (yes, no or \"I don't know it\"), the track's artist and title, the date and the publisher's decision; other contributors cannot see it and the publisher sees the totals per track. In the admin area, the publisher sees the pseudonym of the first account that proposed a track in the review queue and, for each contributor, the list of their dated proposals (artist, title, decision) and the votes they gave (artist, title, choice, date, decision). Purpose: enriching the game's catalogue. Legal basis: performance of the requested service (Article 6.1.b). Retention: until your account is deleted, including by the purge of accounts inactive for 3 years. This data is part of your export and is erased with your account;\n· friend groups (account required): the name of the group you create or join (free text, limited to the characters of a nickname), your role (creator or member) and the date you joined. The members of a group, and only they, see your account nickname and your rankings in the group: for the Survival mode, your level disc and points; for the daily challenge, whether you finished today's challenge (visible to every member, including on the friends card of their home page), your score on it (shown only to members who finished theirs), the sum of your scores over the last 7 days and which days you played in that period (including the days before a new member joined), and, on the page of each past day in the history, your score for that challenge if you finished it (shown only to members who can no longer play it, including days before you or they joined the group), computed from your games without keeping anything more; someone who has the invitation link only sees the group name and the number of places left. The overall ranking of the Survival mode is separate: it includes every account with access to that mode that has finished a game; your name, disc and level points are visible to other players there. By default this name is your account nickname; you can replace it at any time with a randomly drawn musical alias (for example \"Hibou rêveur 12\"), from the ranking page or your profile. The alias, the date it was drawn and your choice are included in the copy of your data and erased with your account (the alias then becomes free again). Legal basis of this ranking: legitimate interest (Article 6.1.f), the ranking being part of the game; you object to it by choosing the alias. You can leave a group at any time (the creator can delete it), deleting your account removes you from your groups, and the copy of your data includes them. To moderate them, the publisher sees in the administration area the name of each group, its number of members, its creator's nickname and, when it opens a group, the nicknames of its members (never the invitation link), and can rename or delete a group with an inappropriate name, remove a member from it or change its owner. Purpose: playing with friends and comparing results. Legal basis: performance of the service you asked for (Article 6.1.b);\n· IP address: technically processed on every request, as with any website, for security purposes (limiting the number of login attempts to prevent abuse). Purpose: service security. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· technical logs: for each request, the application records the pseudonymous technical identifier described above, the page or action involved, its duration, its outcome, the browser and device type (for example \"Safari · iPhone\") and, when a bug occurs, the error message, its stack trace, the app version and the connection status (online or not). These logs never contain your email, your pseudo, your submitted answers or your cookie. Purpose: detecting and fixing bugs, monitoring that the service runs properly. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· audience measurement: on each page you view, a small Cloudflare Web Analytics script sends Cloudflare the page address, the site you came from, your browser and device type, and the page load times. Cloudflare turns this into aggregate statistics (visits, page views, countries, referring sites, devices, site speed), without any cookie or identifier that could recognise you; the publisher only sees these statistics. Purpose: knowing how much the site is visited and how fast it is. Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· arrival source: when your guest identifier is created, the app records where you came from: the campaign name carried by the link you followed (for example \"instagram\", or \"share\" for a link shared by a player), otherwise only the domain name of the site you came from (for example \"google.com\", never the full page address), or \"direct\". It is kept in your browser for the duration of the visit, then attached to your pseudonymous identifier; at the same time, the app records the class of your device (phone, tablet or computer), deduced from the browser header without asking you anything, never the full header. Source and class are included in the copy of your data and deleted with it. Purpose: knowing which channels and devices bring new players, and whether they come back (audience measurement). Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· local preferences: your preferred language, whether you muted the Survival sounds, a record of the information messages already shown (for example the groups announcement or the “create an account” tile you closed), the code of a group invitation you open before having an account (so it can be offered again once you are signed in) and the number of the last group you viewed (to show that one on the home page) are stored locally in your browser; they are only sent to our servers in two cases: the invitation code if you choose to join the group, and the number of the last group you viewed, to load that group, of which you are a member, on the home page."
+      "body": "No data is required to play: guest mode asks for no name, no email, no registration.\nDepending on how you use the app, the following categories of data may be processed:\n· pseudonymous technical identifier: randomly generated and stored in a cookie, used to recognize your browser from one visit to the next (resuming a game, one game per day, win streak). Purpose: providing the game. Legal basis: performance of the requested service (Article 6.1.b GDPR);\n· connected devices: for each browser you play on, the app keeps the date of first login, the date of the last visit and a rough label of the browser and device (for example \"Safari · iPhone\", never the full technical header). With an account, the list of your devices is shown in your profile, where you can log out each one. Purpose: account security and cross-device login. Legal basis: performance of the requested service (Article 6.1.b);\n· email and pseudo, only if you create an account: an optional account, activated via a login link sent by email (no password), lets you find your history and streak again on any device; the pseudo is a display name you choose freely. Purpose: account management and cross-device login. Legal basis: your consent (Article 6.1.a GDPR), you remain free to play as a guest without ever providing this information;\n· game data: the result of each answer (whether the artist and title were found, without the text you type, which is never kept), chosen listening durations, scores and play dates. Purpose: running the game and computing anonymous global statistics (median score, players' average per week or per month, success rate per track and per listening step; never below 5 games or 100 answers). Legal basis: performance of the requested service (Article 6.1.b). With an account, the publisher can view in the administration area your username, email address, streak and the history of your games over the last 30 days, solely to run the service and answer your requests;\n· track proposals (account with the contributor right): for each track you propose, we keep its artist and title (as Deezer gives them), the date, the cancellation date if you cancel the submission (the publisher does not see it), and the publisher's decision (added, dismissed, or no action if the track was already known). You can reread your submissions, without that decision, in \"Your submissions\" and cancel them. If the publisher submits a track to a contributor vote, we also keep your vote (yes, no or \"I don't know it\"), the track's artist and title, the date and the publisher's decision; other contributors cannot see it and the publisher sees the totals per track. In the admin area, the publisher sees the pseudonym of the first account that proposed a track in the review queue and, for each contributor, the list of their dated proposals (artist, title, decision) and the votes they gave (artist, title, choice, date, decision). Purpose: enriching the game's catalogue. Legal basis: performance of the requested service (Article 6.1.b). Retention: until your account is deleted, including by the purge of accounts inactive for 3 years. This data is part of your export and is erased with your account;\n· friend groups (account required): the name of the group you create or join (free text, limited to the characters of a nickname), your role (creator or member) and the date you joined. The members of a group, and only they, see your account nickname and your rankings in the group: for the daily challenge, whether you finished today's challenge (visible to every member, including on the friends card of their home page), your score on it (shown only to members who finished theirs), the sum of your scores over the last 7 days and which days you played in that period (including the days before a new member joined), and, on the page of each past day in the history, your score for that challenge if you finished it (shown only to members who can no longer play it, including days before you or they joined the group), computed from your games without keeping anything more; someone who has the invitation link only sees the group name and the number of places left. You can leave a group at any time (the creator can delete it), deleting your account removes you from your groups, and the copy of your data includes them. To moderate them, the publisher sees in the administration area the name of each group, its number of members, its creator's nickname and, when it opens a group, the nicknames of its members (never the invitation link), and can rename or delete a group with an inappropriate name, remove a member from it or change its owner. Purpose: playing with friends and comparing results. Legal basis: performance of the service you asked for (Article 6.1.b);\n· IP address: technically processed on every request, as with any website, for security purposes (limiting the number of login attempts to prevent abuse). Purpose: service security. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· technical logs: for each request, the application records the pseudonymous technical identifier described above, the page or action involved, its duration, its outcome, the browser and device type (for example \"Safari · iPhone\") and, when a bug occurs, the error message, its stack trace, the app version and the connection status (online or not). These logs never contain your email, your pseudo, your submitted answers or your cookie. Purpose: detecting and fixing bugs, monitoring that the service runs properly. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· audience measurement: on each page you view, a small Cloudflare Web Analytics script sends Cloudflare the page address, the site you came from, your browser and device type, and the page load times. Cloudflare turns this into aggregate statistics (visits, page views, countries, referring sites, devices, site speed), without any cookie or identifier that could recognise you; the publisher only sees these statistics. Purpose: knowing how much the site is visited and how fast it is. Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· arrival source: when your guest identifier is created, the app records where you came from: the campaign name carried by the link you followed (for example \"instagram\", or \"share\" for a link shared by a player), otherwise only the domain name of the site you came from (for example \"google.com\", never the full page address), or \"direct\". It is kept in your browser for the duration of the visit, then attached to your pseudonymous identifier; at the same time, the app records the class of your device (phone, tablet or computer), deduced from the browser header without asking you anything, never the full header. Source and class are included in the copy of your data and deleted with it. Purpose: knowing which channels and devices bring new players, and whether they come back (audience measurement). Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· local preferences: your preferred language, a record of the information messages already shown (for example the groups announcement or the “create an account” tile you closed), the code of a group invitation you open before having an account (so it can be offered again once you are signed in) and the number of the last group you viewed (to show that one on the home page) are stored locally in your browser; they are only sent to our servers in two cases: the invitation code if you choose to join the group, and the number of the last group you viewed, to load that group, of which you are a member, on the home page."
     },
     "cookie": {
       "title": "Cookie",
@@ -1905,300 +1880,11 @@
     },
     "rights": {
       "title": "Your rights",
-      "body": "In accordance with Articles 15 to 21 of the GDPR, you have the right to access, rectify, erase, restrict the processing of, object to the processing of, and port the data associated with your identifier or account (email, pseudo, game history, current and best streak). If you created an account, you can change your pseudo and email address yourself, and view or log out your devices, from your profile; you may also withdraw your consent at any time, without affecting the lawfulness of processing carried out before that withdrawal.\nFrom your profile, the \"Your data\" section lets you download a copy of all the data linked to your account (a JSON file: account, devices, streak, games, Survival and groups) and delete your account, by retyping your pseudo to confirm. Deletion is immediate and permanent: it erases your game history, your current streak, your devices, your email and your pseudo. If you can no longer log in, or for any other request, write to the address below: the publisher replies within one month at most (Article 12 GDPR), only to the email address of the account concerned.\nYou also have the right to lodge a complaint with a supervisory authority (in France, the CNIL: www.cnil.fr).",
+      "body": "In accordance with Articles 15 to 21 of the GDPR, you have the right to access, rectify, erase, restrict the processing of, object to the processing of, and port the data associated with your identifier or account (email, pseudo, game history, current and best streak). If you created an account, you can change your pseudo and email address yourself, and view or log out your devices, from your profile; you may also withdraw your consent at any time, without affecting the lawfulness of processing carried out before that withdrawal.\nFrom your profile, the \"Your data\" section lets you download a copy of all the data linked to your account (a JSON file: account, devices, streak, games and groups) and delete your account, by retyping your pseudo to confirm. Deletion is immediate and permanent: it erases your game history, your current streak, your devices, your email and your pseudo. If you can no longer log in, or for any other request, write to the address below: the publisher replies within one month at most (Article 12 GDPR), only to the email address of the account concerned.\nYou also have the right to lodge a complaint with a supervisory authority (in France, the CNIL: www.cnil.fr).",
       "contact": "To exercise these rights, or for any question:",
       "contactLabel": "✉️ contact@inseconds.cc"
     },
     "back": "Back to the game"
-  },
-  "runs": {
-    "common": {
-      "loading": "Loading…"
-    },
-    "header": {
-      "abandon": "Give up",
-      "roundShort": "Round {{ round }}",
-      "roundOf": "Round {{ round }}/{{ max }}",
-      "lives": "Lives: {{ left }} of {{ total }}",
-      "listen": "Listen {{ seconds }}"
-    },
-    "answer": {
-      "next": "Next track",
-      "seeResult": "See the result"
-    },
-    "clock": {
-      "label": "Time to answer: {{ time }}"
-    },
-    "skip": {
-      "label": "Skip (a life)",
-      "confirm": "Skip this track? You'll lose a life"
-    },
-    "reveal": {
-      "lifeLost": "One life less"
-    },
-    "scoreboard": {
-      "score": "Score",
-      "dots": "Tracks of the round",
-      "listen": "Listening (s)"
-    },
-    "pile": {
-      "round": "round {{ round }}",
-      "withdrawn": "Track removed"
-    },
-    "home": {
-      "record": "Best",
-      "anytime": "yours whenever you like",
-      "levelLabel": "Level",
-      "levelPoints": "{{ points }} pts",
-      "rhythm": "at your own pace",
-      "playedToday": "Survival played",
-      "play": "Play",
-      "replay": "Play again",
-      "receivedFrom": "{{ name }} challenged you",
-      "receivedFromGuest": "A friend challenged you",
-      "receivedScore": "{{ score }} to beat",
-      "receivedExpires": "expires in {{ days }} d",
-      "receivedDismiss": "Decline the challenge",
-      "placeGroup": "{{ rank }} in",
-      "takeUp": "Take the challenge",
-      "placeGeneral": "{{ rank }} overall"
-    },
-    "welcome": {
-      "badge": "Early access",
-      "title": "Survival",
-      "tagline": "Aim for the gold record.",
-      "record": "Your record: {{ score }} pts",
-      "launch": "Start a run",
-      "begin": "Start"
-    },
-    "status": {
-      "no_challenge": {
-        "title": "No playlist",
-        "body": "A playlist cannot be prepared right now.\nTry again a little later."
-      },
-      "error": {
-        "title": "Something went wrong",
-        "body": "The playlist could not be loaded."
-      },
-      "not_found": {
-        "title": "Playlist not found",
-        "body": "This link doesn’t lead to any playlist.\nCheck it with whoever sent it to you."
-      },
-      "link_blocked": {
-        "title": "Survival isn’t open yet",
-        "body": "This link leads to a game mode that isn’t open to everyone yet.\nIn the meantime, today’s challenge is waiting for you.",
-        "play": "Play today’s challenge"
-      },
-      "backToDaily": "Back to the daily game"
-    },
-    "leave": {
-      "title": "Run in progress",
-      "body": "Your run is kept: you can resume it from the Survival home.",
-      "confirm": "Leave anyway",
-      "cancel": "Keep playing"
-    },
-    "abandon": {
-      "title": "Give up this run?",
-      "body": "This run will be lost and will not count for your record.",
-      "confirm": "Give up",
-      "cancel": "Keep playing"
-    },
-    "finished": {
-      "found": "{{ found }} / {{ total }} tracks found",
-      "recordShort": "Record",
-      "newRecord": "New record",
-      "record": "Record: {{ score }}",
-      "round": "Round {{ round }}",
-      "notPlayed": "Round not played",
-      "shareTitle": "Challenge your friends on this playlist",
-      "shareBody": "They play the same {{ tracks }} tracks, in the same order. Your score goes with the message: their turn to do better, then you compare round by round.",
-      "share": "Share my score",
-      "shareCopied": "Link copied!",
-      "shareFailed": "Couldn’t copy",
-      "toDaily": "Play the daily challenge",
-      "compare": "See the other players",
-      "playAgain": "Play again",
-      "duelAhead": "You beat {{ name }} by {{ points }} pts",
-      "duelBehind": "{{ name }} wins by {{ points }} pts",
-      "duelTied": "Tied with {{ name }}",
-      "rematch": "Rematch",
-      "complete": "Series complete",
-      "bonusLives": "Lives left ({{ count }}): +{{ points }} pts",
-      "bonusComplete": "Series complete: +{{ points }} pts",
-      "rounds": "{{ count }} rounds done",
-      "roundsOne": "{{ count }} round done"
-    },
-    "pseudo": {
-      "title": "Your nickname",
-      "titleEdit": "Change your nickname",
-      "subtitle": "It shows next to your score in the playlist comparison.",
-      "label": "Nickname",
-      "hint": "3 to 20 characters.",
-      "save": "Confirm",
-      "cancel": "Cancel",
-      "required": "Pick a nickname.",
-      "tooShort": "Three characters minimum.",
-      "tooLong": "Twenty characters maximum.",
-      "invalid": "Letters, digits, space, _, . or - only.",
-      "taken": "That nickname is already taken."
-    },
-    "theme": {
-      "title": "Pick your theme",
-      "subtitle": "Round {{round}}",
-      "tracks": "Every track of the round, from this theme",
-      "mystery": "Mystery theme",
-      "mysteryHint": "Another theme, drawn at random",
-      "drawing": "Drawing…"
-    },
-    "link": {
-      "guest": "Guest",
-      "title": "{{ pseudo }} sent you a playlist",
-      "rounds": "Up to {{ max }} rounds of {{ tracks }} tracks, less and less famous",
-      "roundsNoMax": "Rounds of {{ tracks }} tracks, less and less famous, with no end",
-      "theme": "Round {{ round }}: {{ name }} theme",
-      "listen": "{{ seconds }} to find the artist and the title",
-      "listenAndAnswer": "{{ seconds }} of listening, {{ answer }} to find the artist and the title",
-      "goal": "Last as long as you can, then compare your score with your friends",
-      "play": "Play",
-      "lives": "{{ lives }} lives: a missed track, a skip or a timeout costs one"
-    },
-    "comparison": {
-      "eyebrow": "{{ pseudo }}’s playlist",
-      "title": "{{ count }} players on this playlist",
-      "titleOne": "1 player on this playlist",
-      "player": "Player",
-      "roundShort": "R{{ round }}",
-      "total": "Total",
-      "you": "You",
-      "editPseudo": "Change my nickname",
-      "share": "Share the playlist",
-      "roundsPassed": "{{ count }} rounds"
-    },
-    "discShort": {
-      "none": "No disc",
-      "scratched": "Scratched",
-      "bronze": "Bronze",
-      "silver": "Silver",
-      "gold": "Gold",
-      "platinum": "Platinum",
-      "double_platinum": "Double platinum",
-      "diamond": "Diamond"
-    },
-    "discs": {
-      "none": "No disc yet",
-      "scratched": "Scratched record",
-      "bronze": "Bronze record",
-      "silver": "Silver record",
-      "gold": "Gold record",
-      "platinum": "Platinum record",
-      "double_platinum": "Double platinum",
-      "diamond": "Diamond record"
-    },
-    "withdrawn": {
-      "title": "Track removed from the round",
-      "body": "The preview could not be fetched. The track is withdrawn: it does not count and you keep your life."
-    },
-    "share": {
-      "text": "I’m sending you a playlist on InSeconds. Can you beat me?",
-      "header": "{{ score }} pts · {{ rounds }} rounds · InSeconds Survival",
-      "round": "Round {{ round }}",
-      "duelWon": "I beat {{ name }} by {{ points }} pts.",
-      "beatMe": "Do better on the same playlist:",
-      "groupInvite": "Join “{{ name }}” and beat me on my Survival run",
-      "listen": "{{ seconds }} s"
-    },
-    "ghost": {
-      "overtook": "You just passed {{ name }}!",
-      "ahead": "{{ points }} pts ahead",
-      "behind": "{{ points }} pts behind",
-      "tied": "Tied",
-      "stopped": "stopped in round {{ round }}"
-    },
-    "hits": {
-      "title": "Hits",
-      "back": "Back to Survival",
-      "earned": "Earned",
-      "new": "New",
-      "fresh": "+{{ count }}",
-      "empty": "Play a Survival run to earn your first Hit.",
-      "stateEarned": "earned",
-      "stateLocked": "not earned yet",
-      "names": {
-        "first_setlist": "First Survival run finished",
-        "first_record": "First record beaten",
-        "first_group": "First group joined",
-        "ten_setlists": "10 Survival runs played",
-        "fifty_setlists": "50 Survival runs played",
-        "perfect_round": "Perfect round",
-        "ear_gold": "Golden ear",
-        "no_scratch": "Not a scratch",
-        "marathon": "Marathon",
-        "mystery_solved": "Mystery solved",
-        "late_ghost": "Ghost beaten late",
-        "ten_in_a_row": "10 right answers in a row",
-        "friend_played": "A friend played your Survival run",
-        "duel_won": "Duel won",
-        "five_duels": "5 duels won",
-        "level_gold": "Gold level",
-        "level_diamond": "Diamond level"
-      }
-    },
-    "combo": "{{ count }} in a row",
-    "v4": {
-      "bar": {
-        "label": "Navigation",
-        "daily": "Play",
-        "account": "Profile",
-        "login": "Log in",
-        "history": "History",
-        "ranking": "Groups"
-      }
-    },
-    "inactivity": {
-      "title": "You lose your {{ disc }} in {{ days }} days",
-      "titleTomorrow": "You lose your {{ disc }} tomorrow",
-      "body": "Play a Survival run to keep your level."
-    },
-    "level": {
-      "title": "Your level",
-      "discUp": "You reach the {{ disc }}",
-      "discDown": "You drop back to the {{ disc }}",
-      "discLost": "You lose your first record",
-      "badRun": "A bad run costs 10% at most.",
-      "next": "{{ disc }} in {{ points }} pts",
-      "top": "The highest record",
-      "review": "Review",
-      "label": "Level: {{ disc }}, {{ points }} points",
-      "encoreBefore": "Just",
-      "encorePoints": "{{ points }} pts",
-      "encoreAfter": "to reach the {{ disc }}",
-      "challenge": "Challenge a friend"
-    },
-    "shareSheet": {
-      "title": "Share",
-      "challenge": "Challenge a friend",
-      "challengeBody": "They play your {{ tracks }} tracks.",
-      "group": "Invite to a group",
-      "groupBody": "They join “{{ name }}” and play your {{ tracks }} tracks.",
-      "groupPick": "Which group?",
-      "noGroup": "Create a group and invite",
-      "noGroupBody": "A private ranking between friends.",
-      "grid": "My grid",
-      "gridBody": "Only the result, no link.",
-      "copied": "Copied!",
-      "failed": "Copy failed"
-    },
-    "roundEnd": {
-      "worth": "A track found is worth {{ from }} → {{ to }} pts",
-      "nextTheme": "Choose the theme",
-      "title": "Round {{ round }} done",
-      "shorter": "No life lost: the listening time gets shorter.",
-      "same": "The listening time stays the same.",
-      "longer": "A life lost: the listening time gets longer.",
-      "nextListen": "Round {{ round }}: listen for {{ seconds }}",
-      "lifeRegained": "Life regained",
-      "next": "Next round"
-    }
   },
   "social": {
     "announce": {
@@ -2207,26 +1893,6 @@
       "title": "Groups are here",
       "noGroup": "A leaderboard just for you and your friends: who guesses fastest?",
       "member": "Another group of friends? It will have its own leaderboard."
-    },
-    "general": {
-      "tab": "Overall",
-      "empty": "Nobody appears here yet.",
-      "saveFailed": "The change was not saved.",
-      "profileLink": "In the overall ranking",
-      "profileHint": "Your pseudo, or a musical alias",
-      "appearsAs": "You appear as",
-      "edit": "Edit",
-      "total": "{{ count }} players ranked",
-      "totalOne": "{{ count }} player ranked",
-      "name": {
-        "title": "Which name should appear?",
-        "body": "In the overall ranking. Members of your groups always see your pseudo.",
-        "pseudo": "My pseudo",
-        "alias": "A musical alias",
-        "aliasHint": "Your pseudo stays hidden",
-        "otherAlias": "Another alias",
-        "save": "Save"
-      }
     },
     "ranking": {
       "title": "Ranking",
@@ -2330,12 +1996,6 @@
     },
     "pending": {
       "line": "You are invited to a group"
-    },
-    "strip": {
-      "title": "Your groups",
-      "passed": "You pass {{ name }}",
-      "empty": "Play with your friends",
-      "create": "Create a group"
     },
     "scores": {
       "periodLabel": "Ranking period",

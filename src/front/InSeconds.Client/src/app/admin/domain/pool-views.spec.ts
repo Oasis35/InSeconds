@@ -14,12 +14,12 @@ describe('pool-views', () => {
     }
   });
 
-  it('le Daily et la Survie sont les modes que l\'admin sait afficher', () => {
-    expect(MODE_VIEWS.map(view => view.id)).toEqual(['daily', 'runs']);
+  it('le Daily est le seul mode que l\'admin sait afficher', () => {
+    expect(MODE_VIEWS.map(view => view.id)).toEqual(['daily']);
   });
 
   it('modeView retrouve un mode par son identifiant, et rien pour un mode inconnu ou la vue générale', () => {
-    expect(modeView('runs')).toBe(MODE_VIEWS[1]);
+    expect(modeView('daily')).toBe(MODE_VIEWS[0]);
     expect(modeView('daily')?.labelKey).toBe('admin.pool.views.daily');
     expect(modeView('inconnu')).toBeUndefined();
     expect(modeView(POOL_VIEW)).toBeUndefined();

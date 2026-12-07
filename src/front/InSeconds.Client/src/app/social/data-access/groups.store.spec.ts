@@ -14,7 +14,7 @@ describe('GroupsStore', () => {
     store = TestBed.inject(GroupsStore);
   });
 
-  it('lit mes groupes et le classement du Défi du premier, jamais celui de la Survie', async () => {
+  it('lit mes groupes et le classement du Défi du premier', async () => {
     await store.load();
 
     expect(store.status()).toBe('ready');
@@ -166,24 +166,5 @@ describe('GroupsStore', () => {
 
     expect(await store.leave(4)).toBe(false);
     expect(store.groups()).toHaveLength(2);
-  });
-
-  it('lit ma place dans chacun de mes groupes', async () => {
-    await store.loadStandings();
-
-    expect(store.standings()).toEqual([
-      { groupId: 4, name: 'Potes', rank: 2, members: 3 },
-      { groupId: 7, name: 'Famille', rank: 1, members: 1 },
-    ]);
-  });
-
-  it('un classement illisible est sauté, une panne laisse la liste vide', async () => {
-    api.rankings.delete(7);
-    await store.loadStandings();
-    expect(store.standings()).toHaveLength(1);
-
-    api.failGroups = true;
-    await store.loadStandings();
-    expect(store.standings()).toEqual([]);
   });
 });

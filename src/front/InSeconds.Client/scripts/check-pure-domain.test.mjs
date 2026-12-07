@@ -51,7 +51,7 @@ for (const library of ['@angular/core', '@ngrx/signals', 'rxjs', 'rxjs/operators
 }
 
 test('un import multi-lignes est vu à la ligne de son `from`', () => {
-  const { status, err } = runOn({ 'runs/domain/run.ts': "import {\n  Component,\n  signal,\n} from '@angular/core';\n" });
+  const { status, err } = runOn({ 'daily/domain/run.ts': "import {\n  Component,\n  signal,\n} from '@angular/core';\n" });
 
   assert.equal(status, 1);
   assert.match(err, /run\.ts:4/);
@@ -84,7 +84,7 @@ test("la garde teste un préfixe : un nom qui commence par rxjs est refusé, un 
 test('tous les fichiers fautifs sont listés, de plusieurs domaines', () => {
   const { err } = runOn({
     'daily/domain/a.ts': "import { signal } from '@angular/core';\n",
-    'runs/domain/b.ts': "import { of } from 'rxjs';\n",
+    'daily/domain/b.ts': "import { of } from 'rxjs';\n",
     'social/domain/ok.ts': 'export const ok = 1;\n',
   });
 

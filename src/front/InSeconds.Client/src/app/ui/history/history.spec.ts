@@ -2,23 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HistorySummaryComponent } from './history-summary.component';
-import { HistoryTabsComponent } from './history-tabs.component';
 import { MonthNavComponent } from './month-nav.component';
 
 describe("pièces communes de l'historique", () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] }));
-
-  it("les onglets sont des liens vers la page de chaque mode, l'actif est annoncé", () => {
-    const fixture = TestBed.createComponent(HistoryTabsComponent);
-    fixture.componentRef.setInput('active', 'setlist');
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-
-    expect(el.querySelector('[data-testid="history-tab-daily"]')?.getAttribute('href')).toBe('/history/daily');
-    expect(el.querySelector('[data-testid="history-tab-daily"]')?.getAttribute('aria-current')).toBeNull();
-    expect(el.querySelector('[data-testid="history-tab-setlist"]')?.getAttribute('href')).toBe('/history/survie');
-    expect(el.querySelector('[data-testid="history-tab-setlist"]')?.getAttribute('aria-current')).toBe('page');
-  });
 
   it('le résumé écrit les scores dans la langue, un point médian sans partie', () => {
     const fixture = TestBed.createComponent(HistorySummaryComponent);

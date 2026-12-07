@@ -20,7 +20,7 @@
 - Un bouton « Passer (0 pts) » (avec confirmation) permet de passer au morceau suivant sans répondre
 - Le scoring est entièrement côté serveur - impossible de tricher côté client
 - À chaque révélation, un histogramme montre en combien de temps les autres joueurs ont trouvé ce morceau
-- Mode invité : joue sans créer de compte (seulement les stats globales et anonymes du jour ; les groupes entre amis et le classement général de la Survie demandent un compte)
+- Mode invité : joue sans créer de compte (seulement les stats globales et anonymes du jour ; les groupes entre amis demandent un compte)
 - Historique du défi du jour : le calendrier du mois (une case par jour, teintée selon ton score), les réponses de chaque jour passé avec les scores de tes amis ce jour-là, « À réécouter » (les morceaux qui t'ont échappé) et ton « profil d'oreille » (ta moyenne dans la durée face aux joueurs, ta meilleure série, quand tu trouves)
 - Comptes utilisateurs optionnels (inscription ouverte à tous, connexion sans mot de passe par lien magique) - conserve historique/streak entre appareils ; le jeu en invité reste ouvert à tous
 - Série quotidienne affichée sous « Commencer » (panneau de détail au toucher), avec des gels de série pour les comptes connectés (1 offert à l'inscription, +1 tous les 7 jours, 2 max, utilisés automatiquement sur un jour manqué)
@@ -32,9 +32,7 @@
 - Installable sur l'écran d'accueil (PWA), mise à jour automatiquement à un moment sûr (jamais en pleine manche)
 - Liste des appareils connectés à ton compte, déconnexion d'un appareil ou de tous les autres
 - Tes données (RGPD) : copie de toutes tes données en JSON et suppression définitive de ton compte (section « Tes données » du profil) ; appareils sans visite depuis 91 jours et comptes inactifs depuis 3 ans supprimés automatiquement chaque nuit ; ce que tu tapes en réponse n'est jamais stocké
-- Mode Survie (`Runs` dans le code, sur invitation pour l'instant) : tu enchaînes des manches de 3 morceaux, de moins en moins connus, jusqu'à perdre tes 3 vies ou finir la 8e manche (« Série complète », avec un bonus par vie restante) ; une manche sans vie perdue te rend une vie et raccourcit l'écoute (10, 5, 3, 2, 1, 0,5 s), une manche avec une vie perdue la laisse la même ; un morceau trouvé rapporte les points de son palier, 45 s par morceau pour répondre, un thème à choisir à chaque manche dès la 2e ; envoie la même playlist à tes amis par un lien, bats leur fantôme et comparez vos scores une fois la partie jouée
 - Des groupes entre amis pour tout compte : un classement privé du défi du jour (cette semaine et aujourd'hui), avec un lien d'invitation
-- Autour de la Survie : un niveau affiché en disque (sept disques, du disque rayé au disque de diamant), ta place Survie dans chaque groupe, un classement général par niveau pour les comptes qui ont l'accès (sous ton pseudo ou un alias musical), des Hits (jalons obtenus en jouant) et l'historique de tes parties (`/survie` ; règles, écrans et conception dans [`docs/runs/`](docs/runs/README.md))
 
 ## Démarrage rapide
 
@@ -80,7 +78,7 @@ Ouvre `http://localhost:5176`.
 
 | Couche | Tech |
 |--------|------|
-| Backend | .NET 10, monolithe modulaire (Players, Catalogue, Gameplay, Daily, Runs, Social), Wolverine (endpoints HTTP, transactions, outbox), FluentValidation, EF Core 10, Hangfire |
+| Backend | .NET 10, monolithe modulaire (Players, Catalogue, Gameplay, Daily, Social), Wolverine (endpoints HTTP, transactions, outbox), FluentValidation, EF Core 10, Hangfire |
 | Base de données | PostgreSQL 17, un schéma par module (Docker en dev, conteneur Postgres partagé sur le VPS en prod) |
 | Frontend | Angular 22 (standalone, zoneless, signals), NgRx SignalStore, Tailwind CSS v4, élément audio HTML, PWA |
 | Musique | API Deezer (recherche, extraits de 30 s, pochettes) |
@@ -93,10 +91,10 @@ Ouvre `http://localhost:5176`.
 ```
 InSeconds/
 ├── deploy/                    # VPS : Postgres partagé et sauvegardes, Caddy, scripts de déploiement, tableaux Grafana
-├── docs/                      # Documentation (FR) : point d'entrée, règles du jeu, tâches, architecture, exploitation, conformité, mode Survie, historique
+├── docs/                      # Documentation (FR) : point d'entrée, règles du jeu, tâches, architecture, exploitation, conformité, historique
 ├── src/
 │   ├── back/                  # InSeconds.slnx : Api (modules), Infrastructure, Deezer, Waveform, Api.Testing, tests/
-│   └── front/InSeconds.Client/  # Application Angular (domaines account, gameplay, daily, runs, social, admin)
+│   └── front/InSeconds.Client/  # Application Angular (domaines account, gameplay, daily, social, admin)
 ├── docker-compose.yml         # Dev : base
 ├── docker-compose.staging.yml # Staging
 ├── docker-compose.prod.yml    # Prod
@@ -136,7 +134,7 @@ cd src/front/InSeconds.Client
 E2E_DB_CONNECTION="Host=localhost;Port=5432;Database=inseconds_e2e;Username=inseconds;Password=<DB_PASSWORD>" npm run e2e
 ```
 
-`playwright.config.ts` démarre l'hôte de test (port 5177) et `ng serve` (port 5178). Les specs couvrent le jeu, la connexion, le profil, les appareils, tes données, la série et les gels, la Survie, les groupes, l'admin…
+`playwright.config.ts` démarre l'hôte de test (port 5177) et `ng serve` (port 5178). Les specs couvrent le jeu, la connexion, le profil, les appareils, tes données, la série et les gels, les groupes, l'admin…
 
 ## Documentation
 
@@ -148,7 +146,6 @@ E2E_DB_CONNECTION="Host=localhost;Port=5432;Database=inseconds_e2e;Username=inse
 - [`docs/regles-du-jeu.md`](docs/regles-du-jeu.md) - règles de jeu (scoring, prolongation, anti-triche, série) - ce qui est réellement appliqué vs juste configuré
 - [`docs/exploitation/`](docs/exploitation/) - déploiement sur le VPS, staging, sauvegardes, CI, accès de secours
 - [`docs/conformite/`](docs/conformite/) - conditions de l'API Deezer, RGPD
-- [`docs/runs/`](docs/runs/README.md) - le mode Survie (règles, écrans, conception, ce qui reste)
 - [`docs/taches.md`](docs/taches.md) - ce qui reste à faire
 - [`docs/historique/`](docs/historique/) - l'histoire du projet
 

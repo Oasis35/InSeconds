@@ -2,7 +2,7 @@ import { InjectionToken } from '@angular/core';
 
 /**
  * Ce qu'un mode déclare à la coque pour dire « il te reste un défi à jouer » : le Défi du jour aujourd'hui, un autre mode plus tard. La coque
- * (barre du bas) et les autres modes (la fin d'une série de Survie, l'accueil) lisent ces défis sans connaître le mode qui les porte : l'état
+ * (barre du bas) et les autres modes (l'accueil) lisent ces défis sans connaître le mode qui les porte : l'état
  * vit dans `ShellChromeStore` (`setChallengePending`), les textes et le lien viennent d'ici.
  */
 export interface ChallengeStatusSource {

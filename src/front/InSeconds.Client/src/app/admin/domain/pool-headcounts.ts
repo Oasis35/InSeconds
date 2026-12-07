@@ -1,7 +1,7 @@
 import { PoolTrack, usageOf } from './pool-track';
 import { isPlayableTrack } from './themes';
 
-/** Le mode dont le cooldown décide si un morceau est « tirable » : le Défi du jour (celui de Survie ne bloque rien). */
+/** Le mode dont le cooldown décide si un morceau est « tirable » : le Défi du jour. */
 const COOLDOWN_MODE = 'daily';
 
 const DAY_MS = 86_400_000;

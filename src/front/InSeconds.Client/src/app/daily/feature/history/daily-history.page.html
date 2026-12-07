@@ -9,7 +9,7 @@
       </div>
     </app-brand>
 
-    <app-history-tabs active="daily" [withSetlist]="chrome.survie()" />
+    <h1 class="text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'ui.history.title' | translate }}</h1>
 
     @if (todayDay(); as today) {
       @if (today.done) {

@@ -4,8 +4,8 @@ import { HOME_ANNOUNCE } from '../../core/shell/home-announce-slot/home-announce
 import { HOME_ENTRY_ORDER, HOME_MODE_ENTRIES } from '../../core/shell/home-mode-entries/home-mode-entries';
 
 /**
- * Ce que le domaine `social` branche dans l'app au démarrage, chargé à la demande : l'annonce des groupes en tête de l'accueil (`HOME_ANNOUNCE`), la carte amis de l'accueil, au-dessus de la carte Survie
- * (`HOME_ENTRY_ORDER`), et « Tes amis ce jour-là » de la page d'un jour de l'historique (`DAY_FRIENDS_SLOT`).
+ * Ce que le domaine `social` branche dans l'app au démarrage, chargé à la demande : l'annonce des groupes en tête de l'accueil (`HOME_ANNOUNCE`), la carte amis de l'accueil, rangée par
+ * `HOME_ENTRY_ORDER`, et « Tes amis ce jour-là » de la page d'un jour de l'historique (`DAY_FRIENDS_SLOT`).
  * Le client de l'API est fourni par chaque composant.
  */
 export function provideSocial(): EnvironmentProviders {
