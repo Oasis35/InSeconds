@@ -121,7 +121,7 @@ public class RefreshPreviewsTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task TousLesMorceauxJouables_SontVerifies_CeuxQuiOntServiCompris()
     {
-        // Un mode (un run) peut tirer n'importe quel morceau : le contrôle ne saute plus ceux que le Daily garde en cooldown, ni ceux qu'un
+        // Un mode (à venir) peut tirer n'importe quel morceau : le contrôle ne saute plus ceux que le Daily garde en cooldown, ni ceux qu'un
         // autre mode a déjà joués. Environ 75 % du pool l'était avant, et son rang et son extrait vieillissaient.
         var fresh = await _app.AddAsync(1001);
         var servedByDaily = await _app.AddAsync(1002);

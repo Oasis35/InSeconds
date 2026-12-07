@@ -10,7 +10,7 @@ paths:
 ---
 # Core : coque, nouvelle version, service worker, CSP, erreurs, partage
 
-`core/` ne connaît aucun domaine : un domaine s'y branche par un jeton (cf. `CLAUDE.md` du front, « Fournir un domaine »). Coque de l'interface Survie (`ShellChromeStore`, `BOTTOM_BAR_SLOT`, `HOME_MODE_ENTRIES`, `CHALLENGE_STATUS_SOURCES`) : `runs-social.md`.
+`core/` ne connaît aucun domaine : un domaine s'y branche par un jeton (cf. `CLAUDE.md` du front, « Fournir un domaine »). Coque de l'interface (`ShellChromeStore`, `BOTTOM_BAR_SLOT`, `HOME_MODE_ENTRIES`, `CHALLENGE_STATUS_SOURCES`) : `social.md`.
 
 ## Coque (`App`)
 
@@ -52,7 +52,7 @@ paths:
 ## Fichiers publics (`public/`)
 
 - `og-image.jpg` (1200×630) se refait à chaque changement de DA, sans aucune pochette ni extrait Deezer (piège 47). Icônes du manifeste et `favicon.svg` reprennent « IN// » du logo.
-- `robots.txt` écarte `/survie`, `/runs` et `/setlist` (les liens de playlists ne s'indexent pas) ; `sitemap.xml` n'est qu'un secours, Caddy envoie `/sitemap.xml` à l'API qui ajoute les jours publiés.
+- `sitemap.xml` n'est qu'un secours, Caddy envoie `/sitemap.xml` à l'API qui ajoute les jours publiés.
 
 ## Remontée des erreurs
 

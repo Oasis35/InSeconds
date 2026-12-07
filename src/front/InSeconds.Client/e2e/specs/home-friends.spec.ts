@@ -2,7 +2,7 @@ import { Browser, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
 import { BlindRoundPage } from '../pages/blind-round.page';
 import { GamePage } from '../pages/game.page';
-import { RunPage } from '../pages/run.page';
+import { loginAsPlayer } from '../fixtures/player-login';
 
 // La carte amis de l'accueil, sous la carte du défi : « Créer un groupe » pour un compte sans groupe (rien pour un invité) ; pour un
 // membre, qui a joué dans son groupe tant que son défi reste à faire (sans scores), puis le haut du classement du jour une fois le défi fait.
@@ -50,13 +50,13 @@ test.describe("Accueil : la carte amis", () => {
     test.slow();
 
     // Léa crée « Les potes », Tom le rejoint par le lien et joue le défi du jour.
-    await new RunPage(page).loginAsPlayer('lea-accueil@e2e.test', 'LeaAccueil');
+    await loginAsPlayer(page, 'lea-accueil@e2e.test', 'LeaAccueil');
     const created = await page.request.post('/api/social/groups', { data: { name: 'Les potes' } });
     expect(created.ok()).toBe(true);
     const group = (await created.json()) as { id: number; inviteCode: string };
 
     const friendPage = await otherPlayer(browser);
-    await new RunPage(friendPage).loginAsPlayer('tom-accueil@e2e.test', 'TomAccueil');
+    await loginAsPlayer(friendPage, 'tom-accueil@e2e.test', 'TomAccueil');
     expect((await friendPage.request.post(`/api/social/invitations/${group.inviteCode}/join`)).ok()).toBe(true);
     await friendPage.clock.install({ time: Date.now() });
     await new GamePage(friendPage).playFullGame(new BlindRoundPage(friendPage));
@@ -88,7 +88,7 @@ test.describe("Accueil : la carte amis", () => {
   });
 
   test("dans plusieurs groupes : une pastille change le groupe de la carte, que « Voir tout le classement » ouvre", async ({ page }) => {
-    await new RunPage(page).loginAsPlayer('zoe-accueil@e2e.test', 'ZoeAccueil');
+    await loginAsPlayer(page, 'zoe-accueil@e2e.test', 'ZoeAccueil');
     const first = await page.request.post('/api/social/groups', { data: { name: 'Les potes' } });
     const second = await page.request.post('/api/social/groups', { data: { name: 'Le bureau' } });
     expect(first.ok() && second.ok()).toBe(true);

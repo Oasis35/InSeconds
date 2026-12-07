@@ -16,7 +16,7 @@ public class TrackPoolUsageTests
 
     private static TrackUsage DailyUsage(int count = 2, bool today = false) => new(Sept20, count, Oct20, today);
 
-    private static readonly TrackUsage RunsOnly = TrackUsage.None with { UsedByMode = true };
+    private static readonly TrackUsage UsedOnly = TrackUsage.None with { UsedByMode = true };
 
     private static Task<IReadOnlyDictionary<int, TrackUsage>> GetAsync(IEnumerable<ITrackUsage> modes, params int[] ids) =>
         new TrackPoolUsage(modes).GetAsync(ids, Ct);
@@ -37,7 +37,7 @@ public class TrackPoolUsageTests
     [Fact]
     public async Task DeuxModes_UnMorceauUtiliseParLUnSeul_EstUtilise_LesDatesRestentCellesDuModeQuiLesDonne()
     {
-        var usages = await GetAsync([new FakeMode { [1] = DailyUsage(count: 3, today: true) }, new FakeMode { [1] = RunsOnly, [2] = RunsOnly }], 1, 2, 3);
+        var usages = await GetAsync([new FakeMode { [1] = DailyUsage(count: 3, today: true) }, new FakeMode { [1] = UsedOnly, [2] = UsedOnly }], 1, 2, 3);
 
         // Le morceau 1 : joué au Daily (3 fois, dans le défi du jour), et déclaré utilisé par l'autre mode, qui n'ajoute pas d'apparition ; le réuni n'a pas de date.
         Assert.Equal(new TrackUsage(null, 3, null, InCurrentChallenge: true, UsedByMode: true), usages[1]);
@@ -63,9 +63,9 @@ public class TrackPoolUsageTests
     public async Task LOrdreDesModes_NeChangePasLeResultat()
     {
         var daily = new FakeMode { [1] = DailyUsage() };
-        var runs = new FakeMode { [1] = RunsOnly };
+        var other = new FakeMode { [1] = UsedOnly };
 
-        Assert.Equal(await GetAsync([daily, runs], 1), await GetAsync([runs, daily], 1));
+        Assert.Equal(await GetAsync([daily, other], 1), await GetAsync([other, daily], 1));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class TrackPoolUsageTests
     [Fact]
     public async Task ParMode_ChaqueModeGardeSonNom_EtSeulsLesModesConcernesFigurent()
     {
-        var byMode = await new TrackPoolUsage([new FakeMode("daily") { [1] = DailyUsage() }, new FakeMode("autre") { [1] = RunsOnly, [2] = RunsOnly }]).GetByModeAsync([1, 2, 3], Ct);
+        var byMode = await new TrackPoolUsage([new FakeMode("daily") { [1] = DailyUsage() }, new FakeMode("autre") { [1] = UsedOnly, [2] = UsedOnly }]).GetByModeAsync([1, 2, 3], Ct);
 
         Assert.Equal(["daily", "autre"], byMode[1].Select(m => m.Mode));
         Assert.Equal(["autre"], byMode[2].Select(m => m.Mode));
@@ -98,7 +98,7 @@ public class TrackPoolUsageTests
     public void UneApparition_OuUneDeclaration_SuffitPourEtreUtilise()
     {
         Assert.True(DailyUsage(count: 1).IsUsed);
-        Assert.True(RunsOnly.IsUsed);
+        Assert.True(UsedOnly.IsUsed);
     }
 
     [Fact]

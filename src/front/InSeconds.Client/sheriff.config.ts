@@ -30,8 +30,6 @@ const DOMAIN_DEPENDENCIES: Record<(typeof DOMAINS)[number], string[]> = {
   // Daily a besoin d'une identité (le guest se crée avant la première partie) : il lit `SessionLoader` du domaine account.
   // Il monte aussi la page d'accueil du domaine `home` (`HomePage`) et lui fournit la carte du jour (`HOME_CHALLENGE`).
   daily: ['domain:gameplay', 'domain:account', 'domain:home'],
-  // Runs réutilise la manche de gameplay ; jamais Daily. Il lit `SessionLoader` du domaine account : le lien d'un ami crée son invité avant la partie.
-  // Il montre aussi les groupes du joueur à la fin d'une partie et invite dans un groupe (domaine social, qui ne connaît aucun mode).
   // Les groupes entre amis : aucun mode, aucun autre domaine (le logo vient de `ui/brand`).
   social: [],
   account: [],

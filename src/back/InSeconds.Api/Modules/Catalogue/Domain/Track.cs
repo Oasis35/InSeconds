@@ -64,7 +64,7 @@ public sealed class Track
 
     /// <summary>
     /// Les thèmes que l'admin a associés au morceau (des <see cref="Theme"/> de sa liste, plusieurs possibles), vides : aucun. À part des genres :
-    /// ni Deezer ni le contrôle nocturne n'y touchent. Runs en tire les playlists à thème.
+    /// ni Deezer ni le contrôle nocturne n'y touchent.
     /// </summary>
     public IReadOnlyCollection<Theme> Themes => _themes;
 
