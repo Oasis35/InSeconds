@@ -7,6 +7,7 @@ import { AnsweredTrack, DailySettings, ResumedTrack, StartedSession, TrackSlot }
 import { toRoundResult } from '../domain/round-result';
 import { scoreBreakdown } from '../domain/score-breakdown';
 import { dailyStake } from '../domain/stake';
+import { DailyHint, HintError, firstHintSeconds, hintLevelAt } from '../domain/hint';
 import { DailyApi } from './daily.api';
 import { HomeStore } from './home.store';
 import { SoundService } from '../../core/sound/sound.service';
@@ -32,6 +33,13 @@ interface RoundState {
   /** Position du morceau en cours (1 pour le premier) ; 0 tant qu'aucune partie n'est lancée. */
   position: number;
   abandonLoading: boolean;
+  /** Les indices qu'il reste pour tout le défi (le serveur tient le compte, jamais le client). */
+  hintsRemaining: number;
+  /** L'indice pris sur le morceau en cours, rendu par le serveur ; `null` tant que le joueur n'en a pas pris sur ce morceau. */
+  hint: DailyHint | null;
+  hintLoading: boolean;
+  /** Pourquoi la dernière demande d'indice n'a rien donné (dit sous la rangée d'aide) ; `null` sinon. */
+  hintError: HintError | null;
 }
 
 const initialState: RoundState = {
@@ -42,6 +50,10 @@ const initialState: RoundState = {
   results: [],
   position: 0,
   abandonLoading: false,
+  hintsRemaining: 0,
+  hint: null,
+  hintLoading: false,
+  hintError: null,
 };
 
 /**
@@ -54,7 +66,7 @@ const initialState: RoundState = {
  */
 export const DailyRoundStore = signalStore(
   withState<RoundState>(initialState),
-  withComputed(store => {
+  withComputed((store, round = inject(TrackRoundStore)) => {
     const trackCount = computed(() => store.tracks().length);
     return {
       trackCount,
@@ -62,6 +74,12 @@ export const DailyRoundStore = signalStore(
       currentIndex: computed(() => Math.max(0, store.position() - 1)),
       isLastTrack: computed(() => trackCount() > 0 && store.position() === trackCount()),
       isPlaying: computed(() => store.phase() === 'playing'),
+      /** Les indices du défi, tous morceaux confondus (0 : le mode n'en propose pas). */
+      hintsPerChallenge: computed(() => store.settings()?.hintsPerChallenge ?? 0),
+      /** Le premier seuil d'écoute (« Indice dès 1 s »). */
+      firstHintSeconds: computed(() => firstHintSeconds(store.settings()?.hintUnlockSeconds ?? [])),
+      /** Le niveau d'indice que l'écoute choisie ouvre (0 : pas encore, avant le premier seuil) : il nomme le bouton, le serveur tranche. */
+      hintLevelOffered: computed(() => hintLevelAt(store.settings()?.hintUnlockSeconds ?? [], round.chosenSeconds())),
       /** Ce que la carte de révélation montre du morceau en cours, une fois la réponse du serveur reçue. */
       roundResult: computed(() => {
         const answered = store.results().find(r => r.position === store.position());
@@ -112,7 +130,7 @@ export const DailyRoundStore = signalStore(
       if (!settings) return;
       sentListening.delete(position);
       const next = store.tracks().find(t => t.position === position + 1)?.previewUrl || null;
-      patchState(store, { position });
+      patchState(store, { position, hint: resumed?.hint ?? null, hintError: null });
       round.start(configOf(position, settings, resumed), next);
     };
 
@@ -121,6 +139,7 @@ export const DailyRoundStore = signalStore(
         sessionId: session.sessionId,
         tracks: session.tracks,
         results: session.completedAnswers,
+        hintsRemaining: session.hintsRemaining,
         phase: 'playing',
       });
       startTrack(session.nextPosition, session.currentTrack?.position === session.nextPosition ? session.currentTrack : null);
@@ -298,6 +317,28 @@ export const DailyRoundStore = signalStore(
         sounds.play('finish');
         home.finishGame(results, trackCount);
         return 'home';
+      },
+
+      /**
+       * Prend l'indice du morceau en cours. La demande attend que l'écoute choisie soit partie au serveur : c'est d'après ce qu'il a vu qu'il choisit le
+       * niveau (piège 35). Le niveau est figé à la prise ; un refus attendu ne change rien à l'écran, sauf « plus d'indice » qui vide le stock.
+       */
+      async takeHint(): Promise<void> {
+        if (store.phase() !== 'playing' || store.hint() !== null || store.hintLoading()) return;
+        const position = store.position();
+        patchState(store, { hintLoading: true, hintError: null });
+        try {
+          await listeningQueue;
+          const outcome = await api.requestHint(store.sessionId(), position);
+          // Le joueur a changé de morceau pendant la demande : l'indice n'est plus pour cet écran.
+          if (store.position() !== position) return;
+          if (outcome.kind === 'ok') patchState(store, { hint: outcome.hint, hintsRemaining: outcome.hintsRemaining });
+          else if (outcome.kind === 'limit') patchState(store, { hintsRemaining: 0 });
+          // Un refus ou un échec se dit : un clic sans effet ni message ne dit pas pourquoi.
+          else patchState(store, { hintError: outcome.kind });
+        } finally {
+          patchState(store, { hintLoading: false });
+        }
       },
 
       /** Suit le palier choisi de la manche (appelé par le hook ci-dessous, jamais par un composant). */

@@ -79,12 +79,20 @@ export function sourcesWithData(candidate: Candidate, open: boolean): readonly D
   // Un candidat proposé par des contributeurs mais pas au vote garde sa ligne dépliée : c'est là que se lisent les proposants.
   if (isInVote(candidate) || (open && candidate.proposalCount > 0)) result.push('contributors');
   if (candidate.artistFoundPercent !== null) result.push('players');
-  if (candidate.rank !== null || candidate.artistFans !== null || (open && (candidate.releaseYear !== null || candidate.playlistCount !== null)))
+  if (candidate.rank !== null || candidate.artistFans !== null || (open && candidate.playlistCount !== null))
     result.push('deezer');
   return result;
 }
 
-/** La carte a de quoi se déplier : un détail que la bande repliée ne montre pas. */
+/**
+ * La bande a de quoi se déplier : un détail que les pastilles ne montrent pas (voix du vote, proposants, réponses derrière le taux, rang Deezer, playlists).
+ * Les fans de Deezer se lisent déjà sur la pastille (sur la ligne, sous le titre, au téléphone), et l'année est sur la ligne de l'artiste : ils ne suffisent pas.
+ */
+export function isExpandable(candidate: Candidate): boolean {
+  return isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null;
+}
+
+/** La carte a de quoi montrer une bande : au moins une source avec une donnée. */
 export function hasIndicatorDetail(candidate: Candidate): boolean {
   return sourcesWithData(candidate, true).length > 0 || candidate.proposalCount > 0;
 }

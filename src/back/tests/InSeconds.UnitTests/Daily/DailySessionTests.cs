@@ -21,6 +21,53 @@ public class DailySessionTests
         Assert.Equal(TrackRound.Start, session.RoundOfCurrentTrack());
     }
 
+    // --- les indices (piège 55) ---
+
+    [Fact]
+    public void TakeHint_FigeLeNiveau_PoseLeVerrou_EtUnSecondAppelNeChangeRien()
+    {
+        var session = NewSession();
+
+        session.TakeHint(2, hintsPerChallenge: 2);
+        session.TakeHint(4, hintsPerChallenge: 2);
+
+        Assert.Equal((2, 1, 1), (session.HintLevelOfCurrentTrack, session.HintsUsed, (int)session.CurrentPosition!));
+    }
+
+    [Fact]
+    public void LeStockEstCeluiDuDefiEntier_EtLeNiveauRepartASeroAuMorceauSuivant()
+    {
+        var session = NewSession();
+        session.TakeHint(1, hintsPerChallenge: 2);
+        session.Answer(Found(), 850, false, 5, Now);
+        Assert.Equal((0, 1), (session.HintLevelOfCurrentTrack, session.HintsUsed));
+
+        session.TakeHint(3, hintsPerChallenge: 2);
+        session.Answer(Found(), 850, false, 5, Now);
+
+        Assert.Equal(2, session.HintsUsed);
+        Assert.False(session.CanTakeHint(hintsPerChallenge: 2));
+        Assert.True(session.CanTakeHint(hintsPerChallenge: 3));
+        Assert.Equal([(short)1, (short)3], session.Answers.OrderBy(a => a.Position).Select(a => a.HintLevel));
+    }
+
+    [Fact]
+    public void TakeHint_RefuseQuandLeStockEstVide_MaisRendToujoursUnIndiceDejaPris()
+    {
+        var session = NewSession();
+        session.TakeHint(1, hintsPerChallenge: 1);
+        session.Answer(Found(), 850, false, 5, Now);
+
+        Assert.Throws<InvalidOperationException>(() => session.TakeHint(1, hintsPerChallenge: 1));
+        Assert.False(session.CanTakeHint(hintsPerChallenge: 1));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void TakeHint_RefuseUnNiveauHorsBornes(int level) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => NewSession().TakeHint(level, hintsPerChallenge: 2));
+
     // --- le verrou : toujours le premier morceau sans réponse (piège 35) ---
 
     [Theory]

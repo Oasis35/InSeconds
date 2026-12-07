@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
-import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
+import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
 
 /**
  * La bande d'indicateurs d'une ligne du sas : **deux pastilles collées à leur contenu**, sans libellé (le nom de la source est en infobulle) :
  * « nos joueurs » (fond bleu glace : personnes + voix des contributeurs, micro + taux « Trouvé » de l'artiste au pool) et Deezer (fond violet léger,
- * logo officiel blanc non modifié, puis rang et fans). Une source sans donnée n'a pas d'indicateur : ni tiret ni « 0 ». Sur PC chaque pastille a
- * son emplacement de largeur fixe, donc les colonnes restent alignées d'une ligne à l'autre ; sur téléphone elles passent à la ligne.
+ * cœur du logo officiel, rogné sans être modifié, puis les fans). Une source sans donnée n'a pas d'indicateur : ni tiret ni « 0 ». Sur PC chaque pastille a
+ * son emplacement de largeur fixe, donc les colonnes restent alignées d'une ligne à l'autre ; sur téléphone seule la pastille « nos joueurs » reste sur la
+ * ligne (les fans de Deezer sont sous le titre, le rang dans le détail).
  *
- * Le toucher de la bande déplie un panneau de détails sous la ligne (barre et totaux du vote, proposant, réponses derrière le taux, année et
- * playlists suivies), avec le nom de chaque source. Le composant n'a pas de boîte à lui (`display: contents`) : la bande et le panneau sont des
+ * Le toucher de la bande déplie un panneau de détails sous la ligne (barre et totaux du vote, proposant, réponses derrière le taux, rang Deezer, fans
+ * et playlists suivies), avec le nom de chaque source, en trois colonnes sur PC. Le composant n'a pas de boîte à lui (`display: contents`) : la bande et le panneau sont des
  * cellules de la ligne de la liste. Une source de plus (YouTube, Claude…) sera une pastille ou un bloc de plus.
  */
 @Component({
@@ -19,10 +20,10 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <button type="button" class="basis-full lg:basis-auto lg:col-start-4 lg:row-start-1 min-h-11 flex items-center gap-2 text-left" [attr.aria-expanded]="open()" (click)="toggled.emit()" data-testid="candidate-indicators">
-      <span class="lg:w-36 flex items-center">
+    <button type="button" class="col-start-4 row-start-1 lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
+      <span class="lg:w-36 flex items-center justify-end lg:justify-start">
         @if (hasOurs()) {
-          <span class="inline-flex items-center gap-3 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
+          <span class="inline-flex items-center gap-1.5 lg:gap-3 h-8 px-1.5 lg:px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
             @if (has('contributors') && inVote()) {
               <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" [title]="'admin.candidates.dataSource.contributors' | translate" data-testid="candidate-data-contributors">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.4 2.7-6 6-6s6 2.6 6 6" /><circle cx="17" cy="9" r="2.4" /><path d="M17 14c2.5 0 4.2 1.9 4.2 4.5" /></svg>
@@ -39,29 +40,21 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
           </span>
         }
       </span>
-      <span class="lg:w-64 flex items-center">
-        @if (has('deezer')) {
-          <span class="inline-flex items-center gap-2.5 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer">
-            <img src="logos/deezer.svg" alt="Deezer" class="block h-[20px] w-auto" data-testid="source-logo-deezer" />
-            @if (candidate().rank !== null) {
-              <span class="inline-flex items-baseline gap-1.5" data-testid="candidate-rank">
-                <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.rank' | translate }}</span>
-                <span class="text-sm tabular-nums" style="color:var(--text-hi)">{{ candidate().rank! | appCompact }}</span>
-              </span>
-            }
-            @if (candidate().artistFans !== null) {
-              <span class="inline-flex items-baseline gap-1.5" data-testid="candidate-fans">
-                <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.fans' | translate }}</span>
-                <span class="text-sm tabular-nums" style="color:var(--text-hi)">{{ candidate().artistFans! | appCompact }}</span>
-              </span>
-            }
+      <span class="hidden lg:flex lg:w-28 items-center">
+        @if (has('deezer') && candidate().artistFans !== null) {
+          <span class="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer"
+            [title]="'admin.candidates.indicator.fans' | translate">
+            <span class="block w-5 h-5 overflow-hidden shrink-0">
+              <img src="logos/deezer.svg" alt="Deezer" class="block h-5 w-auto max-w-none" data-testid="source-logo-deezer" />
+            </span>
+            <span class="text-sm tabular-nums" style="color:var(--text-hi)" data-testid="candidate-fans">{{ candidate().artistFans! | appCompact }}</span>
           </span>
         }
       </span>
-      <span class="shrink-0 w-6 inline-flex items-center justify-center text-sm" style="color:var(--text-muted)" aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>
+      <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
-    @if (open()) {
-      <div class="basis-full lg:col-start-3 lg:col-span-4 flex flex-col gap-1.5 px-2 pb-2 pt-1" data-testid="candidate-details">
+    @if (open() && expandable()) {
+      <div class="col-span-full lg:col-start-4 lg:col-span-3 flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-6 px-2 pb-2 pt-1" data-testid="candidate-details">
         @if (has('contributors')) {
           <div class="flex flex-col gap-1" data-testid="candidate-detail-contributors">
             <span class="text-xs" style="color:var(--color-sky)">{{ 'admin.candidates.dataSource.contributors' | translate }}</span>
@@ -95,15 +88,21 @@ import { Candidate, DataSource, isInVote, sourcesWithData, voteTotal } from '../
           </div>
         }
         @if (has('deezer')) {
-          <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-deezer-detail">
-            @if (candidate().releaseYear !== null) {
-              <span data-testid="candidate-year">{{ 'admin.candidates.indicator.year' | translate: { year: candidate().releaseYear } }}</span>
-            }
-            @if (candidate().releaseYear !== null && candidate().playlistCount !== null) { · }
+          <div class="flex flex-col gap-1" data-testid="candidate-deezer-detail">
+            <span class="text-xs" style="color:var(--color-violet)">{{ 'admin.candidates.dataSource.deezer' | translate }}</span>
+            <span class="text-xs tabular-nums" style="color:var(--text-muted)">
+              @if (candidate().rank !== null) {
+                <span data-testid="candidate-rank">{{ 'admin.candidates.indicator.rank' | translate }} <span style="color:var(--text-hi)">{{ candidate().rank! | appCompact }}</span></span>
+              }
+              @if (candidate().artistFans !== null) {
+                @if (candidate().rank !== null) { · }
+                <span data-testid="candidate-fans-detail">{{ 'admin.candidates.indicator.fans' | translate }} <span style="color:var(--text-hi)">{{ candidate().artistFans! | appCompact }}</span></span>
+              }
+            </span>
             @if (candidate().playlistCount !== null) {
-              <span data-testid="candidate-playlists">{{ 'admin.candidates.indicator.playlists' | translate: { count: candidate().playlistCount } }}</span>
+              <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-playlists">{{ 'admin.candidates.indicator.playlists' | translate: { count: candidate().playlistCount } }}</span>
             }
-          </span>
+          </div>
         }
       </div>
     }
@@ -119,6 +118,8 @@ export class CandidateIndicatorsComponent {
   /** Les sources à montrer, dans l'ordre de la carte (Contributeurs, Joueurs, Deezer). */
   protected readonly sources = computed(() => sourcesWithData(this.candidate(), this.open()));
   protected readonly total = computed(() => voteTotal(this.candidate().votes));
+  /** Un détail à déplier existe (sinon la bande n'est qu'une lecture : pas de chevron, rien à toucher). */
+  protected readonly expandable = computed(() => isExpandable(this.candidate()));
   protected readonly inVote = computed(() => isInVote(this.candidate()));
   /** La pastille « nos joueurs » a quelque chose à dire : un vote en cours ou le taux de l'artiste (un proposant seul reste dans le panneau). */
   protected readonly hasOurs = computed(() => this.inVote() || this.has('players'));

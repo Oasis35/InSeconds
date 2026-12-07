@@ -1,4 +1,5 @@
 using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 
 namespace InSeconds.Api.Modules.Daily.Application;
 
@@ -90,6 +91,46 @@ public sealed class DailyOptions
     public const int DefaultRetryScorePercent = 70;
 
     public static bool IsValidRetryScorePercent(int percent) => percent is >= 0 and <= 100;
+
+    /// <summary>
+    /// Les indices accordés au joueur pour **tout le défi** (pas par morceau), à placer où il veut : 0 en désactive. Au plus
+    /// <see cref="MaxHintsPerChallenge"/>, pour que la rangée d'ampoules reste lisible.
+    /// </summary>
+    public int HintsPerChallenge { get; set; } = DefaultHintsPerChallenge;
+
+    public const int DefaultHintsPerChallenge = 2;
+
+    public const int MaxHintsPerChallenge = 5;
+
+    public static bool IsValidHintsPerChallenge(int count) => count is >= 0 and <= MaxHintsPerChallenge;
+
+    /// <summary>
+    /// Les durées d'écoute qui ouvrent chaque niveau d'indice : le niveau <c>n</c> s'ouvre quand le serveur a vu écouter au moins
+    /// <c>HintUnlockDurationsSeconds[n - 1]</c>. De 1 à <see cref="TrackHints.LevelCount"/> valeurs, positives et strictement croissantes.
+    /// </summary>
+    public decimal[]? HintUnlockDurationsSeconds { get; set; }
+
+    public static readonly decimal[] DefaultHintUnlockDurationsSeconds = [1m, 3m, 5m, 10m];
+
+    /// <summary>Des seuils valides : de 1 à quatre, tenant dans la base, positifs et strictement croissants.</summary>
+    public static bool IsValidHintUnlockDurations(IReadOnlyList<decimal> seconds)
+    {
+        if (seconds.Count is < 1 or > TrackHints.LevelCount || !seconds.All(IsStorableDuration))
+            return false;
+        for (var i = 1; i < seconds.Count; i++)
+        {
+            if (seconds[i] <= seconds[i - 1])
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Les seuils en vigueur : un réglage absent ou incohérent retombe sur les seuils par défaut (le contrôle du démarrage le refuse).</summary>
+    public IReadOnlyList<decimal> EffectiveHintUnlockDurationsSeconds =>
+        HintUnlockDurationsSeconds is { Length: > 0 } configured && IsValidHintUnlockDurations(configured)
+            ? configured
+            : DefaultHintUnlockDurationsSeconds;
 
     /// <summary>+1 gel à chaque multiple de ce nombre de jours de série (0 : aucun gel gagné).</summary>
     public int StreakFreezeEveryDays { get; set; } = DefaultStreakFreezeEveryDays;

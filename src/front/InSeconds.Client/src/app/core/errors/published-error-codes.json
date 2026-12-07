@@ -42,6 +42,8 @@
   "daily.forced_track_unavailable",
   "daily.forced_tracks_closed",
   "daily.forced_tracks_too_many",
+  "daily.hint_limit_reached",
+  "daily.hint_locked",
   "daily.invalid_month",
   "daily.invalid_period",
   "daily.invalid_replay_query",

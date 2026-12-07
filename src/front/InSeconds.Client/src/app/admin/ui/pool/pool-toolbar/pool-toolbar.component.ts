@@ -12,7 +12,7 @@ const COOLDOWN_COLOR: Record<CooldownTone, string> = {
 
 /**
  * Barre d'outils du pool. Dans la vue générale : les compteurs (morceaux, désactivés, sans extrait), qui sont des filtres cliquables (le compteur actif est marqué, « tous » les défait),
- * et le bouton qui ouvre ou ferme le panneau d'ajout. Les actions groupées sont dans la barre contextuelle `PoolSelectionBarComponent`.
+ * et le bouton qui ouvre ou ferme le panneau d'ajout, précédé du contenu projeté par la page (le menu « Actions (N) », `PoolActionsMenuComponent`).
  * Dans la vue d'un mode (lecture seule) : disponibles et utilisés par ce mode, désactivés et, pour le Daily, le
  * cooldown appliqué aujourd'hui, coloré selon le seuil d'alerte.
  */
@@ -80,11 +80,14 @@ const COOLDOWN_COLOR: Record<CooldownTone, string> = {
         </button>
         </div>
       @if (isPool()) {
-        <button type="button" (click)="toggleAdd.emit()"
-          class="text-sm font-medium px-3 py-1.5 min-h-11 lg:min-h-0 rounded-lg transition-colors flex items-center gap-1 shrink-0"
-          style="background:var(--bg-inactive);color:var(--text-light);border:1px solid var(--border-strong)">
-          {{ (addPanelOpen() ? 'admin.pool.close' : 'admin.pool.add') | translate }}
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <ng-content />
+          <button type="button" (click)="toggleAdd.emit()"
+            class="text-sm font-medium px-3 py-1.5 min-h-11 lg:min-h-0 rounded-lg transition-colors flex items-center gap-1 shrink-0"
+            style="background:var(--bg-inactive);color:var(--text-light);border:1px solid var(--border-strong)">
+            {{ (addPanelOpen() ? 'admin.pool.close' : 'admin.pool.add') | translate }}
+          </button>
+        </div>
       }
     </div>
   `,

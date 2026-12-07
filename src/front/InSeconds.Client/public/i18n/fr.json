@@ -74,6 +74,8 @@
     "daily": {
       "abandoned": "Tu as abandonné le défi d'aujourd'hui.",
       "already_answered": "Tu as déjà répondu à ce morceau.",
+      "hint_limit_reached": "Tu as pris tous les indices de ce défi.",
+      "hint_locked": "Pas encore d'indice : écoute un peu plus.",
       "already_played": "Tu as déjà joué le défi d'aujourd'hui.",
       "invalid_month": "Mois invalide : le format attendu est aaaa-mm.",
       "listened_duration_below_verified_minimum": "Le palier annoncé est plus court que ce que tu as écouté.",
@@ -579,9 +581,11 @@
       "sortBy": "Trier par",
       "sortDirection": "Inverser le tri",
       "answersCount": "{{ count }} réponse(s)",
-      "selectionBar": {
+      "actionsMenu": {
+        "button": "Actions ({{ count }})",
         "label": "Actions sur la sélection"
       },
+      "rowMore": "Autres actions du morceau",
       "colFound": "Artiste ou titre trouvé",
       "foundHint": "Sur {{ count }} réponses",
       "hardestFirst": "Les moins trouvés",
@@ -1025,11 +1029,14 @@
       "settings": {
         "title": "Réglages du jeu",
         "loadError": "Impossible de lire les réglages.",
-        "current": "Actuel : {{ value }}",
-        "default": "Défaut : {{ value }}",
-        "range": "De {{ min }} à {{ max }}",
         "save": "Enregistrer",
-        "saved": "Enregistré, pris en compte tout de suite.",
+        "saved": "Enregistré",
+        "group": {
+          "challenge": "Défi",
+          "score": "Score et série",
+          "hints": "Indices",
+          "other": "Autres"
+        },
         "invalid": "Un nombre entier de {{ min }} à {{ max }}.",
         "confirmTitle": "Changer ce réglage ?",
         "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
@@ -1040,14 +1047,30 @@
           "TrackCooldownPoolPercent": "Part du pool en cooldown (%)",
           "RetryScorePercent": "Score de la seconde tentative (%)",
           "StreakFreezeEveryDays": "Un gel de série tous les (jours)",
-          "StreakFreezeMax": "Gels de série gardés au plus"
+          "StreakFreezeMax": "Gels de série gardés au plus",
+          "HintsPerChallenge": "Indices par défi",
+          "HintLevel1Seconds": "Seuil de l'indice décennie (s)",
+          "HintLevel2Seconds": "Seuil de l'indice initiales de l'artiste (s)",
+          "HintLevel3Seconds": "Seuil de l'indice initiales du titre (s)",
+          "HintLevel4Seconds": "Seuil des trois indices ensemble (s)"
+        },
+        "short": {
+          "HintLevel1Seconds": "Décennie dès (s)",
+          "HintLevel2Seconds": "Artiste dès (s)",
+          "HintLevel3Seconds": "Titre dès (s)",
+          "HintLevel4Seconds": "Les trois dès (s)"
         },
         "help": {
           "TracksPerChallenge": "Taille des prochains défis ; le défi déjà tiré ne change pas. Garde de la marge dans « Demain » : sans assez de morceaux tirables, le tirage de minuit échoue.",
           "TrackCooldownPoolPercent": "Un morceau tiré attend que cette part du pool ait passé avant de revenir.",
           "RetryScorePercent": "Part du score gardée à la seconde tentative ; 0 la désactive.",
           "StreakFreezeEveryDays": "Un gel de plus à chaque multiple de ce nombre de jours de série ; 0 : aucun gel gagné.",
-          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve."
+          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve.",
+          "HintsPerChallenge": "Indices qu'un joueur peut prendre sur tout le défi, à placer où il veut ; 0 les désactive.",
+          "HintLevel1Seconds": "Durée d'écoute qui ouvre la décennie. Les seuils doivent croître : régler le plus haut d'abord.",
+          "HintLevel2Seconds": "Durée d'écoute qui ouvre les initiales de l'artiste.",
+          "HintLevel3Seconds": "Durée d'écoute qui ouvre les initiales du titre.",
+          "HintLevel4Seconds": "Durée d'écoute qui ouvre les trois indices ensemble."
         }
       }
     },
@@ -1136,7 +1159,8 @@
       "voteDone": "{{ changed }} soumis au vote, {{ skipped }} ignoré(s) (plafond atteint, pas lu, sans extrait ou déjà au vote).",
       "withdrawDone": "{{ changed }} retiré(s) du vote, {{ skipped }} ignoré(s).",
       "voteTotals": "{{ yes }} oui · {{ no }} non · {{ unknown }} ne connaît pas",
-      "voteTooFew": "Seulement {{ count }} vote(s) : trop peu pour conclure.",
+      "voteTooFew": "Trop peu de votes pour conclure.",
+      "moreActions": "Autres actions du morceau",
       "sortBy": "Trier par",
       "sort": {
         "default": "Priorité, puis rang",
@@ -1153,7 +1177,8 @@
       },
       "dataSource": {
         "contributors": "Contributeurs",
-        "players": "Joueurs"
+        "players": "Joueurs",
+        "deezer": "Deezer"
       },
       "indicator": {
         "voteYes": "{{ yes }} oui / {{ total }}",
@@ -1163,7 +1188,6 @@
         "foundDetail": "{{ answers }} réponses, {{ tracks }} morceau(x) au pool",
         "rank": "Rang",
         "fans": "Fans",
-        "year": "Année {{ year }}",
         "playlists": "{{ count }} playlist(s) suivie(s)",
         "proposedByFirst": "Proposé par {{ count }} compte(s), {{ pseudo }} en premier",
         "proposedByCount": "Proposé par {{ count }} compte(s)"
@@ -1441,6 +1465,24 @@
     }
   },
   "daily": {
+    "hint": {
+      "take": "Prendre l'indice : {{ level }}",
+      "fromSeconds": "Indice dès {{ seconds }}",
+      "none": "Plus d'indice",
+      "ofChallenge": "du défi",
+      "stock": "{{ remaining }} sur {{ total }} indices restants pour ce défi",
+      "level": {
+        "1": "Décennie",
+        "2": "Initiales artiste",
+        "3": "Initiales titre",
+        "4": "Tout"
+      },
+      "fact": {
+        "decade": "Années {{ short }}",
+        "artist_initials": "Artiste : {{ value }}",
+        "title_initials": "Titre : {{ value }}"
+      }
+    },
     "header": {
       "track": "Piste {{ current }} / {{ total }}"
     },

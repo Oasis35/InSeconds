@@ -76,6 +76,12 @@ internal static class DailyProblems
     public static ProblemDetails ListenedBelowMinimum() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, DailyErrorCodes.ListenedBelowMinimum, "La durée annoncée est inférieure à la durée réellement écoutée sur ce morceau.");
 
+    public static ProblemDetails HintLocked() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.HintLocked, "Pas encore d'indice à cette durée d'écoute.");
+
+    public static ProblemDetails HintLimitReached() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, DailyErrorCodes.HintLimitReached, "Tous les indices de ce défi sont pris.");
+
     /// <summary>Pourquoi on ne peut pas agir sur ce morceau maintenant, ou rien si c'est le morceau en cours.</summary>
     public static ProblemDetails? ForTurn(TrackTurn turn) => turn switch
     {
@@ -91,6 +97,10 @@ internal static partial class DailyLog
     [LoggerMessage(EventId = 1306, Level = LogLevel.Information,
         Message = "Réglage {SettingKey} changé de {OldValue} à {NewValue} par l'admin {PlayerId}")]
     public static partial void GameSettingChanged(ILogger logger, string settingKey, int oldValue, int newValue, Guid? playerId);
+
+    [LoggerMessage(EventId = 1317, Level = LogLevel.Information,
+        Message = "Indice niveau {HintLevel} pris par {PlayerId} (partie {SessionId}, morceau n°{TrackPosition})")]
+    public static partial void HintTaken(ILogger logger, int hintLevel, Guid playerId, int sessionId, int trackPosition);
 
     [LoggerMessage(EventId = 1000, Level = LogLevel.Information,
         Message = "Partie {SessionId} démarrée par {PlayerId} (défi {DailyChallengeId})")]

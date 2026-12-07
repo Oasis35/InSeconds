@@ -113,7 +113,7 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 
 | Plage | Classe | Zone |
 |---|---|---|
-| 1000 à 1005, 1300 à 1314 | `DailyLog` | parties ; génération, stats, tâches, réparations admin |
+| 1000 à 1003, 1005, 1300 à 1317 | `DailyLog` | parties, indices (1317) ; génération, stats, tâches, réparations admin |
 | 1006, 1008 à 1010, 1012, 1013 | `PlayersLog` | connexion, effacement, purge, pseudo remis à zéro, droits donnés ou retirés |
 | 1007, 1011 | `EmailLog` | emails (`InSeconds.Infrastructure`) |
 | 11xx | `ClientErrorLog` | erreurs du front et rapports CSP |

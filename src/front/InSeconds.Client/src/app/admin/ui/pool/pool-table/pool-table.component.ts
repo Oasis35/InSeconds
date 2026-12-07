@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { PoolSort, SortColumn } from '../../../domain/pool-filters';
 import { rateColor } from '../../../domain/challenge';
+import { ForceBlock } from '../../../domain/forced-tracks';
 import { ModeUsage, PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel, usageOf } from '../../../domain/pool-track';
 import { POOL_VIEW, modeView } from '../../../domain/pool-views';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
@@ -50,9 +51,9 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
  * « tout cocher » dans l'en-tête, en-têtes en casse normale ; les actions sont à gauche, contre la case) et une liste de cartes sur téléphone (`PoolTrackCardComponent`, avec un
  * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). La dernière
  * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses. Une
- * ligne porte les actions d'un clic (`PoolRowActionsComponent` : écouter dans la ligne, modifier, supprimer) et la case à cocher de la sélection
- * groupée ; la choisir ailleurs (le nom de l'artiste, ou la ligne entière à la souris) ouvre la feuille de détail (`TrackDetailComponent`), qui a
- * la fiche complète.
+ * ligne porte ses actions (`PoolRowActionsComponent` : écouter dans la ligne, modifier, supprimer, désactiver, menu « ⋯ ») et la case à cocher de la sélection
+ * groupée. Le pool général sur PC n'a pas de feuille de détail : cliquer la ligne ne fait rien. La carte du téléphone et la vue d'un mode (lecture seule) ouvrent
+ * la feuille de détail (`TrackDetailComponent`), qui a la fiche complète.
  */
 @Component({
   selector: 'app-pool-table',
@@ -92,8 +93,8 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
             </thead>
             <tbody>
               @for (t of tracks(); track t.id) {
-                <tr class="transition-colors cursor-pointer hover:bg-(--bg-inactive)" style="border-bottom:1px solid var(--border-subtle)" (click)="open.emit(t)"
-                  [style.background]="rowBackground(t)">
+                <tr class="transition-colors hover:bg-(--bg-inactive)" [class.cursor-pointer]="!isPool()" style="border-bottom:1px solid var(--border-subtle)"
+                  (click)="!isPool() && open.emit(t)" [style.background]="rowBackground(t)">
                   @if (isPool()) {
                     <td class="pl-4 pr-1 py-2.5">
                       <input type="checkbox" (click)="$event.stopPropagation()" [checked]="selectedIds().includes(t.id)" (change)="toggleSelection.emit(t.id)"
@@ -102,9 +103,18 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
                   }
                   <td class="py-1 pr-2 w-px whitespace-nowrap" [class.pl-4]="!isPool()">
                     <app-pool-row-actions [track]="t" [view]="view()" [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id"
-                      [failed]="failedId() === t.id" (listen)="listen.emit($event)" (edit)="edit.emit($event)" (delete)="delete.emit($event)" />
+                      [failed]="failedId() === t.id" [toggling]="togglingIds().includes(t.id)" [rechecking]="recheckingIds().includes(t.id)"
+                      [forceAvailable]="forceAvailable()" [forceBlock]="forceBlocks()[t.id] ?? null" [forcing]="forcing()"
+                      (listen)="listen.emit($event)" (edit)="edit.emit($event)" (delete)="delete.emit($event)" (toggleDisabled)="toggleDisabled.emit($event)"
+                      (recheck)="recheck.emit($event)" (force)="force.emit($event)" (replace)="replace.emit($event)" />
                   </td>
-                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)"><button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full min-h-11 inline-flex items-center truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button></td>
+                  <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)">
+                    @if (isPool()) {
+                      {{ t.artist }}
+                    } @else {
+                      <button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full min-h-11 inline-flex items-center truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button>
+                    }
+                  </td>
                   <td class="px-3 py-2.5 max-w-[150px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)">{{ t.title }}</td>
                   @if (isPool()) {
                     <td class="px-3 py-2.5 max-w-[140px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)"
@@ -241,12 +251,24 @@ export class PoolTableComponent {
   readonly toggleSelection = output<number>();
   /** « Tout cocher » : la page entière, ou la décocher si elle l'est déjà. */
   readonly togglePage = output();
-  /** Une ligne choisie : la page ouvre la feuille de détail du morceau, où sont ses actions. */
+  /** Les morceaux dont une désactivation ou un contrôle d'extrait est en cours. */
+  readonly togglingIds = input<readonly number[]>([]);
+  readonly recheckingIds = input<readonly number[]>([]);
+  /** L'API a dit les morceaux imposés (« Imposer pour demain » du menu de la ligne), ce qui empêche d'imposer chaque morceau (`null` : il peut l'être), un enregistrement en cours. */
+  readonly forceAvailable = input(false);
+  readonly forceBlocks = input<Readonly<Record<number, ForceBlock | null>>>({});
+  readonly forcing = input(false);
+
+  /** Une ligne choisie : la page ouvre la feuille de détail du morceau (téléphone, et vue d'un mode sur PC ; le pool général sur PC n'a plus de feuille). */
   readonly open = output<PoolTrack>();
-  /** Les actions d'un clic de la ligne : écouter dans la ligne, corriger l'artiste ou le titre, supprimer (ouvre la confirmation). */
+  /** Les actions de la ligne : écouter dans la ligne, corriger l'artiste ou le titre, supprimer (ouvre la confirmation), désactiver ou réactiver, et le menu « ⋯ ». */
   readonly listen = output<PoolTrack>();
   readonly edit = output<PoolTrack>();
   readonly delete = output<PoolTrack>();
+  readonly toggleDisabled = output<PoolTrack>();
+  readonly recheck = output<PoolTrack>();
+  readonly force = output<PoolTrack>();
+  readonly replace = output<PoolTrack>();
   readonly previousPage = output();
   readonly nextPage = output();
 

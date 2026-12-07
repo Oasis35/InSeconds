@@ -136,6 +136,9 @@ internal sealed class Gamer(GameApi game, Guid id, HttpClient client)
         int sessionId, int position, decimal seconds, string? artist, string? title, bool wasExtended = false) =>
         Client.PostAsJsonAsync($"/api/daily/sessions/{sessionId}/answers", new SubmitAnswer(position, seconds, wasExtended, artist, title), Ct);
 
+    public Task<HttpResponseMessage> HintAsync(int sessionId, int position) =>
+        Client.PostAsJsonAsync($"/api/daily/sessions/{sessionId}/hints", new RequestHint(position), Ct);
+
     public Task<HttpResponseMessage> AbandonAsync(int sessionId) => Client.PostAsync($"/api/daily/sessions/{sessionId}/abandon", null, Ct);
 
     public async Task<TodayResponse> TodayAsync() =>

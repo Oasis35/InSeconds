@@ -442,4 +442,122 @@ describe('DailyRoundStore', () => {
       expect(store.isPlaying()).toBe(true);
     });
   });
+
+  describe('indices', () => {
+    it("le stock vient de la partie, et rien n'est pris au départ", async () => {
+      await startGame();
+
+      expect(store.hintsPerChallenge()).toBe(2);
+      expect(store.hintsRemaining()).toBe(2);
+      expect(store.hint()).toBeNull();
+    });
+
+    it("le niveau offert suit le palier choisi : rien avant le premier seuil, puis la décennie", async () => {
+      await startGame();
+      expect(store.hintLevelOffered()).toBe(0);
+
+      round.listenMore();
+
+      expect(store.hintLevelOffered()).toBe(1);
+      expect(store.firstHintSeconds()).toBe(1);
+    });
+
+    it("prendre l'indice garde ce que le serveur rend et vide une ampoule", async () => {
+      await startGame();
+      round.listenMore();
+
+      await store.takeHint();
+
+      expect(api.calls).toContain('hint 11/1');
+      expect(store.hint()?.level).toBe(1);
+      expect(store.hintsRemaining()).toBe(1);
+    });
+
+    it('un second appel sur le même morceau ne redemande rien', async () => {
+      await startGame();
+      round.listenMore();
+      await store.takeHint();
+
+      await store.takeHint();
+
+      expect(api.calls.filter(c => c.startsWith('hint '))).toHaveLength(1);
+    });
+
+    it("le morceau suivant repart sans indice mais garde le stock du défi", async () => {
+      await startGame();
+      round.listenMore();
+      await store.takeHint();
+      await store.submit(submissionOf(1));
+
+      store.nextTrack();
+
+      expect(store.hint()).toBeNull();
+      expect(store.hintsRemaining()).toBe(1);
+    });
+
+    it("le serveur dit « plus d'indice » : le stock se vide, aucun indice n'apparaît", async () => {
+      await startGame();
+      round.listenMore();
+      api.hintOutcome = { kind: 'limit' };
+
+      await store.takeHint();
+
+      expect(store.hint()).toBeNull();
+      expect(store.hintsRemaining()).toBe(0);
+    });
+
+    it("un refus « pas encore » ne change ni l'indice ni le stock, mais se dit", async () => {
+      await startGame();
+      api.hintOutcome = { kind: 'locked' };
+
+      await store.takeHint();
+
+      expect(store.hint()).toBeNull();
+      expect(store.hintsRemaining()).toBe(2);
+      expect(store.hintLoading()).toBe(false);
+      expect(store.hintError()).toBe('locked');
+    });
+
+    it("un échec d'envoi se dit aussi, et un nouvel essai efface le message", async () => {
+      await startGame();
+      round.listenMore();
+      api.hintOutcome = { kind: 'error' };
+      await store.takeHint();
+      expect(store.hintError()).toBe('error');
+
+      api.hintOutcome = { kind: 'ok', hint: { level: 1, facts: [{ kind: 'decade', value: '1990' }] }, hintsRemaining: 1 };
+      await store.takeHint();
+
+      expect(store.hintError()).toBeNull();
+      expect(store.hint()?.level).toBe(1);
+    });
+
+    it("le message d'erreur ne suit pas au morceau suivant", async () => {
+      await startGame();
+      api.hintOutcome = { kind: 'locked' };
+      await store.takeHint();
+      await store.submit(submissionOf(1));
+
+      store.nextTrack();
+
+      expect(store.hintError()).toBeNull();
+    });
+
+    it("à la reprise, l'indice déjà pris revient et le stock est celui du serveur", async () => {
+      const hint = { level: 2, facts: [{ kind: 'artist_initials' as const, value: 'D. P.' }] };
+      api.start = {
+        kind: 'ok',
+        session: SESSION({
+          isResuming: true,
+          currentTrack: { position: 1, listenedSeconds: 3, failedAttempts: 0, artistFound: false, titleFound: false, hint },
+          hintsRemaining: 1,
+        }),
+      };
+
+      await startGame();
+
+      expect(store.hint()).toEqual(hint);
+      expect(store.hintsRemaining()).toBe(1);
+    });
+  });
 });

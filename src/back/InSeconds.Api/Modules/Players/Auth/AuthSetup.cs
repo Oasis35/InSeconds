@@ -17,13 +17,21 @@ public static class AuthSetup
     /// <summary>Durée de vie du cookie, glissante : renouvelé à l'usage.</summary>
     public static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(90);
 
-    /// <summary>Prod et staging : HTTPS derrière Cloudflare et Caddy. Développement et test : HTTP local.</summary>
+    /// <summary>
+    /// Sûr par défaut : seuls Development et Testing (HTTP local) sortent un cookie sans <c>Secure</c>. Tout
+    /// autre environnement (Production, Staging, ou un nom inattendu) est servi en HTTPS derrière Cloudflare
+    /// et Caddy, donc le cookie est <c>Secure</c>.
+    /// </summary>
     public static bool UsesSecureCookie(IHostEnvironment environment) =>
-        environment.IsProduction() || environment.IsStaging();
+        !(environment.IsDevelopment() || environment.IsEnvironment(TestingEnvironment));
+
+    /// <summary>Environnement de l'hôte de test et des tests d'intégration (HTTP local).</summary>
+    public const string TestingEnvironment = "Testing";
 
     /// <summary>
-    /// <c>__Host-</c> en prod et en staging : cookie limité à l'hôte de l'API, HTTPS seulement, sur
-    /// tout le site. Le préfixe exige <c>Secure</c> : sans, en HTTP local.
+    /// <c>__Host-</c> dès que le cookie est <c>Secure</c> (tout environnement sauf Development et Testing) :
+    /// cookie limité à l'hôte de l'API, HTTPS seulement, sur tout le site. Le préfixe exige <c>Secure</c> :
+    /// sans, en HTTP local.
     /// </summary>
     public static string CookieName(IHostEnvironment environment) =>
         UsesSecureCookie(environment) ? "__Host-inseconds" : "inseconds";
@@ -38,7 +46,7 @@ public static class AuthSetup
                 options.Cookie.HttpOnly = true;
                 options.Cookie.Path = "/";
                 options.Cookie.SecurePolicy = secure ? CookieSecurePolicy.Always : CookieSecurePolicy.None;
-                // Lax en prod et en staging (front et API same-site, piège 23), Strict en HTTP local.
+                // Lax quand le cookie est Secure (front et API same-site, piège 23), Strict en HTTP local.
                 options.Cookie.SameSite = secure ? SameSiteMode.Lax : SameSiteMode.Strict;
                 options.ExpireTimeSpan = CookieLifetime;
                 options.SlidingExpiration = true;

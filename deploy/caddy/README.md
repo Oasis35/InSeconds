@@ -29,6 +29,11 @@ cf. `docs/exploitation/deploiement.md` § Staging). Jamais déployé par la CI :
 `git pull` / `git reset --hard` qui modifie le `Caddyfile`, faire `docker restart caddy`, un
 `caddy reload` relirait l'ancien fichier (piège 26 du `CLAUDE.md` racine).
 
+Les deux hôtes du staging ajoutent `X-Robots-Tag: noindex, nofollow` (snippet `staging_noindex` du
+`Caddyfile`), au cas où Cloudflare Access serait levé un temps : Google a déjà exploré `dev.inseconds.cc`
+pendant un trou de ce genre. Après un déploiement, vérifier avec
+`curl -sI https://dev.inseconds.cc/ | grep -i x-robots` ; la prod ne doit pas porter cet en-tête.
+
 Seule route qui ne suit pas le domaine : `/sitemap.xml` du domaine du front (et de
 `dev.inseconds.cc`) part vers l'API (`inseconds.api`, `inseconds-staging.api`), qui liste les jours
 dont les réponses sont publiées ; le `sitemap.xml` statique du front ne sert que si cette route

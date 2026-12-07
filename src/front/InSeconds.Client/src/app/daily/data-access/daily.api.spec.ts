@@ -18,7 +18,7 @@ describe('DailyApi', () => {
   beforeEach(() => {
     client = {
       getToday: vi.fn(), startSession: vi.fn(), submitAnswer: vi.fn(), getTodayStats: vi.fn(),
-      getArchivePreview: vi.fn(), getDailyHistory: vi.fn(),
+      getArchivePreview: vi.fn(), getDailyHistory: vi.fn(), requestHint: vi.fn(),
     };
     TestBed.configureTestingModule({ providers: [DailyApi, { provide: DailyClient, useValue: client }] });
     api = TestBed.inject(DailyApi);
@@ -64,7 +64,7 @@ describe('DailyApi', () => {
       if (outcome.kind !== 'ok') return;
       expect(outcome.session.sessionId).toBe(9);
       expect(outcome.session.completedAnswers[0]).toMatchObject({ position: 1, score: 425, coverUrl: null, distribution: [], notFoundCount: 0 });
-      expect(outcome.session.currentTrack).toEqual({ position: 2, listenedSeconds: 2, failedAttempts: 1, artistFound: true, titleFound: false });
+      expect(outcome.session.currentTrack).toEqual({ position: 2, listenedSeconds: 2, failedAttempts: 1, artistFound: true, titleFound: false, hint: null });
     });
 
     it.each([
@@ -208,5 +208,49 @@ describe('DailyApi', () => {
     client['getDailyHistory'].mockReturnValue(throwError(() => problem(500, 'common.unexpected')));
 
     await expect(api.history(null)).rejects.toMatchObject({ status: 500, code: 'common.unexpected' });
+  });
+
+  describe('indices', () => {
+    it("rend l'indice et le stock en types du domaine", async () => {
+      client['requestHint'].mockReturnValue(of({
+        level: 4, hintsRemaining: 1,
+        facts: [{ kind: 'decade', value: '1990' }, { kind: 'artist_initials', value: 'D. P.' }, { kind: 'title_initials', value: 'G. L.' }],
+      }));
+
+      const outcome = await api.requestHint(11, 2);
+
+      expect(client['requestHint']).toHaveBeenCalledWith(11, { position: 2 });
+      expect(outcome).toEqual({
+        kind: 'ok', hintsRemaining: 1,
+        hint: { level: 4, facts: [{ kind: 'decade', value: '1990' }, { kind: 'artist_initials', value: 'D. P.' }, { kind: 'title_initials', value: 'G. L.' }] },
+      });
+    });
+
+    it.each([
+      ['daily.hint_locked', 'locked'],
+      ['daily.hint_limit_reached', 'limit'],
+      ['daily.track_lock_not_released', 'error'],
+    ])('le refus %s est une issue (%s), pas une exception', async (code, kind) => {
+      client['requestHint'].mockReturnValue(throwError(() => problem(409, code)));
+
+      expect(await api.requestHint(11, 1)).toEqual({ kind });
+    });
+
+    it("la reprise rend l'indice déjà pris et le stock restant", async () => {
+      client['startSession'].mockReturnValue(of({
+        sessionId: 11, tracks: [], streak: STREAK, isResuming: true, nextPosition: 1, completedAnswers: [], hintsRemaining: 1,
+        currentTrack: {
+          position: 1, listenedSeconds: 3, failedAttempts: 0,
+          hint: { level: 2, hintsRemaining: 1, facts: [{ kind: 'artist_initials', value: 'D. P.' }] },
+        },
+      } as unknown as StartSessionResponse));
+
+      const outcome = await api.start();
+
+      expect(outcome.kind).toBe('ok');
+      if (outcome.kind !== 'ok') return;
+      expect(outcome.session.hintsRemaining).toBe(1);
+      expect(outcome.session.currentTrack?.hint).toEqual({ level: 2, facts: [{ kind: 'artist_initials', value: 'D. P.' }] });
+    });
   });
 });
