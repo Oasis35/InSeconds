@@ -356,10 +356,10 @@ test.describe('Admin - pool', () => {
     await page.getByTestId('open-track').first().click();
     await page.getByTestId('detail-listen').click();
 
-    const modal = page.getByRole('dialog').filter({ hasText: 'Écouter l\'extrait' });
-    await expect(modal).toBeVisible();
+    // La feuille de détail du téléphone est aussi un dialog qui dit « Écouter l'extrait » : la modale d'écoute se reconnaît à son lecteur.
     // FakeDeezerHandler renvoie un extrait → lecteur prêt (bouton lecture/pause).
-    await expect(modal.getByTestId('preview-toggle')).toBeVisible();
+    const modal = page.getByRole('dialog').filter({ has: page.getByTestId('preview-toggle') });
+    await expect(modal).toBeVisible();
 
     await modal.getByRole('button', { name: 'Fermer' }).click();
     await expect(modal).not.toBeVisible();
