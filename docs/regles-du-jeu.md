@@ -61,7 +61,7 @@ Moins on écoute, plus on marque. Le score de base est un **lookup exact** du pa
 
 Un coup de pouce pour les joueurs qui débutent, rare pour ne pas rendre le jeu facile. Au Daily seulement (la Survie n'a pas d'indice).
 
-- **Un stock pour tout le défi** : `Daily:HintsPerChallenge` indices (2 par défaut, de 0 à 5), à placer où l'on veut parmi les morceaux. Le stock se lit sous le lecteur, en ampoules « du défi » (une ampoule se vide à chaque indice pris). Aucun point en moins : le coût est la rareté.
+- **Un stock pour tout le défi** : `Daily:HintsPerChallenge` indices (2 par défaut, de 0 à 5), à placer où l'on veut parmi les morceaux. Une pastille sous le lecteur ouvre l'indice (« Indice · Décennie »), et le stock restant pour tout le défi se lit à côté, en texte (« 2 restants »). Aucun point en moins : le coût est la rareté.
 - **Au clic seulement**, jamais automatiquement, sur le morceau en cours. Le niveau est celui que l'écoute **vue par le serveur** ouvre (`Daily:HintUnlockDurationsSeconds`, `[1, 3, 5, 10]`) et il est **figé à la prise** : prolonger l'écoute ensuite ne l'enrichit pas, et redemander le même indice ne coûte rien.
 - **Les niveaux ne se cumulent pas** (sauf le dernier) : de 1 s à 2 s la **décennie** (« Années 90 », d'après l'année de sortie ; année inconnue : les initiales de l'artiste), à 3 s les **initiales de l'artiste** (« D. P. », jamais la longueur des mots), à 5 s les **initiales du titre**, à 10 s les trois ensemble. Avant 1 s, pas d'indice (« Indice dès 1 s »).
 - Le bouton nomme le niveau que l'écoute choisie ouvre (« Décennie », « Initiales artiste », « Initiales titre », « Tout ») : le nom change quand on prolonge, avant la prise.

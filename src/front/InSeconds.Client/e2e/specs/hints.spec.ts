@@ -8,13 +8,13 @@ test.describe('Indices du défi', () => {
     await api.reseed();
   });
 
-  test("avant le premier seuil, pas d'indice ; à 1 s, la décennie, une ampoule se vide et le second essai reste offert", async ({ page }) => {
+  test("avant le premier seuil, pas d'indice ; à 1 s, la décennie, le stock passe à un et le second essai reste offert", async ({ page }) => {
     const game = new GamePage(page);
     const round = new BlindRoundPage(page);
     await game.startWithFakeClock();
     await round.waitForAutoStart();
 
-    // 0,5 s : « Indice dès 1 s », rien à toucher, les deux ampoules pleines.
+    // 0,5 s : « Indice dès 1 s », rien à toucher, le stock est de deux.
     await round.waitForAnswerInput();
     await expect(round.hintLocked).toBeVisible();
     await expect(round.hintButton).toHaveCount(0);
@@ -55,6 +55,8 @@ test.describe('Indices du défi', () => {
     await expect(round.hintExhausted).toBeVisible();
     await expect(round.hintButton).toHaveCount(0);
     await expect(round.hintStock).toHaveAttribute('data-remaining', '0');
+    // « Plus d'indice » le dit déjà : le compteur « 0 restant » n'est pas affiché.
+    await expect(round.hintStock).toBeHidden();
   });
 
   test("après un rechargement, la reprise retrouve l'indice pris et le stock", async ({ page }) => {

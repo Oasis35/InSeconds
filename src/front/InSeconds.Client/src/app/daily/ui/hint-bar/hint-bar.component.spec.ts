@@ -22,15 +22,16 @@ describe('HintBarComponent', () => {
     fixture.componentRef.setInput('error', inputs.error ?? null);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    return { fixture, el, bulbs: () => Array.from(el.querySelectorAll('[data-testid="hint-bulb"]')).map(b => b.getAttribute('data-full')) };
+    return { fixture, el, stock: () => el.querySelector<HTMLElement>('[data-testid="hint-stock"]')! };
   }
 
-  it("avant le premier seuil : « Indice dès… » grisé, aucun bouton, les deux ampoules pleines", () => {
-    const { el, bulbs } = render({ levelOffered: 0 });
+  it("avant le premier seuil : « Indice dès… » grisé, aucun bouton, le stock dit deux", () => {
+    const { el, stock } = render({ levelOffered: 0 });
 
     expect(el.querySelector('[data-testid="hint-locked"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
-    expect(bulbs()).toEqual(['true', 'true']);
+    expect(stock().getAttribute('data-remaining')).toBe('2');
+    expect(stock().textContent!.trim()).toBe('daily.hint.left');
   });
 
   it("disponible : un bouton qui nomme le niveau que l'écoute ouvre, et un clic demande l'indice", () => {
@@ -51,13 +52,14 @@ describe('HintBarComponent', () => {
     expect(el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!.disabled).toBe(true);
   });
 
-  it("pris : le texte de l'indice remplace le bouton, une ampoule est vide", () => {
-    const { el, bulbs } = render({ hint: DECADE, remaining: 1 });
+  it("pris : le texte de l'indice remplace le bouton, le stock baisse", () => {
+    const { el, stock } = render({ hint: DECADE, remaining: 1 });
 
     expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
     expect(el.querySelector('[data-testid="hint-taken"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid="hint-fact"]')).toHaveLength(1);
-    expect(bulbs()).toEqual(['true', 'false']);
+    expect(stock().getAttribute('data-remaining')).toBe('1');
+    expect(stock().textContent!.trim()).toBe('daily.hint.leftOne');
   });
 
   it("le niveau 4 montre les trois indices, dans l'ordre", () => {
@@ -86,12 +88,12 @@ describe('HintBarComponent', () => {
     expect(render().el.querySelector('[data-testid="hint-error"]')).toBeNull();
   });
 
-  it("stock vide : « plus d'indice », grisé, aucune ampoule pleine", () => {
-    const { el, bulbs } = render({ remaining: 0 });
+  it("stock vide : « plus d'indice », grisé, le compteur est masqué", () => {
+    const { el, stock } = render({ remaining: 0 });
 
     expect(el.querySelector('[data-testid="hint-exhausted"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
-    expect(bulbs()).toEqual(['false', 'false']);
+    expect(stock().hidden).toBe(true);
   });
 
   it("un indice déjà pris reste affiché même quand le stock est vide (c'est le dernier)", () => {
@@ -101,10 +103,17 @@ describe('HintBarComponent', () => {
     expect(el.querySelector('[data-testid="hint-exhausted"]')).toBeNull();
   });
 
-  it('le stock se dit aussi aux lecteurs d\'écran', () => {
+  it("le stock se lit en texte dans la rangée (une zone live), sans étiquette en double", () => {
     const { el } = render({ remaining: 1 });
 
-    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('role')).toBe('img');
-    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('data-remaining')).toBe('1');
+    const stock = el.querySelector('[data-testid="hint-stock"]')!;
+    expect(stock.getAttribute('aria-label')).toBeNull();
+    expect(stock.closest('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  it("la pastille de l'indice disponible nomme le niveau que l'écoute ouvre", () => {
+    const { el } = render({ levelOffered: 2 });
+
+    expect(el.querySelector('[data-testid="hint-button"]')!.textContent).toContain('daily.hint.level.2');
   });
 });
