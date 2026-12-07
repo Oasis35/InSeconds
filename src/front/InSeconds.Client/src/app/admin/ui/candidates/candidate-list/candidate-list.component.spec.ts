@@ -104,7 +104,7 @@ describe('CandidateListComponent', () => {
 
     // Le rang sans fans garde la pastille Deezer (le rang en tient lieu), mais pas la ligne de fans sous le titre.
     expect(rows()[0].querySelector('[data-testid="candidate-fans-line"]')).toBeNull();
-    for (const id of ['candidate-rank', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
+    for (const id of ['candidate-rank', 'candidate-fans', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
       expect(rows()[0].querySelector(`[data-testid="${id}"]`)).toBeNull();
   });
 
