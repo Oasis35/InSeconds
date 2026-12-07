@@ -22,6 +22,6 @@ assignees: ""
 
 **Tests et doc** : tests à lancer (back, Vitest, E2E, `lint:arch`) et doc à mettre à jour. Défaut : ceux que couvre le CLAUDE.md pour les fichiers touchés.
 
-**Revue avant « prêt »** : `relecteur-pr` et les gardiens concernés (code, da, rgpd). Défaut : `relecteur-pr`. Une fois la revue traitée et « CI OK » verte, la PR sort du brouillon d'elle-même.
+**Revue avant « prêt »** : `relecteur-pr` et les gardiens concernés (code, da, rgpd). Défaut : `relecteur-pr`. Une fois la revue traitée et « CI OK » verte, la PR sort du brouillon d'elle-même (conditions : skill `pr-staging`, § CI).
 
 **Critère de fin** : comment Clément le vérifie sur le staging.
