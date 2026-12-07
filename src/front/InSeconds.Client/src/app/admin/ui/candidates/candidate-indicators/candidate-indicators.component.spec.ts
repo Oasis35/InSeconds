@@ -27,7 +27,13 @@ describe('CandidateIndicatorsComponent', () => {
     expect(render(candidate({ rank: null, artistFans: 4_100_000 })).lines()).toEqual(['candidate-data-deezer']);
 
     TestBed.resetTestingModule();
-    expect(render(candidate({ rank: 845_000, artistFans: null })).lines()).toEqual([]);
+    expect(render(candidate({ rank: 845_000, artistFans: null })).lines()).toEqual(['candidate-data-deezer']);
+  });
+
+  it('sans fans mais avec un rang, la pastille Deezer reste et montre le rang', () => {
+    const { q } = render(candidate({ rank: 1_000_000, artistFans: null }));
+    expect(q('candidate-data-deezer')).not.toBeNull();
+    expect(q('candidate-fans')!.textContent!.replace(/\s/g, ' ')).toContain('1');
   });
 
   it('montre le logo de Deezer, jamais son nom en texte', () => {

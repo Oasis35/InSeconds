@@ -6,7 +6,7 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
 /**
  * La bande d'indicateurs d'une ligne du sas : **deux pastilles collées à leur contenu**, sans libellé (le nom de la source est en infobulle) :
  * « nos joueurs » (fond bleu glace : personnes + voix des contributeurs, micro + taux « Trouvé » de l'artiste au pool) et Deezer (fond violet léger,
- * cœur du logo officiel, rogné sans être modifié, puis les fans). Une source sans donnée n'a pas d'indicateur : ni tiret ni « 0 ». Sur PC chaque pastille a
+ * cœur du logo officiel, rogné sans être modifié, puis les fans, ou le rang tant que les fans manquent : la pastille ne disparaît jamais quand Deezer a une donnée). Une source sans donnée n'a pas d'indicateur : ni tiret ni « 0 ». Sur PC chaque pastille a
  * son emplacement de largeur fixe, donc les colonnes restent alignées d'une ligne à l'autre ; sur téléphone seule la pastille « nos joueurs » reste sur la
  * ligne (les fans de Deezer sont sous le titre, le rang dans le détail).
  *
@@ -41,13 +41,13 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
         }
       </span>
       <span class="hidden lg:flex lg:w-28 items-center">
-        @if (has('deezer') && candidate().artistFans !== null) {
+        @if (has('deezer') && (candidate().artistFans !== null || candidate().rank !== null)) {
           <span class="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer"
-            [title]="'admin.candidates.indicator.fans' | translate">
+            [title]="(candidate().artistFans !== null ? 'admin.candidates.indicator.fans' : 'admin.candidates.indicator.rank') | translate">
             <span class="block w-5 h-5 overflow-hidden shrink-0">
               <img src="logos/deezer.svg" alt="Deezer" class="block h-5 w-auto max-w-none" data-testid="source-logo-deezer" />
             </span>
-            <span class="text-sm tabular-nums" style="color:var(--text-hi)" data-testid="candidate-fans">{{ candidate().artistFans! | appCompact }}</span>
+            <span class="text-sm tabular-nums" style="color:var(--text-hi)" data-testid="candidate-fans">{{ (candidate().artistFans ?? candidate().rank!) | appCompact }}</span>
           </span>
         }
       </span>

@@ -102,12 +102,14 @@ describe('CandidateListComponent', () => {
   it('une source sans donnée n\'a pas de ligne : ni taux, ni vote, ni fans quand ils manquent', () => {
     const { rows } = render([candidate({ id: 1, rank: 500_000 })]);
 
-    for (const id of ['candidate-rank', 'candidate-fans', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
+    // Le rang sans fans garde la pastille Deezer (le rang en tient lieu), mais pas la ligne de fans sous le titre.
+    expect(rows()[0].querySelector('[data-testid="candidate-fans-line"]')).toBeNull();
+    for (const id of ['candidate-rank', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
       expect(rows()[0].querySelector(`[data-testid="${id}"]`)).toBeNull();
   });
 
   it('n\'affiche jamais zéro à la place d\'une valeur absente, mais montre zéro quand Deezer l\'a dit', () => {
-    const { rows } = render([candidate({ id: 1, artistFans: 0 }), candidate({ id: 2, artistFans: null })]);
+    const { rows } = render([candidate({ id: 1, artistFans: 0 }), candidate({ id: 2, artistFans: null, rank: null })]);
 
     expect(rows()[0].querySelector('[data-testid="candidate-fans"]')!.textContent).toContain('0');
     expect(rows()[1].querySelector('[data-testid="candidate-fans"]')).toBeNull();
