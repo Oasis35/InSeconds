@@ -102,8 +102,7 @@ describe('CandidateListComponent', () => {
   it('une source sans donnée n\'a pas de ligne : ni taux, ni vote, ni fans quand ils manquent', () => {
     const { rows } = render([candidate({ id: 1, rank: 500_000 })]);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-rank"]')).not.toBeNull();
-    for (const id of ['candidate-fans', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
+    for (const id of ['candidate-rank', 'candidate-fans', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
       expect(rows()[0].querySelector(`[data-testid="${id}"]`)).toBeNull();
   });
 
@@ -143,14 +142,14 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector('[data-testid="candidate-priority"]')!.textContent).toBe('A');
   });
 
-  it('les boutons sont des icônes de 44 px, avec une infobulle et un nom accessible, sans texte', () => {
+  it('les boutons font 44 px, avec une infobulle et un nom accessible ; seul « Ajouter » porte un texte (sur PC)', () => {
     const { el } = render([candidate({ id: 1 })]);
 
     for (const id of ['candidate-add', 'candidate-vote', 'candidate-dismiss']) {
       const button = el.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
       expect(button.style.minHeight).toBe('2.75rem');
       expect(button.querySelector('svg')).not.toBeNull();
-      expect(button.textContent!.trim()).toBe('');
+      expect(button.textContent!.trim()).toBe(id === 'candidate-add' ? 'admin.candidates.addOne' : '');
       expect(button.getAttribute('aria-label')).toContain('admin.candidates');
       expect(button.getAttribute('title')).toBe(button.getAttribute('aria-label'));
     }
@@ -327,5 +326,39 @@ describe('CandidateListComponent', () => {
     const { rows } = render([candidate({ id: 1, preview: 'missing', isDismissed: true })], [], true);
 
     expect(rows()[0].querySelector<HTMLInputElement>('[data-testid="candidate-check"]')!.disabled).toBe(false);
+  });
+
+  it('le menu « ⋯ » du téléphone porte Au vote (ou Retirer) et Écarter, avec les mêmes appels que les boutons du PC', () => {
+    const { rows, dismissed, fixture } = render([candidate({ id: 1 }), candidate({ id: 2, inVote: true })]);
+    const voted: number[] = [];
+    const withdrawn: number[] = [];
+    fixture.componentInstance.vote.subscribe(id => voted.push(id));
+    fixture.componentInstance.withdraw.subscribe(id => withdrawn.push(id));
+    const open = (row: Element) => {
+      row.querySelector<HTMLButtonElement>('[data-testid="candidate-more"]')!.click();
+      fixture.detectChanges();
+    };
+
+    open(rows()[0]);
+    rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-menu-vote"]')!.click();
+    fixture.detectChanges();
+    expect(voted).toEqual([1]);
+
+    open(rows()[1]);
+    expect(rows()[1].querySelector('[data-testid="candidate-menu-vote"]')).toBeNull();
+    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-menu-withdraw"]')!.click();
+    fixture.detectChanges();
+    expect(withdrawn).toEqual([2]);
+
+    open(rows()[1]);
+    rows()[1].querySelector<HTMLButtonElement>('[data-testid="candidate-menu-dismiss"]')!.click();
+    expect(dismissed).toEqual([2]);
+  });
+
+  it('les écartés n\'ont pas de menu « ⋯ » : seul « Remettre » reste', () => {
+    const { rows } = render([candidate({ id: 1, isDismissed: true })], [], true);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-more"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-restore"]')).not.toBeNull();
   });
 });

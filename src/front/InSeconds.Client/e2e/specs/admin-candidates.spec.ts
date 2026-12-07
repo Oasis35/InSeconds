@@ -42,14 +42,15 @@ test.describe('Admin - sas À valider', () => {
     expect(after).toBe(before);
   });
 
-  test('montre sous le titre les indicateurs par source : rang et fans de l\'artiste (Deezer), l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
+  test('montre les indicateurs par source : les fans de l\'artiste sur la pastille Deezer, le rang dans le détail, l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
     // Les fans arrivent après la lecture du morceau (une pause d'un lot, puis la relecture de la liste) : plus que les 30 s d'un test ordinaire.
     test.slow();
     await openCandidates(page, api, [{ deezerTrackId: 6000001 }]);
     const row = rowOf(page, 'E2E Track 6000001');
 
     await expect(row.getByTestId('candidate-source')).toBeVisible();
-    await expect(row.getByTestId('candidate-rank')).toBeVisible();
+    // Le rang ne se lit que dans le détail : rien sur la ligne repliée.
+    await expect(row.getByTestId('candidate-rank')).toHaveCount(0);
     // Les fans de l'artiste arrivent juste après la lecture du morceau : la liste est relue le temps qu'ils viennent.
     await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
     await expect(row.getByTestId('source-logo-deezer')).toBeVisible();
@@ -57,9 +58,10 @@ test.describe('Admin - sas À valider', () => {
     await expect(row.getByTestId('candidate-found')).toHaveCount(0);
     await expect(row.getByTestId('candidate-vote-summary')).toHaveCount(0);
 
-    // Rang et fans se lisent sur la pastille, l'année sur la ligne de l'artiste : rien à déplier.
-    await expect(row.getByTestId('candidate-indicators')).toBeDisabled();
+    // Le détail se déplie au toucher de la bande et dit le rang, sans changer la hauteur de la ligne repliée.
     await expect(row.getByTestId('candidate-details')).toHaveCount(0);
+    await row.getByTestId('candidate-indicators').click();
+    await expect(row.getByTestId('candidate-rank')).toBeVisible();
   });
 
   test('trie la liste par un indicateur depuis « Filtres », le tri compte dans le chiffre des filtres', async ({ page, api }) => {

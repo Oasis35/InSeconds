@@ -1150,7 +1150,8 @@
       "voteDone": "{{ changed }} sent to the vote, {{ skipped }} skipped (cap reached, not read, no preview or already in the vote).",
       "withdrawDone": "{{ changed }} withdrawn from the vote, {{ skipped }} skipped.",
       "voteTotals": "{{ yes }} yes · {{ no }} no · {{ unknown }} don't know it",
-      "voteTooFew": "Only {{ count }} vote(s): too few to conclude.",
+      "voteTooFew": "Too few votes to conclude.",
+      "moreActions": "More actions for this track",
       "sortBy": "Sort by",
       "sort": {
         "default": "Priority, then rank",
@@ -1167,7 +1168,8 @@
       },
       "dataSource": {
         "contributors": "Contributors",
-        "players": "Players"
+        "players": "Players",
+        "deezer": "Deezer"
       },
       "indicator": {
         "voteYes": "{{ yes }} yes / {{ total }}",

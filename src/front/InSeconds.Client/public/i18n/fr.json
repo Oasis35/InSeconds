@@ -1150,7 +1150,8 @@
       "voteDone": "{{ changed }} soumis au vote, {{ skipped }} ignoré(s) (plafond atteint, pas lu, sans extrait ou déjà au vote).",
       "withdrawDone": "{{ changed }} retiré(s) du vote, {{ skipped }} ignoré(s).",
       "voteTotals": "{{ yes }} oui · {{ no }} non · {{ unknown }} ne connaît pas",
-      "voteTooFew": "Seulement {{ count }} vote(s) : trop peu pour conclure.",
+      "voteTooFew": "Trop peu de votes pour conclure.",
+      "moreActions": "Autres actions du morceau",
       "sortBy": "Trier par",
       "sort": {
         "default": "Priorité, puis rang",
@@ -1167,7 +1168,8 @@
       },
       "dataSource": {
         "contributors": "Contributeurs",
-        "players": "Joueurs"
+        "players": "Joueurs",
+        "deezer": "Deezer"
       },
       "indicator": {
         "voteYes": "{{ yes }} oui / {{ total }}",

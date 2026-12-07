@@ -85,11 +85,11 @@ export function sourcesWithData(candidate: Candidate, open: boolean): readonly D
 }
 
 /**
- * La bande a de quoi se déplier : un détail que les pastilles ne montrent pas (voix du vote, proposants, réponses derrière le taux, playlists).
- * Rang et fans de Deezer se lisent déjà en entier sur la pastille, et l'année est sur la ligne de l'artiste : ils ne suffisent pas.
+ * La bande a de quoi se déplier : un détail que les pastilles ne montrent pas (voix du vote, proposants, réponses derrière le taux, rang Deezer, playlists).
+ * Les fans de Deezer se lisent déjà sur la pastille (sur la ligne, sous le titre, au téléphone), et l'année est sur la ligne de l'artiste : ils ne suffisent pas.
  */
 export function isExpandable(candidate: Candidate): boolean {
-  return isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.playlistCount !== null;
+  return isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null;
 }
 
 /** La carte a de quoi montrer une bande : au moins une source avec une donnée. */
