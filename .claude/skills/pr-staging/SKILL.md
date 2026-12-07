@@ -55,4 +55,4 @@ En PowerShell : `$env:GIT_AUTHOR_NAME='Clément'; $env:GIT_AUTHOR_EMAIL='clement
 - Le seul check exigé est « CI OK ». Un run n'est vert que s'il est **allé au bout** : un run annulé par un push suivant ne prouve rien.
 - Suivre avec `gh pr checks <numéro>` ou `gh run list --branch feat/$ARGUMENTS` ; un échec se lit avec `gh run view <id> --log-failed`.
 - Un avertissement SonarCloud se traite dans la même PR.
-- Sortir du brouillon seulement quand Clément le demande.
+- **Sortie du brouillon sans nouveau go** : quand `relecteur-pr` (et les gardiens concernés) sont passés avec leurs constats traités dans la PR, que « CI OK » est verte sur un run allé au bout et que SonarCloud n'a rien de neuf, lancer `gh pr ready <numéro>` sans le redemander. Clément n'a plus qu'à merger (merge commit, jamais squash), et Claude ne merge jamais. Reste à lui demander, une fois : une décision que le brief ne tranche pas, un constat qui appelle un choix, une CI rouge qu'on ne sait pas corriger.
