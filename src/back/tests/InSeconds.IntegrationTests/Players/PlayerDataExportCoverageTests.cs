@@ -11,7 +11,7 @@ namespace InSeconds.IntegrationTests.Players;
 /// Ce que la garde voit : les colonnes nommées <c>player_id</c> et, par une seconde lecture du schéma, les autres clés étrangères vers <c>players.players</c>
 /// (<c>owner_id</c>, <c>created_by</c>…). Ce qu'elle ne prouve pas : que la colonne sorte vraiment dans la copie. Les listes ci-dessous sont des
 /// déclarations écrites à la main, qui obligent à décider pour une table nouvelle ; le contenu de chaque section relève des tests d'export de son module
-/// (<see cref="PlayerDataTests"/>, <c>RunsPlayerDataTests</c>, <c>SocialRankingAndDataTests</c>). Les réponses (<c>daily.answers</c>, <c>runs.answers</c>) tiennent
+/// (<see cref="PlayerDataTests"/>, <c>SocialRankingAndDataTests</c>). Les réponses (<c>daily.answers</c>) tiennent
 /// à leur session par <c>session_id</c> : elles sortent avec elle et partent en cascade.
 /// </para>
 /// </summary>
@@ -29,12 +29,7 @@ public class PlayerDataExportCoverageTests(PostgresFixture postgres) : IAsyncLif
         ["players.auth_tokens"] = "account",       // AccountExport.EmailChangeRequests : la nouvelle adresse demandée (les jetons de connexion n'ont pas de player_id)
         ["players.device_sessions"] = "devices",   // DeviceExport : les appareils connectés
         ["players.account_permissions"] = "account", // AccountExport.Permissions : ses droits et la date de chaque octroi
-        ["runs.player_levels"] = "runs",           // Level
-        ["runs.received_challenges"] = "runs",     // ReceivedChallenges : les défis d'amis reçus
-        ["runs.records"] = "runs",                 // Record
-        ["runs.sessions"] = "runs",                // Games : les parties et leurs réponses
         ["social.group_members"] = "social",       // Groups : ses groupes, jamais les pseudos des autres membres
-        ["social.ranking_identity"] = "social",    // RankingIdentity : son alias au classement général
     };
 
     /// <summary>Les tables que la copie ne contient pas, et pourquoi : rien de plus que ce que la personne a déjà, ou rien de personnel.</summary>
@@ -46,7 +41,6 @@ public class PlayerDataExportCoverageTests(PostgresFixture postgres) : IAsyncLif
     /// <summary>Les colonnes qui désignent un joueur sous un autre nom que <c>player_id</c> (clé étrangère vers <c>players.players</c>), et ce qui les porte.</summary>
     private static readonly Dictionary<string, string> OtherReferences = new()
     {
-        ["runs.challenges.created_by"] = "runs",   // CreatedChallenges : les playlists qu'il a créées
         ["social.groups.owner_id"] = "social",     // Groups : IsOwner, son rôle dans chaque groupe
     };
 

@@ -76,10 +76,6 @@ public class SocialAccessAndRevealTests(PostgresFixture postgres) : IAsyncLifeti
         var detailForBob = (await bob.Client.GetFromJsonAsync<GroupDetailResponse>($"/api/social/groups/{group.Id}", Ct))!;
         Assert.Equal(["Alice", "Bob", "Carol"], detailForAlice.Members.Select(m => m.Pseudo).Order());
         Assert.Equal(detailForBob.Members.Select(m => (m.Pseudo, m.IsOwner)).Order(), detailForAlice.Members.Select(m => (m.Pseudo, m.IsOwner)).Order());
-        var rankingForAlice = (await alice.Client.GetFromJsonAsync<GroupRankingResponse>($"/api/social/groups/{group.Id}/ranking", Ct))!;
-        var rankingForBob = (await bob.Client.GetFromJsonAsync<GroupRankingResponse>($"/api/social/groups/{group.Id}/ranking", Ct))!;
-        Assert.Equal(["Alice", "Bob", "Carol"], rankingForAlice.Entries.Select(e => e.Pseudo).Order());
-        Assert.Equal(rankingForBob.Entries.Select(e => (e.Rank, e.Pseudo, e.Performance, e.Points)), rankingForAlice.Entries.Select(e => (e.Rank, e.Pseudo, e.Performance, e.Points)));
     }
 
     // Les noms des champs que chaque classement d'un groupe a le droit de rendre, une liste par route : un champ de plus (un titre, un identifiant de

@@ -21,12 +21,7 @@ public static class SocialModule
         services.AddSingleton<SocialMetrics>();
         services.AddScoped<IGroupStore, EfGroupStore>();
         services.AddScoped<ISocialQueries, EfSocialQueries>();
-        services.AddScoped<IRankingIdentityStore, EfRankingIdentityStore>();
-        services.AddScoped<IReservedPseudos, SocialReservedPseudos>();
-        services.AddScoped<GroupRanking>();
         services.AddScoped<GroupScores>();
-        services.TryAddSingleton<GeneralRankingCache>();
-        services.AddExceptionHandler<AliasConflictExceptionHandler>();
         return services;
     }
 
@@ -37,7 +32,6 @@ public static class SocialModule
     public static IServiceCollection AddSocialPlayerData(this IServiceCollection services)
     {
         // L'effacement vide le classement général gardé ; la commande de secours n'a pas le reste du module.
-        services.TryAddSingleton<GeneralRankingCache>();
         return services.AddScoped<IPlayerDataContributor, SocialPlayerData>();
     }
 }

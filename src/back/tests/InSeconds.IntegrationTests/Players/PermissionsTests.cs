@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Players.Application;
-using InSeconds.Api.Modules.Runs.Application;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.AspNetCore.Mvc;
 
@@ -37,7 +36,7 @@ public class PermissionsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     private async Task<bool> HasAccessAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<RunsMeResponse>("/api/runs/me", Ct))!.HasAccess;
+        (await client.GetFromJsonAsync<PlayerMeResponse>("/api/players/me", Ct))!.Permissions.Contains(Tester);
 
     [Fact]
     public async Task Definitions_ListentLeTesteur_AccordableEtNonSensible()
@@ -157,7 +156,7 @@ public class PermissionsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LeTesteur_OuvreLaSurvie_SeulementCeluiQuiLAEt_LAdminNEnAPasDOffice()
+    public async Task LeTesteur_SeulementCeluiQuiLAEt_LAdminNEnAPasDOffice()
     {
         var invited = await _game.NewPlayerAsync("Invited");
         var other = await _game.NewPlayerAsync("Other");

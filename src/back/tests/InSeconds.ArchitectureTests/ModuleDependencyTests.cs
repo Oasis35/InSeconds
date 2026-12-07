@@ -14,7 +14,7 @@ public class ModuleDependencyTests
     private static readonly Assembly Api = typeof(Program).Assembly;
 
     /// <summary>
-    /// Un noyau (Players, Catalogue) ne connaît **aucun mode** (Daily, plus tard Runs), pas même par ses <c>Contracts</c>, sans exception. Un mode
+    /// Un noyau (Players, Catalogue) ne connaît **aucun mode** (Daily), pas même par ses <c>Contracts</c>, sans exception. Un mode
     /// implémente un contrat du noyau (<c>IPlayerDataContributor</c> pour les droits RGPD, <c>IAccountCreationHook</c> pour la création d'un compte,
     /// <c>ITrackUsage</c> pour l'usage des morceaux), que le noyau appelle sans savoir quel mode le fournit.
     /// </summary>
@@ -116,7 +116,7 @@ public class ModuleDependencyTests
     }
 
     /// <summary>
-    /// Un mode (Daily, plus tard Runs) s'appuie sur Catalogue (les morceaux, leur usage) et sur Gameplay (tirage, manche) : jamais l'inverse. L'usage
+    /// Un mode (Daily) s'appuie sur Catalogue (les morceaux, leur usage) et sur Gameplay (tirage, manche) : jamais l'inverse. L'usage
     /// des morceaux est un contrat de Catalogue que chaque mode remplit (<c>ITrackUsage</c>, ajouté, jamais remplacé), sans que Catalogue connaisse un mode.
     /// </summary>
     [Fact]
@@ -157,23 +157,8 @@ public class ModuleDependencyTests
         }
     }
 
-    /// <summary>Daily et Runs ne se voient pas : la règle générale ci-dessus, écrite pour ces deux modes.</summary>
-    [Fact]
-    public void DailyEtRuns_NeSeVoientPas()
-    {
-        foreach (var (mode, other) in new[] { ("Daily", "Runs"), ("Runs", "Daily") })
-        {
-            var result = Types.InAssembly(Api)
-                .That().ResideInNamespace($"{ModulesNamespace}.{mode}")
-                .ShouldNot().HaveDependencyOnAny($"{ModulesNamespace}.{other}")
-                .GetResult();
-
-            Assert.True(result.IsSuccessful, $"{mode} voit {other} : {string.Join(", ", result.FailingTypeNames ?? [])}");
-        }
-    }
-
     /// <summary>
-    /// Social (les groupes entre amis) est un noyau : il ne voit ni Daily, ni Runs, ni Catalogue, ni Gameplay, ni Deezer, et des joueurs que leurs
+    /// Social (les groupes entre amis) est un noyau : il ne voit ni Daily, ni Catalogue, ni Gameplay, ni Deezer, et des joueurs que leurs
     /// <c>Contracts</c>. Il reçoit la performance et les scores de chaque mode par des contrats qu'il définit (<c>IMemberPerformanceSource</c>, <c>IMemberScoreSource</c>).
     /// </summary>
     [Fact]
@@ -184,7 +169,7 @@ public class ModuleDependencyTests
 
         var result = social
             .ShouldNot().HaveDependencyOnAny(
-                "InSeconds.Deezer", "InSeconds.Waveform", $"{ModulesNamespace}.Daily", $"{ModulesNamespace}.Runs",
+                "InSeconds.Deezer", "InSeconds.Waveform", $"{ModulesNamespace}.Daily",
                 $"{ModulesNamespace}.Catalogue", $"{ModulesNamespace}.Gameplay",
                 $"{ModulesNamespace}.Players.Domain", $"{ModulesNamespace}.Players.Application", $"{ModulesNamespace}.Players.Persistence",
                 $"{ModulesNamespace}.Players.Auth")
@@ -193,11 +178,11 @@ public class ModuleDependencyTests
         Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
     }
 
-    /// <summary>Daily et Runs ne voient de Social que son contrat (<c>Social.Contracts</c>) : jamais ses groupes, sa persistance ni ses routes.</summary>
+    /// <summary>Daily ne voit de Social que son contrat (<c>Social.Contracts</c>) : jamais ses groupes, sa persistance ni ses routes.</summary>
     [Fact]
-    public void DailyEtRuns_NeVoientDeSocialQueSesContrats()
+    public void Daily_NeVoitDeSocialQueSesContrats()
     {
-        foreach (var mode in new[] { "Daily", "Runs" })
+        foreach (var mode in new[] { "Daily" })
         {
             var result = Types.InAssembly(Api)
                 .That().ResideInNamespace($"{ModulesNamespace}.{mode}")
@@ -210,45 +195,20 @@ public class ModuleDependencyTests
     }
 
     /// <summary>
-    /// Les sources des classements d'un groupe sont des contrats de Social que **les modes** implémentent, jamais Social lui-même. Le Défi du jour donne
-    /// des scores (<c>IMemberScoreSource</c> : un classement par mode) et pas de performance (<c>IMemberPerformanceSource</c>) : Social ne fait pas la
-    /// moyenne du Défi et de la Survie.
+    /// La source du classement par score d'un groupe est un contrat de Social que **les modes** implémentent, jamais Social lui-même : le Défi du jour
+    /// donne des scores (<c>IMemberScoreSource</c> : un classement par mode).
     /// </summary>
     [Fact]
-    public void SourcesDesClassements_ImplementeesParLesModes_LeDefiDonneDesScoresPasUneMoyenne()
+    public void SourceDuClassement_ImplementeeParLesModes_LeDefiDonneDesScores()
     {
         var implementations = Api.GetTypes()
-            .Where(t => t is { IsClass: true, IsAbstract: false })
-            .SelectMany(t => new[] { typeof(IMemberScoreSource), typeof(IMemberPerformanceSource) }
-                .Where(contract => contract.IsAssignableFrom(t)).Select(contract => (Type: t, Contract: contract.Name)))
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IMemberScoreSource).IsAssignableFrom(t))
             .ToList();
 
-        Assert.All(implementations, i => Assert.True(
-            ModuleRules.Modes.Any(mode => i.Type.Namespace!.StartsWith(ModuleRules.Namespace(mode) + ".", StringComparison.Ordinal)),
-            $"{i.Type.FullName} implémente {i.Contract} hors d'un mode"));
-        Assert.Contains(implementations, i => i.Contract == nameof(IMemberScoreSource) && i.Type.Namespace!.Contains(".Daily.", StringComparison.Ordinal));
-        Assert.DoesNotContain(implementations, i => i.Contract == nameof(IMemberPerformanceSource) && i.Type.Namespace!.Contains(".Daily.", StringComparison.Ordinal));
-    }
-
-    /// <summary>
-    /// Runs, comme Daily, lit les morceaux et les joueurs par les contrats de Catalogue et de Players, la manche par ceux de Gameplay :
-    /// jamais leur domaine, leur persistance ni Deezer.
-    /// </summary>
-    [Fact]
-    public void Runs_NeDependQueDesContratsDesAutresModules_EtPasDeDeezer()
-    {
-        var runs = Types.InAssembly(Api).That().ResideInNamespace($"{ModulesNamespace}.Runs");
-        Assert.NotEmpty(runs.GetTypes());
-
-        var result = runs
-            .ShouldNot().HaveDependencyOnAny(
-                "InSeconds.Deezer", "InSeconds.Waveform", $"{ModulesNamespace}.Daily",
-                $"{ModulesNamespace}.Players.Domain", $"{ModulesNamespace}.Players.Application", $"{ModulesNamespace}.Players.Persistence",
-                $"{ModulesNamespace}.Catalogue.Domain", $"{ModulesNamespace}.Catalogue.Application", $"{ModulesNamespace}.Catalogue.Persistence",
-                $"{ModulesNamespace}.Gameplay.Domain")
-            .GetResult();
-
-        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+        Assert.All(implementations, t => Assert.True(
+            ModuleRules.Modes.Any(mode => t.Namespace!.StartsWith(ModuleRules.Namespace(mode) + ".", StringComparison.Ordinal)),
+            $"{t.FullName} implémente IMemberScoreSource hors d'un mode"));
+        Assert.Contains(implementations, t => t.Namespace!.Contains(".Daily.", StringComparison.Ordinal));
     }
 
     /// <summary>Daily, comme Gameplay, ne touche ni au web des autres ni à Deezer : il lit les morceaux par le contrat de Catalogue.</summary>

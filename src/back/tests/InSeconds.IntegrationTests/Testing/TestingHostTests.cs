@@ -39,7 +39,7 @@ public class TestingHostTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var reset = await response.Content.ReadFromJsonAsync<ResetResponse>(TestContext.Current.CancellationToken);
-        Assert.Equal(["catalogue", "daily", "module_test", "players", "runs", "social"], reset!.Schemas);
+        Assert.Equal(["catalogue", "daily", "module_test", "players", "social"], reset!.Schemas);
         Assert.Equal(0, await CountAsync("module_test.items"));
         Assert.Equal(1, await CountAsync("public.\"Players\""));
         Assert.Equal(settingsBefore, await CountAsync("infra.settings"));
@@ -119,17 +119,6 @@ public class TestingHostTests(PostgresFixture postgres) : IAsyncLifetime
         // Le cache est vidé aussi : la même recherche repart chez Deezer.
         await client.GetAsync("/api/catalogue/search?q=daft-punk", TestContext.Current.CancellationToken);
         Assert.Single(deezer.Requests);
-    }
-
-    [Fact]
-    public async Task RunsLatestTracks_SansPlaylist_404()
-    {
-        var client = _host.CreateClient();
-        await client.PostAsync("/api/e2e/reset", null, TestContext.Current.CancellationToken);
-
-        var response = await client.GetAsync("/api/e2e/runs/latest-tracks", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Theory]

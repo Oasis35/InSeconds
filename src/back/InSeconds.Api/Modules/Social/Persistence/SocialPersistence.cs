@@ -45,24 +45,6 @@ internal sealed class GroupMemberConfiguration : IEntityTypeConfiguration<GroupM
     }
 }
 
-internal sealed class RankingIdentityConfiguration : IEntityTypeConfiguration<RankingIdentity>
-{
-    /// <summary>L'index unique des alias : la règle d'unicité tient même si deux tirages se croisaient malgré le verrou.</summary>
-    public const string AliasIndex = "ix_ranking_identity_alias";
-
-    public void Configure(EntityTypeBuilder<RankingIdentity> builder)
-    {
-        builder.ToTable("ranking_identity", DbSchemas.Social);
-        builder.HasKey(i => i.PlayerId);
-        builder.Property(i => i.PlayerId).ValueGeneratedNever();
-        // citext : « Hibou rêveur 12 » et « hibou rêveur 12 » sont le même alias.
-        builder.Property(i => i.Alias).HasColumnType("citext").HasMaxLength(MusicalAlias.MaxLength).IsRequired();
-        builder.HasIndex(i => i.Alias).IsUnique().HasDatabaseName(AliasIndex);
-        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
-            .HasForeignKey(nameof(RankingIdentity.PlayerId)).OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
 // Implémentations publiques : Wolverine construit lui-même les dépendances des endpoints (code généré), et refuse une implémentation interne.
 
 public sealed class EfGroupStore(InSecondsDbContext db) : IGroupStore
@@ -109,49 +91,8 @@ public sealed class EfGroupStore(InSecondsDbContext db) : IGroupStore
     }
 }
 
-public sealed class EfRankingIdentityStore(InSecondsDbContext db) : IRankingIdentityStore
-{
-    /// <summary>Le verrou des tirages d'alias : un seul entier, tous les tirages se suivent (ils sont rares et courts).</summary>
-    private const int AliasLockNamespace = 0x53_4F_41_4C; // « SOAL »
-
-    public Task<RankingIdentity?> FindAsync(Guid playerId, CancellationToken ct) =>
-        db.Set<RankingIdentity>().FirstOrDefaultAsync(i => i.PlayerId == playerId, ct);
-
-    public Task<bool> IsAliasTakenAsync(string alias, CancellationToken ct) =>
-        db.Set<RankingIdentity>().AsNoTracking().AnyAsync(i => i.Alias == alias, ct);
-
-    public async Task LockAliasDrawAsync(CancellationToken ct)
-    {
-        if (db.Database.CurrentTransaction is null)
-            throw new InvalidOperationException("Le tirage d'un alias doit tourner dans une transaction.");
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({AliasLockNamespace}, 0)", ct);
-    }
-
-    public void Add(RankingIdentity identity) => db.Set<RankingIdentity>().Add(identity);
-
-    public void Remove(RankingIdentity identity) => db.Set<RankingIdentity>().Remove(identity);
-}
-
-/// <summary>
-/// Les alias du classement général, vus de Players (<see cref="IReservedPseudos"/>) : un compte ne prend pas pour pseudo l'alias d'un autre joueur.
-/// </summary>
-public sealed class SocialReservedPseudos(InSecondsDbContext db) : IReservedPseudos
-{
-    public Task<bool> IsReservedAsync(string name, Guid? exceptPlayerId, CancellationToken ct) =>
-        db.Set<RankingIdentity>().AsNoTracking().AnyAsync(i => i.Alias == name && i.PlayerId != exceptPlayerId, ct);
-}
-
 public sealed class EfSocialQueries(InSecondsDbContext db) : ISocialQueries
 {
-    public async Task<IReadOnlyDictionary<Guid, string>> GetAliasesAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(playerIds);
-        if (playerIds.Count == 0)
-            return new Dictionary<Guid, string>();
-        var ids = playerIds.Distinct().ToList();
-        return await db.Set<RankingIdentity>().AsNoTracking().Where(i => ids.Contains(i.PlayerId)).ToDictionaryAsync(i => i.PlayerId, i => i.Alias, ct);
-    }
-
     public async Task<IReadOnlyList<GroupView>> ListGroupsOfAsync(Guid playerId, CancellationToken ct)
     {
         var groups = await db.Set<Group>().AsNoTracking()
@@ -198,9 +139,9 @@ public sealed class EfSocialQueries(InSecondsDbContext db) : ISocialQueries
 /// <summary>
 /// La copie et l'effacement des données de groupe d'un joueur (ses droits RGPD) : Social est un contributeur de Players, comme les modes de jeu.
 /// Enregistré par <c>ApiComposition.AddPlayerDataContributors</c>. La copie ne contient que ce qui le concerne : ses groupes (nom, date, son rôle), jamais
-/// les pseudos des autres membres ; et le nom sous lequel il apparaît au classement général (son pseudo, ou son alias et la date du tirage).
+/// les pseudos des autres membres.
 /// </summary>
-public sealed class SocialPlayerData(InSecondsDbContext db, GeneralRankingCache cache) : IPlayerDataContributor
+public sealed class SocialPlayerData(InSecondsDbContext db) : IPlayerDataContributor
 {
     public string Module => "social";
 
@@ -212,9 +153,7 @@ public sealed class SocialPlayerData(InSecondsDbContext db, GeneralRankingCache 
                             orderby m.JoinedAt, g.Id
                             select new SocialGroupExport(g.Name, g.OwnerId == playerId, m.JoinedAt, g.CreatedAt, g.Members.Count))
             .ToListAsync(ct);
-        var identity = await db.Set<RankingIdentity>().AsNoTracking()
-            .Where(i => i.PlayerId == playerId).Select(i => new SocialRankingIdentityExport("alias", i.Alias, i.ChosenAt)).FirstOrDefaultAsync(ct);
-        return new SocialDataExport(groups, identity ?? new SocialRankingIdentityExport("pseudo", null, null));
+        return new SocialDataExport(groups);
     }
 
     // Exécuté tout de suite, dans la transaction de l'appelant (pas de SaveChanges : la ligne du joueur part juste après). Un groupe qu'il a créé passe
@@ -239,9 +178,6 @@ public sealed class SocialPlayerData(InSecondsDbContext db, GeneralRankingCache 
         }
 
         await db.Set<GroupMember>().Where(m => m.PlayerId == playerId).ExecuteDeleteAsync(ct);
-        // Son alias part avec lui : il redevient libre. Et son nom quitte le classement général gardé, sans attendre la minute.
-        await db.Set<RankingIdentity>().Where(i => i.PlayerId == playerId).ExecuteDeleteAsync(ct);
-        cache.Invalidate();
         // Aucune « partie » ici : le compte rendu de l'effacement ne compte que les parties de jeu.
         return 0;
     }

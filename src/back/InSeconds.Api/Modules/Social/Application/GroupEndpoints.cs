@@ -127,30 +127,6 @@ public static class GetGroupEndpoint
     }
 }
 
-public static class GetGroupRankingEndpoint
-{
-    public static Task<GroupView?> LoadAsync(int id, ICurrentPlayer current, ISocialQueries queries, CancellationToken ct) =>
-        queries.FindGroupForMemberAsync(id, current.PlayerId!.Value, ct);
-
-    public static ProblemDetails Validate(GroupView? group) => group is null ? SocialProblems.GroupNotFound() : WolverineContinue.NoProblems;
-
-    /// <summary>
-    /// <c>GET /api/social/groups/{id}/ranking</c> : le classement du groupe (performance moyenne des modes joués, pseudos des membres), pour un
-    /// membre seulement : un non-membre, 404 <c>social.group_not_found</c>.
-    /// </summary>
-    [Authorize]
-    [WolverineGet("/api/social/groups/{id}/ranking", OperationId = "getGroupRanking")]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public static async Task<GroupRankingResponse> Get([NotBody] GroupView group, ICurrentPlayer current, GroupRanking ranking, CancellationToken ct)
-    {
-        var playerId = current.PlayerId!.Value;
-        var rows = await ranking.RankAsync(group, ct);
-        return new GroupRankingResponse(
-            group.Id, group.Name, [.. rows.Select(r => new RankingEntryResponse(r.Rank, r.Pseudo, r.PlayerId == playerId, r.Performance, r.GamesPlayed, r.BestScore, r.Points, r.Badge))]);
-    }
-}
-
 public static class GetGroupScoresEndpoint
 {
     public static Task<GroupView?> LoadAsync(int id, ICurrentPlayer current, ISocialQueries queries, CancellationToken ct) =>

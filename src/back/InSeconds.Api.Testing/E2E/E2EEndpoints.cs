@@ -6,7 +6,6 @@ using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Domain;
-using InSeconds.Api.Modules.Runs.Domain;
 using InSeconds.Api.Testing.Deezer;
 using InSeconds.Api.Testing.Email;
 using InSeconds.Deezer;
@@ -70,7 +69,7 @@ public static class E2EEndpoints
             return Results.Ok();
         });
 
-        // Connecte le navigateur appelant comme un compte lié admin dédié aux tests (créé au besoin), par le chemin du dev-login, avec l'accès Survie.
+        // Connecte le navigateur appelant comme un compte lié admin dédié aux tests (créé au besoin), par le chemin du dev-login.
         e2e.MapPost("/login-as-admin", async (AccountSignIn accountSignIn, InSecondsDbContext db, CancellationToken ct) =>
         {
             var plan = await accountSignIn.PrepareAsync(AdminEmail, AdminPseudo, ct);
@@ -88,9 +87,8 @@ public static class E2EEndpoints
             await transaction.CommitAsync(ct);
             // Les droits sont relus en base à chaque validation de session (cache d'une minute) ; la session vient d'être créée : aucune
             // validation périmée n'est en cache, la requête suivante voit déjà le rôle admin (le droit players.admin).
-            // Le rôle ne donne pas l'accès Survie : le compte admin des tests a aussi le droit de testeur, comme n'importe quel compte.
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ({result.PlayerId}, 'players.admin', now()), ({result.PlayerId}, 'players.tester', now()) ON CONFLICT (player_id, key) DO NOTHING", ct);
+                $"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ({result.PlayerId}, 'players.admin', now()) ON CONFLICT (player_id, key) DO NOTHING", ct);
             return Results.Ok();
         });
 
@@ -108,20 +106,6 @@ public static class E2EEndpoints
                 SET current_streak = EXCLUDED.current_streak, last_played_date = EXCLUDED.last_played_date, freezes = EXCLUDED.freezes
                 """, ct);
             return Results.Ok();
-        });
-
-        // Les morceaux de la dernière playlist de Run tirée, dans l'ordre (le tirage est aléatoire et rien ne les montre avant la réponse,
-        // piège 31) : les E2E du mode Run savent ainsi quoi répondre, et quel morceau priver d'extrait.
-        e2e.MapGet("/runs/latest-tracks", async (InSecondsDbContext db, CancellationToken ct) =>
-        {
-            var challenge = await db.Set<RunChallenge>().AsNoTracking().Include(c => c.Tracks)
-                .OrderByDescending(c => c.Id).FirstOrDefaultAsync(ct);
-            if (challenge is null)
-                return Results.NotFound();
-            var ids = challenge.Tracks.Select(t => t.TrackId).ToList();
-            var tracks = await db.Set<Track>().AsNoTracking().Where(t => ids.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
-            return Results.Ok(new RunTracksResponse(challenge.Code, [.. challenge.Tracks.OrderBy(t => t.Position).Select(t =>
-                new RunTrackEntry(t.Position, t.Round, tracks[t.TrackId].DeezerTrackId, tracks[t.TrackId].Artist, tracks[t.TrackId].Title))]));
         });
 
         // Le sas « À valider » n'a plus de route d'import : met ces candidats en attente et lance leur lecture chez le faux Deezer (en arrière-plan).
@@ -173,6 +157,3 @@ public sealed record SetStreakRequest(Guid PlayerId, int Streak, int? LastPlayed
 
 public sealed record GenerateTodayResponse(bool Created, int Tracks);
 
-public sealed record RunTrackEntry(int Position, int Round, long DeezerTrackId, string Artist, string Title);
-
-public sealed record RunTracksResponse(string Code, IReadOnlyList<RunTrackEntry> Tracks);

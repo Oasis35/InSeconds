@@ -19,7 +19,7 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
                             player.Id,
                             IsGuest = account == null,
                             Email = account == null ? null : account.Email,
-                            Pseudo = account == null ? player.GuestPseudo : account.Pseudo,
+                            Pseudo = account == null ? null : account.Pseudo,
                         })
             .FirstOrDefaultAsync(ct);
         if (me is null)
@@ -52,7 +52,6 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
                     p.LastSeenAt,
                     p.AcquisitionSource,
                     p.DeviceClass,
-                    p.GuestPseudo,
                     Account = account == null ? null : new { account.Email, account.Pseudo, account.LinkedAt },
                 })
             .FirstOrDefaultAsync(ct);
@@ -79,6 +78,6 @@ public sealed class EfPlayerQueries(InSecondsDbContext db) : IPlayerQueries
             accountExport = new AccountExport(row.Email, row.Pseudo, row.LinkedAt, requests, permissions);
         }
 
-        return new PlayerRecordExport(player.CreatedAt, player.LastSeenAt, player.AcquisitionSource, player.DeviceClass, player.GuestPseudo, accountExport, devices);
+        return new PlayerRecordExport(player.CreatedAt, player.LastSeenAt, player.AcquisitionSource, player.DeviceClass, accountExport, devices);
     }
 }

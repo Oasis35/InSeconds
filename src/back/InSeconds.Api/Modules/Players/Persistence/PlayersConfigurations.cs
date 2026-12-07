@@ -18,7 +18,6 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(p => p.Id).ValueGeneratedNever();
         builder.Property(p => p.AcquisitionSource).HasMaxLength(AcquisitionSource.MaxLength);
         builder.Property(p => p.DeviceClass).HasMaxLength(DeviceClass.MaxLength);
-        builder.Property(p => p.GuestPseudo).HasMaxLength(20);
     }
 }
 
