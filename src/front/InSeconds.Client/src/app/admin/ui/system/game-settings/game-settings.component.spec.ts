@@ -41,6 +41,28 @@ describe('GameSettingsComponent', () => {
     expect(row(element, 'RetryScorePercent').querySelector('label')!.getAttribute('title')).toBe('admin.system.settings.help.RetryScorePercent');
   });
 
+  it('les seuils d\'indice tiennent sur une rangée, chacun avec son propre « Enregistrer »', () => {
+    const { fixture, element, host } = renderHost(Host);
+    const hint = (name: string, value: number) => ({ key: `Daily:${name}`, value, default: value, min: 1, max: 99 });
+    host.settings.set([
+      ...FAKE_GAME_SETTINGS,
+      { key: 'Daily:HintsPerChallenge', value: 2, default: 2, min: 0, max: 5 },
+      hint('HintLevel1Seconds', 1), hint('HintLevel2Seconds', 3), hint('HintLevel3Seconds', 5), hint('HintLevel4Seconds', 10),
+    ]);
+    fixture.detectChanges();
+
+    const thresholds = element.querySelector('[data-testid="setting-thresholds"]')!;
+    expect(thresholds.querySelectorAll('[data-testid="game-setting"]')).toHaveLength(4);
+    expect(row(element, 'HintsPerChallenge').closest('[data-testid="setting-thresholds"]')).toBeNull();
+    expect(row(element, 'HintLevel2Seconds').querySelector('label')!.textContent).toContain('admin.system.settings.short.HintLevel2Seconds');
+
+    type(fixture, row(element, 'HintLevel2Seconds').querySelector('input')!, '4');
+    expect(row(element, 'HintLevel2Seconds').querySelector('[data-testid="setting-save"]')).not.toBeNull();
+    expect(row(element, 'HintLevel3Seconds').querySelector('[data-testid="setting-save"]')).toBeNull();
+    row(element, 'HintLevel2Seconds').querySelector<HTMLButtonElement>('[data-testid="setting-save"]')!.click();
+    expect(host.changes.map(c => [c.setting.key, c.value])).toEqual([['Daily:HintLevel2Seconds', 4]]);
+  });
+
   it('« Enregistrer » n\'apparaît que sur un champ modifié', () => {
     const { fixture, element } = renderHost(Host);
     const line = row(element, 'RetryScorePercent');

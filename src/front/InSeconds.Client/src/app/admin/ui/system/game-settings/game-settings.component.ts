@@ -47,7 +47,7 @@ export interface GameSettingChange {
                 </div>
               }
               @if (group.thresholds.length > 0) {
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="setting-thresholds">
+                <div class="grid grid-cols-2 sm:grid-cols-4 items-start gap-x-3 gap-y-2 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="setting-thresholds">
                   @for (setting of group.thresholds; track setting.key) {
                     @let name = nameOf(setting.key);
                     <div class="flex flex-col gap-1" data-testid="game-setting" [attr.data-setting]="name">
@@ -78,10 +78,10 @@ export interface GameSettingChange {
         }
         <input [id]="'setting-' + name" type="number" inputmode="numeric" [min]="setting.min" [max]="setting.max" step="1"
           [value]="draftOf(setting)" (input)="setDraft(setting, $any($event.target).value)" data-testid="setting-input"
-          [style.border-color]="dirty(setting) ? 'var(--color-accent-3)' : null"
+          [style.border-color]="dirty(setting) && !draftInvalid(setting) ? 'var(--color-accent-3)' : null"
           class="app-input w-20 min-h-11 text-sm" />
         @if (dirty(setting)) {
-          <button type="button" appButton variant="neutral" size="sm" data-testid="setting-save" [disabled]="!canSave(setting) || saving() !== null" (click)="request(setting)">
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11" data-testid="setting-save" [disabled]="!canSave(setting) || saving() !== null" (click)="request(setting)">
             {{ 'admin.system.settings.save' | translate }}
           </button>
         }
