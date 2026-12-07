@@ -14,7 +14,7 @@ sous quelques jours ; le correctif suit selon la gravité, et tu seras prévenu 
 ## Périmètre
 
 - Prod : `https://inseconds.cc` et son API `https://api.inseconds.cc`.
-- Staging : `https://dev.inseconds.cc` (protégé par Cloudflare Access).
+- Staging : `https://dev.inseconds.cc` (protégé par Cloudflare Access, qui peut être levé un temps ; l'hôte répond aussi `X-Robots-Tag: noindex`).
 - Le code de ce dépôt.
 
 Hors périmètre : les attaques par déni de service, le test de charge, l'ingénierie sociale, et les services tiers
