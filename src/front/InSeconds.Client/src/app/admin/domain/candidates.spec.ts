@@ -89,10 +89,11 @@ describe('candidats', () => {
     });
   });
 
-  it('ne se déplie que s\'il y a un détail au-delà du rang, des fans et de l\'année', () => {
-    const base = { rank: 10, artistFans: 5, releaseYear: 1995, playlistCount: null, artistFoundPercent: null, proposalCount: 0, inVote: false };
+  it('ne se déplie que s\'il y a un détail au-delà des fans et de l\'année (le rang, lui, ne se lit que dans le détail)', () => {
+    const base = { rank: null, artistFans: 5, releaseYear: 1995, playlistCount: null, artistFoundPercent: null, proposalCount: 0, inVote: false };
 
     expect(isExpandable(candidate(base))).toBe(false);
+    expect(isExpandable(candidate({ ...base, rank: 10 }))).toBe(true);
     expect(isExpandable(candidate({ ...base, playlistCount: 2 }))).toBe(true);
     expect(isExpandable(candidate({ ...base, artistFoundPercent: 62 }))).toBe(true);
     expect(isExpandable(candidate({ ...base, proposalCount: 2 }))).toBe(true);

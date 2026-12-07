@@ -42,14 +42,15 @@ test.describe('Admin - sas À valider', () => {
     expect(after).toBe(before);
   });
 
-  test('montre sous le titre les indicateurs par source : rang et fans de l\'artiste (Deezer), l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
+  test('montre les indicateurs par source : les fans de l\'artiste sur la pastille Deezer, le rang dans le détail, l\'origine sur la ligne de l\'artiste', async ({ page, api }) => {
     // Les fans arrivent après la lecture du morceau (une pause d'un lot, puis la relecture de la liste) : plus que les 30 s d'un test ordinaire.
     test.slow();
     await openCandidates(page, api, [{ deezerTrackId: 6000001 }]);
     const row = rowOf(page, 'E2E Track 6000001');
 
     await expect(row.getByTestId('candidate-source')).toBeVisible();
-    await expect(row.getByTestId('candidate-rank')).toBeVisible();
+    // Le rang ne se lit que dans le détail : rien sur la ligne repliée.
+    await expect(row.getByTestId('candidate-rank')).toHaveCount(0);
     // Les fans de l'artiste arrivent juste après la lecture du morceau : la liste est relue le temps qu'ils viennent.
     await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
     await expect(row.getByTestId('source-logo-deezer')).toBeVisible();
@@ -57,9 +58,10 @@ test.describe('Admin - sas À valider', () => {
     await expect(row.getByTestId('candidate-found')).toHaveCount(0);
     await expect(row.getByTestId('candidate-vote-summary')).toHaveCount(0);
 
-    // Rang et fans se lisent sur la pastille, l'année sur la ligne de l'artiste : rien à déplier.
-    await expect(row.getByTestId('candidate-indicators')).toBeDisabled();
+    // Le détail se déplie au toucher de la bande et dit le rang, sans changer la hauteur de la ligne repliée.
     await expect(row.getByTestId('candidate-details')).toHaveCount(0);
+    await row.getByTestId('candidate-indicators').click();
+    await expect(row.getByTestId('candidate-rank')).toBeVisible();
   });
 
   test('trie la liste par un indicateur depuis « Filtres », le tri compte dans le chiffre des filtres', async ({ page, api }) => {
@@ -81,7 +83,7 @@ test.describe('Admin - sas À valider', () => {
     await expect(rows(page).first()).toContainText('E2E Track 6000001');
   });
 
-  test('téléphone : la bande d\'indicateurs tient dans la carte à 320 px, sans défilement horizontal', async ({ page, api }) => {
+  test('téléphone : la ligne tient à 320 px, sans défilement horizontal, avec les fans sous le titre et le menu « ⋯ »', async ({ page, api }) => {
     test.slow();
     await api.seedCandidates([{ deezerTrackId: 6000001 }]);
     const admin = new AdminPage(page);
@@ -91,7 +93,13 @@ test.describe('Admin - sas À valider', () => {
     await page.goto('/admin/a-valider');
     await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
     const row = rowOf(page, 'E2E Track 6000001');
-    await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
+    // Sous lg, la pastille Deezer est cachée : les fans se lisent sous le titre, et Au vote / Écarter sont dans le menu « ⋯ ».
+    await expect(row.getByTestId('candidate-fans-line')).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId('candidate-data-deezer')).toBeHidden();
+    await expect(row.getByTestId('candidate-dismiss')).toBeHidden();
+    await row.getByTestId('candidate-more').click();
+    await expect(row.getByTestId('candidate-menu-vote')).toBeVisible();
+    await expect(row.getByTestId('candidate-menu-dismiss')).toBeVisible();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
