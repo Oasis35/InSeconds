@@ -21,7 +21,7 @@ Une règle vit à un seul endroit : ailleurs, on y renvoie. Ces fichiers décriv
 
 - Branche de travail `feat/<sujet>` depuis `env/staging`. PR vers `env/staging` (déployée au staging pour y être testée), puis PR `env/staging` → `main` pour la prod, **en merge commit, jamais en squash** (le squash crée des conflits au merge suivant). Un correctif urgent peut viser `main`, puis `main` est remergée dans `env/staging`.
 - `main` et `env/staging` sont protégées (PR obligatoire, pas de force-push, check « CI OK » exigé). Jamais de commit direct dessus.
-- Un fil démarre sur un brief court ([`.github/ISSUE_TEMPLATE/brief.md`](.github/ISSUE_TEMPLATE/brief.md)) ; un champ vide prend sa valeur par défaut : PR brouillon vers `env/staging`, `relecteur-pr` avant « prêt ». Une nouveauté ou un écran reste sans code tant que Clément n'a pas donné son « go ». Une PR ne fait que son brief ; une demande de suivi est un commit de plus sur la même branche.
+- Un fil démarre sur un brief court ([`.github/ISSUE_TEMPLATE/brief.md`](.github/ISSUE_TEMPLATE/brief.md)) ; un champ vide prend sa valeur par défaut : PR brouillon vers `env/staging`, `relecteur-pr` avant « prêt », puis, constats traités, « CI OK » verte sur un run allé au bout et SonarCloud sans rien de neuf, sortie du brouillon (`gh pr ready`) sans nouveau go : Clément n'a plus qu'à merger, Claude ne merge jamais une PR de travail (skill `pr-staging`, § CI). Une nouveauté ou un écran reste sans code tant que Clément n'a pas donné son « go ». Une PR ne fait que son brief ; une demande de suivi est un commit de plus sur la même branche.
 
 ## Ports (non standards)
 
