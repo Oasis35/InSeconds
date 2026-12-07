@@ -1470,7 +1470,9 @@
       "fromSeconds": "Hint from {{ seconds }}",
       "none": "No hints left",
       "stock": "{{ remaining }} of {{ total }} hints left for this challenge",
-      "given": "Hint taken, {{ remaining }} of {{ total }} left for this challenge",
+      "title": "Hint",
+      "leftOne": "{{ count }} left",
+      "left": "{{ count }} left",
       "level": {
         "1": "Decade",
         "2": "Artist initials",

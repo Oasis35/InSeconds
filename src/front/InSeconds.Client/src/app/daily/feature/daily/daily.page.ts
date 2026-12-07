@@ -23,7 +23,6 @@ import { SoundService } from '../../../core/sound/sound.service';
 import { SoundToggleComponent } from '../../../ui/sound-toggle/sound-toggle.component';
 import { ScoreCountComponent } from '../../ui/score-count/score-count.component';
 import { HintBarComponent } from '../../ui/hint-bar/hint-bar.component';
-import { HintButtonComponent } from '../../ui/hint-button/hint-button.component';
 
 /**
  * La page du défi (`/daily`) : la manche seulement, chargée à la demande (avec le lecteur) quand le joueur clique sur « Commencer » ou
@@ -35,7 +34,7 @@ import { HintButtonComponent } from '../../ui/hint-button/hint-button.component'
   selector: 'app-daily-page',
   imports: [
     TranslatePipe, DecorBackgroundComponent, TrackRoundComponent, BrandComponent, DailyProgressComponent,
-    DeezerBadgeComponent, ScoreCountComponent, ScoreBreakdownComponent, ButtonComponent, SoundToggleComponent, HintBarComponent, HintButtonComponent,
+    DeezerBadgeComponent, ScoreCountComponent, ScoreBreakdownComponent, ButtonComponent, SoundToggleComponent, HintBarComponent,
   ],
   providers: [DailyRoundStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

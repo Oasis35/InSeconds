@@ -18,7 +18,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
  * réponse quand `answered` part, puis donne le `result` du serveur et appelle `reveal()` du store.
  *
  * Emplacements de projection du mode : `[roundActions]` (ses boutons, au-dessus de « Valider »),
- * `[roundScore]` (ses points), `[roundHint]` (son bouton d'indice, dans le coin de la carte du lecteur) et `[roundNext]` (sa suite). En ligne
+ * `[roundScore]` (ses points) et `[roundNext]` (sa suite). En ligne
  * (`layout="inline"`, un mode à écoute fixe) : `[roundCorner]` (en haut à droite de la carte, son chrono), `[roundAids]` (au-dessus de la
  * saisie, dans les deux dispositions : les coups de pouce du mode), `[roundTheme]` (tout en haut de la saisie : le thème du mode) et `[roundReveal]` (sa révélation, dans la carte, à la place de la carte de révélation) ; « Passer »
  * y est un simple lien souligné sous « Valider », et `[roundLinks]` y met son propre lien à côté (même style). Avec `choices`, la saisie devient autant de réponses à toucher (une seule est juste,
@@ -39,10 +39,6 @@ import { ButtonComponent } from '../../../ui/button/button.component';
         @if (inline() && phase !== 'revealed' && phase !== 'audio-error' && phase !== 'no-preview') {
           <!-- Le coin du mode (son chrono), en haut à droite, au-dessus de la waveform ; pas sur le message d'un extrait illisible. -->
           <div class="absolute top-3.5 right-3.5 pointer-events-none"><ng-content select="[roundCorner]" /></div>
-        }
-        @if (phase !== 'revealed' && phase !== 'audio-error' && phase !== 'no-preview') {
-          <!-- L'aide du mode (son bouton d'indice), en haut à droite de la carte du lecteur, au-dessus de la waveform. -->
-          <div class="absolute z-10 top-3.5 right-4"><ng-content select="[roundHint]" /></div>
         }
         @if (phase !== 'revealed') {
           <app-round-player [layout]="layout()" [phase]="phase" [chosenSeconds]="round.chosenSeconds()" [steps]="round.steps()"

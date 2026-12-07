@@ -1470,7 +1470,9 @@
       "fromSeconds": "Indice dès {{ seconds }}",
       "none": "Plus d'indice",
       "stock": "{{ remaining }} sur {{ total }} indices restants pour ce défi",
-      "given": "Indice pris, {{ remaining }} sur {{ total }} restants pour ce défi",
+      "title": "Indice",
+      "leftOne": "{{ count }} restant",
+      "left": "{{ count }} restants",
       "level": {
         "1": "Décennie",
         "2": "Initiales artiste",

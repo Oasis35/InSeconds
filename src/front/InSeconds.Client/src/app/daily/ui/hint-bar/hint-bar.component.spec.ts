@@ -10,48 +10,103 @@ describe('HintBarComponent', () => {
     facts: [{ kind: 'decade', value: '1990' }, { kind: 'artist_initials', value: 'D. P.' }, { kind: 'title_initials', value: 'G. L.' }],
   };
 
-  function render(inputs: { hint?: DailyHint | null; error?: 'locked' | 'error' | null } = {}) {
+  function render(inputs: { remaining?: number; levelOffered?: number; hint?: DailyHint | null; loading?: boolean; error?: 'locked' | 'error' | null } = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(HintBarComponent);
+    fixture.componentRef.setInput('perChallenge', 2);
+    fixture.componentRef.setInput('remaining', inputs.remaining ?? 2);
+    fixture.componentRef.setInput('levelOffered', inputs.levelOffered ?? 1);
+    fixture.componentRef.setInput('firstSeconds', 1);
     fixture.componentRef.setInput('hint', inputs.hint ?? null);
+    fixture.componentRef.setInput('loading', inputs.loading ?? false);
     fixture.componentRef.setInput('error', inputs.error ?? null);
     fixture.detectChanges();
-    return { fixture, el: fixture.nativeElement as HTMLElement };
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, stock: () => el.querySelector<HTMLElement>('[data-testid="hint-stock"]')! };
   }
 
-  it("sans indice pris ni erreur : rien n'est affiché et la rangée ne prend pas de marge", () => {
-    const { el } = render();
+  it("avant le premier seuil : « Indice dès… » grisé, aucun bouton, le stock dit deux", () => {
+    const { el, stock } = render({ levelOffered: 0 });
 
-    expect(el.querySelector('[data-testid="hint-taken"]')).toBeNull();
-    expect(el.querySelector('[data-testid="hint-error"]')).toBeNull();
-    expect(el.classList.contains('mb-0')).toBe(true);
+    expect(el.querySelector('[data-testid="hint-locked"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
+    expect(stock().getAttribute('data-remaining')).toBe('2');
+    expect(stock().textContent).toContain('daily.hint.left');
   });
 
-  it("pris : une pastille porte le texte de l'indice", () => {
-    const { el } = render({ hint: DECADE });
+  it("disponible : un bouton qui nomme le niveau que l'écoute ouvre, et un clic demande l'indice", () => {
+    const { fixture, el } = render({ levelOffered: 2 });
+    const taken = vi.fn();
+    fixture.componentInstance.take.subscribe(taken);
 
+    const button = el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!;
+    expect(button.textContent).toContain('daily.hint.level.2');
+    button.click();
+
+    expect(taken).toHaveBeenCalledTimes(1);
+  });
+
+  it('le bouton est désactivé pendant la demande', () => {
+    const { el } = render({ loading: true });
+
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!.disabled).toBe(true);
+  });
+
+  it("pris : le texte de l'indice remplace le bouton, le stock baisse", () => {
+    const { el, stock } = render({ hint: DECADE, remaining: 1 });
+
+    expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
     expect(el.querySelector('[data-testid="hint-taken"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid="hint-fact"]')).toHaveLength(1);
-    expect(el.classList.contains('mb-0')).toBe(false);
+    expect(stock().getAttribute('data-remaining')).toBe('1');
+    expect(stock().textContent).toContain('daily.hint.leftOne');
   });
 
   it("le niveau 4 montre les trois indices, dans l'ordre", () => {
-    const { el } = render({ hint: ALL });
+    const { el } = render({ hint: ALL, remaining: 1 });
 
     expect(Array.from(el.querySelectorAll('[data-testid="hint-fact"]')).map(f => f.getAttribute('data-kind'))).toEqual([
       'decade', 'artist_initials', 'title_initials',
     ]);
   });
 
-  it("une demande refusée (pas encore d'indice) se dit sous la pastille", () => {
-    const { el } = render({ error: 'locked' });
+  it("le bouton porte un nom accessible complet (« Prendre l'indice : … »), et signale l'attente", () => {
+    const { el } = render({ levelOffered: 3, loading: true });
 
-    expect(el.querySelector('[data-testid="hint-error"]')!.getAttribute('data-error')).toBe('locked');
+    const button = el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!;
+    expect(button.getAttribute('aria-label')).toContain('daily.hint.take');
+    expect(button.getAttribute('aria-busy')).toBe('true');
   });
 
-  it("un échec d'envoi se dit aussi", () => {
-    const { el } = render({ error: 'error' });
+  it("une demande refusée se dit sous la rangée, sans changer l'état du bouton", () => {
+    const locked = render({ error: 'locked' });
+    expect(locked.el.querySelector('[data-testid="hint-error"]')!.getAttribute('data-error')).toBe('locked');
+    expect(locked.el.querySelector('[data-testid="hint-button"]')).not.toBeNull();
+  });
 
-    expect(el.querySelector('[data-testid="hint-error"]')!.getAttribute('data-error')).toBe('error');
+  it("aucun message d'erreur quand tout va bien", () => {
+    expect(render().el.querySelector('[data-testid="hint-error"]')).toBeNull();
+  });
+
+  it("stock vide : « plus d'indice », grisé, le compteur est masqué", () => {
+    const { el, stock } = render({ remaining: 0 });
+
+    expect(el.querySelector('[data-testid="hint-exhausted"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
+    expect(stock().hidden).toBe(true);
+  });
+
+  it("un indice déjà pris reste affiché même quand le stock est vide (c'est le dernier)", () => {
+    const { el } = render({ hint: DECADE, remaining: 0 });
+
+    expect(el.querySelector('[data-testid="hint-taken"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="hint-exhausted"]')).toBeNull();
+  });
+
+  it('le stock se dit aussi aux lecteurs d\'écran', () => {
+    const { el } = render({ remaining: 1 });
+
+    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('aria-label')).toContain('daily.hint.stock');
+    expect(el.querySelector('[data-testid="hint-stock"]')!.getAttribute('data-remaining')).toBe('1');
   });
 });
