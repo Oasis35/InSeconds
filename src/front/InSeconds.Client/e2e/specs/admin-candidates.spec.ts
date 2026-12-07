@@ -57,12 +57,9 @@ test.describe('Admin - sas À valider', () => {
     await expect(row.getByTestId('candidate-found')).toHaveCount(0);
     await expect(row.getByTestId('candidate-vote-summary')).toHaveCount(0);
 
-    // Le toucher de la bande ajoute l'année : elle ne figure plus sur la ligne de l'artiste.
-    await expect(row.getByTestId('candidate-year')).toHaveCount(0);
-    await row.getByTestId('candidate-indicators').click();
-    await expect(row.getByTestId('candidate-year')).toBeVisible();
-    await row.getByTestId('candidate-indicators').click();
-    await expect(row.getByTestId('candidate-year')).toHaveCount(0);
+    // Rang et fans se lisent sur la pastille, l'année sur la ligne de l'artiste : rien à déplier.
+    await expect(row.getByTestId('candidate-indicators')).toBeDisabled();
+    await expect(row.getByTestId('candidate-details')).toHaveCount(0);
   });
 
   test('trie la liste par un indicateur depuis « Filtres », le tri compte dans le chiffre des filtres', async ({ page, api }) => {
@@ -95,7 +92,6 @@ test.describe('Admin - sas À valider', () => {
     await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
     const row = rowOf(page, 'E2E Track 6000001');
     await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
-    await row.getByTestId('candidate-indicators').click();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);

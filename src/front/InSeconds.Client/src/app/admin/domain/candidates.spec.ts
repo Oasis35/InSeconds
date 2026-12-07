@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { candidatesOf, hasIndicatorDetail, isAddable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
+import { candidatesOf, hasIndicatorDetail, isAddable, isExpandable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -62,11 +62,12 @@ describe('candidats', () => {
       expect(sourcesWithData(candidate({ inVote: true, isDismissed: true }), true)).not.toContain('contributors');
     });
 
-    it('l\'année et les playlists ne font exister la ligne Deezer que dépliée', () => {
+    it('les playlists ne font exister la ligne Deezer que dépliée, l\'année jamais', () => {
       const bare = candidate({ rank: null, artistFans: null, releaseYear: 1995, playlistCount: 2 });
 
       expect(sourcesWithData(bare, false)).toEqual([]);
       expect(sourcesWithData(bare, true)).toEqual(['deezer']);
+      expect(sourcesWithData({ ...bare, playlistCount: null }, true)).toEqual([]);
     });
 
     it('un fan à zéro est une donnée, une valeur absente non', () => {
@@ -86,6 +87,16 @@ describe('candidats', () => {
       expect(hasIndicatorDetail(candidate({ rank: null, releaseYear: null, proposalCount: 2 }))).toBe(true);
       expect(hasIndicatorDetail(candidate({ rank: 10 }))).toBe(true);
     });
+  });
+
+  it('ne se déplie que s\'il y a un détail au-delà du rang, des fans et de l\'année', () => {
+    const base = { rank: 10, artistFans: 5, releaseYear: 1995, playlistCount: null, artistFoundPercent: null, proposalCount: 0, inVote: false };
+
+    expect(isExpandable(candidate(base))).toBe(false);
+    expect(isExpandable(candidate({ ...base, playlistCount: 2 }))).toBe(true);
+    expect(isExpandable(candidate({ ...base, artistFoundPercent: 62 }))).toBe(true);
+    expect(isExpandable(candidate({ ...base, proposalCount: 2 }))).toBe(true);
+    expect(isExpandable(candidate({ ...base, inVote: true }))).toBe(true);
   });
 
   it('ne laisse cocher que ce qui est lu, écoutable, pas au pool ni en cours d’ajout', () => {

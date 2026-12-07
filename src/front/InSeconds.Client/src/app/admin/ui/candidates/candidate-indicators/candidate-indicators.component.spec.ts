@@ -56,17 +56,17 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('candidate-vote-summary')!.textContent).not.toContain('voteYes');
   });
 
-  it('le détail n\'apparaît que déplié : année, playlists, réponses derrière le taux, proposants', () => {
+  it('le détail n\'apparaît que déplié : playlists, réponses derrière le taux, proposants', () => {
     const value = candidate({
       source: 'contributor', proposedBy: 'Lucas', proposalCount: 2, inVote: true, releaseYear: 1995, playlistCount: 3, artistFoundPercent: 62,
       artistAnswerCount: 48, artistPoolTrackCount: 4,
     });
     const closed = render(value);
-    for (const id of ['candidate-year', 'candidate-playlists', 'candidate-found-detail', 'candidate-votes', 'candidate-proposals']) expect(closed.q(id)).toBeNull();
+    for (const id of ['candidate-playlists', 'candidate-found-detail', 'candidate-votes', 'candidate-proposals']) expect(closed.q(id)).toBeNull();
 
     TestBed.resetTestingModule();
     const open = render(value, true);
-    for (const id of ['candidate-year', 'candidate-playlists', 'candidate-found-detail', 'candidate-votes', 'candidate-proposals']) expect(open.q(id)).not.toBeNull();
+    for (const id of ['candidate-playlists', 'candidate-found-detail', 'candidate-votes', 'candidate-proposals']) expect(open.q(id)).not.toBeNull();
   });
 
   it('un candidat proposé hors vote montre ses proposants dépliés, sans vote ni barre', () => {
@@ -80,7 +80,7 @@ describe('CandidateIndicatorsComponent', () => {
   });
 
   it('émet le repli ou le dépli au toucher de la bande, et dit son état', () => {
-    const { q, toggled, fixture } = render(candidate({ rank: 10 }));
+    const { q, toggled, fixture } = render(candidate({ rank: 10, playlistCount: 2 }));
     expect(q('candidate-indicators')!.getAttribute('aria-expanded')).toBe('false');
 
     q('candidate-indicators')!.click();
@@ -89,6 +89,19 @@ describe('CandidateIndicatorsComponent', () => {
 
     expect(toggled).toHaveLength(1);
     expect(q('candidate-indicators')!.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('sans détail au-delà du rang et des fans, la bande n\'est pas dépliable', () => {
+    const { q } = render(candidate({ rank: 10, artistFans: 5, playlistCount: null, artistFoundPercent: null, proposalCount: 0, inVote: false }));
+
+    expect((q('candidate-indicators') as HTMLButtonElement).disabled).toBe(true);
+    expect(q('candidate-indicators')!.getAttribute('aria-expanded')).toBeNull();
+  });
+
+  it('ouvert mais plus dépliable : pas de panneau, que personne ne pourrait replier', () => {
+    const { q } = render(candidate({ rank: 10, artistFans: 5, playlistCount: null, artistFoundPercent: null, proposalCount: 0, inVote: false }), true);
+
+    expect(q('candidate-details')).toBeNull();
   });
 
   it('la pastille Deezer garde sa colonne de PC, à côté de celle de nos joueurs, même seule', () => {
