@@ -37,8 +37,8 @@
 
 # Staging (docker-compose.staging.yml). dev.inseconds.cc est protégé en amont par Cloudflare
 # Access (seules les adresses autorisées passent) ; api-dev.inseconds.cc ne l'est pas, les appels
-# fetch du front ne pouvant pas suivre la redirection de connexion Access (cf. CLAUDE.md racine
-# § Staging).
+# fetch du front ne pouvant pas suivre la redirection de connexion Access (cf.
+# docs/exploitation/deploiement.md § Staging).
 #
 # Access peut être levé un temps (c'était le cas début décembre 2026 : Google a alors exploré
 # dev.inseconds.cc, Search Console, 3 décembre) : les deux hôtes du staging répondent donc aussi
