@@ -170,7 +170,7 @@ Tous relus à chaud (`IOptionsMonitor`), sans redémarrage. L'API refuse de dém
 | `Catalogue:CoverUrlTemplate` | URL Deezer | ✅ Back (reconstruction des pochettes depuis leur hash) |
 | `Daily:GuessTimerSeconds` | `20` | ❌ Non appliqué : aucun chrono réel au défi du jour |
 | `Daily:RetryScorePercent` | `70` (de 0 à 100) | ✅ Back (score de la seconde tentative ; 0 = pas de seconde tentative), exposé aux réglages publics |
-| `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics |
-| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics |
+| `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics, modifiable depuis l'écran Système de l'admin |
+| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics, modifiable depuis l'écran Système de l'admin par quatre champs en secondes entières (« Indice niveau 1 dès » à « niveau 4 dès », de 1 à 99 ; la liste doit croître, on règle le plus haut d'abord) |
 
 Mécanisme de chargement : [`CLAUDE.md`](../CLAUDE.md) (§ Réglages) et [`.claude/rules/back/reglages.md`](../.claude/rules/back/reglages.md).

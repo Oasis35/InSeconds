@@ -14,11 +14,19 @@ namespace InSeconds.Api.Modules.Daily.Application;
 /// Un réglage du jeu que l'admin peut modifier : sa clé complète, son défaut et ses bornes. **Liste courte et fermée** : seuls les entiers
 /// utiles au pilotage y figent, jamais une clé, un secret, un hôte ni une adresse. Les bornes sont celles de <see cref="DailyOptionsChecks"/>
 /// quand il en a, sinon un plafond raisonnable pour l'écran.
+/// <para>
+/// <paramref name="Stored"/> : ce qui s'écrit réellement en base quand la valeur n'est pas celle d'une clé à elle seule. Les seuils des indices sont une liste
+/// (<c>Daily:HintUnlockDurationsSeconds</c>) : l'écran en règle chaque élément comme un entier, et l'écriture rend la liste entière.
+/// </para>
 /// </summary>
 public sealed record GameSettingDefinition(
-    string Name, int Default, int Min, int Max, Func<DailyOptions, int> Read, Action<DailyOptions, int> Write)
+    string Name, int Default, int Min, int Max, Func<DailyOptions, int> Read, Action<DailyOptions, int> Write,
+    Func<DailyOptions, int, (string Key, object Value)>? Stored = null)
 {
     public string Key => $"{DailyOptions.Section}:{Name}";
+
+    /// <summary>La clé et la valeur à écrire en base pour cette valeur, d'après les réglages en vigueur.</summary>
+    public (string Key, object Value) StoredFor(DailyOptions current, int value) => Stored?.Invoke(current, value) ?? (Key, value);
 }
 
 public static class GameSettingDefinitions
@@ -37,7 +45,42 @@ public static class GameSettingDefinitions
             o => o.StreakFreezeEveryDays, (o, v) => o.StreakFreezeEveryDays = v),
         new(nameof(DailyOptions.StreakFreezeMax), DailyOptions.DefaultStreakFreezeMax, 0, 10,
             o => o.StreakFreezeMax, (o, v) => o.StreakFreezeMax = v),
+        new(nameof(DailyOptions.HintsPerChallenge), DailyOptions.DefaultHintsPerChallenge, 0, DailyOptions.MaxHintsPerChallenge,
+            o => DailyOptions.IsValidHintsPerChallenge(o.HintsPerChallenge) ? o.HintsPerChallenge : DailyOptions.DefaultHintsPerChallenge,
+            (o, v) => o.HintsPerChallenge = v),
+        HintUnlock(1), HintUnlock(2), HintUnlock(3), HintUnlock(4),
     ];
+
+    /// <summary>
+    /// Le seuil d'écoute du niveau d'indice <paramref name="level"/> (de 1 à 4), en secondes entières, de 1 à 99. Chacun est un élément de la liste
+    /// <c>Daily:HintUnlockDurationsSeconds</c> : écrire un niveau réécrit la liste entière (les autres niveaux gardent leur valeur, ou leur défaut
+    /// s'ils n'étaient pas réglés), et le contrôle de <see cref="DailyOptionsChecks"/> refuse une liste qui ne croît plus (on règle alors le plus haut d'abord).
+    /// </summary>
+    private static GameSettingDefinition HintUnlock(int level)
+    {
+        var index = level - 1;
+        return new(
+            $"HintLevel{level}Seconds", (int)DailyOptions.DefaultHintUnlockDurationsSeconds[index], 1, 99,
+            o => (int)HintUnlockList(o)[index],
+            (o, v) => o.HintUnlockDurationsSeconds = HintUnlockWith(o, index, v),
+            (o, v) => ($"{DailyOptions.Section}:{nameof(DailyOptions.HintUnlockDurationsSeconds)}", HintUnlockWith(o, index, v)));
+    }
+
+    // Les quatre seuils en vigueur ; ceux qu'une liste plus courte ne règle pas gardent leur valeur par défaut.
+    private static decimal[] HintUnlockList(DailyOptions options)
+    {
+        var configured = options.EffectiveHintUnlockDurationsSeconds;
+        return Enumerable.Range(0, DailyOptions.DefaultHintUnlockDurationsSeconds.Length)
+            .Select(i => i < configured.Count ? configured[i] : DailyOptions.DefaultHintUnlockDurationsSeconds[i])
+            .ToArray();
+    }
+
+    private static decimal[] HintUnlockWith(DailyOptions options, int index, int value)
+    {
+        var list = HintUnlockList(options);
+        list[index] = value;
+        return list;
+    }
 
     public static GameSettingDefinition? Find(string name) => All.FirstOrDefault(d => d.Name == name);
 
@@ -129,7 +172,8 @@ public static class UpdateAdminGameSettingEndpoint
         var definition = GameSettingDefinitions.Find(key)!;
         var before = definition.Read(options.CurrentValue);
         var value = request.Value!.Value;
-        await settings.SetAsync(definition.Key, value, ct);
+        var (storedKey, storedValue) = definition.StoredFor(options.CurrentValue, value);
+        await settings.SetAsync(storedKey, storedValue, ct);
         DailyLog.GameSettingChanged(logger, definition.Key, before, value, player.PlayerId);
         return GameSettingResponse.From(definition, options.CurrentValue);
     }

@@ -1042,14 +1042,24 @@
           "TrackCooldownPoolPercent": "Part du pool en cooldown (%)",
           "RetryScorePercent": "Score de la seconde tentative (%)",
           "StreakFreezeEveryDays": "Un gel de série tous les (jours)",
-          "StreakFreezeMax": "Gels de série gardés au plus"
+          "StreakFreezeMax": "Gels de série gardés au plus",
+          "HintsPerChallenge": "Indices par défi",
+          "HintLevel1Seconds": "Indice niveau 1 dès (s)",
+          "HintLevel2Seconds": "Indice niveau 2 dès (s)",
+          "HintLevel3Seconds": "Indice niveau 3 dès (s)",
+          "HintLevel4Seconds": "Indice niveau 4 dès (s)"
         },
         "help": {
           "TracksPerChallenge": "Taille des prochains défis ; le défi déjà tiré ne change pas. Garde de la marge dans « Demain » : sans assez de morceaux tirables, le tirage de minuit échoue.",
           "TrackCooldownPoolPercent": "Un morceau tiré attend que cette part du pool ait passé avant de revenir.",
           "RetryScorePercent": "Part du score gardée à la seconde tentative ; 0 la désactive.",
           "StreakFreezeEveryDays": "Un gel de plus à chaque multiple de ce nombre de jours de série ; 0 : aucun gel gagné.",
-          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve."
+          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve.",
+          "HintsPerChallenge": "Indices qu'un joueur peut prendre sur tout le défi, à placer où il veut ; 0 les désactive.",
+          "HintLevel1Seconds": "Durée d'écoute qui ouvre la décennie. Les seuils doivent croître : régler le plus haut d'abord.",
+          "HintLevel2Seconds": "Durée d'écoute qui ouvre les initiales de l'artiste.",
+          "HintLevel3Seconds": "Durée d'écoute qui ouvre les initiales du titre.",
+          "HintLevel4Seconds": "Durée d'écoute qui ouvre les trois indices ensemble."
         }
       }
     },
