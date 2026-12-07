@@ -16,7 +16,7 @@ describe('PoolActionsMenuComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     const trigger = () => element.querySelector<HTMLButtonElement>('[data-testid="actions-menu"]')!;
     const open = () => { trigger().click(); fixture.detectChanges(); };
-    const item = (testId: string) => element.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
+    const item = (testId: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
     return { fixture, component: fixture.componentInstance, element, trigger, open, item };
   }
 
@@ -32,14 +32,14 @@ describe('PoolActionsMenuComponent', () => {
 
   it("reste fermé à l'arrivée, s'ouvre au clic et se referme sur Échap", () => {
     const { fixture, element, open } = render();
-    expect(element.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
+    expect(document.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
 
     open();
-    expect(element.querySelector('[data-testid="actions-menu-panel"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="actions-menu-panel"]')).not.toBeNull();
 
-    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
-    expect(element.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
+    expect(document.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
   });
 
   it('émet les trois actions groupées et se referme à chaque choix', () => {
@@ -53,10 +53,33 @@ describe('PoolActionsMenuComponent', () => {
       open();
       item(id).click();
       fixture.detectChanges();
-      expect(element.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
+      expect(document.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
     }
 
     expect([deselect, recheck, remove].map(spy => spy.mock.calls.length)).toEqual([1, 1, 1]);
+  });
+
+  it("se referme quand plus rien n'est coché, et ne se rouvre pas au cochage suivant", () => {
+    const { fixture, open } = render();
+    open();
+    expect(document.querySelector('[data-testid="actions-menu-panel"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('count', 0);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('count', 1);
+    fixture.detectChanges();
+
+    expect(document.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
+  });
+
+  it('rend le focus au bouton quand Échap le referme', () => {
+    const { fixture, trigger, open } = render();
+    open();
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(trigger());
   });
 
   it('grise « Supprimer » avec sa raison écrite si la sélection contient un morceau joué', () => {
@@ -64,7 +87,7 @@ describe('PoolActionsMenuComponent', () => {
     open();
 
     expect(item('delete-selection').disabled).toBe(true);
-    expect(element.querySelector('[data-testid="delete-hint"]')?.textContent).toContain('admin.pool.deleteUsedSelection');
+    expect(document.querySelector('[data-testid="delete-hint"]')?.textContent).toContain('admin.pool.deleteUsedSelection');
   });
 
   it('grise « Revérifier » pendant le contrôle', () => {
@@ -78,7 +101,7 @@ describe('PoolActionsMenuComponent', () => {
     const { element, open } = render();
     open();
 
-    expect(element.querySelector('[data-testid="force-selection"]')).toBeNull();
+    expect(document.querySelector('[data-testid="force-selection"]')).toBeNull();
   });
 
   it('« Imposer pour demain » : émis une fois permis', () => {
@@ -95,6 +118,6 @@ describe('PoolActionsMenuComponent', () => {
     open();
 
     expect(item('force-selection').disabled).toBe(true);
-    expect(element.querySelector('[data-testid="force-hint"]')?.textContent).toContain('admin.pool.forced.blocked.notDrawable');
+    expect(document.querySelector('[data-testid="force-hint"]')?.textContent).toContain('admin.pool.forced.blocked.notDrawable');
   });
 });
