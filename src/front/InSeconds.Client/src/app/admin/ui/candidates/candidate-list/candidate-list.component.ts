@@ -27,7 +27,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
       @for (c of candidates(); track c.id) {
         <li class="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] lg:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 lg:gap-x-3 py-1 lg:py-2 px-1 lg:px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-top:1px solid var(--border-subtle)">
-          <label class="shrink-0 col-start-1 row-start-1 min-h-11 min-w-9 lg:min-w-11 inline-flex items-center justify-center cursor-pointer">
+          <label class="shrink-0 col-start-1 row-start-1 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-5 h-5 lg:w-6 lg:h-6 cursor-pointer disabled:opacity-30" [disabled]="(!addable(c) && !c.inVote && !dismissedView()) || isPressed(c)"
               [checked]="selectedIds().includes(c.id)" (change)="selectionToggle.emit(c.id)" [attr.aria-label]="label(c)" data-testid="candidate-check" />
           </label>
@@ -70,21 +70,23 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                 <span class="hidden lg:inline text-sm">{{ 'admin.candidates.addOne' | translate }}</span>
               </button>
+              <span class="hidden lg:contents">
               @if (c.inVote) {
-                <button type="button" appButton variant="neutral" size="sm" class="hidden lg:inline-flex shrink-0 w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'withdraw')"
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'withdraw')"
                 [title]="(isPressed(c, 'withdraw') ? 'admin.candidates.working' : 'admin.candidates.withdrawOne') | translate" [attr.aria-label]="(isPressed(c, 'withdraw') ? 'admin.candidates.working' : 'admin.candidates.withdrawOne') | translate" data-testid="candidate-withdraw">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10" /></svg>
               </button>
               } @else {
-                <button type="button" appButton variant="neutral" size="sm" class="hidden lg:inline-flex shrink-0 w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy() || !votable(c)" (click)="press(c.id, 'vote')"
+                <button type="button" appButton variant="neutral" size="sm" class="shrink-0 w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy() || !votable(c)" (click)="press(c.id, 'vote')"
                 [title]="(isPressed(c, 'vote') ? 'admin.candidates.working' : 'admin.candidates.voteOne') | translate" [attr.aria-label]="(isPressed(c, 'vote') ? 'admin.candidates.working' : 'admin.candidates.voteOne') | translate" data-testid="candidate-vote">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h18v6H3zM7 14V10M17 14V10" /><path d="M9 4h6v6H9z" /><path d="M10.5 7l1.2 1.2L14 5.8" /></svg>
               </button>
               }
-              <button type="button" appButton variant="neutral" size="sm" class="hidden lg:inline-flex shrink-0 w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'dismiss')"
+              <button type="button" appButton variant="neutral" size="sm" class="shrink-0 w-11" style="min-height:2.75rem;min-width:0;padding:0" [disabled]="busy()" (click)="press(c.id, 'dismiss')"
                 [title]="(isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate" [attr.aria-label]="(isPressed(c, 'dismiss') ? 'admin.candidates.working' : 'admin.candidates.dismiss') | translate" data-testid="candidate-dismiss">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
+              </span>
               <app-candidate-row-menu class="lg:hidden" [inVote]="c.inVote" [votable]="votable(c)" [busy]="busy()"
                 (vote)="press(c.id, 'vote')" (withdraw)="press(c.id, 'withdraw')" (dismiss)="press(c.id, 'dismiss')" />
             }

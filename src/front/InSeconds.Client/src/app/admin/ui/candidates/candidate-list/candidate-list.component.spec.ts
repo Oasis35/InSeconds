@@ -355,6 +355,14 @@ describe('CandidateListComponent', () => {
     expect(dismissed).toEqual([2]);
   });
 
+  it('les boutons du PC sont dans un conteneur masqué sous lg : l\'hôte appButton impose display:inline-flex, que `hidden` seul ne battrait pas', () => {
+    const { rows } = render([candidate({ id: 1 })]);
+
+    for (const id of ['candidate-vote', 'candidate-dismiss'])
+      expect(rows()[0].querySelector(`[data-testid="${id}"]`)!.parentElement!.className).toContain('hidden');
+    expect(rows()[0].querySelector('[data-testid="candidate-more"]')!.closest('app-candidate-row-menu')!.className).toContain('lg:hidden');
+  });
+
   it('les écartés n\'ont pas de menu « ⋯ » : seul « Remettre » reste', () => {
     const { rows } = render([candidate({ id: 1, isDismissed: true })], [], true);
 

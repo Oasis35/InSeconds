@@ -23,7 +23,7 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
     <button type="button" class="col-start-4 row-start-1 lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
       <span class="lg:w-36 flex items-center justify-end lg:justify-start">
         @if (hasOurs()) {
-          <span class="inline-flex items-center gap-3 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
+          <span class="inline-flex items-center gap-1.5 lg:gap-3 h-8 px-1.5 lg:px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
             @if (has('contributors') && inVote()) {
               <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" [title]="'admin.candidates.dataSource.contributors' | translate" data-testid="candidate-data-contributors">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.4 2.7-6 6-6s6 2.6 6 6" /><circle cx="17" cy="9" r="2.4" /><path d="M17 14c2.5 0 4.2 1.9 4.2 4.5" /></svg>
@@ -51,7 +51,7 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
           </span>
         }
       </span>
-      <span class="shrink-0 w-6 inline-flex items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
+      <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
     @if (open() && expandable()) {
       <div class="col-span-full lg:col-start-4 lg:col-span-3 flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-6 px-2 pb-2 pt-1" data-testid="candidate-details">
