@@ -1029,11 +1029,14 @@
       "settings": {
         "title": "Réglages du jeu",
         "loadError": "Impossible de lire les réglages.",
-        "current": "Actuel : {{ value }}",
-        "default": "Défaut : {{ value }}",
-        "range": "De {{ min }} à {{ max }}",
         "save": "Enregistrer",
-        "saved": "Enregistré, pris en compte tout de suite.",
+        "saved": "Enregistré",
+        "group": {
+          "challenge": "Défi",
+          "score": "Score et série",
+          "hints": "Indices",
+          "other": "Autres"
+        },
         "invalid": "Un nombre entier de {{ min }} à {{ max }}.",
         "confirmTitle": "Changer ce réglage ?",
         "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
@@ -1046,10 +1049,16 @@
           "StreakFreezeEveryDays": "Un gel de série tous les (jours)",
           "StreakFreezeMax": "Gels de série gardés au plus",
           "HintsPerChallenge": "Indices par défi",
-          "HintLevel1Seconds": "Indice niveau 1 dès (s)",
-          "HintLevel2Seconds": "Indice niveau 2 dès (s)",
-          "HintLevel3Seconds": "Indice niveau 3 dès (s)",
-          "HintLevel4Seconds": "Indice niveau 4 dès (s)"
+          "HintLevel1Seconds": "Seuil de l'indice décennie (s)",
+          "HintLevel2Seconds": "Seuil de l'indice initiales de l'artiste (s)",
+          "HintLevel3Seconds": "Seuil de l'indice initiales du titre (s)",
+          "HintLevel4Seconds": "Seuil des trois indices ensemble (s)"
+        },
+        "short": {
+          "HintLevel1Seconds": "Décennie dès (s)",
+          "HintLevel2Seconds": "Artiste dès (s)",
+          "HintLevel3Seconds": "Titre dès (s)",
+          "HintLevel4Seconds": "Les trois dès (s)"
         },
         "help": {
           "TracksPerChallenge": "Taille des prochains défis ; le défi déjà tiré ne change pas. Garde de la marge dans « Demain » : sans assez de morceaux tirables, le tirage de minuit échoue.",

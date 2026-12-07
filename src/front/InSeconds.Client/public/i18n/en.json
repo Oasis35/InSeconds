@@ -1029,11 +1029,14 @@
       "settings": {
         "title": "Game settings",
         "loadError": "Could not read the settings.",
-        "current": "Now: {{ value }}",
-        "default": "Default: {{ value }}",
-        "range": "From {{ min }} to {{ max }}",
         "save": "Save",
-        "saved": "Saved, applied right away.",
+        "saved": "Saved",
+        "group": {
+          "challenge": "Challenge",
+          "score": "Score and streak",
+          "hints": "Hints",
+          "other": "Other"
+        },
         "invalid": "A whole number from {{ min }} to {{ max }}.",
         "confirmTitle": "Change this setting?",
         "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. It applies to every player, right away or from the next challenge.",
@@ -1046,10 +1049,16 @@
           "StreakFreezeEveryDays": "One streak freeze every (days)",
           "StreakFreezeMax": "Streak freezes kept at most",
           "HintsPerChallenge": "Hints per challenge",
-          "HintLevel1Seconds": "Hint level 1 from (s)",
-          "HintLevel2Seconds": "Hint level 2 from (s)",
-          "HintLevel3Seconds": "Hint level 3 from (s)",
-          "HintLevel4Seconds": "Hint level 4 from (s)"
+          "HintLevel1Seconds": "Decade hint threshold (s)",
+          "HintLevel2Seconds": "Artist initials hint threshold (s)",
+          "HintLevel3Seconds": "Title initials hint threshold (s)",
+          "HintLevel4Seconds": "All three hints threshold (s)"
+        },
+        "short": {
+          "HintLevel1Seconds": "Decade from (s)",
+          "HintLevel2Seconds": "Artist from (s)",
+          "HintLevel3Seconds": "Title from (s)",
+          "HintLevel4Seconds": "All three from (s)"
         },
         "help": {
           "TracksPerChallenge": "Size of the next challenges; a challenge already drawn does not change. Keep some margin in the Tomorrow card: without enough drawable tracks, the midnight draw fails.",
