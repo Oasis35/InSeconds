@@ -1469,8 +1469,8 @@
       "take": "Prendre l'indice : {{ level }}",
       "fromSeconds": "Indice dès {{ seconds }}",
       "none": "Plus d'indice",
-      "ofChallenge": "du défi",
       "stock": "{{ remaining }} sur {{ total }} indices restants pour ce défi",
+      "given": "Indice pris, {{ remaining }} sur {{ total }} restants pour ce défi",
       "level": {
         "1": "Décennie",
         "2": "Initiales artiste",

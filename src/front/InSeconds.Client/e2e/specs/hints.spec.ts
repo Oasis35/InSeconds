@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures/test';
 import { GamePage } from '../pages/game.page';
 import { BlindRoundPage } from '../pages/blind-round.page';
 
-// Indices du défi (piège 55) : un stock de deux pour tout le défi, pris au clic sous le lecteur, au niveau que l'écoute ouvre ; le second essai reste offert.
+// Indices du défi (piège 55) : un stock de deux pour tout le défi, pris au clic sur l'ampoule du coin du lecteur, au niveau que l'écoute ouvre ; le second essai reste offert.
 test.describe('Indices du défi', () => {
   test.beforeEach(async ({ api }) => {
     await api.reseed();
@@ -14,7 +14,7 @@ test.describe('Indices du défi', () => {
     await game.startWithFakeClock();
     await round.waitForAutoStart();
 
-    // 0,5 s : « Indice dès 1 s », rien à toucher, les deux ampoules pleines.
+    // 0,5 s : le badge dit « 1 s », rien à toucher, le stock est de deux.
     await round.waitForAnswerInput();
     await expect(round.hintLocked).toBeVisible();
     await expect(round.hintButton).toHaveCount(0);

@@ -1469,8 +1469,8 @@
       "take": "Take the hint: {{ level }}",
       "fromSeconds": "Hint from {{ seconds }}",
       "none": "No hints left",
-      "ofChallenge": "per challenge",
       "stock": "{{ remaining }} of {{ total }} hints left for this challenge",
+      "given": "Hint taken, {{ remaining }} of {{ total }} left for this challenge",
       "level": {
         "1": "Decade",
         "2": "Artist initials",

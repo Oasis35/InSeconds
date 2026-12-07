@@ -51,7 +51,7 @@ export class BlindRoundPage {
     this.guessTimeBars        = this.guessTimeChart.locator('[data-bucket]');
     this.guessTimeHighlighted = this.guessTimeChart.locator('[data-highlight="true"]');
     this.timer                = page.getByTestId('round-timer');
-    // Rangée d'aide du défi (piège 55) : le bouton d'indice, l'indice pris, le stock du défi en ampoules.
+    // Rangée d'aide du défi (piège 55) : l'ampoule du coin du lecteur (son badge dit le stock du défi) et la pastille de l'indice pris.
     this.hintButton           = page.getByTestId('hint-button');
     this.hintTaken            = page.getByTestId('hint-taken');
     this.hintFacts            = page.getByTestId('hint-fact');
