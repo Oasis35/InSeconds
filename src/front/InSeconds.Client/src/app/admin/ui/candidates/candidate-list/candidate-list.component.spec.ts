@@ -363,6 +363,13 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector('[data-testid="candidate-more"]')!.closest('app-candidate-row-menu')!.className).toContain('lg:hidden');
   });
 
+  it('dit les fans Deezer sous le titre (téléphone), jamais en zéro quand Deezer n\'a pas répondu', () => {
+    const { rows } = render([candidate({ id: 1, artistFans: 2_000 }), candidate({ id: 2, artistFans: null })]);
+
+    expect(rows()[0].querySelector('[data-testid="candidate-fans-line"]')).not.toBeNull();
+    expect(rows()[1].querySelector('[data-testid="candidate-fans-line"]')).toBeNull();
+  });
+
   it('les écartés n\'ont pas de menu « ⋯ » : seul « Remettre » reste', () => {
     const { rows } = render([candidate({ id: 1, isDismissed: true })], [], true);
 
