@@ -83,7 +83,7 @@ describe('CataloguePage', () => {
     const injector = fixture.debugElement.injector;
     const element = fixture.nativeElement as HTMLElement;
     const click = (predicate: (b: HTMLButtonElement) => boolean) =>
-      (Array.from(element.querySelectorAll('button')).find(predicate) as HTMLButtonElement).click();
+      (Array.from(document.body.querySelectorAll('button')).find(predicate) as HTMLButtonElement).click();
     return {
       fixture, element, click,
       pool: injector.get(PoolStore), search: injector.get(DeezerSearchStore), player: injector.get(AudioPreviewPlayer),
@@ -714,7 +714,7 @@ describe('CataloguePage', () => {
       await detect();
       await openActions();
 
-      const button = Array.from(element.querySelectorAll('button')).find(b => b.textContent?.includes('admin.pool.delete'))!;
+      const button = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.includes('admin.pool.delete'))!;
       expect(button.disabled).toBe(true);
       button.click();
       expect(modal.open).not.toHaveBeenCalled();
@@ -756,7 +756,7 @@ describe('CataloguePage', () => {
 
       expect(pool.selectedIds()).toEqual([]);
       expect(element.querySelector<HTMLButtonElement>('[data-testid="actions-menu"]')!.disabled).toBe(true);
-      expect(element.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
+      expect(document.querySelector('[data-testid="actions-menu-panel"]')).toBeNull();
     });
   });
 
@@ -790,8 +790,8 @@ describe('CataloguePage', () => {
       await detect();
       await openActions();
 
-      expect(element.querySelector<HTMLButtonElement>('[data-testid="force-selection"]')!.disabled).toBe(true);
-      expect(element.querySelector('[data-testid="force-hint"]')?.textContent).toContain('notDrawable');
+      expect(document.querySelector<HTMLButtonElement>('[data-testid="force-selection"]')!.disabled).toBe(true);
+      expect(document.querySelector('[data-testid="force-hint"]')?.textContent).toContain('notDrawable');
     });
 
     it('sans état lu (échec), le bouton n\'est pas proposé', async () => {
@@ -800,7 +800,7 @@ describe('CataloguePage', () => {
       await detect();
       await openActions();
 
-      expect(element.querySelector('[data-testid="force-selection"]')).toBeNull();
+      expect(document.querySelector('[data-testid="force-selection"]')).toBeNull();
     });
   });
 
