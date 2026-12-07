@@ -76,6 +76,14 @@ describe('rail de l\'admin', () => {
     expect(lit).toEqual(['/admin/groupes']);
   });
 
+  it('la loupe de recherche est sur la même ligne que le logo et demande la recherche au clic', () => {
+    const { element } = render(AdminRailComponent, { counts: { candidates: null } });
+    const search = element.querySelector<HTMLButtonElement>('[data-testid="search-open"]')!;
+
+    expect(search.parentElement).toBe(element.querySelector('a[href="/"]')!.parentElement);
+    expect(search.getAttribute('aria-label')).toBe('admin.search.open');
+  });
+
   it('l\'entrée Système porte la pastille de l\'état : verte, ou rouge avec le nombre d\'alertes ; rien tant que l\'état n\'est pas lu', () => {
     const status = (systemAlerts: number | null) => {
       const { links } = render(AdminRailComponent, { counts: { candidates: null }, systemAlerts });

@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, sectionCount } from '../../../domain/admin-navigation';
 
 /**
- * Le rail fixe à gauche de l'admin sur PC : le logo (lien vers le jeu), la recherche, les trois domaines avec leurs pages en retrait
+ * Le rail fixe à gauche de l'admin sur PC : le logo (lien vers le jeu), la recherche (une loupe sur la même ligne que le logo) avec leurs pages en retrait
  * dessous, la page ouverte marquée (fond et trait clair à gauche), et juste sous la liste (`<ng-content />`, collé à elle, pas poussé en bas) le pied de menu (navigateur, déconnexion). L'état technique se lit
  * aussi sur l'entrée « Système » : une pastille (verte, ou rouge avec le nombre d'alertes). Passer d'une page à une autre du même domaine
  * remplace l'adresse ; changer de domaine l'empile.
@@ -15,14 +15,17 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="flex min-h-full flex-col gap-5 px-3 py-4" [attr.aria-label]="'admin.nav.label' | translate" data-testid="admin-rail">
-      <a routerLink="/" [title]="'admin.backToGame' | translate"
-        class="px-3 font-extrabold uppercase text-base tracking-[0.14em]" style="font-family:var(--font-display);color:var(--text-hi)">
-        IN<span class="brand-slash">//</span>SECONDS
-      </a>
-      <button type="button" (click)="searchRequested.emit()" data-testid="search-open"
-        class="admin-rail-link min-h-9 flex items-center justify-between gap-2 rounded-lg px-3 text-sm font-medium" style="border:1px solid var(--border-neutral)">
-        <span>{{ 'admin.search.open' | translate }}</span><kbd class="text-xs" style="color:var(--text-faint)">Ctrl K</kbd>
-      </button>
+      <div class="flex items-center justify-between gap-2 pl-3">
+        <a routerLink="/" [title]="'admin.backToGame' | translate"
+          class="font-extrabold uppercase text-base tracking-[0.14em]" style="font-family:var(--font-display);color:var(--text-hi)">
+          IN<span class="brand-slash">//</span>SECONDS
+        </a>
+        <button type="button" (click)="searchRequested.emit()" data-testid="search-open"
+          [attr.aria-label]="'admin.search.open' | translate" [title]="('admin.search.open' | translate) + ' (Ctrl K)'"
+          class="admin-rail-link shrink-0 size-9 inline-flex items-center justify-center rounded-lg" style="border:1px solid var(--border-neutral)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+      </div>
       <div class="flex flex-col">
         @for (domain of domains; track domain.id) {
           <div class="rail-group flex flex-col gap-1 py-3.5 first:pt-0" [attr.data-testid]="'rail-domain-' + domain.id">
