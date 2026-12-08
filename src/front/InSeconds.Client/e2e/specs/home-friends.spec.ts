@@ -74,11 +74,12 @@ test.describe("Accueil : la carte amis", () => {
     await expect(card.locator('[data-testid="friends-card-member"][data-played="true"]')).toHaveCount(1);
     await expect(card.getByTestId('friends-card-score')).toHaveCount(0);
 
-    // Son défi fini, la carte suit : « Les potes, aujourd'hui » et les deux lignes du classement du jour, la sienne marquée.
+    // Son défi fini, la carte suit : « Aujourd'hui » à droite de l'en-tête et les deux lignes du classement du jour, la sienne marquée.
     await page.clock.install({ time: Date.now() });
     await game.playFullGame(new BlindRoundPage(page));
     await expect(card).toHaveAttribute('data-kind', 'revealed');
-    await expect(card.getByTestId('friends-card-title')).toHaveText("Les potes, aujourd'hui");
+    await expect(card.getByTestId('friends-card-title')).toHaveText('Les potes');
+    await expect(card.getByTestId('friends-card-day')).toHaveText("Aujourd'hui");
     await expect(card.getByTestId('friends-card-row')).toHaveCount(2);
     await expect(card.locator('[data-testid="friends-card-row"][data-me="true"]')).toHaveCount(1);
 
