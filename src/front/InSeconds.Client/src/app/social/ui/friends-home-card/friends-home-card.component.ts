@@ -36,7 +36,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
         @default {
           <!-- L'en-tête : une pastille par groupe (celui qu'on regarde cerclé d'ambre, le même geste que « Tes amis ce jour-là ») et, sous le maximum de groupes, un « + » en
                pointillé à la fin qui crée un groupe ; défi fait, « Aujourd'hui » à droite de la rangée. Sans rangée (un seul groupe qui ne peut pas en créer un autre),
-               le nom du groupe prend sa place. Le nom reste toujours dans friends-card-title (masqué à l œil quand la pastille le porte). -->
+               le nom du groupe prend sa place. Le nom reste toujours dans friends-card-title (masqué à l'écran quand la pastille le porte). -->
           <div class="flex items-start justify-between gap-3">
             @if (showTabs()) {
               <div class="flex flex-wrap gap-2 min-w-0" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
@@ -52,7 +52,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
                     style="border:1px dashed var(--border-medium);color:var(--text-light)"><span aria-hidden="true">+</span></a>
                 }
               </div>
-              <span class="sr-only" data-testid="friends-card-title">{{ title() }}</span>
+              <h2 class="sr-only" data-testid="friends-card-title">{{ title() }}</h2>
             } @else {
               <h2 class="min-w-0 break-words text-xl font-bold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="friends-card-title">{{ title() }}</h2>
             }
@@ -115,14 +115,14 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
           @if (groupId(); as id) {
             <!-- Une seule ligne : « Inviter un ami » (le groupe en cours, sans passer par le classement : le même partage que la page des classements) à gauche, le lien du
                  classement à droite (défi fait : « Voir tout le classement » sur « Aujourd'hui » ; sinon « Voir le groupe »). -->
-            <div class="flex items-center justify-between gap-3">
-              <button appButton type="button" variant="neutral" size="sm" class="!min-h-9 min-w-0 [overflow-wrap:anywhere]" (click)="invite.emit(id)" data-testid="friends-card-invite">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <button appButton type="button" variant="neutral" size="sm" class="!min-h-9 whitespace-nowrap" (click)="invite.emit(id)" data-testid="friends-card-invite">
                 @if (inviteState() === 'copied') { {{ 'social.invite.copied' | translate }} }
                 @else if (inviteState() === 'failed') { {{ 'social.invite.failed' | translate }} }
                 @else { {{ 'social.alone.invite' | translate }} }
               </button>
               <a routerLink="/ranking" [queryParams]="rankingParams(id)" data-testid="friends-card-ranking"
-                class="shrink-0 inline-flex items-center min-h-11 -my-1 text-sm underline underline-offset-4 touch-manipulation" style="color:var(--text-light)">
+                class="inline-flex items-center min-h-11 -my-1 text-sm underline underline-offset-4 touch-manipulation" style="color:var(--text-light)">
                 {{ (view().kind === 'revealed' ? 'social.home.seeRanking' : 'social.home.seeGroup') | translate }} <span aria-hidden="true" class="ml-1">›</span>
               </a>
             </div>

@@ -44,6 +44,7 @@ describe('FriendsHomeCardComponent', () => {
 
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
     expect(one(element, 'friends-card-day')).toBeNull();
+    expect(one(element, 'friends-card-title')?.classList.contains('sr-only')).toBe(false);
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedCount');
     const members = all(element, 'friends-card-member');
     expect(members.map(member => member.dataset['played'])).toEqual(['true', 'true', 'false']);
