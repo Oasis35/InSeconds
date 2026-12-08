@@ -1916,7 +1916,7 @@
       "seeRanking": "See full ranking",
       "seeGroup": "See the group",
       "newGroup": "Create a new group",
-      "todayTitle": "{{ name }}, today",
+      "today": "Today",
       "alone": "You're alone in this group. Invite your friends below.",
       "nobodyFinished": "Nobody has finished today's challenge yet.",
       "memberPlayed": "{{ name }} has played",

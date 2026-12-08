@@ -223,7 +223,7 @@ describe('SocialHomeEntryComponent', () => {
     await settle(fixture);
 
     expect(card(fixture)?.dataset['kind']).toBe('revealed');
-    expect(title(fixture)).toBe('social.home.todayTitle');
+    expect(title(fixture)).toBe('Famille');
     expect(chip(fixture, 7)?.getAttribute('aria-pressed')).toBe('true');
     expect(newGroup(fixture)).not.toBeNull();
   });
