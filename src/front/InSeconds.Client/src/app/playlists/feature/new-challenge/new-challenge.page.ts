@@ -81,7 +81,11 @@ export class NewChallengePage {
     this.error.set(null);
     const outcome = await call();
     this.busy.set(false);
-    if (outcome.kind === 'ok') this.challenge.set(outcome.challenge);
-    else this.error.set(messageKey(outcome));
+    if (outcome.kind === 'ok') {
+      this.share.reset();
+      this.challenge.set(outcome.challenge);
+    } else {
+      this.error.set(messageKey(outcome));
+    }
   }
 }

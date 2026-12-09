@@ -328,7 +328,6 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         }
     }
 
-    /// <summary>Un morceau sans titre ou sans artiste (ou aux noms blancs) est inexploitable : comme s'il n'existait pas.</summary>
     /// <summary>
     /// L'adresse d'une image de playlist, si elle est celle d'un serveur d'images de Deezer (https, <c>*.dzcdn.net</c>, 300 caractères au plus) : c'est la
     /// seule que la page a le droit d'afficher (CSP). Sinon <c>null</c> : une playlist sans image s'affiche sans.
@@ -337,6 +336,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         url is { Length: > 0 and <= 300 } && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
         && uri.Host.EndsWith(".dzcdn.net", StringComparison.OrdinalIgnoreCase) ? uri.AbsoluteUri : null;
 
+    /// <summary>Un morceau sans titre ou sans artiste (ou aux noms blancs) est inexploitable : comme s'il n'existait pas.</summary>
     private static DeezerTrack? ToDeezerTrack(DeezerTrackResponse track) =>
         track is { Title: { } title, Artist.Name: { } artist } && !string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(artist)
             ? new DeezerTrack(track.Id, track.Artist.Name, track.Title, track.Preview, ExtractCoverHash(track.Album?.CoverMedium), ExtractReleaseYear(track.ReleaseDate), track.Rank, track.Album is { Id: > 0 } album ? album.Id : null, track.Artist.Id > 0 ? track.Artist.Id : null)

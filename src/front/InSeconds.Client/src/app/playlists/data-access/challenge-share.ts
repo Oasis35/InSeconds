@@ -23,6 +23,12 @@ export class ChallengeShare {
   readonly copied = this._copied.asReadonly();
   readonly failed = this._failed.asReadonly();
 
+  /** Efface l'état « copié » : le défi montré a changé. */
+  reset(): void {
+    this._copied.set(false);
+    this._failed.set(false);
+  }
+
   async send(challenge: Pick<CreatedChallenge, 'title' | 'code'>): Promise<void> {
     const outcome = await this.sharing.share(challengeShareText(challenge, (key, params) => this.translate.instant(key, params)));
     if (outcome !== 'copied' && outcome !== 'failed') return;
