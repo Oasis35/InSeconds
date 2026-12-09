@@ -1,5 +1,5 @@
 import { ReturnRecap } from './home-line';
-import { DailyHint } from './hint';
+import { RoundHint } from '../../gameplay/domain/hint';
 import { Streak } from './streak';
 
 /** Ce que le serveur dit de la partie du jour pour ce navigateur (`GET /api/daily/today`). */
@@ -87,7 +87,7 @@ export interface ResumedTrack {
   readonly artistFound: boolean;
   readonly titleFound: boolean;
   /** L'indice déjà pris sur ce morceau, s'il y en a un (rendu à la reprise). */
-  readonly hint?: DailyHint | null;
+  readonly hint?: RoundHint | null;
 }
 
 export interface StartedSession {

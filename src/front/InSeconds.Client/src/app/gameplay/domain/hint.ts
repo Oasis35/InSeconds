@@ -8,7 +8,7 @@ export interface HintFact {
 }
 
 /** L'indice pris sur un morceau : son niveau (figé à la prise) et ce qu'il révèle. */
-export interface DailyHint {
+export interface RoundHint {
   readonly level: number;
   readonly facts: readonly HintFact[];
 }
@@ -33,7 +33,7 @@ export function firstHintSeconds(unlockSeconds: readonly number[]): number | nul
 
 /** Ce que le serveur répond à une demande d'indice : l'indice et le stock restant, ou un refus attendu (pas encore d'indice à cette écoute, plus d'indice dans le défi). */
 export type HintOutcome =
-  | { readonly kind: 'ok'; readonly hint: DailyHint; readonly hintsRemaining: number }
+  | { readonly kind: 'ok'; readonly hint: RoundHint; readonly hintsRemaining: number }
   | { readonly kind: 'locked' }
   | { readonly kind: 'limit' }
   | { readonly kind: 'error' };

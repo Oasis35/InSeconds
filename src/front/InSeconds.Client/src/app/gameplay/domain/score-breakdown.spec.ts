@@ -1,9 +1,9 @@
-import { DailySettings } from './daily';
+import { RoundScoring } from './stake';
 import { scoreBreakdown } from './score-breakdown';
 
 const settings = {
   durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 2, score: 550 }],
-} satisfies Pick<DailySettings, 'durationScores'>;
+} satisfies Pick<RoundScoring, 'durationScores'>;
 
 const answer = (over: Partial<Parameters<typeof scoreBreakdown>[1]> = {}) =>
   ({ artistCorrect: true, titleCorrect: true, listenedSeconds: 1, score: 850, ...over });

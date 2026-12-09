@@ -1,4 +1,4 @@
-import { DailySettings } from './daily';
+import { RoundScoring } from './stake';
 
 /**
  * D'où viennent les points d'un morceau, dans l'ordre du serveur (`DurationScoringPolicy`) : le barème du palier écouté, divisé par deux si un
@@ -17,7 +17,7 @@ export interface ScoreBreakdown {
 
 /** Le détail des points d'un morceau répondu ; `null` quand rien n'est trouvé (0 point, rien à expliquer) ou que le palier n'a pas de barème. */
 export function scoreBreakdown(
-  settings: Pick<DailySettings, 'durationScores'>,
+  settings: Pick<RoundScoring, 'durationScores'>,
   answered: { readonly artistCorrect: boolean; readonly titleCorrect: boolean; readonly listenedSeconds: number; readonly score: number },
 ): ScoreBreakdown | null {
   if (!answered.artistCorrect && !answered.titleCorrect) return null;

@@ -5,9 +5,9 @@ import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round'
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { AnsweredTrack, DailySettings, ResumedTrack, StartedSession, TrackSlot } from '../domain/daily';
 import { toRoundResult } from '../domain/round-result';
-import { scoreBreakdown } from '../domain/score-breakdown';
-import { dailyStake } from '../domain/stake';
-import { DailyHint, HintError, firstHintSeconds, hintLevelAt } from '../domain/hint';
+import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
+import { stakeAt } from '../../gameplay/domain/stake';
+import { RoundHint, HintError, firstHintSeconds, hintLevelAt } from '../../gameplay/domain/hint';
 import { DailyApi } from './daily.api';
 import { HomeStore } from './home.store';
 import { SoundService } from '../../core/sound/sound.service';
@@ -36,7 +36,7 @@ interface RoundState {
   /** Les indices qu'il reste pour tout le défi (le serveur tient le compte, jamais le client). */
   hintsRemaining: number;
   /** L'indice pris sur le morceau en cours, rendu par le serveur ; `null` tant que le joueur n'en a pas pris sur ce morceau. */
-  hint: DailyHint | null;
+  hint: RoundHint | null;
   hintLoading: boolean;
   /** Pourquoi la dernière demande d'indice n'a rien donné (dit sous la rangée d'aide) ; `null` sinon. */
   hintError: HintError | null;
@@ -116,7 +116,7 @@ export const DailyRoundStore = signalStore(
       trackId: position,
       previewUrl: store.tracks().find(t => t.position === position)?.previewUrl || null,
       waveform: store.tracks().find(t => t.position === position)?.waveform ?? null,
-      listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => dailyStake(settings, seconds, isRetry) },
+      listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => stakeAt(settings, seconds, isRetry) },
       // Reprise : le plancher d'écoute du morceau en cours.
       listenedFloor: resumed && resumed.listenedSeconds > 0 ? resumed.listenedSeconds : null,
       failedAttempts: resumed?.failedAttempts ?? 0,

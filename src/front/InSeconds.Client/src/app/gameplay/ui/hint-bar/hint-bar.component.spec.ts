@@ -1,16 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { DailyHint } from '../../domain/hint';
+import { RoundHint } from '../../domain/hint';
 import { HintBarComponent } from './hint-bar.component';
 
 describe('HintBarComponent', () => {
-  const DECADE: DailyHint = { level: 1, facts: [{ kind: 'decade', value: '1990' }] };
-  const ALL: DailyHint = {
+  const DECADE: RoundHint = { level: 1, facts: [{ kind: 'decade', value: '1990' }] };
+  const ALL: RoundHint = {
     level: 4,
     facts: [{ kind: 'decade', value: '1990' }, { kind: 'artist_initials', value: 'D. P.' }, { kind: 'title_initials', value: 'G. L.' }],
   };
 
-  function render(inputs: { remaining?: number; levelOffered?: number; hint?: DailyHint | null; loading?: boolean; error?: 'locked' | 'error' | null } = {}) {
+  function render(inputs: { remaining?: number; levelOffered?: number; hint?: RoundHint | null; loading?: boolean; error?: 'locked' | 'error' | null } = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(HintBarComponent);
     fixture.componentRef.setInput('perChallenge', 2);

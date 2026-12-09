@@ -8,7 +8,7 @@ import { toAppError } from '../../core/errors/app-error';
 import {
   AnswerToSend, AnsweredTrack, DailySettings, SubmitOutcome, DailyToday, DayStats, GuessBucket, StartOutcome, StartedSession, TodayState,
 } from '../domain/daily';
-import { DailyHint, HintFactKind, HintOutcome } from '../domain/hint';
+import { RoundHint, HintFactKind, HintOutcome } from '../../gameplay/domain/hint';
 import { Streak } from '../domain/streak';
 import { ArchiveDay, ArchiveMe } from '../domain/archive';
 import { DailyHistory, HistoryDayState, emptyHistory } from '../domain/history';
@@ -223,7 +223,7 @@ function toToday(today: TodayResponse): DailyToday {
   };
 }
 
-function toHint(hint: HintResponse): DailyHint {
+function toHint(hint: HintResponse): RoundHint {
   return { level: hint.level, facts: hint.facts.map(f => ({ kind: f.kind as HintFactKind, value: f.value })) };
 }
 

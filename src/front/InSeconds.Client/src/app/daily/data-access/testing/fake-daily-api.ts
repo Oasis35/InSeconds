@@ -5,7 +5,7 @@ import {
   AnswerToSend, AnsweredTrack, DailySettings, DailyToday, DayStats, StartOutcome, StartedSession, SubmitOutcome,
 
 } from '../../domain/daily';
-import { HintOutcome } from '../../domain/hint';
+import { HintOutcome } from '../../../gameplay/domain/hint';
 import { EMPTY_STREAK } from '../../domain/streak';
 import { ArchiveDay, ArchiveMe, ArchiveTrack, NOBODY } from '../../domain/archive';
 import { DailyHistory } from '../../domain/history';
