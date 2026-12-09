@@ -223,7 +223,7 @@ describe('ProposerPage', () => {
       expect(rows()[1].querySelector('[data-testid="proposer-submit"]')).not.toBeNull();
     });
 
-    it('un morceau déjà au catalogue ou au sas le dit sous son titre, comme dans l\'admin', async () => {
+    it('un morceau déjà au catalogue le dit sous son titre, comme dans l\'admin ; au sas, aucun message', async () => {
       api.results = [{ ...LOLITA, inCatalogue: true }, { ...MARRE, inSas: true }];
       const { type, rows } = await render();
 
@@ -231,7 +231,7 @@ describe('ProposerPage', () => {
 
       expect(rows()[0].querySelector('[data-testid="proposer-in-catalogue"]')).not.toBeNull();
       expect(rows()[0].querySelector<HTMLButtonElement>('[data-testid="proposer-submit"]')!.disabled).toBe(true);
-      expect(rows()[1].querySelector('[data-testid="proposer-in-sas"]')).not.toBeNull();
+      expect(rows()[1].querySelector('[data-testid="proposer-in-catalogue"]')).toBeNull();
       expect(rows()[1].querySelector<HTMLButtonElement>('[data-testid="proposer-submit"]')!.disabled).toBe(false);
     });
   });
