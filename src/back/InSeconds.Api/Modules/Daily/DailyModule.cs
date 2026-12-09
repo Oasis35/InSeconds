@@ -3,8 +3,8 @@ using InSeconds.Api.Infrastructure.Seo;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
-using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Daily.Persistence;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Social.Contracts;
 
