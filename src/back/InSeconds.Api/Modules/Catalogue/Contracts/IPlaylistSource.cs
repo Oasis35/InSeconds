@@ -2,7 +2,7 @@ namespace InSeconds.Api.Modules.Catalogue.Contracts;
 
 /// <summary>
 /// Lire une playlist Deezer publique collée par un joueur, pour les modes qui font jouer ses morceaux. Seul Catalogue parle à Deezer : le mode reçoit des
-/// identifiants, des noms et des adresses, jamais du son ni une image (piège 47). Ce qui est gardé : l'identifiant Deezer, l'artiste, le titre et l'adresse
+/// identifiants, des noms et des adresses, jamais du son ni une image (piège 47). Ce qui est rendu (jamais stocké par Catalogue) : l'identifiant Deezer, l'artiste, le titre et l'adresse
 /// de la pochette (reconstruite depuis son empreinte).
 /// </summary>
 public interface IPlaylistSource
@@ -11,12 +11,12 @@ public interface IPlaylistSource
     /// Lit la playlist désignée par <paramref name="input"/> (son identifiant, un lien <c>deezer.com/…/playlist/…</c> ou un lien court de partage) et rend
     /// ses morceaux jouables, c'est-à-dire ceux pour lesquels Deezer annonce un extrait. Le texte collé n'est jamais écrit dans un journal (piège 36).
     /// </summary>
-    /// <param name="maxTracks">Le nombre maximal de morceaux lus chez Deezer, dans l'ordre de la playlist.</param>
+    /// <param name="maxTracks">Le nombre maximal de morceaux lus chez Deezer, dans l'ordre de la playlist (strictement positif ; au-delà de 500, 500).</param>
     Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct);
 
     /// <summary>
     /// L'adresse fraîche de l'extrait de ces morceaux, à demander au moment de jouer : elle est signée et expire au bout de 15 min (piège 14), jamais gardée.
-    /// Un morceau absent du résultat n'a pas d'extrait utilisable (Deezer n'en a pas, ou n'a pas répondu : le joueur peut alors le passer, piège 16).
+    /// Un morceau absent du résultat n'a pas d'extrait utilisable (Deezer n'en a pas, ou n'a pas répondu : le joueur peut alors le passer, piège 16). Une erreur imprévue ou une annulation de l'appelant remonte, comme pour <see cref="ITrackPreviews"/>.
     /// </summary>
     Task<IReadOnlyDictionary<long, string>> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
 }

@@ -97,15 +97,14 @@ public class DeezerPlaylistSourceTests
     }
 
     [Fact]
-    public async Task Read_ClampsTheLimitAskedOfDeezer()
+    public async Task Read_CapsTheLimitAskedOfDeezer_AndRefusesANonPositiveOne()
     {
         var lists = new FakeLists { Tracks = [Track(1)] };
 
         await Source(lists).ReadAsync("1", 100_000, CancellationToken.None);
         Assert.Equal(DeezerPlaylistSource.MaxTracksCap, lists.TracksLimit);
 
-        await Source(lists).ReadAsync("1", 0, CancellationToken.None);
-        Assert.Equal(1, lists.TracksLimit);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Source(lists).ReadAsync("1", 0, CancellationToken.None));
     }
 
     [Fact]
@@ -131,6 +130,17 @@ public class DeezerPlaylistSourceTests
 
         Assert.Equal([1L, 3L], urls.Keys.Order());
         Assert.Equal(3, previews.Calls);
+    }
+
+    [Fact]
+    public async Task GetPreviewUrls_WithNoTrack_AsksNothing()
+    {
+        var previews = new FakePreviews();
+
+        var urls = await Source(previews: previews).GetPreviewUrlsAsync([], CancellationToken.None);
+
+        Assert.Empty(urls);
+        Assert.Equal(0, previews.Calls);
     }
 
     [Fact]
