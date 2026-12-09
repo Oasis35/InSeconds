@@ -72,6 +72,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     /// <summary>Le stock d'indices d'un défi, comme au défi du jour.</summary>
     public int HintsPerChallenge => round.HintsPerChallenge;
 
+    /// <summary>Les durées d'écoute qui ouvrent chaque niveau d'indice : le front nomme le bouton d'après la première.</summary>
+    public IReadOnlyList<decimal> HintUnlockSeconds => round.HintUnlockSeconds;
+
     /// <summary>Le niveau d'indice que cette écoute (vue par le serveur) ouvre ; 0 si aucun.</summary>
     public int HintLevelAt(decimal listenedSeconds) => RoundRuleChecks.HintLevelAt(round.HintUnlockSeconds, listenedSeconds);
 

@@ -836,7 +836,10 @@
           "playlistCoverUrl",
           "trackCount",
           "allowedDurationsSeconds",
-          "durationScores"
+          "durationScores",
+          "retryScorePercent",
+          "hintsPerChallenge",
+          "hintUnlockSeconds"
         ],
         "type": "object",
         "properties": {
@@ -867,6 +870,21 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlaylistDurationScore"
+            }
+          },
+          "retryScorePercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hintsPerChallenge": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hintUnlockSeconds": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
             }
           }
         }

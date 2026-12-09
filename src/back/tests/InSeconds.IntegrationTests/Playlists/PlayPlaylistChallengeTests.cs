@@ -91,6 +91,9 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal((_code, "Soirée 90s", 5), (view.Code, view.PlaylistTitle, view.TrackCount));
         Assert.Equal([0.5m, 1m, 1.5m, 2m, 3m, 5m, 10m], view.AllowedDurationsSeconds);
         Assert.Equal((0.5m, 1000), (view.DurationScores[0].Seconds, view.DurationScores[0].Score));
+        // Les règles du défi du jour : seconde tentative et indices (le front en tire les points en jeu et la rangée d'indices).
+        Assert.Equal((70, 2), (view.RetryScorePercent, view.HintsPerChallenge));
+        Assert.Equal([1m, 3m, 5m, 10m], view.HintUnlockSeconds);
     }
 
     [Fact]

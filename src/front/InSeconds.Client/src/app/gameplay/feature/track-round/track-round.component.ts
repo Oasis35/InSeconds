@@ -121,7 +121,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 
         @if (phase === 'revealed') {
           @if (result(); as revealed) {
-            <app-reveal-card [result]="revealed" [bass]="round.bass()">
+            <app-reveal-card [result]="revealed" [bass]="round.bass()" [showStats]="showStats()">
               <ng-content select="[roundScore]" ngProjectAs="[roundScore]" />
               <ng-content select="[roundNext]" ngProjectAs="[roundNext]" />
             </app-reveal-card>
@@ -151,6 +151,8 @@ export class TrackRoundComponent {
 
   /** Ce que le serveur a révélé (donné par le mode une fois la réponse enregistrée). */
   readonly result = input<RoundResult | null>(null);
+  /** L'histogramme « en combien de temps les autres ont trouvé » à la révélation : un mode sans statistiques le retire. */
+  readonly showStats = input(true);
   /** `inline` : toute la manche dans une carte, le bouton à gauche de la waveform (un mode à écoute fixe) ; `stacked` (défaut) : le Daily. */
   readonly layout = input<'stacked' | 'inline'>('stacked');
   /** Les textes de « Passer » : le mode qui retire une vie les remplace (« Passer (une vie) »). */

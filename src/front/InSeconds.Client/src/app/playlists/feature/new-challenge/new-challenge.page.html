@@ -25,7 +25,8 @@
         }
 
         <div class="mt-3 flex flex-col gap-2.5">
-          <button appButton type="button" [block]="true" (click)="send(current)" data-testid="challenge-share">{{ 'playlists.ready.share' | translate }}</button>
+          <a appButton [routerLink]="['/p', current.code]" [block]="true" data-testid="challenge-play">{{ 'playlists.ready.play' | translate }}</a>
+          <button appButton variant="accent" type="button" [block]="true" (click)="send(current)" data-testid="challenge-share">{{ 'playlists.ready.share' | translate }}</button>
         </div>
         @if (share.copied()) {
           <output class="mt-2 block text-sm" style="color:var(--text-muted)" data-testid="challenge-copied">{{ 'playlists.ready.copied' | translate }}</output>

@@ -65,6 +65,7 @@ export function withTrackRound() {
       let nextPreviewUrl: string | null = null;
       /** Le morceau dont la forme est demandée (une seule demande par morceau). */
       let waveformTrackKey: string | null = null;
+      let waveformInBrowser = false;
       /** Le mode qui sait redemander une adresse d'extrait (signature expirée), pour « Réessayer ». */
       let refreshPreviewUrl: RoundConfig['refreshPreviewUrl'];
       /** La relance automatique après un échec de lecture a déjà eu lieu pour ce morceau. */
@@ -119,6 +120,7 @@ export function withTrackRound() {
           audio.stop();
           nextPreviewUrl = nextUrl;
           refreshPreviewUrl = config.refreshPreviewUrl;
+          waveformInBrowser = config.waveformInBrowser === true;
           autoRetried = false;
           const created = createRound(config);
           const started = beginListening(created);
@@ -237,11 +239,13 @@ export function withTrackRound() {
           const trackId = round.trackId;
           const trackKey = round.trackKey;
           waveformTrackKey = trackKey;
-          injector.get(ErrorReportingService).report({
-            source: 'js',
-            level: 'warning',
-            message: `${WAVEFORM_FALLBACK_MESSAGE}: morceau ${trackId}, forme absente de la réponse de l'API, calculée dans le navigateur`,
-          });
+          if (!waveformInBrowser) {
+            injector.get(ErrorReportingService).report({
+              source: 'js',
+              level: 'warning',
+              message: `${WAVEFORM_FALLBACK_MESSAGE}: morceau ${trackId}, forme absente de la réponse de l'API, calculée dans le navigateur`,
+            });
+          }
           void waveforms.load(round.previewUrl, maxStep(round)).then(waveform => {
             // le joueur est passé au morceau suivant entre-temps (ou le morceau a été remplacé)
             if (store.round()?.trackKey !== trackKey) return;

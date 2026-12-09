@@ -1898,10 +1898,24 @@
       "shareFailed": "Le lien n'a pas pu être copié.",
       "redraw": "Tirer 5 autres",
       "redrawing": "Lecture de la playlist…",
-      "another": "Ajoute une autre playlist pour varier"
+      "another": "Ajoute une autre playlist pour varier",
+      "play": "Jouer"
     },
     "share": {
       "text": "Je te défie sur « {{ title }} » : 5 morceaux à reconnaître dès 0,5 s."
+    },
+    "play": {
+      "tag": "Blind test maison",
+      "loading": "Chargement du défi…",
+      "label": "Défi playlist",
+      "intro": "{{ n }} morceaux à reconnaître dès 0,5 s. Comme le défi du jour, mais sans limite.",
+      "start": "Jouer",
+      "starting": "On prépare la partie…",
+      "startFailed": "La partie n'a pas pu démarrer. Réessaie dans un instant.",
+      "notFoundTitle": "Défi introuvable",
+      "home": "Retour à l'accueil",
+      "loadFailed": "Le défi n'a pas pu être lu. Vérifie ta connexion.",
+      "retry": "Réessayer"
     }
   },
   "privacy": {
