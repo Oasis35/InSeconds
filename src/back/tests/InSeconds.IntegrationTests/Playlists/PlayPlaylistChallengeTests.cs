@@ -252,6 +252,21 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
             view.AllowedDurationsSeconds);
     }
 
+    [Fact]
+    public async Task Bareme_SuitLesReglagesDuDefiDuJour_ALaChaud()
+    {
+        await _game.SetSettingAsync("Daily:AllowedDurationsSeconds", "[1,2]");
+        await _game.SetSettingAsync("Daily:DurationScores", """[{"seconds":1,"score":500},{"seconds":2,"score":200}]""");
+
+        var view = (await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!;
+        var half = await _anonymous.PostAsJsonAsync($"/api/playlists/{_code}/answers", new { position = 1, listenedSeconds = 1, artist = "Artiste 1", title = "Titre 1" }, Ct);
+        var refused = await _anonymous.PostAsJsonAsync($"/api/playlists/{_code}/answers", new { position = 1, listenedSeconds = 0.5, artist = "Artiste 1", title = "Titre 1" }, Ct);
+
+        Assert.Equal([1m, 2m], view.AllowedDurationsSeconds);
+        Assert.Equal(500, (await half.Content.ReadFromJsonAsync<PlaylistAnswerResponse>(Ct))!.Score);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+    }
+
     private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<ProblemDetails>(Ct))!.Extensions["code"]?.ToString();
 

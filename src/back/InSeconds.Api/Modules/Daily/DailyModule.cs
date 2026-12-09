@@ -3,6 +3,7 @@ using InSeconds.Api.Infrastructure.Seo;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Daily.Persistence;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Social.Contracts;
@@ -30,6 +31,7 @@ public static class DailyModule
         services.AddSingleton<ITrackSelector, CooldownSeededSelector>();
         // Les règles du jeu lues à chaud dans les réglages (paliers, barème, gels), et le contrôle de leur cohérence au démarrage.
         services.AddSingleton<DailyRules>();
+        services.AddSingleton<IRoundRules>(sp => sp.GetRequiredService<DailyRules>());
         services.AddHostedService<DailyOptionsStartupCheck>();
         // Compteurs des parties et des réponses, exportés en OpenTelemetry (tableau Grafana « Activité »).
         services.AddSingleton<DailyMetrics>();

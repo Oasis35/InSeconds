@@ -1,5 +1,6 @@
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Gameplay.Domain;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
 using Microsoft.Extensions.Options;
@@ -120,7 +121,7 @@ public class ChallengeTests
     [Fact]
     public void Rules_Defauts()
     {
-        var rules = new PlaylistsRules(new FixedOptions(new PlaylistsOptions()));
+        var rules = new PlaylistsRules(new FixedOptions(new PlaylistsOptions()), new FixedRoundRules());
 
         Assert.Equal((5, 5, 5, 90, 200), (rules.TracksPerChallenge, rules.MinPlayableTracks, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
     }
@@ -134,7 +135,7 @@ public class ChallengeTests
             MaxChallengesPerPlayer = 3,
             PurgeAfterDays = 1,
             MaxPlaylistTracksRead = 5000,
-        }));
+        }), new FixedRoundRules());
 
         Assert.Equal((5, 3, 90, 200), (rules.TracksPerChallenge, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
     }
@@ -146,5 +147,20 @@ public class ChallengeTests
         public PlaylistsOptions Get(string? name) => value;
 
         public IDisposable? OnChange(Action<PlaylistsOptions, string?> listener) => null;
+    }
+
+    private sealed class FixedRoundRules : IRoundRules
+    {
+        public IReadOnlyList<decimal> AllowedDurations => DurationScale.AllowedSeconds;
+
+        public IReadOnlyList<DurationScore> DurationScores => DurationScale.Scores;
+
+        public IScoringPolicy Scoring => new DurationScoringPolicy(DurationScale.Scores, 50);
+
+        public int RetryScorePercent => 50;
+
+        public int HintsPerChallenge => 2;
+
+        public IReadOnlyList<decimal> HintUnlockSeconds => [1m, 3m, 5m, 10m];
     }
 }

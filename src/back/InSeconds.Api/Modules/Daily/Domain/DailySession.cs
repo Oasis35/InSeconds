@@ -134,7 +134,7 @@ public sealed class DailySession
     /// Un indice peut-il être pris sur le morceau en cours ? Toujours si le joueur en a déjà pris un dessus (il lui est rendu tel quel), sinon tant que le
     /// stock du défi (<paramref name="hintsPerChallenge"/>) n'est pas épuisé : l'invariant « pas plus de N indices par défi » vit ici, pas dans l'endpoint.
     /// </summary>
-    public bool CanTakeHint(int hintsPerChallenge) => HintLevelOfCurrentTrack > 0 || HintsUsed < hintsPerChallenge;
+    public bool CanTakeHint(int hintsPerChallenge) => RoundRuleChecks.CanTakeHint(HintLevelOfCurrentTrack, HintsUsed, hintsPerChallenge);
 
     /// <summary>Les indices déjà pris dans le défi : ceux des morceaux répondus, plus celui du morceau en cours.</summary>
     public int HintsUsed => _answers.Count(a => a.HintLevel > 0) + (HintLevelOfCurrentTrack > 0 ? 1 : 0);
@@ -181,7 +181,7 @@ public sealed class DailySession
     /// extrait (palier 0 : rien à retenter), pour une réponse qui n'est ni « passer » ni vide, et si l'artiste et le titre ne sont pas tous deux trouvés.
     /// </summary>
     public bool CanOfferRetry(bool retryEnabled, decimal claimedSeconds, bool blankAnswer, bool foundBoth) =>
-        retryEnabled && FailedAttemptsOfCurrentTrack == 0 && claimedSeconds > 0 && !blankAnswer && !foundBoth;
+        RoundRuleChecks.CanOfferRetry(retryEnabled, FailedAttemptsOfCurrentTrack, claimedSeconds, blankAnswer, foundBoth);
 
     /// <summary>Enregistre la manche du morceau en cours (ce que <see cref="TrackRound.Listen"/> a rendu).</summary>
     public void KeepRound(TrackRound round)
