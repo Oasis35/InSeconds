@@ -1,0 +1,43 @@
+using Hangfire;
+using InSeconds.Api.Infrastructure.Jobs;
+using InSeconds.Api.Modules.Playlists.Domain;
+using Wolverine;
+
+namespace InSeconds.Api.Modules.Playlists.Application;
+
+/// <summary>
+/// Supprime les défis sur playlist que personne n'a joués depuis <c>Playlists:PurgeAfterDays</c> (90 jours par défaut) : la dernière partie, sinon la
+/// création. Leurs morceaux et les parties des joueurs partent avec (cascade). Rend le nombre de défis supprimés.
+/// </summary>
+public sealed record PurgeUnplayedChallenges;
+
+public static class PurgeUnplayedChallengesHandler
+{
+    public static async Task<int> Handle(
+        PurgeUnplayedChallenges command, IChallengeStore store, PlaylistsRules rules, TimeProvider time, ILogger<PurgeUnplayedChallenges> logger, CancellationToken ct)
+    {
+        var cutoff = time.GetUtcNow().AddDays(-rules.PurgeAfterDays);
+        var count = await store.DeleteUnplayedSinceAsync(cutoff, ct);
+        PlaylistsLog.ChallengesPurged(logger, count, rules.PurgeAfterDays);
+        return count;
+    }
+}
+
+/// <summary>
+/// Tâche <c>playlists-purge-challenges</c>, chaque nuit à 3 h 45 UTC : applique la durée de conservation des défis sur playlist (RGPD art. 5.1.e).
+/// Une seule étape ; en échec, la tâche échoue et se retente (Hangfire, puis le soir suivant).
+/// </summary>
+public sealed class PlaylistsPurgeJob(IMessageBus bus) : IScheduledJob
+{
+    public const string Id = "playlists-purge-challenges";
+    public const string DefaultCron = "45 3 * * *";
+
+    [DisableConcurrentExecution(timeoutInSeconds: 600)]
+    [AutomaticRetry(Attempts = 3)]
+    public async Task<object?> RunAsync(CancellationToken cancellationToken)
+    {
+        var challenges = await bus.InvokeAsync<int>(new PurgeUnplayedChallenges(), cancellationToken);
+        // Un dictionnaire : Hangfire n'écrit pas les propriétés à zéro d'un objet.
+        return new Dictionary<string, object?> { ["challenges"] = challenges };
+    }
+}

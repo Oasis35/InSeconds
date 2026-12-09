@@ -192,6 +192,7 @@ d'échec (alerte immédiate). Le contrôle est créé au premier signal (`?creat
 | `catalogue-refresh` | API, tâche Hangfire | 23 h 00 |
 | `catalogue-suggest-new` | API, tâche Hangfire (hebdomadaire : le contrôle attend un signal par semaine) | lundi 9 h 00 |
 | `players-purge-expired-tokens` | API, tâche Hangfire (jetons, appareils, comptes inactifs) | 3 h 30 |
+| `playlists-purge-challenges` | API, tâche Hangfire (défis sur playlist sans partie depuis 90 jours) | 3 h 45 |
 | `inseconds-backup` | `backup.sh` (timer systemd) | 3 h 00 |
 | `inseconds-backup-restore` | `backup-verify.sh` (timer systemd), contrôle de restauration | 4 h 00 |
 

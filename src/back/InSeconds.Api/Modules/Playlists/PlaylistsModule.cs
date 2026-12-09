@@ -1,3 +1,4 @@
+using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
@@ -19,6 +20,8 @@ public static class PlaylistsModule
         services.AddSingleton<PlaylistsRules>();
         services.AddScoped<IChallengeStore, EfChallengeStore>();
         services.AddScoped<IPlaySessionStore, EfPlaySessionStore>();
+        // Les défis sans partie depuis 90 jours. N'appelle pas Deezer : tourne aussi au staging.
+        services.AddScheduledJob<PlaylistsPurgeJob>(PlaylistsPurgeJob.Id, PlaylistsPurgeJob.DefaultCron);
         return services;
     }
 

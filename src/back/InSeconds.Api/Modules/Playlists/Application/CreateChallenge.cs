@@ -80,12 +80,16 @@ public static class CreatePlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static async Task<PlaylistChallengeResponse> Post(
         CreatePlaylistChallenge request, [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules,
-        TimeProvider time, ILogger<Challenge> logger, CancellationToken ct)
+        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, CancellationToken ct)
     {
         var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
         var seed = ChallengeDraw.NewSeed();
         var tracks = ChallengeDraw.Pick(playlist.Tracks, rules.TracksPerChallenge, seed, shuffle);
-        var challenge = Challenge.Create(await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, playlist.Title, seed, tracks, time.GetUtcNow());
+        // Le titre est un texte libre de Deezer, montré à qui a le lien : un titre qui se fait passer pour le jeu (« Admin », « InSeconds »…) est remplacé.
+        var title = reservedNames.IsReserved(playlist.Title) ? Challenge.GenericTitle : playlist.Title;
+        // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
+        await store.LockCodeAllocationAsync(ct);
+        var challenge = Challenge.Create(await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, seed, tracks, time.GetUtcNow());
         store.Add(challenge);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(challenge.Code, challenge.PlaylistTitle);
@@ -93,7 +97,7 @@ public static class CreatePlaylistChallengeEndpoint
 
     private const int CodeAttempts = 5;
 
-    /// <summary>Un code qu'aucun défi n'a (l'index unique tranche la rarissime égalité simultanée).</summary>
+    /// <summary>Un code qu'aucun défi n'a (le verrou de l'attribution écarte l'égalité simultanée ; l'index unique reste le dernier filet).</summary>
     private static async Task<string> NewCodeAsync(IChallengeStore store, CancellationToken ct)
     {
         for (var attempt = 0; attempt < CodeAttempts; attempt++)
