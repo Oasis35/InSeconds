@@ -7,7 +7,7 @@ export interface RoundScoring {
 }
 
 /**
- * Les points en jeu d'une manche (barème `Daily:DurationScores`, partagé par les modes) : ce que rapporterait le morceau trouvé en entier au palier `seconds` (`Daily:DurationScores`),
+ * Les points en jeu d'une manche : ce que rapporterait le morceau trouvé en entier au palier `seconds` (barème des paliers de `RoundScoring`, réglages `Daily:*` partagés par les modes),
  * à la seconde tentative multiplié par `Daily:RetryScorePercent`, arrondi comme le serveur
  * (`DurationScoringPolicy` : au pair le plus proche). Un palier sans barème vaut 0.
  */
