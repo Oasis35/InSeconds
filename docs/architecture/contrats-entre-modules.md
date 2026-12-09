@@ -4,7 +4,7 @@ Règle résumée dans le [`CLAUDE.md`](../../CLAUDE.md#règles-dures-vérifiées
 
 ## 1. L'idée en une phrase
 
-Chaque module (Players, Catalogue, Gameplay, Daily, Social) a une partie privée et une partie publique. La partie publique, c'est son dossier `Contracts/`. Un autre module n'a le droit d'utiliser **que** ce dossier, jamais le reste.
+Chaque module (Players, Catalogue, Gameplay, Daily, Playlists, Social) a une partie privée et une partie publique. La partie publique, c'est son dossier `Contracts/`. Un autre module n'a le droit d'utiliser **que** ce dossier, jamais le reste.
 
 ```
 Modules/Players/
@@ -18,7 +18,7 @@ Modules/Players/
 
 C'est le principe d'une « API interne » : `Contracts/` est la vitrine, le reste est la cuisine.
 
-Trois modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux) et Social (les groupes entre amis et leurs classements). Daily (le défi du jour) est aujourd'hui le seul **mode de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
+Trois modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux) et Social (les groupes entre amis et leurs classements). Daily (le défi du jour) et Playlists (les défis sur playlist, en construction) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
 
 ## 2. Ce qu'on met dans `Contracts/`
 

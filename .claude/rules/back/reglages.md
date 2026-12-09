@@ -31,6 +31,7 @@ paths:
 | `Daily:HintsPerChallenge` | `2` | 0 à 5 ; indices pour tout le défi (0 : aucun), piège 55 |
 | `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | de 1 à 4 durées positives et strictement croissantes, de moins de 100 s, deux décimales au plus (liste : pas de valeur initiale, propriété `EffectiveHintUnlockDurationsSeconds`) ; le niveau `n` s'ouvre à la `n`-ième durée |
 | `Daily:StreakFreezeEveryDays` / `StreakFreezeMax` / `StreakLostNudgeMinDays` | `7` / `2` / `2` | non négatifs ; 0 jour : aucun gel gagné |
+| `Playlists:TracksPerChallenge` / `MaxChallengesPerPlayer` / `PurgeAfterDays` / `MaxPlaylistTracksRead` | `5` / `5` / `90` / `200` | 1 à 10 / 1 à 50 / 7 à 365 / 10 à 500 ; hors bornes : le défaut (`PlaylistsRules`) ; le minimum de morceaux jouables d'une playlist est `TracksPerChallenge` |
 | `Social:MaxMembersPerGroup` / `MaxGroupsPerPlayer` / `MaxNameLength` | `15` / `5` / `24` | 2 à 100 / 1 à 50 / 3 à 40 ; hors bornes : défaut |
 | `Players:ReservedContains` / `ReservedWords` / `ReservedExact` | listes de départ de `ReservedNameDefaults` | listes de termes ; une liste renseignée remplace celle de départ en entier, une liste vide la garde ; relues à chaud (voir `players-auth.md`) |
 | `Catalogue:CoverUrlTemplate` | `https://cdn-images.dzcdn.net/images/cover/{hash}/250x250-000000-80-0-0.jpg` | pochette reconstruite depuis `cover_hash` |

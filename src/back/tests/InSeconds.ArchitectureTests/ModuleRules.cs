@@ -12,7 +12,7 @@ internal static class ModuleRules
     public const string ModulesNamespace = "InSeconds.Api.Modules";
 
     /// <summary>Les modes de jeu ; un nouveau mode s'ajoute ici.</summary>
-    public static readonly string[] Modes = ["Daily"];
+    public static readonly string[] Modes = ["Daily", "Playlists"];
 
     /// <summary>Les noyaux : ils ne voient aucun mode, pas même par ses <c>Contracts</c>.</summary>
     public static readonly string[] Cores = ["Players", "Catalogue", "Social"];
