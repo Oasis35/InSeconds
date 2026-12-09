@@ -15,6 +15,10 @@ namespace InSeconds.Deezer;
 /// « introuvable » (un incident ne doit pas figer l'absence).
 /// </para>
 /// <para>
+/// Une lecture servie par la mémoire ne touche pas la base : la date de dernière lecture d'une ligne n'avance que quand la mémoire est vide. Une playlist lue sans
+/// cesse depuis la mémoire peut donc voir sa ligne expirer côté base ; elle y est réécrite à la prochaine lecture chez Deezer.
+/// </para>
+/// <para>
 /// Les adresses d'extrait des morceaux sont signées pour 15 min (piège 14) : elles ne sont jamais gardées, ni en mémoire ni en base. Un morceau
 /// qui a un extrait porte <see cref="PreviewNotKept"/> à la place ; celui qui joue redemande une adresse fraîche par <see cref="IPreviewProvider"/>.
 /// </para>
