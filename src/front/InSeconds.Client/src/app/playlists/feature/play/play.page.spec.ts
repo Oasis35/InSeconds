@@ -1,0 +1,87 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { provideTranslateService } from '@ngx-translate/core';
+import { SessionLoader } from '../../../account/data-access/session-loader';
+import { flushMicrotasks } from '../../../core/testing/settle';
+import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
+import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
+import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
+import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_STARTED, provideFakePlaylistPlayApi } from '../../data-access/testing/fake-playlist-play-api';
+import { PlayPage } from './play.page';
+
+describe('PlayPage', () => {
+  let api: FakePlaylistPlayApi;
+
+  async function render() {
+    api = new FakePlaylistPlayApi();
+    return { api, ...(await mount()) };
+  }
+
+  async function mount() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ code: 'ABCD2345' })) } }, provideFakePlaylistPlayApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
+        { provide: AnswerSearchPort, useValue: { search: () => Promise.resolve([]) } },
+        { provide: SessionLoader, useValue: { ensureGuest: () => Promise.resolve() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(PlayPage);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
+    await settle();
+    return { fixture, el, settle };
+  }
+
+  const q = (el: HTMLElement, testid: string) => el.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
+
+  it('l\'arrivée montre le défi et « Jouer », sans avoir créé de partie', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-title')?.textContent?.trim()).toBe('Road trip été 2019');
+    expect(q(el, 'play-start')).not.toBeNull();
+    expect(api.calls).toEqual(['view:ABCD2345']);
+  });
+
+  it('« Jouer » ouvre la manche sous l\'en-tête « Blind test maison », sans le graphique des autres joueurs', async () => {
+    const { el, settle } = await render();
+
+    q(el, 'play-start')!.click();
+    await settle();
+
+    expect(q(el, 'play-header-count')?.textContent?.trim()).toBe('1 / 3');
+    expect(q(el, 'play-arrival')).toBeNull();
+    expect(el.querySelector('app-track-round')).not.toBeNull();
+  });
+
+  it('un lien introuvable se dit dans la page', async () => {
+    api = new FakePlaylistPlayApi();
+    api.view = { kind: 'not_found' };
+    const { el } = await mount();
+
+    expect(q(el, 'play-not-found')).not.toBeNull();
+    expect(q(el, 'play-start')).toBeNull();
+  });
+
+  it('Deezer indisponible se dit sous « Jouer », qui reste disponible', async () => {
+    const { el, settle } = await render();
+    api.start = { kind: 'deezer_unavailable' };
+
+    q(el, 'play-start')!.click();
+    await settle();
+
+    expect(q(el, 'play-start-error')?.textContent?.trim()).toBe('errors.playlists.deezer_unavailable');
+    expect(q(el, 'play-start')).not.toBeNull();
+  });
+
+  it('une partie déjà finie rend la fin avec le total', async () => {
+    const { el, settle } = await render();
+    api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)] } };
+
+    q(el, 'play-start')!.click();
+    await settle();
+
+    expect(q(el, 'play-total')?.textContent).toContain('2550');
+  });
+});

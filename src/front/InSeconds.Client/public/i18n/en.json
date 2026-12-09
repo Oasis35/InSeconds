@@ -1890,7 +1890,7 @@
       "createAccount": "Create an account"
     },
     "ready": {
-      "label": "Playlist challenge",
+      "label": "Home blind test",
       "seen": "Tracks seen: {{ seen }} of {{ total }}",
       "small": "Small playlist: you'll soon get the same tracks again.",
       "share": "Send to my friends",
@@ -1898,10 +1898,24 @@
       "shareFailed": "The link couldn't be copied.",
       "redraw": "Draw 5 more",
       "redrawing": "Reading the playlist…",
-      "another": "Add another playlist for variety"
+      "another": "Add another playlist for variety",
+      "play": "Play"
     },
     "share": {
       "text": "I challenge you on “{{ title }}”: 5 tracks to recognise from 0.5 s."
+    },
+    "play": {
+      "tag": "Home blind test",
+      "loading": "Loading the challenge…",
+      "label": "Home blind test",
+      "intro": "{{ n }} tracks to recognise from 0.5 s. Your score only counts for this challenge.",
+      "start": "Play",
+      "starting": "Getting the game ready…",
+      "startFailed": "The game could not start. Try again in a moment.",
+      "notFoundTitle": "Challenge not found",
+      "home": "Back to home",
+      "loadFailed": "The challenge could not be loaded. Check your connection.",
+      "retry": "Retry"
     }
   },
   "privacy": {

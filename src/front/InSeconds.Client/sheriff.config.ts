@@ -32,8 +32,9 @@ const DOMAIN_DEPENDENCIES: Record<(typeof DOMAINS)[number], string[]> = {
   daily: ['domain:gameplay', 'domain:account', 'domain:home'],
   // Les groupes entre amis : aucun mode, aucun autre domaine (le logo vient de `ui/brand`).
   social: [],
-  // Les blind tests sur playlist : la tuile de l'accueil ne lit que `core` (la session et l'emplacement des cartes des modes).
-  playlists: [],
+  // Les blind tests sur playlist : la tuile et la création ne lisent que `core` ; le jeu par le lien réutilise la manche (`gameplay`) et lit
+  // `SessionLoader` du domaine account (le joueur invité se crée avant la première partie).
+  playlists: ['domain:gameplay', 'domain:account'],
   account: [],
   // Les contributeurs proposent des morceaux (`/contribuer`) ; la garde de la route attend l'identité, lue par `SessionLoader` du domaine account.
   contribution: ['domain:account'],

@@ -759,6 +759,9 @@ export interface PlaylistChallengeView {
     trackCount: number;
     allowedDurationsSeconds: number[];
     durationScores: PlaylistDurationScore[];
+    retryScorePercent: number;
+    hintsPerChallenge: number;
+    hintUnlockSeconds: number[];
 
     [key: string]: any;
 }

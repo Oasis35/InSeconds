@@ -15,9 +15,8 @@ import { SessionStore } from '../../../core/session/session.store';
 import { DailyRoundStore, RoundExit } from '../../data-access/daily-round.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DailyProgressComponent } from '../../ui/daily-progress/daily-progress.component';
-import { DeezerBadgeComponent } from '../../../gameplay/ui/deezer-badge/deezer-badge.component';
 import { secondsUntilMidnightUtc, timeLeft } from '../../../core/game-day/game-day';
-import { ScoreBreakdownComponent } from '../../../gameplay/ui/score-breakdown/score-breakdown.component';
+import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
 import { SoundHint } from '../../../core/sound/sound-hint';
 import { SoundService } from '../../../core/sound/sound.service';
 import { SoundToggleComponent } from '../../../ui/sound-toggle/sound-toggle.component';
@@ -34,7 +33,7 @@ import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.compone
   selector: 'app-daily-page',
   imports: [
     TranslatePipe, DecorBackgroundComponent, TrackRoundComponent, BrandComponent, DailyProgressComponent,
-    DeezerBadgeComponent, ScoreCountComponent, ScoreBreakdownComponent, ButtonComponent, SoundToggleComponent, HintBarComponent,
+    ScoreCountComponent, RoundScoreComponent, ButtonComponent, SoundToggleComponent, HintBarComponent,
   ],
   providers: [DailyRoundStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
