@@ -12,10 +12,10 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="mt-4 flex items-center gap-3" data-testid="play-header">
+    <div class="mt-4 flex items-center gap-3 p-3" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium)" data-testid="play-header">
       <app-playlist-cover [url]="coverUrl()" class="shrink-0" />
       <div class="min-w-0 flex-1">
-        <p class="inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide"
+        <p class="inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold"
            style="color:var(--text-muted);border:1px dashed var(--border-strong)">{{ 'playlists.play.tag' | translate }}</p>
         <p class="truncate text-[15px]" style="color:var(--text-hi);font-family:var(--font-display)" data-testid="play-header-title">{{ title() }}</p>
       </div>

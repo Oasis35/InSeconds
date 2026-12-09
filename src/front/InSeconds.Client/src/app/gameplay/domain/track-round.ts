@@ -56,7 +56,7 @@ export interface RoundConfig {
   readonly previewUrl: string | null;
   /** La forme de l'extrait calculée par l'API (blob en base64) ; absente : le navigateur la calcule, une fois le son lancé. */
   readonly waveform?: string | null;
-  /** Le mode n'a pas de forme d'onde côté serveur (extraits hors catalogue) : le navigateur la calcule, sans le remonter comme un repli. */
+  /** Le mode ne fournit pas de forme d'onde : le navigateur la calcule, sans le remonter comme un repli. */
   readonly waveformInBrowser?: boolean;
   readonly listen: ListenPolicy;
   /**

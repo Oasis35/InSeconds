@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SessionLoader } from '../../../account/data-access/session-loader';
 import { flushMicrotasks } from '../../../core/testing/settle';
@@ -20,13 +21,12 @@ describe('PlayPage', () => {
   async function mount() {
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideRouter([]), provideFakePlaylistPlayApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
+        provideTranslateService(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ code: 'ABCD2345' })) } }, provideFakePlaylistPlayApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
         { provide: AnswerSearchPort, useValue: { search: () => Promise.resolve([]) } },
         { provide: SessionLoader, useValue: { ensureGuest: () => Promise.resolve() } },
       ],
     });
     const fixture = TestBed.createComponent(PlayPage);
-    fixture.componentRef.setInput('code', 'ABCD2345');
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };

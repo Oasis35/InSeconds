@@ -1890,7 +1890,7 @@
       "createAccount": "Créer un compte"
     },
     "ready": {
-      "label": "Défi playlist",
+      "label": "Blind test maison",
       "seen": "Morceaux vus : {{ seen }} sur {{ total }}",
       "small": "Petite playlist : tu retrouveras vite les mêmes.",
       "share": "Envoyer à mes amis",
@@ -1907,8 +1907,8 @@
     "play": {
       "tag": "Blind test maison",
       "loading": "Chargement du défi…",
-      "label": "Défi playlist",
-      "intro": "{{ n }} morceaux à reconnaître dès 0,5 s. Comme le défi du jour, mais sans limite.",
+      "label": "Blind test maison",
+      "intro": "{{ n }} morceaux à reconnaître dès 0,5 s. Ton score ne compte que pour ce défi.",
       "start": "Jouer",
       "starting": "On prépare la partie…",
       "startFailed": "La partie n'a pas pu démarrer. Réessaie dans un instant.",

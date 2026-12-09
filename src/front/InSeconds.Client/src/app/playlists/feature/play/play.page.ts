@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { SoundService } from '../../../core/sound/sound.service';
@@ -33,9 +35,9 @@ import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.c
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './play.page.html',
 })
-export class PlayPage implements OnInit {
-  /** Le code du lien (`/p/:code`), lié par le routeur. */
-  readonly code = input.required<string>();
+export class PlayPage {
+  /** Le code du lien (`/p/:code`), lu sur la route : un autre lien dans la même page recharge le défi. */
+  protected readonly code = toSignal(inject(ActivatedRoute).paramMap.pipe(map(params => params.get('code') ?? '')), { initialValue: '' });
 
   protected readonly store = inject(PlaylistPlayStore);
   protected readonly language = inject(LanguageService);
@@ -53,16 +55,16 @@ export class PlayPage implements OnInit {
   });
 
   constructor() {
+    effect(() => {
+      const code = this.code();
+      if (code) untracked(() => void this.store.load(code));
+    });
     // La barre du bas disparaît pendant la manche.
     effect(() => this.chrome.setImmersive(this.store.isPlaying()));
     inject(DestroyRef).onDestroy(() => {
       this.chrome.setImmersive(false);
       this.store.dispose();
     });
-  }
-
-  ngOnInit(): void {
-    void this.store.load(this.code());
   }
 
   protected play(): void {
