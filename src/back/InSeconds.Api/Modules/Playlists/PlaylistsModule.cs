@@ -18,6 +18,7 @@ public static class PlaylistsModule
         services.AddOptions<PlaylistsOptions>().BindConfiguration(PlaylistsOptions.Section);
         services.AddSingleton<PlaylistsRules>();
         services.AddScoped<IChallengeStore, EfChallengeStore>();
+        services.AddScoped<IPlaySessionStore, EfPlaySessionStore>();
         return services;
     }
 

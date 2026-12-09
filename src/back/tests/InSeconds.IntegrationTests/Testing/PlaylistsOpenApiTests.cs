@@ -8,7 +8,7 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["createPlaylistChallenge", "getPlaylistChallenge", "getPlaylistPreviews", "submitPlaylistAnswer"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.Equal(["createPlaylistChallenge", "getPlaylistChallenge", "getPlaylistPreviews", "requestPlaylistHint", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.StartsWith("/api/playlists", path, StringComparison.Ordinal));
     }
 
@@ -23,18 +23,35 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     }
 
     [Fact]
-    public async Task Les_routes_de_jeu_sont_publiques_et_declarent_leur_404()
+    public async Task La_lecture_du_defi_et_des_extraits_est_publique_et_declare_son_404()
     {
         var document = await ReadDocumentAsync();
 
         foreach (var id in new[] { "getPlaylistChallenge", "getPlaylistPreviews" })
-            Assert.Null(Operation(document, id)["requestBody"]);
-        Assert.NotNull(Operation(document, "submitPlaylistAnswer")["requestBody"]);
-        foreach (var id in new[] { "getPlaylistChallenge", "getPlaylistPreviews", "submitPlaylistAnswer" })
         {
+            Assert.Null(Operation(document, id)["requestBody"]);
             Assert.NotNull(Operation(document, id)["responses"]!["404"]);
             Assert.Null(Operation(document, id)["security"]);
         }
-        Assert.NotNull(Operation(document, "submitPlaylistAnswer")["responses"]!["400"]);
+        Assert.NotNull(Operation(document, "getPlaylistPreviews")["responses"]!["503"]);
+    }
+
+    [Fact]
+    public async Task La_partie_exige_une_identite_et_declare_ses_refus()
+    {
+        var document = await ReadDocumentAsync();
+
+        foreach (var id in new[] { "startPlaylistSession", "updatePlaylistListening", "requestPlaylistHint", "submitPlaylistAnswer" })
+        {
+            Assert.NotNull(Operation(document, id)["responses"]!["401"]);
+            Assert.NotNull(Operation(document, id)["responses"]!["404"]);
+            Assert.NotNull(Operation(document, id)["responses"]!["429"]);
+        }
+        foreach (var id in new[] { "updatePlaylistListening", "requestPlaylistHint", "submitPlaylistAnswer" })
+        {
+            Assert.NotNull(Operation(document, id)["requestBody"]);
+            Assert.NotNull(Operation(document, id)["responses"]!["409"]);
+        }
+        Assert.NotNull(Operation(document, "startPlaylistSession")["responses"]!["503"]);
     }
 }

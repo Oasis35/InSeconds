@@ -57,7 +57,7 @@ Une API (`InSeconds.Api`) découpée en modules (`Modules/<Module>/`), chacun av
 | `Social` | groupes entre amis, classements du Défi du jour dans les groupes | noyau |
 | `Gameplay` | la mécanique d'un morceau (manche, correction, tirage) : logique pure, ni table ni route | partagé |
 | `Daily` | le défi du jour, parties, score, série et gels, statistiques, admin du jeu | mode |
-| `Playlists` | les défis sur playlist Deezer (le « Blind test maison », en test) : tables, tirage, réglages, effacement et export du créateur, création d'un défi (`POST /api/playlists`, droit testeur) et jeu par le lien (lire, extraits, répondre, sans cookie ni session) | mode |
+| `Playlists` | les défis sur playlist Deezer (le « Blind test maison », en test) : tables, tirage, réglages, effacement et export du créateur, création d'un défi (`POST /api/playlists`, droit testeur) et jeu par le lien (lire et extraits publics ; parties serveur d'un joueur, invité compris, avec les mêmes règles que le Daily) | mode |
 
 Couches d'un module : `Domain/` (entités, politiques, store), `Application/` (endpoints, handlers, ports de lecture), `Persistence/` (EF), `Contracts/` (ce que les autres modules ont le droit d'utiliser ). Projets autour : `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, CORS, en-têtes ; ne connaît ni l'API ni les modules), `InSeconds.Deezer` (client Deezer en sept ports, avec cache ; ne connaît rien d'autre), `InSeconds.Waveform` (décode un extrait MP3 en forme d'onde ; ne connaît rien d'autre), `InSeconds.Api.Testing` (hôte de test : faux email, faux Deezer, routes `/api/e2e`, documents OpenAPI ; jamais dans l'image de prod). Contrats entre modules : [`docs/architecture/contrats-entre-modules.md`](docs/architecture/contrats-entre-modules.md).
 
@@ -110,7 +110,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 | `catalogue` | `tracks`, `candidates` (sas « À valider », jamais tiré), `candidate_proposals` (historique des propositions des contributeurs), `candidate_votes` et `candidate_vote_history` (vote des contributeurs sur les candidats), `followed_playlists` (playlists Deezer suivies par les suggestions), `genres`, `track_genres`, `themes`, `track_themes` |
 | `daily` | `challenges`, `challenge_tracks`, `forced_tracks` (morceaux imposés par l'admin au défi de demain), `sessions` (0 en cours, 1 terminée, 2 abandonnée, 3 expirée), `answers`, `streaks`, `challenge_day_stats` |
 | `social` | `groups`, `group_members` |
-| `playlists` | `playlist_challenges` (défi : code du lien, créateur, playlist, graine), `playlist_challenge_tracks` (les morceaux figés : ids Deezer, artiste, titre, pochette ; jamais d'audio) |
+| `playlists` | `playlist_challenges` (défi : code du lien, créateur, playlist, graine), `playlist_challenge_tracks` (les morceaux figés : ids Deezer, artiste, titre, pochette ; jamais d'audio), `play_sessions` et `play_answers` (la partie d'un joueur sur un défi : verdicts et scores, jamais le texte saisi) |
 | `infra` | `settings`, `data_protection_keys`, `backup_runs`, `deezer_cache` (second niveau du cache des playlists Deezer, sans donnée de joueur), `__ef_migrations_history` |
 | `messaging` / `jobs` | Wolverine / Hangfire, créées par eux au démarrage (pas par les migrations) |
 | `extensions` | `citext` (ce schéma doit être dans le `search_path`) |

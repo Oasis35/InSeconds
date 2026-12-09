@@ -59,7 +59,8 @@ public static class RateLimitingServiceCollectionExtensions
             [RateLimitPolicies.ContributionSearch] = (60, TimeSpan.FromMinutes(5), PartitionBy.Player),
             // Chaque création lit une playlist chez Deezer (jusqu'à plusieurs pages) : par joueur, 10 en 10 minutes suffisent à enchaîner des essais.
             [RateLimitPolicies.PlaylistsWrite] = (10, TimeSpan.FromMinutes(10), PartitionBy.Player),
-            [RateLimitPolicies.PlaylistsPlay] = (120, TimeSpan.FromMinutes(5), PartitionBy.Ip),
+            // Une partie, c'est un démarrage, l'écoute de chaque morceau, des indices et cinq réponses : par joueur, pour qu'un réseau partagé ne soit pas gêné.
+            [RateLimitPolicies.PlaylistsPlay] = (150, TimeSpan.FromMinutes(5), PartitionBy.Player),
             [RateLimitPolicies.PlaylistsPreview] = (40, TimeSpan.FromMinutes(5), PartitionBy.Ip),
             [RateLimitPolicies.ContributionPropose] = (30, TimeSpan.FromMinutes(10), PartitionBy.Player),
         };
