@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { DailyHint, HintError, HintFact, decadeLabel } from '../../domain/hint';
+import { RoundHint, HintError, HintFact, decadeLabel } from '../../domain/hint';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { ButtonComponent } from '../../../ui/button/button.component';
 
@@ -86,7 +86,7 @@ export class HintBarComponent {
   /** Le premier seuil d'écoute, pour « Indice dès 1 s ». */
   readonly firstSeconds = input<number | null>(null);
   /** L'indice déjà pris sur ce morceau. */
-  readonly hint = input<DailyHint | null>(null);
+  readonly hint = input<RoundHint | null>(null);
   readonly loading = input(false);
   /** Ce qui a fait échouer la dernière demande, dit sous la rangée. */
   readonly error = input<HintError | null>(null);

@@ -17,12 +17,12 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DailyProgressComponent } from '../../ui/daily-progress/daily-progress.component';
 import { DeezerBadgeComponent } from '../../../gameplay/ui/deezer-badge/deezer-badge.component';
 import { secondsUntilMidnightUtc, timeLeft } from '../../../core/game-day/game-day';
-import { ScoreBreakdownComponent } from '../../ui/score-breakdown/score-breakdown.component';
+import { ScoreBreakdownComponent } from '../../../gameplay/ui/score-breakdown/score-breakdown.component';
 import { SoundHint } from '../../../core/sound/sound-hint';
 import { SoundService } from '../../../core/sound/sound.service';
 import { SoundToggleComponent } from '../../../ui/sound-toggle/sound-toggle.component';
-import { ScoreCountComponent } from '../../ui/score-count/score-count.component';
-import { HintBarComponent } from '../../ui/hint-bar/hint-bar.component';
+import { ScoreCountComponent } from '../../../gameplay/ui/score-count/score-count.component';
+import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.component';
 
 /**
  * La page du défi (`/daily`) : la manche seulement, chargée à la demande (avec le lecteur) quand le joueur clique sur « Commencer » ou
