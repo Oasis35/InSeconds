@@ -1,0 +1,72 @@
+using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Deezer;
+using Microsoft.Extensions.Options;
+
+namespace InSeconds.Api.Modules.Catalogue.Persistence;
+
+/// <summary>
+/// Lit une playlist Deezer pour un mode : l'entrée se lit par
+/// <see cref="PlaylistInput.ResolveAsync"/>, puis le titre et les morceaux par <see cref="ITrackListSource"/>. Rien n'est écrit en base ni gardé : les adresses d'extrait sont
+/// signées pour 15 min, chaque demande en redemande de fraîches (piège 14), au plus <see cref="DeezerTrackPreviews.MaxParallelLookups"/> à la fois (piège 16).
+/// </summary>
+public sealed class DeezerPlaylistSource(
+    ITrackListSource lists,
+    IShortLinkResolver shortLinks,
+    IPreviewProvider previews,
+    IOptionsMonitor<CatalogueOptions> options) : IPlaylistSource
+{
+    /// <summary>Le plafond de lecture : une playlist plus longue est lue jusqu'à là, dans l'ordre de Deezer.</summary>
+    internal const int MaxTracksCap = 500;
+
+    public async Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+
+        var resolution = await PlaylistInput.ResolveAsync(input, shortLinks, ct);
+        switch (resolution.Outcome)
+        {
+            case PlaylistIdOutcome.NotAPlaylist:
+                return new PlaylistReading.NotAPlaylist();
+            case PlaylistIdOutcome.Unavailable:
+                return new PlaylistReading.Unavailable();
+        }
+
+        var playlistId = resolution.PlaylistId;
+
+        switch (await lists.GetPlaylistInfoAsync(playlistId, ct))
+        {
+            case PlaylistInfoLookup.NotFound:
+                return new PlaylistReading.NotFound();
+            case PlaylistInfoLookup.Found info:
+                var limit = Math.Min(maxTracks, MaxTracksCap);
+                return await lists.GetPlaylistTracksAsync(playlistId, limit, ct) switch
+                {
+                    TrackListLookup.NotFound => new PlaylistReading.NotFound(),
+                    TrackListLookup.Found found => new PlaylistReading.Found(ToContent(info.Playlist, found.Tracks)),
+                    _ => new PlaylistReading.Unavailable(),
+                };
+            default:
+                return new PlaylistReading.Unavailable();
+        }
+    }
+
+    public Task<IReadOnlyDictionary<long, string>> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(deezerTrackIds);
+        return DeezerTrackPreviews.GetUrlsByDeezerIdAsync(previews, deezerTrackIds, ct);
+    }
+
+    private PlaylistContent ToContent(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks)
+    {
+        var catalogue = options.CurrentValue;
+        var playable = tracks
+            .Where(t => !string.IsNullOrEmpty(t.PreviewUrl))
+            .DistinctBy(t => t.DeezerTrackId)
+            .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash)))
+            .ToList();
+        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable);
+    }
+}

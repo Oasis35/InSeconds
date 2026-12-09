@@ -14,13 +14,24 @@ public sealed class DeezerTrackPreviews(IPreviewProvider previews) : ITrackPrevi
 
     public async Task<IReadOnlyDictionary<int, string>> GetUrlsAsync(IReadOnlyCollection<TrackInfo> tracks, CancellationToken ct)
     {
+        var urls = await GetUrlsByDeezerIdAsync(previews, tracks.Select(t => t.DeezerTrackId), ct);
+        return tracks.Where(t => urls.ContainsKey(t.DeezerTrackId)).ToDictionary(t => t.Id, t => urls[t.DeezerTrackId]);
+    }
+
+    /// <summary>
+    /// L'adresse fraîche de chaque morceau (une demande par identifiant), au plus <see cref="MaxParallelLookups"/> à la fois ; un morceau sans extrait
+    /// trouvé est absent du résultat. Seul endroit où vit ce plafond.
+    /// </summary>
+    internal static async Task<IReadOnlyDictionary<long, string>> GetUrlsByDeezerIdAsync(
+        IPreviewProvider previews, IEnumerable<long> deezerTrackIds, CancellationToken ct)
+    {
         using var gate = new SemaphoreSlim(MaxParallelLookups);
-        var lookups = await Task.WhenAll(tracks.Select(async t =>
+        var lookups = await Task.WhenAll(deezerTrackIds.Distinct().Select(async id =>
         {
             await gate.WaitAsync(ct);
             try
             {
-                return (t.Id, Lookup: await previews.GetPreviewAsync(t.DeezerTrackId, ct));
+                return (Id: id, Lookup: await previews.GetPreviewAsync(id, ct));
             }
             finally
             {
