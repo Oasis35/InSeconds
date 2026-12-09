@@ -16,7 +16,7 @@ public sealed record DurationScore(decimal Seconds, int Score);
 
 /// <summary>
 /// Le barème de départ, partagé par les modes : les paliers d'écoute et les points de chacun (0,5 s : 1000 points, 10 s : 100). Le Daily s'en sert comme
-/// valeur par défaut de ses réglages ; un mode sans réglage de barème (Playlists) l'applique tel quel.
+/// valeur par défaut de ses réglages ; les autres modes lisent les réglages en vigueur par <see cref="IRoundRules"/>.
 /// </summary>
 public static class DurationScale
 {

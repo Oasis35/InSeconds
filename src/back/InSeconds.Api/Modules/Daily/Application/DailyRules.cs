@@ -7,7 +7,7 @@ namespace InSeconds.Api.Modules.Daily.Application;
 /// <summary>
 /// Les règles du défi du jour, lues **à chaque appel** dans les réglages (relus à chaud) : paliers, barème, gels.
 /// </summary>
-public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<DailyRules> logger)
+public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<DailyRules> logger) : IRoundRules
 {
     // Le dernier réglage incohérent signalé, par problème : une même valeur n'est journalisée qu'une fois (les règles sont lues plusieurs
     // fois par requête), et de nouveau si elle change ou revient après avoir été corrigée.
@@ -17,8 +17,10 @@ public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<Da
 
     public IReadOnlyList<decimal> AllowedDurations => Options.EffectiveAllowedDurationsSeconds;
 
+    public IReadOnlyList<DurationScore> DurationScores => Options.EffectiveDurationScores;
+
     /// <summary>Un palier d'écoute que le joueur peut annoncer (0, le morceau sans extrait, se vérifie à part).</summary>
-    public bool IsAllowedDuration(decimal seconds) => AllowedDurations.Contains(seconds);
+    public bool IsAllowedDuration(decimal seconds) => RoundRuleChecks.IsAllowedDuration(this, seconds);
 
     public StreakRules Streak => Options.StreakRules;
 
@@ -51,18 +53,7 @@ public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<Da
     /// Le niveau d'indice que cette écoute ouvre : le plus haut dont le seuil est atteint, 0 si aucun (avant le premier seuil, pas d'indice).
     /// <paramref name="listenedSeconds"/> est ce que le serveur a vu, jamais ce que le client annonce (piège 35).
     /// </summary>
-    public int HintLevelAt(decimal listenedSeconds)
-    {
-        var thresholds = HintUnlockSeconds;
-        var level = 0;
-        for (var i = 0; i < thresholds.Count; i++)
-        {
-            if (listenedSeconds >= thresholds[i])
-                level = i + 1;
-        }
-
-        return level;
-    }
+    public int HintLevelAt(decimal listenedSeconds) => RoundRuleChecks.HintLevelAt(HintUnlockSeconds, listenedSeconds);
 
     /// <summary>Le joueur a-t-il droit à une seconde tentative après une réponse non complète ?</summary>
     public bool RetryEnabled => RetryScorePercent > 0;

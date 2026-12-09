@@ -34,7 +34,7 @@ public sealed class PlaylistsOptions
 /// <summary>
 /// Les limites en vigueur, lues à chaque appel. Une valeur hors bornes (écrite à la main en base) retombe sur le défaut, sans empêcher le jeu.
 /// </summary>
-public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options)
+public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IRoundRules round)
 {
     public int TracksPerChallenge => InRange(options.CurrentValue.TracksPerChallenge, 1, 10, PlaylistsOptions.DefaultTracksPerChallenge);
 
@@ -47,15 +47,15 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options)
 
     public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 500, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
 
-    /// <summary>Les paliers d'écoute : ceux du barème partagé (<see cref="DurationScale"/>), le même que le défi du jour.</summary>
-    public IReadOnlyList<decimal> AllowedDurations => DurationScale.AllowedSeconds;
+    /// <summary>Les paliers d'écoute : ceux des règles de manche partagées, donc ceux du défi du jour (même réglage).</summary>
+    public IReadOnlyList<decimal> AllowedDurations => round.AllowedDurations;
 
-    public IReadOnlyList<DurationScore> DurationScores => DurationScale.Scores;
+    public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
 
-    /// <summary>Le barème des points : celui du défi du jour par défaut, sans seconde tentative (aucun point en moins à reprendre).</summary>
-    public IScoringPolicy Scoring { get; } = new DurationScoringPolicy(DurationScale.Scores, retryScorePercent: 0);
+    /// <summary>Le barème des points : celui du défi du jour.</summary>
+    public IScoringPolicy Scoring => round.Scoring;
 
-    public bool IsAllowedDuration(decimal seconds) => DurationScale.AllowedSeconds.Contains(seconds);
+    public bool IsAllowedDuration(decimal seconds) => RoundRuleChecks.IsAllowedDuration(round, seconds);
 
     private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
