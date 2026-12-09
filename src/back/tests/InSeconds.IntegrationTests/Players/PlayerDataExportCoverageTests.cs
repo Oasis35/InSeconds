@@ -41,6 +41,7 @@ public class PlayerDataExportCoverageTests(PostgresFixture postgres) : IAsyncLif
     /// <summary>Les colonnes qui désignent un joueur sous un autre nom que <c>player_id</c> (clé étrangère vers <c>players.players</c>), et ce qui les porte.</summary>
     private static readonly Dictionary<string, string> OtherReferences = new()
     {
+        ["playlists.playlist_challenges.creator_id"] = "playlists", // PlaylistsDataExport : les défis qu'il a créés (lien, titre de la playlist, morceaux)
         ["social.groups.owner_id"] = "social",     // Groups : IsOwner, son rôle dans chaque groupe
     };
 

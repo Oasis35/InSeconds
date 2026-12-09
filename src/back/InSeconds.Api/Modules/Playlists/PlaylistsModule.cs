@@ -1,0 +1,30 @@
+using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
+using InSeconds.Api.Modules.Playlists.Persistence;
+
+namespace InSeconds.Api.Modules.Playlists;
+
+/// <summary>
+/// Module Playlists : un mode de jeu à part du défi du jour. Un compte colle une playlist Deezer publique, cinq de ses morceaux sont tirés et figés
+/// dans un défi que n'importe qui joue avec son lien (invité compris), quand il veut. Le défi ne compte pour rien : ni série, ni classement, ni points de groupe.
+/// S'appuie sur Catalogue (lire la playlist, par <c>IPlaylistSource</c>), Gameplay (tirage, manche, barème) et Players (le droit testeur, l'effacement) par leurs
+/// <c>Contracts</c> ; ne voit aucun autre mode. Schéma <c>playlists</c>.
+/// </summary>
+public static class PlaylistsModule
+{
+    public static IServiceCollection AddPlaylists(this IServiceCollection services)
+    {
+        services.AddOptions<PlaylistsOptions>().BindConfiguration(PlaylistsOptions.Section);
+        services.AddSingleton<PlaylistsRules>();
+        services.AddScoped<IChallengeStore, EfChallengeStore>();
+        return services;
+    }
+
+    /// <summary>
+    /// La copie et l'effacement des défis créés par un joueur (ses droits RGPD). Enregistré par <c>ApiComposition.AddPlayerDataContributors</c>,
+    /// partagé par l'API et la commande de secours, jamais par <see cref="AddPlaylists"/>.
+    /// </summary>
+    public static IServiceCollection AddPlaylistsPlayerData(this IServiceCollection services) =>
+        services.AddScoped<IPlayerDataContributor, PlaylistsPlayerData>();
+}

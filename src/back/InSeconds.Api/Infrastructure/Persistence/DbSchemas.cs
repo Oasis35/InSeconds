@@ -36,5 +36,8 @@ public static class DbSchemas
     /// <summary>Module Social : les groupes entre amis, leurs membres et leurs codes d'invitation.</summary>
     public const string Social = "social";
 
+    /// <summary>Module Playlists : les défis sur playlist Deezer et leurs morceaux.</summary>
+    public const string Playlists = "playlists";
+
     public const string MigrationsHistoryTable = "__ef_migrations_history";
 }

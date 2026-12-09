@@ -11,6 +11,7 @@ using InSeconds.Api.Modules.Daily;
 using InSeconds.Api.Modules.Gameplay;
 using InSeconds.Api.Modules.Players;
 using InSeconds.Api.Modules.Players.Auth;
+using InSeconds.Api.Modules.Playlists;
 using InSeconds.Api.Modules.Social;
 using InSeconds.Deezer;
 using InSeconds.Infrastructure.Email;
@@ -62,6 +63,7 @@ public static class ApiComposition
         builder.Services.AddGameplay();
         builder.Services.AddDaily();
         builder.Services.AddSocial();
+        builder.Services.AddPlaylists();
         builder.Services.AddPlayerDataContributors();
         return builder;
     }
@@ -72,7 +74,7 @@ public static class ApiComposition
     /// mode oublié n'est dans aucun (et <c>PlayerDataTests</c> le voit).
     /// </summary>
     public static IServiceCollection AddPlayerDataContributors(this IServiceCollection services) =>
-        services.AddDailyPlayerData().AddSocialPlayerData().AddCataloguePlayerData();
+        services.AddDailyPlayerData().AddSocialPlayerData().AddCataloguePlayerData().AddPlaylistsPlayerData();
 
     public static WebApplication UseInSecondsApi(this WebApplication app)
     {

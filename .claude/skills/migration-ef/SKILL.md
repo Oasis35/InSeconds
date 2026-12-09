@@ -10,7 +10,7 @@ Argument : `$ARGUMENTS` (nom en PascalCase, qui dit ce que fait la migration).
 
 ## Avant
 
-- Chaque entité déclare son schéma (celui de son module : `players`, `catalogue`, `daily`, `social`, `infra`), **rien dans `public`** ; noms en snake_case.
+- Chaque entité déclare son schéma (celui de son module : `players`, `catalogue`, `daily`, `social`, `playlists`, `infra`), **rien dans `public`** ; noms en snake_case.
 - Pas de navigation EF entre modules : un identifiant, et une clé étrangère déclarée par le nom du type.
 - Table avec une colonne `player_id` : à ajouter au contributeur RGPD du module (piège 48, `Players/PlayerDataTests` lit toutes les colonnes `player_id`).
 

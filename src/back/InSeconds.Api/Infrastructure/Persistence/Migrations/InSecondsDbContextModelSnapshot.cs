@@ -42,6 +42,9 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence("groups_hilo", "social")
                 .IncrementsBy(10);
 
+            modelBuilder.HasSequence("playlist_challenges_hilo", "playlists")
+                .IncrementsBy(10);
+
             modelBuilder.HasSequence("sessions_hilo", "daily")
                 .IncrementsBy(10);
 
@@ -1105,6 +1108,105 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("players", "players");
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.Challenge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "playlist_challenges_hilo", "playlists");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("char(8)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTimeOffset?>("LastPlayedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_played_at");
+
+                    b.Property<long>("PlaylistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("playlist_id");
+
+                    b.Property<string>("PlaylistTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("playlist_title");
+
+                    b.Property<int>("Seed")
+                        .HasColumnType("integer")
+                        .HasColumnName("seed");
+
+                    b.HasKey("Id")
+                        .HasName("pk_playlist_challenges");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_playlist_challenges_code");
+
+                    b.HasIndex("CreatorId")
+                        .HasDatabaseName("ix_playlist_challenges_creator_id");
+
+                    b.HasIndex("LastPlayedAt")
+                        .HasDatabaseName("ix_playlist_challenges_last_played_at");
+
+                    b.ToTable("playlist_challenges", "playlists");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.ChallengeTrack", b =>
+                {
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("challenge_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Artist")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("artist");
+
+                    b.Property<string>("CoverUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("cover_url");
+
+                    b.Property<long>("DeezerTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deezer_track_id");
+
+                    b.Property<string>("DisplayTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("display_title");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("ChallengeId", "Position")
+                        .HasName("pk_playlist_challenge_tracks");
+
+                    b.ToTable("playlist_challenge_tracks", "playlists");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
                 {
                     b.Property<int>("Id")
@@ -1483,6 +1585,26 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_legacy_tokens_player_player_id");
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.Challenge", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("CreatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_playlist_challenges_players_creator_id");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.ChallengeTrack", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Playlists.Domain.Challenge", null)
+                        .WithMany("Tracks")
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_playlist_challenge_tracks_playlist_challenges_challenge_id");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
                 {
                     b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
@@ -1552,6 +1674,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.DailySession", b =>
                 {
                     b.Navigation("Answers");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.Challenge", b =>
+                {
+                    b.Navigation("Tracks");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
