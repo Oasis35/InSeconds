@@ -35,8 +35,6 @@
                     <p class="truncate text-sm" style="color:var(--text-light)">{{ subtitle(track) }}</p>
                     @if (track.inCatalogue) {
                       <p class="text-xs" style="color:var(--color-warn)" data-testid="proposer-in-catalogue">⚠ {{ 'contribution.proposer.inCatalogue' | translate }}</p>
-                    } @else if (track.inSas) {
-                      <p class="text-xs" style="color:var(--color-warn)" data-testid="proposer-in-sas">⚠ {{ 'contribution.proposer.inSas' | translate }}</p>
                     }
                   </div>
                   @if (store.statuses()[track.deezerTrackId] === 'received') {
