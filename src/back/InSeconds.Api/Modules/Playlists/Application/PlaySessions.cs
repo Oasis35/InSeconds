@@ -123,7 +123,7 @@ public static class StartPlaylistSessionEndpoint
             : await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
 
         await sessions.LockPlayerStartAsync(playerId, ct);
-        session ??= await sessions.FindAsync(playerId, challenge.Id, ct);
+        session = await sessions.FindAsync(playerId, challenge.Id, ct);
         return new StartPlayContext(playerId, challenge, session, previews);
     }
 

@@ -42,4 +42,5 @@
 ## Décisions définitives (ne pas réimplémenter)
 
 Cf. [`architecture/decisions.md`](architecture/decisions.md).
+- Playlists : `PlaySession` recopie la machine d'état de `DailySession` (verrou du morceau, indice, seconde tentative) et `PlayTurn`, `TurnOf`, `ForTurn`, `KindName` doublent ceux du Daily : les remonter dans `Gameplay/Contracts`. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.
 - Playlists, avant le front de jeu : le titre de la playlist, montré à tout porteur du lien, ne passe pas par `IReservedNames`. Les politiques de débit `playlists-play` et `playlists-preview` n'ont pas de test de dépassement.

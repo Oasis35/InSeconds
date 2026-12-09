@@ -10,9 +10,8 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Playlists.Application;
 
 /// <summary>
-/// Jouer un défi sur playlist : ouvert à qui a le lien (invité compris, **sans cookie**), puisque rien n'est écrit pour le joueur : pas de partie, pas de
-/// série, pas de classement. La progression vit dans le navigateur ; le serveur ne fait que lire le défi, donner l'extrait de chaque morceau et corriger
-/// une réponse. Pas de session, donc pas de plancher d'écoute vu par le serveur (le défi ne compte pour rien).
+/// Lire un défi sur playlist : ouvert à qui a le lien, sans cookie ni joueur (titre, paliers, extraits). Rien n'est écrit ici ; la partie d'un joueur
+/// (plancher d'écoute, seconde tentative, indices) vit dans <c>PlaySessions</c>, qui exige un joueur (un invité a son cookie).
 /// </summary>
 public static class PlayChallenge
 {
