@@ -27,7 +27,7 @@ Paliers configurables (`Daily:AllowedDurationsSeconds`), score par palier (`Dail
 | 5 s | 250 |
 | 10 s | 100 |
 
-Moins on écoute, plus on marque. Le score de base est un **lookup exact** du palier réellement écouté - pas d'interpolation entre paliers. **[Back]**, calcul dans `DurationScoringPolicy` (`Modules/Daily/Domain/DailyScoring.cs`, barème inchangé, arrondis compris).
+Moins on écoute, plus on marque. Le score de base est un **lookup exact** du palier réellement écouté - pas d'interpolation entre paliers. **[Back]**, calcul dans `DurationScoringPolicy` (`Modules/Gameplay/Contracts/Scoring.cs`, partagé par les modes, barème inchangé, arrondis compris).
 
 ## Prolongation « écouter plus »
 

@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Daily.Application;

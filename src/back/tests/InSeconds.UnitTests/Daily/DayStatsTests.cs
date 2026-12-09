@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
 
