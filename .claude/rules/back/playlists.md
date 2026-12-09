@@ -5,7 +5,7 @@ paths:
 ---
 # Module Playlists
 
-Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`. Aujourd'hui : fondations et création d'un défi (pas de route de jeu, pas de purge : `PurgeAfterDays` et `LastPlayedAt` ne servent pas encore, voir `docs/taches.md`).
+Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`. Aujourd'hui : fondations, création d'un défi et routes de jeu (pas de purge : `PurgeAfterDays` ne sert pas encore, voir `docs/taches.md`).
 
 ## Ce que le module garde
 
@@ -31,4 +31,16 @@ Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 mor
 - **Débit** : politique `playlists-write`, 10 en 10 minutes par joueur (chaque création lit Deezer).
 - **Journaux** : `PlaylistsLog.ChallengeCreated` (identifiants seulement). Test : `Piege36_…`.
 - **Piège de test** : le code Wolverine généré construit lui-même ce que le conteneur sait construire ; `IPlaylistSource` est donc dans `AlwaysUseServiceLocationFor` (`WolverineSetup`), sinon un test ne peut pas y mettre un faux Deezer (`ScriptedPlaylistSource`).
-- Reste à faire côté création : le titre de la playlist ne passe pas par `IReservedNames` (il n'est montré qu'avec la route de jeu, à ajouter avec elle ; de même le masquage du code dans les chemins, `LinkSecrets`).
+- Reste à faire : le titre de la playlist (texte libre de Deezer, montré à qui a le lien par `GET /api/playlists/{code}`) ne passe pas par `IReservedNames`.
+
+## Jouer : `Application/PlayChallenge.cs`
+
+Trois routes **publiques, sans cookie** (un invité, ou personne, joue ; rien n'est écrit pour le joueur : ni partie, ni série, ni classement, ni points de groupe). La progression vit dans le navigateur, **le serveur n'a pas de session** : pas de plancher d'écoute vu par le serveur (piège 35 ne s'applique pas, le défi ne compte pour rien).
+
+- `GET /api/playlists/{code}` : titre, nombre de morceaux, paliers et points. Rien qui identifie un morceau (piège 31).
+- `GET /api/playlists/{code}/previews` : l'adresse fraîche de l'extrait **par rang** (vide : pas d'extrait, le joueur passe), jamais gardée (piège 14) ; le front en redemande une au premier échec de lecture. Débit `playlists-preview` (chaque appel interroge Deezer).
+- `POST /api/playlists/{code}/answers` (`{ position, listenedSeconds, artist, title }`) : correction par `TrackRound.Start.Answer` (artiste et titre séparés, titre brut ou titre affiché), points du barème, puis le morceau se dévoile (nom, `deezerTrackId`, pochette). Toujours définitive : ni seconde tentative ni indice dans ce mode. `listenedSeconds` vaut 0 (morceau passé) ou un palier, sinon 400 `playlists.invalid_answer`. Met à jour `LastPlayedAt` (la purge en dépend).
+- Code inconnu, mal écrit (`ChallengeCode.Normalize` refuse) ou supprimé : le même 404 `playlists.challenge_not_found`. Le code est un secret : masqué dans les traces et journaux (`LinkSecrets`, `/api/playlists` et `/playlists`), jamais journalisé.
+- **Barème** : `DurationScale` (Gameplay), le même que le défi du jour par défaut ; aucun réglage `Playlists:` ne le change (si le barème du Daily est modifié en base, celui des playlists ne suit pas).
+- **Limite assumée** : une réponse à blanc dévoile le morceau (rien ne compte, personne n'est classé) ; débit `playlists-play`, 120 en 5 minutes par IP.
+- Tests : `PlayPlaylistChallengeTests` (`Piege31_…`), `SecretPathsTests`.

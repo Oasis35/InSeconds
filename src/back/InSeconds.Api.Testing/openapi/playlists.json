@@ -104,6 +104,196 @@
           }
         }
       }
+    },
+    "/api/playlists/{code}": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getPlaylistChallenge",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistChallengeView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/{code}/previews": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getPlaylistPreviews",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistPreviewsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/{code}/answers": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "submitPlaylistAnswer",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPlaylistAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistAnswerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -119,6 +309,51 @@
           }
         }
       },
+      "PlaylistAnswerResponse": {
+        "required": [
+          "artistCorrect",
+          "titleCorrect",
+          "score",
+          "correctArtist",
+          "correctTitle",
+          "deezerTrackId",
+          "coverUrl",
+          "listenedSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "artistCorrect": {
+            "type": "boolean"
+          },
+          "titleCorrect": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "correctArtist": {
+            "type": "string"
+          },
+          "correctTitle": {
+            "type": "string"
+          },
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "listenedSeconds": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "PlaylistChallengeResponse": {
         "required": [
           "code",
@@ -130,6 +365,88 @@
             "type": "string"
           },
           "playlistTitle": {
+            "type": "string"
+          }
+        }
+      },
+      "PlaylistChallengeView": {
+        "required": [
+          "code",
+          "playlistTitle",
+          "trackCount",
+          "allowedDurationsSeconds",
+          "durationScores"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "playlistTitle": {
+            "type": "string"
+          },
+          "trackCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "allowedDurationsSeconds": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "durationScores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistDurationScore"
+            }
+          }
+        }
+      },
+      "PlaylistDurationScore": {
+        "required": [
+          "seconds",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "seconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PlaylistPreviewsResponse": {
+        "required": [
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistTrackSlot"
+            }
+          }
+        }
+      },
+      "PlaylistTrackSlot": {
+        "required": [
+          "position",
+          "previewUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previewUrl": {
             "type": "string"
           }
         }
@@ -166,12 +483,50 @@
             ]
           }
         }
+      },
+      "SubmitPlaylistAnswer": {
+        "required": [
+          "position",
+          "listenedSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listenedSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Playlists.Application.SubmitPlaylistAnswerEndpoint"
     }
   ]
 }

@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Errors;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -46,6 +47,16 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options)
 
     public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 500, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
 
+    /// <summary>Les paliers d'écoute : ceux du barème partagé (<see cref="DurationScale"/>), le même que le défi du jour.</summary>
+    public IReadOnlyList<decimal> AllowedDurations => DurationScale.AllowedSeconds;
+
+    public IReadOnlyList<DurationScore> DurationScores => DurationScale.Scores;
+
+    /// <summary>Le barème des points : celui du défi du jour par défaut, sans seconde tentative (aucun point en moins à reprendre).</summary>
+    public IScoringPolicy Scoring { get; } = new DurationScoringPolicy(DurationScale.Scores, retryScorePercent: 0);
+
+    public bool IsAllowedDuration(decimal seconds) => DurationScale.AllowedSeconds.Contains(seconds);
+
     private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
 
@@ -81,6 +92,12 @@ public static class PlaylistsErrorCodes
     /// <summary>Le compte a déjà le nombre maximal de défis.</summary>
     public const string LimitReached = "playlists.limit_reached";
 
+    /// <summary>Le lien ne désigne aucun défi : mal écrit, supprimé ou jamais créé, on ne dit pas lequel (le code est un secret).</summary>
+    public const string ChallengeNotFound = "playlists.challenge_not_found";
+
+    /// <summary>Un morceau qui n'est pas dans le défi, ou une durée qui n'est pas un palier.</summary>
+    public const string InvalidAnswer = "playlists.invalid_answer";
+
     /// <summary>Deezer n'a pas répondu : rien ne se conclut de la playlist, on peut réessayer (piège 16).</summary>
     public const string DeezerUnavailable = "playlists.deezer_unavailable";
 }
@@ -101,6 +118,12 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails LimitReached() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.LimitReached, "Tu as déjà le nombre maximum de défis sur playlist.");
+
+    public static ProblemDetails ChallengeNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.ChallengeNotFound, "Ce défi n'existe pas ou n'existe plus.");
+
+    public static ProblemDetails InvalidAnswer() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidAnswer, "Ce morceau n'est pas dans le défi, ou cette durée n'est pas un palier.");
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable, "Deezer ne répond pas pour le moment. Réessaie dans un instant.");

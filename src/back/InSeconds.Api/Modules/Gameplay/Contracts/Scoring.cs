@@ -15,6 +15,20 @@ public interface IScoringPolicy
 public sealed record DurationScore(decimal Seconds, int Score);
 
 /// <summary>
+/// Le barème de départ, partagé par les modes : les paliers d'écoute et les points de chacun (0,5 s : 1000 points, 10 s : 100). Le Daily s'en sert comme
+/// valeur par défaut de ses réglages ; un mode sans réglage de barème (Playlists) l'applique tel quel.
+/// </summary>
+public static class DurationScale
+{
+    public static readonly IReadOnlyList<decimal> AllowedSeconds = [0.5m, 1m, 1.5m, 2m, 3m, 5m, 10m];
+
+    public static readonly IReadOnlyList<DurationScore> Scores =
+    [
+        new(0.5m, 1000), new(1m, 850), new(1.5m, 700), new(2m, 550), new(3m, 400), new(5m, 250), new(10m, 100),
+    ];
+}
+
+/// <summary>
 /// Le barème : rien si ni l'artiste ni le titre n'est trouvé ; un palier inconnu
 /// vaut 0 ; artiste et titre = le barème du palier, un seul des deux = la moitié ; à la seconde tentative, le pourcentage de réduction.
 /// </summary>

@@ -37,6 +37,12 @@ public static class RateLimitPolicies
     /// <summary>Création d'un défi sur une playlist : par joueur ; chaque création lit la playlist chez Deezer (quota partagé).</summary>
     public const string PlaylistsWrite = "playlists-write";
 
+    /// <summary>Lire un défi sur playlist et y répondre (public, sans cookie) : par IP, large pour un réseau partagé, trop étroit pour deviner un code (31⁸).</summary>
+    public const string PlaylistsPlay = "playlists-play";
+
+    /// <summary>Adresses d'extrait d'un défi sur playlist (public) : chaque appel interroge Deezer, quota partagé avec les parties.</summary>
+    public const string PlaylistsPreview = "playlists-preview";
+
     /// <summary>Création d'un groupe, adhésion et renouvellement d'un code d'invitation : par joueur.</summary>
     public const string SocialWrite = "social-write";
 
