@@ -3,16 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { LanguageService } from '../../../core/i18n/language.service';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { SoundService } from '../../../core/sound/sound.service';
-import { LanguageService } from '../../../core/i18n/language.service';
 import { TrackRoundStore } from '../../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
 import { TrackRoundComponent } from '../../../gameplay/feature/track-round/track-round.component';
-import { DeezerBadgeComponent } from '../../../gameplay/ui/deezer-badge/deezer-badge.component';
 import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.component';
-import { ScoreBreakdownComponent } from '../../../gameplay/ui/score-breakdown/score-breakdown.component';
-import { ScoreCountComponent } from '../../../gameplay/ui/score-count/score-count.component';
+import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
@@ -28,8 +26,8 @@ import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.c
 @Component({
   selector: 'app-play-page',
   imports: [
-    TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, TrackRoundComponent, HintBarComponent, ScoreBreakdownComponent,
-    ScoreCountComponent, DeezerBadgeComponent, PlayHeaderComponent, PlaylistCoverComponent,
+    TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, TrackRoundComponent, HintBarComponent, RoundScoreComponent,
+    PlayHeaderComponent, PlaylistCoverComponent,
   ],
   providers: [PlaylistPlayStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
