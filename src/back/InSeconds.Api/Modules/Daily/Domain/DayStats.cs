@@ -1,3 +1,5 @@
+using InSeconds.Api.Modules.Gameplay.Contracts;
+
 namespace InSeconds.Api.Modules.Daily.Domain;
 
 /// <summary>Une partie d'un défi, vue des statistiques : qui, dans quel état, pour combien de points.</summary>

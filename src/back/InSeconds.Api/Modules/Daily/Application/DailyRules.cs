@@ -22,7 +22,7 @@ public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<Da
 
     public StreakRules Streak => Options.StreakRules;
 
-    public IDailyScoringPolicy Scoring =>
+    public IScoringPolicy Scoring =>
         new DurationScoringPolicy(Options.EffectiveDurationScores, RetryScorePercent);
 
     /// <summary>
