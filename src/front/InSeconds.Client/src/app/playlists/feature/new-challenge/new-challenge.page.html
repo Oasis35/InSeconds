@@ -28,7 +28,7 @@
           <button appButton type="button" [block]="true" (click)="send(current)" data-testid="challenge-share">{{ 'playlists.ready.share' | translate }}</button>
         </div>
         @if (share.copied()) {
-          <p class="mt-2 text-sm" style="color:var(--text-muted)" role="status" data-testid="challenge-copied">{{ 'playlists.ready.copied' | translate }}</p>
+          <output class="mt-2 block text-sm" style="color:var(--text-muted)" data-testid="challenge-copied">{{ 'playlists.ready.copied' | translate }}</output>
         }
         @if (share.failed()) {
           <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert">{{ 'playlists.ready.shareFailed' | translate }}</p>
@@ -61,7 +61,7 @@
                    [value]="text()" [attr.aria-invalid]="error() ? 'true' : null" (input)="text.set($any($event.target).value); error.set(null)" />
           </label>
           @if (busy()) {
-            <p class="mt-1 text-sm" style="color:var(--text-faint)" role="status" data-testid="new-challenge-reading">{{ 'playlists.create.reading' | translate }}</p>
+            <output class="mt-1 block text-sm" style="color:var(--text-faint)" data-testid="new-challenge-reading">{{ 'playlists.create.reading' | translate }}</output>
           } @else if (error(); as key) {
             <p class="mt-1 text-sm" style="color:var(--text-error)" role="alert" data-testid="new-challenge-error">{{ key | translate }}</p>
           }
