@@ -42,7 +42,8 @@ paths:
 | `Catalogue:Suggestions:PerRun` / `MaxToTreat` / `PerListFetch` | `20` / `40` / `100` | candidats déposés au plus par passage ; le sas ne reçoit rien tant qu'il a déjà autant de candidats à traiter ; morceaux lus par liste (1 à 500) |
 | `Catalogue:Suggestions:MinRank` / `IncludeChart` | `0` / `false` | rang Deezer minimal d'un morceau suggéré (à calibrer) ; lire aussi le palmarès du moment |
 | `Catalogue:Contributions:Enabled` | `false` | interrupteur des propositions des contributeurs : fermé, la recherche rend une liste vide, toute proposition est ignorée sans le dire et l'écran « Proposer » affiche « fermé pour le moment » (`GET …/contrib/status`) |
-| `Catalogue:Contributions:MaxSasToTreat` | `100` | le sas ne reçoit plus de proposition (à quelques unités près si deux arrivent ensemble) tant qu'il a déjà autant de candidats à traiter (ignorée en silence) ; aucun plafond par contributeur |
+| `Catalogue:Contributions:MaxSasToTreat` | `100` | le sas ne reçoit plus de proposition (à quelques unités près si deux arrivent ensemble) tant qu'il a déjà autant de candidats à traiter (ignorée en silence) |
+| `Catalogue:Contributions:MaxProposalsPerPlayer` | `50` | nombre maximal d'envois non annulés par contributeur, sans repère de temps (à quelques unités près si deux arrivent ensemble ; au-delà, ignorée en silence ; annuler un envoi libère une place) ; pas d'écran admin, à écrire dans `infra.settings` |
 | `Catalogue:Votes:MaxOpen` / `MinVotes` | `20` / `3` | morceaux soumis au vote en même temps (l'admin n'en ouvre pas plus) ; total de voix à partir duquel l'écran de l'admin montre un résultat (`voteResultReady`) |
 | `Catalogue:Waveform:ComputeOnAdd` / `DelayMinutes` | `true` / `15` | `false` au staging (piège 50) |
 

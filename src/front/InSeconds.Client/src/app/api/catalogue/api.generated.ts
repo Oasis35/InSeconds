@@ -945,12 +945,6 @@ export class CatalogueClient {
             result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
             return throwException("Conflict", status, _responseText, _headers, result409);
             }));
-        } else if (status === 429) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result429: any = null;
-            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Too Many Requests", status, _responseText, _headers, result429);
-            }));
         } else if (status === 503) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result503: any = null;
@@ -3167,6 +3161,8 @@ export interface ContribTrackResult {
     releaseYear: number | undefined;
     previewUrl: string;
     alreadyProposed: boolean;
+    inCatalogue: boolean;
+    inSas: boolean;
 
     [key: string]: any;
 }

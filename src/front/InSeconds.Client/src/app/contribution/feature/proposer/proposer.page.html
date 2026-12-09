@@ -33,13 +33,18 @@
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-base font-semibold" style="color:var(--text-hi)">{{ track.title }}</p>
                     <p class="truncate text-sm" style="color:var(--text-light)">{{ subtitle(track) }}</p>
+                    @if (track.inCatalogue) {
+                      <p class="text-xs" style="color:var(--color-warn)" data-testid="proposer-in-catalogue">⚠ {{ 'contribution.proposer.inCatalogue' | translate }}</p>
+                    } @else if (track.inSas) {
+                      <p class="text-xs" style="color:var(--color-warn)" data-testid="proposer-in-sas">⚠ {{ 'contribution.proposer.inSas' | translate }}</p>
+                    }
                   </div>
                   @if (store.statuses()[track.deezerTrackId] === 'received') {
                     <span class="proposer-sent" data-testid="proposer-received">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" [attr.aria-label]="'contribution.proposer.received' | translate"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
                     </span>
                   } @else {
-                    <button type="button" class="proposer-add" data-testid="proposer-submit" [disabled]="store.statuses()[track.deezerTrackId] === 'sending'"
+                    <button type="button" class="proposer-add" data-testid="proposer-submit" [disabled]="track.inCatalogue || store.statuses()[track.deezerTrackId] === 'sending'"
                             [attr.aria-label]="'contribution.proposer.submit' | translate" (click)="store.propose(track)">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     </button>

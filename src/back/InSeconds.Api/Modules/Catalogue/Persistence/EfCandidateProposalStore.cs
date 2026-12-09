@@ -18,8 +18,11 @@ public sealed class EfCandidateProposalStore(InSecondsDbContext db) : ICandidate
         await db.Set<CandidateProposal>().AsNoTracking().Where(p => p.PlayerId == playerId && p.WithdrawnAt == null)
             .OrderByDescending(p => p.ProposedAt).ThenByDescending(p => p.Id).Take(limit).ToListAsync(ct);
 
+    public Task<int> CountActiveAsync(Guid playerId, CancellationToken ct) =>
+        db.Set<CandidateProposal>().CountAsync(p => p.PlayerId == playerId && p.WithdrawnAt == null, ct);
+
     public async Task<IReadOnlySet<long>> ActiveAmongAsync(Guid playerId, IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
         (await db.Set<CandidateProposal>().AsNoTracking()
-            .Where(p => p.PlayerId == playerId && p.WithdrawnAt == null && deezerTrackIds.Contains(p.DeezerTrackId))
+            .Where(p => p.PlayerId == playerId && p.WithdrawnAt == null && p.Outcome != ProposalOutcome.NoAction && p.Outcome != ProposalOutcome.Dismissed && deezerTrackIds.Contains(p.DeezerTrackId))
             .Select(p => p.DeezerTrackId).ToListAsync(ct)).ToHashSet();
 }

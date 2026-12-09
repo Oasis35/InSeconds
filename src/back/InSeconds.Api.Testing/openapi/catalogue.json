@@ -612,16 +612,6 @@
               }
             }
           },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "503": {
             "description": "Service Unavailable",
             "content": {
@@ -2556,7 +2546,9 @@
           "title",
           "releaseYear",
           "previewUrl",
-          "alreadyProposed"
+          "alreadyProposed",
+          "inCatalogue",
+          "inSas"
         ],
         "type": "object",
         "properties": {
@@ -2581,6 +2573,12 @@
             "type": "string"
           },
           "alreadyProposed": {
+            "type": "boolean"
+          },
+          "inCatalogue": {
+            "type": "boolean"
+          },
+          "inSas": {
             "type": "boolean"
           }
         }

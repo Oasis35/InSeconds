@@ -171,7 +171,7 @@ public class ContributionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege54_LaReponseEstLaMemeQueLeMorceauSoitNeuf_AuPool_EcarteOuSansExtrait_EtLaMarqueAussi()
+    public async Task Piege54_LaReponseResteRecue_LaRechercheMarquePoolEtSas_EtUnMorceauEcarteRemonteAuSas()
     {
         var (_, other) = await NewPlayerAsync(contributor: true);
         var (playerId, client) = await NewPlayerAsync(contributor: true);
@@ -188,19 +188,26 @@ public class ContributionTests(PostgresFixture postgres) : IAsyncLifetime
             bodies.Add(await response.Content.ReadAsStringAsync(Ct));
         }
 
+        // La réponse reste « reçu » dans tous les cas.
         Assert.Single(bodies.Distinct());
-        // Chaque envoi laisse une ligne, neuf ou non : l'absence de marque ne dit jamais « déjà connu ». Le candidat, lui, n'existe que pour le neuf.
+        // Neuf et écarté repris : une proposition en attente, rattachée à un candidat ; pool et sans extrait : une ligne « sans suite », sans candidat.
         Assert.Equal(4L, await _app.Api.ScalarAsync<long>($"SELECT count(*) FROM catalogue.candidate_proposals WHERE player_id = '{playerId}'"));
-        Assert.Equal(1L, await _app.Api.ScalarAsync<long>($"SELECT count(*) FROM catalogue.candidate_proposals WHERE player_id = '{playerId}' AND deezer_track_id = 203 AND outcome = 0 AND candidate_id IS NOT NULL"));
-        Assert.Equal(3L, await _app.Api.ScalarAsync<long>(
-            $"SELECT count(*) FROM catalogue.candidate_proposals WHERE player_id = '{playerId}' AND deezer_track_id IN (201, 202, {NoPreview}) AND outcome = 3 AND candidate_id IS NULL"));
+        Assert.Equal(2L, await _app.Api.ScalarAsync<long>($"SELECT count(*) FROM catalogue.candidate_proposals WHERE player_id = '{playerId}' AND deezer_track_id IN (203, 202) AND outcome = 0 AND candidate_id IS NOT NULL"));
+        Assert.Equal(2L, await _app.Api.ScalarAsync<long>(
+            $"SELECT count(*) FROM catalogue.candidate_proposals WHERE player_id = '{playerId}' AND deezer_track_id IN (201, {NoPreview}) AND outcome = 3 AND candidate_id IS NULL"));
         Assert.Equal(0L, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE deezer_track_id IN (201, " + NoPreview + ")"));
+        // Le morceau écarté remonte au sas, et la proposition de l'autre contributeur repasse en attente.
+        Assert.Equal(0L, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE deezer_track_id = 202 AND dismissed_at IS NOT NULL"));
+        Assert.Equal(0L, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals WHERE deezer_track_id = 202 AND outcome <> 0"));
 
         SearchReturns(203, 201, 202, NoPreview);
-        // La recherche marque les quatre pareil, et « Tes envois » les liste sans la moindre décision.
+        // La recherche dit ce qui est au pool ou au sas ; les envois qui n'ont rien donné n'ont pas de marque.
         var marked = await SearchAsync(client, "abc");
         Assert.Equal(4, marked.Count);
-        Assert.All(marked, t => Assert.True(t.AlreadyProposed));
+        Assert.True(marked.Single(t => t.DeezerTrackId == 203) is { AlreadyProposed: true, InSas: true, InCatalogue: false });
+        Assert.True(marked.Single(t => t.DeezerTrackId == 202) is { AlreadyProposed: true, InSas: true, InCatalogue: false });
+        Assert.True(marked.Single(t => t.DeezerTrackId == 201) is { AlreadyProposed: false, InSas: false, InCatalogue: true });
+        Assert.True(marked.Single(t => t.DeezerTrackId == NoPreview) is { AlreadyProposed: false, InSas: false, InCatalogue: false });
         var list = await client.GetStringAsync("/api/catalogue/contrib/proposals", Ct);
         using var json = JsonDocument.Parse(list);
         Assert.Equal(4, json.RootElement.GetArrayLength());
@@ -286,6 +293,33 @@ public class ContributionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await ProposeAsync(client, 201)).StatusCode);
         Assert.Equal(2L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals"));
         Assert.Equal(0L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals WHERE deezer_track_id IN (103, 201)"));
+    }
+
+    [Fact]
+    public async Task Proposer_AuDessusDuPlafondParJoueur_RestePoli_NEnregistreRien_EtAnnulerLibereUnePlace()
+    {
+        await using var small = CatalogueApi.Create(await postgres.CreateDatabaseAsync(), new Dictionary<string, string>
+        {
+            ["Catalogue:Contributions:Enabled"] = "true",
+            ["Catalogue:Contributions:MaxProposalsPerPlayer"] = "2",
+        });
+        _ = small.Api.Server;
+        var id = Guid.NewGuid();
+        await small.Api.ExecuteAsync($"INSERT INTO players.players (id, created_at) VALUES ('{id}', now())");
+        await small.Api.ExecuteAsync($"INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{id}', 'x@example.com', 'xyz')");
+        await small.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'catalogue.contribute', now())");
+        var client = small.Api.CreateClient(new TestUser(id, false));
+
+        // Sans repère de temps : jamais de 429, la troisième est ignorée en silence.
+        foreach (var deezerId in new long[] { 101, 102, 103 })
+            Assert.Equal(HttpStatusCode.OK, (await ProposeAsync(client, deezerId)).StatusCode);
+        Assert.Equal(2L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals"));
+        Assert.Equal(0L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals WHERE deezer_track_id = 103"));
+
+        // Annuler un envoi libère une place.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/catalogue/contrib/proposals/101", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ProposeAsync(client, 103)).StatusCode);
+        Assert.Equal(1L, await small.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidate_proposals WHERE deezer_track_id = 103"));
     }
 
     [Fact]

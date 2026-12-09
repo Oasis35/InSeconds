@@ -33,15 +33,29 @@ public sealed class ContributionOptions
     public int MaxSasToTreat { get; set; } = DefaultMaxSasToTreat;
 
     public int EffectiveMaxSasToTreat => MaxSasToTreat > 0 ? MaxSasToTreat : DefaultMaxSasToTreat;
+
+    public const int DefaultMaxProposalsPerPlayer = 50;
+
+    /// <summary>
+    /// Nombre maximal d'envois non annulés par contributeur, sans repère de temps (remplace l'ancienne limite de débit) : annuler un envoi
+    /// libère une place. Au-delà, la proposition est ignorée en silence comme un sas plein.
+    /// </summary>
+    public int MaxProposalsPerPlayer { get; set; } = DefaultMaxProposalsPerPlayer;
+
+    public int EffectiveMaxProposalsPerPlayer => MaxProposalsPerPlayer > 0 ? MaxProposalsPerPlayer : DefaultMaxProposalsPerPlayer;
 }
 
 /// <summary>Un résultat de la recherche d'un contributeur : jamais de pochette (piège 47) ; l'extrait pour l'écouter avant de proposer.</summary>
 /// <param name="PreviewUrl">Extrait de 30 s, signé (15 min, piège 14).</param>
-/// <param name="AlreadyProposed">Ce joueur a déjà envoyé ce morceau (et ne l'a pas annulé) : seulement ses propres envois, jamais l'état du pool (piège 54).</param>
-public sealed record ContribTrackResult(long DeezerTrackId, string Artist, string Title, int? ReleaseYear, string PreviewUrl, bool AlreadyProposed);
+/// <param name="AlreadyProposed">Ce joueur a déjà envoyé ce morceau (et ne l'a pas annulé), d'après ses propres envois.</param>
+/// <param name="InCatalogue">Le morceau est déjà au pool (désactivé compris).</param>
+/// <param name="InSas">Le morceau attend déjà au sas « À valider ». Un candidat écarté n'est marqué ni ici ni ailleurs : le reproposer le remet au sas.</param>
+public sealed record ContribTrackResult(
+    long DeezerTrackId, string Artist, string Title, int? ReleaseYear, string PreviewUrl, bool AlreadyProposed, bool InCatalogue, bool InSas);
 
 /// <summary>Ce que la recherche a chargé : le droit du joueur, la réponse de Deezer et, parmi les résultats, les morceaux que ce joueur a déjà envoyés.</summary>
-public sealed record ContribSearchLookup(bool Allowed, SearchLookup? Search, IReadOnlySet<long> Proposed);
+public sealed record ContribSearchLookup(
+    bool Allowed, SearchLookup? Search, IReadOnlySet<long> Proposed, IReadOnlySet<long> InCatalogue, IReadOnlySet<long> InSas);
 
 internal static class ContributorAccess
 {
@@ -56,16 +70,18 @@ public static class ContribSearchEndpoint
 
     public static async Task<ContribSearchLookup> LoadAsync(
         string? q, ICurrentPlayer current, IPlayerPermissions permissions, ITrackSearch search, IOptionsMonitor<ContributionOptions> options,
-        ICandidateProposalStore proposals, CancellationToken ct)
+        ICandidateProposalStore proposals, ICatalogueStore catalogue, ICandidateStore candidates, CancellationToken ct)
     {
         if (!await ContributorAccess.IsContributorAsync(current, permissions, ct))
-            return new ContribSearchLookup(false, null, new HashSet<long>());
+            return new ContribSearchLookup(false, null, new HashSet<long>(), new HashSet<long>(), new HashSet<long>());
         // Interrupteur fermé ou requête hors bornes : rien chez Deezer, aucun résultat.
         var result = options.CurrentValue.Enabled && SearchTracksEndpoint.IsSearchable(q) ? await search.SearchAsync(q, Limit, ct) : new SearchLookup.Found([]);
-        var proposed = result is SearchLookup.Found found && found.Tracks.Count > 0
-            ? await proposals.ActiveAmongAsync(current.PlayerId!.Value, [.. found.Tracks.Select(t => t.DeezerTrackId)], ct)
-            : new HashSet<long>();
-        return new ContribSearchLookup(true, result, proposed);
+        if (result is not SearchLookup.Found { Tracks.Count: > 0 } found)
+            return new ContribSearchLookup(true, result, new HashSet<long>(), new HashSet<long>(), new HashSet<long>());
+        IReadOnlyCollection<long> ids = [.. found.Tracks.Select(t => t.DeezerTrackId)];
+        return new ContribSearchLookup(
+            true, result, await proposals.ActiveAmongAsync(current.PlayerId!.Value, ids, ct), await catalogue.DeezerIdsInPoolAsync(ids, ct),
+            await candidates.DeezerIdsInSasAsync(ids, ct));
     }
 
     public static ProblemDetails Validate(ContribSearchLookup lookup) => lookup switch
@@ -76,8 +92,8 @@ public static class ContribSearchEndpoint
     };
 
     /// <summary>
-    /// <c>GET /api/catalogue/contrib/search?q=</c> : la recherche d'un contributeur, directement chez Deezer. Identique que le morceau soit déjà au pool
-    /// ou non (aucun indice sur le pool) ; seule marque : <c>alreadyProposed</c>, d'après ses propres envois (un envoi resté sans suite est marqué comme un envoi retenu). Les morceaux sans extrait sont écartés (impossibles à proposer). Jamais le texte cherché dans un journal
+    /// <c>GET /api/catalogue/contrib/search?q=</c> : la recherche d'un contributeur, directement chez Deezer. Marque ce qui est déjà au pool
+    /// (<c>inCatalogue</c>) ou au sas (<c>inSas</c>, écartés exclus : un morceau écarté reproposé remonte au sas), plus <c>alreadyProposed</c>, d'après ses propres envois. Les morceaux sans extrait sont écartés (impossibles à proposer). Jamais le texte cherché dans un journal
     /// (piège 36). 401 sans identité, 403 <c>catalogue.not_contributor</c> sans le droit, 503 <c>catalogue.deezer_unavailable</c> si Deezer ne répond pas.
     /// </summary>
     [Authorize]
@@ -90,7 +106,8 @@ public static class ContribSearchEndpoint
     [
         .. ((SearchLookup.Found)lookup.Search!).Tracks
             .Where(t => !string.IsNullOrEmpty(t.PreviewUrl))
-            .Select(t => new ContribTrackResult(t.DeezerTrackId, t.Artist, t.Title, t.ReleaseYear, t.PreviewUrl!, lookup.Proposed.Contains(t.DeezerTrackId))),
+            .Select(t => new ContribTrackResult(t.DeezerTrackId, t.Artist, t.Title, t.ReleaseYear, t.PreviewUrl!, lookup.Proposed.Contains(t.DeezerTrackId),
+                lookup.InCatalogue.Contains(t.DeezerTrackId), lookup.InSas.Contains(t.DeezerTrackId))),
     ];
 }
 
@@ -141,7 +158,7 @@ public enum ProposalAction
     Ignored,
 
     /// <summary>
-    /// Refus silencieux **définitif**, qui laisse une ligne « sans suite » : déjà au pool, déjà écarté, sans extrait, sous le rang minimal, autre
+    /// Refus silencieux **définitif**, qui laisse une ligne « sans suite » : déjà au pool, sans extrait, sous le rang minimal, autre
     /// version d'un morceau connu. La ligne rend la marque « déjà envoyé » identique à celle d'un morceau retenu (piège 54).
     /// </summary>
     NoAction,
@@ -153,18 +170,23 @@ public enum ProposalAction
 
     /// <summary>Le morceau attend déjà au sas : seule la proposition s'enregistre, pas de second candidat.</summary>
     Attach,
+
+    /// <summary>Le morceau avait été écarté : la proposition le remet au sas (comme l'écart annulé par l'admin) puis s'enregistre.</summary>
+    Restore,
 }
 
 /// <param name="Previous">La ligne déjà enregistrée pour ce joueur et ce morceau quand il l'avait annulée : elle repart comme neuve.</param>
+/// <param name="Dismissed">Pour <see cref="ProposalAction.Restore"/> : le candidat écarté, suivi, avec les propositions et les voix à remettre en attente.</param>
 public sealed record ProposalPlan(
-    ProposalAction Action, Guid PlayerId, DeezerTrack? Track, int? ExistingCandidateId, string? Reason, CandidateProposal? Previous = null);
+    ProposalAction Action, Guid PlayerId, DeezerTrack? Track, int? ExistingCandidateId, string? Reason, CandidateProposal? Previous = null,
+    Candidate? Dismissed = null, IReadOnlyList<CandidateProposal>? Siblings = null, IReadOnlyList<CandidateVoteHistory>? Votes = null);
 
 public static class ProposeTrackEndpoint
 {
     public static async Task<ProposalPlan> LoadAsync(
         ProposeTrack request, ICurrentPlayer current, IPlayerPermissions permissions, IOptionsMonitor<ContributionOptions> options,
         IOptionsMonitor<SuggestionOptions> suggestions, ICandidateProposalStore proposals, ICandidateStore candidates, ICatalogueStore catalogue,
-        ITrackMetadataSource deezer, CancellationToken ct)
+        ITrackMetadataSource deezer, ICandidateVoteStore votes, TimeProvider time, CancellationToken ct)
     {
         if (!await ContributorAccess.IsContributorAsync(current, permissions, ct))
             return new ProposalPlan(ProposalAction.Forbidden, Guid.Empty, null, null, null);
@@ -176,8 +198,12 @@ public static class ProposeTrackEndpoint
         if (!contributions.Enabled)
             return Ignore("switch_closed");
         var previous = await proposals.FindAsync(playerId, request.DeezerTrackId, ct);
-        if (previous is { IsActive: true })
+        // Une ancienne ligne « sans suite » ou « écarté » ne l'empêche pas de reproposer (un écarté remonte au sas).
+        if (previous is { IsActive: true, Outcome: not ProposalOutcome.NoAction and not ProposalOutcome.Dismissed })
             return Ignore("already_proposed");
+        // Plafond par joueur, testé avant Deezer et avant tout filtre : il ne dépend que de ses propres envois (aucune fuite sur le pool).
+        if (await proposals.CountActiveAsync(playerId, ct) >= contributions.EffectiveMaxProposalsPerPlayer)
+            return Ignore("player_cap_reached");
 
         // Le morceau est relu chez Deezer : le contributeur ne fournit qu'un identifiant, jamais un nom.
         var lookup = await deezer.GetTrackAsync(request.DeezerTrackId, ct);
@@ -187,13 +213,24 @@ public static class ProposeTrackEndpoint
             return Ignore("not_found_on_deezer");
 
         var track = found.Track;
-        // Sas plein : aucune ligne pour aucun morceau (connu ou neuf), sinon la présence d'une ligne dirait ce que le sas contient (piège 54).
+        // Sas plein : aucune ligne pour aucun morceau (connu ou neuf), le sas se vide à son rythme.
         if (await candidates.CountToTreatAsync(ct) >= contributions.EffectiveMaxSasToTreat)
             return Ignore("sas_full");
 
         ProposalPlan Definitive(string reason) => new(ProposalAction.NoAction, playerId, track, null, reason, previous);
         if (await candidates.FindByDeezerIdAsync(track.DeezerTrackId, ct) is { } existing)
-            return existing.IsDismissed ? Definitive("dismissed") : new ProposalPlan(ProposalAction.Attach, playerId, track, existing.Id, null, previous);
+        {
+            if (!existing.IsDismissed)
+                return new ProposalPlan(ProposalAction.Attach, playerId, track, existing.Id, null, previous);
+            // Écarté : une proposition le remet au sas (le candidat suivi, ses propositions et ses voix repassent en attente).
+            var dismissed = (await candidates.FindCandidatesAsync([existing.Id], ct)).FirstOrDefault();
+            // Comme l'admin, on ne touche pas à un candidat en cours d'ajout ; introuvable : supprimé entre-temps.
+            if (dismissed is null || dismissed.IsAdding(time.GetUtcNow()))
+                return Definitive("dismissed");
+            return new ProposalPlan(
+                ProposalAction.Restore, playerId, track, existing.Id, null, previous, dismissed,
+                await proposals.FindByDeezerIdsAsync([track.DeezerTrackId], ct), await votes.FindHistoryByDeezerIdsAsync([track.DeezerTrackId], ct));
+        }
 
         var filter = await NewTrackFilter.LoadAsync([track.DeezerTrackId], catalogue, candidates, suggestions.CurrentValue.MinRank, ct);
         return filter.Check(track) switch
@@ -212,18 +249,16 @@ public static class ProposeTrackEndpoint
 
     /// <summary>
     /// <c>POST /api/catalogue/contrib/proposals</c> <c>{ deezerTrackId }</c> : propose un morceau. Il arrive dans le sas « À valider » (déjà lu : le
-    /// morceau vient d'être relu chez Deezer), jamais au pool. Réponse toujours <c>{ received: true }</c> : un morceau déjà connu, déjà proposé,
-    /// sans extrait, écarté, ou une proposition quand le sas est plein ne se distingue pas d'une proposition retenue. Si le morceau attend
-    /// déjà au sas, seule la proposition s'enregistre (un candidat par morceau). 403 <c>catalogue.not_contributor</c> sans le droit, 503
+    /// morceau vient d'être relu chez Deezer), jamais au pool. Réponse toujours <c>{ received: true }</c> : un morceau déjà au pool, déjà proposé,
+    /// sans extrait, ou une proposition quand le sas est plein ou le plafond du joueur atteint ne se distingue pas d'une proposition retenue. Si le morceau attend
+    /// déjà au sas, seule la proposition s'enregistre (un candidat par morceau) ; s'il avait été écarté, il remonte au sas. 403 <c>catalogue.not_contributor</c> sans le droit, 503
     /// <c>catalogue.deezer_unavailable</c> si Deezer ne répond pas (rien n'est enregistré, le contributeur réessaie). Seule exception à « toujours reçu » : deux propositions du même morceau au même moment (double clic, ou deux contributeurs sur un morceau neuf) font échouer la seconde sur un index unique, 409 <c>catalogue.concurrent_add</c> (le réessai est reçu).
     /// </summary>
     [Authorize]
     [WolverinePost("/api/catalogue/contrib/proposals", OperationId = "contribPropose")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    [EnableRateLimiting(RateLimitPolicies.ContributionPropose)]
     public static async Task<ProposalReceipt> Post(
         ProposeTrack request, [NotBody] ProposalPlan plan, ICandidateStore candidates, ICandidateProposalStore proposals, TimeProvider time,
         ILogger<ProposeTrack> logger, CancellationToken ct)
@@ -256,11 +291,17 @@ public static class ProposeTrackEndpoint
             candidateId = candidate.Id;
         }
 
+        if (plan.Action == ProposalAction.Restore)
+        {
+            // Même effet que l'écart annulé par l'admin : le candidat, les propositions et les voix du morceau repassent en attente.
+            CandidateDismissal.Apply(plan.Dismissed!, false, plan.Siblings ?? [], plan.Votes ?? [], now);
+        }
+
         if (plan.Previous is { } previous)
             previous.Reopen(candidateId, noAction: false, now);
         else
             await proposals.AddAsync(new CandidateProposal(plan.PlayerId, track.DeezerTrackId, track.Artist, track.Title, candidateId, now), ct);
-        CatalogueLog.ProposalRecorded(logger, plan.Action == ProposalAction.Deposit ? "new" : "already_in_sas");
+        CatalogueLog.ProposalRecorded(logger, plan.Action switch { ProposalAction.Deposit => "new", ProposalAction.Restore => "restored", _ => "already_in_sas" });
         return receipt;
     }
 }

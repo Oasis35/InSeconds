@@ -40,6 +40,8 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext);
+            var efCatalogueStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore(inSecondsDbContext);
             var efCandidateProposalStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateProposalStore(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
@@ -59,7 +61,7 @@ namespace Internal.Generated.WolverineHandlers
             try
             {
                 var q = httpContext.Request.Query["q"];
-                var contribSearchLookup = await InSeconds.Api.Modules.Catalogue.Application.ContribSearchEndpoint.LoadAsync(q, claimsCurrentPlayer, efPlayerPermissions, trackSearch, _optionsMonitorOfContributionOptions, efCandidateProposalStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var contribSearchLookup = await InSeconds.Api.Modules.Catalogue.Application.ContribSearchEndpoint.LoadAsync(q, claimsCurrentPlayer, efPlayerPermissions, trackSearch, _optionsMonitorOfContributionOptions, efCandidateProposalStore, efCatalogueStore, efCandidateStore, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.ContribSearchEndpoint.Validate(contribSearchLookup);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
