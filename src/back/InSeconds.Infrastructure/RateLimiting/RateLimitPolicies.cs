@@ -34,6 +34,9 @@ public static class RateLimitPolicies
     /// <summary>Extrait d'un morceau d'un jour passé (public ; chaque appel interroge Deezer, quota partagé avec les parties).</summary>
     public const string DailyArchivePreview = "daily-archive-preview";
 
+    /// <summary>Création d'un défi sur une playlist : par joueur ; chaque création lit la playlist chez Deezer (quota partagé).</summary>
+    public const string PlaylistsWrite = "playlists-write";
+
     /// <summary>Création d'un groupe, adhésion et renouvellement d'un code d'invitation : par joueur.</summary>
     public const string SocialWrite = "social-write";
 

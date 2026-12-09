@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "generate-api": "nswag run nswag/players.nswag.json /runtime:Net100 && nswag run nswag/catalogue.nswag.json /runtime:Net100 && nswag run nswag/daily.nswag.json /runtime:Net100 && nswag run nswag/social.nswag.json /runtime:Net100 && nswag run nswag/admin.nswag.json /runtime:Net100",
+    "generate-api": "nswag run nswag/players.nswag.json /runtime:Net100 && nswag run nswag/catalogue.nswag.json /runtime:Net100 && nswag run nswag/daily.nswag.json /runtime:Net100 && nswag run nswag/social.nswag.json /runtime:Net100 && nswag run nswag/playlists.nswag.json /runtime:Net100 && nswag run nswag/admin.nswag.json /runtime:Net100",
     "lint:arch": "sheriff verify src/main.ts && node scripts/check-pure-domain.mjs && node scripts/check-home-split.mjs && node scripts/check-library-facades.mjs && node --test scripts/check-home-split.test.mjs scripts/check-library-facades.test.mjs scripts/e2e-flaky.test.mjs scripts/check-pure-domain.test.mjs",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",

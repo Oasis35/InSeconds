@@ -166,6 +166,12 @@ public interface IChallengeStore
     /// <summary>Le code est déjà pris : à vérifier avant d'en proposer un tiré au hasard.</summary>
     Task<bool> CodeExistsAsync(string code, CancellationToken ct);
 
+    /// <summary>
+    /// Verrou de la transaction en cours, propre à ce créateur : deux créations simultanées (double clic) ne dépassent pas la limite de défis. Exige une
+    /// transaction (celle de Wolverine).
+    /// </summary>
+    Task LockCreatorAsync(Guid creatorId, CancellationToken ct);
+
     /// <summary>Combien de défis ce joueur a créés et qui existent encore (la limite par compte).</summary>
     Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct);
 }

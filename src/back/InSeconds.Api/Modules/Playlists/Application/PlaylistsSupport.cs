@@ -1,3 +1,5 @@
+using InSeconds.Api.Infrastructure.Errors;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
@@ -60,3 +62,56 @@ public sealed record PlaylistChallengeExport(
     string Code, string PlaylistTitle, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);
 
 public sealed record PlaylistTrackExport(int Position, string Artist, string Title);
+
+/// <summary>Codes d'erreur stables de l'API des défis sur playlist (le front les traduit : ne jamais en renommer un).</summary>
+public static class PlaylistsErrorCodes
+{
+    /// <summary>Créer un défi est réservé aux comptes qui ont le droit testeur (un invité n'en a jamais).</summary>
+    public const string NotAllowed = "playlists.not_allowed";
+
+    /// <summary>Le texte collé n'est ni un identifiant ni un lien de playlist Deezer.</summary>
+    public const string InvalidPlaylist = "playlists.invalid_playlist";
+
+    /// <summary>Deezer ne connaît pas cette playlist, ou elle n'est pas publique : Deezer ne distingue pas les deux, nous non plus.</summary>
+    public const string PlaylistNotFound = "playlists.playlist_not_found";
+
+    /// <summary>La playlist a moins de morceaux jouables (avec un extrait) que le défi n'en tire.</summary>
+    public const string NotEnoughTracks = "playlists.not_enough_tracks";
+
+    /// <summary>Le compte a déjà le nombre maximal de défis.</summary>
+    public const string LimitReached = "playlists.limit_reached";
+
+    /// <summary>Deezer n'a pas répondu : rien ne se conclut de la playlist, on peut réessayer (piège 16).</summary>
+    public const string DeezerUnavailable = "playlists.deezer_unavailable";
+}
+
+internal static class PlaylistsProblems
+{
+    public static ProblemDetails NotAllowed() =>
+        ApiProblem.Of(StatusCodes.Status403Forbidden, PlaylistsErrorCodes.NotAllowed, "Créer un défi sur une playlist n'est pas encore ouvert à ce compte.");
+
+    public static ProblemDetails InvalidPlaylist() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidPlaylist, "Colle le lien d'une playlist Deezer.");
+
+    public static ProblemDetails PlaylistNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.PlaylistNotFound, "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.");
+
+    public static ProblemDetails NotEnoughTracks(int minimum) =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotEnoughTracks, $"Il faut au moins {minimum} morceaux jouables dans la playlist.");
+
+    public static ProblemDetails LimitReached() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.LimitReached, "Tu as déjà le nombre maximum de défis sur playlist.");
+
+    public static ProblemDetails DeezerUnavailable() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable, "Deezer ne répond pas pour le moment. Réessaie dans un instant.");
+}
+
+/// <summary>
+/// Journaux du module : des identifiants seulement. Jamais le texte collé, le titre de la playlist ni le code du défi (c'est un secret qui donne l'accès,
+/// piège 36).
+/// </summary>
+internal static partial class PlaylistsLog
+{
+    [LoggerMessage(EventId = 1900, Level = LogLevel.Information, Message = "Défi playlist {ChallengeId} créé par {PlayerId}")]
+    public static partial void ChallengeCreated(ILogger logger, int challengeId, Guid playerId);
+}
