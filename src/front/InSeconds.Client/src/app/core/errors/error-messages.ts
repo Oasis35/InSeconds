@@ -99,6 +99,8 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'playlists.playlist_not_found': 'errors.playlists.playlist_not_found',
   'playlists.not_enough_tracks': 'errors.playlists.not_enough_tracks',
   'playlists.limit_reached': 'errors.playlists.limit_reached',
+  'playlists.challenge_not_found': 'errors.playlists.challenge_not_found',
+  'playlists.invalid_answer': 'errors.playlists.invalid_answer',
   'playlists.deezer_unavailable': 'errors.playlists.deezer_unavailable',
 };
 

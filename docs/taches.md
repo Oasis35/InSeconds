@@ -42,3 +42,4 @@
 ## Décisions définitives (ne pas réimplémenter)
 
 Cf. [`architecture/decisions.md`](architecture/decisions.md).
+- Playlists, avant le front de jeu : `GET /api/playlists/{code}/previews` rend une adresse vide quand Deezer ne répond pas, comme pour un morceau sans extrait (piège 16 : une panne ne doit pas faire passer le joueur) ; rendre 503 `playlists.deezer_unavailable` (il faut que `IPlaylistSource` distingue `Missing` d'`Unavailable`). Le titre de la playlist, montré à tout porteur du lien, ne passe pas par `IReservedNames`. Les politiques de débit `playlists-play` et `playlists-preview` n'ont pas de test de dépassement.

@@ -115,6 +115,8 @@
       "playlist_not_found": "Playlist not found: check that it exists and that it is public.",
       "not_enough_tracks": "The playlist needs at least 5 playable tracks.",
       "limit_reached": "You've reached the maximum number of playlist challenges.",
+      "challenge_not_found": "This challenge doesn't exist or no longer exists.",
+      "invalid_answer": "This answer doesn't match any track of the challenge.",
       "deezer_unavailable": "Deezer isn't responding right now. Try again in a moment."
     }
   },

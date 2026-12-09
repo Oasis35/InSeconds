@@ -54,7 +54,7 @@ public sealed class DailyOptions
     /// <summary>Les paliers d'écoute, en secondes.</summary>
     public decimal[]? AllowedDurationsSeconds { get; set; }
 
-    public static readonly decimal[] DefaultAllowedDurationsSeconds = [0.5m, 1m, 1.5m, 2m, 3m, 5m, 10m];
+    public static readonly decimal[] DefaultAllowedDurationsSeconds = [.. DurationScale.AllowedSeconds];
 
     /// <summary>
     /// Un palier que la base garde tel quel (colonnes <c>numeric(4,2)</c>) : positif, de moins de 100 s, avec au plus deux décimales. Sinon le
@@ -74,10 +74,7 @@ public sealed class DailyOptions
     /// <summary>Les points de chaque palier (une liste d'objets : le binder .NET ne lit pas un dictionnaire à clé décimale).</summary>
     public List<DurationScore>? DurationScores { get; set; }
 
-    public static readonly DurationScore[] DefaultDurationScores =
-    [
-        new(0.5m, 1000), new(1m, 850), new(1.5m, 700), new(2m, 550), new(3m, 400), new(5m, 250), new(10m, 100),
-    ];
+    public static readonly DurationScore[] DefaultDurationScores = [.. DurationScale.Scores];
 
     public IReadOnlyList<DurationScore> EffectiveDurationScores =>
         DurationScores is { Count: > 0 } configured ? configured : DefaultDurationScores;
