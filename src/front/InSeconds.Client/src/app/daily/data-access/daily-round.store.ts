@@ -2,6 +2,7 @@ import { computed, effect, inject, untracked } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SessionLoader } from '../../account/data-access/session-loader';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
+import { ListeningReporter, hintPatch } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { AnsweredTrack, DailySettings, ResumedTrack, StartedSession, TrackSlot } from '../domain/daily';
 import { toRoundResult } from '../domain/round-result';
@@ -97,8 +98,7 @@ export const DailyRoundStore = signalStore(
   }),
   withMethods((store, api = inject(DailyApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), home = inject(HomeStore), sounds = inject(SoundService)) => {
     /** Les écoutes envoyées au serveur se suivent : le serveur garde le maximum vu. */
-    let listeningQueue: Promise<void> = Promise.resolve();
-    const sentListening = new Map<number, number>();
+    const listening = new ListeningReporter((position, seconds) => api.updateListening(store.sessionId(), position, seconds));
 
     /**
      * Redemande l'extrait d'un morceau à une adresse fraîche (la signature Deezer expire, piège 14) : la reprise de la partie en donne
@@ -128,7 +128,7 @@ export const DailyRoundStore = signalStore(
     const startTrack = (position: number, resumed: ResumedTrack | null) => {
       const settings = store.settings();
       if (!settings) return;
-      sentListening.delete(position);
+      listening.forget(position);
       const next = store.tracks().find(t => t.position === position + 1)?.previewUrl || null;
       patchState(store, { position, hint: resumed?.hint ?? null, hintError: null });
       round.start(configOf(position, settings, resumed), next);
@@ -155,18 +155,6 @@ export const DailyRoundStore = signalStore(
       } catch {
         return null;
       }
-    };
-
-    /** Envoie l'écoute au serveur : il fixe le plancher anti-triche d'après ce palier (piège 35). */
-    const reportListening = (position: number, seconds: number) => {
-      const sessionId = store.sessionId();
-      sentListening.set(position, seconds);
-      listeningQueue = listeningQueue
-        .then(() => api.updateListening(sessionId, position, seconds))
-        .catch(() => {
-          // Pas partie : on la renverra au prochain changement de palier.
-          if (sentListening.get(position) === seconds) sentListening.delete(position);
-        });
     };
 
     /** La partie est finie ou abandonnée ailleurs, ou ici : plus rien à jouer, la manche et son son s'arrêtent. */
@@ -328,14 +316,11 @@ export const DailyRoundStore = signalStore(
         const position = store.position();
         patchState(store, { hintLoading: true, hintError: null });
         try {
-          await listeningQueue;
+          await listening.settled();
           const outcome = await api.requestHint(store.sessionId(), position);
           // Le joueur a changé de morceau pendant la demande : l'indice n'est plus pour cet écran.
           if (store.position() !== position) return;
-          if (outcome.kind === 'ok') patchState(store, { hint: outcome.hint, hintsRemaining: outcome.hintsRemaining });
-          else if (outcome.kind === 'limit') patchState(store, { hintsRemaining: 0 });
-          // Un refus ou un échec se dit : un clic sans effet ni message ne dit pas pourquoi.
-          else patchState(store, { hintError: outcome.kind });
+          patchState(store, hintPatch(outcome));
         } finally {
           patchState(store, { hintLoading: false });
         }
@@ -343,8 +328,8 @@ export const DailyRoundStore = signalStore(
 
       /** Suit le palier choisi de la manche (appelé par le hook ci-dessous, jamais par un composant). */
       syncListening(position: number, seconds: number): void {
-        if (store.phase() !== 'playing' || store.sessionId() === 0 || position < 1 || seconds <= (sentListening.get(position) ?? 0)) return;
-        reportListening(position, seconds);
+        if (store.phase() !== 'playing' || store.sessionId() === 0 || position < 1 || !listening.isNew(position, seconds)) return;
+        listening.report(position, seconds);
       },
     };
   }),
