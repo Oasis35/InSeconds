@@ -5,7 +5,7 @@ paths:
 ---
 # Module Playlists
 
-Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`. Aujourd'hui : fondations, création d'un défi, parties serveur et purge.
+Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`. Aujourd'hui : fondations, création d'un défi et nouveau tirage, parties serveur et purge.
 
 ## Ce que le module garde
 
@@ -23,15 +23,23 @@ Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 mor
 
 ## Création : `POST /api/playlists` (`Application/CreateChallenge.cs`)
 
-- Corps `{ playlist }` (le texte collé, 300 caractères au plus) ; réponse `{ code, playlistTitle }` et **rien d'autre** (piège 31 : ni morceau, ni pochette).
+- Corps `{ playlist }` (le texte collé, 300 caractères au plus) ; réponse `PlaylistChallengeResponse` : `code`, `playlistTitle`, `playlistCoverUrl` (l'image de la playlist, voir « Image de la playlist »), `playableTracks`, `seenTracks` (morceaux de la playlist que ce créateur a déjà vus, ce défi compris) et `smallPlaylist` (moins de `Playlists:SmallPlaylistTracks` morceaux jouables) ; **aucun morceau** (piège 31 : ni artiste, ni titre, ni pochette de morceau).
 - **Droit** : `[Authorize]` puis `players.tester` relu par `IPlayerPermissions` (comme `catalogue.contribute`) ; un invité n'en a jamais, d'où « créer exige un compte ». Refus 403 `playlists.not_allowed`, **avant toute lecture chez Deezer**. L'ouverture à tous les comptes retirera ce contrôle.
 - **Limite** : `Playlists:MaxChallengesPerPlayer` (409 `playlists.limit_reached`) est comptée une première fois avant Deezer (sans verrou), puis recomptée sous le verrou consultatif du créateur (`IChallengeStore.LockCreatorAsync`, espace `PLCR`, exige la transaction Wolverine) **après** la lecture Deezer, pour ne pas tenir la transaction pendant cet appel : deux créations simultanées ne la dépassent pas. Test : `Limite_DeuxCreationsSimultanees_…`.
 - **Deezer** : un seul `IPlaylistSource.ReadAsync` par essai, après le droit et la limite. Erreurs : 400 `invalid_playlist` (ni identifiant ni lien), 404 `playlist_not_found` (inexistante **ou privée** : Deezer ne distingue pas, nous non plus), 503 `deezer_unavailable` (panne, rien ne s'en conclut, piège 16), 409 `not_enough_tracks` (moins de `TracksPerChallenge` morceaux jouables).
-- **Tirage** : `ChallengeDraw.Pick` avec une graine neuve gardée dans le défi ; code par `ChallengeCode.Generate` (5 essais contre `CodeExistsAsync`, sous le verrou consultatif `LockCodeAllocationAsync` (espace `PLCD`, tenu jusqu'à la validation qui ajoute le défi) : deux créations simultanées ne tirent pas le même code ; l'index unique reste le dernier filet). Test : `Creation_PlusieursJoueursEnMemeTemps_…`.
+- **Tirage** : `ChallengeDraw.Pick` avec une graine neuve gardée dans le défi, qui **préfère les morceaux que ce créateur n'a jamais tirés sur cette playlist, puis les moins récemment tirés** (`IChallengeStore.LastDrawnByCreatorAsync` : les morceaux de ses défis précédents sur la même playlist, aucune table de plus ; le mélange de la graine départage les égalités) ; code par `ChallengeCode.Generate` (5 essais contre `CodeExistsAsync`, sous le verrou consultatif `LockCodeAllocationAsync` (espace `PLCD`, tenu jusqu'à la validation qui ajoute le défi) : deux créations simultanées ne tirent pas le même code ; l'index unique reste le dernier filet). Test : `Creation_PlusieursJoueursEnMemeTemps_…`.
 - **Débit** : politique `playlists-write`, 10 en 10 minutes par joueur (chaque création lit Deezer).
 - **Journaux** : `PlaylistsLog.ChallengeCreated` (identifiants seulement). Test : `Piege36_…`.
 - **Piège de test** : le code Wolverine généré construit lui-même ce que le conteneur sait construire ; `IPlaylistSource` est donc dans `AlwaysUseServiceLocationFor` (`WolverineSetup`), sinon un test ne peut pas y mettre un faux Deezer (`ScriptedPlaylistSource`).
 - **Titre** : le titre de la playlist (texte libre de Deezer, montré à qui a le lien par `GET /api/playlists/{code}`) passe par `IReservedNames` ; un nom qui prête à confusion (« InSeconds officiel ») est remplacé par `Challenge.GenericTitle` (« Playlist Deezer »), jamais refusé : le créateur ne peut pas changer le titre chez Deezer. Test : `Creation_UnTitreQuiSeFaitPasserPourLeJeu_EstRemplace`.
+
+## Nouveau tirage : `POST /api/playlists/{code}/redraw` (« Tirer 5 autres », même fichier)
+
+Réservé au créateur du défi : un code inconnu, mal écrit ou d'un autre joueur répondent pareil (404 `playlists.challenge_not_found`, sans lecture chez Deezer). Même déroulé que la création (`ChallengeCreationFlow` : droit testeur, limite, un `ReadAsync`, tirage, code), sur la même playlist : un **nouveau défi, un nouveau lien**, qui compte dans la limite. Quand tout a été vu, le tirage **reboucle sans le dire** (les moins récemment tirés d'abord) ; c'est l'écran qui suggère d'ajouter une autre playlist (`seenTracks` égal à `playableTracks`). Pas de table des morceaux vus : le calcul lit les défis du créateur. Tests : `Redraw_…` (`CreatePlaylistChallengeTests`), `Draw_…` (`ChallengeTests`).
+
+## Image de la playlist (exception assumée au piège 31)
+
+`Challenge.PlaylistCoverUrl` garde **l'adresse** (jamais l'image : piège 47) de `picture_medium` de la playlist, seulement si elle est en https sur `*.dzcdn.net` (`DeezerClient.ImageUrl`, 300 caractères au plus : la CSP n'affiche rien d'autre). Elle est montrée en petit à qui a le lien (`GET /api/playlists/{code}`) et à son créateur. C'est une exception connue et voulue (décision du 09/12/2026) : l'image d'une playlist Deezer peut être une mosaïque des pochettes de ses morceaux, ce qui en dit un peu plus que le piège 31 ; elle ne nomme aucun morceau. Aucune autre pochette n'est rendue avant la réponse. Tests : `Creation_GardeLImageDeLaPlaylist_…`, `DeezerClientTests.InfoPlaylist_NeGardeQue…`, `Piege31_…`.
 
 ## Jouer : une image du Daily
 

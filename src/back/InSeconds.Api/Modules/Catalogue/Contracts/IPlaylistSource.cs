@@ -35,7 +35,8 @@ public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Tit
 /// <param name="Title">Le titre de la playlist, brut : un mode qui l'affiche le filtre lui-même.</param>
 /// <param name="AnnouncedTrackCount">Le nombre de morceaux que Deezer annonce, jouables ou non.</param>
 /// <param name="Tracks">Les morceaux jouables lus (au plus le plafond demandé).</param>
-public sealed record PlaylistContent(long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks);
+/// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
+public sealed record PlaylistContent(long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null);
 
 /// <summary>
 /// Le résultat de la lecture d'une playlist, jamais un <c>null</c> ambigu : « ce n'est pas une playlist » n'est pas « Deezer ne la connaît pas »

@@ -26,7 +26,7 @@ public class PlaylistsDataTests(PostgresFixture postgres) : IAsyncLifetime
         using var scope = _game.Api.Services.CreateScope();
         var store = scope.ServiceProvider.GetRequiredService<IChallengeStore>();
         var code = ChallengeCode.Generate();
-        store.Add(Challenge.Create(code, creatorId, 123, playlistTitle, 11, [.. Enumerable.Range(1, tracks).Select(i => Track(i))], DateTimeOffset.UtcNow));
+        store.Add(Challenge.Create(code, creatorId, 123, playlistTitle, null, 11, [.. Enumerable.Range(1, tracks).Select(i => Track(i))], DateTimeOffset.UtcNow));
         await scope.ServiceProvider.GetRequiredService<InSecondsDbContext>().SaveChangesAsync(Ct);
         return code;
     }

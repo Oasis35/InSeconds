@@ -51,7 +51,7 @@ Art. IV :
 Les URL d'extrait ne sont pas mises en cache (signées pour 15 min, piège 14), l'audio non plus. La FAQ autorise le stockage des métadonnées :
 > « Is it possible to store artist and track names locally without stocking the audio? Yes, it is possible. »
 
-C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lecture, 48 h au plus) : artistes, titres, identifiants et hachage de pochette, jamais l'audio, une image ni une adresse d'extrait.
+C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lecture, 48 h au plus) : artistes, titres, identifiants et hachage de pochette, jamais l'audio, une image ni une adresse d'extrait. Un défi sur playlist garde, en plus, l'adresse de l'image de sa playlist (https, `*.dzcdn.net`), jamais l'image elle-même.
 
 ### 6. Captures d'écran versionnées : aucune pochette
 

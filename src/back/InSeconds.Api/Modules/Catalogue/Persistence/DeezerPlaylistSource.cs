@@ -70,6 +70,6 @@ public sealed class DeezerPlaylistSource(
             .DistinctBy(t => t.DeezerTrackId)
             .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash)))
             .ToList();
-        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable);
+        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl);
     }
 }

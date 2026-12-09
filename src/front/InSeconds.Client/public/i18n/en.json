@@ -1874,6 +1874,33 @@
       "bodyBefore": "5 of its tracks, to recognise from",
       "bodyAfter": ". Like the daily challenge, but whenever you want.",
       "cta": "Paste my playlist"
+    },
+    "create": {
+      "title": "Your Deezer playlist",
+      "subtitle": "Paste the link of a public playlist. We draw 5 tracks from it.",
+      "label": "Playlist link",
+      "placeholder": "https://link.deezer.com/s/...",
+      "submit": "Create the challenge",
+      "submitting": "Reading the playlist…",
+      "reading": "Reading your playlist on Deezer…",
+      "failed": "The challenge couldn't be created. Try again in a moment.",
+      "cancel": "Back to home",
+      "accountRequired": "Creating a challenge on your playlist needs an account.",
+      "createAccount": "Create an account"
+    },
+    "ready": {
+      "label": "Playlist challenge",
+      "seen": "Tracks seen: {{ seen }} of {{ total }}",
+      "small": "Small playlist: you'll soon get the same tracks again.",
+      "share": "Send to my friends",
+      "copied": "Link copied.",
+      "shareFailed": "The link couldn't be copied.",
+      "redraw": "Draw 5 more",
+      "redrawing": "Reading the playlist…",
+      "another": "Add another playlist for variety"
+    },
+    "share": {
+      "text": "I challenge you on “{{ title }}”: 5 tracks to recognise from 0.5 s."
     }
   },
   "privacy": {

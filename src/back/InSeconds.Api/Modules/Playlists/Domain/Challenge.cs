@@ -15,6 +15,9 @@ public sealed class Challenge
     /// <summary>La borne de la colonne du titre de la playlist.</summary>
     public const int PlaylistTitleLength = 100;
 
+    /// <summary>La borne de la colonne de l'adresse de l'image de la playlist.</summary>
+    public const int PlaylistCoverUrlLength = 300;
+
     /// <summary>Le titre montré à la place d'un titre de playlist qui prête à confusion (nom réservé).</summary>
     public const string GenericTitle = "Playlist Deezer";
 
@@ -38,6 +41,12 @@ public sealed class Challenge
     /// <summary>Le titre de la playlist tel que Deezer le donne, tronqué : un texte libre de tiers, à ne pas journaliser.</summary>
     public string PlaylistTitle { get; private set; } = "";
 
+    /// <summary>
+    /// L'adresse de l'image de la playlist chez Deezer (serveur d'images <c>*.dzcdn.net</c>), jamais l'image (piège 47) ; <c>null</c> sans image. Montrée en
+    /// petit à qui a le lien : c'est une exception assumée au piège 31 (l'image d'une playlist peut être une mosaïque de pochettes de ses morceaux).
+    /// </summary>
+    public string? PlaylistCoverUrl { get; private set; }
+
     /// <summary>La graine du tirage : les mêmes morceaux jouables et la même graine donnent les mêmes morceaux.</summary>
     public int Seed { get; private set; }
 
@@ -54,7 +63,8 @@ public sealed class Challenge
     /// caractères) ; il est tronqué à la colonne.
     /// </summary>
     public static Challenge Create(
-        string code, Guid creatorId, long playlistId, string playlistTitle, int seed, IReadOnlyList<PlaylistTrack> tracks, DateTimeOffset now)
+        string code, Guid creatorId, long playlistId, string playlistTitle, string? playlistCoverUrl, int seed, IReadOnlyList<PlaylistTrack> tracks,
+        DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(tracks);
         if (ChallengeCode.Normalize(code) != code)
@@ -69,6 +79,7 @@ public sealed class Challenge
             CreatorId = creatorId,
             PlaylistId = playlistId,
             PlaylistTitle = title.Length > PlaylistTitleLength ? title[..PlaylistTitleLength] : title,
+            PlaylistCoverUrl = playlistCoverUrl is { Length: > 0 and <= PlaylistCoverUrlLength } ? playlistCoverUrl : null,
             Seed = seed,
             CreatedAt = now,
         };
@@ -146,15 +157,35 @@ public static class ChallengeDraw
     /// <summary>Une graine neuve, à garder avec le défi.</summary>
     public static int NewSeed() => RandomNumberGenerator.GetInt32(int.MaxValue);
 
-    /// <summary>Les <paramref name="count"/> premiers morceaux du mélange ; la playlist doit en avoir au moins autant (l'appelant le vérifie avant).</summary>
-    public static IReadOnlyList<PlaylistTrack> Pick(IReadOnlyList<PlaylistTrack> playable, int count, int seed, ISeededShuffle shuffle)
+    /// <summary>
+    /// Les <paramref name="count"/> premiers morceaux du mélange ; la playlist doit en avoir au moins autant (l'appelant le vérifie avant). Avec
+    /// <paramref name="lastDrawn"/> (la dernière fois que ce créateur a tiré chaque morceau sur cette playlist), les morceaux jamais tirés passent d'abord,
+    /// puis les moins récemment tirés : quand tout a été vu, le tirage reboucle sans le dire. Le mélange de la graine départage les égalités.
+    /// </summary>
+    public static IReadOnlyList<PlaylistTrack> Pick(
+        IReadOnlyList<PlaylistTrack> playable, int count, int seed, ISeededShuffle shuffle, IReadOnlyDictionary<long, DateTimeOffset>? lastDrawn = null)
     {
         ArgumentNullException.ThrowIfNull(playable);
         ArgumentNullException.ThrowIfNull(shuffle);
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         if (playable.Count < count)
             throw new ArgumentException("Pas assez de morceaux jouables pour tirer le défi.", nameof(playable));
-        return [.. shuffle.Shuffle(playable, seed).Take(count)];
+        var shuffled = shuffle.Shuffle(playable, seed);
+        // OrderBy est stable : à égalité (jamais tirés, ou tirés dans le même défi), l'ordre du mélange reste.
+        IEnumerable<PlaylistTrack> ordered = lastDrawn is { Count: > 0 } ? shuffled.OrderBy(t => lastDrawn.GetValueOrDefault(t.DeezerTrackId, DateTimeOffset.MinValue)) : shuffled;
+        return [.. ordered.Take(count)];
+    }
+
+    /// <summary>
+    /// Combien de morceaux jouables de la playlist ce créateur a déjà vus : ceux de ses défis précédents sur elle, plus ceux qu'il vient de tirer.
+    /// </summary>
+    public static int CountSeen(IReadOnlyList<PlaylistTrack> playable, IReadOnlyDictionary<long, DateTimeOffset> lastDrawn, IReadOnlyList<PlaylistTrack> drawn)
+    {
+        ArgumentNullException.ThrowIfNull(playable);
+        ArgumentNullException.ThrowIfNull(lastDrawn);
+        ArgumentNullException.ThrowIfNull(drawn);
+        var drawnIds = drawn.Select(t => t.DeezerTrackId).ToHashSet();
+        return playable.Count(t => lastDrawn.ContainsKey(t.DeezerTrackId) || drawnIds.Contains(t.DeezerTrackId));
     }
 }
 
@@ -177,6 +208,12 @@ public interface IChallengeStore
     /// transaction (celle de Wolverine).
     /// </summary>
     Task LockCreatorAsync(Guid creatorId, CancellationToken ct);
+
+    /// <summary>
+    /// Pour chaque morceau déjà tiré par ce créateur sur cette playlist (ses défis précédents, tous), la date du plus récent défi qui le contient : de quoi
+    /// tirer d'abord les jamais vus, puis les moins récents (« Tirer 5 autres »), et compter les morceaux vus.
+    /// </summary>
+    Task<IReadOnlyDictionary<long, DateTimeOffset>> LastDrawnByCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct);
 
     /// <summary>Combien de défis ce joueur a créés et qui existent encore (la limite par compte).</summary>
     Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct);

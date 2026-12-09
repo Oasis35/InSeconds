@@ -1874,6 +1874,33 @@
       "bodyBefore": "5 de ses morceaux, à reconnaître dès",
       "bodyAfter": ". Comme le défi du jour, mais quand on veut.",
       "cta": "Coller ma playlist"
+    },
+    "create": {
+      "title": "Ta playlist Deezer",
+      "subtitle": "Colle le lien d'une playlist publique. On en tire 5 morceaux.",
+      "label": "Lien de la playlist",
+      "placeholder": "https://link.deezer.com/s/...",
+      "submit": "Créer le défi",
+      "submitting": "Lecture de la playlist…",
+      "reading": "On lit ta playlist chez Deezer…",
+      "failed": "Le défi n'a pas pu être créé. Réessaie dans un instant.",
+      "cancel": "Retour à l'accueil",
+      "accountRequired": "Créer un défi sur ta playlist demande un compte.",
+      "createAccount": "Créer un compte"
+    },
+    "ready": {
+      "label": "Défi playlist",
+      "seen": "Morceaux vus : {{ seen }} sur {{ total }}",
+      "small": "Petite playlist : tu retrouveras vite les mêmes.",
+      "share": "Envoyer à mes amis",
+      "copied": "Lien copié.",
+      "shareFailed": "Le lien n'a pas pu être copié.",
+      "redraw": "Tirer 5 autres",
+      "redrawing": "Lecture de la playlist…",
+      "another": "Ajoute une autre playlist pour varier"
+    },
+    "share": {
+      "text": "Je te défie sur « {{ title }} » : 5 morceaux à reconnaître dès 0,5 s."
     }
   },
   "privacy": {

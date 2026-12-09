@@ -15,15 +15,19 @@ public sealed class PlaylistsOptions
     public const string Section = "Playlists";
 
     public const int DefaultTracksPerChallenge = 5;
-    public const int DefaultMaxChallengesPerPlayer = 5;
+    public const int DefaultMaxChallengesPerPlayer = 100;
+    public const int DefaultSmallPlaylistTracks = 15;
     public const int DefaultPurgeAfterDays = 90;
     public const int DefaultMaxPlaylistTracksRead = 200;
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
 
-    /// <summary>Défis qu'un compte peut avoir à la fois (de 1 à 50).</summary>
+    /// <summary>Défis qu'un compte peut avoir à la fois (de 1 à 500) : un garde-fou, aucun moyen de les supprimer (seule la purge en libère).</summary>
     public int MaxChallengesPerPlayer { get; set; } = DefaultMaxChallengesPerPlayer;
+
+    /// <summary>En dessous de ce nombre de morceaux jouables, une playlist est « petite » : le créateur est prévenu qu'il retrouvera vite les mêmes (de 0 à 100, 0 : jamais).</summary>
+    public int SmallPlaylistTracks { get; set; } = DefaultSmallPlaylistTracks;
 
     /// <summary>Jours sans partie après lesquels un défi est supprimé (de 7 à 365).</summary>
     public int PurgeAfterDays { get; set; } = DefaultPurgeAfterDays;
@@ -42,7 +46,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     /// <summary>Le minimum de morceaux jouables d'une playlist : le nombre de morceaux d'un défi.</summary>
     public int MinPlayableTracks => TracksPerChallenge;
 
-    public int MaxChallengesPerPlayer => InRange(options.CurrentValue.MaxChallengesPerPlayer, 1, 50, PlaylistsOptions.DefaultMaxChallengesPerPlayer);
+    public int MaxChallengesPerPlayer => InRange(options.CurrentValue.MaxChallengesPerPlayer, 1, 500, PlaylistsOptions.DefaultMaxChallengesPerPlayer);
+
+    public int SmallPlaylistTracks => InRange(options.CurrentValue.SmallPlaylistTracks, 0, 100, PlaylistsOptions.DefaultSmallPlaylistTracks);
 
     public int PurgeAfterDays => InRange(options.CurrentValue.PurgeAfterDays, 7, 365, PlaylistsOptions.DefaultPurgeAfterDays);
 

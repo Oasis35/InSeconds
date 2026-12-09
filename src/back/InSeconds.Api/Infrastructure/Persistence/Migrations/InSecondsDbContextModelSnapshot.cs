@@ -1163,6 +1163,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_played_at");
 
+                    b.Property<string>("PlaylistCoverUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("playlist_cover_url");
+
                     b.Property<long>("PlaylistId")
                         .HasColumnType("bigint")
                         .HasColumnName("playlist_id");
@@ -1184,11 +1189,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_playlist_challenges_code");
 
-                    b.HasIndex("CreatorId")
-                        .HasDatabaseName("ix_playlist_challenges_creator_id");
-
                     b.HasIndex("LastPlayedAt")
                         .HasDatabaseName("ix_playlist_challenges_last_played_at");
+
+                    b.HasIndex("CreatorId", "PlaylistId")
+                        .HasDatabaseName("ix_playlist_challenges_creator_id_playlist_id");
 
                     b.ToTable("playlist_challenges", "playlists");
                 });

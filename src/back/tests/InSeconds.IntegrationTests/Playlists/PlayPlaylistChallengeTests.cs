@@ -45,7 +45,7 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         using var scope = _game.Api.Services.CreateScope();
         var code = ChallengeCode.Generate();
         var tracks = Enumerable.Range(1, 5).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i} (Live)", $"Titre {i}", $"https://cdn.example/c{i}.jpg")).ToList();
-        scope.ServiceProvider.GetRequiredService<IChallengeStore>().Add(Challenge.Create(code, creatorId, 42, "Soirée 90s", 7, tracks, new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
+        scope.ServiceProvider.GetRequiredService<IChallengeStore>().Add(Challenge.Create(code, creatorId, 42, "Soirée 90s", null, 7, tracks, new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
         await scope.ServiceProvider.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>().SaveChangesAsync(Ct);
         return code;
     }
@@ -125,7 +125,8 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         {
             Assert.DoesNotContain("Artiste", body, StringComparison.Ordinal);
             Assert.DoesNotContain("Titre", body, StringComparison.Ordinal);
-            Assert.DoesNotContain("cover", body, StringComparison.OrdinalIgnoreCase);
+            // L'image de la playlist (exception assumée, une seule adresse) n'est pas la pochette d'un morceau : aucune adresse de pochette de morceau.
+            Assert.DoesNotContain("cdn.example/c", body, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("deezerTrackId", body, StringComparison.OrdinalIgnoreCase);
         }
     }

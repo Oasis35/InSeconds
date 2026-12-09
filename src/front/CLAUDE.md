@@ -133,6 +133,7 @@ Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier gén�
 - `daily.md` : le jeu du jour, sa coque, la série, le partage, les jours passés.
 - `contribution.md` : les contributeurs, l'écran « Proposer » et le bouton « Contribuer ».
 - `social.md` : les groupes et leurs classements, la coque de l'interface.
+- `playlists.md` : le Blind test maison : la tuile, l'écran de création, le défi prêt.
 - `account.md` : identité, lien magique, profil, droits RGPD.
 - `admin.md` : coquille, onglets, panneau technique.
 - `core-pwa.md` : coque de l'app, nouvelle version, service worker, CSP, remontée des erreurs, partage.
