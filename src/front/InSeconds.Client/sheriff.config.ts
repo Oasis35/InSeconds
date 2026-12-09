@@ -15,7 +15,7 @@ import { SheriffConfig } from '@softarc/sheriff-core';
  * Un module a le droit d'en importer un autre si **chacun** de ses tags autorise au moins un tag
  * de la cible.
  */
-const DOMAINS = ['gameplay', 'daily', 'social', 'account', 'admin', 'home', 'contribution'] as const;
+const DOMAINS = ['gameplay', 'daily', 'social', 'account', 'admin', 'home', 'contribution', 'playlists'] as const;
 const LAYERS = ['domain', 'data-access', 'feature', 'ui'] as const;
 
 const domainModules = Object.fromEntries(
@@ -32,6 +32,8 @@ const DOMAIN_DEPENDENCIES: Record<(typeof DOMAINS)[number], string[]> = {
   daily: ['domain:gameplay', 'domain:account', 'domain:home'],
   // Les groupes entre amis : aucun mode, aucun autre domaine (le logo vient de `ui/brand`).
   social: [],
+  // Les blind tests sur playlist : la tuile de l'accueil ne lit que `core` (la session et l'emplacement des cartes des modes).
+  playlists: [],
   account: [],
   // Les contributeurs proposent des morceaux (`/contribuer`) ; la garde de la route attend l'identité, lue par `SessionLoader` du domaine account.
   contribution: ['domain:account'],

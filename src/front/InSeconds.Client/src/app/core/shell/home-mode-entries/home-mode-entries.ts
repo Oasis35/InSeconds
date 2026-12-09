@@ -18,8 +18,8 @@ export interface HomeModeEntry {
 /** Quelles entrées un emplacement pose : toutes (défi à jouer), celles qui passent en tête, ou les autres (défi fait). */
 export type HomeEntryPlacement = 'all' | 'lead' | 'rest';
 
-/** L'ordre des cartes sous celle du défi : la carte amis, puis les cartes des autres modes. */
-export const HOME_ENTRY_ORDER = { friends: 10 } as const;
+/** L'ordre des cartes sous celle du défi : la carte amis, la tuile des playlists, puis les cartes des autres modes. */
+export const HOME_ENTRY_ORDER = { friends: 10, playlists: 20 } as const;
 
 /** Jeton multiple : un `{ provide: HOME_MODE_ENTRIES, multi: true, useValue }` par domaine ; aucun, aucune entrée. */
 export const HOME_MODE_ENTRIES = new InjectionToken<readonly HomeModeEntry[]>('HOME_MODE_ENTRIES', { factory: () => [] });
