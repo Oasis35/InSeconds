@@ -3,7 +3,7 @@ using Microsoft.Extensions.Primitives;
 
 namespace InSeconds.UnitTests.Support;
 
-public sealed record CachedEntry(object Key, object? Value, TimeSpan? Ttl, long? Size, CacheItemPriority Priority = CacheItemPriority.Normal);
+public sealed record CachedEntry(object Key, object? Value, TimeSpan? Ttl, long? Size, CacheItemPriority Priority = CacheItemPriority.Normal, TimeSpan? Sliding = null);
 
 /// <summary>
 /// Cache mémoire qui garde ce qu'on y écrit (clé, durée, taille) : les tests de cache vérifient ce que le
@@ -50,6 +50,6 @@ public sealed class RecordingMemoryCache : IMemoryCache
 
         public long? Size { get; set; }
 
-        public void Dispose() => commit(new CachedEntry(Key, Value, AbsoluteExpirationRelativeToNow, Size, Priority));
+        public void Dispose() => commit(new CachedEntry(Key, Value, AbsoluteExpirationRelativeToNow, Size, Priority, SlidingExpiration));
     }
 }

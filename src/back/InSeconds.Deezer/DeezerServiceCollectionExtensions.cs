@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace InSeconds.Deezer;
 
@@ -20,6 +21,26 @@ public sealed class DeezerOptions
     /// configuration de leur environnement : jamais de condition sur l'environnement dans le code.
     /// </summary>
     public bool ResilienceEnabled { get; set; } = true;
+
+    /// <summary>Une entrée du cache (recherches, playlists) est supprimée quand elle n'a pas été lue depuis ce nombre d'heures. Relu à chaud ; hors bornes : le défaut.</summary>
+    public double CacheSlidingHours { get; set; } = DefaultCacheSlidingHours;
+
+    /// <summary>Une entrée du cache est supprimée au plus tard ce nombre d'heures après son écriture, même si elle est lue souvent : le contenu se rafraîchit au moins à ce rythme. Relu à chaud ; hors bornes : le défaut.</summary>
+    public double CacheMaxHours { get; set; } = DefaultCacheMaxHours;
+
+    public const double DefaultCacheSlidingHours = 14;
+    public const double DefaultCacheMaxHours = 48;
+
+    /// <summary>
+    /// Les durées effectives : le défaut quand une valeur sort des bornes (1 h à 7 jours pour la durée glissante, au moins la durée glissante et
+    /// au plus 30 jours pour le plafond). Un réglage faux ne doit ni vider le cache ni le figer pour des semaines.
+    /// </summary>
+    public (TimeSpan Sliding, TimeSpan Max) EffectiveCache()
+    {
+        var sliding = CacheSlidingHours is >= 1 and <= 168 ? CacheSlidingHours : DefaultCacheSlidingHours;
+        var max = CacheMaxHours >= sliding && CacheMaxHours <= 720 ? CacheMaxHours : Math.Max(DefaultCacheMaxHours, sliding);
+        return (TimeSpan.FromHours(sliding), TimeSpan.FromHours(max));
+    }
 }
 
 public static class DeezerServiceCollectionExtensions
@@ -62,9 +83,11 @@ public static class DeezerServiceCollectionExtensions
         services.AddTransient<IPreviewProvider>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IPreviewAudioSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient(sp => new CachedTrackSearch(
-            sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory));
+            sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory,
+            sp.GetRequiredService<IOptionsMonitor<DeezerOptions>>()));
         services.AddTransient(sp => new CachedTrackListSource(
-            sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory));
+            sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory,
+            sp.GetRequiredService<IOptionsMonitor<DeezerOptions>>(), sp.GetService<IPlaylistCacheStore>()));
         return services;
     }
 

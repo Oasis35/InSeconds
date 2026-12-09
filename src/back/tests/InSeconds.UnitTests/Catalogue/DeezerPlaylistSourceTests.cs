@@ -15,7 +15,7 @@ public class DeezerPlaylistSourceTests
 
     private static DeezerPlaylistSource Source(
         FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null) =>
-        new(new CachedTrackListSource(lists ?? new FakeLists(), new RecordingMemoryCache()), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
+        new(new CachedTrackListSource(lists ?? new FakeLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
 
     [Theory]
     [InlineData("123456")]

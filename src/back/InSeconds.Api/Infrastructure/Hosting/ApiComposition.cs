@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Auth;
+using InSeconds.Api.Infrastructure.Caching;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Infrastructure.Health;
 using InSeconds.Api.Infrastructure.Jobs;
@@ -55,6 +56,7 @@ public static class ApiComposition
             httpContext => httpContext.User.FindFirst(PlayerClaims.PlayerId)?.Value);
         builder.Services.AddInSecondsEmail(configuration, builder.Environment);
         builder.Services.AddDeezer(configuration);
+        builder.Services.AddSingleton<IPlaylistCacheStore, PostgresPlaylistCacheStore>();
         builder.AddInSecondsWolverine(connectionString);
         builder.Services.AddInSecondsJobs(connectionString, configuration);
         AppOptions.AddAppOptions(builder.Services);

@@ -16,8 +16,6 @@ public sealed class DeezerCache : IDisposable
     /// </summary>
     public const int SizeLimit = 5000;
 
-    /// <summary>Durée de garde des recherches et des playlists : du contenu d'un catalogue, qui bouge peu ; jamais une adresse d'extrait (piège 14).</summary>
-    public static readonly TimeSpan Ttl = TimeSpan.FromHours(24);
 
     private readonly MemoryCache _memory = new(new MemoryCacheOptions { SizeLimit = SizeLimit });
 
