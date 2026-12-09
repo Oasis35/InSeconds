@@ -14,6 +14,6 @@ describe('PlayHeaderComponent', () => {
 
     expect(el.querySelector('[data-testid="play-header-title"]')?.textContent).toBe('Road trip été 2019');
     expect(el.querySelector('[data-testid="play-header-count"]')?.textContent?.trim()).toBe('2 / 5');
-    expect(el.querySelectorAll('[aria-hidden="true"] > div').length).toBe(5);
+    expect(el.querySelectorAll('[aria-hidden="true"] > div')).toHaveLength(5);
   });
 });
