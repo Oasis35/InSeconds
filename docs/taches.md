@@ -41,4 +41,5 @@
 ## Décisions définitives (ne pas réimplémenter)
 
 Cf. [`architecture/decisions.md`](architecture/decisions.md).
+- Playlists : l'écran Système de l'admin (`NIGHTLY_JOBS`) ne surveille pas `playlists-purge-challenges` (seul healthchecks.io la suit). Le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
 - Playlists : `PlaySession` recopie la machine d'état de `DailySession` (verrou du morceau, indice, seconde tentative) et `PlayTurn`, `TurnOf`, `ForTurn`, `KindName` doublent ceux du Daily : les remonter dans `Gameplay/Contracts`. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.

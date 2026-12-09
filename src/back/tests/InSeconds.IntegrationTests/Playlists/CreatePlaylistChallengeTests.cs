@@ -192,7 +192,7 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
-    public async Task Creation_PlusieursJoueursEnMemeTemps_ObtiennentChacunUnCodeDifferent()
+    public async Task Creation_PlusieursJoueursEnMemeTemps_ReussissentChacunAvecUnCodeDifferent()
     {
         _deezer.Reading = ScriptedPlaylistSource.Found("Ma playlist", 20);
         var gamers = await Task.WhenAll(Enumerable.Range(1, 5).Select(i => NewTesterAsync($"Joueur{i}")));
@@ -201,6 +201,14 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
 
         Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
         Assert.Equal(5L, await _game.Api.ScalarAsync<long>("SELECT count(DISTINCT code) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task AttribuerUnCode_HorsTransaction_EstRefuse()
+    {
+        using var scope = _game.Api.Services.CreateScope();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService<IChallengeStore>().LockCodeAllocationAsync(Ct));
     }
 
     [Fact]

@@ -86,7 +86,8 @@ public static class CreatePlaylistChallengeEndpoint
         var seed = ChallengeDraw.NewSeed();
         var tracks = ChallengeDraw.Pick(playlist.Tracks, rules.TracksPerChallenge, seed, shuffle);
         // Le titre est un texte libre de Deezer, montré à qui a le lien : un titre qui se fait passer pour le jeu (« Admin », « InSeconds »…) est remplacé.
-        var title = reservedNames.IsReserved(playlist.Title) ? Challenge.GenericTitle : playlist.Title;
+        var shown = playlist.Title.Length > Challenge.PlaylistTitleLength ? playlist.Title[..Challenge.PlaylistTitleLength] : playlist.Title;
+        var title = reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown;
         // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
         await store.LockCodeAllocationAsync(ct);
         var challenge = Challenge.Create(await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, seed, tracks, time.GetUtcNow());
