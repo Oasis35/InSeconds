@@ -25,6 +25,8 @@ public class StagingAnonymizeTests(ScriptDatabase database)
             INSERT INTO infra.backup_runs (finished_at, off_site) VALUES (now(), true);
             INSERT INTO social.groups (id, name, invite_code, owner_id, created_at) VALUES (1, 'Les copains', 'ABCD2345', '{other}', now());
             INSERT INTO social.group_members (group_id, player_id, joined_at) VALUES (1, '{other}', now());
+            INSERT INTO playlists.playlist_challenges (id, code, creator_id, playlist_id, playlist_title, seed, created_at) VALUES (1, 'ABCD2345', '{other}', 1, 'Playlist', 1, now());
+            INSERT INTO playlists.playlist_challenge_tracks (challenge_id, position, deezer_track_id, artist, title, display_title) VALUES (1, 1, 1, 'A', 'T', 'T');
             INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{kept}', 'players.tester', now()), ('{other}', 'players.tester', now()), ('{invited}', 'players.tester', now());
             """);
         // Les tables de messaging : créées par Wolverine au premier démarrage de l'API (pas par les migrations), noms compris.
@@ -52,7 +54,7 @@ public class StagingAnonymizeTests(ScriptDatabase database)
         Assert.Equal(1L, await Count(cs, $"players.account_permissions WHERE player_id = '{kept}' AND key = 'players.tester'"));
         // Le nom d'un groupe d'amis est un texte libre : remplacé ; le code d'invitation de la prod ne sert plus.
         Assert.Equal(1L, await Count(cs, "social.groups WHERE name = 'groupe-1' AND invite_code <> 'ABCD2345'"));
-        foreach (var table in new[] { "players.auth_tokens", "players.device_sessions", "players.legacy_tokens", "infra.data_protection_keys", "infra.backup_runs" })
+        foreach (var table in new[] { "players.auth_tokens", "players.device_sessions", "players.legacy_tokens", "infra.data_protection_keys", "infra.backup_runs", "playlists.playlist_challenges", "playlists.playlist_challenge_tracks" })
             Assert.Equal(0L, await Count(cs, table));
         foreach (var queue in Queues)
             Assert.Equal(0L, await Count(cs, $"messaging.{queue}"));

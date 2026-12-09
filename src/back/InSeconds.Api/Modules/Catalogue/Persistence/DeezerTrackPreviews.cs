@@ -14,22 +14,41 @@ public sealed class DeezerTrackPreviews(IPreviewProvider previews) : ITrackPrevi
 
     public async Task<IReadOnlyDictionary<int, string>> GetUrlsAsync(IReadOnlyCollection<TrackInfo> tracks, CancellationToken ct)
     {
+        var urls = await GetUrlsByDeezerIdAsync(previews, tracks.Select(t => t.DeezerTrackId), ct);
+        return tracks.Where(t => urls.ContainsKey(t.DeezerTrackId)).ToDictionary(t => t.Id, t => urls[t.DeezerTrackId]);
+    }
+
+    /// <summary>
+    /// L'adresse fraîche de chaque morceau (une demande par identifiant), au plus <see cref="MaxParallelLookups"/> à la fois ; un morceau sans extrait
+    /// trouvé est absent du résultat. Seul endroit où vit ce plafond.
+    /// </summary>
+    internal static async Task<IReadOnlyDictionary<long, string>> GetUrlsByDeezerIdAsync(
+        IPreviewProvider previews, IEnumerable<long> deezerTrackIds, CancellationToken ct)
+    {
+        var lookups = await LookupByDeezerIdAsync(previews, deezerTrackIds, ct);
+        return lookups
+            .Where(l => l.Value is PreviewLookup.Found)
+            .ToDictionary(l => l.Key, l => ((PreviewLookup.Found)l.Value).Url);
+    }
+
+    /// <summary>Le résultat brut de chaque demande (trouvé, sans extrait, ou Deezer qui n'a pas répondu), même plafond de parallélisme.</summary>
+    internal static async Task<IReadOnlyDictionary<long, PreviewLookup>> LookupByDeezerIdAsync(
+        IPreviewProvider previews, IEnumerable<long> deezerTrackIds, CancellationToken ct)
+    {
         using var gate = new SemaphoreSlim(MaxParallelLookups);
-        var lookups = await Task.WhenAll(tracks.Select(async t =>
+        var lookups = await Task.WhenAll(deezerTrackIds.Distinct().Select(async id =>
         {
             await gate.WaitAsync(ct);
             try
             {
-                return (t.Id, Lookup: await previews.GetPreviewAsync(t.DeezerTrackId, ct));
+                return (Id: id, Lookup: await previews.GetPreviewAsync(id, ct));
             }
             finally
             {
                 gate.Release();
             }
         }));
-        return lookups
-            .Where(l => l.Lookup is PreviewLookup.Found)
-            .ToDictionary(l => l.Id, l => ((PreviewLookup.Found)l.Lookup).Url);
+        return lookups.ToDictionary(l => l.Id, l => l.Lookup);
     }
 
     public async Task<TrackPreview> GetAsync(TrackInfo track, CancellationToken ct)

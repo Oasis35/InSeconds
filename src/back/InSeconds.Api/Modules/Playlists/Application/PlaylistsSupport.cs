@@ -1,0 +1,219 @@
+using InSeconds.Api.Infrastructure.Errors;
+using InSeconds.Api.Modules.Gameplay.Contracts;
+using InSeconds.Api.Modules.Playlists.Domain;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+namespace InSeconds.Api.Modules.Playlists.Application;
+
+/// <summary>
+/// Réglages du mode playlists, relus à chaud depuis <c>infra.settings</c> (<c>Playlists:…</c>), sans ligne nécessaire en base. Une limite abaissée ne
+/// supprime aucun défi : elle ne joue que sur les prochaines créations.
+/// </summary>
+public sealed class PlaylistsOptions
+{
+    public const string Section = "Playlists";
+
+    public const int DefaultTracksPerChallenge = 5;
+    public const int DefaultMaxChallengesPerPlayer = 100;
+    public const int DefaultSmallPlaylistTracks = 15;
+    public const int DefaultPurgeAfterDays = 90;
+    public const int DefaultMaxPlaylistTracksRead = 200;
+
+    /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
+    public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
+
+    /// <summary>Défis qu'un compte peut avoir à la fois (de 1 à 500) : un garde-fou, aucun moyen de les supprimer (seule la purge en libère).</summary>
+    public int MaxChallengesPerPlayer { get; set; } = DefaultMaxChallengesPerPlayer;
+
+    /// <summary>En dessous de ce nombre de morceaux jouables, une playlist est « petite » : le créateur est prévenu qu'il retrouvera vite les mêmes (de 0 à 100, 0 : jamais).</summary>
+    public int SmallPlaylistTracks { get; set; } = DefaultSmallPlaylistTracks;
+
+    /// <summary>Jours sans partie après lesquels un défi est supprimé (de 7 à 365).</summary>
+    public int PurgeAfterDays { get; set; } = DefaultPurgeAfterDays;
+
+    /// <summary>Morceaux lus chez Deezer dans une playlist, dans son ordre (de 10 à 500).</summary>
+    public int MaxPlaylistTracksRead { get; set; } = DefaultMaxPlaylistTracksRead;
+}
+
+/// <summary>
+/// Les limites en vigueur, lues à chaque appel. Une valeur hors bornes (écrite à la main en base) retombe sur le défaut, sans empêcher le jeu.
+/// </summary>
+public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IRoundRules round)
+{
+    public int TracksPerChallenge => InRange(options.CurrentValue.TracksPerChallenge, 1, 10, PlaylistsOptions.DefaultTracksPerChallenge);
+
+    /// <summary>Le minimum de morceaux jouables d'une playlist : le nombre de morceaux d'un défi.</summary>
+    public int MinPlayableTracks => TracksPerChallenge;
+
+    public int MaxChallengesPerPlayer => InRange(options.CurrentValue.MaxChallengesPerPlayer, 1, 500, PlaylistsOptions.DefaultMaxChallengesPerPlayer);
+
+    public int SmallPlaylistTracks => InRange(options.CurrentValue.SmallPlaylistTracks, 0, 100, PlaylistsOptions.DefaultSmallPlaylistTracks);
+
+    public int PurgeAfterDays => InRange(options.CurrentValue.PurgeAfterDays, 7, 365, PlaylistsOptions.DefaultPurgeAfterDays);
+
+    public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 500, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
+
+    /// <summary>Les paliers d'écoute : ceux des règles de manche partagées, donc ceux du défi du jour (même réglage).</summary>
+    public IReadOnlyList<decimal> AllowedDurations => round.AllowedDurations;
+
+    public IReadOnlyList<DurationScore> DurationScores => round.DurationScores;
+
+    /// <summary>Le barème des points : celui du défi du jour.</summary>
+    public IScoringPolicy Scoring => round.Scoring;
+
+    public bool IsAllowedDuration(decimal seconds) => RoundRuleChecks.IsAllowedDuration(round, seconds);
+
+    /// <summary>Le score de la seconde tentative en pourcentage de la première (0 : pas de seconde tentative), comme au défi du jour.</summary>
+    public int RetryScorePercent => round.RetryScorePercent;
+
+    public bool RetryEnabled => round.RetryScorePercent > 0;
+
+    /// <summary>Le stock d'indices d'un défi, comme au défi du jour.</summary>
+    public int HintsPerChallenge => round.HintsPerChallenge;
+
+    /// <summary>Le niveau d'indice que cette écoute (vue par le serveur) ouvre ; 0 si aucun.</summary>
+    public int HintLevelAt(decimal listenedSeconds) => RoundRuleChecks.HintLevelAt(round.HintUnlockSeconds, listenedSeconds);
+
+    private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
+}
+
+/// <summary>
+/// La section « playlists » de la copie des données d'un joueur (RGPD) : les défis qu'il a créés. Une section vide (aucun défi) reste une section. Jamais
+/// ce que les autres ont joué : le défi ne garde aucune partie.
+/// </summary>
+public sealed record PlaylistsDataExport(IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions);
+
+/// <summary>Une partie jouée par le joueur : le défi (son lien), l'état, le score et le verdict de chaque morceau ; jamais le texte tapé.</summary>
+public sealed record PlaySessionExport(
+    string ChallengeCode, bool Completed, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int TotalScore, IReadOnlyList<PlayAnswerExport> Answers);
+
+public sealed record PlayAnswerExport(
+    int Position, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, int HintLevel, DateTimeOffset AnsweredAt);
+
+/// <param name="Code">Le lien du défi.</param>
+/// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient.</param>
+/// <param name="Tracks">Les morceaux tirés (artiste et titre), dans l'ordre.</param>
+public sealed record PlaylistChallengeExport(
+    string Code, string PlaylistTitle, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);
+
+public sealed record PlaylistTrackExport(int Position, string Artist, string Title);
+
+/// <summary>Codes d'erreur stables de l'API des défis sur playlist (le front les traduit : ne jamais en renommer un).</summary>
+public static class PlaylistsErrorCodes
+{
+    /// <summary>Créer un défi est réservé aux comptes qui ont le droit testeur (un invité n'en a jamais).</summary>
+    public const string NotAllowed = "playlists.not_allowed";
+
+    /// <summary>Le texte collé n'est ni un identifiant ni un lien de playlist Deezer.</summary>
+    public const string InvalidPlaylist = "playlists.invalid_playlist";
+
+    /// <summary>Deezer ne connaît pas cette playlist, ou elle n'est pas publique : Deezer ne distingue pas les deux, nous non plus.</summary>
+    public const string PlaylistNotFound = "playlists.playlist_not_found";
+
+    /// <summary>La playlist a moins de morceaux jouables (avec un extrait) que le défi n'en tire.</summary>
+    public const string NotEnoughTracks = "playlists.not_enough_tracks";
+
+    /// <summary>Le compte a déjà le nombre maximal de défis.</summary>
+    public const string LimitReached = "playlists.limit_reached";
+
+    /// <summary>Le lien ne désigne aucun défi : mal écrit, supprimé ou jamais créé, on ne dit pas lequel (le code est un secret).</summary>
+    public const string ChallengeNotFound = "playlists.challenge_not_found";
+
+    /// <summary>Un morceau qui n'est pas dans le défi, ou une durée qui n'est pas un palier.</summary>
+    public const string InvalidAnswer = "playlists.invalid_answer";
+
+    /// <summary>La partie n'existe pas, ou est celle d'un autre joueur : on ne dit pas laquelle.</summary>
+    public const string SessionNotFound = "playlists.session_not_found";
+
+    /// <summary>Le joueur a déjà terminé ce défi (un nouveau lien, tiré de la même playlist, se rejoue).</summary>
+    public const string AlreadyPlayed = "playlists.already_played";
+
+    /// <summary>Ce morceau a déjà reçu sa réponse.</summary>
+    public const string AlreadyAnswered = "playlists.already_answered";
+
+    /// <summary>Piège 35 : le morceau en cours n'a pas reçu sa réponse, on ne passe pas à un autre.</summary>
+    public const string TrackLockNotReleased = "playlists.track_lock_not_released";
+
+    /// <summary>La durée annoncée est inférieure à celle que le serveur a vu écouter (piège 35).</summary>
+    public const string ListenedBelowMinimum = "playlists.listened_duration_below_verified_minimum";
+
+    /// <summary>Pas encore d'indice à cette durée d'écoute (piège 55).</summary>
+    public const string HintLocked = "playlists.hint_locked";
+
+    /// <summary>Tous les indices du défi sont pris (piège 55).</summary>
+    public const string HintLimitReached = "playlists.hint_limit_reached";
+
+    /// <summary>Deezer n'a pas répondu : rien ne se conclut de la playlist, on peut réessayer (piège 16).</summary>
+    public const string DeezerUnavailable = "playlists.deezer_unavailable";
+}
+
+internal static class PlaylistsProblems
+{
+    public static ProblemDetails NotAllowed() =>
+        ApiProblem.Of(StatusCodes.Status403Forbidden, PlaylistsErrorCodes.NotAllowed, "Créer un défi sur une playlist n'est pas encore ouvert à ce compte.");
+
+    public static ProblemDetails InvalidPlaylist() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidPlaylist, "Colle le lien d'une playlist Deezer.");
+
+    public static ProblemDetails PlaylistNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.PlaylistNotFound, "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.");
+
+    public static ProblemDetails NotEnoughTracks(int minimum) =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotEnoughTracks, $"Il faut au moins {minimum} morceaux jouables dans la playlist.");
+
+    public static ProblemDetails LimitReached() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.LimitReached, "Tu as déjà le nombre maximum de défis sur playlist.");
+
+    public static ProblemDetails ChallengeNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.ChallengeNotFound, "Ce défi n'existe pas ou n'existe plus.");
+
+    public static ProblemDetails InvalidAnswer() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidAnswer, "Ce morceau n'est pas dans le défi, ou cette durée n'est pas un palier.");
+
+    public static ProblemDetails SessionNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.SessionNotFound, "Partie introuvable.");
+
+    public static ProblemDetails AlreadyPlayed() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AlreadyPlayed, "Tu as déjà joué ce défi.");
+
+    public static ProblemDetails AlreadyAnswered() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AlreadyAnswered, "Ce morceau a déjà reçu sa réponse.");
+
+    public static ProblemDetails TrackLockNotReleased() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.TrackLockNotReleased, "Le morceau en cours n'a pas encore reçu sa réponse.");
+
+    public static ProblemDetails ListenedBelowMinimum() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.ListenedBelowMinimum, "La durée annoncée est inférieure à la durée réellement écoutée sur ce morceau.");
+
+    public static ProblemDetails HintLocked() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLocked, "Pas encore d'indice à cette durée d'écoute.");
+
+    public static ProblemDetails HintLimitReached() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLimitReached, "Tous les indices de ce défi sont pris.");
+
+    /// <summary>Pourquoi on ne peut pas agir sur ce morceau maintenant, ou rien si c'est le morceau en cours.</summary>
+    public static ProblemDetails? ForTurn(PlayTurn turn) => turn switch
+    {
+        PlayTurn.Current => null,
+        PlayTurn.AlreadyAnswered => AlreadyAnswered(),
+        PlayTurn.NotYet => TrackLockNotReleased(),
+        _ => InvalidAnswer(),
+    };
+
+    public static ProblemDetails DeezerUnavailable() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable, "Deezer ne répond pas pour le moment. Réessaie dans un instant.");
+}
+
+/// <summary>
+/// Journaux du module : des identifiants seulement. Jamais le texte collé, le titre de la playlist ni le code du défi (c'est un secret qui donne l'accès,
+/// piège 36).
+/// </summary>
+internal static partial class PlaylistsLog
+{
+    [LoggerMessage(EventId = 1900, Level = LogLevel.Information, Message = "Défi playlist {ChallengeId} créé par {PlayerId}")]
+    public static partial void ChallengeCreated(ILogger logger, int challengeId, Guid playerId);
+
+    [LoggerMessage(EventId = 1901, Level = LogLevel.Information, Message = "{Count} défis playlist purgés (sans partie depuis {Days} jours)")]
+    public static partial void ChallengesPurged(ILogger logger, int count, int days);
+}

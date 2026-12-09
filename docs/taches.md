@@ -22,7 +22,7 @@
 - [ ] **Bruit des erreurs de validation** - Wolverine peut loguer en `Error` (avec stack) chaque échec FluentValidation alors que l'API répond un 400 normal : à vérifier (validation par Wolverine.Http) avant de créer les alertes « erreurs »
 - [ ] (optionnel) Collecteur Grafana Alloy sur le VPS pour remonter aussi les logs Caddy/nginx
 - [ ] **Tâche récurrente de nettoyage des invités jamais joués** - tâche Hangfire nocturne (ou une étape de plus de `players-purge-expired-tokens`, qui supprime déjà leurs appareils au bout de 91 jours) qui supprime les invités sans aucune partie au-delà d'un seuil (ex : 30 jours). Attention : la règle croise Players et Daily, qui ne se lisent que par leurs contrats
-- [ ] Cache Redis en remplacement de `DeezerCache` (utile seulement en multi-instances ou pour survivre aux redémarrages)
+- [ ] Cache Redis en remplacement de `DeezerCache` (utile seulement en multi-instances : les playlists survivent déjà aux redémarrages par `infra.deezer_cache`)
 
 ## Mobile
 
@@ -41,3 +41,6 @@
 ## Décisions définitives (ne pas réimplémenter)
 
 Cf. [`architecture/decisions.md`](architecture/decisions.md).
+- Playlists : l'écran Système de l'admin (`NIGHTLY_JOBS`) ne surveille pas `playlists-purge-challenges` (seul healthchecks.io la suit). Le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
+- Playlists : le jeu par le lien `/p/<code>` n'a pas d'écran (le bouton « Jouer » du défi prêt arrive avec lui), ni la fin de partie. Aucun moyen de supprimer un défi ni liste « Tes défis » : seule la purge à 90 jours libère la limite de 100. `LastDrawnByCreatorAsync` relit tous les défis du créateur sur la playlist (pas de table des morceaux vus).
+- Playlists : `PlaySession` recopie la machine d'état de `DailySession` (verrou du morceau, indice, seconde tentative) et `PlayTurn`, `TurnOf`, `ForTurn`, `KindName` doublent ceux du Daily : les remonter dans `Gameplay/Contracts`. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.

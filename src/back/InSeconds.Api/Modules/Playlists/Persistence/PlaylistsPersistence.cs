@@ -1,0 +1,224 @@
+using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace InSeconds.Api.Modules.Playlists.Persistence;
+
+// Tables du schéma playlists. La clé étrangère vers players.players est déclarée **par le nom du type** : Playlists n'utilise des autres modules que
+// leur dossier Contracts.
+
+internal sealed class ChallengeConfiguration : IEntityTypeConfiguration<Challenge>
+{
+    /// <summary>Index unique du code : le lien d'un défi.</summary>
+    public const string CodeIndex = "ix_playlist_challenges_code";
+
+    public void Configure(EntityTypeBuilder<Challenge> builder)
+    {
+        builder.ToTable("playlist_challenges", DbSchemas.Playlists);
+        builder.HasKey(c => c.Id);
+        // Identifiant tiré d'une séquence dès l'ajout : la création le rend avant l'enregistrement par Wolverine.
+        builder.Property(c => c.Id).UseHiLo("playlist_challenges_hilo", DbSchemas.Playlists);
+        builder.Property(c => c.Code).HasColumnType("char(8)").IsRequired();
+        builder.HasIndex(c => c.Code).IsUnique().HasDatabaseName(CodeIndex);
+        builder.Property(c => c.PlaylistTitle).HasMaxLength(Challenge.PlaylistTitleLength).IsRequired();
+        builder.Property(c => c.PlaylistCoverUrl).HasMaxLength(Challenge.PlaylistCoverUrlLength);
+        // Pour compter les défis d'un joueur, retrouver ceux à effacer avec lui et ce qu'il a déjà tiré sur une playlist.
+        builder.HasIndex(c => new { c.CreatorId, c.PlaylistId });
+        // Pour la purge des défis sans partie.
+        builder.HasIndex(c => c.LastPlayedAt);
+        // Les défis d'un joueur partent avant lui (PlaylistsPlayerData).
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(Challenge.CreatorId)).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(c => c.Tracks).WithOne().HasForeignKey(t => t.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(c => c.Tracks).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<ChallengeTrack>
+{
+    public void Configure(EntityTypeBuilder<ChallengeTrack> builder)
+    {
+        builder.ToTable("playlist_challenge_tracks", DbSchemas.Playlists);
+        builder.HasKey(t => new { t.ChallengeId, t.Position });
+        builder.Property(t => t.Artist).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
+        builder.Property(t => t.Title).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
+        builder.Property(t => t.DisplayTitle).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
+        builder.Property(t => t.CoverUrl).HasMaxLength(ChallengeTrack.CoverUrlLength);
+    }
+}
+
+internal sealed class PlaySessionConfiguration : IEntityTypeConfiguration<PlaySession>
+{
+    /// <summary>Index unique <c>(joueur, défi)</c> : une seule partie par joueur et par défi.</summary>
+    public const string PlayerChallengeIndex = "ix_play_sessions_player_challenge";
+
+    public void Configure(EntityTypeBuilder<PlaySession> builder)
+    {
+        builder.ToTable("play_sessions", DbSchemas.Playlists, table => table.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1)"));
+        builder.HasKey(s => s.Id);
+        // Identifiant tiré d'une séquence dès l'ajout : la réponse de démarrage le porte avant l'enregistrement par Wolverine.
+        builder.Property(s => s.Id).UseHiLo("play_sessions_hilo", DbSchemas.Playlists);
+        // status : 0 en cours, 1 terminée.
+        builder.Property(s => s.Status).HasConversion<short>();
+        builder.Property(s => s.TotalListenedSeconds).HasPrecision(6, 2);
+        builder.Property(s => s.CurrentListenedSeconds).HasPrecision(4, 2);
+        builder.Property(s => s.CurrentFailedAttempts).HasDefaultValue((short)0);
+        builder.Property(s => s.CurrentHintLevel).HasDefaultValue((short)0);
+        builder.Property(s => s.CurrentArtistFound).HasDefaultValue(false);
+        builder.Property(s => s.CurrentTitleFound).HasDefaultValue(false);
+        builder.HasIndex(s => new { s.PlayerId, s.ChallengeId }).IsUnique().HasDatabaseName(PlayerChallengeIndex);
+        // Un défi supprimé (purge, effacement de son créateur) emporte les parties qu'on y a jouées.
+        builder.HasOne<Challenge>().WithMany().HasForeignKey(s => s.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(PlaySession.PlayerId)).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(s => s.Answers).WithOne().HasForeignKey(a => a.SessionId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(s => s.Answers).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class PlayAnswerConfiguration : IEntityTypeConfiguration<PlayAnswer>
+{
+    public void Configure(EntityTypeBuilder<PlayAnswer> builder)
+    {
+        builder.ToTable("play_answers", DbSchemas.Playlists);
+        // Une réponse par morceau et par partie : le double envoi d'une même réponse ne passe jamais.
+        builder.HasKey(a => new { a.SessionId, a.Position });
+        builder.Property(a => a.ListenedSeconds).HasPrecision(4, 2);
+        builder.Property(a => a.HintLevel).HasDefaultValue((short)0);
+    }
+}
+
+// Implémentations publiques : Wolverine construit lui-même les dépendances des endpoints (code généré), et refuse une implémentation interne.
+
+public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
+{
+    // Espace du verrou consultatif des défis d'un créateur.
+    private const int CreatorLockNamespace = 0x50_4C_43_52; // « PLCR »
+
+    // Espace du verrou consultatif de l'attribution d'un code.
+    private const int CodeLockNamespace = 0x50_4C_43_44; // « PLCD »
+
+    public void Add(Challenge challenge) => db.Set<Challenge>().Add(challenge);
+
+    public Task<Challenge?> FindByCodeAsync(string code, CancellationToken ct) =>
+        db.Set<Challenge>().Include(c => c.Tracks).FirstOrDefaultAsync(c => c.Code == code, ct);
+
+    public Task<Challenge?> FindAsync(int id, CancellationToken ct) =>
+        db.Set<Challenge>().Include(c => c.Tracks).FirstOrDefaultAsync(c => c.Id == id, ct);
+
+    public Task<bool> CodeExistsAsync(string code, CancellationToken ct) => db.Set<Challenge>().AnyAsync(c => c.Code == code, ct);
+
+    // Même technique que le compte des groupes (Social) : un verrou consultatif de transaction par créateur. hashtext donne un entier de 32 bits ; une
+    // collision rarissime fait seulement attendre un instant.
+    public async Task LockCreatorAsync(Guid creatorId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Le compte des défis d'un joueur doit tourner dans une transaction.");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({CreatorLockNamespace}, hashtext({creatorId.ToString()}))", ct);
+    }
+
+    public async Task<IReadOnlyDictionary<long, DateTimeOffset>> LastDrawnByCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct)
+    {
+        var drawn = await db.Set<Challenge>().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId)
+            .SelectMany(c => c.Tracks.Select(t => new { t.DeezerTrackId, c.CreatedAt }))
+            .GroupBy(x => x.DeezerTrackId).Select(g => new { Id = g.Key, Last = g.Max(x => x.CreatedAt) }).ToListAsync(ct);
+        return drawn.ToDictionary(x => x.Id, x => x.Last);
+    }
+
+    public Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct) => db.Set<Challenge>().CountAsync(c => c.CreatorId == creatorId, ct);
+
+    public async Task LockCodeAllocationAsync(CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("L'attribution d'un code de défi doit tourner dans une transaction.");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({CodeLockNamespace}, 0)", ct);
+    }
+
+    public Task<int> DeleteUnplayedSinceAsync(DateTimeOffset cutoff, CancellationToken ct) =>
+        db.Set<Challenge>().Where(c => (c.LastPlayedAt ?? c.CreatedAt) < cutoff).ExecuteDeleteAsync(ct);
+}
+
+public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStore
+{
+    // Espace du verrou consultatif du démarrage d'une partie.
+    private const int StartLockNamespace = 0x50_4C_53_54; // « PLST »
+
+    public async ValueTask AddAsync(PlaySession session, CancellationToken ct) => await db.AddAsync(session, ct);
+
+    public Task<PlaySession?> FindAsync(Guid playerId, int challengeId, CancellationToken ct) =>
+        db.Set<PlaySession>().Include(s => s.Answers).FirstOrDefaultAsync(s => s.PlayerId == playerId && s.ChallengeId == challengeId, ct);
+
+    public async Task<PlaySession?> FindForUpdateAsync(int sessionId, Guid playerId, CancellationToken ct)
+    {
+        RequireTransaction("La lecture d'une partie à modifier");
+        // FOR UPDATE doit rester à la fin de la requête : pas de composition (Include) derrière FromSql. Les réponses se chargent à part.
+        var session = (await db.Set<PlaySession>()
+                .FromSql($"SELECT * FROM playlists.play_sessions WHERE id = {sessionId} AND player_id = {playerId} FOR UPDATE")
+                .ToListAsync(ct))
+            .SingleOrDefault();
+        if (session is not null)
+            await db.Set<PlayAnswer>().Where(a => a.SessionId == sessionId).LoadAsync(ct);
+        return session;
+    }
+
+    public async Task LockPlayerStartAsync(Guid playerId, CancellationToken ct)
+    {
+        RequireTransaction("Le démarrage d'une partie");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({StartLockNamespace}, hashtext({playerId.ToString()}))", ct);
+    }
+
+    private void RequireTransaction(string what)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException($"{what} doit tourner dans une transaction.");
+    }
+}
+
+/// <summary>
+/// La copie et l'effacement des défis créés par un joueur (ses droits RGPD) : Playlists est un contributeur de Players, comme les autres modes.
+/// Enregistré par <c>ApiComposition.AddPlayerDataContributors</c>. Effacer un compte supprime ses défis : leur lien cesse de marcher pour ceux qui l'avaient.
+/// </summary>
+public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataContributor
+{
+    public string Module => "playlists";
+
+    public async Task<object> ExportAsync(Guid playerId, CancellationToken ct)
+    {
+        var challenges = await db.Set<Challenge>().AsNoTracking()
+            .Where(c => c.CreatorId == playerId)
+            .Include(c => c.Tracks)
+            .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        // Les parties du joueur sur n'importe quel défi : le lien (le code lui a été donné), jamais ce que les autres ont joué.
+        var sessions = await (
+                from s in db.Set<PlaySession>().AsNoTracking().Include(s => s.Answers)
+                join c in db.Set<Challenge>() on s.ChallengeId equals c.Id
+                where s.PlayerId == playerId
+                orderby s.StartedAt, s.Id
+                select new { Session = s, c.Code })
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        return new PlaylistsDataExport(
+            [.. challenges.Select(c => new PlaylistChallengeExport(
+                c.Code, c.PlaylistTitle, c.CreatedAt, c.LastPlayedAt,
+                [.. c.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackExport(t.Position, t.Artist, t.Title))]))],
+            [.. sessions.Select(x => new PlaySessionExport(
+                x.Code, x.Session.Status == PlayStatus.Completed, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
+                [.. x.Session.Answers.OrderBy(a => a.Position).Select(a => new PlayAnswerExport(
+                    a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))]);
+    }
+
+    // Exécuté tout de suite, dans la transaction de l'appelant (pas de SaveChanges : la ligne du joueur part juste après). Les morceaux partent avec leur
+    // défi (suppression en cascade).
+    public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)
+    {
+        // Ses parties d'abord (les réponses partent en cascade), puis ses défis : les parties des autres sur ces défis partent avec eux.
+        var sessions = await db.Set<PlaySession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
+        await db.Set<Challenge>().Where(c => c.CreatorId == playerId).ExecuteDeleteAsync(ct);
+        return sessions;
+    }
+}

@@ -4,7 +4,7 @@ Règle résumée dans le [`CLAUDE.md`](../../CLAUDE.md#règles-dures-vérifiées
 
 ## 1. L'idée en une phrase
 
-Chaque module (Players, Catalogue, Gameplay, Daily, Social) a une partie privée et une partie publique. La partie publique, c'est son dossier `Contracts/`. Un autre module n'a le droit d'utiliser **que** ce dossier, jamais le reste.
+Chaque module (Players, Catalogue, Gameplay, Daily, Playlists, Social) a une partie privée et une partie publique. La partie publique, c'est son dossier `Contracts/`. Un autre module n'a le droit d'utiliser **que** ce dossier, jamais le reste.
 
 ```
 Modules/Players/
@@ -18,7 +18,7 @@ Modules/Players/
 
 C'est le principe d'une « API interne » : `Contracts/` est la vitrine, le reste est la cuisine.
 
-Trois modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux) et Social (les groupes entre amis et leurs classements). Daily (le défi du jour) est aujourd'hui le seul **mode de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
+Trois modules sont des **noyaux** : Players (le joueur), Catalogue (les morceaux) et Social (les groupes entre amis et leurs classements). Daily (le défi du jour) et Playlists (les défis sur playlist, en construction) sont les **modes de jeu**. Gameplay porte la mécanique d'une manche, faite pour être partagée par les modes, sans table ni route. Un noyau ne connaît aucun mode : quand il a besoin de ce qu'un mode sait, il déclare un contrat dans ses propres `Contracts/` et le mode l'implémente.
 
 ## 2. Ce qu'on met dans `Contracts/`
 
@@ -42,6 +42,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
 | `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player` |
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait) |
+| `IPlaylistSource` | Catalogue | `DeezerPlaylistSource` | les modes qui font jouer une playlist collée (aucun consommateur pour l'instant) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau) |
 | `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, ajouté au conteneur (un futur mode ajoute le sien) | Catalogue, par `ITrackPoolUsage` |
 | `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés, taux « Trouvé » de l'artiste d'un candidat du sas : un agrégat calculé à la lecture de la liste) |
@@ -84,7 +85,7 @@ Partager un noyau ne veut pas dire lire ses tables. Un mode utilise Players et C
 ```
 
 - **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir l'email, les appareils ni le rôle admin.
-- **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`.
+- **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`, `IPlaylistSource` (une playlist Deezer collée par un joueur : morceaux jouables seuls, rien n'est gardé).
 - **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Social et Catalogue l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
 - **Le classement** : Social ne connaît aucun mode ; les scores du jour, de la semaine et d'un jour passé de chaque membre arrivent par `IMemberScoreSource`, que Daily implémente (un classement par mode, jamais une moyenne des modes). Un mode ne voit de Social que ses contrats.
 

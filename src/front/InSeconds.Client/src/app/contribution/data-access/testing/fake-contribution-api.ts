@@ -4,8 +4,8 @@ import { Proposal } from '../../domain/proposal';
 import { VoteChoice, VoteTrack, toVoteCount } from '../../domain/vote';
 import { ContributionApi } from '../contribution.api';
 
-export const LOLITA: ContribTrack = { deezerTrackId: 11, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/11.mp3', alreadyProposed: false };
-export const MARRE: ContribTrack = { deezerTrackId: 12, artist: 'Alizée', title: "J'en ai marre", releaseYear: 2003, previewUrl: 'https://cdn.example/12.mp3', alreadyProposed: false };
+export const LOLITA: ContribTrack = { deezerTrackId: 11, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/11.mp3', alreadyProposed: false, inCatalogue: false, inSas: false };
+export const MARRE: ContribTrack = { deezerTrackId: 12, artist: 'Alizée', title: "J'en ai marre", releaseYear: 2003, previewUrl: 'https://cdn.example/12.mp3', alreadyProposed: false, inCatalogue: false, inSas: false };
 
 export const VOTE_A: VoteTrack = { candidateId: 21, artist: 'Daft Punk', title: 'One More Time', releaseYear: 2000, myChoice: null };
 export const VOTE_B: VoteTrack = { candidateId: 22, artist: 'Air', title: 'Sexy Boy', releaseYear: 1998, myChoice: null };

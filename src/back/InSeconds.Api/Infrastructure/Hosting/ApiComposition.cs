@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Auth;
+using InSeconds.Api.Infrastructure.Caching;
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Infrastructure.Health;
 using InSeconds.Api.Infrastructure.Jobs;
@@ -11,6 +12,7 @@ using InSeconds.Api.Modules.Daily;
 using InSeconds.Api.Modules.Gameplay;
 using InSeconds.Api.Modules.Players;
 using InSeconds.Api.Modules.Players.Auth;
+using InSeconds.Api.Modules.Playlists;
 using InSeconds.Api.Modules.Social;
 using InSeconds.Deezer;
 using InSeconds.Infrastructure.Email;
@@ -54,6 +56,7 @@ public static class ApiComposition
             httpContext => httpContext.User.FindFirst(PlayerClaims.PlayerId)?.Value);
         builder.Services.AddInSecondsEmail(configuration, builder.Environment);
         builder.Services.AddDeezer(configuration);
+        builder.Services.AddSingleton<IPlaylistCacheStore, PostgresPlaylistCacheStore>();
         builder.AddInSecondsWolverine(connectionString);
         builder.Services.AddInSecondsJobs(connectionString, configuration);
         AppOptions.AddAppOptions(builder.Services);
@@ -62,6 +65,7 @@ public static class ApiComposition
         builder.Services.AddGameplay();
         builder.Services.AddDaily();
         builder.Services.AddSocial();
+        builder.Services.AddPlaylists();
         builder.Services.AddPlayerDataContributors();
         return builder;
     }
@@ -72,7 +76,7 @@ public static class ApiComposition
     /// mode oublié n'est dans aucun (et <c>PlayerDataTests</c> le voit).
     /// </summary>
     public static IServiceCollection AddPlayerDataContributors(this IServiceCollection services) =>
-        services.AddDailyPlayerData().AddSocialPlayerData().AddCataloguePlayerData();
+        services.AddDailyPlayerData().AddSocialPlayerData().AddCataloguePlayerData().AddPlaylistsPlayerData();
 
     public static WebApplication UseInSecondsApi(this WebApplication app)
     {

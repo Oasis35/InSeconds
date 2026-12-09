@@ -74,6 +74,8 @@ public static class WolverineSetup
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IArtistLookup>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IShortLinkResolver>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.CachedTrackSearch>();
+        // La lecture d'une playlist (Catalogue) s'appuie sur ces ports : le code généré la demande au conteneur, un test y met un faux Deezer.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>();
         // L'usage des morceaux est fourni par chaque mode (plusieurs ITrackUsage enregistrés) et réuni par Catalogue : le code généré ne peut pas
         // construire cette réunion lui-même, il la demande au conteneur ; le tirage du Daily demande de même son propre port.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Contracts.ITrackPoolUsage>();

@@ -19,6 +19,11 @@ UPDATE players.accounts
 -- Le nouveau code est en hexadécimal, hors de l'alphabet des vrais codes : les liens des groupes copiés ne se rejoignent pas au staging (voulu : ni lien de la prod, ni secret devinable) ; un groupe créé au staging a un vrai code.
 DO $$
 BEGIN
+    -- Les défis sur playlist relient un joueur à la playlist qu'il a choisie (titre libre, goûts) : retirés de la copie, comme ses propositions et ses voix.
+    -- Absents d'une copie d'une prod qui n'a pas encore la migration.
+    IF to_regclass('playlists.playlist_challenges') IS NOT NULL THEN
+        TRUNCATE playlists.playlist_challenges CASCADE;
+    END IF;
     IF to_regclass('social.groups') IS NOT NULL THEN
         UPDATE social.groups SET name = 'groupe-' || id, invite_code = upper(substr(md5(id::text || 'staging'), 1, 8)) WHERE id IS NOT NULL;
     END IF;

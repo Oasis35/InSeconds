@@ -1,6 +1,6 @@
 import { ContribTrack, isSearchable, trackSubtitle } from './contrib-track';
 
-const track: ContribTrack = { deezerTrackId: 1, artist: 'Alizée', title: 'J’en ai marre', releaseYear: 2003, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false };
+const track: ContribTrack = { deezerTrackId: 1, artist: 'Alizée', title: 'J’en ai marre', releaseYear: 2003, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false, inCatalogue: false, inSas: false };
 
 describe('contrib-track', () => {
   it('une recherche doit avoir au moins deux caractères utiles et au plus cent', () => {

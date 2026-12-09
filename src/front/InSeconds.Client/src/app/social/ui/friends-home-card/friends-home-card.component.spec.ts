@@ -43,6 +43,8 @@ describe('FriendsHomeCardComponent', () => {
     });
 
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
+    expect(one(element, 'friends-card-day')).toBeNull();
+    expect(one(element, 'friends-card-title')?.classList.contains('sr-only')).toBe(false);
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedCount');
     const members = all(element, 'friends-card-member');
     expect(members.map(member => member.dataset['played'])).toEqual(['true', 'true', 'false']);
@@ -67,13 +69,14 @@ describe('FriendsHomeCardComponent', () => {
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedNone');
   });
 
-  it("défi fait : « Potes, aujourd'hui » et le haut du classement, la ligne du joueur marquée", () => {
+  it("défi fait : « Aujourd'hui » à droite de l'en-tête et le haut du classement, la ligne du joueur marquée", () => {
     const element = render({
       kind: 'revealed', groupId: 4, name: 'Potes',
       top: [{ rank: 1, pseudo: 'Théo', isMe: false, played: true, score: 1910 }, { rank: 2, pseudo: 'Moi', isMe: true, played: true, score: 1380 }],
     });
 
-    expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('social.home.todayTitle');
+    expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
+    expect(one(element, 'friends-card-day')?.textContent?.trim()).toBe('social.home.today');
     expect(one(element, 'friends-card-ranking')?.getAttribute('href')).toBe('/ranking?group=4&period=today');
     const rows = all(element, 'friends-card-row');
     expect(rows).toHaveLength(2);

@@ -69,7 +69,7 @@ function toVoteTrack(item: VoteItem): VoteTrack {
 }
 
 function toTrack(item: ContribTrackResult): ContribTrack {
-  return { deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, releaseYear: item.releaseYear ?? null, previewUrl: item.previewUrl, alreadyProposed: item.alreadyProposed };
+  return { deezerTrackId: item.deezerTrackId, artist: item.artist, title: item.title, releaseYear: item.releaseYear ?? null, previewUrl: item.previewUrl, alreadyProposed: item.alreadyProposed, inCatalogue: item.inCatalogue, inSas: item.inSas };
 }
 
 function toProposal(item: ProposalItem): Proposal {

@@ -53,6 +53,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efCandidateVoteStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateVoteStore(inSecondsDbContext);
             var efCatalogueStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore(inSecondsDbContext);
             var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext);
             var efCandidateProposalStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateProposalStore(inSecondsDbContext);
@@ -87,7 +88,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var proposalPlan = await InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint.LoadAsync(request, claimsCurrentPlayer, efPlayerPermissions, _optionsMonitorOfContributionOptions, _optionsMonitorOfSuggestionOptions, efCandidateProposalStore, efCandidateStore, efCatalogueStore, trackMetadataSource, httpContext.RequestAborted).ConfigureAwait(false);
+                var proposalPlan = await InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint.LoadAsync(request, claimsCurrentPlayer, efPlayerPermissions, _optionsMonitorOfContributionOptions, _optionsMonitorOfSuggestionOptions, efCandidateProposalStore, efCandidateStore, efCatalogueStore, trackMetadataSource, efCandidateVoteStore, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails2 = InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint.Validate(proposalPlan);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

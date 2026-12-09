@@ -92,7 +92,39 @@ public static partial class PlaylistInput
             return long.TryParse(text, out playlistId) && playlistId > 0;
         return LinkPattern().Match(text) is { Success: true } m && long.TryParse(m.Groups[1].Value, out playlistId) && playlistId > 0;
     }
+
+    /// <summary>L'identifiant de la playlist que désigne ce texte : lu tel quel, ou résolu chez Deezer pour un lien court de partage. Seul endroit qui décide de ces cas.</summary>
+    public static async Task<PlaylistIdResolution> ResolveAsync(string? input, IShortLinkResolver shortLinks, CancellationToken ct)
+    {
+        if (ShortLinkResolver.TryParseShortLink(input, out _))
+        {
+            return await shortLinks.ResolvePlaylistAsync(input!, ct) switch
+            {
+                ShortLinkLookup.Found found => new PlaylistIdResolution(PlaylistIdOutcome.Resolved, found.PlaylistId),
+                ShortLinkLookup.Unavailable => new PlaylistIdResolution(PlaylistIdOutcome.Unavailable),
+                _ => new PlaylistIdResolution(PlaylistIdOutcome.NotAPlaylist),
+            };
+        }
+
+        return TryParse(input, out var id)
+            ? new PlaylistIdResolution(PlaylistIdOutcome.Resolved, id)
+            : new PlaylistIdResolution(PlaylistIdOutcome.NotAPlaylist);
+    }
 }
+
+/// <summary>Ce que donne la lecture d'un texte collé : l'identifiant de la playlist, ou la raison de s'arrêter là.</summary>
+public enum PlaylistIdOutcome
+{
+    Resolved,
+
+    /// <summary>Le texte n'est ni un identifiant, ni un lien de playlist (ou un lien court qui mène ailleurs) : réponse déterminée.</summary>
+    NotAPlaylist,
+
+    /// <summary>Le lien court n'a pu être résolu (panne, délai, refus de Deezer) : on ne conclut rien.</summary>
+    Unavailable,
+}
+
+public readonly record struct PlaylistIdResolution(PlaylistIdOutcome Outcome, long PlaylistId = 0);
 
 /// <param name="Input">Un lien de playlist Deezer (long, ou court de partage <c>link.deezer.com/s/…</c>) ou son identifiant.</param>
 public sealed record PlaylistRequest(string Input);
@@ -108,25 +140,16 @@ internal static class PlaylistStates
     public static async Task<PlaylistState> LoadAsync(
         PlaylistRequest request, ITrackListSource deezer, IShortLinkResolver shortLinks, IFollowedPlaylistStore store, CancellationToken ct)
     {
-        var id = 0L;
-        if (ShortLinkResolver.TryParseShortLink(request.Input, out _))
+        var resolution = await PlaylistInput.ResolveAsync(request.Input, shortLinks, ct);
+        switch (resolution.Outcome)
         {
-            switch (await shortLinks.ResolvePlaylistAsync(request.Input, ct))
-            {
-                case ShortLinkLookup.Found found:
-                    id = found.PlaylistId;
-                    break;
-                case ShortLinkLookup.Unavailable:
-                    return new PlaylistState(new PlaylistInfoLookup.Unavailable(), false, 0);
-                default:
-                    return new PlaylistState(null, false, 0);
-            }
-        }
-        else if (!PlaylistInput.TryParse(request.Input, out id))
-        {
-            return new PlaylistState(null, false, 0);
+            case PlaylistIdOutcome.Unavailable:
+                return new PlaylistState(new PlaylistInfoLookup.Unavailable(), false, 0);
+            case PlaylistIdOutcome.NotAPlaylist:
+                return new PlaylistState(null, false, 0);
         }
 
+        var id = resolution.PlaylistId;
         var lookup = await deezer.GetPlaylistInfoAsync(id, ct);
         return new PlaylistState(lookup, await store.IsFollowedAsync(id, ct), await store.CountAsync(ct));
     }

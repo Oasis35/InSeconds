@@ -10,7 +10,12 @@ namespace InSeconds.Deezer;
 /// </summary>
 public sealed class DeezerCache : IDisposable
 {
-    public const int SizeLimit = 2000;
+    /// <summary>
+    /// Nombre d'unités du cache : une recherche pèse 1, une liste de morceaux d'une playlist 20. Soit au plus quelques dizaines de Mo
+    /// (une recherche ~6 Ko, une playlist de 500 morceaux ~150 Ko), pour un VPS de 3,7 Go.
+    /// </summary>
+    public const int SizeLimit = 5000;
+
 
     private readonly MemoryCache _memory = new(new MemoryCacheOptions { SizeLimit = SizeLimit });
 

@@ -1,0 +1,106 @@
+using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
+using InSeconds.IntegrationTests.Daily;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace InSeconds.IntegrationTests.Playlists;
+
+/// <summary>
+/// Tâche <c>playlists-purge-challenges</c>, appelée directement : un défi sans partie depuis 90 jours (la dernière partie, sinon la création) est supprimé
+/// avec ses morceaux et ses parties ; les autres restent.
+/// </summary>
+public class PlaylistsPurgeTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private GameApi _game = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _game = await GameApi.CreateAsync(await postgres.CreateDatabaseAsync(), tracks: 10);
+        // Les dates des défis sont posées par now() de la base : l'horloge de l'API doit lui correspondre.
+        _game.Time.SetUtcNow(DateTimeOffset.UtcNow);
+    }
+
+    public ValueTask DisposeAsync() => _game.DisposeAsync();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private async Task<string> CreateChallengeAsync(Guid creatorId, string createdAt, string? lastPlayedAt)
+    {
+        using var scope = _game.Api.Services.CreateScope();
+        var code = ChallengeCode.Generate();
+        var tracks = Enumerable.Range(1, 5).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", null)).ToList();
+        scope.ServiceProvider.GetRequiredService<IChallengeStore>().Add(Challenge.Create(code, creatorId, 123, "Ma playlist", null, 11, tracks, DateTimeOffset.UtcNow));
+        await scope.ServiceProvider.GetRequiredService<InSecondsDbContext>().SaveChangesAsync(Ct);
+        await _game.Api.ExecuteAsync(
+            $"UPDATE playlists.playlist_challenges SET created_at = {createdAt}, last_played_at = {lastPlayedAt ?? "NULL"} WHERE code = '{code}'");
+        return code;
+    }
+
+    private async Task PlayAsync(Guid playerId, string code)
+    {
+        using var scope = _game.Api.Services.CreateScope();
+        var challenge = (await scope.ServiceProvider.GetRequiredService<IChallengeStore>().FindByCodeAsync(code, Ct))!;
+        await scope.ServiceProvider.GetRequiredService<IPlaySessionStore>()
+            .AddAsync(PlaySession.Start(playerId, challenge.Id, DateTimeOffset.UtcNow), Ct);
+        await scope.ServiceProvider.GetRequiredService<InSecondsDbContext>().SaveChangesAsync(Ct);
+    }
+
+    private async Task<Dictionary<string, object?>> RunAsync()
+    {
+        await using var scope = _game.Api.Services.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<PlaylistsPurgeJob>().RunAsync(Ct);
+        return Assert.IsType<Dictionary<string, object?>>(result);
+    }
+
+    [Fact]
+    public async Task Supprime_LesDefisSansPartieDepuis90Jours_GardeLesAutres()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        // Jamais joué, créé il y a 91 jours : purgé. Créé il y a 89 jours : gardé. Joué il y a 10 jours, créé il y a 200 : gardé. Dernière partie il y a 91 jours : purgé.
+        var oldUnplayed = await CreateChallengeAsync(alice.Id, "now() - interval '91 days'", null);
+        var recentUnplayed = await CreateChallengeAsync(alice.Id, "now() - interval '89 days'", null);
+        var oldButPlayed = await CreateChallengeAsync(alice.Id, "now() - interval '200 days'", "now() - interval '10 days'");
+        var staleLastPlayed = await CreateChallengeAsync(alice.Id, "now() - interval '300 days'", "now() - interval '91 days'");
+        await PlayAsync(bob.Id, oldUnplayed);
+        await PlayAsync(bob.Id, oldButPlayed);
+
+        var report = await RunAsync();
+
+        Assert.Equal(2, report["challenges"]);
+        Assert.Equal(new[] { oldButPlayed, recentUnplayed }.Order(), await Codes());
+        Assert.DoesNotContain(staleLastPlayed, await Codes());
+        // Les morceaux et la partie du défi purgé sont partis ; ceux du défi gardé restent.
+        Assert.Equal(10L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks"));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_sessions"));
+    }
+
+    [Fact]
+    public async Task RienAPurger_RendZero()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        await CreateChallengeAsync(alice.Id, "now()", null);
+
+        Assert.Equal(0, (await RunAsync())["challenges"]);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task LaDureeSuitLeReglage_PurgeAfterDays()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        await CreateChallengeAsync(alice.Id, "now() - interval '10 days'", null);
+        await _game.SetSettingAsync("Playlists:PurgeAfterDays", "7");
+
+        Assert.Equal(1, (await RunAsync())["challenges"]);
+    }
+
+    private Task<List<string>> Codes()
+    {
+        using var scope = _game.Api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<InSecondsDbContext>();
+        return Task.FromResult(db.Set<Challenge>().Select(c => c.Code).OrderBy(c => c).ToList());
+    }
+}

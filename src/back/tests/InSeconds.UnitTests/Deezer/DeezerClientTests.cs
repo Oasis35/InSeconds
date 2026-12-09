@@ -93,6 +93,23 @@ public class DeezerClientTests
         Assert.Equal(new DeezerPlaylistInfo(42, "Top Hits 2015", 60), Assert.IsType<PlaylistInfoLookup.Found>(lookup).Playlist);
     }
 
+    [Theory]
+    [InlineData("https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg", "https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg")]
+    [InlineData("http://cdn-images.dzcdn.net/images/playlist/abc/250x250.jpg", null)] // pas https
+    [InlineData("https://api.deezer.com/playlist/42/image", null)] // pas un serveur d'images : la CSP ne l'afficherait pas
+    [InlineData("https://dzcdn.net.evil.example/a.jpg", null)]
+    [InlineData("pas une adresse", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public async Task InfoPlaylist_NeGardeQueLImageDUnServeurDImagesDeDeezer(string? picture, string? expected)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new { id = 42, title = "Top Hits", nb_tracks = 60, picture_medium = picture });
+
+        var lookup = await Create(Ok(json)).GetPlaylistInfoAsync(42, Ct);
+
+        Assert.Equal(expected, Assert.IsType<PlaylistInfoLookup.Found>(lookup).Playlist.PictureUrl);
+    }
+
     [Fact]
     public async Task InfoPlaylist_Erreur800_Absente() =>
         Assert.IsType<PlaylistInfoLookup.NotFound>(await Create(Ok(NoData)).GetPlaylistInfoAsync(42, Ct));

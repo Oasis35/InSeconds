@@ -302,17 +302,27 @@ public static class DismissCandidatesEndpoint
         var now = time.GetUtcNow();
         foreach (var candidate in plan.Candidates.Where(c => !c.IsAdding(now)))
         {
-            candidate.SetDismissed(request.Dismissed, now);
-            // Un candidat écarté n'est plus à voter (ses voix sont gardées : l'admin le remet au vote s'il revient).
-            if (request.Dismissed)
-                candidate.CloseVote();
-            // Les propositions et les votes des contributeurs pour ce morceau suivent la décision (écart annulé : de nouveau en attente).
-            var outcome = request.Dismissed ? ProposalOutcome.Dismissed : ProposalOutcome.Pending;
-            foreach (var proposal in plan.Proposals.Where(p => p.DeezerTrackId == candidate.DeezerTrackId))
-                proposal.Decide(outcome, now);
-            foreach (var vote in plan.Votes.Where(v => v.DeezerTrackId == candidate.DeezerTrackId))
-                vote.Decide(outcome, now);
+            CandidateDismissal.Apply(candidate, request.Dismissed, plan.Proposals, plan.Votes, now);
         }
+    }
+}
+
+/// <summary>L'écart d'un candidat et sa remise au sas, une seule règle pour l'admin et pour un contributeur qui repropose un morceau écarté.</summary>
+public static class CandidateDismissal
+{
+    public static void Apply(
+        Candidate candidate, bool dismissed, IEnumerable<CandidateProposal> proposals, IEnumerable<CandidateVoteHistory> votes, DateTimeOffset now)
+    {
+        candidate.SetDismissed(dismissed, now);
+        // Un candidat écarté n'est plus à voter (ses voix sont gardées : l'admin le remet au vote s'il revient).
+        if (dismissed)
+            candidate.CloseVote();
+        // Les propositions et les votes des contributeurs pour ce morceau suivent la décision (écart annulé : de nouveau en attente).
+        var outcome = dismissed ? ProposalOutcome.Dismissed : ProposalOutcome.Pending;
+        foreach (var proposal in proposals.Where(p => p.DeezerTrackId == candidate.DeezerTrackId))
+            proposal.Decide(outcome, now);
+        foreach (var vote in votes.Where(v => v.DeezerTrackId == candidate.DeezerTrackId))
+            vote.Decide(outcome, now);
     }
 }
 
