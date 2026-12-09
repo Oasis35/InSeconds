@@ -8,7 +8,7 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["createPlaylistChallenge", "getPlaylistChallenge", "getPlaylistPreviews", "requestPlaylistHint", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.Equal(["createPlaylistChallenge", "getPlaylistChallenge", "getPlaylistPreviews", "redrawPlaylistChallenge", "requestPlaylistHint", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.StartsWith("/api/playlists", path, StringComparison.Ordinal));
     }
 
@@ -20,6 +20,16 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         Assert.NotNull(Operation(document, "createPlaylistChallenge")["requestBody"]);
         foreach (var status in new[] { "400", "401", "403", "404", "409", "429", "503" })
             Assert.NotNull(Operation(document, "createPlaylistChallenge")["responses"]![status]);
+    }
+
+    [Fact]
+    public async Task Le_nouveau_tirage_est_reserve_a_son_createur_et_declare_ses_refus()
+    {
+        var document = await ReadDocumentAsync();
+
+        Assert.Null(Operation(document, "redrawPlaylistChallenge")["requestBody"]);
+        foreach (var status in new[] { "401", "403", "404", "409", "429", "503" })
+            Assert.NotNull(Operation(document, "redrawPlaylistChallenge")["responses"]![status]);
     }
 
     [Fact]

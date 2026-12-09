@@ -16,7 +16,7 @@ public class SecretPathsTests
     [InlineData("/api/playlists/ABCD2345", "/api/playlists/{code}")]
     [InlineData("/api/playlists/ABCD2345/sessions", "/api/playlists/{code}/sessions")]
     [InlineData("/api/playlists/ABCD2345/previews", "/api/playlists/{code}/previews")]
-    [InlineData("/playlists/ABCD2345", "/playlists/{code}")]
+    [InlineData("/p/ABCD2345", "/p/{code}")]
     [InlineData("https://api.inseconds.cc/api/social/invitations/ABCD2345/join", "https://api.inseconds.cc/api/social/invitations/{code}/join")]
     public void Mask_RemplaceLeCode(string path, string expected) => Assert.Equal(expected, LinkSecrets.Paths.Mask(path));
 
@@ -25,6 +25,7 @@ public class SecretPathsTests
     [InlineData("/api/social/groups/3")]
     [InlineData("/api/playlists")]
     [InlineData("/playlists/new")]
+    [InlineData("/privacy")]
     [InlineData("/api/playlists/sessions/12/answers")]
     [InlineData(null)]
     public void Mask_LaisseLesAutresChemins(string? path) => Assert.Equal(path, LinkSecrets.Paths.Mask(path));

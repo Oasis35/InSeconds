@@ -3,7 +3,8 @@ import { maskLinkCodes } from './link-path';
 describe('maskLinkCodes', () => {
   it('remplace le code d\'un lien', () => {
     expect(maskLinkCodes('/ranking/join/ABCD2345')).toBe('/ranking/join/{code}');
-    expect(maskLinkCodes('/playlists/ABCD2345')).toBe('/playlists/{code}');
+    expect(maskLinkCodes('/p/ABCD2345')).toBe('/p/{code}');
+    expect(maskLinkCodes('/playlists/new')).toBe('/playlists/new');
     expect(maskLinkCodes('https://api.inseconds.cc/api/playlists/ABCD2345/answers')).toBe('https://api.inseconds.cc/api/playlists/{code}/answers');
     expect(maskLinkCodes('/api/social/invitations/ABCD2345/join')).toBe('/api/social/invitations/{code}/join');
   });

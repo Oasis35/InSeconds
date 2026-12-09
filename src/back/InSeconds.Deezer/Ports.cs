@@ -147,8 +147,11 @@ public abstract record TrackListLookup
     public sealed record Unavailable : TrackListLookup;
 }
 
-/// <summary>Ce que Deezer dit d'une playlist : son titre et le nombre de morceaux qu'elle annonce.</summary>
-public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int TrackCount);
+/// <summary>
+/// Ce que Deezer dit d'une playlist : son titre, le nombre de morceaux qu'elle annonce et l'adresse de son image (https, hôte <c>*.dzcdn.net</c>, jamais
+/// l'image elle-même : piège 47). Sans image, ou à une adresse qui n'est pas celle d'un serveur d'images de Deezer : <c>null</c>.
+/// </summary>
+public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int TrackCount, string? PictureUrl = null);
 
 /// <summary>Résultat de la lecture d'une playlist (sans ses morceaux), avec les trois cas de <see cref="TrackListLookup"/>.</summary>
 public abstract record PlaylistInfoLookup

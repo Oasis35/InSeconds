@@ -24,8 +24,9 @@ internal sealed class ChallengeConfiguration : IEntityTypeConfiguration<Challeng
         builder.Property(c => c.Code).HasColumnType("char(8)").IsRequired();
         builder.HasIndex(c => c.Code).IsUnique().HasDatabaseName(CodeIndex);
         builder.Property(c => c.PlaylistTitle).HasMaxLength(Challenge.PlaylistTitleLength).IsRequired();
-        // Pour compter les défis d'un joueur et retrouver ceux à effacer avec lui.
-        builder.HasIndex(c => c.CreatorId);
+        builder.Property(c => c.PlaylistCoverUrl).HasMaxLength(Challenge.PlaylistCoverUrlLength);
+        // Pour compter les défis d'un joueur, retrouver ceux à effacer avec lui et ce qu'il a déjà tiré sur une playlist.
+        builder.HasIndex(c => new { c.CreatorId, c.PlaylistId });
         // Pour la purge des défis sans partie.
         builder.HasIndex(c => c.LastPlayedAt);
         // Les défis d'un joueur partent avant lui (PlaylistsPlayerData).
@@ -117,6 +118,14 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Le compte des défis d'un joueur doit tourner dans une transaction.");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({CreatorLockNamespace}, hashtext({creatorId.ToString()}))", ct);
+    }
+
+    public async Task<IReadOnlyDictionary<long, DateTimeOffset>> LastDrawnByCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct)
+    {
+        var drawn = await db.Set<Challenge>().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId)
+            .SelectMany(c => c.Tracks.Select(t => new { t.DeezerTrackId, c.CreatedAt }))
+            .GroupBy(x => x.DeezerTrackId).Select(g => new { Id = g.Key, Last = g.Max(x => x.CreatedAt) }).ToListAsync(ct);
+        return drawn.ToDictionary(x => x.Id, x => x.Last);
     }
 
     public Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct) => db.Set<Challenge>().CountAsync(c => c.CreatorId == creatorId, ct);

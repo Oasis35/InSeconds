@@ -105,6 +105,106 @@
         }
       }
     },
+    "/api/playlists/{code}/redraw": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "redrawPlaylistChallenge",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistChallengeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/{code}": {
       "get": {
         "tags": [
@@ -696,7 +796,11 @@
       "PlaylistChallengeResponse": {
         "required": [
           "code",
-          "playlistTitle"
+          "playlistTitle",
+          "playlistCoverUrl",
+          "playableTracks",
+          "seenTracks",
+          "smallPlaylist"
         ],
         "type": "object",
         "properties": {
@@ -705,6 +809,23 @@
           },
           "playlistTitle": {
             "type": "string"
+          },
+          "playlistCoverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "playableTracks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seenTracks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "smallPlaylist": {
+            "type": "boolean"
           }
         }
       },
@@ -712,6 +833,7 @@
         "required": [
           "code",
           "playlistTitle",
+          "playlistCoverUrl",
           "trackCount",
           "allowedDurationsSeconds",
           "durationScores"
@@ -723,6 +845,12 @@
           },
           "playlistTitle": {
             "type": "string"
+          },
+          "playlistCoverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "trackCount": {
             "type": "integer",
@@ -1035,6 +1163,9 @@
   "tags": [
     {
       "name": "InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint"

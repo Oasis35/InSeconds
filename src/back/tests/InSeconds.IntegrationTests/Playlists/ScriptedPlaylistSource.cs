@@ -12,10 +12,10 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     public int Reads => Volatile.Read(ref _reads);
 
     /// <summary>Une playlist de <paramref name="count"/> morceaux jouables, numérotés de 1 à <paramref name="count"/>.</summary>
-    public static PlaylistReading Found(string title, int count) =>
+    public static PlaylistReading Found(string title, int count, string? coverUrl = null) =>
         new PlaylistReading.Found(new PlaylistContent(
             9876543210, title, count,
-            [.. Enumerable.Range(1, count).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))]));
+            [.. Enumerable.Range(1, count).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))], coverUrl));
 
     public Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
     {

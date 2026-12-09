@@ -14,8 +14,11 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <summary>Le corps de la création d'un défi : le lien (ou l'identifiant) d'une playlist Deezer publique, tel que le joueur l'a collé.</summary>
 public sealed record CreatePlaylistChallenge(string Playlist);
 
-/// <summary>Le défi créé : son code (le lien à partager) et le titre de la playlist. Rien qui identifie un morceau (piège 31).</summary>
-public sealed record PlaylistChallengeResponse(string Code, string PlaylistTitle);
+/// <summary>
+/// Le défi créé, tel que son créateur le voit : son code (le lien à partager), le titre et l'image de la playlist, combien de morceaux jouables elle a, combien
+/// le créateur en a déjà vus (ce défi compris) et si elle est petite (<c>Playlists:SmallPlaylistTracks</c>). Rien qui identifie un morceau (piège 31).
+/// </summary>
+public sealed record PlaylistChallengeResponse(string Code, string PlaylistTitle, string? PlaylistCoverUrl, int PlayableTracks, int SeenTracks, bool SmallPlaylist);
 
 public sealed class CreatePlaylistChallengeValidator : AbstractValidator<CreatePlaylistChallenge>
 {
@@ -25,34 +28,41 @@ public sealed class CreatePlaylistChallengeValidator : AbstractValidator<CreateP
     public CreatePlaylistChallengeValidator() => RuleFor(x => x.Playlist).Must(p => !string.IsNullOrWhiteSpace(p)).MaximumLength(MaxLength);
 }
 
-/// <summary>Ce que la création a trouvé : le droit du joueur, la place qui lui reste et la lecture de la playlist (sans objet quand le reste refuse déjà).</summary>
-public sealed record ChallengeCreation(Guid PlayerId, bool Allowed, bool LimitReached, PlaylistReading? Reading);
+/// <summary>
+/// Ce que la création (ou le nouveau tirage) a trouvé : le droit du joueur, la place qui lui reste, la lecture de la playlist (sans objet quand le reste
+/// refuse déjà) et ce que le joueur a déjà tiré sur elle. <paramref name="Missing"/> : le défi à retirer n'existe pas ou n'est pas à ce joueur.
+/// </summary>
+public sealed record ChallengeCreation(
+    Guid PlayerId, bool Allowed, bool LimitReached, PlaylistReading? Reading, IReadOnlyDictionary<long, DateTimeOffset>? LastDrawn = null, bool Missing = false);
 
-public static class CreatePlaylistChallengeEndpoint
+/// <summary>Le déroulé commun de la création d'un défi et du nouveau tirage (« Tirer 5 autres ») : mêmes droits, même limite, même lecture, même tirage.</summary>
+public static class ChallengeCreationFlow
 {
+    private const int CodeAttempts = 5;
+
     public static async Task<ChallengeCreation> LoadAsync(
-        CreatePlaylistChallenge request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSource source,
-        PlaylistsRules rules, CancellationToken ct)
+        Guid playerId, string playlistInput, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
     {
-        var playerId = current.PlayerId!.Value;
         // Le droit testeur n'appartient qu'aux comptes : il couvre « créer exige un compte ». Relu en base (cache d'une minute), jamais dans le cookie.
         if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
             return new ChallengeCreation(playerId, false, false, null);
         // Le quota de Deezer n'est touché qu'une fois le droit et la limite vérifiés. Le texte collé n'est jamais journalisé (piège 36).
         if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
             return new ChallengeCreation(playerId, true, true, null);
-        var reading = await source.ReadAsync(request.Playlist, rules.MaxPlaylistTracksRead, ct);
+        var reading = await source.ReadAsync(playlistInput, rules.MaxPlaylistTracksRead, ct);
         // Le verrou n'est pris qu'après la lecture chez Deezer (qui peut durer) : il ne tient la transaction que le temps du recomptage. Deux créations
         // simultanées (double clic) ne dépassent pas la limite de défis : la seconde recompte une fois la première validée.
         await store.LockCreatorAsync(playerId, ct);
-        return await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer
-            ? new ChallengeCreation(playerId, true, true, null)
-            : new ChallengeCreation(playerId, true, false, reading);
+        if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
+            return new ChallengeCreation(playerId, true, true, null);
+        var lastDrawn = reading is PlaylistReading.Found found ? await store.LastDrawnByCreatorAsync(playerId, found.Playlist.PlaylistId, ct) : null;
+        return new ChallengeCreation(playerId, true, false, reading, lastDrawn);
     }
 
-    public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => creation switch
+    public static ProblemDetails Check(ChallengeCreation creation, PlaylistsRules rules) => creation switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
+        { Missing: true } => PlaylistsProblems.ChallengeNotFound(),
         { LimitReached: true } => PlaylistsProblems.LimitReached(),
         { Reading: PlaylistReading.NotAPlaylist } => PlaylistsProblems.InvalidPlaylist(),
         { Reading: PlaylistReading.NotFound } => PlaylistsProblems.PlaylistNotFound(),
@@ -61,6 +71,52 @@ public static class CreatePlaylistChallengeEndpoint
             PlaylistsProblems.NotEnoughTracks(rules.MinPlayableTracks),
         _ => WolverineContinue.NoProblems,
     };
+
+    /// <summary>Tire les morceaux (les jamais tirés par ce créateur d'abord, puis les moins récents), ajoute le défi et rend ce que son créateur voit.</summary>
+    public static async Task<PlaylistChallengeResponse> CreateAsync(
+        ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
+        ILogger<Challenge> logger, CancellationToken ct)
+    {
+        var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
+        var lastDrawn = creation.LastDrawn ?? new Dictionary<long, DateTimeOffset>();
+        var seed = ChallengeDraw.NewSeed();
+        var tracks = ChallengeDraw.Pick(playlist.Tracks, rules.TracksPerChallenge, seed, shuffle, lastDrawn);
+        // Le titre est un texte libre de Deezer, montré à qui a le lien : un titre qui se fait passer pour le jeu (« Admin », « InSeconds »…) est remplacé.
+        var shown = playlist.Title.Length > Challenge.PlaylistTitleLength ? playlist.Title[..Challenge.PlaylistTitleLength] : playlist.Title;
+        var title = reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown;
+        // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
+        await store.LockCodeAllocationAsync(ct);
+        var challenge = Challenge.Create(
+            await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow());
+        store.Add(challenge);
+        PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
+        return new PlaylistChallengeResponse(
+            challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
+            playlist.Tracks.Count < rules.SmallPlaylistTracks);
+    }
+
+    /// <summary>Un code qu'aucun défi n'a (le verrou de l'attribution écarte l'égalité simultanée ; l'index unique reste le dernier filet).</summary>
+    private static async Task<string> NewCodeAsync(IChallengeStore store, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < CodeAttempts; attempt++)
+        {
+            var code = ChallengeCode.Generate();
+            if (!await store.CodeExistsAsync(code, ct))
+                return code;
+        }
+
+        throw new InvalidOperationException("Aucun code de défi libre après plusieurs tirages.");
+    }
+}
+
+public static class CreatePlaylistChallengeEndpoint
+{
+    public static Task<ChallengeCreation> LoadAsync(
+        CreatePlaylistChallenge request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSource source,
+        PlaylistsRules rules, CancellationToken ct) =>
+        ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, request.Playlist, permissions, store, source, rules, ct);
+
+    public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
 
     /// <summary>
     /// <c>POST /api/playlists</c> : crée un défi sur une playlist Deezer publique (cinq morceaux tirés au hasard et figés) et rend son code. 403
@@ -78,36 +134,44 @@ public static class CreatePlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public static async Task<PlaylistChallengeResponse> Post(
+    public static Task<PlaylistChallengeResponse> Post(
         CreatePlaylistChallenge request, [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules,
-        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, CancellationToken ct)
+        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, CancellationToken ct) =>
+        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct);
+}
+
+public static class RedrawPlaylistChallengeEndpoint
+{
+    /// <summary>Le défi doit être à ce joueur : un autre code, ou le code d'un autre, répond pareil (404), sans dire qu'il existe.</summary>
+    public static async Task<ChallengeCreation> LoadAsync(
+        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSource source, PlaylistsRules rules,
+        CancellationToken ct)
     {
-        var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
-        var seed = ChallengeDraw.NewSeed();
-        var tracks = ChallengeDraw.Pick(playlist.Tracks, rules.TracksPerChallenge, seed, shuffle);
-        // Le titre est un texte libre de Deezer, montré à qui a le lien : un titre qui se fait passer pour le jeu (« Admin », « InSeconds »…) est remplacé.
-        var shown = playlist.Title.Length > Challenge.PlaylistTitleLength ? playlist.Title[..Challenge.PlaylistTitleLength] : playlist.Title;
-        var title = reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown;
-        // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
-        await store.LockCodeAllocationAsync(ct);
-        var challenge = Challenge.Create(await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, seed, tracks, time.GetUtcNow());
-        store.Add(challenge);
-        PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
-        return new PlaylistChallengeResponse(challenge.Code, challenge.PlaylistTitle);
+        var playerId = current.PlayerId!.Value;
+        var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
+        return challenge is null || challenge.CreatorId != playerId
+            ? new ChallengeCreation(playerId, true, false, null, Missing: true)
+            : await ChallengeCreationFlow.LoadAsync(playerId, challenge.PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture), permissions, store, source, rules, ct);
     }
 
-    private const int CodeAttempts = 5;
+    public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
 
-    /// <summary>Un code qu'aucun défi n'a (le verrou de l'attribution écarte l'égalité simultanée ; l'index unique reste le dernier filet).</summary>
-    private static async Task<string> NewCodeAsync(IChallengeStore store, CancellationToken ct)
-    {
-        for (var attempt = 0; attempt < CodeAttempts; attempt++)
-        {
-            var code = ChallengeCode.Generate();
-            if (!await store.CodeExistsAsync(code, ct))
-                return code;
-        }
-
-        throw new InvalidOperationException("Aucun code de défi libre après plusieurs tirages.");
-    }
+    /// <summary>
+    /// <c>POST /api/playlists/{code}/redraw</c> : « Tirer 5 autres » : un nouveau défi (un nouveau lien) sur la même playlist, réservé à son créateur. Il
+    /// préfère les morceaux que ce créateur n'a jamais tirés sur cette playlist, puis les moins récemment tirés ; quand tout a été vu, il reboucle sans le
+    /// dire. Il compte dans la limite de défis. Mêmes refus que la création, plus 404 <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre).
+    /// </summary>
+    [Authorize]
+    [WolverinePost("/api/playlists/{code}/redraw", OperationId = "redrawPlaylistChallenge")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsWrite)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public static Task<PlaylistChallengeResponse> Post(
+        [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames,
+        TimeProvider time, ILogger<Challenge> logger, CancellationToken ct) =>
+        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct);
 }

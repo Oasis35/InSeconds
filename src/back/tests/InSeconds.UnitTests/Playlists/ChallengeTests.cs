@@ -21,7 +21,7 @@ public class ChallengeTests
     [Fact]
     public void Create_GardeLesMorceauxDansLOrdre_AvecLeurPosition()
     {
-        var challenge = Challenge.Create("ABCD2345", Guid.NewGuid(), 42, "Ma playlist", 7, [Track(5), Track(3), Track(9)], Now);
+        var challenge = Challenge.Create("ABCD2345", Guid.NewGuid(), 42, "Ma playlist", null, 7, [Track(5), Track(3), Track(9)], Now);
 
         Assert.Equal([1, 2, 3], challenge.Tracks.Select(t => t.Position));
         Assert.Equal([5L, 3L, 9L], challenge.Tracks.Select(t => t.DeezerTrackId));
@@ -35,7 +35,7 @@ public class ChallengeTests
         var long300 = new string('x', 300);
         var tracks = new[] { Track(1) with { Artist = long300, Title = long300, DisplayTitle = long300, CoverUrl = "https://cdn/" + long300 } };
 
-        var challenge = Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "  " + new string('t', 150) + "  ", 1, tracks, Now);
+        var challenge = Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "  " + new string('t', 150) + "  ", null, 1, tracks, Now);
 
         Assert.Equal(Challenge.PlaylistTitleLength, challenge.PlaylistTitle.Length);
         Assert.Equal(ChallengeTrack.TextLength, challenge.Tracks[0].Artist.Length);
@@ -47,14 +47,23 @@ public class ChallengeTests
     [Fact]
     public void Create_CodeInvalideOuAucunMorceau_Refuse()
     {
-        Assert.Throws<ArgumentException>(() => Challenge.Create("abcd", Guid.NewGuid(), 1, "t", 1, [Track(1)], Now));
-        Assert.Throws<ArgumentException>(() => Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "t", 1, [], Now));
+        Assert.Throws<ArgumentException>(() => Challenge.Create("abcd", Guid.NewGuid(), 1, "t", null, 1, [Track(1)], Now));
+        Assert.Throws<ArgumentException>(() => Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "t", null, 1, [], Now));
+    }
+
+    [Fact]
+    public void Create_GardeL_ImageDeLaPlaylist_SiElleTientDansLaColonne()
+    {
+        Assert.Equal("https://cdn-images.dzcdn.net/images/playlist/abc/250x250.jpg",
+            Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "t", "https://cdn-images.dzcdn.net/images/playlist/abc/250x250.jpg", 1, [Track(1)], Now).PlaylistCoverUrl);
+        Assert.Null(Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "t", "https://cdn-images.dzcdn.net/" + new string('x', 300), 1, [Track(1)], Now).PlaylistCoverUrl);
+        Assert.Null(Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "t", null, 1, [Track(1)], Now).PlaylistCoverUrl);
     }
 
     [Fact]
     public void MarkPlayed_GardeLaDateDeLaDernierePartie()
     {
-        var challenge = Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "t", 1, [Track(1)], Now);
+        var challenge = Challenge.Create("ABCD2345", Guid.NewGuid(), 1, "t", null, 1, [Track(1)], Now);
 
         challenge.MarkPlayed(Now.AddDays(3));
 
@@ -110,6 +119,51 @@ public class ChallengeTests
     }
 
     [Fact]
+    public void Draw_PrefereLesJamaisTires_PuisLesMoinsRecents()
+    {
+        var playlist = Playlist(8);
+        var shuffle = new FisherYatesShuffle();
+        // 1 à 3 tirés hier, 4 et 5 tirés avant-hier : 6, 7 et 8 n'ont jamais été tirés.
+        var lastDrawn = new Dictionary<long, DateTimeOffset>
+        {
+            [1] = Now,
+            [2] = Now,
+            [3] = Now,
+            [4] = Now.AddDays(-1),
+            [5] = Now.AddDays(-1),
+        };
+
+        var picked = ChallengeDraw.Pick(playlist, 5, 7, shuffle, lastDrawn).Select(t => t.DeezerTrackId).ToList();
+
+        Assert.Equal([6L, 7L, 8L], picked.Take(3).Order());
+        Assert.Equal([4L, 5L], picked.Skip(3).Order());
+    }
+
+    [Fact]
+    public void Draw_ToutEstVu_Reboucle_EtRendQuandMemeLeNombreDemande()
+    {
+        var playlist = Playlist(5);
+        var lastDrawn = playlist.ToDictionary(t => t.DeezerTrackId, t => Now.AddHours(-t.DeezerTrackId));
+
+        var picked = ChallengeDraw.Pick(playlist, 5, 3, new FisherYatesShuffle(), lastDrawn);
+
+        Assert.Equal(5, picked.Select(t => t.DeezerTrackId).Distinct().Count());
+        // Le moins récent d'abord : 5 (il y a 5 h), puis 4, 3, 2, 1.
+        Assert.Equal([5L, 4L, 3L, 2L, 1L], picked.Select(t => t.DeezerTrackId));
+    }
+
+    [Fact]
+    public void Draw_CountSeen_CompteLesVusEtLesTires()
+    {
+        var playlist = Playlist(10);
+        var lastDrawn = new Dictionary<long, DateTimeOffset> { [1] = Now, [2] = Now, [99] = Now };
+
+        // 99 n'est plus dans la playlist : il ne compte pas ; 2 est déjà vu et redéjà tiré : une seule fois.
+        Assert.Equal(4, ChallengeDraw.CountSeen(playlist, lastDrawn, [Track(2), Track(3), Track(4)]));
+        Assert.Equal(0, ChallengeDraw.CountSeen(playlist, new Dictionary<long, DateTimeOffset>(), []));
+    }
+
+    [Fact]
     public void Draw_UneGraineNeuve_EstPositive()
     {
         for (var i = 0; i < 20; i++)
@@ -123,7 +177,7 @@ public class ChallengeTests
     {
         var rules = new PlaylistsRules(new FixedOptions(new PlaylistsOptions()), new FixedRoundRules());
 
-        Assert.Equal((5, 5, 5, 90, 200), (rules.TracksPerChallenge, rules.MinPlayableTracks, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
+        Assert.Equal((5, 5, 100, 90, 200, 15), (rules.TracksPerChallenge, rules.MinPlayableTracks, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead, rules.SmallPlaylistTracks));
     }
 
     [Fact]
@@ -135,9 +189,13 @@ public class ChallengeTests
             MaxChallengesPerPlayer = 3,
             PurgeAfterDays = 1,
             MaxPlaylistTracksRead = 5000,
+            SmallPlaylistTracks = 0,
         }), new FixedRoundRules());
 
         Assert.Equal((5, 3, 90, 200), (rules.TracksPerChallenge, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
+        // 0 est une valeur permise : plus jamais de ligne « petite playlist ».
+        Assert.Equal(0, rules.SmallPlaylistTracks);
+        Assert.Equal(15, new PlaylistsRules(new FixedOptions(new PlaylistsOptions { SmallPlaylistTracks = 101 }), new FixedRoundRules()).SmallPlaylistTracks);
     }
 
     private sealed class FixedOptions(PlaylistsOptions value) : IOptionsMonitor<PlaylistsOptions>
