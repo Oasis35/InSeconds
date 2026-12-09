@@ -1,8 +1,8 @@
-using InSeconds.Api.Modules.Gameplay.Contracts;
 using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
 using static InSeconds.IntegrationTests.Daily.DailyApi;

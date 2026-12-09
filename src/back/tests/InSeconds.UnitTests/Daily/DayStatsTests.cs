@@ -1,6 +1,6 @@
-using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 
 namespace InSeconds.UnitTests.Daily;
 

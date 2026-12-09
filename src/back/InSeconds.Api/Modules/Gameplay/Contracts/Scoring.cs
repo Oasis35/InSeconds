@@ -7,11 +7,11 @@ namespace InSeconds.Api.Modules.Gameplay.Contracts;
 public interface IScoringPolicy
 {
     /// <param name="outcome">Ce que la manche a donné.</param>
-    /// <param name="isRetry">C'est la réponse de la seconde tentative (le score est réduit d'un pourcentage donné par le mode, <c>Daily:RetryScorePercent</c> pour le défi du jour).</param>
+    /// <param name="isRetry">C'est la réponse de la seconde tentative (le score est réduit du pourcentage que le mode donne).</param>
     int Score(RoundOutcome outcome, bool isRetry = false);
 }
 
-/// <summary>Un palier d'écoute et ses points (au défi du jour, <c>Daily:DurationScores</c>).</summary>
+/// <summary>Un palier d'écoute et ses points (les points de chaque mode, lus dans ses réglages).</summary>
 public sealed record DurationScore(decimal Seconds, int Score);
 
 /// <summary>
