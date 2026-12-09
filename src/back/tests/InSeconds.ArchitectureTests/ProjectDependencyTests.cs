@@ -1,6 +1,7 @@
 using InSeconds.Deezer;
 using InSeconds.Infrastructure.Email;
 using InSeconds.Waveform;
+using InSeconds.YouTube;
 using NetArchTest.Rules;
 
 namespace InSeconds.ArchitectureTests;
@@ -29,6 +30,12 @@ public class ProjectDependencyTests
     public void Waveform_NeConnaitRienDuReste() =>
         // Le calcul de la forme d'un extrait est une bibliothèque pure (un MP3 entre, des octets sortent) : ni Deezer, ni l'API, ni l'infrastructure.
         Assert.DoesNotContain(typeof(WaveformFormat).Assembly.GetReferencedAssemblies(),
+            a => a.Name!.StartsWith("InSeconds.", StringComparison.Ordinal));
+
+    [Fact]
+    public void YouTube_NeConnaitRienDuReste() =>
+        // Le client YouTube est un adaptateur isolé : ni l'API, ni les modules, ni l'infrastructure, ni Deezer.
+        Assert.DoesNotContain(typeof(YouTubeLinks).Assembly.GetReferencedAssemblies(),
             a => a.Name!.StartsWith("InSeconds.", StringComparison.Ordinal));
 
     [Fact]
