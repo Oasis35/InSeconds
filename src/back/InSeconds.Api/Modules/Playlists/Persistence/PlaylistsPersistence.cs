@@ -53,12 +53,24 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
 
 public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
 {
+    // Espace du verrou consultatif des défis d'un créateur.
+    private const int CreatorLockNamespace = 0x50_4C_43_52; // « PLCR »
+
     public void Add(Challenge challenge) => db.Set<Challenge>().Add(challenge);
 
     public Task<Challenge?> FindByCodeAsync(string code, CancellationToken ct) =>
         db.Set<Challenge>().Include(c => c.Tracks).FirstOrDefaultAsync(c => c.Code == code, ct);
 
     public Task<bool> CodeExistsAsync(string code, CancellationToken ct) => db.Set<Challenge>().AnyAsync(c => c.Code == code, ct);
+
+    // Même technique que le compte des groupes (Social) : un verrou consultatif de transaction par créateur. hashtext donne un entier de 32 bits ; une
+    // collision rarissime fait seulement attendre un instant.
+    public async Task LockCreatorAsync(Guid creatorId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Le compte des défis d'un joueur doit tourner dans une transaction.");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({CreatorLockNamespace}, hashtext({creatorId.ToString()}))", ct);
+    }
 
     public Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct) => db.Set<Challenge>().CountAsync(c => c.CreatorId == creatorId, ct);
 }

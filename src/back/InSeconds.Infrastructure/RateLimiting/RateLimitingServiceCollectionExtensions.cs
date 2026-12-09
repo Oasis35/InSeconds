@@ -57,6 +57,8 @@ public static class RateLimitingServiceCollectionExtensions
             // Un contributeur tape quelques recherches par morceau cherché : large pour lui, mais le quota Deezer est partagé. Cette limite borne
             // les lectures chez Deezer qu'une proposition déclenche, même quand elle est ignorée.
             [RateLimitPolicies.ContributionSearch] = (60, TimeSpan.FromMinutes(5), PartitionBy.Player),
+            // Chaque création lit une playlist chez Deezer (jusqu'à plusieurs pages) : par joueur, 10 en 10 minutes suffisent à enchaîner des essais.
+            [RateLimitPolicies.PlaylistsWrite] = (10, TimeSpan.FromMinutes(10), PartitionBy.Player),
             [RateLimitPolicies.ContributionPropose] = (30, TimeSpan.FromMinutes(10), PartitionBy.Player),
         };
 

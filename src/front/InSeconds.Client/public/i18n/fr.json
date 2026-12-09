@@ -108,6 +108,14 @@
       "reserved_name": "Ce nom est réservé. Choisis-en un autre.",
       "group_not_found": "Ce groupe n'existe plus.",
       "invalid_date": "Ce jour n'existe pas, ou il n'est pas encore passé."
+    },
+    "playlists": {
+      "not_allowed": "La création de défis sur playlist n'est pas encore ouverte à ton compte.",
+      "invalid_playlist": "Colle le lien d'une playlist Deezer.",
+      "playlist_not_found": "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.",
+      "not_enough_tracks": "Il faut au moins 5 morceaux jouables dans la playlist.",
+      "limit_reached": "Tu as déjà le nombre maximum de défis sur playlist.",
+      "deezer_unavailable": "Deezer ne répond pas pour le moment. Réessaie dans un instant."
     }
   },
   "shell": {

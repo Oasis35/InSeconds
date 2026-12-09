@@ -1,0 +1,239 @@
+using System.Net;
+using System.Net.Http.Json;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
+using InSeconds.IntegrationTests.Daily;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+
+namespace InSeconds.IntegrationTests.Playlists;
+
+/// <summary>
+/// La création d'un défi sur playlist par HTTP : réservée aux comptes testeurs, limitée par compte, jamais plus qu'une lecture de Deezer par essai, et sans
+/// rien qui identifie un morceau dans la réponse ni dans les journaux. Deezer est un faux (<see cref="ScriptedPlaylistSource"/>).
+/// </summary>
+public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private const string Pasted = "https://www.deezer.com/fr/playlist/9876543210";
+
+    private readonly ScriptedPlaylistSource _deezer = new();
+    private readonly CapturingLoggerProvider _logs = new();
+    private GameApi _game = null!;
+
+    public async ValueTask InitializeAsync() => _game = await NewGameAsync(settings: null);
+
+    public ValueTask DisposeAsync() => _game.DisposeAsync();
+
+    private async Task<GameApi> NewGameAsync(IReadOnlyDictionary<string, string>? settings) =>
+        await GameApi.CreateAsync(
+            await postgres.CreateDatabaseAsync(), tracks: 0, settings,
+            services =>
+            {
+                services.RemoveAll<IPlaylistSource>();
+                services.AddSingleton<IPlaylistSource>(_deezer);
+                services.AddSingleton<ILoggerProvider>(_logs);
+            });
+
+    private async Task<Gamer> NewTesterAsync(string pseudo)
+    {
+        var gamer = await _game.NewPlayerAsync(pseudo);
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{gamer.Id}', 'players.tester', now())");
+        return gamer;
+    }
+
+    private static Task<HttpResponseMessage> CreateAsync(Gamer gamer, string playlist = Pasted) =>
+        gamer.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge(playlist), Ct);
+
+    [Fact]
+    public async Task Creation_UnTesteur_RendLeCode_EtGardeCinqMorceauxDeLaPlaylist()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        var alice = await NewTesterAsync("Alice");
+
+        var response = await CreateAsync(alice);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var created = (await response.Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        Assert.Equal("Soirée 90s", created.PlaylistTitle);
+        Assert.Equal(created.Code, ChallengeCode.Normalize(created.Code));
+        using var scope = _game.Api.Services.CreateScope();
+        var challenge = (await scope.ServiceProvider.GetRequiredService<IChallengeStore>().FindByCodeAsync(created.Code, Ct))!;
+        Assert.Equal((alice.Id, 9876543210L, "Soirée 90s"), (challenge.CreatorId, challenge.PlaylistId, challenge.PlaylistTitle));
+        Assert.Equal([1, 2, 3, 4, 5], challenge.Tracks.Select(t => t.Position));
+        Assert.Equal(5, challenge.Tracks.Select(t => t.DeezerTrackId).Distinct().Count());
+        Assert.All(challenge.Tracks, t => Assert.InRange(t.DeezerTrackId, 1, 20));
+        Assert.Equal(1, _deezer.Reads);
+    }
+
+    [Fact]
+    public async Task Creation_LaReponseNeDitRienDesMorceaux()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Ma playlist", 20);
+        var alice = await NewTesterAsync("Alice");
+
+        var body = await (await CreateAsync(alice)).Content.ReadAsStringAsync(Ct);
+
+        // Piège 31 : ni artiste, ni titre, ni identifiant Deezer, ni pochette avant la réponse.
+        Assert.DoesNotContain("Artiste", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Titre", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("cover", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("deezer", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Creation_UnInvite_403PasAutorise_SansLireDeezer()
+    {
+        var guest = await _game.NewPlayerAsync();
+
+        var response = await CreateAsync(guest);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.NotAllowed, await CodeOfAsync(response));
+        Assert.Equal(0, _deezer.Reads);
+    }
+
+    [Fact]
+    public async Task Creation_UnCompteSansLeDroitTesteur_403PasAutorise_SansLireDeezer()
+    {
+        var bob = await _game.NewPlayerAsync("Bob");
+
+        var response = await CreateAsync(bob);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.NotAllowed, await CodeOfAsync(response));
+        Assert.Equal(0, _deezer.Reads);
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task Creation_SansCookie_401() =>
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge(Pasted), Ct)).StatusCode);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Creation_TexteVide_400_SansLireDeezer(string pasted)
+    {
+        var alice = await NewTesterAsync("Alice");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await CreateAsync(alice, pasted)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await CreateAsync(alice, new string('x', 301))).StatusCode);
+        Assert.Equal(0, _deezer.Reads);
+    }
+
+    [Theory]
+    [InlineData("notAPlaylist", HttpStatusCode.BadRequest, PlaylistsErrorCodes.InvalidPlaylist)]
+    [InlineData("notFound", HttpStatusCode.NotFound, PlaylistsErrorCodes.PlaylistNotFound)]
+    [InlineData("unavailable", HttpStatusCode.ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable)]
+    [InlineData("tooShort", HttpStatusCode.Conflict, PlaylistsErrorCodes.NotEnoughTracks)]
+    public async Task Creation_UneLectureQuiNAboutitPas_RefuseAvecSonCode_EtNeCreeRien(string outcome, HttpStatusCode status, string code)
+    {
+        _deezer.Reading = outcome switch
+        {
+            "notAPlaylist" => new PlaylistReading.NotAPlaylist(),
+            "notFound" => new PlaylistReading.NotFound(),
+            "unavailable" => new PlaylistReading.Unavailable(),
+            _ => ScriptedPlaylistSource.Found("Trop courte", 4),
+        };
+        var alice = await NewTesterAsync("Alice");
+
+        var response = await CreateAsync(alice);
+
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal(code, await CodeOfAsync(response));
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task Creation_PileCinqMorceauxJouables_Passe()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Juste assez", 5);
+        var alice = await NewTesterAsync("Alice");
+
+        Assert.Equal(HttpStatusCode.OK, (await CreateAsync(alice)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Limite_AuDela_409_SansLireDeezer_EtUnAutreCompteCreeToujours()
+    {
+        await _game.DisposeAsync();
+        _game = await NewGameAsync(new Dictionary<string, string> { ["Playlists:MaxChallengesPerPlayer"] = "2" });
+        _deezer.Reading = ScriptedPlaylistSource.Found("Ma playlist", 20);
+        var alice = await NewTesterAsync("Alice");
+        var bob = await NewTesterAsync("Bob");
+        Assert.Equal(HttpStatusCode.OK, (await CreateAsync(alice)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await CreateAsync(alice)).StatusCode);
+        var reads = _deezer.Reads;
+
+        var third = await CreateAsync(alice);
+
+        Assert.Equal(HttpStatusCode.Conflict, third.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.LimitReached, await CodeOfAsync(third));
+        Assert.Equal(reads, _deezer.Reads);
+        Assert.Equal(HttpStatusCode.OK, (await CreateAsync(bob)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Limite_DeuxCreationsSimultanees_NeDepassentPasLaLimite()
+    {
+        await _game.DisposeAsync();
+        _game = await NewGameAsync(new Dictionary<string, string> { ["Playlists:MaxChallengesPerPlayer"] = "1" });
+        _deezer.Reading = ScriptedPlaylistSource.Found("Ma playlist", 20);
+        var alice = await NewTesterAsync("Alice");
+
+        var statuses = (await Task.WhenAll(CreateAsync(alice), CreateAsync(alice), CreateAsync(alice))).Select(r => r.StatusCode).ToList();
+
+        Assert.Equal(1, statuses.Count(s => s == HttpStatusCode.OK));
+        Assert.Equal(2, statuses.Count(s => s == HttpStatusCode.Conflict));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task Piege36_LesJournauxNeGardentNiLeTexteCollé_NiLeTitre_NiLeCode()
+    {
+        const string title = "Playlist secrète de Marie Dupont";
+        _deezer.Reading = ScriptedPlaylistSource.Found(title, 20);
+        var alice = await NewTesterAsync("Alice");
+
+        var created = (await (await CreateAsync(alice)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        var all = string.Join('\n', _logs.Messages);
+        Assert.Contains("Défi playlist", all, StringComparison.Ordinal);
+        Assert.DoesNotContain(created.Code, all, StringComparison.Ordinal);
+        Assert.DoesNotContain(title, all, StringComparison.Ordinal);
+        Assert.DoesNotContain("9876543210", all, StringComparison.Ordinal);
+    }
+
+    private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<ProblemDetails>(Ct))!.Extensions["code"]?.ToString();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+}
+
+/// <summary>Un faux Deezer pour les playlists : rend la lecture qu'on lui donne et compte les lectures (le quota de Deezer est partagé).</summary>
+internal sealed class ScriptedPlaylistSource : IPlaylistSource
+{
+    private int _reads;
+
+    public PlaylistReading Reading { get; set; } = new PlaylistReading.NotFound();
+
+    public int Reads => Volatile.Read(ref _reads);
+
+    /// <summary>Une playlist de <paramref name="count"/> morceaux jouables, numérotés de 1 à <paramref name="count"/>.</summary>
+    public static PlaylistReading Found(string title, int count) =>
+        new PlaylistReading.Found(new PlaylistContent(
+            9876543210, title, count,
+            [.. Enumerable.Range(1, count).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))]));
+
+    public Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        Interlocked.Increment(ref _reads);
+        return Task.FromResult(Reading);
+    }
+
+    public Task<IReadOnlyDictionary<long, string>> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<long, string>>(new Dictionary<long, string>());
+}
