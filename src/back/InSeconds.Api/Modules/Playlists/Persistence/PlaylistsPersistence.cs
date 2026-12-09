@@ -97,6 +97,9 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
     // Espace du verrou consultatif des défis d'un créateur.
     private const int CreatorLockNamespace = 0x50_4C_43_52; // « PLCR »
 
+    // Espace du verrou consultatif de l'attribution d'un code.
+    private const int CodeLockNamespace = 0x50_4C_43_44; // « PLCD »
+
     public void Add(Challenge challenge) => db.Set<Challenge>().Add(challenge);
 
     public Task<Challenge?> FindByCodeAsync(string code, CancellationToken ct) =>
@@ -117,6 +120,16 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
     }
 
     public Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct) => db.Set<Challenge>().CountAsync(c => c.CreatorId == creatorId, ct);
+
+    public async Task LockCodeAllocationAsync(CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("L'attribution d'un code de défi doit tourner dans une transaction.");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({CodeLockNamespace}, 0)", ct);
+    }
+
+    public Task<int> DeleteUnplayedSinceAsync(DateTimeOffset cutoff, CancellationToken ct) =>
+        db.Set<Challenge>().Where(c => (c.LastPlayedAt ?? c.CreatedAt) < cutoff).ExecuteDeleteAsync(ct);
 }
 
 public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStore

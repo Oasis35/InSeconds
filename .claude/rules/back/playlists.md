@@ -5,7 +5,7 @@ paths:
 ---
 # Module Playlists
 
-Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`. Aujourd'hui : fondations, création d'un défi et parties serveur (pas de purge : `PurgeAfterDays` ne sert pas encore, voir `docs/taches.md`).
+Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 morceaux sont tirés et figés dans un défi partageable par lien. Mode, au même titre que Daily : il **implémente** `IPlayerDataContributor` et ne voit aucun autre mode. Point d'entrée `PlaylistsModule.AddPlaylists()` et `AddPlaylistsPlayerData()`. Aujourd'hui : fondations, création d'un défi, parties serveur et purge.
 
 ## Ce que le module garde
 
@@ -27,11 +27,11 @@ Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 mor
 - **Droit** : `[Authorize]` puis `players.tester` relu par `IPlayerPermissions` (comme `catalogue.contribute`) ; un invité n'en a jamais, d'où « créer exige un compte ». Refus 403 `playlists.not_allowed`, **avant toute lecture chez Deezer**. L'ouverture à tous les comptes retirera ce contrôle.
 - **Limite** : `Playlists:MaxChallengesPerPlayer` (409 `playlists.limit_reached`) est comptée une première fois avant Deezer (sans verrou), puis recomptée sous le verrou consultatif du créateur (`IChallengeStore.LockCreatorAsync`, espace `PLCR`, exige la transaction Wolverine) **après** la lecture Deezer, pour ne pas tenir la transaction pendant cet appel : deux créations simultanées ne la dépassent pas. Test : `Limite_DeuxCreationsSimultanees_…`.
 - **Deezer** : un seul `IPlaylistSource.ReadAsync` par essai, après le droit et la limite. Erreurs : 400 `invalid_playlist` (ni identifiant ni lien), 404 `playlist_not_found` (inexistante **ou privée** : Deezer ne distingue pas, nous non plus), 503 `deezer_unavailable` (panne, rien ne s'en conclut, piège 16), 409 `not_enough_tracks` (moins de `TracksPerChallenge` morceaux jouables).
-- **Tirage** : `ChallengeDraw.Pick` avec une graine neuve gardée dans le défi ; code par `ChallengeCode.Generate` (5 essais contre `CodeExistsAsync` ; une égalité simultanée, 1 chance sur des milliards, lèverait l'index unique : 500).
+- **Tirage** : `ChallengeDraw.Pick` avec une graine neuve gardée dans le défi ; code par `ChallengeCode.Generate` (5 essais contre `CodeExistsAsync`, sous le verrou consultatif `LockCodeAllocationAsync` (espace `PLCD`, tenu jusqu'à la validation qui ajoute le défi) : deux créations simultanées ne tirent pas le même code ; l'index unique reste le dernier filet). Test : `Creation_PlusieursJoueursEnMemeTemps_…`.
 - **Débit** : politique `playlists-write`, 10 en 10 minutes par joueur (chaque création lit Deezer).
 - **Journaux** : `PlaylistsLog.ChallengeCreated` (identifiants seulement). Test : `Piege36_…`.
 - **Piège de test** : le code Wolverine généré construit lui-même ce que le conteneur sait construire ; `IPlaylistSource` est donc dans `AlwaysUseServiceLocationFor` (`WolverineSetup`), sinon un test ne peut pas y mettre un faux Deezer (`ScriptedPlaylistSource`).
-- Reste à faire : le titre de la playlist (texte libre de Deezer, montré à qui a le lien par `GET /api/playlists/{code}`) ne passe pas par `IReservedNames`.
+- **Titre** : le titre de la playlist (texte libre de Deezer, montré à qui a le lien par `GET /api/playlists/{code}`) passe par `IReservedNames` ; un nom qui prête à confusion (« InSeconds officiel ») est remplacé par `Challenge.GenericTitle` (« Playlist Deezer »), jamais refusé : le créateur ne peut pas changer le titre chez Deezer. Test : `Creation_UnTitreQuiSeFaitPasserPourLeJeu_EstRemplace`.
 
 ## Jouer : une image du Daily
 
@@ -46,3 +46,7 @@ Mêmes règles et mêmes contrôles que le Daily (seconde tentative piège 51, i
 - Codes de refus : `playlists.session_not_found` (404), `already_played`, `already_answered`, `track_lock_not_released`, `hint_locked`, `hint_limit_reached` (409), `listened_duration_below_verified_minimum` (400), `invalid_answer` (400).
 - Code inconnu ou supprimé : 404 `playlists.challenge_not_found`. Le code est un secret, masqué dans les traces (`LinkSecrets`, `/api/playlists` et `/playlists`).
 - Tests : `PlayPlaylistChallengeTests` (`Piege31_…`, `Piege16_…`), `PlaylistsDataTests`, `DeezerPlaylistSourceTests`, `SecretPathsTests`.
+
+## Purge : `Application/PlaylistsPurge.cs`
+
+Tâche `playlists-purge-challenges` (`PlaylistsPurgeJob`, `45 3 * * *` UTC, 15 min après la purge des joueurs ; au staging `15 4 * * *`, tourne aussi : elle n'appelle pas Deezer). Une étape, par `bus.InvokeAsync` (`PurgeUnplayedChallenges`) : `IChallengeStore.DeleteUnplayedSinceAsync` supprime en un `ExecuteDelete` les défis dont `COALESCE(last_played_at, created_at)` est plus vieux que `Playlists:PurgeAfterDays` (90 jours, bornes 7 à 365, relu à chaud) ; les morceaux et les parties partent en cascade. Le signal healthchecks.io part tout seul (`JobHeartbeatFilter`). Journal 1901 (un nombre, jamais un code). Tests : `PlaylistsPurgeTests`, `ScheduledJobsTests`.

@@ -2,6 +2,7 @@
 #pragma warning disable
 using FluentValidation;
 using InSeconds.Api.Modules.Gameplay.Contracts;
+using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -23,6 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallenge> _validatorOfCreatePlaylistChallenge;
         private readonly InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle _seededShuffle;
+        private readonly InSeconds.Api.Modules.Players.Contracts.IReservedNames _reservedNames;
         private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistsRules _playlistsRules;
         private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
@@ -32,11 +34,12 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallenge> _problemDetailSourceOfCreatePlaylistChallenge;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_playlists(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallenge> validatorOfCreatePlaylistChallenge, InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle seededShuffle, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Domain.Challenge> loggerOfChallenge, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallenge> problemDetailSourceOfCreatePlaylistChallenge, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_playlists(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallenge> validatorOfCreatePlaylistChallenge, InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle seededShuffle, InSeconds.Api.Modules.Players.Contracts.IReservedNames reservedNames, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Domain.Challenge> loggerOfChallenge, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallenge> problemDetailSourceOfCreatePlaylistChallenge, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfCreatePlaylistChallenge = validatorOfCreatePlaylistChallenge;
             _seededShuffle = seededShuffle;
+            _reservedNames = reservedNames;
             _playlistsRules = playlistsRules;
             _httpContextAccessor = httpContextAccessor;
             _serviceScopeFactory = serviceScopeFactory;
@@ -97,7 +100,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint.Post(request, challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _timeProvider, _loggerOfChallenge, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint.Post(request, challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

@@ -86,9 +86,10 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 | `catalogue-suggest-new` | `0 9 * * 1`, jamais au staging (piège 16), interrupteur `Catalogue:Suggestions:Enabled` fermé par défaut | lit des playlists éditoriales Deezer et dépose dans le sas « À valider » les morceaux neufs (plafonds par passage et par sas) |
 | `daily-generate-challenge` | `0 0 * * *` | le défi du jour ; pool insuffisant : réessai toutes les 10 min pendant 24 h |
 | `daily-close-day` | `5 0 * * *` | expire les parties restées en cours, fige les stats de J-2 et avant |
+| `playlists-purge-challenges` | `45 3 * * *` | supprime les défis sur playlist sans partie depuis `Playlists:PurgeAfterDays` (90 jours : la dernière partie, sinon la création), avec leurs morceaux et leurs parties |
 | `players-purge-expired-tokens` | `30 3 * * *` | durées de conservation RGPD (jetons, appareils et pseudos d'invité à 91 jours, comptes inactifs à 3 ans, jamais un admin) |
 
-Au staging, les trois dernières tournent 30 min après la prod (même Postgres, jamais en même temps) ; entre minuit et 0 h 30, le défi du staging se génère au premier « Commencer ». Lancer une tâche à la main : tableau de bord `/jobs` (admin seulement).
+Au staging, les quatre dernières tournent 30 min après la prod (même Postgres, jamais en même temps) ; entre minuit et 0 h 30, le défi du staging se génère au premier « Commencer ». Lancer une tâche à la main : tableau de bord `/jobs` (admin seulement).
 
 ## Architecture front
 

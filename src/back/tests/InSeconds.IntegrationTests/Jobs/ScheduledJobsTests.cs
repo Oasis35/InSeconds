@@ -21,6 +21,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         ["daily-close-day"] = "5 0 * * *",
         ["daily-generate-challenge"] = "0 0 * * *",
         ["players-purge-expired-tokens"] = "30 3 * * *",
+        ["playlists-purge-challenges"] = "45 3 * * *",
     };
 
     [Fact]

@@ -21,7 +21,6 @@
 - [ ] **Grafana Cloud : alertes** - l'export OpenTelemetry (prod seulement) et les trois tableaux de [`deploy/grafana/`](../deploy/grafana/README.md) sont en place ; reste à configurer côté Grafana : alerte mail sur les logs `Error` (API + erreurs front), sonde externe de `https://api.inseconds.cc/health` (Synthetic Monitoring, prévient même si le VPS est à terre)
 - [ ] **Bruit des erreurs de validation** - Wolverine peut loguer en `Error` (avec stack) chaque échec FluentValidation alors que l'API répond un 400 normal : à vérifier (validation par Wolverine.Http) avant de créer les alertes « erreurs »
 - [ ] (optionnel) Collecteur Grafana Alloy sur le VPS pour remonter aussi les logs Caddy/nginx
-- [ ] **Purge des défis sur playlist** - tâche nocturne (ou étape de `players-purge-expired-tokens`) qui supprime les défis sans partie depuis `Playlists:PurgeAfterDays` (`LastPlayedAt`, sinon `CreatedAt`), avec `PlaylistsPurgeTests` ; à faire avant d'ouvrir la création aux comptes. À la création d'un défi : relancer sur violation de l'index unique du code (aujourd'hui une égalité simultanée donne un 500).
 - [ ] **Tâche récurrente de nettoyage des invités jamais joués** - tâche Hangfire nocturne (ou une étape de plus de `players-purge-expired-tokens`, qui supprime déjà leurs appareils au bout de 91 jours) qui supprime les invités sans aucune partie au-delà d'un seuil (ex : 30 jours). Attention : la règle croise Players et Daily, qui ne se lisent que par leurs contrats
 - [ ] Cache Redis en remplacement de `DeezerCache` (utile seulement en multi-instances : les playlists survivent déjà aux redémarrages par `infra.deezer_cache`)
 
@@ -42,5 +41,5 @@
 ## Décisions définitives (ne pas réimplémenter)
 
 Cf. [`architecture/decisions.md`](architecture/decisions.md).
+- Playlists : l'écran Système de l'admin (`NIGHTLY_JOBS`) ne surveille pas `playlists-purge-challenges` (seul healthchecks.io la suit). Le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
 - Playlists : `PlaySession` recopie la machine d'état de `DailySession` (verrou du morceau, indice, seconde tentative) et `PlayTurn`, `TurnOf`, `ForTurn`, `KindName` doublent ceux du Daily : les remonter dans `Gameplay/Contracts`. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.
-- Playlists, avant le front de jeu : le titre de la playlist, montré à tout porteur du lien, ne passe pas par `IReservedNames`. Les politiques de débit `playlists-play` et `playlists-preview` n'ont pas de test de dépassement.

@@ -15,6 +15,9 @@ public sealed class Challenge
     /// <summary>La borne de la colonne du titre de la playlist.</summary>
     public const int PlaylistTitleLength = 100;
 
+    /// <summary>Le titre montré à la place d'un titre de playlist qui prête à confusion (nom réservé).</summary>
+    public const string GenericTitle = "Playlist Deezer";
+
     private readonly List<ChallengeTrack> _tracks = [];
 
     private Challenge()
@@ -177,4 +180,16 @@ public interface IChallengeStore
 
     /// <summary>Combien de défis ce joueur a créés et qui existent encore (la limite par compte).</summary>
     Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct);
+
+    /// <summary>
+    /// Verrou de la transaction en cours, commun à toutes les créations : deux créations simultanées ne tirent pas le même code (l'index unique ne
+    /// servirait qu'à refuser la seconde par un 500). Se relâche à la validation, après l'ajout du défi. Exige une transaction (celle de Wolverine).
+    /// </summary>
+    Task LockCodeAllocationAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Supprime les défis sans partie depuis <paramref name="cutoff"/> (la dernière partie, sinon la création), leurs morceaux et leurs parties avec
+    /// (cascade). Rend le nombre de défis supprimés.
+    /// </summary>
+    Task<int> DeleteUnplayedSinceAsync(DateTimeOffset cutoff, CancellationToken ct);
 }

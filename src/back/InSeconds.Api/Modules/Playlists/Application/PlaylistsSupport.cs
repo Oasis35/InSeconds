@@ -207,4 +207,7 @@ internal static partial class PlaylistsLog
 {
     [LoggerMessage(EventId = 1900, Level = LogLevel.Information, Message = "Défi playlist {ChallengeId} créé par {PlayerId}")]
     public static partial void ChallengeCreated(ILogger logger, int challengeId, Guid playerId);
+
+    [LoggerMessage(EventId = 1901, Level = LogLevel.Information, Message = "{Count} défis playlist purgés (sans partie depuis {Days} jours)")]
+    public static partial void ChallengesPurged(ILogger logger, int count, int days);
 }

@@ -192,6 +192,38 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
+    public async Task Creation_PlusieursJoueursEnMemeTemps_ReussissentChacunAvecUnCodeDifferent()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Ma playlist", 20);
+        var gamers = await Task.WhenAll(Enumerable.Range(1, 5).Select(i => NewTesterAsync($"Joueur{i}")));
+
+        var responses = await Task.WhenAll(gamers.Select(g => CreateAsync(g)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Equal(5L, await _game.Api.ScalarAsync<long>("SELECT count(DISTINCT code) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task AttribuerUnCode_HorsTransaction_EstRefuse()
+    {
+        using var scope = _game.Api.Services.CreateScope();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService<IChallengeStore>().LockCodeAllocationAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Creation_UnTitreQuiSeFaitPasserPourLeJeu_EstRemplace()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("InSeconds officiel", 20);
+        var alice = await NewTesterAsync("Alice");
+
+        var created = (await (await CreateAsync(alice)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        Assert.Equal(Challenge.GenericTitle, created.PlaylistTitle);
+        Assert.Equal(Challenge.GenericTitle, await _game.Api.ScalarAsync<string>("SELECT playlist_title FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
     public async Task Piege36_LesJournauxNeGardentNiLeTexteCollé_NiLeTitre_NiLeCode()
     {
         const string title = "Playlist secrète de Marie Dupont";
