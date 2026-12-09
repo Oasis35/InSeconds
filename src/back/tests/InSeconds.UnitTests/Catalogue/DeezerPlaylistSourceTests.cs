@@ -2,6 +2,7 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Persistence;
 using InSeconds.Deezer;
+using InSeconds.UnitTests.Support;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.UnitTests.Catalogue;
@@ -14,7 +15,7 @@ public class DeezerPlaylistSourceTests
 
     private static DeezerPlaylistSource Source(
         FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null) =>
-        new(lists ?? new FakeLists(), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
+        new(new CachedTrackListSource(lists ?? new FakeLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
 
     [Theory]
     [InlineData("123456")]

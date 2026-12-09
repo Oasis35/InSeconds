@@ -57,6 +57,32 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence("tracks_hilo", "catalogue")
                 .IncrementsBy(10);
 
+            modelBuilder.Entity("InSeconds.Api.Infrastructure.Caching.DeezerCacheEntry", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("value");
+
+                    b.Property<DateTimeOffset>("WrittenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("written_at");
+
+                    b.HasKey("Key")
+                        .HasName("pk_deezer_cache");
+
+                    b.ToTable("deezer_cache", "infra");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Infrastructure.Operations.BackupRun", b =>
                 {
                     b.Property<long>("Id")

@@ -35,8 +35,8 @@ public static class E2EEndpoints
         var e2e = routes.MapGroup(Prefix).ExcludeFromDescription();
 
         // Vide les tables des modules, les emails capturés, et remet le faux Deezer et son cache à zéro.
-        e2e.MapPost("/reset", async (DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache, CancellationToken ct) =>
-            Results.Ok(new ResetResponse(await ResetAsync(resetter, emails, deezer, deezerCache, ct))));
+        e2e.MapPost("/reset", async (DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache, IPlaylistCacheStore cacheStore, CancellationToken ct) =>
+            Results.Ok(new ResetResponse(await ResetAsync(resetter, emails, deezer, deezerCache, cacheStore, ct))));
 
         // Le pool de test : 50 morceaux jouables et 5 sans extrait, avec leurs défis (rien si le pool n'est pas vide).
         e2e.MapPost("/seed-catalogue", async (InSecondsDbContext db, TimeProvider time, CancellationToken ct) =>
@@ -45,9 +45,9 @@ public static class E2EEndpoints
         // Remise à zéro complète puis seed du catalogue (le fixture E2E envoie un jeton admin, ignoré ici).
         e2e.MapPost("/reseed", async (
             DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache,
-            InSecondsDbContext db, TimeProvider time, CancellationToken ct) =>
+            IPlaylistCacheStore cacheStore, InSecondsDbContext db, TimeProvider time, CancellationToken ct) =>
         {
-            await ResetAsync(resetter, emails, deezer, deezerCache, ct);
+            await ResetAsync(resetter, emails, deezer, deezerCache, cacheStore, ct);
             return Results.Ok(new SeedResponse(await CatalogueSeed.SeedAsync(db, time, ct)));
         });
 
@@ -134,12 +134,13 @@ public static class E2EEndpoints
     }
 
     private static async Task<IReadOnlyList<string>> ResetAsync(
-        DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache, CancellationToken ct)
+        DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache, IPlaylistCacheStore cacheStore, CancellationToken ct)
     {
         var schemas = await resetter.ResetAsync(ct);
         emails.Clear();
         deezer.Reset();
         deezerCache.Clear();
+        await cacheStore.ClearAsync(ct);
         return schemas;
     }
 

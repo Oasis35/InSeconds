@@ -111,7 +111,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 | `daily` | `challenges`, `challenge_tracks`, `forced_tracks` (morceaux imposés par l'admin au défi de demain), `sessions` (0 en cours, 1 terminée, 2 abandonnée, 3 expirée), `answers`, `streaks`, `challenge_day_stats` |
 | `social` | `groups`, `group_members` |
 | `playlists` | `playlist_challenges` (défi : code du lien, créateur, playlist, graine), `playlist_challenge_tracks` (les morceaux figés : ids Deezer, artiste, titre, pochette ; jamais d'audio), `play_sessions` et `play_answers` (la partie d'un joueur sur un défi : verdicts et scores, jamais le texte saisi) |
-| `infra` | `settings`, `data_protection_keys`, `backup_runs`, `__ef_migrations_history` |
+| `infra` | `settings`, `data_protection_keys`, `backup_runs`, `deezer_cache` (second niveau du cache des playlists Deezer, sans donnée de joueur), `__ef_migrations_history` |
 | `messaging` / `jobs` | Wolverine / Hangfire, créées par eux au démarrage (pas par les migrations) |
 | `extensions` | `citext` (ce schéma doit être dans le `search_path`) |
 

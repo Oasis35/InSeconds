@@ -23,7 +23,7 @@
 - [ ] (optionnel) Collecteur Grafana Alloy sur le VPS pour remonter aussi les logs Caddy/nginx
 - [ ] **Purge des défis sur playlist** - tâche nocturne (ou étape de `players-purge-expired-tokens`) qui supprime les défis sans partie depuis `Playlists:PurgeAfterDays` (`LastPlayedAt`, sinon `CreatedAt`), avec `PlaylistsPurgeTests` ; à faire avant d'ouvrir la création aux comptes. À la création d'un défi : relancer sur violation de l'index unique du code (aujourd'hui une égalité simultanée donne un 500).
 - [ ] **Tâche récurrente de nettoyage des invités jamais joués** - tâche Hangfire nocturne (ou une étape de plus de `players-purge-expired-tokens`, qui supprime déjà leurs appareils au bout de 91 jours) qui supprime les invités sans aucune partie au-delà d'un seuil (ex : 30 jours). Attention : la règle croise Players et Daily, qui ne se lisent que par leurs contrats
-- [ ] Cache Redis en remplacement de `DeezerCache` (utile seulement en multi-instances ou pour survivre aux redémarrages)
+- [ ] Cache Redis en remplacement de `DeezerCache` (utile seulement en multi-instances : les playlists survivent déjà aux redémarrages par `infra.deezer_cache`)
 
 ## Mobile
 
