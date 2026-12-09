@@ -52,6 +52,7 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
             var preview = candidate.PreviewStatus;
             var albumId = candidate.AlbumId;
             var artistId = candidate.ArtistId;
+            var duration = candidate.DurationSeconds;
             var artistFans = candidate.ArtistFans;
             var readAt = candidate.ReadAt;
             await db.Set<Candidate>().Where(c => c.Id == candidate.Id).ExecuteUpdateAsync(s => s
@@ -64,6 +65,7 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
                 .SetProperty(c => c.PreviewStatus, preview)
                 .SetProperty(c => c.AlbumId, albumId)
                 .SetProperty(c => c.ArtistId, artistId)
+                .SetProperty(c => c.DurationSeconds, duration)
                 .SetProperty(c => c.ArtistFans, artistFans)
                 .SetProperty(c => c.ReadAt, readAt), ct);
         }

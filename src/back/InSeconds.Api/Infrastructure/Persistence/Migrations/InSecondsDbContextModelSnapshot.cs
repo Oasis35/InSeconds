@@ -228,6 +228,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("dismissed_at");
 
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_seconds");
+
                     b.Property<int?>("PlaylistCount")
                         .HasColumnType("integer")
                         .HasColumnName("playlist_count");
@@ -281,6 +285,8 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("candidates", "catalogue", t =>
                         {
                             t.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
+
+                            t.HasCheckConstraint("ck_candidates_duration_seconds", "duration_seconds IS NULL OR duration_seconds >= 1");
 
                             t.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
 

@@ -3,10 +3,10 @@ namespace InSeconds.Deezer;
 /// <summary>
 /// Un morceau tel que Deezer le décrit. <see cref="Rank"/> est le rang Deezer (popularité), qui sert aux
 /// tranches de notoriété ; <see cref="PreviewUrl"/> est vide quand Deezer n'a pas d'extrait. <see cref="ArtistId"/> est
-/// l'artiste chez Deezer (de quoi lire ses fans par <see cref="IArtistLookup"/>), vide quand la réponse ne le donne pas.
+/// l'artiste chez Deezer (de quoi lire ses fans par <see cref="IArtistLookup"/>), vide quand la réponse ne le donne pas. <see cref="DurationSeconds"/> est la durée du morceau entier (pas de l'extrait), vide quand la réponse ne la donne pas.
 /// </summary>
 public sealed record DeezerTrack(
-    long DeezerTrackId, string Artist, string Title, string? PreviewUrl, string? CoverHash, int? ReleaseYear, int? Rank, long? AlbumId, long? ArtistId = null);
+    long DeezerTrackId, string Artist, string Title, string? PreviewUrl, string? CoverHash, int? ReleaseYear, int? Rank, long? AlbumId, long? ArtistId = null, int? DurationSeconds = null);
 
 /// <summary>Un genre musical de Deezer (identifiant et nom). Un album peut en avoir plusieurs, ou aucun.</summary>
 public sealed record DeezerGenre(long Id, string Name);

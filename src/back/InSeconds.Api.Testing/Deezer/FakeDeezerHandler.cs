@@ -197,12 +197,16 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         return $$"""{ "id": {{albumId}}, "title": "E2E Album {{albumId}}", "genres": { "data": [ {{genres}} ] } }""";
     }
 
+    /// <summary>La durée du faux morceau, déduite de son identifiant (de 180 à 279 secondes).</summary>
+    public static int DurationOf(long trackId) => 180 + (int)(trackId % 100);
+
     private static string TrackJson(long id, string preview) => $$"""
         {
           "id": {{id}},
           "title": "E2E Track {{id}}",
           "preview": "{{preview}}",
           "rank": {{500_000 + id % 1000}},
+          "duration": {{DurationOf(id)}},
           "artist": { "id": 1, "name": "E2E Artist" },
           "album": { "id": {{AlbumIdOf(id)}}, "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e2ecover{{id}}/250x250-000000-80-0-0.jpg" },
           "release_date": "2015-06-01"

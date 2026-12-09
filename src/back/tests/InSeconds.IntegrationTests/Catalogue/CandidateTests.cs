@@ -58,6 +58,16 @@ public class CandidateTests(PostgresFixture postgres) : IAsyncLifetime
     private async Task<HttpResponseMessage> PostAsync(string path, object body) => await _app.Admin().PostAsJsonAsync(path, body, Ct);
 
     [Fact]
+    public async Task Lecture_GardeLaDuree()
+    {
+        await ImportAsync(Item(1234));
+        await ListWhenReadAsync(1);
+
+        Assert.Equal(FakeDeezerHandler.DurationOf(1234),
+            await _app.Api.ScalarAsync<int>("SELECT duration_seconds FROM catalogue.candidates WHERE deezer_track_id = 1234"));
+    }
+
+    [Fact]
     public async Task Liste_DitDOuVientChaqueCandidat()
     {
         await ImportAsync(Item(101));

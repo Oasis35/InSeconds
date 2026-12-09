@@ -129,6 +129,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
             table.HasCheckConstraint("ck_candidates_priority", "priority IS NULL OR priority IN ('A', 'B', 'C')");
             table.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
             table.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
+            table.HasCheckConstraint("ck_candidates_duration_seconds", "duration_seconds IS NULL OR duration_seconds >= 1");
         });
         builder.HasKey(c => c.Id);
         // Identifiant tiré d'une séquence dès l'ajout : les messages de lecture le portent avant l'enregistrement de la transaction.

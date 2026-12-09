@@ -67,6 +67,9 @@ public sealed class Candidate
 
     public long? AlbumId { get; private set; }
 
+    /// <summary>La durée du morceau entier chez Deezer, en secondes. Vide : inconnue (pas encore lue, ou Deezer ne la donne pas).</summary>
+    public int? DurationSeconds { get; private set; }
+
     /// <summary>L'artiste chez Deezer, lu avec le morceau : de quoi demander ses fans. Vide tant que le morceau n'a pas été lu (ou relu depuis l'ajout de la colonne).</summary>
     public long? ArtistId { get; private set; }
 
@@ -159,6 +162,7 @@ public sealed class Candidate
         Rank = metadata.Rank;
         PreviewStatus = metadata.Preview;
         AlbumId = metadata.AlbumId;
+        DurationSeconds = metadata.DurationSeconds;
         // Un autre artiste que celui dont les fans étaient lus : ses fans ne sont plus ceux de ce morceau.
         if (ArtistId != metadata.ArtistId)
             ArtistFans = null;
@@ -209,5 +213,5 @@ public sealed class Candidate
 
     /// <summary>Les informations du morceau, telles que le pool les garde (valable une fois le candidat lu).</summary>
     public TrackMetadata ToMetadata() =>
-        new(DeezerTrackId, Artist ?? string.Empty, Title ?? string.Empty, CoverHash, ReleaseYear, Rank, PreviewStatus, AlbumId, ArtistId);
+        new(DeezerTrackId, Artist ?? string.Empty, Title ?? string.Empty, CoverHash, ReleaseYear, Rank, PreviewStatus, AlbumId, ArtistId, DurationSeconds);
 }
