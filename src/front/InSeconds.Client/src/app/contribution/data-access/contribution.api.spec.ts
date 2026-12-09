@@ -14,15 +14,15 @@ describe('ContributionApi', () => {
 
   it("rend des morceaux du domaine, l'année absente devenant null", async () => {
     client.contribSearch.mockReturnValue(of([
-      { deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false },
-      { deezerTrackId: 2, artist: 'Alizée', title: 'Inconnu', releaseYear: undefined, previewUrl: 'https://cdn.example/2.mp3', alreadyProposed: false },
+      { deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false, inCatalogue: false, inSas: false },
+      { deezerTrackId: 2, artist: 'Alizée', title: 'Inconnu', releaseYear: undefined, previewUrl: 'https://cdn.example/2.mp3', alreadyProposed: false, inCatalogue: false, inSas: false },
     ]));
 
     const tracks = await TestBed.inject(ContributionApi).search('alizée');
 
     expect(client.contribSearch).toHaveBeenCalledWith('alizée');
     expect(tracks.map(track => track.releaseYear)).toEqual([2000, null]);
-    expect(tracks[0]).toEqual({ deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false });
+    expect(tracks[0]).toEqual({ deezerTrackId: 1, artist: 'Alizée', title: 'Moi... Lolita', releaseYear: 2000, previewUrl: 'https://cdn.example/1.mp3', alreadyProposed: false, inCatalogue: false, inSas: false });
   });
 
   it("lit l'interrupteur des propositions", async () => {

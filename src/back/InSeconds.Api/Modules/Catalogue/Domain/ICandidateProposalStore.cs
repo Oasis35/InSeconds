@@ -14,6 +14,9 @@ public interface ICandidateProposalStore
     /// <summary>Ses envois actifs (non annulés), les plus récents d'abord, au plus <paramref name="limit"/>.</summary>
     Task<IReadOnlyList<CandidateProposal>> ListActiveAsync(Guid playerId, int limit, CancellationToken ct);
 
-    /// <summary>Parmi ces morceaux Deezer, ceux que ce joueur a déjà envoyés (envois actifs).</summary>
+    /// <summary>Combien d'envois non annulés ce joueur a faits (lignes « sans suite » comprises : le plafond ne dépend pas du pool).</summary>
+    Task<int> CountActiveAsync(Guid playerId, CancellationToken ct);
+
+    /// <summary>Parmi ces morceaux Deezer, ceux que ce joueur a déjà envoyés (envois actifs, « sans suite » et écartés exclus : il peut les reproposer).</summary>
     Task<IReadOnlySet<long>> ActiveAmongAsync(Guid playerId, IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
 }

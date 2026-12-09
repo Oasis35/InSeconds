@@ -20,6 +20,9 @@ public interface ICandidateStore
     /// <summary>Le candidat de ce morceau Deezer (écarté compris), lu sans suivi ; vide si le morceau n'est pas candidat.</summary>
     Task<Candidate?> FindByDeezerIdAsync(long deezerTrackId, CancellationToken ct);
 
+    /// <summary>Parmi ces morceaux Deezer, ceux qui attendent au sas (candidats non écartés).</summary>
+    Task<IReadOnlySet<long>> DeezerIdsInSasAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
+
     /// <summary>Les candidats de ces identifiants, suivis (un identifiant inconnu est absent du résultat).</summary>
     Task<IReadOnlyList<Candidate>> FindCandidatesAsync(IReadOnlyCollection<int> ids, CancellationToken ct);
 
