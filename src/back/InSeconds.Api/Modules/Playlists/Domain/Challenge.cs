@@ -163,6 +163,9 @@ public interface IChallengeStore
     /// <summary>Le défi de ce lien, ses morceaux compris, ou <c>null</c>.</summary>
     Task<Challenge?> FindByCodeAsync(string code, CancellationToken ct);
 
+    /// <summary>Le défi de cet identifiant (celui d'une partie), ses morceaux compris, ou <c>null</c>.</summary>
+    Task<Challenge?> FindAsync(int id, CancellationToken ct);
+
     /// <summary>Le code est déjà pris : à vérifier avant d'en proposer un tiré au hasard.</summary>
     Task<bool> CodeExistsAsync(string code, CancellationToken ct);
 

@@ -117,7 +117,14 @@
       "limit_reached": "You've reached the maximum number of playlist challenges.",
       "challenge_not_found": "This challenge doesn't exist or no longer exists.",
       "invalid_answer": "This answer doesn't match any track of the challenge.",
-      "deezer_unavailable": "Deezer isn't responding right now. Try again in a moment."
+      "deezer_unavailable": "Deezer isn't responding right now. Try again in a moment.",
+      "session_not_found": "This game no longer exists.",
+      "already_played": "You've already played this challenge.",
+      "already_answered": "You've already answered this track.",
+      "track_lock_not_released": "Answer the current track first.",
+      "listened_duration_below_verified_minimum": "The announced step is shorter than what you listened to.",
+      "hint_locked": "No hint yet: listen a little longer.",
+      "hint_limit_reached": "You've used every hint for this challenge."
     }
   },
   "shell": {

@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Gameplay.Contracts;
+using InSeconds.Api.Modules.Playlists.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -57,6 +58,17 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 
     public bool IsAllowedDuration(decimal seconds) => RoundRuleChecks.IsAllowedDuration(round, seconds);
 
+    /// <summary>Le score de la seconde tentative en pourcentage de la première (0 : pas de seconde tentative), comme au défi du jour.</summary>
+    public int RetryScorePercent => round.RetryScorePercent;
+
+    public bool RetryEnabled => round.RetryScorePercent > 0;
+
+    /// <summary>Le stock d'indices d'un défi, comme au défi du jour.</summary>
+    public int HintsPerChallenge => round.HintsPerChallenge;
+
+    /// <summary>Le niveau d'indice que cette écoute (vue par le serveur) ouvre ; 0 si aucun.</summary>
+    public int HintLevelAt(decimal listenedSeconds) => RoundRuleChecks.HintLevelAt(round.HintUnlockSeconds, listenedSeconds);
+
     private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
 
@@ -64,7 +76,14 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 /// La section « playlists » de la copie des données d'un joueur (RGPD) : les défis qu'il a créés. Une section vide (aucun défi) reste une section. Jamais
 /// ce que les autres ont joué : le défi ne garde aucune partie.
 /// </summary>
-public sealed record PlaylistsDataExport(IReadOnlyList<PlaylistChallengeExport> Challenges);
+public sealed record PlaylistsDataExport(IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions);
+
+/// <summary>Une partie jouée par le joueur : le défi (son lien), l'état, le score et le verdict de chaque morceau ; jamais le texte tapé.</summary>
+public sealed record PlaySessionExport(
+    string ChallengeCode, bool Completed, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int TotalScore, IReadOnlyList<PlayAnswerExport> Answers);
+
+public sealed record PlayAnswerExport(
+    int Position, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, int HintLevel, DateTimeOffset AnsweredAt);
 
 /// <param name="Code">Le lien du défi.</param>
 /// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient.</param>
@@ -98,6 +117,27 @@ public static class PlaylistsErrorCodes
     /// <summary>Un morceau qui n'est pas dans le défi, ou une durée qui n'est pas un palier.</summary>
     public const string InvalidAnswer = "playlists.invalid_answer";
 
+    /// <summary>La partie n'existe pas, ou est celle d'un autre joueur : on ne dit pas laquelle.</summary>
+    public const string SessionNotFound = "playlists.session_not_found";
+
+    /// <summary>Le joueur a déjà terminé ce défi (un nouveau lien, tiré de la même playlist, se rejoue).</summary>
+    public const string AlreadyPlayed = "playlists.already_played";
+
+    /// <summary>Ce morceau a déjà reçu sa réponse.</summary>
+    public const string AlreadyAnswered = "playlists.already_answered";
+
+    /// <summary>Piège 35 : le morceau en cours n'a pas reçu sa réponse, on ne passe pas à un autre.</summary>
+    public const string TrackLockNotReleased = "playlists.track_lock_not_released";
+
+    /// <summary>La durée annoncée est inférieure à celle que le serveur a vu écouter (piège 35).</summary>
+    public const string ListenedBelowMinimum = "playlists.listened_duration_below_verified_minimum";
+
+    /// <summary>Pas encore d'indice à cette durée d'écoute (piège 55).</summary>
+    public const string HintLocked = "playlists.hint_locked";
+
+    /// <summary>Tous les indices du défi sont pris (piège 55).</summary>
+    public const string HintLimitReached = "playlists.hint_limit_reached";
+
     /// <summary>Deezer n'a pas répondu : rien ne se conclut de la playlist, on peut réessayer (piège 16).</summary>
     public const string DeezerUnavailable = "playlists.deezer_unavailable";
 }
@@ -124,6 +164,36 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails InvalidAnswer() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.InvalidAnswer, "Ce morceau n'est pas dans le défi, ou cette durée n'est pas un palier.");
+
+    public static ProblemDetails SessionNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.SessionNotFound, "Partie introuvable.");
+
+    public static ProblemDetails AlreadyPlayed() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AlreadyPlayed, "Tu as déjà joué ce défi.");
+
+    public static ProblemDetails AlreadyAnswered() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AlreadyAnswered, "Ce morceau a déjà reçu sa réponse.");
+
+    public static ProblemDetails TrackLockNotReleased() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.TrackLockNotReleased, "Le morceau en cours n'a pas encore reçu sa réponse.");
+
+    public static ProblemDetails ListenedBelowMinimum() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, PlaylistsErrorCodes.ListenedBelowMinimum, "La durée annoncée est inférieure à la durée réellement écoutée sur ce morceau.");
+
+    public static ProblemDetails HintLocked() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLocked, "Pas encore d'indice à cette durée d'écoute.");
+
+    public static ProblemDetails HintLimitReached() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLimitReached, "Tous les indices de ce défi sont pris.");
+
+    /// <summary>Pourquoi on ne peut pas agir sur ce morceau maintenant, ou rien si c'est le morceau en cours.</summary>
+    public static ProblemDetails? ForTurn(PlayTurn turn) => turn switch
+    {
+        PlayTurn.Current => null,
+        PlayTurn.AlreadyAnswered => AlreadyAnswered(),
+        PlayTurn.NotYet => TrackLockNotReleased(),
+        _ => InvalidAnswer(),
+    };
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable, "Deezer ne répond pas pour le moment. Réessaie dans un instant.");

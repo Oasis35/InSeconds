@@ -117,7 +117,14 @@
       "limit_reached": "Tu as déjà le nombre maximum de défis sur playlist.",
       "challenge_not_found": "Ce défi n'existe pas ou n'existe plus.",
       "invalid_answer": "Cette réponse ne correspond à aucun morceau du défi.",
-      "deezer_unavailable": "Deezer ne répond pas pour le moment. Réessaie dans un instant."
+      "deezer_unavailable": "Deezer ne répond pas pour le moment. Réessaie dans un instant.",
+      "session_not_found": "Cette partie n'existe plus.",
+      "already_played": "Tu as déjà joué ce défi.",
+      "already_answered": "Tu as déjà répondu à ce morceau.",
+      "track_lock_not_released": "Réponds d'abord au morceau en cours.",
+      "listened_duration_below_verified_minimum": "Le palier annoncé est plus court que ce que tu as écouté.",
+      "hint_locked": "Pas encore d'indice : écoute un peu plus.",
+      "hint_limit_reached": "Tu as pris tous les indices de ce défi."
     }
   },
   "shell": {
