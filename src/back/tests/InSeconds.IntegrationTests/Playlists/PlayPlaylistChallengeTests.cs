@@ -11,26 +11,28 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace InSeconds.IntegrationTests.Playlists;
 
 /// <summary>
-/// Jouer un défi sur playlist par HTTP, **sans cookie** : lire le défi, demander les extraits, répondre. Rien n'est écrit pour le joueur (pas de partie), rien
-/// n'identifie un morceau avant la réponse (piège 31) et la correction suit le barème du défi du jour.
+/// Jouer un défi sur playlist par HTTP : lire le défi et les extraits (sans cookie), puis la partie d'un joueur identifié (démarrer ou reprendre, écoute,
+/// indice, réponse) avec les mêmes règles que le défi du jour. Rien n'identifie un morceau avant la réponse (piège 31) et rien ne compte hors du défi.
 /// </summary>
 public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private readonly ScriptedPlaylistSource _deezer = new();
     private GameApi _game = null!;
     private HttpClient _anonymous = null!;
+    private Gamer _player = null!;
     private string _code = null!;
 
     public async ValueTask InitializeAsync()
     {
         _game = await GameApi.CreateAsync(
-            await postgres.CreateDatabaseAsync(), tracks: 0, settings: null,
+            await postgres.CreateDatabaseAsync(), tracks: 0, settings: new Dictionary<string, string> { ["Daily:RetryScorePercent"] = "70" },
             services =>
             {
                 services.RemoveAll<IPlaylistSource>();
                 services.AddSingleton<IPlaylistSource>(_deezer);
             });
         _anonymous = _game.Api.CreateClient();
+        _player = await _game.NewPlayerAsync();
         var creator = await _game.NewPlayerAsync("Alice");
         _code = await AddChallengeAsync(creator.Id);
     }
@@ -48,15 +50,34 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         return code;
     }
 
-    private Task<HttpResponseMessage> AnswerAsync(int position, decimal seconds, string? artist, string? title, string? code = null, HttpClient? client = null) =>
-        (client ?? _anonymous).PostAsJsonAsync($"/api/playlists/{code ?? _code}/answers", new SubmitPlaylistAnswer(position, seconds, artist, title), Ct);
+    private Task<HttpResponseMessage> StartRawAsync(HttpClient? client = null, string? code = null) =>
+        (client ?? _player.Client).PostAsync($"/api/playlists/{code ?? _code}/sessions", null, Ct);
 
-    private async Task<PlaylistAnswerResponse> AnsweredAsync(int position, decimal seconds, string? artist, string? title)
+    private async Task<StartPlaylistSessionResponse> StartAsync(HttpClient? client = null)
     {
-        var response = await AnswerAsync(position, seconds, artist, title);
+        var response = await StartRawAsync(client);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<StartPlaylistSessionResponse>(Ct))!;
+    }
+
+    private Task<HttpResponseMessage> ListenAsync(int sessionId, int position, decimal seconds, HttpClient? client = null) =>
+        (client ?? _player.Client).PatchAsJsonAsync($"/api/playlists/sessions/{sessionId}/listening", new UpdatePlaylistListening(position, seconds), Ct);
+
+    private Task<HttpResponseMessage> HintAsync(int sessionId, int position, HttpClient? client = null) =>
+        (client ?? _player.Client).PostAsJsonAsync($"/api/playlists/sessions/{sessionId}/hints", new RequestPlaylistHint(position), Ct);
+
+    private Task<HttpResponseMessage> AnswerAsync(int sessionId, int position, decimal seconds, string? artist, string? title, HttpClient? client = null) =>
+        (client ?? _player.Client).PostAsJsonAsync($"/api/playlists/sessions/{sessionId}/answers", new SubmitPlaylistAnswer(position, seconds, artist, title), Ct);
+
+    private async Task<PlaylistAnswerResponse> AnsweredAsync(int sessionId, int position, decimal seconds, string? artist, string? title)
+    {
+        var response = await AnswerAsync(sessionId, position, seconds, artist, title);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<PlaylistAnswerResponse>(Ct))!;
     }
+
+    private Task<PlaylistAnswerResponse> AnswerRightAsync(int sessionId, int position, decimal seconds = 1m) =>
+        AnsweredAsync(sessionId, position, seconds, $"Artiste {position}", $"Titre {position}");
 
     // --- lire le défi ---
 
@@ -134,40 +155,133 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Contains("playlists.deezer_unavailable", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
     }
 
+    // --- démarrer ---
+
+    [Fact]
+    public async Task Demarrage_SansIdentite_401()
+    {
+        var response = await _anonymous.PostAsync($"/api/playlists/{_code}/sessions", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Demarrage_UnCodeInconnu_404_ToujoursLeMemeCode()
+    {
+        var response = await StartRawAsync(code: "ZZZZZZZZ");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.ChallengeNotFound, await CodeOfAsync(response));
+    }
+
+    [Fact]
+    public async Task Demarrage_CreeLaPartie_RendLesExtraits_EtLeStockDIndices()
+    {
+        var start = await StartAsync();
+
+        Assert.Equal((false, false, 1, 0, 2), (start.IsResuming, start.IsCompleted, start.NextPosition, start.TotalScore, start.HintsRemaining));
+        Assert.Equal([1, 2, 3, 4, 5], start.Tracks.Select(t => t.Position));
+        Assert.All(start.Tracks, t => Assert.StartsWith("https://cdn.example/p", t.PreviewUrl, StringComparison.Ordinal));
+        Assert.Null(start.CurrentTrack);
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_sessions"));
+    }
+
+    [Fact]
+    public async Task Piege31_LeDemarrage_NeDitRienDesMorceaux()
+    {
+        var body = await (await StartRawAsync()).Content.ReadAsStringAsync(Ct);
+
+        Assert.DoesNotContain("Artiste", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Titre", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("cover", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("deezerTrackId", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Demarrage_UnMorceauSansExtrait_AUneAdresseVide()
+    {
+        _deezer.WithoutPreview.Add(3);
+
+        var start = await StartAsync();
+
+        Assert.Equal(string.Empty, start.Tracks.Single(t => t.Position == 3).PreviewUrl);
+    }
+
+    [Fact]
+    public async Task Piege16_Demarrage_DeezerQuiNeRepondPas_503_EtAucunePartie()
+    {
+        _deezer.UnavailablePreview.Add(2);
+
+        var response = await StartRawAsync();
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.DeezerUnavailable, await CodeOfAsync(response));
+    }
+
+    [Fact]
+    public async Task Demarrage_DeuxFois_RepriseDeLaMemePartie()
+    {
+        var first = await StartAsync();
+        await AnswerRightAsync(first.SessionId, 1);
+        await ListenAsync(first.SessionId, 2, 3m);
+
+        var resumed = await StartAsync();
+
+        Assert.Equal((first.SessionId, true, 2), (resumed.SessionId, resumed.IsResuming, resumed.NextPosition));
+        var done = Assert.Single(resumed.CompletedAnswers);
+        Assert.Equal((1, "Artiste 1", "Titre 1", 1L), (done.Position, done.CorrectArtist, done.CorrectTitle, done.DeezerTrackId));
+        Assert.Equal((2, 3m), (resumed.CurrentTrack!.Position, resumed.CurrentTrack.ListenedSeconds));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_sessions"));
+    }
+
+    [Fact]
+    public async Task Demarrage_ChaqueJoueurALaSienne()
+    {
+        var other = await _game.NewPlayerAsync();
+
+        var mine = await StartAsync();
+        var theirs = await StartAsync(other.Client);
+
+        Assert.NotEqual(mine.SessionId, theirs.SessionId);
+        await AnswerRightAsync(mine.SessionId, 1);
+        Assert.Equal(1, (await StartAsync(other.Client)).NextPosition);
+    }
+
     // --- répondre ---
 
     [Fact]
     public async Task Reponse_ArtisteEtTitreJustes_AuPlusCourtPalier_1000Points_Et_LeMorceauEstRevele()
     {
-        var answer = await AnsweredAsync(2, 0.5m, "Artiste 2", "Titre 2");
+        var start = await StartAsync();
 
-        Assert.Equal((true, true, 1000), (answer.ArtistCorrect, answer.TitleCorrect, answer.Score));
-        Assert.Equal(("Artiste 2", "Titre 2", 2L, "https://cdn.example/c2.jpg", 0.5m), (answer.CorrectArtist, answer.CorrectTitle, answer.DeezerTrackId, answer.CoverUrl, answer.ListenedSeconds));
+        var answer = await AnsweredAsync(start.SessionId, 1, 0.5m, "Artiste 1", "Titre 1");
+
+        Assert.Equal((true, true, 1000, 1000, false), (answer.ArtistCorrect, answer.TitleCorrect, answer.Score, answer.TotalScore, answer.Retry));
+        Assert.Equal(("Artiste 1", "Titre 1", 1L, "https://cdn.example/c1.jpg", 0.5m), (answer.CorrectArtist, answer.CorrectTitle, answer.DeezerTrackId, answer.CoverUrl, answer.ListenedSeconds));
     }
 
     [Theory]
-    [InlineData("artiste 4", "TITRE 4", true, true)] // casse
-    [InlineData("Artiste 4", "Titre 4 (Live)", true, true)] // le titre brut de Deezer
-    [InlineData("Artist 4", "Titr 4", true, true)] // une faute de frappe
-    [InlineData("Artiste 4", "Autre chose", true, false)]
-    [InlineData("Quelqu'un d'autre", "Titre 4", false, true)]
-    [InlineData("Personne", "Rien", false, false)]
-    public async Task Reponse_LaCorrectionSepareArtisteEtTitre_AvecLaToleranceDuDefiDuJour(string artist, string title, bool artistOk, bool titleOk)
+    [InlineData("artiste 1", "TITRE 1", true, true)] // casse
+    [InlineData("Artiste 1", "Titre 1 (Live)", true, true)] // le titre brut de Deezer
+    [InlineData("Artist 1", "Titr 1", true, true)] // une faute de frappe
+    public async Task Reponse_LaCorrectionAvecLaToleranceDuDefiDuJour(string artist, string title, bool artistOk, bool titleOk)
     {
-        var answer = await AnsweredAsync(4, 1m, artist, title);
+        var start = await StartAsync();
+
+        var answer = await AnsweredAsync(start.SessionId, 1, 1m, artist, title);
 
         Assert.Equal((artistOk, titleOk), (answer.ArtistCorrect, answer.TitleCorrect));
     }
 
     [Theory]
-    [InlineData(0.5, true, true, 1000)]
-    [InlineData(2, true, true, 550)]
-    [InlineData(10, true, true, 100)]
-    [InlineData(1, true, false, 425)] // la moitié : un seul des deux trouvé
-    [InlineData(1, false, false, 0)]
-    public async Task Reponse_LePointsSuiventLeBaremeDuDefiDuJour(double seconds, bool artistOk, bool titleOk, int expected)
+    [InlineData(0.5, 1000)]
+    [InlineData(2, 550)]
+    [InlineData(10, 100)]
+    public async Task Reponse_LePointsSuiventLeBaremeDuDefiDuJour(double seconds, int expected)
     {
-        var answer = await AnsweredAsync(1, (decimal)seconds, artistOk ? "Artiste 1" : "?", titleOk ? "Titre 1" : "?");
+        var start = await StartAsync();
+
+        var answer = await AnsweredAsync(start.SessionId, 1, (decimal)seconds, "Artiste 1", "Titre 1");
 
         Assert.Equal(expected, answer.Score);
     }
@@ -175,57 +289,164 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task Reponse_UnMorceauPasse_ZeroPoint_MaisLeMorceauSeDevoile()
     {
-        var answer = await AnsweredAsync(5, 0, null, null);
+        var start = await StartAsync();
 
-        Assert.Equal((false, false, 0, "Artiste 5"), (answer.ArtistCorrect, answer.TitleCorrect, answer.Score, answer.CorrectArtist));
+        var answer = await AnsweredAsync(start.SessionId, 1, 0, null, null);
+
+        Assert.Equal((false, false, 0, "Artiste 1", false), (answer.ArtistCorrect, answer.TitleCorrect, answer.Score, answer.CorrectArtist, answer.Retry));
+    }
+
+    [Fact]
+    public async Task Reponse_SansRienDeJuste_AuxPaliersEcoutes_OuvreLaSecondeTentative_SansRienReveler()
+    {
+        var start = await StartAsync();
+
+        var first = await AnsweredAsync(start.SessionId, 1, 1m, "Artiste 1", "Faux");
+
+        Assert.Equal((true, true, false, false, 0), (first.Retry, first.ArtistCorrect, first.Completed, first.TitleCorrect, first.Score));
+        Assert.Equal((string.Empty, string.Empty, 0L, null), (first.CorrectArtist, first.CorrectTitle, first.DeezerTrackId, first.CoverUrl));
+        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_answers"));
+    }
+
+    [Fact]
+    public async Task Piege51_LaSecondeTentative_EstDefinitive_ReduiteDuPourcentage_EtLePalierDevientLePlancher()
+    {
+        var start = await StartAsync();
+        await AnsweredAsync(start.SessionId, 1, 2m, "Artiste 1", "Faux");
+
+        var plancher = await AnswerAsync(start.SessionId, 1, 1m, "Artiste 1", "Titre 1");
+        var second = await AnsweredAsync(start.SessionId, 1, 2m, "Artiste 1", "Titre 1");
+
+        Assert.Equal(HttpStatusCode.BadRequest, plancher.StatusCode);
+        Assert.Equal((false, true, 550 * InSeconds.Api.Modules.Daily.Application.DailyOptions.DefaultRetryScorePercent / 100), (second.Retry, second.Completed == false, second.Score));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_answers"));
+    }
+
+    [Fact]
+    public async Task Piege51_LaReprise_RouvreLaSecondeTentative_AvecCeQuiEtaitTrouve()
+    {
+        var start = await StartAsync();
+        await AnsweredAsync(start.SessionId, 1, 1m, "Artiste 1", "Faux");
+
+        var current = (await StartAsync()).CurrentTrack!;
+
+        Assert.Equal((1, 1, 1m, true, false), (current.Position, current.FailedAttempts, current.ListenedSeconds, current.ArtistFound, current.TitleFound));
+    }
+
+    [Fact]
+    public async Task Piege35_LePlancherDEcoute_RefuseUnPalierPlusCourtQueCeQueLeServeurAVu()
+    {
+        var start = await StartAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await ListenAsync(start.SessionId, 1, 5m)).StatusCode);
+
+        var refused = await AnswerAsync(start.SessionId, 1, 1m, "Artiste 1", "Titre 1");
+        var accepted = await AnswerAsync(start.SessionId, 1, 5m, "Artiste 1", "Titre 1");
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.ListenedBelowMinimum, await CodeOfAsync(refused));
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+    }
+
+    [Fact]
+    public async Task Piege35_LeVerrouDuMorceau_OnNePasseNiAUnAutreNiAUnMorceauDejaRepondu()
+    {
+        var start = await StartAsync();
+
+        var ahead = await AnswerAsync(start.SessionId, 2, 1m, "Artiste 2", "Titre 2");
+        await AnswerRightAsync(start.SessionId, 1);
+        var again = await AnswerAsync(start.SessionId, 1, 1m, "Artiste 1", "Titre 1");
+
+        Assert.Equal(PlaylistsErrorCodes.TrackLockNotReleased, await CodeOfAsync(ahead));
+        Assert.Equal(PlaylistsErrorCodes.AlreadyAnswered, await CodeOfAsync(again));
+        Assert.Equal(HttpStatusCode.Conflict, ahead.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
     }
 
     [Theory]
-    [InlineData(0, 1)] // aucun morceau 0
     [InlineData(6, 1)] // le défi n'en a que cinq
     [InlineData(1, 0.7)] // pas un palier
     [InlineData(1, -1)]
     public async Task Reponse_UnMorceauHorsDefiOuUneDureeQuiNEstPasUnPalier_400(int position, double seconds)
     {
-        var response = await AnswerAsync(position, (decimal)seconds, "Artiste 1", "Titre 1");
+        var start = await StartAsync();
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Reponse_UnePositionOuUneDureeInvalide_PorteLeCodeDeLAPI()
-    {
-        var response = await AnswerAsync(6, 1, "Artiste 1", "Titre 1");
+        var response = await AnswerAsync(start.SessionId, position, (decimal)seconds, "Artiste 1", "Titre 1");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(PlaylistsErrorCodes.InvalidAnswer, await CodeOfAsync(response));
     }
 
     [Fact]
+    public async Task Reponse_UneEcouteQuiNEstPasUnPalier_400()
+    {
+        var start = await StartAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await ListenAsync(start.SessionId, 1, 0.7m)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await AnswerAsync(start.SessionId, 0, 1, "Artiste 1", "Titre 1")).StatusCode);
+    }
+
+    [Fact]
     public async Task Reponse_UnTexteTropLong_400()
     {
-        Assert.Equal(HttpStatusCode.BadRequest, (await AnswerAsync(1, 1, new string('a', 201), "Titre 1")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await AnswerAsync(1, 1, "Artiste 1", new string('a', 301))).StatusCode);
+        var start = await StartAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await AnswerAsync(start.SessionId, 1, 1, new string('a', 201), "Titre 1")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await AnswerAsync(start.SessionId, 1, 1, "Artiste 1", new string('a', 301))).StatusCode);
     }
 
     [Fact]
-    public async Task Reponse_UnCodeInconnu_404()
+    public async Task Reponse_LaPartieDUnAutreJoueur_404_CommeUnePartieInconnue()
     {
-        var response = await AnswerAsync(1, 1, "Artiste 1", "Titre 1", code: "ZZZZZZZZ");
+        var start = await StartAsync();
+        var other = await _game.NewPlayerAsync();
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(PlaylistsErrorCodes.ChallengeNotFound, await CodeOfAsync(response));
+        var answer = await AnswerAsync(start.SessionId, 1, 1, "Artiste 1", "Titre 1", other.Client);
+        var listen = await ListenAsync(start.SessionId, 1, 1m, other.Client);
+        var hint = await HintAsync(start.SessionId, 1, other.Client);
+        var unknown = await AnswerAsync(999_999, 1, 1, "Artiste 1", "Titre 1");
+
+        foreach (var response in new[] { answer, listen, hint, unknown })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(PlaylistsErrorCodes.SessionNotFound, await CodeOfAsync(response));
+        }
     }
 
     [Fact]
-    public async Task Reponse_UnInviteConnecte_JoueAussi_SansRienEcrireePourLui()
+    public async Task Reponse_SansIdentite_401()
     {
-        var guest = await _game.NewPlayerAsync();
+        var start = await StartAsync();
 
-        var response = await AnswerAsync(1, 1, "Artiste 1", "Titre 1", client: guest.Client);
+        var response = await _anonymous.PostAsJsonAsync($"/api/playlists/sessions/{start.SessionId}/answers", new SubmitPlaylistAnswer(1, 1, "Artiste 1", "Titre 1"), Ct);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        // Pas de partie, pas de série, pas de score : le défi ne compte pour rien.
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Fin_LeDernierMorceauTermineLaPartie_EtLaRepriseMontreToutRevele()
+    {
+        var start = await StartAsync();
+        PlaylistAnswerResponse? last = null;
+        for (var position = 1; position <= 5; position++)
+            last = await AnswerRightAsync(start.SessionId, position);
+
+        Assert.Equal((true, 850 * 5), (last!.Completed, last.TotalScore));
+        var after = await StartAsync();
+        Assert.Equal((true, true, 6, 850 * 5), (after.IsCompleted, after.IsResuming, after.NextPosition, after.TotalScore));
+        Assert.Empty(after.Tracks);
+        Assert.Equal([1, 2, 3, 4, 5], after.CompletedAnswers.Select(a => a.Position));
+        Assert.Null(after.CurrentTrack);
+        var late = await AnswerAsync(start.SessionId, 1, 1, "Artiste 1", "Titre 1");
+        Assert.Equal(PlaylistsErrorCodes.AlreadyPlayed, await CodeOfAsync(late));
+    }
+
+    [Fact]
+    public async Task Fin_NeCompteQueDansLeDefi_RienPourLaSerieLeClassementOuLesGroupes()
+    {
+        var start = await StartAsync();
+        for (var position = 1; position <= 5; position++)
+            await AnswerRightAsync(start.SessionId, position);
+
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.sessions"));
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.answers"));
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.streaks"));
@@ -234,11 +455,83 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task Reponse_TientAJourLaDateDeDerniereParty_ReferenceDeLaPurge()
     {
+        var start = await StartAsync();
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges WHERE last_played_at IS NOT NULL"));
 
-        await AnsweredAsync(1, 1, "Artiste 1", "Titre 1");
+        await AnswerRightAsync(start.SessionId, 1);
 
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges WHERE last_played_at IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task Reponse_LeTexteTapeNEstJamaisStocke()
+    {
+        var start = await StartAsync();
+
+        await AnsweredAsync(start.SessionId, 1, 1m, "Un texte tapé très reconnaissable", "Autre texte tapé");
+
+        var columns = await _game.Api.ScalarAsync<long>(
+            "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'playlists' AND table_name = 'play_answers' AND data_type IN ('text', 'character varying')");
+        Assert.Equal(0L, columns);
+    }
+
+    // --- indices ---
+
+    [Fact]
+    public async Task Piege55_Indice_PasAvantLePremierSeuilDEcoute_409()
+    {
+        var start = await StartAsync();
+
+        var response = await HintAsync(start.SessionId, 1);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.HintLocked, await CodeOfAsync(response));
+    }
+
+    [Fact]
+    public async Task Piege55_Indice_LeNiveauSeDeduitDeLEcouteVueParLeServeur_EtSeFigeALaPrise()
+    {
+        var start = await StartAsync();
+        await ListenAsync(start.SessionId, 1, 1m);
+
+        var first = (await (await HintAsync(start.SessionId, 1)).Content.ReadFromJsonAsync<PlaylistHintResponse>(Ct))!;
+        await ListenAsync(start.SessionId, 1, 10m);
+        var again = (await (await HintAsync(start.SessionId, 1)).Content.ReadFromJsonAsync<PlaylistHintResponse>(Ct))!;
+
+        Assert.Equal((1, 1), (first.Level, again.Level));
+        Assert.Equal((1, 1), (first.HintsRemaining, again.HintsRemaining));
+        Assert.Equal(first.Facts, again.Facts);
+        Assert.DoesNotContain(first.Facts, f => f.Value.Contains("Artiste", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Piege55_Indice_LeStockEstPourToutLeDefi_Puis409()
+    {
+        var start = await StartAsync();
+        for (var position = 1; position <= 2; position++)
+        {
+            await ListenAsync(start.SessionId, position, 1m);
+            Assert.Equal(HttpStatusCode.OK, (await HintAsync(start.SessionId, position)).StatusCode);
+            await AnswerRightAsync(start.SessionId, position);
+        }
+
+        await ListenAsync(start.SessionId, 3, 1m);
+        var refused = await HintAsync(start.SessionId, 3);
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.HintLimitReached, await CodeOfAsync(refused));
+    }
+
+    [Fact]
+    public async Task Piege55_Indice_LaRepriseRendLIndiceDejaPris_JamaisCeluiDUnMorceauNonDemande()
+    {
+        var start = await StartAsync();
+        await ListenAsync(start.SessionId, 1, 1m);
+        await HintAsync(start.SessionId, 1);
+
+        var resumed = await StartAsync();
+
+        Assert.Equal((1, 1), (resumed.CurrentTrack!.Hint!.Level, resumed.HintsRemaining));
     }
 
     [Fact]
@@ -257,14 +550,17 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     {
         await _game.SetSettingAsync("Daily:AllowedDurationsSeconds", "[1,2]");
         await _game.SetSettingAsync("Daily:DurationScores", """[{"seconds":1,"score":500},{"seconds":2,"score":200}]""");
+        await _game.SetSettingAsync("Daily:RetryScorePercent", "0");
+        var start = await StartAsync();
 
         var view = (await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!;
-        var half = await _anonymous.PostAsJsonAsync($"/api/playlists/{_code}/answers", new { position = 1, listenedSeconds = 1, artist = "Artiste 1", title = "Titre 1" }, Ct);
-        var refused = await _anonymous.PostAsJsonAsync($"/api/playlists/{_code}/answers", new { position = 1, listenedSeconds = 0.5, artist = "Artiste 1", title = "Titre 1" }, Ct);
+        var refused = await AnswerAsync(start.SessionId, 1, 0.5m, "Artiste 1", "Titre 1");
+        var half = await AnsweredAsync(start.SessionId, 1, 1m, "Artiste 1", "Faux");
 
         Assert.Equal([1m, 2m], view.AllowedDurationsSeconds);
-        Assert.Equal(500, (await half.Content.ReadFromJsonAsync<PlaylistAnswerResponse>(Ct))!.Score);
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        // Seconde tentative fermée au Daily : une réponse incomplète est notée tout de suite, la moitié du palier.
+        Assert.Equal((false, 250), (half.Retry, half.Score));
     }
 
     private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>

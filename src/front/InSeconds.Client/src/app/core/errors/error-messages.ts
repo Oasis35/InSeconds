@@ -102,6 +102,13 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'playlists.challenge_not_found': 'errors.playlists.challenge_not_found',
   'playlists.invalid_answer': 'errors.playlists.invalid_answer',
   'playlists.deezer_unavailable': 'errors.playlists.deezer_unavailable',
+  'playlists.session_not_found': 'errors.playlists.session_not_found',
+  'playlists.already_played': 'errors.playlists.already_played',
+  'playlists.already_answered': 'errors.playlists.already_answered',
+  'playlists.track_lock_not_released': 'errors.playlists.track_lock_not_released',
+  'playlists.listened_duration_below_verified_minimum': 'errors.playlists.listened_duration_below_verified_minimum',
+  'playlists.hint_locked': 'errors.playlists.hint_locked',
+  'playlists.hint_limit_reached': 'errors.playlists.hint_limit_reached',
 };
 
 /** Message affiché pour un code inconnu, toujours avec le `traceId` quand il existe. */

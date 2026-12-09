@@ -11,6 +11,6 @@ public static class LinkSecrets
     public static readonly SecretPaths Paths = new(["/api/social/invitations", "/ranking/join", "/api/playlists", "/playlists"])
     {
         // « /playlists/new » est l'écran de collage, pas un code de défi.
-        Keep = new HashSet<string>(["new"], StringComparer.OrdinalIgnoreCase),
+        Keep = new HashSet<string>(["new", "sessions"], StringComparer.OrdinalIgnoreCase),
     };
 }

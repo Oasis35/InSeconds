@@ -81,6 +81,55 @@ public class PlaylistsDataTests(PostgresFixture postgres) : IAsyncLifetime
         var section = ExportReading.Section<PlaylistsDataExport>((await carol.Client.GetFromJsonAsync<PlayerDataExport>("/api/players/me/export", Ct))!, "playlists");
 
         Assert.Empty(section.Challenges);
+        Assert.Empty(section.Sessions);
+    }
+
+    /// <summary>Une partie jouée par <paramref name="playerId"/> sur ce défi, avec une réponse (juste, au premier palier).</summary>
+    private async Task PlayAsync(Guid playerId, string code)
+    {
+        using var scope = _game.Api.Services.CreateScope();
+        var challenge = (await scope.ServiceProvider.GetRequiredService<IChallengeStore>().FindByCodeAsync(code, Ct))!;
+        var session = PlaySession.Start(playerId, challenge.Id, DateTimeOffset.UtcNow);
+        session.Answer(new InSeconds.Api.Modules.Gameplay.Contracts.RoundOutcome(true, true, 0.5m), 1000, challenge.Tracks.Count, DateTimeOffset.UtcNow);
+        await scope.ServiceProvider.GetRequiredService<IPlaySessionStore>().AddAsync(session, Ct);
+        await scope.ServiceProvider.GetRequiredService<InSecondsDbContext>().SaveChangesAsync(Ct);
+    }
+
+    [Fact]
+    public async Task Export_LesPartiesDuJoueur_SansCellesDesAutres_EtSansLeTexteTape()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        var code = await CreateChallengeAsync(bob.Id, "Playlist de Bob");
+        await PlayAsync(alice.Id, code);
+        await PlayAsync(bob.Id, code);
+
+        var export = (await alice.Client.GetFromJsonAsync<PlayerDataExport>("/api/players/me/export", Ct))!;
+
+        var section = ExportReading.Section<PlaylistsDataExport>(export, "playlists");
+        var session = Assert.Single(section.Sessions);
+        Assert.Equal((code, 1000), (session.ChallengeCode, session.TotalScore));
+        var answer = Assert.Single(session.Answers);
+        Assert.Equal((1, true, true, 1000), (answer.Position, answer.ArtistCorrect, answer.TitleCorrect, answer.Score));
+    }
+
+    [Fact]
+    public async Task Effacement_SupprimeLesPartiesDuJoueur_Et_CellesDesAutresSurSesDefis()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        var bob = await _game.NewPlayerAsync("Bob");
+        var carol = await _game.NewPlayerAsync("Carol");
+        var aliceChallenge = await CreateChallengeAsync(alice.Id);
+        var bobChallenge = await CreateChallengeAsync(bob.Id);
+        await PlayAsync(alice.Id, bobChallenge); // sa partie sur le défi de Bob
+        await PlayAsync(bob.Id, aliceChallenge); // la partie de Bob sur le défi d'Alice : part avec le défi
+        await PlayAsync(carol.Id, bobChallenge); // celle de Carol reste
+
+        (await alice.Client.PostAsJsonAsync("/api/players/me/delete", new DeleteMyAccount("Alice"), Ct)).EnsureSuccessStatusCode();
+
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_sessions"));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM playlists.play_sessions WHERE player_id = '{carol.Id}'"));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_answers"));
     }
 
     [Fact]
@@ -110,7 +159,7 @@ public class PlaylistsDataTests(PostgresFixture postgres) : IAsyncLifetime
             WHERE column_name IN ('player_id', 'owner_id', 'creator_id') AND table_schema = 'playlists'
             """))!;
 
-        Assert.Equal(["playlists.playlist_challenges.creator_id"], columns);
+        Assert.Equal(["playlists.play_sessions.player_id", "playlists.playlist_challenges.creator_id"], columns.Order(StringComparer.Ordinal));
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
