@@ -26,7 +26,11 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     /// <summary>Les morceaux dont Deezer n'a pas d'extrait : leur adresse manque du résultat.</summary>
     public HashSet<long> WithoutPreview { get; } = [];
 
-    public Task<IReadOnlyDictionary<long, string>> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyDictionary<long, string>>(
-            deezerTrackIds.Where(id => !WithoutPreview.Contains(id)).ToDictionary(id => id, id => $"https://cdn.example/p{id}.mp3"));
+    /// <summary>Les morceaux sur lesquels Deezer ne répond pas.</summary>
+    public HashSet<long> UnavailablePreview { get; } = [];
+
+    public Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
+        Task.FromResult(new PlaylistPreviews(
+            deezerTrackIds.Where(id => !WithoutPreview.Contains(id) && !UnavailablePreview.Contains(id)).ToDictionary(id => id, id => $"https://cdn.example/p{id}.mp3"),
+            deezerTrackIds.Where(UnavailablePreview.Contains).ToHashSet()));
 }

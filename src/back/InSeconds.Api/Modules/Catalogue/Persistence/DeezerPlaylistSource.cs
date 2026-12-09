@@ -53,10 +53,13 @@ public sealed class DeezerPlaylistSource(
         }
     }
 
-    public Task<IReadOnlyDictionary<long, string>> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct)
+    public async Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(deezerTrackIds);
-        return DeezerTrackPreviews.GetUrlsByDeezerIdAsync(previews, deezerTrackIds, ct);
+        var lookups = await DeezerTrackPreviews.LookupByDeezerIdAsync(previews, deezerTrackIds, ct);
+        var urls = lookups.Where(l => l.Value is PreviewLookup.Found).ToDictionary(l => l.Key, l => ((PreviewLookup.Found)l.Value).Url);
+        var unavailable = lookups.Where(l => l.Value is PreviewLookup.Unavailable).Select(l => l.Key).ToHashSet();
+        return new PlaylistPreviews(urls, unavailable);
     }
 
     private PlaylistContent ToContent(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks)

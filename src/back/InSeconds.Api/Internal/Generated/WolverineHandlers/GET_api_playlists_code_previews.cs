@@ -33,10 +33,10 @@ namespace Internal.Generated.WolverineHandlers
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
-            var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
-            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint").SetTag("http.route", "/api/playlists/{code}/previews").SetTag("http.request.method", "GET");
             
             // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
@@ -57,8 +57,8 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var challenge = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint.LoadAsync(code, efChallengeStore, httpContext.RequestAborted).ConfigureAwait(false);
-                var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint.Validate(challenge);
+                var previewsLoad = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint.LoadAsync(code, efChallengeStore, playlistSource, httpContext.RequestAborted).ConfigureAwait(false);
+                var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint.Validate(previewsLoad);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
                 {
@@ -68,7 +68,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistPreviewsResponse_response = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint.Get(challenge, playlistSource, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistPreviewsResponse_response = InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint.Get(previewsLoad);
 
                 
                 // Added by EF Core Transaction Middleware

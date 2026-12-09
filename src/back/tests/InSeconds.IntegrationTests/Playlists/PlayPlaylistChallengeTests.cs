@@ -123,6 +123,17 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal(string.Empty, response.Tracks.Single(t => t.Position == 3).PreviewUrl);
     }
 
+    [Fact]
+    public async Task Piege16_Extraits_DeezerQuiNeRepondPas_Donne503_JamaisUneAdresseVide()
+    {
+        _deezer.UnavailablePreview.Add(2);
+
+        var response = await _anonymous.GetAsync($"/api/playlists/{_code}/previews", Ct);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("playlists.deezer_unavailable", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
     // --- répondre ---
 
     [Fact]

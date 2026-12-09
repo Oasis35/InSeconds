@@ -25,6 +25,16 @@ public sealed class DeezerTrackPreviews(IPreviewProvider previews) : ITrackPrevi
     internal static async Task<IReadOnlyDictionary<long, string>> GetUrlsByDeezerIdAsync(
         IPreviewProvider previews, IEnumerable<long> deezerTrackIds, CancellationToken ct)
     {
+        var lookups = await LookupByDeezerIdAsync(previews, deezerTrackIds, ct);
+        return lookups
+            .Where(l => l.Value is PreviewLookup.Found)
+            .ToDictionary(l => l.Key, l => ((PreviewLookup.Found)l.Value).Url);
+    }
+
+    /// <summary>Le résultat brut de chaque demande (trouvé, sans extrait, ou Deezer qui n'a pas répondu), même plafond de parallélisme.</summary>
+    internal static async Task<IReadOnlyDictionary<long, PreviewLookup>> LookupByDeezerIdAsync(
+        IPreviewProvider previews, IEnumerable<long> deezerTrackIds, CancellationToken ct)
+    {
         using var gate = new SemaphoreSlim(MaxParallelLookups);
         var lookups = await Task.WhenAll(deezerTrackIds.Distinct().Select(async id =>
         {
@@ -38,9 +48,7 @@ public sealed class DeezerTrackPreviews(IPreviewProvider previews) : ITrackPrevi
                 gate.Release();
             }
         }));
-        return lookups
-            .Where(l => l.Lookup is PreviewLookup.Found)
-            .ToDictionary(l => l.Id, l => ((PreviewLookup.Found)l.Lookup).Url);
+        return lookups.ToDictionary(l => l.Id, l => l.Lookup);
     }
 
     public async Task<TrackPreview> GetAsync(TrackInfo track, CancellationToken ct)

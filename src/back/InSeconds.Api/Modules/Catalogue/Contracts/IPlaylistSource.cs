@@ -16,9 +16,10 @@ public interface IPlaylistSource
 
     /// <summary>
     /// L'adresse fraîche de l'extrait de ces morceaux, à demander au moment de jouer : elle est signée et expire au bout de 15 min (piège 14), jamais gardée.
-    /// Un morceau absent du résultat n'a pas d'extrait utilisable (Deezer n'en a pas, ou n'a pas répondu : le joueur peut alors le passer, piège 16). Une erreur imprévue ou une annulation de l'appelant remonte, comme pour <see cref="ITrackPreviews"/>.
+    /// Un morceau ni dans <see cref="PlaylistPreviews.Urls"/> ni dans <see cref="PlaylistPreviews.Unavailable"/> n'a pas d'extrait (Deezer l'a dit) : le joueur le passe.
+    /// Un morceau d'<see cref="PlaylistPreviews.Unavailable"/> est un morceau sur lequel Deezer n'a pas répondu : ce n'est pas une conclusion (piège 16), l'appelant redemande. Une erreur imprévue ou une annulation de l'appelant remonte, comme pour <see cref="ITrackPreviews"/>.
     /// </summary>
-    Task<IReadOnlyDictionary<long, string>> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
+    Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
 }
 
 /// <summary>Un morceau d'une playlist Deezer, jouable (Deezer annonce un extrait).</summary>
@@ -57,3 +58,6 @@ public abstract record PlaylistReading
     /// <summary>Pas de réponse exploitable (panne, délai, quota, lien court irrésolu) : l'état réel est inconnu.</summary>
     public sealed record Unavailable : PlaylistReading;
 }
+
+/// <summary>Les adresses d'extrait trouvées (par identifiant Deezer) et les morceaux sur lesquels Deezer n'a pas répondu.</summary>
+public sealed record PlaylistPreviews(IReadOnlyDictionary<long, string> Urls, IReadOnlySet<long> Unavailable);
