@@ -3,6 +3,15 @@ namespace InSeconds.Api.Modules.Catalogue.Domain;
 /// <summary>Le nom d'un morceau tel que Deezer le donne, pour reconnaître une autre version d'un morceau déjà connu.</summary>
 public sealed record TrackName(string Artist, string Title);
 
+/// <summary>Un candidat dont le clip reste à chercher : de quoi interroger YouTube (jamais journalisé, piège 36).</summary>
+public sealed record ClipTarget(int CandidateId, string Artist, string Title, int? DurationSeconds, int? Rank);
+
+/// <summary>Ce qu'une recherche de clip a trouvé : l'identifiant de la vidéo pour Found et Ambiguous, vide pour Missing.</summary>
+public sealed record ClipResult(int CandidateId, ClipState State, string? VideoId);
+
+/// <summary>Un clip déjà noté, à revérifier chez YouTube (toujours en ligne ?).</summary>
+public sealed record ClipCheck(int CandidateId, string VideoId);
+
 /// <summary>
 /// Les écritures et les lectures préalables du sas « À valider » : les candidats à l'ajout au pool. Séparé de <see cref="ICatalogueStore"/> :
 /// un candidat n'est jamais un morceau du pool, il n'y entre que par l'ajout.
@@ -70,4 +79,31 @@ public interface ICandidateStore
     /// tâche de suggestion appelle Deezer plusieurs secondes avant d'écrire : aucune transaction ne reste ouverte pendant ce temps.
     /// </summary>
     Task AddSuggestionsAsync(IReadOnlyCollection<Candidate> candidates, CancellationToken ct);
+
+    /// <summary>
+    /// Les candidats dont le clip est à chercher, au plus <paramref name="limit"/> : lus, ni écartés ni en cours d'ajout, sans identifiant ni état ;
+    /// puis ceux restés <see cref="ClipState.Missing"/> (moins de 2 essais, vérifiés il y a 7 jours ou plus). Rang décroissant (sans rang à la fin).
+    /// </summary>
+    Task<IReadOnlyList<ClipTarget>> ListClipTargetsAsync(int limit, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Parmi ces candidats, ceux sans identifiant ni état (jamais cherchés), pour une recherche à la demande.</summary>
+    Task<IReadOnlyList<ClipTarget>> FindClipTargetsAsync(IReadOnlyCollection<int> candidateIds, CancellationToken ct);
+
+    /// <summary>
+    /// Enregistre tout de suite (une requête par candidat) ce qu'une passe a trouvé : jamais sur un identifiant déjà posé (l'admin a pu en poser un
+    /// entre-temps), un candidat supprimé est ignoré. Chaque résultat compte un essai de plus et date la vérification.
+    /// </summary>
+    Task SaveClipResultsAsync(IReadOnlyCollection<ClipResult> results, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Les clips notés (identifiant posé) pas vérifiés depuis <paramref name="olderThan"/>, à revérifier chez YouTube.</summary>
+    Task<IReadOnlyList<ClipCheck>> ListClipsToCheckAsync(DateTimeOffset olderThan, CancellationToken ct);
+
+    /// <summary>Note que ces clips viennent d'être vérifiés et sont toujours en ligne.</summary>
+    Task MarkClipsCheckedAsync(IReadOnlyCollection<int> candidateIds, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Efface l'identifiant et l'état de ces candidats : leur clip a disparu, ils seront cherchés de nouveau.</summary>
+    Task ClearGoneClipsAsync(IReadOnlyCollection<int> candidateIds, CancellationToken ct);
+
+    /// <summary>Combien de candidats la liste de <see cref="ListClipTargetsAsync"/> rendrait, sans limite.</summary>
+    Task<int> CountClipTargetsAsync(CancellationToken ct);
 }

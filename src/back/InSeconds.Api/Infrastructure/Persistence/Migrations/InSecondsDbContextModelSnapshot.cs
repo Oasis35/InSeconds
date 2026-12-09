@@ -275,6 +275,25 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("vote_opened_at");
 
+                    b.Property<DateTimeOffset?>("YoutubeCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("youtube_checked_at");
+
+                    b.Property<short>("YoutubeSearchAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("youtube_search_attempts");
+
+                    b.Property<short?>("YoutubeState")
+                        .HasColumnType("smallint")
+                        .HasColumnName("youtube_state");
+
+                    b.Property<string>("YoutubeVideoId")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("youtube_video_id");
+
                     b.HasKey("Id")
                         .HasName("pk_candidates");
 
@@ -297,6 +316,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
 
                             t.HasCheckConstraint("ck_candidates_status", "status IN (0, 1, 2)");
+
+                            t.HasCheckConstraint("ck_candidates_youtube_search_attempts", "youtube_search_attempts >= 0");
+
+                            t.HasCheckConstraint("ck_candidates_youtube_state", "youtube_state IS NULL OR youtube_state IN (0, 1, 2, 3)");
+
+                            t.HasCheckConstraint("ck_candidates_youtube_video_id", "youtube_video_id IS NULL OR length(youtube_video_id) = 11");
                         });
                 });
 

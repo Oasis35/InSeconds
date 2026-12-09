@@ -26,6 +26,22 @@ public enum CandidateSource : short
     Contributor = 2,
 }
 
+/// <summary>Où en est la recherche du clip YouTube d'un candidat (piège 56 : seul l'identifiant de la vidéo est gardé).</summary>
+public enum ClipState : short
+{
+    /// <summary>Un clip a été trouvé sans ambiguïté (ou posé à la main par l'admin).</summary>
+    Found = 0,
+
+    /// <summary>Plusieurs clips plausibles : le premier est gardé, l'admin tranche.</summary>
+    Ambiguous = 1,
+
+    /// <summary>Aucun clip trouvé : la recherche est retentée dans la limite des essais.</summary>
+    Missing = 2,
+
+    /// <summary>L'admin a retiré le clip : il n'est plus cherché.</summary>
+    Cleared = 3,
+}
+
 /// <summary>
 /// Un morceau en attente de décision, dans le sas de l'admin : il n'est pas dans le pool, donc jamais tiré. L'admin l'écoute, puis l'ajoute au
 /// pool (il quitte alors le sas) ou l'écarte (il reste, écarté, pour ne pas être importé de nouveau). Seules les métadonnées de Deezer sont
@@ -81,6 +97,21 @@ public sealed class Candidate
 
     /// <summary>Dans combien de playlists suivies le morceau figurait quand la tâche de suggestion l'a déposé ; vide pour un morceau manuel ou proposé par un contributeur.</summary>
     public int? PlaylistCount { get; private set; }
+
+    /// <summary>La longueur d'un identifiant de vidéo YouTube.</summary>
+    public const int YoutubeVideoIdLength = 11;
+
+    /// <summary>L'identifiant de la vidéo YouTube du clip, seule donnée YouTube gardée (piège 56). Vide : pas de clip.</summary>
+    public string? YoutubeVideoId { get; private set; }
+
+    /// <summary>Où en est la recherche du clip ; vide : jamais cherché.</summary>
+    public ClipState? YoutubeState { get; private set; }
+
+    /// <summary>La dernière fois que la recherche ou la vérification du clip a répondu.</summary>
+    public DateTimeOffset? YoutubeCheckedAt { get; private set; }
+
+    /// <summary>Combien de recherches ont déjà été faites pour ce candidat.</summary>
+    public short YoutubeSearchAttempts { get; private set; }
 
     /// <summary>D'où vient le candidat ; l'écran de l'admin pourra filtrer dessus.</summary>
     public CandidateSource Source { get; private set; }
@@ -178,6 +209,25 @@ public sealed class Candidate
 
     /// <summary>Le morceau doit être relu chez Deezer avant de lire ses fans : pas encore lu, ou lu sans que l'artiste soit noté.</summary>
     public bool NeedsTrackRead => Status == CandidateStatus.Pending || (Status == CandidateStatus.Ready && ArtistId is null);
+
+    /// <summary>Pose le clip choisi par l'admin : trouvé, essais remis à zéro.</summary>
+    public void SetClip(string videoId, DateTimeOffset now)
+    {
+        if (videoId is not { Length: YoutubeVideoIdLength })
+            throw new ArgumentException("Un identifiant de vidéo YouTube fait 11 caractères.", nameof(videoId));
+        YoutubeVideoId = videoId;
+        YoutubeState = ClipState.Found;
+        YoutubeSearchAttempts = 0;
+        YoutubeCheckedAt = now;
+    }
+
+    /// <summary>Retire le clip : l'identifiant est effacé, l'état devient <see cref="ClipState.Cleared"/> (plus cherché).</summary>
+    public void RemoveClip(DateTimeOffset now)
+    {
+        YoutubeVideoId = null;
+        YoutubeState = ClipState.Cleared;
+        YoutubeCheckedAt = now;
+    }
 
     /// <summary>Note que Deezer ne connaît pas ce morceau.</summary>
     public void RecordNotFound(DateTimeOffset now)
