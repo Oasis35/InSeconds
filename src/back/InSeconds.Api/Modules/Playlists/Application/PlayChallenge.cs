@@ -52,12 +52,26 @@ public sealed record PlaylistTrackSlot(int Position, string PreviewUrl);
 
 public sealed record PlaylistPreviewsResponse(IReadOnlyList<PlaylistTrackSlot> Tracks);
 
+/// <summary>Le défi et ce que Deezer a répondu pour ses extraits (nul si le défi n'existe pas : rien n'est demandé à Deezer).</summary>
+public sealed record PreviewsLoad(Challenge? Challenge, PlaylistPreviews? Previews);
+
 public static class GetPlaylistPreviewsEndpoint
 {
-    public static Task<Challenge?> LoadAsync(string code, IChallengeStore store, CancellationToken ct) =>
-        GetPlaylistChallengeEndpoint.LoadAsync(code, store, ct);
+    public static async Task<PreviewsLoad> LoadAsync(string code, IChallengeStore store, IPlaylistSource source, CancellationToken ct)
+    {
+        var challenge = await GetPlaylistChallengeEndpoint.LoadAsync(code, store, ct);
+        if (challenge is null)
+            return new PreviewsLoad(null, null);
+        return new PreviewsLoad(challenge, await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct));
+    }
 
-    public static ProblemDetails Validate(Challenge? challenge) => challenge is null ? PlayChallenge.NotFound() : WolverineContinue.NoProblems;
+    /// <summary>Un morceau sur lequel Deezer n'a pas répondu n'est pas « sans extrait » (piège 16) : 503, le front redemande, le joueur ne passe rien.</summary>
+    public static ProblemDetails Validate(PreviewsLoad load) => load switch
+    {
+        { Challenge: null } => PlayChallenge.NotFound(),
+        { Previews.Unavailable.Count: > 0 } => PlaylistsProblems.DeezerUnavailable(),
+        _ => WolverineContinue.NoProblems,
+    };
 
     /// <summary>
     /// <c>GET /api/playlists/{code}/previews</c> : l'adresse fraîche de l'extrait de chaque morceau, **par rang** (ni artiste, ni titre, ni identifiant
@@ -68,11 +82,9 @@ public static class GetPlaylistPreviewsEndpoint
     [EnableRateLimiting(RateLimitPolicies.PlaylistsPreview)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static async Task<PlaylistPreviewsResponse> Get([NotBody] Challenge challenge, IPlaylistSource source, CancellationToken ct)
-    {
-        var urls = await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
-        return new PlaylistPreviewsResponse([.. challenge.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackSlot(t.Position, urls.GetValueOrDefault(t.DeezerTrackId, string.Empty)))]);
-    }
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public static PlaylistPreviewsResponse Get([NotBody] PreviewsLoad load) =>
+        new([.. load.Challenge!.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackSlot(t.Position, load.Previews!.Urls.GetValueOrDefault(t.DeezerTrackId, string.Empty)))]);
 }
 
 /// <summary>

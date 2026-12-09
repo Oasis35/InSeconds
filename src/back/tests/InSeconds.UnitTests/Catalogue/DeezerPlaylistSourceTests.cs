@@ -128,8 +128,18 @@ public class DeezerPlaylistSourceTests
 
         var urls = await Source(previews: previews).GetPreviewUrlsAsync([1, 2, 3, 3], CancellationToken.None);
 
-        Assert.Equal([1L, 3L], urls.Keys.Order());
+        Assert.Equal([1L, 3L], urls.Urls.Keys.Order());
+        Assert.Empty(urls.Unavailable);
         Assert.Equal(3, previews.Calls);
+    }
+
+    [Fact]
+    public async Task GetPreviewUrls_ADeezerOutageIsNotAMissingPreview()
+    {
+        var urls = await Source(previews: new FakePreviews(missing: [2], down: [3])).GetPreviewUrlsAsync([1, 2, 3], CancellationToken.None);
+
+        Assert.Equal([1L], urls.Urls.Keys);
+        Assert.Equal([3L], urls.Unavailable);
     }
 
     [Fact]
@@ -139,7 +149,7 @@ public class DeezerPlaylistSourceTests
 
         var urls = await Source(previews: previews).GetPreviewUrlsAsync([], CancellationToken.None);
 
-        Assert.Empty(urls);
+        Assert.Empty(urls.Urls);
         Assert.Equal(0, previews.Calls);
     }
 
@@ -187,7 +197,7 @@ public class DeezerPlaylistSourceTests
         public Task<ShortLinkLookup> ResolvePlaylistAsync(string shortLink, CancellationToken ct = default) => Task.FromResult(Reply);
     }
 
-    private sealed class FakePreviews(long[]? missing = null) : IPreviewProvider
+    private sealed class FakePreviews(long[]? missing = null, long[]? down = null) : IPreviewProvider
     {
         private int _inFlight;
         private int _calls;
@@ -207,6 +217,8 @@ public class DeezerPlaylistSourceTests
 
             await Task.Delay(20, ct);
             Interlocked.Decrement(ref _inFlight);
+            if (down?.Contains(deezerTrackId) == true)
+                return new PreviewLookup.Unavailable();
             return missing?.Contains(deezerTrackId) == true ? new PreviewLookup.Missing() : new PreviewLookup.Found($"u{deezerTrackId}");
         }
     }
