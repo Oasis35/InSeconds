@@ -192,12 +192,109 @@ public class VideoMatcherTests
     }
 
     [Fact]
-    public void Une_version_live_seule_reste_plausible()
+    public void Une_version_live_seule_est_ambigue_avec_son_identifiant_provisoire()
     {
         var match = VideoMatcher.Choose(Target(), [Video("live", "Daft Punk - One More Time (Live)", "Daft Punk")]);
 
-        Assert.Equal(ClipState.Found, match.State);
+        Assert.Equal(ClipState.Ambiguous, match.State);
         Assert.Equal("live", match.VideoId);
+    }
+
+    [Theory]
+    [InlineData("Daft Punk - One More Time (Cover)")]
+    [InlineData("Daft Punk - One More Time karaoke version")]
+    [InlineData("Daft Punk - One More Time (Instrumental)")]
+    public void Une_autre_version_seule_est_ambigue(string title)
+    {
+        var match = VideoMatcher.Choose(Target(), [Video("v", title, "Daft Punk")]);
+
+        Assert.Equal(ClipState.Ambiguous, match.State);
+        Assert.Equal("v", match.VideoId);
+    }
+
+    [Fact]
+    public void Titre_court_seul_est_ambigu_jamais_trouve()
+    {
+        var match = VideoMatcher.Choose(Target("Air", "You"), [Video("a", "Air - You", "Air")]);
+
+        Assert.Equal(ClipState.Ambiguous, match.State);
+        Assert.Equal("a", match.VideoId);
+    }
+
+    [Fact]
+    public void Titre_court_contenu_dans_un_autre_mot_n_est_pas_plausible()
+    {
+        var match = VideoMatcher.Choose(Target("Daft Punk", "It"), [Video("a", "Daft Punk - Wait", "Daft Punk"), Video("b", "Daft Punk hit", "Daft Punk")]);
+
+        Assert.Equal(ClipState.Missing, match.State);
+    }
+
+    [Fact]
+    public void Love_n_est_pas_dans_glove()
+    {
+        var match = VideoMatcher.Choose(Target("Daft Punk", "Love"), [Video("a", "Daft Punk - Glove", "Daft Punk")]);
+
+        Assert.Equal(ClipState.Missing, match.State);
+    }
+
+    [Fact]
+    public void Artiste_court_n_est_pas_dans_une_autre_chaine()
+    {
+        var match = VideoMatcher.Choose(Target("Air", "You"), [Video("a", "Thank You", "FairPlayTV")]);
+
+        Assert.Equal(ClipState.Missing, match.State);
+    }
+
+    [Fact]
+    public void Le_titre_sur_plusieurs_mots_ne_se_trouve_pas_a_cheval_sur_deux_mots()
+    {
+        var match = VideoMatcher.Choose(Target(), [Video("a", "Daft Punk - someone more timely", "Daft Punk")]);
+
+        Assert.Equal(ClipState.Missing, match.State);
+    }
+
+    [Fact]
+    public void L_artiste_ne_peut_pas_etre_trouve_dans_le_titre_du_morceau_lui_meme()
+    {
+        var target = Target("Queen", "Killer Queen");
+        var match = VideoMatcher.Choose(target, [Video("a", "Killer Queen (cover)", "Someone Else")]);
+
+        Assert.Equal(ClipState.Missing, match.State);
+    }
+
+    [Fact]
+    public void L_artiste_trouve_a_cote_du_titre_qui_le_contient_est_plausible()
+    {
+        var target = Target("Queen", "Killer Queen");
+        var match = VideoMatcher.Choose(target, [Video("a", "Queen - Killer Queen", "Queen Official")]);
+
+        Assert.Equal(ClipState.Found, match.State);
+    }
+
+    [Fact]
+    public void Chaine_qui_contient_seulement_le_nom_de_l_artiste_ne_vaut_pas_indice()
+    {
+        var match = VideoMatcher.Choose(Target(), [Video("a", "One More Time", "Daft Punk Fans United")]);
+
+        Assert.Equal(ClipState.Missing, match.State);
+    }
+
+    [Fact]
+    public void Un_morceau_nomme_Audio_n_est_pas_efface_par_le_bruit()
+    {
+        var match = VideoMatcher.Choose(Target("Daft Punk", "Audio"), [Video("a", "Daft Punk - Audio", "Daft Punk")]);
+
+        Assert.Equal(ClipState.Found, match.State);
+        Assert.Equal("a", match.VideoId);
+    }
+
+    [Fact]
+    public void Feat_sans_tiret_ne_mange_pas_le_titre()
+    {
+        var match = VideoMatcher.Choose(Target(), [Video("a", "Daft Punk ft. Someone One More Time", "Daft Punk")]);
+
+        Assert.Equal(ClipState.Found, match.State);
+        Assert.Equal("a", match.VideoId);
     }
 
     [Fact]
