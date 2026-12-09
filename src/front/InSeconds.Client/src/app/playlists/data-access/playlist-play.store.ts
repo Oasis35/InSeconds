@@ -1,8 +1,8 @@
-import { computed, effect, inject, untracked } from '@angular/core';
+import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SessionLoader } from '../../account/data-access/session-loader';
 import { SoundService } from '../../core/sound/sound.service';
-import { ListeningReporter, hintPatch } from '../../gameplay/data-access/round-listening';
+import { ListeningReporter, followChosenListening, requestRoundHint } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { HintError, RoundHint, firstHintSeconds, hintLevelAt } from '../../gameplay/domain/hint';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
@@ -211,17 +211,11 @@ export const PlaylistPlayStore = signalStore(
       /** Prend l'indice du morceau en cours (le serveur choisit le niveau d'après l'écoute qu'il a vue, piège 35). */
       async takeHint(): Promise<void> {
         if (store.phase() !== 'playing' || store.hint() !== null || store.hintLoading()) return;
-        const position = store.position();
-        patchState(store, { hintLoading: true, hintError: null });
-        try {
-          await listening.settled();
-          const outcome = await api.requestHint(store.sessionId(), position);
-          // Le joueur a changé de morceau pendant la demande : l'indice n'est plus pour cet écran.
-          if (store.position() !== position) return;
-          patchState(store, hintPatch(outcome));
-        } finally {
-          patchState(store, { hintLoading: false });
-        }
+        patchState(store, { hintError: null });
+        await requestRoundHint({
+          position: store.position(), currentPosition: () => store.position(), listening, request: position => api.requestHint(store.sessionId(), position),
+          patch: state => patchState(store, state),
+        });
       },
 
       /** Suit le palier choisi de la manche (appelé par le hook ci-dessous, jamais par un composant). */
@@ -234,14 +228,7 @@ export const PlaylistPlayStore = signalStore(
   withHooks({
     onInit(store) {
       const round = inject(TrackRoundStore);
-      // Chaque palier choisi part au serveur ; l'effet ne fait que suivre la manche, il ne lance jamais de son.
-      effect(() => {
-        const position = round.trackId();
-        const seconds = round.chosenSeconds();
-        untracked(() => {
-          if (position !== null) store.syncListening(position, seconds);
-        });
-      });
+      followChosenListening(round, (position, seconds) => store.syncListening(position, seconds));
     },
   }),
 );

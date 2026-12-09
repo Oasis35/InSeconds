@@ -1,4 +1,6 @@
+import { effect, untracked } from '@angular/core';
 import { HintError, HintOutcome, RoundHint } from '../domain/hint';
+import { TrackRoundStore } from './track-round.store';
 
 /**
  * Les écoutes d'une partie serveur, envoyées dans l'ordre (le serveur garde le maximum vu : son plancher d'écoute ne descend jamais, piège 35) et
@@ -46,4 +48,39 @@ export function hintPatch(outcome: HintOutcome): HintPatch {
   if (outcome.kind === 'ok') return { hint: outcome.hint, hintsRemaining: outcome.hintsRemaining };
   if (outcome.kind === 'limit') return { hintsRemaining: 0 };
   return { hintError: outcome.kind };
+}
+
+/** Ce que la demande d'un indice change à l'état, en plus de son résultat : le chargement. */
+export type HintState = HintPatch & { readonly hintLoading?: boolean };
+
+/**
+ * Prend l'indice du morceau `position` : la demande attend que l'écoute choisie soit partie au serveur (c'est d'après ce qu'il a vu qu'il choisit
+ * le niveau, piège 35), puis son résultat se pose par `patch`. Le joueur qui a changé de morceau pendant la demande ne reçoit rien.
+ */
+export async function requestRoundHint(o: {
+  readonly position: number;
+  readonly currentPosition: () => number;
+  readonly listening: ListeningReporter;
+  readonly request: (position: number) => Promise<HintOutcome>;
+  readonly patch: (state: HintState) => void;
+}): Promise<void> {
+  o.patch({ hintLoading: true });
+  try {
+    await o.listening.settled();
+    const outcome = await o.request(o.position);
+    if (o.currentPosition() === o.position) o.patch(hintPatch(outcome));
+  } finally {
+    o.patch({ hintLoading: false });
+  }
+}
+
+/** Chaque palier choisi de la manche part au serveur ; l'effet ne fait que suivre la manche, il ne lance jamais de son. À appeler dans un contexte d'injection. */
+export function followChosenListening(round: InstanceType<typeof TrackRoundStore>, sync: (position: number, seconds: number) => void): void {
+  effect(() => {
+    const position = round.trackId();
+    const seconds = round.chosenSeconds();
+    untracked(() => {
+      if (position !== null) sync(position, seconds);
+    });
+  });
 }
