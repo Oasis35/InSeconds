@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SessionLoader } from '../../account/data-access/session-loader';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
-import { ListeningReporter, followChosenListening, requestRoundHint } from '../../gameplay/data-access/round-listening';
+import { createRoundSync, followChosenListening } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { AnsweredTrack, DailySettings, ResumedTrack, StartedSession, TrackSlot } from '../domain/daily';
 import { toRoundResult } from '../domain/round-result';
@@ -97,8 +97,12 @@ export const DailyRoundStore = signalStore(
     };
   }),
   withMethods((store, api = inject(DailyApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), home = inject(HomeStore), sounds = inject(SoundService)) => {
-    /** Les écoutes envoyées au serveur se suivent : le serveur garde le maximum vu. */
-    const listening = new ListeningReporter((position, seconds) => api.updateListening(store.sessionId(), position, seconds));
+    // L'écoute et les indices se suivent au serveur dans l'ordre : le serveur garde le maximum vu (piège 35).
+    const sync = createRoundSync({
+      isPlaying: () => store.phase() === 'playing', sessionId: () => store.sessionId(), position: () => store.position(), hasHint: () => store.hint() !== null,
+      hintLoading: () => store.hintLoading(), sendListening: (position, seconds) => api.updateListening(store.sessionId(), position, seconds),
+      requestHint: position => api.requestHint(store.sessionId(), position), patch: state => patchState(store, state),
+    });
 
     /**
      * Redemande l'extrait d'un morceau à une adresse fraîche (la signature Deezer expire, piège 14) : la reprise de la partie en donne
@@ -128,7 +132,7 @@ export const DailyRoundStore = signalStore(
     const startTrack = (position: number, resumed: ResumedTrack | null) => {
       const settings = store.settings();
       if (!settings) return;
-      listening.forget(position);
+      sync.forget(position);
       const next = store.tracks().find(t => t.position === position + 1)?.previewUrl || null;
       patchState(store, { position, hint: resumed?.hint ?? null, hintError: null });
       round.start(configOf(position, settings, resumed), next);
@@ -307,24 +311,9 @@ export const DailyRoundStore = signalStore(
         return 'home';
       },
 
-      /**
-       * Prend l'indice du morceau en cours. La demande attend que l'écoute choisie soit partie au serveur : c'est d'après ce qu'il a vu qu'il choisit le
-       * niveau (piège 35). Le niveau est figé à la prise ; un refus attendu ne change rien à l'écran, sauf « plus d'indice » qui vide le stock.
-       */
-      async takeHint(): Promise<void> {
-        if (store.phase() !== 'playing' || store.hint() !== null || store.hintLoading()) return;
-        patchState(store, { hintError: null });
-        await requestRoundHint({
-          position: store.position(), currentPosition: () => store.position(), listening, request: position => api.requestHint(store.sessionId(), position),
-          patch: state => patchState(store, state),
-        });
-      },
+      takeHint: sync.takeHint,
 
-      /** Suit le palier choisi de la manche (appelé par le hook ci-dessous, jamais par un composant). */
-      syncListening(position: number, seconds: number): void {
-        if (store.phase() !== 'playing' || store.sessionId() === 0 || position < 1 || !listening.isNew(position, seconds)) return;
-        listening.report(position, seconds);
-      },
+      syncListening: sync.syncListening,
     };
   }),
   withHooks({

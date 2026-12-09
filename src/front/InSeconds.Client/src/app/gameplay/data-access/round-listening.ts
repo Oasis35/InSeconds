@@ -40,7 +40,7 @@ export class ListeningReporter {
 export interface HintPatch {
   readonly hint?: RoundHint;
   readonly hintsRemaining?: number;
-  readonly hintError?: HintError;
+  readonly hintError?: HintError | null;
 }
 
 /** Le changement d'état qu'un refus ou un succès du serveur entraîne : « plus d'indice » vide le stock, tout autre refus se dit (un clic sans effet ne dit pas pourquoi). */
@@ -83,4 +83,41 @@ export function followChosenListening(round: InstanceType<typeof TrackRoundStore
       if (position !== null) sync(position, seconds);
     });
   });
+}
+
+/** Ce que la synchro d'une partie serveur lit de l'état du mode (ses signals) et ce qu'elle y écrit ; les deux stores l'ont tel quel. */
+export interface RoundSyncHost {
+  readonly isPlaying: () => boolean;
+  readonly sessionId: () => number;
+  readonly position: () => number;
+  readonly hasHint: () => boolean;
+  readonly hintLoading: () => boolean;
+  readonly sendListening: (position: number, seconds: number) => Promise<void>;
+  readonly requestHint: (position: number) => Promise<HintOutcome>;
+  readonly patch: (state: HintState) => void;
+}
+
+/**
+ * L'écoute et les indices d'une partie serveur, la même pour tous les modes : le palier choisi part au serveur (`syncListening`), l'indice se
+ * prend au clic (`takeHint`) après que l'écoute est partie. Le mode fournit ses états et ses appels d'API.
+ */
+export function createRoundSync(host: RoundSyncHost) {
+  const listening = new ListeningReporter(host.sendListening);
+  return {
+    /** Un morceau qui démarre : son écoute repart de zéro. */
+    forget: (position: number) => listening.forget(position),
+
+    /** Suit le palier choisi de la manche (appelé par le hook du store, jamais par un composant). */
+    syncListening(position: number, seconds: number): void {
+      if (!host.isPlaying() || host.sessionId() === 0 || position < 1 || !listening.isNew(position, seconds)) return;
+      listening.report(position, seconds);
+    },
+
+    /** Prend l'indice du morceau en cours ; un indice déjà pris ou en route ne se redemande pas. */
+    async takeHint(): Promise<void> {
+      if (!host.isPlaying() || host.hasHint() || host.hintLoading()) return;
+      host.patch({ hintError: null });
+      await requestRoundHint({ position: host.position(), currentPosition: host.position, listening, request: host.requestHint, patch: host.patch });
+    },
+  };
 }
