@@ -9,8 +9,6 @@ namespace InSeconds.Deezer;
 /// </summary>
 public sealed class CachedTrackSearch(ITrackSearch inner, IMemoryCache cache) : ITrackSearch
 {
-    internal static readonly TimeSpan Ttl = TimeSpan.FromHours(1);
-
     public async Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
     {
         var key = $"deezer:search:{limit}:{query.Trim().ToLowerInvariant()}";
@@ -20,9 +18,9 @@ public sealed class CachedTrackSearch(ITrackSearch inner, IMemoryCache cache) : 
         var lookup = await inner.SearchAsync(query, limit, ct);
 
         // Jamais un échec, ni une recherche sans résultat : un catalogue qui s'enrichit, ou un incident chez
-        // Deezer qui renverrait une liste vide en 200, ne doit pas figer « aucun résultat » pendant une heure.
+        // Deezer qui renverrait une liste vide en 200, ne doit pas figer « aucun résultat » pendant 24 h.
         if (lookup is SearchLookup.Found { Tracks.Count: > 0 } found)
-            cache.Set(key, found, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = Ttl, Size = 1 });
+            cache.Set(key, found, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = DeezerCache.Ttl, Size = 1 });
 
         return lookup;
     }

@@ -27,7 +27,7 @@ public static class DeezerServiceCollectionExtensions
     /// <summary>
     /// Enregistre le client Deezer et ses sept ports, tous le client brut, l'état réel chez Deezer.
     /// <see cref="IPreviewProvider"/> n'a pas de cache : Deezer signe ses adresses d'extrait pour 15 min
-    /// seulement (piège 14). La recherche publique demande <see cref="CachedTrackSearch"/>. Ce sont des
+    /// seulement (piège 14). La recherche publique demande <see cref="CachedTrackSearch"/>, la lecture d'une playlist par un mode <see cref="CachedTrackListSource"/>. Ce sont des
     /// fabriques : l'API déclare ces types à Wolverine en service location (<c>WolverineSetup</c>).
     /// </summary>
     public static IServiceCollection AddDeezer(this IServiceCollection services, IConfiguration configuration)
@@ -62,6 +62,8 @@ public static class DeezerServiceCollectionExtensions
         services.AddTransient<IPreviewProvider>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IPreviewAudioSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient(sp => new CachedTrackSearch(
+            sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory));
+        services.AddTransient(sp => new CachedTrackListSource(
             sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory));
         return services;
     }

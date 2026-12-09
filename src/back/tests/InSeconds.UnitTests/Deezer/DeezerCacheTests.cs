@@ -61,7 +61,7 @@ public class DeezerCacheTests
     // ---------- Recherches ----------
 
     [Fact]
-    public async Task Recherche_MiseEnCachePour1h_UneSeuleRequete_CleNormalisee()
+    public async Task Recherche_MiseEnCachePour24h_UneSeuleRequete_CleNormalisee()
     {
         var inner = new ScriptedSearch([Track(1)]);
         var search = new CachedTrackSearch(inner, _recording);
@@ -72,7 +72,7 @@ public class DeezerCacheTests
         Assert.Same(first, second);
         Assert.Equal(1, inner.Calls);
         var entry = Assert.Single(_recording.Entries);
-        Assert.Equal(TimeSpan.FromHours(1), entry.Ttl);
+        Assert.Equal(TimeSpan.FromHours(24), entry.Ttl);
         Assert.Equal(1, entry.Size);
         Assert.Equal(CacheItemPriority.Normal, entry.Priority);
     }
@@ -139,6 +139,97 @@ public class DeezerCacheTests
         cache.Clear();
 
         Assert.False(cache.Memory.TryGetValue("deezer:search:20:daft punk", out _));
+    }
+
+    // ---------- Playlists ----------
+
+    [Fact]
+    public async Task Playlist_InfoEtMorceaux_GardesPour24h_UneSeuleRequeteChacun()
+    {
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(7, "Ma playlist", 1)), new TrackListLookup.Found([Track(1)]));
+        var lists = new CachedTrackListSource(inner, _recording);
+
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+
+        Assert.Equal(1, inner.InfoCalls);
+        Assert.Equal(1, inner.TracksCalls);
+        Assert.All(_recording.Entries, e => Assert.Equal(TimeSpan.FromHours(24), e.Ttl));
+        Assert.Equal([1, CachedTrackListSource.TracksSize], _recording.Entries.Select(e => e.Size));
+    }
+
+    [Fact]
+    public async Task Playlist_EchecOuIntrouvable_JamaisMisEnCache()
+    {
+        var inner = new ScriptedLists(new PlaylistInfoLookup.NotFound(), new TrackListLookup.Unavailable());
+        var lists = new CachedTrackListSource(inner, _recording);
+
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+
+        Assert.Empty(_recording.Entries);
+        Assert.Equal(2, inner.InfoCalls);
+        Assert.Equal(2, inner.TracksCalls);
+    }
+
+    [Fact]
+    public async Task Playlist_LaLimiteEtLIdentifiantFontPartieDeLaCle_EtLePalmaresN_EstPasGarde()
+    {
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Unavailable(), new TrackListLookup.Found([Track(1)]));
+        var lists = new CachedTrackListSource(inner, _recording);
+
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+        await lists.GetPlaylistTracksAsync(7, 50, Ct);
+        await lists.GetPlaylistTracksAsync(8, 100, Ct);
+        await lists.GetChartTracksAsync(10, Ct);
+        await lists.GetChartTracksAsync(10, Ct);
+
+        Assert.Equal(3, inner.TracksCalls);
+        Assert.Equal(2, inner.ChartCalls);
+    }
+
+    [Fact]
+    public async Task Playlist_CacheBorne_UneTailleSurChaqueEntree()
+    {
+        using var cache = new DeezerCache();
+        var lists = new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(7, "P", 1)), new TrackListLookup.Found([Track(1)])), cache.Memory);
+
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+
+        Assert.True(cache.Memory.TryGetValue("deezer:playlist:7:info", out _));
+        Assert.True(cache.Memory.TryGetValue("deezer:playlist:7:tracks:100", out _));
+    }
+
+    private sealed class ScriptedLists(PlaylistInfoLookup info, TrackListLookup tracks) : ITrackListSource
+    {
+        public int InfoCalls { get; private set; }
+
+        public int TracksCalls { get; private set; }
+
+        public int ChartCalls { get; private set; }
+
+        public Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
+        {
+            InfoCalls++;
+            return Task.FromResult(info);
+        }
+
+        public Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default)
+        {
+            TracksCalls++;
+            return Task.FromResult(tracks);
+        }
+
+        public Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default)
+        {
+            ChartCalls++;
+            return Task.FromResult(tracks);
+        }
     }
 
     private static DeezerTrack Track(long id) => new(id, "Daft Punk", "One More Time", "https://p.mp3", null, 2000, 1, null);

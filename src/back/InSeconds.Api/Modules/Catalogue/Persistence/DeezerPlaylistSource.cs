@@ -7,11 +7,11 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
 /// <summary>
 /// Lit une playlist Deezer pour un mode : l'entrée se lit par
-/// <see cref="PlaylistInput.ResolveAsync"/>, puis le titre et les morceaux par <see cref="ITrackListSource"/>. Rien n'est écrit en base ni gardé : les adresses d'extrait sont
+/// <see cref="PlaylistInput.ResolveAsync"/>, puis le titre et les morceaux par <see cref="CachedTrackListSource"/> (gardés 24 h). Rien n'est écrit en base : les adresses d'extrait sont
 /// signées pour 15 min, chaque demande en redemande de fraîches (piège 14), au plus <see cref="DeezerTrackPreviews.MaxParallelLookups"/> à la fois (piège 16).
 /// </summary>
 public sealed class DeezerPlaylistSource(
-    ITrackListSource lists,
+    CachedTrackListSource lists,
     IShortLinkResolver shortLinks,
     IPreviewProvider previews,
     IOptionsMonitor<CatalogueOptions> options) : IPlaylistSource
