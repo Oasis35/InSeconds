@@ -19,7 +19,7 @@ public sealed class YouTubeOptions
 public static class YouTubeServiceCollectionExtensions
 {
     /// <summary>
-    /// Enregistre le client YouTube, ses deux ports et le cache des lectures (singleton, mémoire seulement). Résilience sans nouvelle tentative (une recherche coûte 100 unités de quota par
+    /// Enregistre le client YouTube, ses deux ports et le cache des lectures (magasin singleton, cache transitoire, mémoire seulement). Résilience sans nouvelle tentative (une recherche coûte 100 unités de quota par
     /// jour). Les journaux automatiques du client HTTP sont retirés : ils écriraient l'adresse de chaque requête, et donc la clé d'API
     /// (paramètre <c>key</c>).
     /// </summary>
@@ -45,7 +45,8 @@ public static class YouTubeServiceCollectionExtensions
 
         services.AddTransient<IVideoSearch>(sp => sp.GetRequiredService<YouTubeClient>());
         services.AddTransient<IVideoDetailsSource>(sp => sp.GetRequiredService<YouTubeClient>());
-        services.AddSingleton<VideoDetailsCache>();
+        services.AddSingleton<VideoDetailsStore>();
+        services.AddTransient<VideoDetailsCache>();
         return services;
     }
 

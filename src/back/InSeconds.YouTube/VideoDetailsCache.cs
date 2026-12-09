@@ -12,20 +12,17 @@ public sealed record VideoReadResult(IReadOnlyDictionary<string, CachedVideo> Vi
 /// Le cache des lectures de vidéos (durée, vues, disponibilité) : 24 h de fraîcheur ; une valeur plus ancienne ne sert que si YouTube
 /// ne peut pas répondre (quota atteint ou panne), et au plus 7 jours, marquée <see cref="CachedVideo.Stale"/>. Une vidéo absente de la
 /// réponse (supprimée, privée) est absente du résultat et retirée du cache. Mémoire seulement, rien n'est jamais écrit en base.
-/// Instance de cache dédiée, bornée (piège 24) : une entrée pèse 1. Aucun verrou par clé : deux lectures simultanées d'un même
+/// Le magasin est un singleton (<see cref="VideoDetailsStore"/>), ce cache est transitoire. Aucun verrou par clé : deux lectures simultanées d'un même
 /// identifiant manquant font chacune leur appel et la dernière écriture l'emporte (valeurs immuables, donc sans corruption possible).
 /// </summary>
-public sealed class VideoDetailsCache(IVideoDetailsSource source, TimeProvider time) : IDisposable
+public sealed class VideoDetailsCache(VideoDetailsStore store, IVideoDetailsSource source, TimeProvider time)
 {
-    public const int SizeLimit = 2000;
 
     public static readonly TimeSpan Freshness = TimeSpan.FromHours(24);
 
     public static readonly TimeSpan MaxStaleAge = TimeSpan.FromDays(7);
 
-    private readonly MemoryCache _memory = new(new MemoryCacheOptions { SizeLimit = SizeLimit });
-
-    private sealed record Entry(VideoDetails Details, DateTimeOffset ReadAt);
+    private MemoryCache _memory => store.Memory;
 
     public async Task<VideoReadResult> GetAsync(IReadOnlyCollection<string> videoIds, CancellationToken ct)
     {
@@ -101,6 +98,21 @@ public sealed class VideoDetailsCache(IVideoDetailsSource source, TimeProvider t
 
     private void Store(VideoDetails details, DateTimeOffset readAt) =>
         _memory.Set(details.VideoId, new Entry(details, readAt), new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = MaxStaleAge });
+}
 
-    public void Dispose() => _memory.Dispose();
+/// <summary>Une entrée gardée par <see cref="VideoDetailsStore"/> : les détails et la date de lecture, rien d'autre.</summary>
+internal sealed record Entry(VideoDetails Details, DateTimeOffset ReadAt);
+
+/// <summary>
+/// Le magasin mémoire des lectures, en singleton pour que les entrées survivent d'un appel à l'autre. Il est séparé de
+/// <see cref="VideoDetailsCache"/> (transitoire) pour ne pas figer le client HTTP typé de YouTube pour toute la vie du processus
+/// (rotation des gestionnaires et du DNS, état du coupe-circuit). Instance dédiée, bornée (piège 24) : une entrée pèse 1.
+/// </summary>
+public sealed class VideoDetailsStore : IDisposable
+{
+    public const int SizeLimit = 2000;
+
+    internal MemoryCache Memory { get; } = new(new MemoryCacheOptions { SizeLimit = SizeLimit });
+
+    public void Dispose() => Memory.Dispose();
 }

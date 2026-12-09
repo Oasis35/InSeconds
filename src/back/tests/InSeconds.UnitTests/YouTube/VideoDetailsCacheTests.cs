@@ -1,4 +1,6 @@
 using InSeconds.YouTube;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace InSeconds.UnitTests.YouTube;
@@ -36,7 +38,28 @@ public class VideoDetailsCacheTests
     {
         var source = new FakeSource();
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
-        return (new VideoDetailsCache(source, time), source, time);
+        return (new VideoDetailsCache(new VideoDetailsStore(), source, time), source, time);
+    }
+
+    [Fact]
+    public async Task ParLeConteneur_LaSourceNEstPasFigee_EtLesEntreesSontPartagees()
+    {
+        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["YouTube:ResilienceEnabled"] = "false" }).Build();
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        services.AddYouTube(config);
+        await using var provider = services.BuildServiceProvider();
+
+        var first = provider.GetRequiredService<VideoDetailsCache>();
+        var second = provider.GetRequiredService<VideoDetailsCache>();
+        Assert.NotSame(first, second);
+        Assert.NotSame(provider.GetRequiredService<IVideoDetailsSource>(), provider.GetRequiredService<IVideoDetailsSource>());
+        Assert.Same(provider.GetRequiredService<VideoDetailsStore>(), provider.GetRequiredService<VideoDetailsStore>());
+
+        first.Prime([Video("a")]);
+        var result = await second.GetAsync(["a"], Ct);
+        Assert.Equal("a", result.Videos["a"].Details.VideoId);
     }
 
     [Fact]
