@@ -1,0 +1,212 @@
+using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Deezer;
+using Microsoft.Extensions.Options;
+
+namespace InSeconds.UnitTests.Catalogue;
+
+/// <summary>La lecture d'une playlist Deezer collée par un joueur : les trois cas distincts, les morceaux jouables seuls, les extraits frais.</summary>
+public class DeezerPlaylistSourceTests
+{
+    private static DeezerTrack Track(long id, string? preview = "https://cdn/x.mp3", string title = "Titre", string artist = "Artiste", string? cover = "abc") =>
+        new(id, artist, title, preview, cover, null, null, null);
+
+    private static DeezerPlaylistSource Source(
+        FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null) =>
+        new(lists ?? new FakeLists(), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
+
+    [Theory]
+    [InlineData("123456")]
+    [InlineData("https://www.deezer.com/fr/playlist/123456")]
+    [InlineData("deezer.com/playlist/123456?utm_source=x")]
+    public async Task Read_AcceptsAnIdOrALongLink(string input)
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2)] };
+
+        var reading = await Source(lists).ReadAsync(input, 100, CancellationToken.None);
+
+        var found = Assert.IsType<PlaylistReading.Found>(reading);
+        Assert.Equal(123456, lists.InfoId);
+        Assert.Equal("Ma playlist", found.Playlist.Title);
+        Assert.Equal(2, found.Playlist.Tracks.Count);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("pas une playlist")]
+    [InlineData("https://www.deezer.com/fr/album/123")]
+    [InlineData("https://exemple.test/playlist/123")]
+    public async Task Read_AnythingElse_IsNotAPlaylist_AndNothingIsAskedOfDeezer(string input)
+    {
+        var lists = new FakeLists();
+
+        var reading = await Source(lists).ReadAsync(input, 100, CancellationToken.None);
+
+        Assert.IsType<PlaylistReading.NotAPlaylist>(reading);
+        Assert.Null(lists.InfoId);
+    }
+
+    [Fact]
+    public async Task Read_ShortLink_IsResolvedThenRead()
+    {
+        var lists = new FakeLists { Tracks = [Track(1)] };
+        var shortLinks = new FakeShortLinks { Reply = new ShortLinkLookup.Found(777) };
+
+        var reading = await Source(lists, shortLinks).ReadAsync("https://link.deezer.com/s/abcdef", 100, CancellationToken.None);
+
+        Assert.IsType<PlaylistReading.Found>(reading);
+        Assert.Equal(777, lists.InfoId);
+    }
+
+    [Fact]
+    public async Task Read_ShortLinkToAnotherPage_IsNotAPlaylist_AndAnOutageStaysUnavailable()
+    {
+        var other = await Source(shortLinks: new FakeShortLinks { Reply = new ShortLinkLookup.NotAPlaylist() })
+            .ReadAsync("https://link.deezer.com/s/abcdef", 100, CancellationToken.None);
+        var down = await Source(shortLinks: new FakeShortLinks { Reply = new ShortLinkLookup.Unavailable() })
+            .ReadAsync("https://link.deezer.com/s/abcdef", 100, CancellationToken.None);
+
+        Assert.IsType<PlaylistReading.NotAPlaylist>(other);
+        Assert.IsType<PlaylistReading.Unavailable>(down);
+    }
+
+    [Fact]
+    public async Task Read_KeepsOnlyPlayableTracks_WithoutDuplicates_InDeezerOrder()
+    {
+        var lists = new FakeLists { Tracks = [Track(3), Track(1, preview: null), Track(2, preview: ""), Track(3), Track(4)] };
+
+        var reading = await Source(lists).ReadAsync("1", 100, CancellationToken.None);
+
+        var found = Assert.IsType<PlaylistReading.Found>(reading);
+        Assert.Equal([3L, 4L], found.Playlist.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal(5, found.Playlist.AnnouncedTrackCount);
+    }
+
+    [Fact]
+    public async Task Read_GivesCleanTitleAndCoverUrl_AndNoCoverWithoutHash()
+    {
+        var lists = new FakeLists { Tracks = [Track(1, title: "Titre (Remastered 2011)", cover: "hash1"), Track(2, cover: null)] };
+
+        var found = Assert.IsType<PlaylistReading.Found>(await Source(lists).ReadAsync("1", 100, CancellationToken.None));
+
+        Assert.Equal("Titre (Remastered 2011)", found.Playlist.Tracks[0].Title);
+        Assert.Equal("Titre", found.Playlist.Tracks[0].DisplayTitle);
+        Assert.Contains("hash1", found.Playlist.Tracks[0].CoverUrl);
+        Assert.Null(found.Playlist.Tracks[1].CoverUrl);
+    }
+
+    [Fact]
+    public async Task Read_ClampsTheLimitAskedOfDeezer()
+    {
+        var lists = new FakeLists { Tracks = [Track(1)] };
+
+        await Source(lists).ReadAsync("1", 100_000, CancellationToken.None);
+        Assert.Equal(DeezerPlaylistSource.MaxTracksCap, lists.TracksLimit);
+
+        await Source(lists).ReadAsync("1", 0, CancellationToken.None);
+        Assert.Equal(1, lists.TracksLimit);
+    }
+
+    [Fact]
+    public async Task Read_DeezerAnswers_ArePassedOnWithoutConcludingOnAnOutage()
+    {
+        var notFound = await Source(new FakeLists { Info = new PlaylistInfoLookup.NotFound() }).ReadAsync("1", 10, CancellationToken.None);
+        var infoDown = await Source(new FakeLists { Info = new PlaylistInfoLookup.Unavailable() }).ReadAsync("1", 10, CancellationToken.None);
+        var tracksDown = await Source(new FakeLists { TracksReply = new TrackListLookup.Unavailable() }).ReadAsync("1", 10, CancellationToken.None);
+        var tracksGone = await Source(new FakeLists { TracksReply = new TrackListLookup.NotFound() }).ReadAsync("1", 10, CancellationToken.None);
+
+        Assert.IsType<PlaylistReading.NotFound>(notFound);
+        Assert.IsType<PlaylistReading.Unavailable>(infoDown);
+        Assert.IsType<PlaylistReading.Unavailable>(tracksDown);
+        Assert.IsType<PlaylistReading.NotFound>(tracksGone);
+    }
+
+    [Fact]
+    public async Task GetPreviewUrls_KeepsOnlyFoundPreviews_AndAsksOncePerTrack()
+    {
+        var previews = new FakePreviews(missing: [2]);
+
+        var urls = await Source(previews: previews).GetPreviewUrlsAsync([1, 2, 3, 3], CancellationToken.None);
+
+        Assert.Equal([1L, 3L], urls.Keys.Order());
+        Assert.Equal(3, previews.Calls);
+    }
+
+    [Fact]
+    public async Task GetPreviewUrls_NeverRunsMoreLookupsAtOnceThanTheCap()
+    {
+        var previews = new FakePreviews();
+
+        await Source(previews: previews).GetPreviewUrlsAsync([.. Enumerable.Range(1, 12).Select(i => (long)i)], CancellationToken.None);
+
+        Assert.InRange(previews.MaxInFlight, 1, DeezerTrackPreviews.MaxParallelLookups);
+    }
+
+    private sealed class FakeLists : ITrackListSource
+    {
+        public long? InfoId { get; private set; }
+
+        public int TracksLimit { get; private set; }
+
+        public PlaylistInfoLookup Info { get; set; } = new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(1, "Ma playlist", 5));
+
+        public IReadOnlyList<DeezerTrack> Tracks { get; set; } = [];
+
+        public TrackListLookup? TracksReply { get; set; }
+
+        public Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
+        {
+            InfoId = playlistId;
+            return Task.FromResult(Info);
+        }
+
+        public Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default)
+        {
+            TracksLimit = limit;
+            return Task.FromResult(TracksReply ?? new TrackListLookup.Found(Tracks));
+        }
+
+        public Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeShortLinks : IShortLinkResolver
+    {
+        public ShortLinkLookup Reply { get; set; } = new ShortLinkLookup.NotAPlaylist();
+
+        public Task<ShortLinkLookup> ResolvePlaylistAsync(string shortLink, CancellationToken ct = default) => Task.FromResult(Reply);
+    }
+
+    private sealed class FakePreviews(long[]? missing = null) : IPreviewProvider
+    {
+        private int _inFlight;
+        private int _calls;
+
+        public int MaxInFlight { get; private set; }
+
+        public int Calls => _calls;
+
+        public async Task<PreviewLookup> GetPreviewAsync(long deezerTrackId, CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _calls);
+            var now = Interlocked.Increment(ref _inFlight);
+            lock (this)
+            {
+                MaxInFlight = Math.Max(MaxInFlight, now);
+            }
+
+            await Task.Delay(20, ct);
+            Interlocked.Decrement(ref _inFlight);
+            return missing?.Contains(deezerTrackId) == true ? new PreviewLookup.Missing() : new PreviewLookup.Found($"u{deezerTrackId}");
+        }
+    }
+
+    private sealed class FixedOptions(CatalogueOptions value) : IOptionsMonitor<CatalogueOptions>
+    {
+        public CatalogueOptions CurrentValue => value;
+
+        public CatalogueOptions Get(string? name) => value;
+
+        public IDisposable? OnChange(Action<CatalogueOptions, string?> listener) => null;
+    }
+}
