@@ -38,12 +38,16 @@ public static class CreatePlaylistChallengeEndpoint
         // Le droit testeur n'appartient qu'aux comptes : il couvre « créer exige un compte ». Relu en base (cache d'une minute), jamais dans le cookie.
         if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
             return new ChallengeCreation(playerId, false, false, null);
-        // Deux créations simultanées (double clic) ne dépassent pas la limite de défis.
-        await store.LockCreatorAsync(playerId, ct);
+        // Le quota de Deezer n'est touché qu'une fois le droit et la limite vérifiés. Le texte collé n'est jamais journalisé (piège 36).
         if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
             return new ChallengeCreation(playerId, true, true, null);
-        // Le quota de Deezer n'est touché qu'une fois le droit et la limite vérifiés. Le texte collé n'est jamais journalisé (piège 36).
-        return new ChallengeCreation(playerId, true, false, await source.ReadAsync(request.Playlist, rules.MaxPlaylistTracksRead, ct));
+        var reading = await source.ReadAsync(request.Playlist, rules.MaxPlaylistTracksRead, ct);
+        // Le verrou n'est pris qu'après la lecture chez Deezer (qui peut durer) : il ne tient la transaction que le temps du recomptage. Deux créations
+        // simultanées (double clic) ne dépassent pas la limite de défis : la seconde recompte une fois la première validée.
+        await store.LockCreatorAsync(playerId, ct);
+        return await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer
+            ? new ChallengeCreation(playerId, true, true, null)
+            : new ChallengeCreation(playerId, true, false, reading);
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => creation switch
