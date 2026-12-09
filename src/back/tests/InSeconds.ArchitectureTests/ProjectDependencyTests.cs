@@ -47,6 +47,10 @@ public class ProjectDependencyTests
         Assert.Contains(typeof(Program).Assembly.GetReferencedAssemblies(), a => a.Name == "InSeconds.Deezer");
 
     [Fact]
+    public void LApi_UtiliseBienYouTube() =>
+        Assert.Contains(typeof(Program).Assembly.GetReferencedAssemblies(), a => a.Name == "InSeconds.YouTube");
+
+    [Fact]
     public void LeDomaineCatalogue_NeConnaitPasLeClientDeezer()
     {
         // Le domaine du morceau ne dépend que de lui-même : l'application traduit ce que Deezer répond.

@@ -1,0 +1,111 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Text;
+using InSeconds.YouTube;
+
+namespace InSeconds.Api.Testing.YouTube;
+
+/// <summary>
+/// L'état du faux YouTube, partagé par ses requêtes : ce qu'on lui a demandé, et un comportement que le test peut imposer
+/// (<see cref="Intercept"/>). Vidé par <c>POST /api/e2e/reset</c>.
+/// </summary>
+public sealed class FakeYouTubeState
+{
+    private readonly ConcurrentQueue<string> _requests = new();
+
+    /// <summary>Chemin et requête de chaque appel reçu, dans l'ordre. La clé d'API y est masquée (jamais gardée en clair).</summary>
+    public IReadOnlyCollection<string> Requests => _requests;
+
+    /// <summary>Répond à la place du comportement par défaut ; une réponse <c>null</c> laisse le comportement par défaut.</summary>
+    public Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage?>>? Intercept { get; set; }
+
+    internal void Record(HttpRequestMessage request) =>
+        _requests.Enqueue(System.Text.RegularExpressions.Regex.Replace(request.RequestUri?.PathAndQuery ?? string.Empty, "key=[^&]*", "key=***"));
+
+    public void Reset()
+    {
+        _requests.Clear();
+        Intercept = null;
+    }
+}
+
+/// <summary>
+/// Le faux YouTube de l'hôte de test (jamais dans l'image de prod) : le vrai client tourne sur ce transport truqué. Conventions par mot
+/// de la recherche (<c>q</c>) :
+/// <list type="bullet">
+/// <item><description><c>ambiguous</c> : deux vidéos proches (même durée, vues voisines) ;</description></item>
+/// <item><description><c>missing</c> : aucune vidéo ;</description></item>
+/// <item><description><c>quota</c> : 403 <c>quotaExceeded</c> ;</description></item>
+/// <item><description><c>down</c> : 503 ;</description></item>
+/// <item><description>toute autre : une seule vidéo.</description></item>
+/// </list>
+/// Les identifiants de vidéo sont <see cref="VideoIdOf"/> : le détail (<c>/videos</c>) d'un identifiant est déduit de lui.
+/// </summary>
+public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHandler
+{
+    private const string QuotaBody = """{"error":{"code":403,"errors":[{"reason":"quotaExceeded"}]}}""";
+
+    /// <summary>Un identifiant de vidéo bien formé (11 caractères) pour la <paramref name="n"/>e vidéo de la recherche.</summary>
+    public static string VideoIdOf(string tag, int n) => $"{tag}{n}".PadRight(11, 'x')[..11];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        state.Record(request);
+
+        if (state.Intercept is { } intercept && await intercept(request, cancellationToken) is { } custom)
+            return custom;
+
+        var path = request.RequestUri?.AbsolutePath ?? string.Empty;
+        var query = ParseQuery(request.RequestUri?.Query ?? string.Empty);
+
+        if (path.EndsWith("/search", StringComparison.OrdinalIgnoreCase))
+        {
+            var q = query.GetValueOrDefault("q", string.Empty);
+            if (q.Contains("quota", StringComparison.OrdinalIgnoreCase))
+                return Json(QuotaBody, HttpStatusCode.Forbidden);
+            if (q.Contains("down", StringComparison.OrdinalIgnoreCase))
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            if (q.Contains("missing", StringComparison.OrdinalIgnoreCase))
+                return Json("""{"items":[]}""");
+
+            var ids = q.Contains("ambiguous", StringComparison.OrdinalIgnoreCase)
+                ? new[] { VideoIdOf("ambigA", 1), VideoIdOf("ambigB", 2) }
+                : [VideoIdOf("found", 1)];
+            return Json("{\"items\":[" + string.Join(",", ids.Select(id => "{\"id\":{\"videoId\":\"" + id + "\"}}")) + "]}");
+        }
+
+        if (path.EndsWith("/videos", StringComparison.OrdinalIgnoreCase))
+        {
+            var items = query.GetValueOrDefault("id", string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Where(id => !id.StartsWith("gone", StringComparison.Ordinal))
+                .Select(VideoJson);
+            return Json($$"""{"items":[{{string.Join(",", items)}}]}""");
+        }
+
+        return new HttpResponseMessage(HttpStatusCode.NotFound);
+    }
+
+    private static string VideoJson(string id) => $$$"""
+        {"id":"{{{id}}}","snippet":{"title":"E2E Clip {{{id}}}","channelTitle":"E2E Channel","publishedAt":"2020-01-01T00:00:00Z"},
+         "statistics":{"viewCount":"1000000"},"contentDetails":{"duration":"PT3M33S"},"status":{"embeddable":true}}
+        """;
+
+    private static Dictionary<string, string> ParseQuery(string query) =>
+        query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(pair => pair.Split('=', 2))
+            .ToDictionary(p => p[0], p => Uri.UnescapeDataString((p.Length > 1 ? p[1] : string.Empty).Replace('+', ' ')), StringComparer.Ordinal);
+
+    private static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK) =>
+        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+}
+
+public static class FakeYouTubeServiceCollectionExtensions
+{
+    /// <summary>Remplace le transport HTTP du client YouTube par <see cref="FakeYouTubeHandler"/>.</summary>
+    public static IServiceCollection AddFakeYouTube(this IServiceCollection services)
+    {
+        services.AddSingleton<FakeYouTubeState>();
+        services.ReplaceYouTubeHttpHandler(sp => new FakeYouTubeHandler(sp.GetRequiredService<FakeYouTubeState>()));
+        return services;
+    }
+}

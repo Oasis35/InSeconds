@@ -74,6 +74,9 @@ public static class WolverineSetup
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IArtistLookup>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IShortLinkResolver>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.CachedTrackSearch>();
+        // Idem pour YouTube : client HTTP typé dont les tests remplacent le transport.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.YouTube.IVideoSearch>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.YouTube.IVideoDetailsSource>();
         // La lecture d'une playlist (Catalogue) s'appuie sur ces ports : le code généré la demande au conteneur, un test y met un faux Deezer.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>();
         // L'usage des morceaux est fourni par chaque mode (plusieurs ITrackUsage enregistrés) et réuni par Catalogue : le code généré ne peut pas
