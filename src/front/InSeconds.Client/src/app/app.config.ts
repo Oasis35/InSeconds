@@ -11,6 +11,7 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideAccount } from './account/feature/provide-account';
 import { provideAdminStatus } from './admin/feature/provide-admin-status';
 import { provideContribution } from './contribution/feature/provide-contribution';
+import { providePlaylists } from './playlists/feature/provide-playlists';
 import { provideDailyStatus } from './daily/feature/provide-daily-status';
 import { provideSocial } from './social/feature/provide-social';
 import { routes } from './app.routes';
@@ -43,6 +44,7 @@ export const appConfig: ApplicationConfig = {
     provideDailyStatus(),
     provideSocial(),
     provideContribution(),
+    providePlaylists(),
     provideAdminStatus(),
     // Désactivé en dev (`ng serve`) : un service worker y servirait d'anciens fichiers.
     provideServiceWorker('ngsw-worker.js', {

@@ -1849,6 +1849,16 @@
     "contact": "Pour toute question :",
     "back": "Retour au jeu"
   },
+  "playlists": {
+    "tile": {
+      "label": "Blind test maison",
+      "badge": "Nouveau",
+      "title": "Ta playlist en défi",
+      "bodyBefore": "5 de ses morceaux, à reconnaître dès",
+      "bodyAfter": ". Comme le défi du jour, mais quand on veut.",
+      "cta": "Coller ma playlist"
+    }
+  },
   "privacy": {
     "title": "Confidentialité",
     "metaDescription": "Politique de confidentialité d'InSeconds : données collectées, durées de conservation et droits RGPD, avec ou sans compte.",

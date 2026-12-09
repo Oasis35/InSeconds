@@ -1849,6 +1849,16 @@
     "contact": "For any question:",
     "back": "Back to the game"
   },
+  "playlists": {
+    "tile": {
+      "label": "Home blind test",
+      "badge": "New",
+      "title": "Your playlist, as a challenge",
+      "bodyBefore": "5 of its tracks, to recognise from",
+      "bodyAfter": ". Like the daily challenge, but whenever you want.",
+      "cta": "Paste my playlist"
+    }
+  },
   "privacy": {
     "title": "Privacy",
     "metaDescription": "InSeconds privacy policy: data collected, retention periods and GDPR rights, with or without an account.",
