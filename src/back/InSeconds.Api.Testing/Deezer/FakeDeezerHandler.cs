@@ -60,7 +60,7 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
     public const long NotFoundFrom = 8_000_000_000L;
     public const long NoPreviewFrom = 9_000_000_000L;
 
-    /// <summary>Les morceaux d'une faux playlist : leurs identifiants vont de <see cref="PlaylistFirstTrackId"/> à ce premier plus ce nombre moins un.</summary>
+    /// <summary>Les morceaux d'une fausse playlist : leurs identifiants vont de <see cref="PlaylistFirstTrackId"/> à ce premier plus ce nombre moins un.</summary>
     public const int PlaylistTrackCount = 12;
 
     public const long PlaylistFirstTrackId = 5001;
