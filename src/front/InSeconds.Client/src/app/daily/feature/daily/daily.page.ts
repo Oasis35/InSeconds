@@ -17,6 +17,7 @@ import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DailyProgressComponent } from '../../ui/daily-progress/daily-progress.component';
 import { secondsUntilMidnightUtc, timeLeft } from '../../../core/game-day/game-day';
 import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
+import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
 import { SoundHint } from '../../../core/sound/sound-hint';
 import { SoundService } from '../../../core/sound/sound.service';
 import { SoundToggleComponent } from '../../../ui/sound-toggle/sound-toggle.component';
@@ -33,7 +34,7 @@ import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.compone
   selector: 'app-daily-page',
   imports: [
     TranslatePipe, DecorBackgroundComponent, TrackRoundComponent, BrandComponent, DailyProgressComponent,
-    ScoreCountComponent, RoundScoreComponent, ButtonComponent, SoundToggleComponent, HintBarComponent,
+    ScoreCountComponent, RoundScoreComponent, RoundNextComponent, ButtonComponent, SoundToggleComponent, HintBarComponent,
   ],
   providers: [DailyRoundStore, TrackRoundStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

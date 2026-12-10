@@ -12,6 +12,7 @@ import { formatSeconds } from '../../../ui/format/format-seconds';
 import { TrackRoundComponent } from '../../../gameplay/feature/track-round/track-round.component';
 import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.component';
 import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
+import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
@@ -30,7 +31,7 @@ import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.c
 @Component({
   selector: 'app-play-page',
   imports: [
-    TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, TrackRoundComponent, HintBarComponent, RoundScoreComponent,
+    TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, TrackRoundComponent, HintBarComponent, RoundScoreComponent, RoundNextComponent,
     PlayHeaderComponent, PlayEndComponent, PlaylistCoverComponent,
   ],
   providers: [PlaylistPlayStore, TrackRoundStore, ChallengeShare],
