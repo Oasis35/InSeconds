@@ -31,7 +31,7 @@ describe('HintBarComponent', () => {
     expect(el.querySelector('[data-testid="hint-locked"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="hint-button"]')).toBeNull();
     expect(stock().getAttribute('data-remaining')).toBe('2');
-    expect(stock().textContent!.trim()).toBe('daily.hint.left');
+    expect(stock().textContent!.trim()).toBe('gameplay.hint.left');
   });
 
   it("disponible : un bouton qui nomme le niveau que l'écoute ouvre, et un clic demande l'indice", () => {
@@ -40,7 +40,7 @@ describe('HintBarComponent', () => {
     fixture.componentInstance.take.subscribe(taken);
 
     const button = el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!;
-    expect(button.textContent).toContain('daily.hint.level.2');
+    expect(button.textContent).toContain('gameplay.hint.level.2');
     button.click();
 
     expect(taken).toHaveBeenCalledTimes(1);
@@ -59,7 +59,7 @@ describe('HintBarComponent', () => {
     expect(el.querySelector('[data-testid="hint-taken"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid="hint-fact"]')).toHaveLength(1);
     expect(stock().getAttribute('data-remaining')).toBe('1');
-    expect(stock().textContent!.trim()).toBe('daily.hint.leftOne');
+    expect(stock().textContent!.trim()).toBe('gameplay.hint.leftOne');
   });
 
   it("le niveau 4 montre les trois indices, dans l'ordre", () => {
@@ -74,7 +74,7 @@ describe('HintBarComponent', () => {
     const { el } = render({ levelOffered: 3, loading: true });
 
     const button = el.querySelector<HTMLButtonElement>('[data-testid="hint-button"]')!;
-    expect(button.getAttribute('aria-label')).toContain('daily.hint.take');
+    expect(button.getAttribute('aria-label')).toContain('gameplay.hint.take');
     expect(button.getAttribute('aria-busy')).toBe('true');
   });
 
@@ -114,6 +114,6 @@ describe('HintBarComponent', () => {
   it("la pastille de l'indice disponible nomme le niveau que l'écoute ouvre", () => {
     const { el } = render({ levelOffered: 2 });
 
-    expect(el.querySelector('[data-testid="hint-button"]')!.textContent).toContain('daily.hint.level.2');
+    expect(el.querySelector('[data-testid="hint-button"]')!.textContent).toContain('gameplay.hint.level.2');
   });
 });

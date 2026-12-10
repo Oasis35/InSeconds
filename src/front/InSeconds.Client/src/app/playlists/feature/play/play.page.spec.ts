@@ -93,7 +93,7 @@ describe('PlayPage', () => {
     q(el, 'play-start')!.click();
     await settle();
 
-    expect(q(el, 'play-verdict')?.textContent?.trim()).toBe('daily.result.verdict.almostPerfect');
+    expect(q(el, 'play-verdict')?.textContent?.trim()).toBe('gameplay.result.verdict.almostPerfect');
     expect(el.querySelectorAll('[data-testid="play-bar"]')).toHaveLength(3);
     expect(q(el, 'play-detail')).not.toBeNull();
     expect(q(el, 'play-highlight')?.textContent).toContain('Daft Punk');

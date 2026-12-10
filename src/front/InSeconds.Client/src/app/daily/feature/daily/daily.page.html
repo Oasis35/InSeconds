@@ -42,7 +42,7 @@
             <app-round-score roundScore [score]="store.roundScore()" [breakdown]="store.roundBreakdown()" [deezerTrackId]="store.roundDeezerTrackId()" [lang]="language.current()" />
 
             <button appButton roundNext type="button" [block]="true" (click)="nextTrack()">
-              {{ (store.isLastTrack() ? 'daily.round.seeResult' : 'daily.round.nextTrack') | translate }}
+              {{ (store.isLastTrack() ? 'gameplay.round.seeResult' : 'gameplay.round.nextTrack') | translate }}
             </button>
           </app-track-round>
         </div>

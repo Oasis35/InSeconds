@@ -20,15 +20,15 @@ import { ScoreBreakdown } from '../../domain/score-breakdown';
     @if (breakdown(); as b) {
       <div class="flex flex-col items-start gap-1.5" data-testid="score-breakdown">
         <div class="w-full h-2 rounded-full overflow-hidden flex" style="background:color-mix(in srgb, var(--color-fail) 35%, transparent)"
-          role="img" [attr.aria-label]="'daily.round.breakdown.bar' | translate: { score: (b.score | appPoints), base: (b.base | appPoints) }"
+          role="img" [attr.aria-label]="'gameplay.round.breakdown.bar' | translate: { score: (b.score | appPoints), base: (b.base | appPoints) }"
           data-motion="breakdown-line" data-testid="breakdown-bar">
           <div class="h-full" style="background:var(--color-accent-3)" [style.width.%]="percent()"></div>
         </div>
         <p class="m-0 text-[13px] tabular-nums" style="color:var(--text-muted)" data-motion="breakdown-line" data-testid="breakdown-base">
           @if (reduced()) {
-            {{ 'daily.round.breakdown.outOf' | translate: { points: (b.base | appPoints) } }}
+            {{ 'gameplay.round.breakdown.outOf' | translate: { points: (b.base | appPoints) } }}
           } @else {
-            {{ 'daily.round.breakdown.max' | translate: { seconds: (b.seconds | appSeconds) } }}
+            {{ 'gameplay.round.breakdown.max' | translate: { seconds: (b.seconds | appSeconds) } }}
           }
         </p>
         @if (reduced()) {
@@ -36,8 +36,8 @@ import { ScoreBreakdown } from '../../domain/score-breakdown';
             @if (b.missed) {
               <li class="rounded-lg border px-2.5 py-1 text-[13px]" style="color:var(--color-fail);border-color:var(--color-fail)">
                 <span aria-hidden="true">✕</span>
-                {{ (b.missed === 'title' ? 'daily.round.breakdown.missedTitle' : 'daily.round.breakdown.missedArtist') | translate }}
-                · {{ 'daily.round.breakdown.half' | translate }}
+                {{ (b.missed === 'title' ? 'gameplay.round.breakdown.missedTitle' : 'gameplay.round.breakdown.missedArtist') | translate }}
+                · {{ 'gameplay.round.breakdown.half' | translate }}
               </li>
             }
           </ul>

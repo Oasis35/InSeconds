@@ -37,28 +37,28 @@ import { ButtonComponent } from '../../../ui/button/button.component';
           <span class="inline-flex items-center gap-2 min-h-11 px-3.5 text-[15px] min-w-0" data-testid="hint-exhausted"
             style="border:1px solid var(--border-medium);border-radius:999px;color:var(--text-muted)">
             <ng-container *ngTemplateOutlet="bulb" />
-            <span class="truncate">{{ 'daily.hint.none' | translate }}</span>
+            <span class="truncate">{{ 'gameplay.hint.none' | translate }}</span>
           </span>
         } @else if (levelOffered() === 0) {
           <span class="inline-flex items-center gap-2 min-h-11 px-3.5 text-[15px] min-w-0" data-testid="hint-locked"
             style="border:1px solid var(--border-medium);border-radius:999px;color:var(--text-muted)">
             <ng-container *ngTemplateOutlet="bulb" />
-            <span class="truncate">{{ 'daily.hint.fromSeconds' | translate: { seconds: (firstSeconds() ?? 0 | appSeconds) } }}</span>
+            <span class="truncate">{{ 'gameplay.hint.fromSeconds' | translate: { seconds: (firstSeconds() ?? 0 | appSeconds) } }}</span>
           </span>
         } @else {
           <!-- La pastille de la DA : un appButton, avec la forme ronde et le texte courant (pas les capitales espacées du bouton plein). -->
           <button appButton variant="secondary" size="sm" type="button"
             class="!min-h-11 !px-3.5 !gap-2 !rounded-full !text-[15px] !font-normal !normal-case !tracking-normal min-w-0 !justify-start"
             style="font-family:var(--font-body)" data-testid="hint-button" [disabled]="loading()" [attr.aria-busy]="loading()"
-            [attr.aria-label]="'daily.hint.take' | translate: { level: ('daily.hint.level.' + levelOffered() | translate) }" (click)="take.emit()">
+            [attr.aria-label]="'gameplay.hint.take' | translate: { level: ('gameplay.hint.level.' + levelOffered() | translate) }" (click)="take.emit()">
             <ng-container *ngTemplateOutlet="bulb" />
-            <span class="truncate">{{ 'daily.hint.title' | translate }} <span style="color:var(--text-muted)" aria-hidden="true">·</span> {{ ('daily.hint.level.' + levelOffered()) | translate }}</span>
+            <span class="truncate">{{ 'gameplay.hint.title' | translate }} <span style="color:var(--text-muted)" aria-hidden="true">·</span> {{ ('gameplay.hint.level.' + levelOffered()) | translate }}</span>
           </button>
         }
 
         <span class="shrink-0 text-[13px]" style="color:var(--text-muted)" data-testid="hint-stock" [attr.data-remaining]="remaining()"
           [hidden]="remaining() <= 0 && !hint()">
-          {{ (remaining() === 1 ? 'daily.hint.leftOne' : 'daily.hint.left') | translate: { count: remaining() } }}
+          {{ (remaining() === 1 ? 'gameplay.hint.leftOne' : 'gameplay.hint.left') | translate: { count: remaining() } }}
         </span>
       </div>
 
@@ -94,7 +94,7 @@ export class HintBarComponent {
   readonly take = output<void>();
 
   protected factKey(fact: HintFact): string {
-    return `daily.hint.fact.${fact.kind}`;
+    return `gameplay.hint.fact.${fact.kind}`;
   }
 
   protected factParams(fact: HintFact): Record<string, string | number> {

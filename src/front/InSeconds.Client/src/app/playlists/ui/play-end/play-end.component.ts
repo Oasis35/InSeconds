@@ -36,10 +36,10 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           @if (maxScore() || verdict()) {
             <p class="flex flex-wrap items-baseline gap-x-2 mt-1.5 text-[13px]" style="color:var(--text-muted)">
               @if (verdict(); as word) {
-                <span class="text-[15px] font-semibold" style="color:var(--text-hi)" data-testid="play-verdict">{{ 'daily.result.verdict.' + word | translate }}</span>
+                <span class="text-[15px] font-semibold" style="color:var(--text-hi)" data-testid="play-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
               }
               @if (maxScore(); as max) {
-                <span class="tabular-nums" data-testid="play-score-max">{{ 'daily.result.outOf' | translate: { max: (max | appPoints) } }}</span>
+                <span class="tabular-nums" data-testid="play-score-max">{{ 'gameplay.result.outOf' | translate: { max: (max | appPoints) } }}</span>
               }
             </p>
           }

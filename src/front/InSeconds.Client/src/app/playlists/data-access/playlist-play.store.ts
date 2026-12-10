@@ -9,7 +9,8 @@ import { maxDayScore, scoreVerdict } from '../../gameplay/domain/verdict';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
-import { PlayAnswer, PlayChallenge, PlayTrackSlot, ResumedPlayTrack, StartedPlay, answerSound, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
+import { answerSound } from '../../gameplay/domain/answer-sound';
+import { PlayAnswer, PlayChallenge, PlayTrackSlot, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
 import { PlaylistPlayApi } from './playlist-play.api';
 import { PlaylistsApi } from './playlists.api';
 
