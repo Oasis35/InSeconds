@@ -7,6 +7,16 @@ export function youtubeWatchUrl(videoId: string): string {
   return `${YOUTUBE}/watch?v=${encodeURIComponent(videoId)}`;
 }
 
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * L'adresse du lecteur intégré (mode « privacy-enhanced », youtube-nocookie.com), sans lecture automatique. Refuse (`null`) tout ce qui
+ * n'est pas exactement un identifiant YouTube (11 caractères `A-Za-z0-9_-`) : aucune chaîne quelconque n'arrive jamais dans l'iframe.
+ */
+export function youtubeEmbedUrl(videoId: string): string | null {
+  return VIDEO_ID.test(videoId) ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&playsinline=1&rel=0` : null;
+}
+
 /** La recherche « artiste titre » sur YouTube, construite côté navigateur : le texte n'est jamais envoyé à notre API. */
 export function youtubeSearchUrl(artist: string, title: string): string {
   return `${YOUTUBE}/results?search_query=${encodeURIComponent(`${artist} ${title}`)}`;

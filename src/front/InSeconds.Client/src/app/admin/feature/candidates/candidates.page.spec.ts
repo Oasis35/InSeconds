@@ -1,3 +1,4 @@
+import { Subject } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -7,7 +8,9 @@ import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogu
 import { Candidate } from '../../domain/candidates';
 import { CANDIDATES_POLL_MS, CANDIDATES_VIDEOS_GRACE_POLLS } from '../../data-access/candidates.store';
 import { CandidatesPage } from './candidates.page';
+import { CandidateVideoDialogComponent } from './candidate-video-dialog/candidate-video-dialog.component';
 import { flushMicrotasks } from '../../../core/testing/settle';
+import { ModalService } from '../../../ui/modal/modal.service';
 
 class FakeAudio implements PreviewAudio {
   paused = true; currentTime = 0; duration = 30; onended = null;
@@ -24,11 +27,17 @@ describe('CandidatesPage', () => {
   ];
 
   let api: FakeCatalogueApi;
+  /** La fenêtre du lecteur n'est jamais ouverte pour de bon ici (aucune iframe YouTube dans les tests de la page) : le faux rend une fermeture que le test déclenche. */
+  let modal: { open: ReturnType<typeof vi.fn>; closed: Subject<void>; close: ReturnType<typeof vi.fn> };
 
   async function render(overrides: Partial<FakeCatalogueApi> = {}) {
     api = fakeCatalogueApi({ listCandidates: vi.fn(async () => list), ...overrides });
+    const closed = new Subject<void>();
+    modal = { open: vi.fn(), closed, close: vi.fn(() => { closed.next(); closed.complete(); }) };
+    modal.open.mockReturnValue({ closed, close: modal.close });
     TestBed.configureTestingModule({
       providers: [
+        { provide: ModalService, useValue: { open: modal.open } },
         provideTranslateService(), provideRouter([]), provideCatalogueApiFake(api),
         { provide: PREVIEW_AUDIO_FACTORY, useValue: () => new FakeAudio() },
       ],
@@ -407,14 +416,61 @@ describe('CandidatesPage', () => {
       expect(q('candidate-youtube-title').textContent).toContain('Actuelle');
     });
 
-    it('« Voir la vidéo » note le candidat à regarder', async () => {
+    it('« Voir la vidéo » ouvre la fenêtre du lecteur avec la vidéo du candidat, par ModalService', async () => {
       const page = await render(clipApi());
       page.q('candidate-indicators').click();
       await page.settle();
 
       page.q('candidate-youtube-watch').click();
 
-      expect((page.fixture.componentInstance as unknown as { videoToWatch(): number | null }).videoToWatch()).toBe(1);
+      const state = page.fixture.componentInstance as unknown as { videoToWatch(): number | null };
+      expect(state.videoToWatch()).toBe(1);
+      expect(modal.open).toHaveBeenCalledTimes(1);
+      const [component, options] = modal.open.mock.calls[0];
+      expect(component).toBe(CandidateVideoDialogComponent);
+      expect(options.data.video.videoId).toBe('dQw4w9WgXcQ');
+      expect(options.injector).toBeDefined();
+    });
+
+    it('la fermeture de la fenêtre oublie le candidat, et la fenêtre peut se rouvrir', async () => {
+      const page = await render(clipApi());
+      page.q('candidate-indicators').click();
+      await page.settle();
+      page.q('candidate-youtube-watch').click();
+
+      modal.closed.next();
+
+      const state = page.fixture.componentInstance as unknown as { videoToWatch(): number | null };
+      expect(state.videoToWatch()).toBeNull();
+      modal.open.mockReturnValue({ closed: new Subject<void>(), close: vi.fn() });
+      page.q('candidate-youtube-watch').click();
+      expect(modal.open).toHaveBeenCalledTimes(2);
+    });
+
+    it('ouvrir la fenêtre coupe l\'extrait Deezer : la ligne repasse de ❚❚ à ▶', async () => {
+      const page = await render(clipApi());
+      page.rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
+      await page.settle();
+      expect(page.player.key()).toBe('1');
+      page.q('candidate-indicators').click();
+      await page.settle();
+
+      page.q('candidate-youtube-watch').click();
+      await page.settle();
+
+      expect(page.player.key()).toBeNull();
+      expect(page.rows()[0].getAttribute('data-active')).toBeNull();
+    });
+
+    it('une vidéo non embarquable n\'ouvre jamais la fenêtre, même appelée par la page', async () => {
+      const page = await render(clipApi({
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail({ embeddable: false }) }] })),
+      }));
+      (page.fixture.componentInstance as unknown as { watchVideo(id: number): void }).watchVideo(1);
+      (page.fixture.componentInstance as unknown as { watchVideo(id: number): void }).watchVideo(99);
+
+      expect(modal.open).not.toHaveBeenCalled();
+      expect((page.fixture.componentInstance as unknown as { videoToWatch(): number | null }).videoToWatch()).toBeNull();
     });
 
     it('« Vérifier » appelle l\'aperçu du store et rend la vidéo du lien, sans rien enregistrer', async () => {

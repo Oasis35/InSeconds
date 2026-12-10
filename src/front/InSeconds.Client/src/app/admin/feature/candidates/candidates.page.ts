@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DialogRef } from '@angular/cdk/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { AppError } from '../../../core/errors/app-error';
@@ -10,6 +11,8 @@ import { VideoFlow, VideoRefusal } from '../../domain/videos';
 import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
+import { ModalService } from '../../../ui/modal/modal.service';
+import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candidate-video-dialog/candidate-video-dialog.component';
 
 /**
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
@@ -127,6 +130,8 @@ export class CandidatesPage {
   protected readonly store = inject(CandidatesStore);
   protected readonly player = inject(AudioPreviewPlayer);
   private readonly actionBar = inject(AdminActionBar);
+  private readonly modal = inject(ModalService);
+  private readonly injector = inject(Injector);
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly priorities = CANDIDATE_PRIORITIES;
   protected readonly sources: readonly CandidateSource[] = CANDIDATE_SOURCES;
@@ -144,7 +149,7 @@ export class CandidatesPage {
   protected readonly failedId = signal<number | null>(null);
   /** L'étape en cours de « Changer la vidéo » de chaque candidat (aperçu, erreur, appel en attente) : une ligne ne gêne jamais une autre. */
   protected readonly videoFlows = signal<ReadonlyMap<number, VideoFlow>>(new Map());
-  /** Le candidat dont l'admin veut voir la vidéo ; la fenêtre du lecteur lit ce signal (elle vient après). */
+  /** Le candidat dont la vidéo est ouverte dans la fenêtre du lecteur ; vide dès qu'elle se ferme. */
   protected readonly videoToWatch = signal<number | null>(null);
   protected readonly emptyKey = computed(() => {
     const view = this.store.view();
@@ -190,7 +195,10 @@ export class CandidatesPage {
         });
       });
     });
-    inject(DestroyRef).onDestroy(() => this.actionBar.clear());
+    inject(DestroyRef).onDestroy(() => {
+      this.actionBar.clear();
+      this.videoDialog?.close();
+    });
   }
 
   protected async addSelected(): Promise<void> {
@@ -238,8 +246,29 @@ export class CandidatesPage {
     this.actionErrorKey.set(this.keyOf(await this.store.restoreOne(id)));
   }
 
+  /** La fenêtre du lecteur ouverte, pour la fermer avec la page. */
+  private videoDialog: DialogRef<unknown, CandidateVideoDialogComponent> | null = null;
+
+  /**
+   * Ouvre le lecteur YouTube du candidat : la vidéo doit être lue par le store et embarquable (sinon rien ne s'ouvre, « Ouvrir sur YouTube » reste
+   * le seul recours). L'extrait Deezer est coupé avant (un seul son à la fois, et la fenêtre le dit) ; l'iframe n'existe que dans la fenêtre, donc
+   * seulement tant qu'elle est ouverte. Une fenêtre déjà ouverte n'est pas doublée.
+   */
   protected watchVideo(candidateId: number): void {
+    const video = this.store.videoDetails().get(candidateId);
+    if (!video?.embeddable || this.videoDialog !== null) return;
+    this.player.stop();
     this.videoToWatch.set(candidateId);
+    const ref = this.modal.open<unknown, CandidateVideoDialogData, CandidateVideoDialogComponent>(CandidateVideoDialogComponent, {
+      data: { video },
+      maxWidth: '42rem',
+      injector: this.injector,
+    });
+    this.videoDialog = ref;
+    ref.closed.subscribe(() => {
+      this.videoDialog = null;
+      this.videoToWatch.set(null);
+    });
   }
 
   /** Pose (ou, avec `null`, oublie) l'étape d'un candidat sans toucher à celles des autres. */

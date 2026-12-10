@@ -1232,7 +1232,8 @@
         "cancel": "Cancel",
         "confirm": "That's the one",
         "working": "Working…",
-        "pastedVideo": "The pasted video"
+        "pastedVideo": "The pasted video",
+        "deezerPaused": "The Deezer preview is paused while the video plays."
       },
       "dataSource": {
         "contributors": "Contributors",
@@ -1972,7 +1973,7 @@
   "privacy": {
     "title": "Privacy",
     "metaDescription": "InSeconds privacy policy: data collected, retention periods and GDPR rights, with or without an account.",
-    "updated": "Last updated: December 9, 2026",
+    "updated": "Last updated: December 10, 2026",
     "intro": "InSeconds is a free music blind test game, available at https://inseconds.cc. It remains fully playable as a guest, without any account or registration; creating an account, using only an email address, is optional and lets you find your progress again on another device. This page describes the site's privacy policy, in accordance with the General Data Protection Regulation (GDPR, Regulation EU 2016/679). The publisher and the host are presented in the legal notice.",
     "legalLink": "See the legal notice",
     "controller": {
@@ -1994,6 +1995,12 @@
     "thirdParties": {
       "title": "Recipients, hosting and transfers outside the EU",
       "body": "Your data is never sold, transferred or shared with third parties for commercial or advertising purposes. It is only shared with the technical providers strictly necessary to run the service:\n· hosting: the application, its code and its database are hosted on a private server (VPS) provided by OVH SAS (see the legal notice), in a data center located in Gravelines (France);\n· network and domain name: the domain name inseconds.cc runs through Cloudflare, Inc.'s network (United States), which acts as a technical relay (DNS resolution, DDoS and abuse protection): your exchanges with the site pass through it, but Cloudflare does not use them for its own purposes; it also produces for the publisher the traffic statistics described in \"Data collected\" (Cloudflare Web Analytics);\n· backups: database backup copies are encrypted on our server before being sent to Cloudflare, Inc.'s R2 storage service, in its European jurisdiction (data stored in the European Union); Cloudflare does not have the encryption key and cannot read them;\n· sending emails: if you create an account, the email containing your login link (or the link confirming an address change) is sent via the Brevo API (Sendinblue SAS, France, data hosted in the European Union); only your email address is shared with them, solely to deliver that message;\n· technical logs: the logs described above are stored by Grafana Labs, in the European region of its Grafana Cloud service, so the publisher can look them up when a bug occurs;\n· monitoring of automated tasks: the healthchecks.io service receives a simple signal at the end of each nightly task (daily challenge generation, backup…) and alerts the publisher if one of them fails; no data about you is sent to it;\n· music excerpts and covers: provided by Deezer (Deezer S.A., France). Track search goes through our server, but your browser connects to Deezer's servers as soon as the app opens (a connection prepared to play faster), then loads the excerpts and covers from them; Deezer therefore receives your IP address, even if you do not start a game. No other information about you (account, username, email, games) is sent to Deezer (see \"Music content\" in the legal notice).\nTransfers outside the European Union: Cloudflare and Grafana Labs, based in the United States, may process data outside the EU. These transfers are governed by the European Commission's standard contractual clauses, built into their respective data processing agreements (DPAs), as well as by their adherence to the EU-U.S. Data Privacy Framework, two mechanisms recognized by the European Commission as offering protection safeguards equivalent to the GDPR."
+    },
+    "youtube": {
+      "title": "Administration YouTube player",
+      "body": "The administration area can open an embedded YouTube player, in privacy-enhanced mode (youtube-nocookie.com), to listen to a track's video clip before approving it. Only the administrator sees it: no player is affected, and the player is loaded only when the administrator opens the playback window, never with a game page.\nThe player is subject to the YouTube Terms of Service and to the Google Privacy Policy: when it plays, YouTube may store cookies or local data in the administrator's browser.\nTo find the clips, InSeconds' server queries the YouTube API Services (public video information): no player data is sent to them.",
+      "terms": "YouTube Terms of Service",
+      "google": "Google Privacy Policy"
     },
     "security": {
       "title": "Data security",

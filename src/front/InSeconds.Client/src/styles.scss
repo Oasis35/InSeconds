@@ -261,6 +261,26 @@ h1, h2, h3, .font-display {
   border-radius: 1rem;
 }
 
+/* Fenêtre du lecteur YouTube de l'admin : le lecteur (16:9, 200 x 200 px au moins) a besoin de toute la place. Téléphone : pleine
+   largeur, sans marge, le texte garde ses propres marges. PC : 672 px de fenêtre, 16 px de marge, donc un lecteur de 640 x 360. */
+.app-modal-panel:has(app-candidate-video-dialog) {
+  width: 100% !important;
+}
+
+.app-modal-panel:has(app-candidate-video-dialog) > .cdk-dialog-container {
+  padding: 0;
+}
+
+@media (min-width: 640px) {
+  .app-modal-panel:has(app-candidate-video-dialog) {
+    width: calc(100% - 2rem) !important;
+  }
+
+  .app-modal-panel:has(app-candidate-video-dialog) > .cdk-dialog-container {
+    padding: 1rem;
+  }
+}
+
 .app-sheet-panel > .cdk-dialog-container {
   border-radius: 1rem 1rem 0 0;
   border-bottom: none;
