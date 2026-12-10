@@ -8,6 +8,8 @@
 #     d'un extrait illisible demandé par fetch pour connaître la réponse du CDN (connect-src, diagnostic AudioError),
 #     et l'extrait entier relu par fetch pour la waveform du lecteur (connect-src, DecodedWaveform : cache no-store,
 #     rien de gardé, piège 47) ;
+#   - i.scdn.co : l'image d'une playlist Spotify du Blind test maison (img-src, en petit ; connect-src parce que le service worker la redemande, piège 49),
+#     jamais gardée (piège 47) ;
 #   - polices : auto-hébergées (/media/*.woff2, font-src 'self'), aucune origine tierce ;
 #   - api.github.com : l'état de la CI et le dernier commit des branches déployées, lus par le panneau technique de l'admin
 #     (connect-src, requête anonyme sans cookie, dépôt public) ;
@@ -23,4 +25,4 @@
 # avant le démarrage d'Angular. report-to (Reporting API, groupe « csp » déclaré par Reporting-Endpoints) pour Chrome et
 # Edge, report-uri pour Firefox et Safari ; un navigateur qui connaît report-to ignore report-uri.
 add_header Reporting-Endpoints 'csp="__CSP_API_ORIGIN__/api/csp-reports"' always;
-add_header __CSP_HEADER_NAME__ "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.dzcdn.net; media-src 'self' blob: https://*.dzcdn.net; connect-src 'self' __CSP_API_ORIGIN__ https://*.dzcdn.net https://static.cloudflareinsights.com https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri __CSP_API_ORIGIN__/api/csp-reports; report-to csp" always;
+add_header __CSP_HEADER_NAME__ "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.dzcdn.net https://i.scdn.co; media-src 'self' blob: https://*.dzcdn.net; connect-src 'self' __CSP_API_ORIGIN__ https://*.dzcdn.net https://i.scdn.co https://static.cloudflareinsights.com https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri __CSP_API_ORIGIN__/api/csp-reports; report-to csp" always;

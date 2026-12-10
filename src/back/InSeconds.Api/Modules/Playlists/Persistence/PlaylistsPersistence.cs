@@ -25,7 +25,7 @@ internal sealed class ChallengeConfiguration : IEntityTypeConfiguration<Challeng
         builder.HasIndex(c => c.Code).IsUnique().HasDatabaseName(CodeIndex);
         builder.Property(c => c.PlaylistTitle).HasMaxLength(Challenge.PlaylistTitleLength).IsRequired();
         builder.Property(c => c.PlaylistCoverUrl).HasMaxLength(Challenge.PlaylistCoverUrlLength);
-        builder.Property(c => c.SpotifyPlaylistId).HasMaxLength(Challenge.SpotifyPlaylistIdLength);
+        builder.Property(c => c.OriginReference).HasMaxLength(Challenge.OriginReferenceLength);
         builder.Property(c => c.HandMade).HasDefaultValue(false);
         // Pour compter les défis d'un joueur, retrouver ceux à effacer avec lui et ce qu'il a déjà tiré sur une playlist.
         builder.HasIndex(c => new { c.CreatorId, c.PlaylistId });

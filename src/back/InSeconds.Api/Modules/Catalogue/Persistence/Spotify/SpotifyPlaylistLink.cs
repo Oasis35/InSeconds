@@ -39,6 +39,9 @@ public static partial class SpotifyPlaylistLink
         return at >= 0 && at + 1 < segments.Length ? Valid(segments[at + 1]) : null;
     }
 
+    /// <summary>Le lien canonique d'une playlist, que <see cref="TryGetId"/> relit : ce que le défi garde pour « Tirer 5 autres ».</summary>
+    public static string CanonicalLink(string spotifyId) => $"https://{Host}/playlist/{spotifyId}";
+
     /// <summary>
     /// Un identifiant stable de type <c>long</c> (toujours négatif : jamais celui d'une playlist Deezer) tiré de l'identifiant Spotify, pour que l'historique « déjà tiré »
     /// d'un créateur se range comme celui d'une playlist Deezer.

@@ -1200,6 +1200,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_played_at");
 
+                    b.Property<string>("OriginReference")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("origin_reference");
+
                     b.Property<string>("PlaylistCoverUrl")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -1218,11 +1223,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.Property<int>("Seed")
                         .HasColumnType("integer")
                         .HasColumnName("seed");
-
-                    b.Property<string>("SpotifyPlaylistId")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("spotify_playlist_id");
 
                     b.HasKey("Id")
                         .HasName("pk_playlist_challenges");

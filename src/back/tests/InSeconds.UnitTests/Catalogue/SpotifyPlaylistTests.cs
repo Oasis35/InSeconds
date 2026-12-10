@@ -25,6 +25,12 @@ public class SpotifyPlaylistTests
         Assert.Equal(Id, SpotifyPlaylistLink.TryGetId(input));
     }
 
+    [Fact]
+    public void Link_TheCanonicalLinkIsReadBack()
+    {
+        Assert.Equal(Id, SpotifyPlaylistLink.TryGetId(SpotifyPlaylistLink.CanonicalLink(Id)));
+    }
+
     [Theory]
     [InlineData("https://open.spotify.com/album/37i9dQZF1DX8a1tdzq5tbM")]
     [InlineData("https://open.spotify.com/playlist/trop-court")]
@@ -57,6 +63,23 @@ public class SpotifyPlaylistTests
     private static string Entity(string tracks) =>
         "{\"props\":{\"pageProps\":{\"state\":{\"data\":{\"entity\":{\"type\":\"playlist\",\"name\":\"Dance Classics\",\"trackList\":" + tracks + "}}}}}}";
 
+    private static string PageWithCover(string coverJson) =>
+        Page("{\"props\":{\"pageProps\":{\"state\":{\"data\":{\"entity\":{\"type\":\"playlist\",\"name\":\"Dance\",\"coverArt\":" + coverJson + ",\"trackList\":[]}}}}}}");
+
+    [Theory]
+    [InlineData("{\"sources\":[{\"url\":\"https://i.scdn.co/image/ab67706f000000022da2\"}]}", "https://i.scdn.co/image/ab67706f000000022da2")]
+    [InlineData("{\"sources\":[{\"url\":\"https://autre.example/image/x\"},{\"url\":\"https://i.scdn.co/image/y\"}]}", "https://i.scdn.co/image/y")]
+    [InlineData("{\"sources\":[{\"url\":\"http://i.scdn.co/image/x\"}]}", null)]
+    [InlineData("{\"sources\":[{\"url\":\"https://autre.example/image/x\"}]}", null)]
+    [InlineData("{\"sources\":[]}", null)]
+    [InlineData("null", null)]
+    public void Page_KeepsTheCoverAddressOnlyOnSpotifyImageServer(string coverArt, string? expected)
+    {
+        var found = Assert.IsType<SpotifyLookup.Found>(SpotifyEmbedClient.Parse(Id, PageWithCover(coverArt), NullLogger.Instance));
+
+        Assert.Equal(expected, found.Playlist.CoverUrl);
+    }
+
     [Fact]
     public void Page_GivesTheTitleAndTheNamesOfTheTracksOnly()
     {
@@ -75,7 +98,7 @@ public class SpotifyPlaylistTests
 
         var found = Assert.IsType<SpotifyLookup.Found>(SpotifyEmbedClient.Parse(Id, Page(Entity(tracks)), NullLogger.Instance));
 
-        Assert.Equal(PlaylistContent.SpotifyTrackLimit, found.Playlist.Tracks.Count);
+        Assert.Equal(PlaylistContent.ConversionTrackLimit, found.Playlist.Tracks.Count);
         Assert.Equal("T1", found.Playlist.Tracks[0].Title);
     }
 
@@ -175,12 +198,23 @@ public class SpotifyPlaylistTests
 
         var content = Assert.IsType<PlaylistReading.Found>(reading).Playlist;
         Assert.Equal(Id, spotify.AskedId);
-        Assert.Equal(Id, content.SpotifyId);
+        Assert.Equal($"https://open.spotify.com/playlist/{Id}", content.Origin?.Reference);
         Assert.Equal(SpotifyPlaylistLink.StableId(Id), content.PlaylistId);
         Assert.Equal(4, content.SourceTracks);
         Assert.Equal([1L, 3L, 4L], content.Tracks.Select(t => t.DeezerTrackId));
         Assert.Null(content.CoverUrl);
         Assert.Equal("Ma playlist", content.Title);
+    }
+
+    [Fact]
+    public async Task Read_CarriesTheSpotifyCoverAddress()
+    {
+        var spotify = new SpotifyLookup.Found(new SpotifyPlaylist(Id, "Ma playlist", [new SpotifyTrack("Artiste", "Titre 1")], "https://i.scdn.co/image/abc"));
+        var source = Source(spotify, new FakeSearch(_ => new SearchLookup.Found([])), out _);
+
+        var content = Assert.IsType<PlaylistReading.Found>(await source.ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal("https://i.scdn.co/image/abc", content.CoverUrl);
     }
 
     [Fact]
@@ -192,7 +226,7 @@ public class SpotifyPlaylistTests
         var all = Assert.IsType<PlaylistReading.Found>(await Source(Playlist(100), new FakeSearch(Answer), out _).ReadAsync(Id, 500, CancellationToken.None)).Playlist;
 
         Assert.Equal(4, few.SourceTracks);
-        Assert.Equal(PlaylistContent.SpotifyTrackLimit, all.SourceTracks);
+        Assert.Equal(PlaylistContent.ConversionTrackLimit, all.SourceTracks);
     }
 
     [Fact]
