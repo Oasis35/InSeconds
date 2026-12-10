@@ -43,6 +43,10 @@ describe('CandidateYoutubePanelComponent', () => {
 
     expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('found');
     expect(q('candidate-youtube-logo')).not.toBeNull();
+    // Logo décoratif : le nom vient d'un texte traduit, jamais d'un alt en dur.
+    expect(q('candidate-youtube-logo')!.getAttribute('alt')).toBe('');
+    expect(q('candidate-youtube-logo')!.getAttribute('aria-hidden')).toBe('true');
+    expect(q('candidate-youtube-panel')!.querySelector('.sr-only')!.textContent).toContain('admin.candidates.dataSource.youtube');
     expect(q('candidate-youtube-title')!.textContent).toContain('Wonderwall');
     const meta = q('candidate-youtube-meta')!.textContent!;
     expect(meta).toContain('Oasis');

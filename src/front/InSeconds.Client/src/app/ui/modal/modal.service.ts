@@ -15,6 +15,8 @@ export interface ModalOptions<D> {
    * retrouve ceux de la page qui l'ouvre (un store fourni par la route), passer l'injecteur de la page.
    */
   injector?: Injector;
+  /** Classe de panneau en plus de celle de la modale (un style propre à une fenêtre, par exemple son alignement). */
+  panelClass?: string;
 }
 
 /**
@@ -37,7 +39,7 @@ export class ModalService {
       injector: options.injector,
       maxWidth: options.maxWidth ?? '24rem',
       width: 'calc(100% - 2rem)',
-      panelClass: 'app-modal-panel',
+      panelClass: options.panelClass ? ['app-modal-panel', options.panelClass] : 'app-modal-panel',
       backdropClass: 'app-modal-backdrop',
       autoFocus: 'first-tabbable',
       restoreFocus: true,

@@ -271,6 +271,15 @@ h1, h2, h3, .font-display {
   padding: 0;
 }
 
+/* Téléphone : la fenêtre du lecteur s'ouvre collée en haut (sous l'en-tête de la page), comme la maquette, pas centrée. L'alignement est posé
+   en ligne par le CDK sur l'enveloppe du panneau : !important. Des 640 px, elle reste centrée comme les autres modales. */
+@media (max-width: 639.98px) {
+  .cdk-global-overlay-wrapper:has(> .app-video-dialog-panel) {
+    align-items: flex-start !important;
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
 @media (min-width: 640px) {
   .app-modal-panel:has(app-candidate-video-dialog) {
     width: calc(100% - 2rem) !important;

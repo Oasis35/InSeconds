@@ -57,6 +57,10 @@ describe('PrivacyPage', () => {
     const { element } = render();
 
     expect(fr.privacy.youtube.body).toContain('youtube-nocookie.com');
+    // L'adresse IP et la page d'origine vues par YouTube sont dites, comme dans docs/conformite/rgpd.md.
+    expect(element.textContent).toContain('adresse IP');
+    expect(element.textContent).toContain('inseconds.cc).');
+    expect(fr.privacy.thirdParties.body).toContain('lecteur YouTube de l\'administration');
     expect(element.textContent).toContain(fr.privacy.youtube.body.split('\n')[0]);
     for (const [href, label] of [['https://www.youtube.com/t/terms', fr.privacy.youtube.terms], ['https://policies.google.com/privacy', fr.privacy.youtube.google]]) {
       const link = element.querySelector<HTMLAnchorElement>(`a[href="${href}"]`)!;

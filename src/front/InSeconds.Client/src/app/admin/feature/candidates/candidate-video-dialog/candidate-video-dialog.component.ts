@@ -4,6 +4,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { TranslatePipe } from '@ngx-translate/core';
 import { VideoDetail } from '../../../domain/videos';
 import { formatClipDuration, youtubeEmbedUrl, youtubeWatchUrl } from '../../../domain/youtube-links';
+import { ButtonComponent } from '../../../../ui/button/button.component';
 import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
 
 export interface CandidateVideoDialogData {
@@ -20,14 +21,14 @@ let nextTitleId = 0;
  */
 @Component({
   selector: 'app-candidate-video-dialog',
-  imports: [TranslatePipe, FullNumberPipe],
+  imports: [TranslatePipe, FullNumberPipe, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
     <div class="flex items-center justify-between gap-3 px-4 pb-3 pt-2 sm:px-0 sm:pt-0">
       <h2 [id]="titleId" class="text-base font-bold min-w-0 break-words" style="color:var(--text-hi)" data-testid="video-dialog-title">{{ data.video.title }}</h2>
-      <button type="button" (click)="close()" [attr.aria-label]="'common.close' | translate" data-testid="video-dialog-close"
-        class="shrink-0 w-11 h-11 rounded-full flex items-center justify-center hover:bg-white/10" style="color:var(--text-muted);border:1px solid var(--border-neutral)">
+      <button appButton type="button" variant="neutral" size="sm" (click)="close()" [attr.aria-label]="'common.close' | translate" data-testid="video-dialog-close"
+        class="shrink-0 w-11! h-11! min-h-11! px-0! inline-flex items-center justify-center">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
       </button>
     </div>

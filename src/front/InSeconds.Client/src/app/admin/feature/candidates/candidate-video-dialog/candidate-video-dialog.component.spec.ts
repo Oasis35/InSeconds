@@ -76,14 +76,26 @@ describe('CandidateVideoDialogComponent', () => {
     expect(frame.parentElement!.querySelectorAll('iframe')).toHaveLength(1);
   });
 
-  it('le lecteur est en 16:9, de 200 x 200 px au moins', () => {
+  // Un test unitaire ne mesure pas le rendu réel : styles.scss (marges, pleine largeur du téléphone, alignement en haut) n'est pas chargé ici, et la
+  // taille finale (environ 640 x 360 au PC, largeur de l'écran moins 2 px au téléphone) dépend de la fenêtre. On vérifie le contrat posé sur l'iframe.
+  it('le lecteur est en 16:9, de 200 x 200 px au moins, sur toute la largeur de la fenêtre', () => {
     const frame = open().iframe()!;
 
     expect(frame.style.aspectRatio.replace(/\s/g, '')).toBe('16/9');
     expect(frame.style.minHeight).toBe('200px');
     expect(frame.style.minWidth).toBe('200px');
     expect(frame.className).toContain('w-full');
-    expect(frame.getBoundingClientRect().height).toBeGreaterThanOrEqual(200);
+  });
+
+  it('la croix est un bouton de la DA (appButton) de 44 px, sans fond ni couleur en dur', () => {
+    const close = open().q<HTMLButtonElement>('video-dialog-close')!;
+
+    expect(close.classList).toContain('app-button');
+    expect(close.className).toContain('w-11!');
+    expect(close.className).toContain('h-11!');
+    expect(close.className).not.toContain('rounded-full');
+    expect(close.className).not.toContain('white');
+    expect(close.getAttribute('style')).toBeNull();
   });
 
   it('dessous : chaîne, durée, vues en entier, lien « Ouvrir sur YouTube » dans un nouvel onglet, et la note de l\'extrait Deezer', () => {

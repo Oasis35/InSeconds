@@ -6,7 +6,7 @@ import { AudioPreviewPlayer, PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../.
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake, videoDetail } from '../../data-access/testing/fake-catalogue-api';
 import { Candidate } from '../../domain/candidates';
-import { CANDIDATES_POLL_MS, CANDIDATES_VIDEOS_GRACE_POLLS } from '../../data-access/candidates.store';
+import { CANDIDATES_POLL_MS, CANDIDATES_VIDEOS_GRACE_POLLS, CandidatesStore } from '../../data-access/candidates.store';
 import { CandidatesPage } from './candidates.page';
 import { CandidateVideoDialogComponent } from './candidate-video-dialog/candidate-video-dialog.component';
 import { flushMicrotasks } from '../../../core/testing/settle';
@@ -423,41 +423,46 @@ describe('CandidatesPage', () => {
 
       page.q('candidate-youtube-watch').click();
 
-      const state = page.fixture.componentInstance as unknown as { videoToWatch(): number | null };
-      expect(state.videoToWatch()).toBe(1);
       expect(modal.open).toHaveBeenCalledTimes(1);
       const [component, options] = modal.open.mock.calls[0];
       expect(component).toBe(CandidateVideoDialogComponent);
       expect(options.data.video.videoId).toBe('dQw4w9WgXcQ');
       expect(options.injector).toBeDefined();
+      expect(options.maxWidth).toBe('42rem');
+      // Téléphone : ouverte collée en haut (styles.scss, scoped à cette classe) ; aucune autre modale ne la porte.
+      expect(options.panelClass).toBe('app-video-dialog-panel');
     });
 
-    it('la fermeture de la fenêtre oublie le candidat, et la fenêtre peut se rouvrir', async () => {
+    it('la fenêtre déjà ouverte n\'est pas doublée ; fermée, elle peut se rouvrir', async () => {
       const page = await render(clipApi());
       page.q('candidate-indicators').click();
       await page.settle();
       page.q('candidate-youtube-watch').click();
+      page.q('candidate-youtube-watch').click();
+      expect(modal.open).toHaveBeenCalledTimes(1);
 
       modal.closed.next();
-
-      const state = page.fixture.componentInstance as unknown as { videoToWatch(): number | null };
-      expect(state.videoToWatch()).toBeNull();
       modal.open.mockReturnValue({ closed: new Subject<void>(), close: vi.fn() });
       page.q('candidate-youtube-watch').click();
+
       expect(modal.open).toHaveBeenCalledTimes(2);
     });
 
-    it('ouvrir la fenêtre coupe l\'extrait Deezer : la ligne repasse de ❚❚ à ▶', async () => {
+    it('ouvrir la fenêtre coupe d\'abord l\'extrait Deezer : la ligne repasse de ❚❚ à ▶', async () => {
       const page = await render(clipApi());
       page.rows()[0].querySelector<HTMLButtonElement>('[data-testid="candidate-listen"]')!.click();
       await page.settle();
       expect(page.player.key()).toBe('1');
       page.q('candidate-indicators').click();
       await page.settle();
+      let keyAtOpen: string | null | undefined;
+      modal.open.mockImplementation(() => { keyAtOpen = page.player.key(); return { closed: modal.closed, close: modal.close }; });
 
       page.q('candidate-youtube-watch').click();
       await page.settle();
 
+      // Coupé AVANT l'appel d'ouverture, pas seulement après.
+      expect(keyAtOpen).toBeNull();
       expect(page.player.key()).toBeNull();
       expect(page.rows()[0].getAttribute('data-active')).toBeNull();
     });
@@ -466,11 +471,14 @@ describe('CandidatesPage', () => {
       const page = await render(clipApi({
         listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail({ embeddable: false }) }] })),
       }));
-      (page.fixture.componentInstance as unknown as { watchVideo(id: number): void }).watchVideo(1);
-      (page.fixture.componentInstance as unknown as { watchVideo(id: number): void }).watchVideo(99);
+      const store = page.fixture.debugElement.injector.get(CandidatesStore);
+      // Le détail est bien là (sinon le refus viendrait de son absence) : c'est le drapeau qui refuse.
+      expect(store.videoDetails().get(1)?.embeddable).toBe(false);
+      const watch = (page.fixture.componentInstance as unknown as { watchVideo(id: number): void }).watchVideo.bind(page.fixture.componentInstance);
+      watch(1);
+      watch(99);
 
       expect(modal.open).not.toHaveBeenCalled();
-      expect((page.fixture.componentInstance as unknown as { videoToWatch(): number | null }).videoToWatch()).toBeNull();
     });
 
     it('« Vérifier » appelle l\'aperçu du store et rend la vidéo du lien, sans rien enregistrer', async () => {

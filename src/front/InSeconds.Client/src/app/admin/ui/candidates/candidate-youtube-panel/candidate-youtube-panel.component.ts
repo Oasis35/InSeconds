@@ -23,7 +23,8 @@ type PanelVariant = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-2" data-testid="candidate-youtube-panel" [attr.data-variant]="variant()">
-      <img src="logos/youtube-logo.png" alt="YouTube" class="block h-4 w-auto self-start" data-testid="candidate-youtube-logo" />
+      <img src="logos/youtube-logo.png" alt="" aria-hidden="true" class="block h-4 w-auto self-start" data-testid="candidate-youtube-logo" />
+      <span class="sr-only">{{ 'admin.candidates.dataSource.youtube' | translate }}</span>
 
       @if (editing()) {
         @if (video(); as current) {

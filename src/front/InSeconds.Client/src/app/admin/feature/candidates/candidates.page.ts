@@ -149,8 +149,6 @@ export class CandidatesPage {
   protected readonly failedId = signal<number | null>(null);
   /** L'étape en cours de « Changer la vidéo » de chaque candidat (aperçu, erreur, appel en attente) : une ligne ne gêne jamais une autre. */
   protected readonly videoFlows = signal<ReadonlyMap<number, VideoFlow>>(new Map());
-  /** Le candidat dont la vidéo est ouverte dans la fenêtre du lecteur ; vide dès qu'elle se ferme. */
-  protected readonly videoToWatch = signal<number | null>(null);
   protected readonly emptyKey = computed(() => {
     const view = this.store.view();
     if (view === 'todo') return 'admin.candidates.empty';
@@ -252,22 +250,21 @@ export class CandidatesPage {
   /**
    * Ouvre le lecteur YouTube du candidat : la vidéo doit être lue par le store et embarquable (sinon rien ne s'ouvre, « Ouvrir sur YouTube » reste
    * le seul recours). L'extrait Deezer est coupé avant (un seul son à la fois, et la fenêtre le dit) ; l'iframe n'existe que dans la fenêtre, donc
-   * seulement tant qu'elle est ouverte. Une fenêtre déjà ouverte n'est pas doublée.
+   * seulement tant qu'elle est ouverte. Une fenêtre déjà ouverte n'est pas doublée ; son état est `videoDialog`.
    */
   protected watchVideo(candidateId: number): void {
     const video = this.store.videoDetails().get(candidateId);
     if (!video?.embeddable || this.videoDialog !== null) return;
     this.player.stop();
-    this.videoToWatch.set(candidateId);
     const ref = this.modal.open<unknown, CandidateVideoDialogData, CandidateVideoDialogComponent>(CandidateVideoDialogComponent, {
       data: { video },
       maxWidth: '42rem',
+      panelClass: 'app-video-dialog-panel',
       injector: this.injector,
     });
     this.videoDialog = ref;
     ref.closed.subscribe(() => {
       this.videoDialog = null;
-      this.videoToWatch.set(null);
     });
   }
 
