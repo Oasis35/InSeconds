@@ -3,6 +3,7 @@ using FluentValidation;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
+using InSeconds.YouTube;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Wolverine;
@@ -54,22 +55,35 @@ public sealed record FollowedPlaylistItem(long PlaylistId, string Title, int Tra
 /// <param name="PerRun">Candidats déposés au plus à chaque passage.</param>
 /// <param name="MaxPlaylists">Le plafond de playlists suivies.</param>
 /// <param name="CandidatesWithoutFans">Les candidats du sas (lus, pas écartés) dont les fans de l'artiste ne sont pas connus : ce que « Relire les fans » remet à la lecture.</param>
+/// <param name="Youtube">L'état de la recherche des clips YouTube des candidats (aucun appel à YouTube pour le lire).</param>
 public sealed record SourcesResponse(
-    bool Enabled, int PerRun, int MaxPlaylists, IReadOnlyList<FollowedPlaylistItem> Playlists, PoolBalanceResponse Pool, int CandidatesWithoutFans = 0);
+    bool Enabled, int PerRun, int MaxPlaylists, IReadOnlyList<FollowedPlaylistItem> Playlists, PoolBalanceResponse Pool, int CandidatesWithoutFans,
+    YoutubeSourceStatus Youtube);
+
+/// <param name="Configured">Une clé d'API est présente.</param>
+/// <param name="Enabled">L'interrupteur général (<c>Catalogue:Youtube:Enabled</c>).</param>
+/// <param name="FindClipsEnabled">L'interrupteur de la recherche automatique (<c>Catalogue:Youtube:FindClipsEnabled</c>) ; le bouton de Sources l'ignore.</param>
+/// <param name="SearchesToday">Recherches faites depuis le minuit du Pacifique (en mémoire, remis à zéro au redémarrage).</param>
+/// <param name="PendingCount">Candidats qui attendent leur clip.</param>
+public sealed record YoutubeSourceStatus(bool Configured, bool Enabled, bool FindClipsEnabled, int SearchesToday, int PendingCount);
 
 public static class GetSourcesEndpoint
 {
     /// <summary><c>GET /api/admin/catalogue/sources</c> : tout l'écran « Sources » en une lecture.</summary>
     [WolverineGet("/api/admin/catalogue/sources", OperationId = "getSources")]
     public static async Task<SourcesResponse> Get(
-        IFollowedPlaylistStore playlists, ICatalogueQueries queries, IOptionsMonitor<SuggestionOptions> options, CancellationToken ct)
+        IFollowedPlaylistStore playlists, ICatalogueQueries queries, ICandidateStore candidates, IOptionsMonitor<SuggestionOptions> options,
+        IOptionsMonitor<YoutubeOptions> youtubeOptions, IVideoDetailsSource videoSource, SearchQuotaGate quota, CancellationToken ct)
     {
         var settings = options.CurrentValue;
         var followed = await playlists.ListAsync(ct);
         var pool = PoolBalance.Build(await queries.ListPoolYearCountsAsync(ct), settings.EffectiveYearTargets);
         var withoutFans = await queries.CountCandidatesWithoutFansAsync(ct);
+        var youtube = youtubeOptions.CurrentValue;
+        var status = new YoutubeSourceStatus(
+            videoSource.IsConfigured, youtube.Enabled, youtube.FindClipsEnabled, quota.SearchesToday, await candidates.CountClipTargetsAsync(ct));
         return new SourcesResponse(
-            settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool, withoutFans);
+            settings.Enabled, settings.EffectivePerRun, FollowedPlaylist.MaxFollowed, [.. followed.Select(FollowedPlaylistItem.Of)], pool, withoutFans, status);
     }
 }
 

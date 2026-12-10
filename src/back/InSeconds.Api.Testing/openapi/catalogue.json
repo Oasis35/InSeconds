@@ -3552,7 +3552,9 @@
           "perRun",
           "maxPlaylists",
           "playlists",
-          "pool"
+          "pool",
+          "candidatesWithoutFans",
+          "youtube"
         ],
         "type": "object",
         "properties": {
@@ -3578,8 +3580,10 @@
           },
           "candidatesWithoutFans": {
             "type": "integer",
-            "format": "int32",
-            "default": 0
+            "format": "int32"
+          },
+          "youtube": {
+            "$ref": "#/components/schemas/YoutubeSourceStatus"
           }
         }
       },
@@ -4201,6 +4205,35 @@
             "format": "int32"
           },
           "minVotes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "YoutubeSourceStatus": {
+        "required": [
+          "configured",
+          "enabled",
+          "findClipsEnabled",
+          "searchesToday",
+          "pendingCount"
+        ],
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "findClipsEnabled": {
+            "type": "boolean"
+          },
+          "searchesToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingCount": {
             "type": "integer",
             "format": "int32"
           }

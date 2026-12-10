@@ -3739,7 +3739,8 @@ export interface SourcesResponse {
     maxPlaylists: number;
     playlists: FollowedPlaylistItem[];
     pool: PoolBalanceResponse;
-    candidatesWithoutFans?: number;
+    candidatesWithoutFans: number;
+    youtube: YoutubeSourceStatus;
 
     [key: string]: any;
 }
@@ -3940,6 +3941,16 @@ export interface VotesSettingsResponse {
 export interface VotesSwitchResponse {
     maxOpen: number;
     minVotes: number;
+
+    [key: string]: any;
+}
+
+export interface YoutubeSourceStatus {
+    configured: boolean;
+    enabled: boolean;
+    findClipsEnabled: boolean;
+    searchesToday: number;
+    pendingCount: number;
 
     [key: string]: any;
 }
