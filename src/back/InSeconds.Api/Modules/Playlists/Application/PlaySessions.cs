@@ -53,6 +53,7 @@ public sealed record PlaylistHintResponse(int Level, IReadOnlyList<PlaylistHintF
 /// <param name="IsCompleted">La partie est terminée : tous les morceaux sont répondus et révélés.</param>
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
 /// <param name="HintsRemaining">Les indices qu'il reste au joueur pour ce défi.</param>
+/// <param name="CanRedraw">Le joueur est le créateur du défi : « Tirer 5 autres » lui est ouvert (<c>POST /api/playlists/{code}/redraw</c>).</param>
 public sealed record StartPlaylistSessionResponse(
     int SessionId,
     IReadOnlyList<PlaylistTrackSlot> Tracks,
@@ -62,7 +63,8 @@ public sealed record StartPlaylistSessionResponse(
     int TotalScore,
     IReadOnlyList<ResumedPlaylistAnswer> CompletedAnswers,
     CurrentPlaylistTrack? CurrentTrack,
-    int HintsRemaining);
+    int HintsRemaining,
+    bool CanRedraw);
 
 /// <summary>La partie et le défi qu'elle joue.</summary>
 public sealed record PlayableSession(PlaySession Session, Challenge Challenge)
@@ -169,7 +171,8 @@ public static class StartPlaylistSessionEndpoint
 
         return new StartPlaylistSessionResponse(
             session.Id, slots, resuming, session.Status == PlayStatus.Completed, session.NextPosition, session.TotalScore, completed,
-            CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed));
+            CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
+            challenge.CreatorId == context.PlayerId);
     }
 
     private static CurrentPlaylistTrack? CurrentTrackOf(PlaySession session, IReadOnlyList<ChallengeTrack> tracks, PlaylistsRules rules)
