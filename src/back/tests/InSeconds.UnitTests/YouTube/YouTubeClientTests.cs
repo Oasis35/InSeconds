@@ -43,6 +43,48 @@ public class YouTubeClientTests
     public async Task Recherche_Quota403_DonneQuotaExceeded() =>
         Assert.IsType<VideoSearchLookup.QuotaExceeded>(await Create(Status(HttpStatusCode.Forbidden, QuotaBody)).SearchAsync("x", Ct));
 
+    [Fact]
+    public async Task Recherche_LimiteJournaliere403_DonneQuotaExceeded() =>
+        Assert.IsType<VideoSearchLookup.QuotaExceeded>(
+            await Create(Status(HttpStatusCode.Forbidden, """{"error":{"errors":[{"reason":"dailyLimitExceeded"}]}}""")).SearchAsync("x", Ct));
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, "")]
+    [InlineData(HttpStatusCode.Forbidden, """{"error":{"errors":[{"reason":"rateLimitExceeded"}]}}""")]
+    [InlineData(HttpStatusCode.Forbidden, """{"error":{"errors":[{"reason":"userRateLimitExceeded"}]}}""")]
+    public async Task Recherche_DemandeDeRalentir_DonneRateLimited(HttpStatusCode status, string body) =>
+        Assert.IsType<VideoSearchLookup.RateLimited>(await Create(Status(status, body)).SearchAsync("x", Ct));
+
+    [Fact]
+    public async Task Recherche_CleInvalide400_Indisponible() =>
+        Assert.IsType<VideoSearchLookup.Unavailable>(
+            await Create(Status(HttpStatusCode.BadRequest, """{"error":{"errors":[{"reason":"keyInvalid"}]}}""")).SearchAsync("x", Ct));
+
+    [Fact]
+    public async Task Videos_DemandeDeRalentir_Indisponible() =>
+        Assert.IsType<VideoDetailsLookup.Unavailable>(await Create(Status(HttpStatusCode.TooManyRequests, "")).GetVideosAsync(["aaaaaaaaaaa"], Ct));
+
+    [Fact]
+    public async Task Videos_DureeAbsurdeEtDateIllisible_UneVideoMalFormeNeFaitPasTomberLaReponse()
+    {
+        var handler = Ok("""
+            {"items":[
+              {"id":"aaaaaaaaaaa","snippet":{"title":"T","channelTitle":"C","publishedAt":"pas une date"},"contentDetails":{"duration":"P99999999999D"},"status":{"embeddable":true}},
+              {"id":"bbbbbbbbbbb","snippet":{"title":"T","channelTitle":"C"},"contentDetails":{"duration":"PT10S"},"status":{"embeddable":true}}
+            ]}
+            """);
+
+        var videos = Assert.IsType<VideoDetailsLookup.Found>(await Create(handler).GetVideosAsync(["aaaaaaaaaaa", "bbbbbbbbbbb"], Ct)).Videos;
+
+        Assert.Equal(2, videos.Count);
+        Assert.Null(videos[0].DurationSeconds);
+        Assert.Null(videos[0].PublishedAt);
+        Assert.Equal(10, videos[1].DurationSeconds);
+    }
+
+    [Fact]
+    public void ParseDuration_Debordement_EstVide() => Assert.Null(YouTubeClient.ParseDuration("P99999999999D"));
+
     [Theory]
     [InlineData(HttpStatusCode.Forbidden, """{"error":{"errors":[{"reason":"forbidden"}]}}""")]
     [InlineData(HttpStatusCode.ServiceUnavailable, "")]

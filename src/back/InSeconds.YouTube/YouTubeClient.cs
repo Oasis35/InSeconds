@@ -16,7 +16,8 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
     : IVideoSearch, IVideoDetailsSource
 {
     private const int BatchSize = 50;
-    private const string QuotaReason = "quotaExceeded";
+    private static readonly string[] QuotaReasons = ["quotaExceeded", "dailyLimitExceeded"];
+    private static readonly string[] RateLimitReasons = ["rateLimitExceeded", "userRateLimitExceeded"];
 
     private readonly YouTubeOptions _options = options?.Value ?? new YouTubeOptions();
 
@@ -39,6 +40,7 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
                 .Select(id => id!)
                 .ToList() ?? []),
             Outcome.Quota => new VideoSearchLookup.QuotaExceeded(),
+            Outcome.RateLimited => new VideoSearchLookup.RateLimited(),
             _ => new VideoSearchLookup.Unavailable(),
         };
     }
@@ -72,8 +74,11 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
         long? views = long.TryParse(item.Statistics?.ViewCount, NumberStyles.None, CultureInfo.InvariantCulture, out var v) ? v : null;
         return new VideoDetails(
             item.Id, item.Snippet?.Title ?? string.Empty, item.Snippet?.ChannelTitle ?? string.Empty, views,
-            ParseDuration(item.ContentDetails?.Duration), item.Snippet?.PublishedAt, item.Status?.Embeddable ?? false);
+            ParseDuration(item.ContentDetails?.Duration), ParseDate(item.Snippet?.PublishedAt), item.Status?.Embeddable ?? false);
     }
+
+    private static DateTimeOffset? ParseDate(string? value) =>
+        DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date) ? date : null;
 
     /// <summary>Durée ISO 8601 (<c>PT3M33S</c>) en secondes ; vide si elle est illisible ou nulle (direct : <c>P0D</c>).</summary>
     internal static int? ParseDuration(string? iso)
@@ -85,7 +90,7 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
             var seconds = XmlConvert.ToTimeSpan(iso).TotalSeconds;
             return seconds is > 0 and < int.MaxValue ? (int)seconds : null;
         }
-        catch (FormatException)
+        catch (Exception e) when (e is FormatException or OverflowException)
         {
             return null;
         }
@@ -99,14 +104,16 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
             using var response = await http.GetAsync($"{relative}&key={Uri.EscapeDataString(_options.ApiKey!)}", ct);
             if (!response.IsSuccessStatusCode)
             {
-                if (response.StatusCode == System.Net.HttpStatusCode.Forbidden && await IsQuotaAsync(response, ct))
+                var reasons = response.StatusCode == System.Net.HttpStatusCode.Forbidden ? await ReadReasonsAsync(response, ct) : [];
+                if (reasons.Any(r => QuotaReasons.Contains(r)))
                 {
                     YouTubeLog.QuotaExceeded(logger, operation);
                     return new Fetched<T>(Outcome.Quota, null);
                 }
 
                 YouTubeLog.Refused(logger, operation, (int)response.StatusCode);
-                return new Fetched<T>(Outcome.Unavailable, null);
+                var rateLimited = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests || reasons.Any(r => RateLimitReasons.Contains(r));
+                return new Fetched<T>(rateLimited ? Outcome.RateLimited : Outcome.Unavailable, null);
             }
 
             var body = await response.Content.ReadFromJsonAsync<T>(JsonOptions, ct);
@@ -125,16 +132,16 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
         }
     }
 
-    private static async Task<bool> IsQuotaAsync(HttpResponseMessage response, CancellationToken ct)
+    private static async Task<IReadOnlyList<string>> ReadReasonsAsync(HttpResponseMessage response, CancellationToken ct)
     {
         try
         {
             var error = await response.Content.ReadFromJsonAsync<ErrorResponse>(JsonOptions, ct);
-            return error?.Error?.Errors?.Any(e => e.Reason == QuotaReason) == true;
+            return error?.Error?.Errors?.Select(e => e.Reason).OfType<string>().ToList() ?? [];
         }
         catch (JsonException)
         {
-            return false;
+            return [];
         }
     }
 
@@ -142,6 +149,7 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
     {
         Ok,
         Quota,
+        RateLimited,
         Unavailable,
     }
 
@@ -163,7 +171,7 @@ public sealed class YouTubeClient(HttpClient http, ILogger<YouTubeClient> logger
 
     private sealed record VideoItem(string? Id, Snippet? Snippet, Statistics? Statistics, ContentDetails? ContentDetails, VideoStatus? Status);
 
-    private sealed record Snippet(string? Title, string? ChannelTitle, DateTimeOffset? PublishedAt);
+    private sealed record Snippet(string? Title, string? ChannelTitle, string? PublishedAt);
 
     private sealed record Statistics(string? ViewCount);
 

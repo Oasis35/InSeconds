@@ -20,6 +20,9 @@ public abstract record VideoSearchLookup
     /// <summary>Le quota quotidien de l'API est atteint : inutile de réessayer avant demain.</summary>
     public sealed record QuotaExceeded : VideoSearchLookup;
 
+    /// <summary>YouTube demande de ralentir (429, ou 403 <c>rateLimitExceeded</c>) : ce n'est pas le quota quotidien, mais insister est inutile.</summary>
+    public sealed record RateLimited : VideoSearchLookup;
+
     /// <summary>Pas de réponse exploitable (clé absente, erreur HTTP, délai).</summary>
     public sealed record Unavailable : VideoSearchLookup;
 }
