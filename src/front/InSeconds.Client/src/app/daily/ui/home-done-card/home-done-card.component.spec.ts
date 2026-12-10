@@ -33,8 +33,8 @@ describe('HomeDoneCardComponent', () => {
 
   it('le score est sur son maximum, avec le mot du résultat', () => {
     const { q } = render({ maxScore: 5000, verdict: 'veryGood' });
-    expect(q('home-score-max')?.textContent).toContain('daily.result.outOf');
-    expect(q('home-verdict')?.textContent?.trim()).toBe('daily.result.verdict.veryGood');
+    expect(q('home-score-max')?.textContent).toContain('gameplay.result.outOf');
+    expect(q('home-verdict')?.textContent?.trim()).toBe('gameplay.result.verdict.veryGood');
   });
 
   it('sans maximum connu : ni « / max » ni mot', () => {

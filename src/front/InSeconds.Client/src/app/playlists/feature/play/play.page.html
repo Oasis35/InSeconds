@@ -40,9 +40,7 @@
                 [loading]="store.hintLoading()" [error]="store.hintError()" (take)="store.takeHint()" />
             }
             <app-round-score roundScore [score]="store.roundScore()" [breakdown]="store.roundBreakdown()" [deezerTrackId]="store.roundDeezerTrackId()" [lang]="language.current()" />
-            <button appButton roundNext type="button" [block]="true" (click)="nextTrack()">
-              {{ (store.isLastTrack() ? 'daily.round.seeResult' : 'daily.round.nextTrack') | translate }}
-            </button>
+            <app-round-next roundNext [last]="store.isLastTrack()" (next)="nextTrack()" />
           </app-track-round>
         </div>
       }

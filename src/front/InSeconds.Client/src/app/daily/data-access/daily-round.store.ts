@@ -12,13 +12,7 @@ import { RoundHint, HintError, firstHintSeconds, hintLevelAt } from '../../gamep
 import { DailyApi } from './daily.api';
 import { HomeStore } from './home.store';
 import { SoundService } from '../../core/sound/sound.service';
-import { SoundName } from '../../core/sound/sound.port';
-
-/** Le son d'une réponse corrigée : tout juste, à moitié juste (artiste ou titre), ou raté. */
-export function answerSound(artistCorrect: boolean, titleCorrect: boolean): SoundName {
-  if (artistCorrect && titleCorrect) return 'correct';
-  return artistCorrect || titleCorrect ? 'partial' : 'wrong';
-}
+import { answerSound } from '../../gameplay/domain/answer-sound';
 
 /** Où mène la fin d'une étape de la manche : la partie continue ici, ou on rend la main à l'accueil. */
 export type RoundExit = 'playing' | 'home';

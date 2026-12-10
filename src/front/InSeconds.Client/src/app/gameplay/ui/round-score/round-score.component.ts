@@ -20,7 +20,7 @@ import { ScoreCountComponent } from '../score-count/score-count.component';
          style="font-family:var(--font-score);font-size:2.2rem;font-weight:900;line-height:0.95;letter-spacing:-0.02em"
          [style.color]="score() > 0 ? 'var(--text-hi)' : 'var(--text-muted)'">
         +<app-score-count [value]="score()" [from]="breakdown()?.base ?? 0" [delay]="breakdown() ? 1000 : 0" />
-        <span class="text-sm font-normal" style="font-family:var(--font-body);letter-spacing:0;color:var(--text-muted)"> {{ 'daily.round.points' | translate }}</span>
+        <span class="text-sm font-normal" style="font-family:var(--font-body);letter-spacing:0;color:var(--text-muted)"> {{ 'gameplay.round.points' | translate }}</span>
       </p>
       <div class="inline-flex items-center justify-center rounded-xl px-2.5 shrink-0"
            style="height:30px;background:var(--bg-surface);border:1px solid var(--border-medium)">

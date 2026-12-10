@@ -6,7 +6,7 @@ import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { provideSoundsAvailable } from '../../core/sound/sound-feature';
 import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
-import { DailyRoundStore, answerSound } from './daily-round.store';
+import { DailyRoundStore } from './daily-round.store';
 import { HomeStore } from './home.store';
 import { ANSWERED, FakeDailyApi, SESSION, TODAY, provideFakeDailyApi } from './testing/fake-daily-api';
 
@@ -65,13 +65,6 @@ describe('DailyRoundStore', () => {
   }
 
   describe('bruitages', () => {
-    it('le son de la réponse dépend de ce qui est trouvé', () => {
-      expect(answerSound(true, true)).toBe('correct');
-      expect(answerSound(true, false)).toBe('partial');
-      expect(answerSound(false, true)).toBe('partial');
-      expect(answerSound(false, false)).toBe('wrong');
-    });
-
     it('la révélation joue le son de la réponse, la fin du défi son jingle, et le clic déverrouille le son', async () => {
       api.answer = a => ANSWERED(a.position, a.position === 2 ? { artistCorrect: true, titleCorrect: false } : a.position === 3 ? { artistCorrect: false, titleCorrect: false } : {});
       await startGame();

@@ -83,12 +83,6 @@ export function totalOf(answers: readonly PlayAnswer[]): number {
   return answers.reduce((sum, answer) => sum + answer.score, 0);
 }
 
-/** Le son d'une réponse corrigée : tout juste, à moitié juste (artiste ou titre), ou raté (le nom du son, que `SoundService` joue). */
-export function answerSound(artistCorrect: boolean, titleCorrect: boolean): 'correct' | 'partial' | 'wrong' {
-  if (artistCorrect && titleCorrect) return 'correct';
-  return artistCorrect || titleCorrect ? 'partial' : 'wrong';
-}
-
 /** Le morceau dont l'artiste a été trouvé au plus court palier : la phrase du résultat (« Daft Punk reconnu en 0,5 s »). */
 export interface FastestFind {
   readonly artist: string;

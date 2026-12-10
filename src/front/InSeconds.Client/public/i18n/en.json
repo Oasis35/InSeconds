@@ -218,7 +218,18 @@
       "waveform": "Clip listened",
       "waveformValue": "{{ heard }} of {{ max }}",
       "playbackError": "Couldn't play the preview. Try again, or skip this track.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "points": "pts",
+      "breakdown": {
+        "max": "Maximum possible at {{ seconds }}",
+        "outOf": "out of {{ points }} possible pts",
+        "bar": "{{ score }} points out of {{ base }} possible",
+        "missedTitle": "Title missed",
+        "missedArtist": "Artist missed",
+        "half": "÷ 2"
+      },
+      "nextTrack": "Next track →",
+      "seeResult": "See result"
     },
     "answer": {
       "placeholder": "Artist - Title",
@@ -279,6 +290,35 @@
       "averageSeconds": "avg. {{ seconds }}",
       "artist": "Artist",
       "title": "Title"
+    },
+    "hint": {
+      "take": "Take the hint: {{ level }}",
+      "fromSeconds": "Hint from {{ seconds }}",
+      "none": "No hints left",
+      "title": "Hint",
+      "leftOne": "{{ count }} left",
+      "left": "{{ count }} left",
+      "level": {
+        "1": "Decade",
+        "2": "Artist initials",
+        "3": "Title initials",
+        "4": "Everything"
+      },
+      "fact": {
+        "decade": "{{ year }}s",
+        "artist_initials": "Artist: {{ value }}",
+        "title_initials": "Title: {{ value }}"
+      }
+    },
+    "result": {
+      "outOf": "out of {{ max }}",
+      "verdict": {
+        "warmup": "Warm-up",
+        "correct": "Decent",
+        "veryGood": "Very good",
+        "excellent": "Excellent",
+        "almostPerfect": "Almost perfect"
+      }
     }
   },
   "account": {
@@ -1458,25 +1498,6 @@
     }
   },
   "daily": {
-    "hint": {
-      "take": "Take the hint: {{ level }}",
-      "fromSeconds": "Hint from {{ seconds }}",
-      "none": "No hints left",
-      "title": "Hint",
-      "leftOne": "{{ count }} left",
-      "left": "{{ count }} left",
-      "level": {
-        "1": "Decade",
-        "2": "Artist initials",
-        "3": "Title initials",
-        "4": "Everything"
-      },
-      "fact": {
-        "decade": "{{ year }}s",
-        "artist_initials": "Artist: {{ value }}",
-        "title_initials": "Title: {{ value }}"
-      }
-    },
     "header": {
       "track": "Track {{ current }} / {{ total }}"
     },
@@ -1534,14 +1555,6 @@
     },
     "result": {
       "yourScore": "Your score today",
-      "outOf": "out of {{ max }}",
-      "verdict": {
-        "warmup": "Warm-up",
-        "correct": "Decent",
-        "veryGood": "Very good",
-        "excellent": "Excellent",
-        "almostPerfect": "Almost perfect"
-      },
       "nextChallenge": "Next challenge in",
       "fastIn": "in",
       "fastAfter": ": only {{ percent }}% were as fast.",
@@ -1614,17 +1627,6 @@
       }
     },
     "round": {
-      "points": "pts",
-      "breakdown": {
-        "max": "Maximum possible at {{ seconds }}",
-        "outOf": "out of {{ points }} possible pts",
-        "bar": "{{ score }} points out of {{ base }} possible",
-        "missedTitle": "Title missed",
-        "missedArtist": "Artist missed",
-        "half": "÷ 2"
-      },
-      "nextTrack": "Next track →",
-      "seeResult": "See result",
       "total": "Total"
     },
     "common": {

@@ -218,7 +218,18 @@
       "waveform": "Extrait écouté",
       "waveformValue": "{{ heard }} sur {{ max }}",
       "playbackError": "Impossible de lire l'aperçu. Réessaie, ou passe ce morceau.",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "points": "pts",
+      "breakdown": {
+        "max": "Maximum possible à {{ seconds }}",
+        "outOf": "sur {{ points }} pts possibles",
+        "bar": "{{ score }} points sur {{ base }} possibles",
+        "missedTitle": "Titre raté",
+        "missedArtist": "Artiste raté",
+        "half": "÷ 2"
+      },
+      "nextTrack": "Piste suivante →",
+      "seeResult": "Voir le résultat"
     },
     "answer": {
       "placeholder": "Artiste - Titre",
@@ -279,6 +290,35 @@
       "averageSeconds": "moy. {{ seconds }}",
       "artist": "Artiste",
       "title": "Titre"
+    },
+    "hint": {
+      "take": "Prendre l'indice : {{ level }}",
+      "fromSeconds": "Indice dès {{ seconds }}",
+      "none": "Plus d'indice",
+      "title": "Indice",
+      "leftOne": "{{ count }} restant",
+      "left": "{{ count }} restants",
+      "level": {
+        "1": "Décennie",
+        "2": "Initiales artiste",
+        "3": "Initiales titre",
+        "4": "Tout"
+      },
+      "fact": {
+        "decade": "Années {{ short }}",
+        "artist_initials": "Artiste : {{ value }}",
+        "title_initials": "Titre : {{ value }}"
+      }
+    },
+    "result": {
+      "outOf": "sur {{ max }}",
+      "verdict": {
+        "warmup": "Échauffement",
+        "correct": "Correct",
+        "veryGood": "Très bon",
+        "excellent": "Excellent",
+        "almostPerfect": "Presque parfait"
+      }
     }
   },
   "account": {
@@ -1458,25 +1498,6 @@
     }
   },
   "daily": {
-    "hint": {
-      "take": "Prendre l'indice : {{ level }}",
-      "fromSeconds": "Indice dès {{ seconds }}",
-      "none": "Plus d'indice",
-      "title": "Indice",
-      "leftOne": "{{ count }} restant",
-      "left": "{{ count }} restants",
-      "level": {
-        "1": "Décennie",
-        "2": "Initiales artiste",
-        "3": "Initiales titre",
-        "4": "Tout"
-      },
-      "fact": {
-        "decade": "Années {{ short }}",
-        "artist_initials": "Artiste : {{ value }}",
-        "title_initials": "Titre : {{ value }}"
-      }
-    },
     "header": {
       "track": "Piste {{ current }} / {{ total }}"
     },
@@ -1534,14 +1555,6 @@
     },
     "result": {
       "yourScore": "Ton score du jour",
-      "outOf": "sur {{ max }}",
-      "verdict": {
-        "warmup": "Échauffement",
-        "correct": "Correct",
-        "veryGood": "Très bon",
-        "excellent": "Excellent",
-        "almostPerfect": "Presque parfait"
-      },
       "nextChallenge": "Prochain défi dans",
       "fastIn": "en",
       "fastAfter": " : seuls {{ percent }} % ont fait aussi vite.",
@@ -1614,17 +1627,6 @@
       }
     },
     "round": {
-      "points": "pts",
-      "breakdown": {
-        "max": "Maximum possible à {{ seconds }}",
-        "outOf": "sur {{ points }} pts possibles",
-        "bar": "{{ score }} points sur {{ base }} possibles",
-        "missedTitle": "Titre raté",
-        "missedArtist": "Artiste raté",
-        "half": "÷ 2"
-      },
-      "nextTrack": "Piste suivante →",
-      "seeResult": "Voir le résultat",
       "total": "Total"
     },
     "common": {
