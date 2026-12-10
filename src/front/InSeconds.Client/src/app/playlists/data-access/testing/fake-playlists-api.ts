@@ -1,9 +1,9 @@
-import { CreatedChallenge } from '../../domain/challenge';
-import { CreateOutcome, PlaylistsApi } from '../playlists.api';
+import { CreatedChallenge, LostTrack, SearchHit } from '../../domain/challenge';
+import { AddOutcome, CreateOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
-  playableTracks: 42, seenTracks: 5, smallPlaylist: false, sourceTracks: null, sourceCapped: false,
+  playableTracks: 42, seenTracks: 5, smallPlaylist: false, sourceTracks: null, sourceCapped: false, lostTracks: [],
 };
 
 /** Un faux adaptateur de l'API Playlists : il rend, dans l'ordre, ce qu'on lui a posé (puis un défi par défaut) et note les appels. */
@@ -21,6 +21,20 @@ export class FakePlaylistsApi {
   redraw(code: string): Promise<CreateOutcome> {
     this.calls.push(`redraw:${code}`);
     return this.next();
+  }
+
+  /** Les résultats de la prochaine recherche (un tableau vide par défaut), ou une panne. */
+  searchOutcome: SearchOutcome = { kind: 'ok', hits: [] };
+  addOutcome: AddOutcome = { kind: 'ok' };
+
+  search(code: string, query: string): Promise<SearchOutcome> {
+    this.calls.push(`search:${code}:${query.trim()}`);
+    return Promise.resolve(this.searchOutcome);
+  }
+
+  addTrack(code: string, hit: SearchHit, lost: LostTrack): Promise<AddOutcome> {
+    this.calls.push(`add:${code}:${hit.deezerTrackId}:${lost.artist} - ${lost.title}`);
+    return Promise.resolve(this.addOutcome);
   }
 
   private async next(): Promise<CreateOutcome> {

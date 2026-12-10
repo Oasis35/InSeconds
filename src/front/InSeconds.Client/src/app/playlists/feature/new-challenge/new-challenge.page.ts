@@ -9,8 +9,9 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
-import { CreatedChallenge, PLAYLIST_INPUT_MAX, isLooping, isPlaylistInputValid, playWarning } from '../../domain/challenge';
-import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
+import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, isPlaylistInputValid, playWarning, withFound } from '../../domain/challenge';
+import { LostTracksData, LostTracksSheetComponent } from '../lost-tracks/lost-tracks-sheet.component';
+import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
 import { SourceCountComponent } from '../../ui/source-count/source-count.component';
 
@@ -88,11 +89,15 @@ export class NewChallengePage {
     const kind = this.warned.has(current.code) ? null : playWarning(current);
     if (kind !== null) {
       this.warned.add(current.code);
-      const ref = this.modal.open<boolean, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
-        data: { kind, playable: current.playableTracks, read: current.sourceTracks },
+      const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
+        data: { kind, playable: current.playableTracks, read: current.sourceTracks, lost: current.lostTracks.length },
         injector: this.injector,
       });
       const play = await firstValueFrom(ref.closed);
+      if (play === 'find') {
+        this.findLost(current);
+        return;
+      }
       if (play === false) {
         this.another();
         return;
@@ -100,6 +105,14 @@ export class NewChallengePage {
       if (play !== true) return;
     }
     await this.router.navigate(['/p', current.code]);
+  }
+
+  /** « Voir les N introuvables » : la liste des morceaux perdus, d'où l'on cherche chacun chez Deezer ; un morceau retrouvé rejoint les prochains tirages. */
+  protected findLost(current: CreatedChallenge): void {
+    this.modal.openSheet<void, LostTracksData, LostTracksSheetComponent>(LostTracksSheetComponent, {
+      data: { code: current.code, lost: current.lostTracks, onFound: (lost: LostTrack) => this.challenge.update(c => (c === null ? c : withFound(c, lost))) },
+      injector: this.injector,
+    });
   }
 
   protected send(current: CreatedChallenge): void {

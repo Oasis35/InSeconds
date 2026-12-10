@@ -11,11 +11,16 @@ export interface PlayWarningData {
   readonly playable: number;
   /** Les morceaux lus chez Spotify (`null` : playlist Deezer). */
   readonly read: number | null;
+  /** Les morceaux perdus qu'on peut encore retrouver à la main (0 : pas de troisième issue). */
+  readonly lost: number;
 }
+
+/** Ce que le joueur choisit : jouer quand même, choisir une autre playlist (`false`), ou retrouver les morceaux perdus. */
+export type PlayWarningChoice = boolean | 'find';
 
 /**
  * L'avertissement avant de jouer son propre défi quand la playlist offre peu de morceaux (moins de la moitié retrouvée chez Deezer, ou une petite playlist) : deux
- * phrases, deux boutons. Se ferme sur `true` (jouer quand même) ou `false` (choisir une autre playlist).
+ * phrases, deux boutons. Se ferme sur `true` (jouer quand même), `false` (choisir une autre playlist) ou `'find'` (retrouver les morceaux perdus, quand il y en a).
  */
 @Component({
   selector: 'app-play-warning',
@@ -26,6 +31,11 @@ export interface PlayWarningData {
       <p data-testid="warning-body">{{ 'playlists.warn.' + data.kind + '.body' | translate: { found: data.playable, read: data.read, count: data.playable } }}</p>
       <div modalActions class="flex flex-col gap-2.5 pt-5">
         <button appButton type="button" [block]="true" cdkFocusInitial data-testid="warning-play" (click)="ref.close(true)">{{ 'playlists.warn.play' | translate }}</button>
+        @if (data.kind === 'low' && data.lost > 0) {
+          <button appButton type="button" variant="neutral" [block]="true" data-testid="warning-find" (click)="ref.close('find')">
+            {{ (data.lost === 1 ? 'playlists.warn.findOne' : 'playlists.warn.find') | translate: { count: data.lost } }}
+          </button>
+        }
         <button appButton type="button" variant="neutral" [block]="true" data-testid="warning-other" (click)="ref.close(false)">{{ 'playlists.warn.other' | translate }}</button>
       </div>
     </app-modal-frame>
@@ -33,5 +43,5 @@ export interface PlayWarningData {
 })
 export class PlayWarningComponent {
   protected readonly data = inject<PlayWarningData>(DIALOG_DATA);
-  protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
+  protected readonly ref = inject<DialogRef<PlayWarningChoice>>(DialogRef);
 }

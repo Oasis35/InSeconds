@@ -235,7 +235,8 @@ public class SpotifyPlaylistTests
         var deezerSearch = new FakeSearch(_ => new SearchLookup.Found([]));
         var spotifySource = Source(Playlist(2), deezerSearch, out var spotify);
         var deezer = new DeezerPlaylistSource(
-            new CachedTrackListSource(new EmptyLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoShortLinks(), new NoPreviews(),
+            new CachedTrackListSource(new EmptyLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new CachedTrackSearch(deezerSearch, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoMetadata(), new NoShortLinks(), new NoPreviews(),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()));
         var router = new PlaylistSourceRouter(deezer, spotifySource);
 
@@ -266,5 +267,10 @@ public class SpotifyPlaylistTests
     private sealed class NoPreviews : IPreviewProvider
     {
         public Task<PreviewLookup> GetPreviewAsync(long deezerTrackId, CancellationToken ct = default) => Task.FromResult<PreviewLookup>(new PreviewLookup.Missing());
+    }
+
+    private sealed class NoMetadata : ITrackMetadataSource
+    {
+        public Task<TrackMetadataLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct = default) => Task.FromResult<TrackMetadataLookup>(new TrackMetadataLookup.NotFound());
     }
 }

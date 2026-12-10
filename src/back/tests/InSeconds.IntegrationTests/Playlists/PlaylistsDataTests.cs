@@ -159,7 +159,7 @@ public class PlaylistsDataTests(PostgresFixture postgres) : IAsyncLifetime
             WHERE column_name IN ('player_id', 'owner_id', 'creator_id') AND table_schema = 'playlists'
             """))!;
 
-        Assert.Equal(["playlists.play_sessions.player_id", "playlists.playlist_challenges.creator_id"], columns.Order(StringComparer.Ordinal));
+        Assert.Equal(["playlists.play_sessions.player_id", "playlists.playlist_challenges.creator_id", "playlists.playlist_pool_additions.creator_id"], columns.Order(StringComparer.Ordinal));
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

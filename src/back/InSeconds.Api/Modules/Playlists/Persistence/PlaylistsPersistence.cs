@@ -51,6 +51,24 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
     }
 }
 
+internal sealed class PoolAdditionConfiguration : IEntityTypeConfiguration<PoolAddition>
+{
+    public void Configure(EntityTypeBuilder<PoolAddition> builder)
+    {
+        builder.ToTable("playlist_pool_additions", DbSchemas.Playlists);
+        // Un morceau n'est ajouté qu'une fois par créateur et par playlist.
+        builder.HasKey(a => new { a.CreatorId, a.PlaylistId, a.DeezerTrackId });
+        builder.Property(a => a.SourceKey).HasMaxLength(PoolAddition.SourceKeyLength).IsRequired();
+        builder.Property(a => a.Artist).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(a => a.Title).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(a => a.DisplayTitle).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(a => a.CoverUrl).HasMaxLength(PoolAddition.CoverUrlLength);
+        // Les ajouts d'un joueur partent avant lui (PlaylistsPlayerData).
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(PoolAddition.CreatorId)).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class PlaySessionConfiguration : IEntityTypeConfiguration<PlaySession>
 {
     /// <summary>Index unique <c>(joueur, défi)</c> : une seule partie par joueur et par défi.</summary>
@@ -142,6 +160,17 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
         db.Set<Challenge>().Where(c => (c.LastPlayedAt ?? c.CreatedAt) < cutoff).ExecuteDeleteAsync(ct);
 }
 
+public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionStore
+{
+    public async Task<IReadOnlyList<PoolAddition>> ListAsync(Guid creatorId, long playlistId, CancellationToken ct) =>
+        await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == creatorId && a.PlaylistId == playlistId).OrderBy(a => a.AddedAt).ToListAsync(ct);
+
+    public void Add(PoolAddition addition) => db.Set<PoolAddition>().Add(addition);
+
+    public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
+        db.Set<PoolAddition>().Where(a => !db.Set<Challenge>().Any(c => c.CreatorId == a.CreatorId && c.PlaylistId == a.PlaylistId)).ExecuteDeleteAsync(ct);
+}
+
 public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStore
 {
     // Espace du verrou consultatif du démarrage d'une partie.
@@ -203,6 +232,7 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
                 select new { Session = s, c.Code })
             .AsSplitQuery()
             .ToListAsync(ct);
+        var additions = await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == playerId).OrderBy(a => a.AddedAt).ToListAsync(ct);
         return new PlaylistsDataExport(
             [.. challenges.Select(c => new PlaylistChallengeExport(
                 c.Code, c.PlaylistTitle, c.CreatedAt, c.LastPlayedAt,
@@ -210,14 +240,16 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
             [.. sessions.Select(x => new PlaySessionExport(
                 x.Code, x.Session.Status == PlayStatus.Completed, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
                 [.. x.Session.Answers.OrderBy(a => a.Position).Select(a => new PlayAnswerExport(
-                    a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))]);
+                    a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))],
+            [.. additions.Select(a => new PlaylistAdditionExport(a.Artist, a.Title, a.AddedAt))]);
     }
 
     // Exécuté tout de suite, dans la transaction de l'appelant (pas de SaveChanges : la ligne du joueur part juste après). Les morceaux partent avec leur
     // défi (suppression en cascade).
     public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)
     {
-        // Ses parties d'abord (les réponses partent en cascade), puis ses défis : les parties des autres sur ces défis partent avec eux.
+        // Les morceaux qu'il a ajoutés à la main, puis ses parties (les réponses partent en cascade), puis ses défis : les parties des autres sur ces défis partent avec eux.
+        await db.Set<PoolAddition>().Where(a => a.CreatorId == playerId).ExecuteDeleteAsync(ct);
         var sessions = await db.Set<PlaySession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Challenge>().Where(c => c.CreatorId == playerId).ExecuteDeleteAsync(ct);
         return sessions;
