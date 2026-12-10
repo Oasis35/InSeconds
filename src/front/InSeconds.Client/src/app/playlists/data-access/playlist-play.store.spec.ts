@@ -7,12 +7,14 @@ import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { provideSoundsAvailable } from '../../core/sound/sound-feature';
 import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
 import { PlaylistPlayStore } from './playlist-play.store';
-import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_STARTED, provideFakePlaylistPlayApi } from './testing/fake-playlist-play-api';
+import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_CHALLENGE, PLAY_STARTED, provideFakePlaylistPlayApi } from './testing/fake-playlist-play-api';
+import { FakePlaylistsApi, provideFakePlaylistsApi } from './testing/fake-playlists-api';
 
 const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 describe('PlaylistPlayStore', () => {
   let api: FakePlaylistPlayApi;
+  let playlists: FakePlaylistsApi;
   let sounds: FakeSoundPort;
   let guests: number;
   let store: InstanceType<typeof PlaylistPlayStore>;
@@ -20,11 +22,12 @@ describe('PlaylistPlayStore', () => {
 
   beforeEach(() => {
     api = new FakePlaylistPlayApi();
+    playlists = new FakePlaylistsApi();
     sounds = new FakeSoundPort();
     guests = 0;
     TestBed.configureTestingModule({
       providers: [
-        provideFakePlaylistPlayApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
+        provideFakePlaylistPlayApi(api), provideFakePlaylistsApi(playlists), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
         { provide: SoundPort, useValue: sounds }, provideSoundsAvailable(),
         { provide: SessionLoader, useValue: { ensureGuest: async () => { guests++; } } },
         TrackRoundStore, PlaylistPlayStore,
@@ -135,5 +138,110 @@ describe('PlaylistPlayStore', () => {
 
     expect(store.roundResult()).toBeNull();
     expect(store.phase()).toBe('playing');
+  });
+
+  describe('la fin de partie', () => {
+    const playAll = async () => {
+      await store.load('ABCD2345');
+      await store.begin();
+      for (const position of [1, 2, 3]) {
+        api.submit = { kind: 'answered', answered: PLAY_ANSWER(position) };
+        await store.submit(submissionOf(position));
+        store.nextTrack();
+      }
+    };
+
+    it('donne le maximum du défi, le mot du résultat et la fin tout juste jouée', async () => {
+      await playAll();
+
+      expect(store.phase()).toBe('ended');
+      expect(store.maxScore()).toBe(3000);
+      expect(store.verdict()).toBe('almostPerfect');
+      expect(store.justFinished()).toBe(true);
+      expect(store.answers().map(a => a.position)).toEqual([1, 2, 3]);
+      expect(store.fastestFind()).toEqual({ artist: 'Daft Punk', seconds: 1 });
+    });
+
+    it('une partie rouverte déjà finie n\'a pas d\'entrée animée', async () => {
+      api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1)], canRedraw: true } };
+      await store.load('ABCD2345');
+      await store.begin();
+
+      expect(store.phase()).toBe('ended');
+      expect(store.justFinished()).toBe(false);
+      expect(store.canRedraw()).toBe(true);
+    });
+  });
+
+  describe('« Tirer 5 autres »', () => {
+    const creator = async () => {
+      api.start = { kind: 'ok', play: { ...PLAY_STARTED, canRedraw: true } };
+      await store.load('ABCD2345');
+      await store.begin();
+    };
+
+    it('tire un nouveau défi puis lance sa partie tout de suite, sans repasser par l\'arrivée', async () => {
+      await creator();
+      playlists.outcomes = [{ kind: 'ok', challenge: { code: 'ZZZZ2345', title: 'Road trip été 2019', coverUrl: null, playableTracks: 42, seenTracks: 10, smallPlaylist: false } }];
+      api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, code: 'ZZZZ2345' } };
+      api.calls.length = 0;
+
+      await store.redraw();
+
+      expect(playlists.calls).toEqual(['redraw:ABCD2345']);
+      expect(api.calls).toEqual(['view:ZZZZ2345', 'start:ZZZZ2345']);
+      expect(store.phase()).toBe('playing');
+      expect(store.challenge()?.code).toBe('ZZZZ2345');
+      expect(store.drawnCode()).toBe('ZZZZ2345');
+      expect(store.totalScore()).toBe(0);
+      expect(store.justFinished()).toBe(false);
+    });
+
+    it('un refus se dit sur place et ne change rien au défi', async () => {
+      await creator();
+      playlists.outcomes = [{ kind: 'deezer_unavailable' }];
+
+      await store.redraw();
+
+      expect(store.redrawFailed()).toBe(true);
+      expect(store.redrawing()).toBe(false);
+      expect(store.challenge()?.code).toBe('ABCD2345');
+      expect(store.phase()).toBe('playing');
+    });
+
+    it('un défi tiré dont la lecture échoue n\'en fait pas tirer un deuxième au réessai', async () => {
+      await creator();
+      api.view = { kind: 'error' };
+      await store.redraw();
+      expect(store.redrawFailed()).toBe(true);
+
+      api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, code: 'ZZZZ2345' } };
+      await store.redraw();
+
+      expect(playlists.calls).toEqual(['redraw:ABCD2345']);
+      expect(store.challenge()?.code).toBe('ZZZZ2345');
+    });
+
+    it('seul le créateur peut tirer 5 autres', async () => {
+      await store.load('ABCD2345');
+      await store.begin();
+
+      await store.redraw();
+
+      expect(playlists.calls).toEqual([]);
+    });
+
+    it('un deuxième clic pendant le tirage ne tire pas deux fois', async () => {
+      await creator();
+      let release: () => void = () => undefined;
+      playlists.hold = new Promise<void>(resolve => { release = resolve; });
+
+      const first = store.redraw();
+      await store.redraw();
+      release();
+      await first;
+
+      expect(playlists.calls).toEqual(['redraw:ABCD2345']);
+    });
   });
 });

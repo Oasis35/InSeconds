@@ -1,5 +1,6 @@
 import { RoundHint } from '../../gameplay/domain/hint';
 import { RoundResult } from '../../gameplay/domain/round-result';
+import { ShareTrack } from '../../gameplay/domain/share-text';
 import { RoundScoring } from '../../gameplay/domain/stake';
 
 /** Les règles de la manche d'un défi sur playlist : celles du défi du jour (même réglage, lues à chaud par le serveur). */
@@ -59,6 +60,8 @@ export interface StartedPlay {
   readonly answers: readonly PlayAnswer[];
   readonly currentTrack: ResumedPlayTrack | null;
   readonly hintsRemaining: number;
+  /** Le joueur est le créateur du défi : « Tirer 5 autres » lui est ouvert. */
+  readonly canRedraw: boolean;
 }
 
 /** Ce que la carte de révélation montre d'un morceau répondu : pas de statistiques des autres joueurs, un défi sur playlist n'en a pas. */
@@ -84,4 +87,21 @@ export function totalOf(answers: readonly PlayAnswer[]): number {
 export function answerSound(artistCorrect: boolean, titleCorrect: boolean): 'correct' | 'partial' | 'wrong' {
   if (artistCorrect && titleCorrect) return 'correct';
   return artistCorrect || titleCorrect ? 'partial' : 'wrong';
+}
+
+/** Le morceau dont l'artiste a été trouvé au plus court palier : la phrase du résultat (« Daft Punk reconnu en 0,5 s »). */
+export interface FastestFind {
+  readonly artist: string;
+  readonly seconds: number;
+}
+
+/** Le plus rapide des artistes trouvés (égalité : le premier morceau) ; `null` si aucun artiste n'a été trouvé : mieux vaut pas de phrase qu'une phrase creuse. */
+export function fastestFind(answers: readonly PlayAnswer[]): FastestFind | null {
+  const found = answers.filter(a => a.artistCorrect).sort((a, b) => a.listenedSeconds - b.listenedSeconds || a.position - b.position)[0];
+  return found ? { artist: found.correctArtist, seconds: found.listenedSeconds } : null;
+}
+
+/** Ce que le texte partagé dit de la partie : un morceau par ligne, dans l'ordre de la partie. */
+export function toShareTracks(answers: readonly PlayAnswer[]): ShareTrack[] {
+  return [...answers].sort((a, b) => a.position - b.position).map(a => ({ artistCorrect: a.artistCorrect, titleCorrect: a.titleCorrect, listenedSeconds: a.listenedSeconds }));
 }

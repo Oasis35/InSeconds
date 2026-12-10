@@ -5,11 +5,13 @@ import { SoundService } from '../../core/sound/sound.service';
 import { createRoundSync, followChosenListening } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { HintError, RoundHint, firstHintSeconds, hintLevelAt } from '../../gameplay/domain/hint';
+import { maxDayScore, scoreVerdict } from '../../gameplay/domain/verdict';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
-import { PlayAnswer, PlayChallenge, PlayTrackSlot, ResumedPlayTrack, StartedPlay, answerSound, toRoundResult, totalOf } from '../domain/play';
+import { PlayAnswer, PlayChallenge, PlayTrackSlot, ResumedPlayTrack, StartedPlay, answerSound, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
 import { PlaylistPlayApi } from './playlist-play.api';
+import { PlaylistsApi } from './playlists.api';
 
 /**
  * Où en est la page : `loading` (le défi se lit), `arrival` (le défi est lu, « Jouer »), `starting` (la partie se crée ou se reprend), `playing`
@@ -36,11 +38,20 @@ interface PlayState {
   hint: RoundHint | null;
   hintLoading: boolean;
   hintError: HintError | null;
+  /** Le joueur est le créateur du défi (« Tirer 5 autres » lui est ouvert) ; connu une fois la partie créée ou reprise. */
+  canRedraw: boolean;
+  /** La partie vient de se finir dans cette page (et non rouverte déjà finie) : la fin joue son entrée animée. */
+  justFinished: boolean;
+  /** Un nouveau tirage se prépare (la lecture de la playlist, puis le premier morceau). */
+  redrawing: boolean;
+  redrawFailed: boolean;
+  /** Le code du défi tiré par « Tirer 5 autres » : la page y remplace l'adresse sans recharger le défi. */
+  drawnCode: string | null;
 }
 
 const initialState: PlayState = {
   phase: 'loading', challenge: null, startFailure: null, sessionId: 0, tracks: [], results: [], position: 0, hintsRemaining: 0, hint: null,
-  hintLoading: false, hintError: null,
+  hintLoading: false, hintError: null, canRedraw: false, justFinished: false, redrawing: false, redrawFailed: false, drawnCode: null,
 };
 
 /**
@@ -55,9 +66,17 @@ export const PlaylistPlayStore = signalStore(
   withComputed((store, round = inject(TrackRoundStore)) => {
     const answered = () => store.results().find(r => r.position === store.position());
     const trackCount = computed(() => store.challenge()?.trackCount ?? store.tracks().length);
+    const maxScore = computed(() => maxDayScore(trackCount(), store.challenge()?.settings.durationScores));
     return {
       trackCount,
       totalScore: computed(() => totalOf(store.results())),
+      /** Les réponses dans l'ordre de la partie (la reprise les rend dans l'ordre du serveur, mais un tirage ne doit jamais en dépendre). */
+      answers: computed(() => [...store.results()].sort((a, b) => a.position - b.position)),
+      shareTracks: computed(() => toShareTracks(store.results())),
+      fastestFind: computed(() => fastestFind(store.results())),
+      /** Le maximum du défi (tous les morceaux trouvés au premier palier) et le mot du résultat, comme la carte du jour. */
+      maxScore,
+      verdict: computed(() => scoreVerdict(totalOf(store.results()), maxScore())),
       currentIndex: computed(() => Math.max(0, store.position() - 1)),
       isLastTrack: computed(() => trackCount() > 0 && store.position() === trackCount()),
       isPlaying: computed(() => store.phase() === 'playing'),
@@ -81,13 +100,15 @@ export const PlaylistPlayStore = signalStore(
       roundDeezerTrackId: computed(() => answered()?.deezerTrackId ?? null),
     };
   }),
-  withMethods((store, api = inject(PlaylistPlayApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), sounds = inject(SoundService)) => {
+  withMethods((store, api = inject(PlaylistPlayApi), playlists = inject(PlaylistsApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), sounds = inject(SoundService)) => {
     // L'écoute et les indices se suivent au serveur dans l'ordre : le serveur garde le maximum vu (piège 35).
     const sync = createRoundSync({
       isPlaying: () => store.phase() === 'playing', sessionId: () => store.sessionId(), position: () => store.position(), hasHint: () => store.hint() !== null,
       hintLoading: () => store.hintLoading(), sendListening: (position, seconds) => api.updateListening(store.sessionId(), position, seconds),
       requestHint: position => api.requestHint(store.sessionId(), position), patch: state => patchState(store, state),
     });
+    /** Le code d'un défi déjà tiré dont la lecture a échoué : « Réessayer » le relit au lieu d'en tirer un autre (la limite de défis du créateur ne s'use pas pour rien). */
+    let drawnPending: string | null = null;
     /** La page est détruite : plus rien ne doit démarrer ni sonner. */
     let disposed = false;
 
@@ -125,7 +146,7 @@ export const PlaylistPlayStore = signalStore(
     };
 
     const applyPlay = (play: StartedPlay) => {
-      patchState(store, { sessionId: play.sessionId, tracks: play.tracks, results: play.answers, hintsRemaining: play.hintsRemaining });
+      patchState(store, { sessionId: play.sessionId, tracks: play.tracks, results: play.answers, hintsRemaining: play.hintsRemaining, canRedraw: play.canRedraw });
       if (play.isCompleted) {
         // Une partie déjà finie : pas de manche, la fin se lit avec ses réponses.
         round.reset();
@@ -136,6 +157,32 @@ export const PlaylistPlayStore = signalStore(
       startTrack(play.nextPosition, play.currentTrack?.position === play.nextPosition ? play.currentTrack : null);
     };
 
+    /**
+     * « Jouer » : crée (ou reprend) la partie, puis lance le premier morceau (ou rend la fin d'une partie finie). Un refus se dit sous le
+     * bouton, la page reste sur l'arrivée.
+     */
+    const begin = async (): Promise<void> => {
+      const challenge = store.challenge();
+      if (!challenge || store.phase() === 'starting') return;
+      // Dans le geste du clic, avant tout `await` : sur iPhone, le son ne sort ensuite qu'à ce prix.
+      round.unlockAudio();
+      sounds.unlock();
+      patchState(store, { phase: 'starting', startFailure: null });
+      await sessionLoader.ensureGuest();
+      const outcome = await api.start(challenge.code);
+      if (disposed) return;
+      switch (outcome.kind) {
+        case 'ok':
+          applyPlay(outcome.play);
+          return;
+        case 'not_found':
+          patchState(store, { phase: 'not_found' });
+          return;
+        default:
+          patchState(store, { phase: 'arrival', startFailure: outcome.kind });
+      }
+    };
+
     return {
       /** Appelé à la destruction de la page : un `begin()` en vol s'arrête avant de lancer un morceau. */
       dispose(): void {
@@ -144,38 +191,16 @@ export const PlaylistPlayStore = signalStore(
 
       /** Arrivée sur le lien : lit le défi (sans cookie, sans rien écrire). */
       async load(code: string): Promise<void> {
-        patchState(store, { phase: 'loading' });
+        // Un autre défi (un autre lien dans la même page) : rien de la partie précédente ne reste.
+        round.reset();
+        patchState(store, { ...initialState });
         const outcome = await api.view(code);
         if (disposed) return;
         if (outcome.kind === 'ok') patchState(store, { challenge: outcome.challenge, phase: 'arrival', startFailure: null });
         else patchState(store, { phase: outcome.kind === 'not_found' ? 'not_found' : 'error' });
       },
 
-      /**
-       * « Jouer » : crée (ou reprend) la partie, puis lance le premier morceau (ou rend la fin d'une partie finie). Un refus se dit sous le
-       * bouton, la page reste sur l'arrivée.
-       */
-      async begin(): Promise<void> {
-        const challenge = store.challenge();
-        if (!challenge || store.phase() === 'starting') return;
-        // Dans le geste du clic, avant tout `await` : sur iPhone, le son ne sort ensuite qu'à ce prix.
-        round.unlockAudio();
-        sounds.unlock();
-        patchState(store, { phase: 'starting', startFailure: null });
-        await sessionLoader.ensureGuest();
-        const outcome = await api.start(challenge.code);
-        if (disposed) return;
-        switch (outcome.kind) {
-          case 'ok':
-            applyPlay(outcome.play);
-            return;
-          case 'not_found':
-            patchState(store, { phase: 'not_found' });
-            return;
-          default:
-            patchState(store, { phase: 'arrival', startFailure: outcome.kind });
-        }
-      },
+      begin,
 
       /**
        * La manche rend la réponse à envoyer : le serveur la corrige, puis la manche la révèle. Sur un échec définitif (l'adaptateur a déjà
@@ -208,8 +233,36 @@ export const PlaylistPlayStore = signalStore(
           return;
         }
         round.reset();
-        patchState(store, { phase: 'ended' });
+        patchState(store, { phase: 'ended', justFinished: true });
         sounds.play('finish');
+      },
+
+      /**
+       * « Tirer 5 autres » (le créateur) : un nouveau défi sur la même playlist, puis sa partie lancée tout de suite, sans repasser par l'arrivée. Le
+       * son se déverrouille dans le geste du clic, avant tout `await`. Un échec se dit sur place et laisse la fin de la partie telle qu'elle était.
+       */
+      async redraw(): Promise<void> {
+        const challenge = store.challenge();
+        if (!challenge || !store.canRedraw() || store.redrawing()) return;
+        round.unlockAudio();
+        sounds.unlock();
+        patchState(store, { redrawing: true, redrawFailed: false });
+        let code = drawnPending;
+        if (code === null) {
+          const drawn = await playlists.redraw(challenge.code);
+          code = drawn.kind === 'ok' ? drawn.challenge.code : null;
+        }
+        drawnPending = code;
+        const view = code === null ? null : await api.view(code);
+        if (disposed) return;
+        if (view?.kind !== 'ok') {
+          patchState(store, { redrawing: false, redrawFailed: true });
+          return;
+        }
+        drawnPending = null;
+        round.reset();
+        patchState(store, { ...initialState, challenge: view.challenge, phase: 'arrival', drawnCode: view.challenge.code, canRedraw: true });
+        await begin();
       },
 
       takeHint: sync.takeHint,

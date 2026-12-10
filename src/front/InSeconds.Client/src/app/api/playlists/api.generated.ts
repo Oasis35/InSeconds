@@ -841,6 +841,7 @@ export interface StartPlaylistSessionResponse {
     completedAnswers: ResumedPlaylistAnswer[];
     currentTrack: CurrentPlaylistTrack | undefined;
     hintsRemaining: number;
+    canRedraw: boolean;
 
     [key: string]: any;
 }

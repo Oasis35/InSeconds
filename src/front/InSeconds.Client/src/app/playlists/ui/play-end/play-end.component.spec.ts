@@ -1,0 +1,86 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { PlayAnswer } from '../../domain/play';
+import { PlayEndComponent } from './play-end.component';
+import { rowsOfAnswers } from './play-rows';
+
+const ANSWERS: PlayAnswer[] = [
+  { position: 1, artistCorrect: true, titleCorrect: true, score: 1000, listenedSeconds: 0.5, correctArtist: 'Daft Punk', correctTitle: 'Get Lucky', deezerTrackId: 1, coverUrl: null },
+  { position: 2, artistCorrect: true, titleCorrect: false, score: 300, listenedSeconds: 3, correctArtist: 'Muse', correctTitle: 'Hysteria', deezerTrackId: 2, coverUrl: null },
+  { position: 3, artistCorrect: false, titleCorrect: false, score: 0, listenedSeconds: 10, correctArtist: 'Phoenix', correctTitle: '1901', deezerTrackId: 3, coverUrl: null },
+];
+
+describe('rowsOfAnswers', () => {
+  it('une ligne par morceau, sans histogramme des autres joueurs', () => {
+    const rows = rowsOfAnswers(ANSWERS);
+
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toMatchObject({ position: 2, artist: 'Muse', title: 'Hysteria', score: 300, listenedSeconds: 3, distribution: [], notFoundCount: 0 });
+  });
+});
+
+describe('PlayEndComponent', () => {
+  function render(inputs: Record<string, unknown> = {}) {
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
+    const fixture = TestBed.createComponent(PlayEndComponent);
+    const set = { title: 'Road trip été 2019', score: 1300, rows: rowsOfAnswers(ANSWERS), animate: false, ...inputs };
+    for (const [name, value] of Object.entries(set)) fixture.componentRef.setInput(name, value);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, q: (id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`) };
+  }
+
+  it('montre le score, le nom de la playlist, une barre par morceau et le détail ouvert', () => {
+    const { el, q } = render({ maxScore: 3000, verdict: 'correct' });
+
+    expect(q('play-total')?.textContent?.replace(/\D/g, '')).toBe('1300');
+    expect(q('play-end-title')?.textContent?.trim()).toBe('Road trip été 2019');
+    expect(q('play-verdict')).not.toBeNull();
+    expect(q('play-score-max')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="play-bar"]')).toHaveLength(3);
+    expect(q('play-detail')?.querySelectorAll('app-track-results-list')).toHaveLength(1);
+  });
+
+  it('ne montre ni emoji, ni compte à rebours, ni série', () => {
+    const { el } = render();
+
+    expect(el.textContent).not.toMatch(/[✅❌]/u);
+    expect(el.querySelector('[data-testid="countdown"]')).toBeNull();
+  });
+
+  it('la phrase du moment fort n\'apparaît que s\'il y en a un', () => {
+    expect(render().q('play-highlight')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render({ fastest: { artist: 'Daft Punk', seconds: 0.5 } }).q('play-highlight')?.textContent).toContain('Daft Punk');
+  });
+
+  it('« Tirer 5 autres » seulement pour le créateur, désactivé pendant le tirage', () => {
+    expect(render().q('play-redraw')).toBeNull();
+    TestBed.resetTestingModule();
+    const { fixture, q } = render({ canRedraw: true });
+    const emitted = vi.fn();
+    fixture.componentInstance.redraw.subscribe(emitted);
+
+    (q('play-redraw') as HTMLButtonElement).click();
+
+    expect(emitted).toHaveBeenCalledOnce();
+    fixture.componentRef.setInput('redrawing', true);
+    fixture.detectChanges();
+    expect((q('play-redraw') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('un échec de tirage se dit sous le bouton', () => {
+    expect(render({ canRedraw: true, redrawFailed: true }).q('play-redraw-error')).not.toBeNull();
+  });
+
+  it('le bouton d\'envoi émet « share »', () => {
+    const { fixture, el } = render();
+    const emitted = vi.fn();
+    fixture.componentInstance.share.subscribe(emitted);
+
+    el.querySelector<HTMLButtonElement>('app-share-button button')!.click();
+
+    expect(emitted).toHaveBeenCalledOnce();
+  });
+});

@@ -1902,7 +1902,8 @@
       "play": "Play"
     },
     "share": {
-      "text": "I challenge you on “{{ title }}”: 5 tracks to recognise from 0.5 s."
+      "text": "I challenge you on “{{ title }}”: 5 tracks to recognise from 0.5 s.",
+      "result": "{{ score }} pts on “{{ title }}” · InSeconds"
     },
     "play": {
       "tag": "Home blind test",
@@ -1916,6 +1917,16 @@
       "home": "Back to home",
       "loadFailed": "The challenge could not be loaded. Check your connection.",
       "retry": "Retry"
+    },
+    "end": {
+      "yourScore": "Your score",
+      "tracks": "Your {{ count }} tracks",
+      "foundIn": " recognised in ",
+      "foundAfter": ".",
+      "send": "Send my result",
+      "copied": "Result copied",
+      "failed": "The result couldn't be copied.",
+      "redrawFailed": "The new draw failed. Try again in a moment."
     }
   },
   "privacy": {

@@ -2,7 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SHARE_LINK, ShareService } from '../../core/share/share.service';
 import { todayUtc } from '../../core/game-day/game-day';
-import { FormatDuration, ShareTrack, dayLabel, shareLines } from '../domain/share-text';
+import { FormatDuration, ShareTrack, shareLines } from '../../gameplay/domain/share-text';
+import { dayLabel } from '../domain/share-text';
 
 /**
  * Le partage du score : la première ligne (le score, le nom et la date, ce qui se lit dans l'aperçu d'une conversation), une ligne par morceau

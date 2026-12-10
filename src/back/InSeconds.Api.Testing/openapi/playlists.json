@@ -1080,7 +1080,8 @@
           "totalScore",
           "completedAnswers",
           "currentTrack",
-          "hintsRemaining"
+          "hintsRemaining",
+          "canRedraw"
         ],
         "type": "object",
         "properties": {
@@ -1127,6 +1128,9 @@
           "hintsRemaining": {
             "type": "integer",
             "format": "int32"
+          },
+          "canRedraw": {
+            "type": "boolean"
           }
         }
       },

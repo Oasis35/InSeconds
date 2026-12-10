@@ -12,7 +12,7 @@ export const PLAY_CHALLENGE: PlayChallenge = {
 
 export const PLAY_STARTED: StartedPlay = {
   sessionId: 7, tracks: [1, 2, 3].map(position => ({ position, previewUrl: `https://cdn.example/p${position}.mp3` })), isCompleted: false,
-  nextPosition: 1, answers: [], currentTrack: null, hintsRemaining: 2,
+  nextPosition: 1, answers: [], currentTrack: null, hintsRemaining: 2, canRedraw: false,
 };
 
 export const PLAY_ANSWER = (position: number, score = 850): PlayAnswer => ({

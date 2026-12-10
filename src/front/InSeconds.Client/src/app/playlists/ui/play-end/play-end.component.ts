@@ -1,0 +1,116 @@
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ScoreVerdict } from '../../../gameplay/domain/verdict';
+import { countUp } from '../../../gameplay/ui/score-count/count-up';
+import { ShareButtonComponent } from '../../../gameplay/ui/share-button/share-button.component';
+import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
+import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/track-results-list/track-results-list.component';
+import { ButtonComponent } from '../../../ui/button/button.component';
+import { PointsPipe } from '../../../ui/format/points.pipe';
+import { SecondsPipe } from '../../../ui/format/seconds.pipe';
+import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
+import { FastestFind } from '../../domain/play';
+import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
+
+/**
+ * La fin d'une partie sur playlist : le cadre de la carte du résultat du Daily (tube ambre, « Ton score », gros score, mot du résultat, « sur 5 000 »),
+ * la pochette et le nom de la playlist à droite, une barre par morceau (verte, rouge, moitié-moitié), la phrase du moment fort, puis « Envoyer mon
+ * résultat », « Tirer 5 autres » (le créateur seulement) et « Retour à l'accueil ». Le détail des morceaux est ouvert d'office, sous les boutons. Ni
+ * compte à rebours, ni série, ni statistiques des autres joueurs : ce défi ne compte pour rien d'autre. Les emojis ne servent qu'au texte partagé.
+ *
+ * L'entrée dure environ 1,6 s : la carte monte, le score compte, les barres se remplissent l'une après l'autre. Rien en mouvement réduit.
+ */
+@Component({
+  selector: 'app-play-end',
+  imports: [TranslatePipe, RouterLink, ButtonComponent, ShareButtonComponent, TrackResultsListComponent, PlaylistCoverComponent, PointsPipe, SecondsPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `
+    <section class="rounded-(--radius-card) p-5 flex flex-col gap-4 tube-amber" style="background:var(--bg-surface);backdrop-filter:var(--blur-tile)" data-testid="play-ended">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-[13px] font-normal" style="font-family:var(--font-body);color:var(--text-muted)">{{ 'playlists.end.yourScore' | translate }}</h1>
+          <p class="tabular-nums whitespace-nowrap" data-testid="play-total"
+            style="font-family:var(--font-score);font-size:clamp(2.4rem, 12vw, 3rem);font-weight:900;line-height:0.95;letter-spacing:-0.02em;color:var(--text-hi)">{{ display() | appPoints }}</p>
+          @if (maxScore() || verdict()) {
+            <p class="flex flex-wrap items-baseline gap-x-2 mt-1.5 text-[13px]" style="color:var(--text-muted)">
+              @if (verdict(); as word) {
+                <span class="text-[15px] font-semibold" style="color:var(--text-hi)" data-testid="play-verdict">{{ 'daily.result.verdict.' + word | translate }}</span>
+              }
+              @if (maxScore(); as max) {
+                <span class="tabular-nums" data-testid="play-score-max">{{ 'daily.result.outOf' | translate: { max: (max | appPoints) } }}</span>
+              }
+            </p>
+          }
+        </div>
+        <div class="shrink-0 flex flex-col items-end gap-2 text-right">
+          <app-playlist-cover [url]="coverUrl()" [size]="84" align="end" />
+          <p class="text-[15px] font-semibold break-words" style="color:var(--text-hi);max-width:6.5rem;line-height:1.2" data-testid="play-end-title">{{ title() }}</p>
+        </div>
+      </div>
+      <div class="flex gap-1.5" role="img" [attr.aria-label]="'playlists.end.tracks' | translate: { count: rows().length }">
+        @for (row of rows(); track row.position) {
+          <span class="flex-1 h-2.5 rounded-full" [style.background]="bar(row)" data-testid="play-bar" data-motion="score-bar"></span>
+        }
+      </div>
+      @if (fastest(); as f) {
+        <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="play-highlight">
+          <b style="color:var(--text-hi)">{{ f.artist }}</b>{{ 'playlists.end.foundIn' | translate }}<span style="color:var(--color-accent-2)">{{ f.seconds | appSeconds }}</span>{{ 'playlists.end.foundAfter' | translate }}
+        </p>
+      }
+      <div class="flex flex-col gap-2.5">
+        <app-share-button [copied]="shareCopied()" [failed]="shareFailed()" labelKey="playlists.end.send" copiedKey="playlists.end.copied" failedKey="playlists.end.failed" (share)="share.emit()" />
+        @if (canRedraw()) {
+          <button appButton type="button" variant="neutral" [block]="true" [disabled]="redrawing()" (click)="redraw.emit()" data-testid="play-redraw">
+            {{ (redrawing() ? 'playlists.ready.redrawing' : 'playlists.ready.redraw') | translate }}
+          </button>
+          @if (redrawFailed()) {
+            <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="play-redraw-error">{{ 'playlists.end.redrawFailed' | translate }}</p>
+          }
+        }
+      </div>
+      <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1" style="color:var(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
+      <div class="-mx-5" style="border-top:1px solid var(--border-medium)" data-testid="play-detail">
+        <app-track-results-list [rows]="rows()" [lang]="lang()" />
+      </div>
+    </section>
+  `,
+})
+export class PlayEndComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  readonly title = input.required<string>();
+  readonly coverUrl = input<string | null>(null);
+  readonly score = input.required<number>();
+  /** Le maximum du défi (« sur 5 000 ») et le mot du résultat ; vides tant que le défi n'est pas connu. */
+  readonly maxScore = input<number | null>(null);
+  readonly verdict = input<ScoreVerdict | null>(null);
+  readonly rows = input.required<readonly TrackResultRow[]>();
+  readonly fastest = input<FastestFind | null>(null);
+  /** Le joueur est le créateur : « Tirer 5 autres » lui est ouvert. */
+  readonly canRedraw = input(false);
+  readonly redrawing = input(false);
+  readonly redrawFailed = input(false);
+  readonly shareCopied = input(false);
+  readonly shareFailed = input(false);
+  readonly lang = input<'fr' | 'en'>('fr');
+  /** La partie vient de se finir : l'entrée est animée (pas quand on rouvre le lien d'une partie déjà finie). */
+  readonly animate = input(true);
+  readonly share = output<void>();
+  readonly redraw = output<void>();
+
+  protected readonly bar = trackBar;
+  /** Le score en train de monter ; `null` tant que rien ne compte (la valeur finale, ou 0 juste avant l'animation). */
+  private readonly shown = signal<number | null>(null);
+  protected readonly display = computed(() => this.shown() ?? (this.animate() ? 0 : this.score()));
+
+  constructor() {
+    afterNextRender(() => {
+      if (!this.animate()) return;
+      enterHomeCard(this.host.nativeElement);
+      fillBarsInTurn(Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-motion="score-bar"]')), 0.6);
+      countUp(this.score(), value => this.shown.set(value), 900);
+    });
+  }
+}

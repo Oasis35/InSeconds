@@ -8,6 +8,7 @@ import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.po
 import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
 import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_STARTED, provideFakePlaylistPlayApi } from '../../data-access/testing/fake-playlist-play-api';
+import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { PlayPage } from './play.page';
 
 describe('PlayPage', () => {
@@ -21,7 +22,7 @@ describe('PlayPage', () => {
   async function mount() {
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ code: 'ABCD2345' })) } }, provideFakePlaylistPlayApi(api), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
+        provideTranslateService(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ code: 'ABCD2345' })) } }, provideFakePlaylistPlayApi(api), provideFakePlaylistsApi(new FakePlaylistsApi()), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
         { provide: AnswerSearchPort, useValue: { search: () => Promise.resolve([]) } },
         { provide: SessionLoader, useValue: { ensureGuest: () => Promise.resolve() } },
       ],
@@ -82,6 +83,30 @@ describe('PlayPage', () => {
     q(el, 'play-start')!.click();
     await settle();
 
-    expect(q(el, 'play-total')?.textContent).toContain('2550');
+    expect(q(el, 'play-total')?.textContent?.replace(/\D/g, '')).toBe('2550');
+  });
+
+  it('la fin montre le résultat, une barre par morceau et le détail ouvert, sans « Tirer 5 autres » pour un ami', async () => {
+    const { el, settle } = await render();
+    api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)] } };
+
+    q(el, 'play-start')!.click();
+    await settle();
+
+    expect(q(el, 'play-verdict')?.textContent?.trim()).toBe('daily.result.verdict.almostPerfect');
+    expect(el.querySelectorAll('[data-testid="play-bar"]')).toHaveLength(3);
+    expect(q(el, 'play-detail')).not.toBeNull();
+    expect(q(el, 'play-highlight')?.textContent).toContain('Daft Punk');
+    expect(q(el, 'play-redraw')).toBeNull();
+  });
+
+  it('le créateur a « Tirer 5 autres » sur la fin', async () => {
+    const { el, settle } = await render();
+    api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)], canRedraw: true } };
+
+    q(el, 'play-start')!.click();
+    await settle();
+
+    expect(q(el, 'play-redraw')).not.toBeNull();
   });
 });

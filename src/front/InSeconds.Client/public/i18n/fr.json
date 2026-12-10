@@ -1902,7 +1902,8 @@
       "play": "Jouer"
     },
     "share": {
-      "text": "Je te défie sur « {{ title }} » : 5 morceaux à reconnaître dès 0,5 s."
+      "text": "Je te défie sur « {{ title }} » : 5 morceaux à reconnaître dès 0,5 s.",
+      "result": "{{ score }} pts sur « {{ title }} » · InSeconds"
     },
     "play": {
       "tag": "Blind test maison",
@@ -1916,6 +1917,16 @@
       "home": "Retour à l'accueil",
       "loadFailed": "Le défi n'a pas pu être lu. Vérifie ta connexion.",
       "retry": "Réessayer"
+    },
+    "end": {
+      "yourScore": "Ton score",
+      "tracks": "Tes {{ count }} morceaux",
+      "foundIn": " reconnu en ",
+      "foundAfter": ".",
+      "send": "Envoyer mon résultat",
+      "copied": "Résultat copié",
+      "failed": "Le résultat n'a pas pu être copié.",
+      "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant."
     }
   },
   "privacy": {

@@ -143,6 +143,7 @@ function toStarted(response: StartPlaylistSessionResponse): StartedPlay {
         }
       : null,
     hintsRemaining: response.hintsRemaining,
+    canRedraw: response.canRedraw,
   };
 }
 
