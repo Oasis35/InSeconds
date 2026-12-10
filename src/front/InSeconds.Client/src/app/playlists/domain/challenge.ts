@@ -77,3 +77,9 @@ export function withFound(challenge: CreatedChallenge, lost: LostTrack): Created
   const lostTracks = challenge.lostTracks.filter(l => l !== lost);
   return lostTracks.length === challenge.lostTracks.length ? challenge : { ...challenge, lostTracks, playableTracks: challenge.playableTracks + 1 };
 }
+
+/** Une playlist faite à la main : au moins 5 morceaux (autant que le défi en tire), au plus 50 (bornes du serveur). */
+export const HAND_MADE_MIN = 5;
+export const HAND_MADE_MAX = 50;
+/** Longueur maximale du nom facultatif (borne du serveur). */
+export const HAND_MADE_TITLE_MAX = 100;

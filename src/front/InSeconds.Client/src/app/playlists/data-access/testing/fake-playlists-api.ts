@@ -37,6 +37,19 @@ export class FakePlaylistsApi {
     return Promise.resolve(this.addOutcome);
   }
 
+  /** Les résultats de la prochaine recherche d'une playlist faite à la main. */
+  tracksOutcome: SearchOutcome = { kind: 'ok', hits: [] };
+
+  searchTracks(query: string): Promise<SearchOutcome> {
+    this.calls.push(`tracks:${query.trim()}`);
+    return Promise.resolve(this.tracksOutcome);
+  }
+
+  createHandMade(title: string, deezerTrackIds: readonly number[]): Promise<CreateOutcome> {
+    this.calls.push(`custom:${title.trim()}:${deezerTrackIds.join(',')}`);
+    return this.next();
+  }
+
   private async next(): Promise<CreateOutcome> {
     if (this.hold) await this.hold;
     return this.outcomes.shift() ?? { kind: 'ok', challenge: CHALLENGE };

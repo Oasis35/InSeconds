@@ -5,7 +5,7 @@ import { toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
@@ -37,6 +37,12 @@ export class PlaylistsApi {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
   }
 
+  /** Crée un défi sur une playlist composée à la main : les morceaux choisis (identifiants Deezer) et un nom facultatif. */
+  createHandMade(title: string, deezerTrackIds: readonly number[]): Promise<CreateOutcome> {
+    const name = title.trim();
+    return this.write(() => firstValueFrom(this.client.createHandMadePlaylistChallenge({ title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] })));
+  }
+
   /** « Tirer 5 autres » : un nouveau défi, un nouveau lien, sur la même playlist. Réservé au créateur du défi. */
   redraw(code: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.redrawPlaylistChallenge(code)));
@@ -51,6 +57,18 @@ export class PlaylistsApi {
       const code2 = (await toAppError(error)).code;
       if (code2 === 'common.too_many_requests') return { kind: 'too_many_requests' };
       return { kind: code2 === 'playlists.deezer_unavailable' ? 'deezer_unavailable' : 'error' };
+    }
+  }
+
+  /** Cherche chez Deezer un morceau à mettre dans une playlist faite à la main. Le texte cherché n'est ni gardé ni journalisé. */
+  async searchTracks(query: string): Promise<SearchOutcome> {
+    try {
+      const response = await firstValueFrom(this.client.searchHandMadeTracks(query.trim()));
+      return { kind: 'ok', hits: response.hits.map(h => ({ deezerTrackId: h.deezerTrackId, artist: h.artist, title: h.title, previewUrl: h.previewUrl })) };
+    } catch (error) {
+      const failure = (await toAppError(error)).code;
+      if (failure === 'common.too_many_requests') return { kind: 'too_many_requests' };
+      return { kind: failure === 'playlists.deezer_unavailable' ? 'deezer_unavailable' : 'error' };
     }
   }
 

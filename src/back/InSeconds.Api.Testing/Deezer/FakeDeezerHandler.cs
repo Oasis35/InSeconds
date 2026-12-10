@@ -50,7 +50,7 @@ public sealed class FakeDeezerState
 /// <item><description>la playlist <see cref="KnownPlaylistId"/> (<c>/playlist/{id}</c> et <c>/playlist/{id}/tracks</c>) a <see cref="PlaylistTrackCount"/> morceaux, d'identifiants
 /// <see cref="PlaylistFirstTrackId"/> et suivants (leur extrait se lit par <c>/track/{id}</c>, comme tout morceau) ; un identifiant ≥ <see cref="NotFoundFrom"/>
 /// est inconnu (800) et ≥ <see cref="QuotaFrom"/> dépasse le quota (4), toute autre playlist répond 404 ;</description></item>
-/// <item><description>la recherche répond un seul morceau, ou, pour une requête contenant <c>dedup-test</c>,
+/// <item><description>la recherche répond un seul morceau, pour une requête contenant <c>maison-test</c> six morceaux de la fausse playlist, ou, pour une requête contenant <c>dedup-test</c>,
 /// trois variantes parenthésées du même morceau et un morceau distinct.</description></item>
 /// </list>
 /// </summary>
@@ -114,6 +114,8 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         if (path.StartsWith("/search", StringComparison.OrdinalIgnoreCase))
         {
             var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace('+', ' '));
+            if (query.Contains("maison-test", StringComparison.OrdinalIgnoreCase))
+                return Json(HandMadeSearch);
             return Json(query.Contains("dedup-test", StringComparison.OrdinalIgnoreCase) ? DedupSearch : DefaultSearchWith(query));
         }
 
@@ -226,6 +228,14 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
           { "id": 4, "title": "Another Track", "preview": "{{PreviewUrl}}", "rank": 100000,
             "artist": { "id": 2, "name": "Other Artist" }, "album": { "id": 1, "cover_medium": null } }
         ]}
+        """;
+
+    /// <summary>La recherche d'une playlist faite à la main (<c>maison-test</c>) : six morceaux de la fausse playlist, dont l'extrait se lit par <c>/track/{id}</c>.</summary>
+    private static readonly string HandMadeSearch = $$"""
+        { "data": [ {{string.Join(",\n", Enumerable.Range(0, 6).Select(i => PlaylistFirstTrackId + i).Select(trackId => $$"""
+            { "id": {{trackId}}, "title": "E2E Track {{trackId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + trackId % 1000}},
+              "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(trackId)}}, "cover_medium": null } }
+            """))}} ] }
         """;
 
     private static readonly string DefaultSearch = $$"""

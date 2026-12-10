@@ -57,6 +57,8 @@
           </p>
         }
       </section>
+    } @else if (composing()) {
+      <app-compose-playlist (created)="composed($event)" (cancelled)="composing.set(false)" />
     } @else {
       <form class="flex flex-col gap-5" data-testid="new-challenge" (submit)="$event.preventDefault(); create()">
         <section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)">
@@ -80,6 +82,9 @@
               {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
             </button>
           </div>
+          <p class="mt-1 text-center">
+            <button type="button" class="min-h-11 px-3 text-sm underline" style="color:var(--text-light)" data-testid="new-challenge-compose" (click)="composing.set(true)">{{ 'playlists.create.compose' | translate }}</button>
+          </p>
         </section>
         <a routerLink="/" class="self-center text-sm underline py-3 px-4" style="color:var(--text-muted)">{{ 'playlists.create.cancel' | translate }}</a>
       </form>

@@ -120,6 +120,28 @@ test.describe('Blind test maison', () => {
     await guest.context().close();
   });
 
+  test('un testeur compose une playlist à la main, la nomme, puis tire 5 autres dans son pool', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-maison@e2e.test', 'TesteurMaison');
+    await api.grantPermission(playerId, 'players.tester');
+    await page.goto('/playlists/new');
+    await page.getByTestId('new-challenge-compose').click();
+
+    await page.getByTestId('compose-query').fill('maison-test');
+    await page.getByTestId('compose-search').click();
+    await expect(page.getByTestId('compose-hit')).toHaveCount(6);
+    await expect(page.getByTestId('compose-create')).toBeDisabled();
+    for (let i = 0; i < 6; i++) await page.getByTestId('compose-add').nth(i).click();
+    await expect(page.getByTestId('compose-selected')).toHaveCount(6);
+    await page.getByTestId('compose-title').fill('Mes tubes E2E');
+    await page.getByTestId('compose-create').click();
+
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+    await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
+    await expect(page.getByTestId('challenge-seen')).toContainText('6');
+    await page.getByTestId('challenge-redraw').click();
+    await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
+  });
+
   test('un lien inconnu se dit dans la page', async ({ page }) => {
     await page.goto('/p/ZZZZZZZZ');
 
