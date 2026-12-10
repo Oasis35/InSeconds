@@ -30,7 +30,7 @@ public sealed record CandidateVideosResponse(bool Configured, bool Unavailable, 
 /// <summary>Une adresse de vidéo YouTube, ou son identifiant seul.</summary>
 public sealed record VideoLink(string Value);
 
-/// <param name="Count">Recherches faites pendant ce passage (un candidat cherché compte pour un, trouvé ou non) ; zéro : rien à chercher, ou quota épuisé.</param>
+/// <param name="Count">Les candidats mis en file pour la recherche (au plus <c>MaxSearchesPerRun</c>) ; zéro : rien à chercher.</param>
 public sealed record FindClipsResponse(int Count);
 
 public sealed class VideoLinkValidator : AbstractValidator<VideoLink>
@@ -206,23 +206,35 @@ public static class RemoveCandidateVideoEndpoint
     public static void Delete(int id, [NotBody] RemoveVideoPlan plan, TimeProvider time) => plan.Candidate!.RemoveClip(time.GetUtcNow());
 }
 
-/// <summary>Vrai : clé présente et interrupteur général ouvert.</summary>
-public sealed record YoutubeGate(bool Configured);
+/// <summary>Ce que le bouton a chargé : clé présente et interrupteur général ouvert, et combien de candidats attendent leur recherche.</summary>
+public sealed record YoutubeGate(bool Configured, int Targets);
 
 public static class FindClipsEndpoint
 {
-    public static YoutubeGate Load(IOptionsMonitor<YoutubeOptions> options, IVideoDetailsSource source) => new(YoutubeAccess.IsConfigured(options, source));
+    public static async Task<YoutubeGate> LoadAsync(
+        IOptionsMonitor<YoutubeOptions> options, IVideoDetailsSource source, ICandidateStore candidates, CancellationToken ct)
+    {
+        if (!YoutubeAccess.IsConfigured(options, source))
+            return new YoutubeGate(false, 0);
+        return new YoutubeGate(true, await candidates.CountClipTargetsAsync(ct));
+    }
 
     public static ProblemDetails Validate(YoutubeGate gate) => gate.Configured ? WolverineContinue.NoProblems : CatalogueProblems.YoutubeNotConfigured();
 
     /// <summary>
-    /// <c>POST /api/admin/catalogue/youtube/find-clips</c> : le bouton de « Sources » : un passage de recherche tout de suite, <c>FindClipsEnabled</c> ignoré
-    /// (le message porte <c>Manual</c>). Le passage est fait avant la réponse (au plus <c>MaxSearchesPerRun</c> recherches) et rend <c>{ count }</c>, le nombre
-    /// de recherches faites. 503 <c>catalogue.youtube_not_configured</c> sans clé ou interrupteur général fermé.
+    /// <c>POST /api/admin/catalogue/youtube/find-clips</c> : le bouton de « Sources » : met un passage de recherche en file **en arrière-plan** (la requête ne
+    /// l'attend pas : il peut durer plusieurs minutes), <c>FindClipsEnabled</c> ignoré (le message porte <c>Manual</c>). Rend <c>{ count }</c>, les candidats
+    /// mis en file : ceux qui attendent une recherche, au plus <c>MaxSearchesPerRun</c> (le plafond du passage). Aucun candidat à chercher : <c>count</c>
+    /// à zéro et aucun message. Deux clics de suite ne font pas deux passages en parallèle (un verrou de processus les sérialise ; le second ne trouve
+    /// plus rien à chercher). 503 <c>catalogue.youtube_not_configured</c> sans clé ou interrupteur général fermé, avant toute mise en file.
     /// </summary>
     [WolverinePost("/api/admin/catalogue/youtube/find-clips", OperationId = "findClips")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    [NonTransactional]
-    public static async Task<FindClipsResponse> Post([NotBody] YoutubeGate gate, IMessageBus bus, CancellationToken ct) =>
-        new((await bus.InvokeAsync<FindClipsReport>(new FindClips(Manual: true), ct)).Searched);
+    public static (FindClipsResponse, OutgoingMessages) Post([NotBody] YoutubeGate gate, IOptionsMonitor<YoutubeOptions> options)
+    {
+        var messages = new OutgoingMessages();
+        if (gate.Targets > 0)
+            messages.Add(new FindClipsInBackground(Manual: true));
+        return (new FindClipsResponse(Math.Min(gate.Targets, options.CurrentValue.EffectiveMaxSearchesPerRun)), messages);
+    }
 }

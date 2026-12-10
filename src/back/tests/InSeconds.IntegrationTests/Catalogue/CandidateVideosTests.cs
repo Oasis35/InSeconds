@@ -345,17 +345,88 @@ public class CandidateVideosTests(PostgresFixture postgres)
         await AssertProblemAsync(await app.Admin().DeleteAsync(Route(9999), Ct), HttpStatusCode.NotFound, "catalogue.candidate_not_found");
     }
 
+    /// <summary>Retient la recherche (le faux YouTube ne répond qu'une fois <see cref="Gate"/> libérée) pour prouver que la route n'attend pas le passage.</summary>
+    private sealed class Gate
+    {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => _release.TrySetResult();
+
+        public void Hold(CatalogueApi app) =>
+            app.Api.FakeYouTube.Intercept = async (request, ct) =>
+            {
+                if (request.RequestUri!.AbsolutePath.EndsWith("/search", StringComparison.Ordinal))
+                    await _release.Task.WaitAsync(ct);
+                return null;
+            };
+    }
+
     [Fact]
-    public async Task ChercherLesClips_LeBoutonIgnoreLInterrupteurAutomatique_RendLeNombreCherche()
+    public async Task ChercherLesClips_RendLeNombreMisEnFileSansAttendreLePassage_PuisLePassageTourne_IgnoreLInterrupteurAutomatique()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var app = await CreateAsync(On, s => s.AddSingleton<ILoggerProvider>(logs));
+        var gate = new Gate();
+        gate.Hold(app);
+        var id = await InsertAsync(app, 1);
+        await InsertAsync(app, 2);
+
+        // La recherche est retenue : la réponse arrive pourtant tout de suite, avec le nombre de candidats en file.
+        var body = await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
+
+        Assert.Equal(2, body.GetProperty("count").GetInt32());
+        Assert.Null(await StateAsync(app, id));
+        gate.Release();
+        await Waiting.UntilAsync(() => StateAsync(app, id), s => s is not null, "Le passage en arrière-plan n'a pas tourné.", Ct);
+        Assert.Equal(2, Requests(app, "/search"));
+        // Le message est publié sans cascade du compte rendu : aucun message « sans route ».
+        Assert.DoesNotContain(logs.Messages, m => m.Contains("FindClipsReport", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ChercherLesClips_DeuxClicsDeSuite_UneSeuleRechercheParCandidat()
     {
         await using var app = await CreateAsync(On);
+        var gate = new Gate();
+        gate.Hold(app);
         var id = await InsertAsync(app, 1);
+
+        await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
+        await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
+        await Waiting.UntilAsync(() => Task.FromResult(Requests(app, "/search")), n => n >= 1, "La recherche n'est jamais partie.", Ct);
+        await Task.Delay(300, Ct);
+        // Deux passages parallèles auraient déjà envoyé deux recherches.
+        Assert.Equal(1, Requests(app, "/search"));
+
+        gate.Release();
+        await Waiting.UntilAsync(() => StateAsync(app, id), s => s is not null, "Le passage n'a pas tourné.", Ct);
+        await Task.Delay(500, Ct);
+        Assert.Equal(1, Requests(app, "/search"));
+    }
+
+    [Fact]
+    public async Task ChercherLesClips_AucunCandidatACherche_CountZero_RienNEstMisEnFile()
+    {
+        await using var app = await CreateAsync(On);
+        await InsertAsync(app, 1, "found000001", 0);
 
         var body = await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
 
-        Assert.Equal(1, body.GetProperty("count").GetInt32());
-        Assert.Equal(1, Requests(app, "/search"));
-        Assert.NotNull(await StateAsync(app, id));
+        Assert.Equal(0, body.GetProperty("count").GetInt32());
+        await Task.Delay(300, Ct);
+        Assert.Empty(app.Api.FakeYouTube.Requests);
+    }
+
+    [Fact]
+    public async Task ChercherLesClips_LeCountEstPlafonneParMaxSearchesPerRun()
+    {
+        await using var app = await CreateAsync(On, null, ("Catalogue:Youtube:MaxSearchesPerRun", "2"));
+        for (var n = 1; n <= 3; n++)
+            await InsertAsync(app, n);
+
+        var body = await ReadAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct));
+
+        Assert.Equal(2, body.GetProperty("count").GetInt32());
     }
 
     [Fact]

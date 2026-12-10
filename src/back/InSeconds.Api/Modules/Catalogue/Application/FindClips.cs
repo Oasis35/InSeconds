@@ -138,6 +138,12 @@ public sealed record LookupCandidateVideos(IReadOnlyList<int> CandidateIds);
 /// </summary>
 public sealed record FindClips(bool Manual = false);
 
+/// <summary>
+/// Le même passage que <see cref="FindClips"/>, lancé en arrière-plan par le bouton de Sources : un message distinct dont le handler ne rend rien (le compte
+/// rendu de <see cref="FindClips"/> serait publié comme un message sans route).
+/// </summary>
+public sealed record FindClipsInBackground(bool Manual);
+
 /// <summary>Compte rendu d'un passage, lu par <c>/jobs</c>.</summary>
 /// <param name="Enabled">Faux : interrupteur fermé ou clé absente, rien n'a été cherché.</param>
 /// <param name="Searched">Recherches envoyées à YouTube.</param>
@@ -331,6 +337,15 @@ public sealed class ClipFinder(
                 return null;
         }
     }
+}
+
+public static class FindClipsInBackgroundHandler
+{
+    // Comme FindClipsHandler : aucun rejeu automatique (chaque recherche coûte 100 unités de quota).
+    public static void Configure(Wolverine.Runtime.Handlers.HandlerChain chain) => chain.OnAnyException().MoveToErrorQueue();
+
+    [NonTransactional]
+    public static async Task Handle(FindClipsInBackground command, ClipFinder finder, CancellationToken ct) => await finder.RunAsync(command.Manual, ct);
 }
 
 public static class FindClipsHandler

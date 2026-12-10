@@ -58,6 +58,7 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks>().Sequential();
         // Les recherches de clips YouTube lot après lot (le passage de la tâche attend aussi son tour : ClipFinder).
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.LookupCandidateVideos>().Sequential();
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();
 
         opts.CodeGeneration.TypeLoadMode = TypeLoadModeFor(environment);
         // En test, rien n'est écrit dans Internal/Generated : seuls les handlers propres aux tests y sont compilés.
