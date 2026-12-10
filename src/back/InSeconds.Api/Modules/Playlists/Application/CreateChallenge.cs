@@ -39,18 +39,40 @@ public sealed class CreatePlaylistChallengeValidator : AbstractValidator<CreateP
 /// <summary>
 /// Ce que la création (ou le nouveau tirage) a trouvé : le droit du joueur, la place qui lui reste, la lecture de la playlist (sans objet quand le reste
 /// refuse déjà) et ce que le joueur a déjà tiré sur elle. <paramref name="Missing"/> : le défi à retirer n'existe pas ou n'est pas à ce joueur.
+/// <paramref name="HandMade"/> : la playlist est composée à la main (<see cref="Challenge.HandMade"/>). <paramref name="Refusal"/> : un refus propre à la lecture (morceau non jouable, Deezer muet).
 /// </summary>
 public sealed record ChallengeCreation(
-    Guid PlayerId, bool Allowed, bool LimitReached, PlaylistReading? Reading, IReadOnlyDictionary<long, DateTimeOffset>? LastDrawn = null, bool Missing = false);
+    Guid PlayerId, bool Allowed, bool LimitReached, PlaylistReading? Reading, IReadOnlyDictionary<long, DateTimeOffset>? LastDrawn = null, bool Missing = false,
+    bool HandMade = false, ProblemDetails? Refusal = null);
 
 /// <summary>Le déroulé commun de la création d'un défi et du nouveau tirage (« Tirer 5 autres ») : mêmes droits, même limite, même lecture, même tirage.</summary>
 public static class ChallengeCreationFlow
 {
     private const int CodeAttempts = 5;
 
-    public static async Task<ChallengeCreation> LoadAsync(
+    public static Task<ChallengeCreation> LoadAsync(
         Guid playerId, string playlistInput, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
-        PlaylistsRules rules, CancellationToken ct)
+        PlaylistsRules rules, CancellationToken ct) =>
+        LoadAsync(
+            playerId, permissions, store, rules,
+            async () => await WithAdditionsAsync(playerId, await source.ReadAsync(playlistInput, rules.MaxPlaylistTracksRead, ct), additions, ct), false, ct);
+
+    /// <summary>Le nouveau tirage d'une playlist faite à la main : son pool est celui des ajouts du créateur, rien n'est lu chez Deezer.</summary>
+    public static Task<ChallengeCreation> LoadHandMadeRedrawAsync(
+        Challenge challenge, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, PlaylistsRules rules, CancellationToken ct) =>
+        LoadAsync(
+            challenge.CreatorId, permissions, store, rules,
+            async () =>
+            {
+                var tracks = (await additions.ListAsync(challenge.CreatorId, challenge.PlaylistId, ct)).Select(a => a.ToTrack()).ToList();
+                return new PlaylistReading.Found(new PlaylistContent(challenge.PlaylistId, challenge.PlaylistTitle, tracks.Count, tracks));
+            },
+            true, ct);
+
+    /// <summary>Le déroulé commun : <paramref name="read"/> rend la playlist (chez Deezer, ou composée à la main) une fois le droit et la limite vérifiés.</summary>
+    public static async Task<ChallengeCreation> LoadAsync(
+        Guid playerId, IPlayerPermissions permissions, IChallengeStore store, PlaylistsRules rules, Func<Task<PlaylistReading>> read, bool handMade,
+        CancellationToken ct)
     {
         // Le droit testeur n'appartient qu'aux comptes : il couvre « créer exige un compte ». Relu en base (cache d'une minute), jamais dans le cookie.
         if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
@@ -58,22 +80,21 @@ public static class ChallengeCreationFlow
         // Le quota de Deezer n'est touché qu'une fois le droit et la limite vérifiés. Le texte collé n'est jamais journalisé (piège 36).
         if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
             return new ChallengeCreation(playerId, true, true, null);
-        var reading = await source.ReadAsync(playlistInput, rules.MaxPlaylistTracksRead, ct);
-        reading = await WithAdditionsAsync(playerId, reading, additions, ct);
+        var reading = await read();
         // Le verrou n'est pris qu'après la lecture chez Deezer (qui peut durer) : il ne tient la transaction que le temps du recomptage. Deux créations
         // simultanées (double clic) ne dépassent pas la limite de défis : la seconde recompte une fois la première validée.
         await store.LockCreatorAsync(playerId, ct);
         if (await store.CountByCreatorAsync(playerId, ct) >= rules.MaxChallengesPerPlayer)
             return new ChallengeCreation(playerId, true, true, null);
         var lastDrawn = reading is PlaylistReading.Found found ? await store.LastDrawnByCreatorAsync(playerId, found.Playlist.PlaylistId, ct) : null;
-        return new ChallengeCreation(playerId, true, false, reading, lastDrawn);
+        return new ChallengeCreation(playerId, true, false, reading, lastDrawn, HandMade: handMade);
     }
 
     /// <summary>
     /// Une playlist Spotify : le pool compte aussi les morceaux que le créateur a retrouvés à la main (ils s'ajoutent à ceux de la conversion, sans doublon), et ces
     /// morceaux ne sont plus « perdus ». Une playlist Deezer, ou une lecture qui n'a pas abouti, reste telle quelle.
     /// </summary>
-    private static async Task<PlaylistReading?> WithAdditionsAsync(Guid playerId, PlaylistReading reading, IPoolAdditionStore additions, CancellationToken ct)
+    private static async Task<PlaylistReading> WithAdditionsAsync(Guid playerId, PlaylistReading reading, IPoolAdditionStore additions, CancellationToken ct)
     {
         if (reading is not PlaylistReading.Found { Playlist: { SpotifyId: not null } playlist })
             return reading;
@@ -93,6 +114,7 @@ public static class ChallengeCreationFlow
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
         { Missing: true } => PlaylistsProblems.ChallengeNotFound(),
         { LimitReached: true } => PlaylistsProblems.LimitReached(),
+        { Refusal: { } refusal } => refusal,
         { Reading: PlaylistReading.NotAPlaylist } => PlaylistsProblems.InvalidPlaylist(),
         { Reading: PlaylistReading.NotFound } => PlaylistsProblems.PlaylistNotFound(),
         { Reading: PlaylistReading.Unavailable } => PlaylistsProblems.DeezerUnavailable(),
@@ -117,12 +139,12 @@ public static class ChallengeCreationFlow
         // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
         await store.LockCodeAllocationAsync(ct);
         var challenge = Challenge.Create(
-            await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.SpotifyId);
+            await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.SpotifyId, creation.HandMade);
         store.Add(challenge);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
-            playlist.Tracks.Count < rules.SmallPlaylistTracks, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.SpotifyTrackLimit,
+            playlist.Tracks.Count < rules.SmallPlaylistTracks && !creation.HandMade, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.SpotifyTrackLimit,
             playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList());
     }
 
@@ -180,6 +202,8 @@ public static class RedrawPlaylistChallengeEndpoint
     {
         var playerId = current.PlayerId!.Value;
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
+        if (challenge is { HandMade: true } && challenge.CreatorId == playerId)
+            return await ChallengeCreationFlow.LoadHandMadeRedrawAsync(challenge, permissions, store, additions, rules, ct);
         return challenge is null || challenge.CreatorId != playerId
             ? new ChallengeCreation(playerId, true, false, null, Missing: true)
             : await ChallengeCreationFlow.LoadAsync(playerId, challenge.SourceInput, permissions, store, additions, source, rules, ct);

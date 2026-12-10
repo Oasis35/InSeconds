@@ -40,7 +40,7 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     /// <summary>Ce que la recherche rend (une liste vide par défaut) et le dernier texte cherché.</summary>
     public PlaylistSearch Search { get; set; } = new PlaylistSearch.Found([]);
 
-    public string? LastQuery { get; private set; }
+    public string? LastQuery { get; set; }
 
     public Task<PlaylistSearch> SearchTracksAsync(string query, int limit, CancellationToken ct)
     {
