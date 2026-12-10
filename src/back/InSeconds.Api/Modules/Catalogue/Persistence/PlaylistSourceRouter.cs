@@ -1,0 +1,25 @@
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
+
+namespace InSeconds.Api.Modules.Catalogue.Persistence;
+
+/// <summary>
+/// Aiguille la lecture d'une playlist : un lien Spotify (<see cref="SpotifyPlaylistLink"/>) est lu chez Spotify puis converti en morceaux Deezer
+/// (<see cref="SpotifyPlaylistSource"/>), tout le reste est une playlist Deezer (<see cref="DeezerPlaylistSource"/>). Les adresses d'extrait sont toujours celles de Deezer.
+/// </summary>
+public sealed class PlaylistSourceRouter(DeezerPlaylistSource deezer, SpotifyPlaylistSource spotify) : IPlaylistSource
+{
+    public async Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+
+        if (!SpotifyPlaylistLink.LooksLikeSpotify(input))
+            return await deezer.ReadAsync(input, maxTracks, ct);
+
+        return SpotifyPlaylistLink.TryGetId(input) is { } id ? await spotify.ReadAsync(id, maxTracks, ct) : new PlaylistReading.NotAPlaylist();
+    }
+
+    public Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
+        deezer.GetPreviewUrlsAsync(deezerTrackIds, ct);
+}

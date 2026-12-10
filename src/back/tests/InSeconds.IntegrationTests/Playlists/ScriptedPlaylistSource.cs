@@ -17,8 +17,22 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
             9876543210, title, count,
             [.. Enumerable.Range(1, count).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))], coverUrl));
 
+    /// <summary>
+    /// Une playlist Spotify convertie : <paramref name="found"/> morceaux retrouvés chez Deezer sur <paramref name="read"/> lus chez Spotify (100 : le plafond de
+    /// l'embed). Son identifiant Deezer est le dérivé négatif que le vrai lecteur donne.
+    /// </summary>
+    public static PlaylistReading FoundFromSpotify(string title, int found, int read, string spotifyId = "37i9dQZF1DX8a1tdzq5tbM") =>
+        new PlaylistReading.Found(new PlaylistContent(
+            -123456789, title, read,
+            [.. Enumerable.Range(1, found).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))],
+            CoverUrl: null, SpotifyId: spotifyId, SourceTracks: read));
+
+    /// <summary>Le dernier texte qu'on a demandé de lire (ce que le défi sait de sa source).</summary>
+    public string? LastInput { get; private set; }
+
     public Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
     {
+        LastInput = input;
         Interlocked.Increment(ref _reads);
         return Task.FromResult(Reading);
     }

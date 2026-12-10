@@ -82,6 +82,7 @@
   "playlists.not_enough_tracks",
   "playlists.playlist_not_found",
   "playlists.session_not_found",
+  "playlists.spotify_unavailable",
   "playlists.track_lock_not_released",
   "social.account_required",
   "social.group_full",

@@ -18,7 +18,10 @@ public sealed record CreatePlaylistChallenge(string Playlist);
 /// Le défi créé, tel que son créateur le voit : son code (le lien à partager), le titre et l'image de la playlist, combien de morceaux jouables elle a, combien
 /// le créateur en a déjà vus (ce défi compris) et si elle est petite (<c>Playlists:SmallPlaylistTracks</c>). Rien qui identifie un morceau (piège 31).
 /// </summary>
-public sealed record PlaylistChallengeResponse(string Code, string PlaylistTitle, string? PlaylistCoverUrl, int PlayableTracks, int SeenTracks, bool SmallPlaylist);
+/// <param name="SourceTracks">Pour un défi bâti depuis un lien Spotify : combien de morceaux la lecture de Spotify a rendus (<see cref="PlayableTracks"/> est la part retrouvée chez Deezer avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
+/// <param name="SourceCapped">Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire.</param>
+public sealed record PlaylistChallengeResponse(
+    string Code, string PlaylistTitle, string? PlaylistCoverUrl, int PlayableTracks, int SeenTracks, bool SmallPlaylist, int? SourceTracks = null, bool SourceCapped = false);
 
 public sealed class CreatePlaylistChallengeValidator : AbstractValidator<CreatePlaylistChallenge>
 {
@@ -67,6 +70,7 @@ public static class ChallengeCreationFlow
         { Reading: PlaylistReading.NotAPlaylist } => PlaylistsProblems.InvalidPlaylist(),
         { Reading: PlaylistReading.NotFound } => PlaylistsProblems.PlaylistNotFound(),
         { Reading: PlaylistReading.Unavailable } => PlaylistsProblems.DeezerUnavailable(),
+        { Reading: PlaylistReading.SpotifyUnavailable } => PlaylistsProblems.SpotifyUnavailable(),
         { Reading: PlaylistReading.Found { Playlist.Tracks.Count: var playable } } when playable < rules.MinPlayableTracks =>
             PlaylistsProblems.NotEnoughTracks(rules.MinPlayableTracks),
         _ => WolverineContinue.NoProblems,
@@ -87,12 +91,12 @@ public static class ChallengeCreationFlow
         // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
         await store.LockCodeAllocationAsync(ct);
         var challenge = Challenge.Create(
-            await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow());
+            await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.SpotifyId);
         store.Add(challenge);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
-            playlist.Tracks.Count < rules.SmallPlaylistTracks);
+            playlist.Tracks.Count < rules.SmallPlaylistTracks, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.SpotifyTrackLimit);
     }
 
     /// <summary>Un code qu'aucun défi n'a (le verrou de l'attribution écarte l'égalité simultanée ; l'index unique reste le dernier filet).</summary>
@@ -151,7 +155,7 @@ public static class RedrawPlaylistChallengeEndpoint
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
         return challenge is null || challenge.CreatorId != playerId
             ? new ChallengeCreation(playerId, true, false, null, Missing: true)
-            : await ChallengeCreationFlow.LoadAsync(playerId, challenge.PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture), permissions, store, source, rules, ct);
+            : await ChallengeCreationFlow.LoadAsync(playerId, challenge.SourceInput, permissions, store, source, rules, ct);
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);

@@ -1182,6 +1182,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("seed");
 
+                    b.Property<string>("SpotifyPlaylistId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("spotify_playlist_id");
+
                     b.HasKey("Id")
                         .HasName("pk_playlist_challenges");
 
