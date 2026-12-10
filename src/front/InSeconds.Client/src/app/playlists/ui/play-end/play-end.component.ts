@@ -46,7 +46,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
         </div>
         <div class="shrink-0 flex flex-col items-end gap-2 text-right">
           <app-playlist-cover [url]="coverUrl()" [size]="84" align="end" />
-          <p class="text-[15px] font-semibold break-words" style="color:var(--text-hi);max-width:7.5rem;line-height:1.2" data-testid="play-end-title">{{ title() }}</p>
+          <p class="text-[15px] font-semibold break-words" style="color:var(--text-hi);max-width:6.5rem;line-height:1.2" data-testid="play-end-title">{{ title() }}</p>
         </div>
       </div>
       <div class="flex gap-1.5" role="img" [attr.aria-label]="'playlists.end.tracks' | translate: { count: rows().length }">

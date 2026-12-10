@@ -66,6 +66,7 @@ export const PlaylistPlayStore = signalStore(
   withComputed((store, round = inject(TrackRoundStore)) => {
     const answered = () => store.results().find(r => r.position === store.position());
     const trackCount = computed(() => store.challenge()?.trackCount ?? store.tracks().length);
+    const maxScore = computed(() => maxDayScore(trackCount(), store.challenge()?.settings.durationScores));
     return {
       trackCount,
       totalScore: computed(() => totalOf(store.results())),
@@ -74,8 +75,8 @@ export const PlaylistPlayStore = signalStore(
       shareTracks: computed(() => toShareTracks(store.results())),
       fastestFind: computed(() => fastestFind(store.results())),
       /** Le maximum du défi (tous les morceaux trouvés au premier palier) et le mot du résultat, comme la carte du jour. */
-      maxScore: computed(() => maxDayScore(trackCount(), store.challenge()?.settings.durationScores)),
-      verdict: computed(() => scoreVerdict(totalOf(store.results()), maxDayScore(trackCount(), store.challenge()?.settings.durationScores))),
+      maxScore,
+      verdict: computed(() => scoreVerdict(totalOf(store.results()), maxScore())),
       currentIndex: computed(() => Math.max(0, store.position() - 1)),
       isLastTrack: computed(() => trackCount() > 0 && store.position() === trackCount()),
       isPlaying: computed(() => store.phase() === 'playing'),
@@ -106,6 +107,8 @@ export const PlaylistPlayStore = signalStore(
       hintLoading: () => store.hintLoading(), sendListening: (position, seconds) => api.updateListening(store.sessionId(), position, seconds),
       requestHint: position => api.requestHint(store.sessionId(), position), patch: state => patchState(store, state),
     });
+    /** Le code d'un défi déjà tiré dont la lecture a échoué : « Réessayer » le relit au lieu d'en tirer un autre (la limite de défis du créateur ne s'use pas pour rien). */
+    let drawnPending: string | null = null;
     /** La page est détruite : plus rien ne doit démarrer ni sonner. */
     let disposed = false;
 
@@ -244,13 +247,19 @@ export const PlaylistPlayStore = signalStore(
         round.unlockAudio();
         sounds.unlock();
         patchState(store, { redrawing: true, redrawFailed: false });
-        const drawn = await playlists.redraw(challenge.code);
-        const view = drawn.kind === 'ok' ? await api.view(drawn.challenge.code) : null;
+        let code = drawnPending;
+        if (code === null) {
+          const drawn = await playlists.redraw(challenge.code);
+          code = drawn.kind === 'ok' ? drawn.challenge.code : null;
+        }
+        drawnPending = code;
+        const view = code === null ? null : await api.view(code);
         if (disposed) return;
         if (view?.kind !== 'ok') {
           patchState(store, { redrawing: false, redrawFailed: true });
           return;
         }
+        drawnPending = null;
         round.reset();
         patchState(store, { ...initialState, challenge: view.challenge, phase: 'arrival', drawnCode: view.challenge.code, canRedraw: true });
         await begin();

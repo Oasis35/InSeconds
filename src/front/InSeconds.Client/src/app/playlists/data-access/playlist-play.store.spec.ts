@@ -209,6 +209,19 @@ describe('PlaylistPlayStore', () => {
       expect(store.phase()).toBe('playing');
     });
 
+    it('un défi tiré dont la lecture échoue n\'en fait pas tirer un deuxième au réessai', async () => {
+      await creator();
+      api.view = { kind: 'error' };
+      await store.redraw();
+      expect(store.redrawFailed()).toBe(true);
+
+      api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, code: 'ZZZZ2345' } };
+      await store.redraw();
+
+      expect(playlists.calls).toEqual(['redraw:ABCD2345']);
+      expect(store.challenge()?.code).toBe('ZZZZ2345');
+    });
+
     it('seul le créateur peut tirer 5 autres', async () => {
       await store.load('ABCD2345');
       await store.begin();
