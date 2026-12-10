@@ -47,9 +47,9 @@ public sealed class FakeDeezerState
 /// (<see cref="GenresOf"/>) : aucun, Pop, Rap/Hip Hop et Dance, ou Rock ; les erreurs d'un album se simulent par <see cref="FakeDeezerState.Intercept"/> ;</description></item>
 /// <item><description>un artiste (<c>/artist/{id}</c>) a <see cref="FansOf"/> fans ; un identifiant ≥ <see cref="NotFoundFrom"/> est inconnu (800) et ≥ <see cref="QuotaFrom"/>
 /// dépasse le quota (4), comme pour un morceau ;</description></item>
-/// <item><description>une playlist (<c>/playlist/{id}</c> et <c>/playlist/{id}/tracks</c>) a <see cref="PlaylistTrackCount"/> morceaux, d'identifiants
+/// <item><description>la playlist <see cref="KnownPlaylistId"/> (<c>/playlist/{id}</c> et <c>/playlist/{id}/tracks</c>) a <see cref="PlaylistTrackCount"/> morceaux, d'identifiants
 /// <see cref="PlaylistFirstTrackId"/> et suivants (leur extrait se lit par <c>/track/{id}</c>, comme tout morceau) ; un identifiant ≥ <see cref="NotFoundFrom"/>
-/// est inconnu (800) et ≥ <see cref="QuotaFrom"/> dépasse le quota (4) ;</description></item>
+/// est inconnu (800) et ≥ <see cref="QuotaFrom"/> dépasse le quota (4), toute autre playlist répond 404 ;</description></item>
 /// <item><description>la recherche répond un seul morceau, ou, pour une requête contenant <c>dedup-test</c>,
 /// trois variantes parenthésées du même morceau et un morceau distinct.</description></item>
 /// </list>
@@ -64,6 +64,9 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
     public const int PlaylistTrackCount = 12;
 
     public const long PlaylistFirstTrackId = 5001;
+
+    /// <summary>La seule playlist que le faux Deezer connaît : toute autre (hors les seuils de quota et d'inconnu) répond 404, comme avant.</summary>
+    public const long KnownPlaylistId = 424242;
 
     // Port du front (E2E_FRONT_PORT) : l'extrait est le fichier audio de test servi par le front.
     private static readonly string PreviewUrl =
@@ -127,6 +130,8 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
             return Json("""{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""");
         if (id >= NotFoundFrom)
             return Json("""{"error":{"type":"DataException","message":"no data","code":800}}""");
+        if (id != KnownPlaylistId)
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
 
         if (parts.Length == 1)
         {
