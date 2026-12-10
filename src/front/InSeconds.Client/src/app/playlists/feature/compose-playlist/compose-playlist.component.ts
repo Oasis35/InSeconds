@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { PreviewPlayButtonComponent } from '../../ui/preview-play-button/preview-play-button.component';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { CreatedChallenge, HAND_MADE_MAX, HAND_MADE_MIN, HAND_MADE_TITLE_MAX, SearchHit } from '../../domain/challenge';
 
@@ -20,7 +21,7 @@ type SearchState = 'idle' | 'loading' | 'done' | 'failed';
  */
 @Component({
   selector: 'app-compose-playlist',
-  imports: [TranslatePipe, ButtonComponent],
+  imports: [TranslatePipe, ButtonComponent, PreviewPlayButtonComponent],
   providers: [AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './compose-playlist.component.html',

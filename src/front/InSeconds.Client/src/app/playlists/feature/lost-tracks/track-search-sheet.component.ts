@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalFrameComponent } from '../../../ui/modal/modal-frame.component';
+import { PreviewPlayButtonComponent } from '../../ui/preview-play-button/preview-play-button.component';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { LostTrack, SearchHit, lostTrackQuery } from '../../domain/challenge';
 
@@ -38,7 +39,7 @@ type SearchState = 'loading' | 'done' | 'failed';
  */
 @Component({
   selector: 'app-track-search-sheet',
-  imports: [TranslatePipe, ButtonComponent, ModalFrameComponent],
+  imports: [TranslatePipe, ButtonComponent, ModalFrameComponent, PreviewPlayButtonComponent],
   providers: [AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -63,15 +64,8 @@ type SearchState = 'loading' | 'done' | 'failed';
             <ul class="mt-2">
               @for (hit of hits(); track hit.deezerTrackId) {
                 <li class="flex items-center gap-2 py-2" style="border-top:1px solid var(--border-medium)" data-testid="lost-hit">
-                  <button type="button" class="flex shrink-0 items-center justify-center rounded-full" style="width:44px;height:44px;border:1px solid var(--color-accent-2);color:var(--color-accent-2)"
-                          [attr.aria-label]="(player.playingKey() === key(hit) ? 'playlists.lost.pause' : 'playlists.lost.listen') | translate" [attr.aria-pressed]="player.playingKey() === key(hit)"
-                          data-testid="lost-listen" (click)="listen(hit)">
-                    @if (player.playingKey() === key(hit)) {
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-                    } @else {
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-                    }
-                  </button>
+                  <app-preview-play-button [playing]="player.playingKey() === key(hit)" data-testid="lost-listen"
+                                           [label]="(player.playingKey() === key(hit) ? 'playlists.lost.pause' : 'playlists.lost.listen') | translate" (toggled)="listen(hit)" />
                   <span class="min-w-0 flex-1 text-left">
                     <span class="block truncate text-[15px]" style="color:var(--text-hi)">{{ hit.title }}</span>
                     <span class="block truncate text-sm" style="color:var(--text-muted)">{{ hit.artist }}</span>

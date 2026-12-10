@@ -47,10 +47,11 @@ describe('ComposePlaylistComponent', () => {
   }
 
   it('cherche, liste les résultats jouables sans pochette et joue l\'extrait au ▶', async () => {
-    const { api, el, all, click, search, played } = render();
+    const { api, el, all, settle, search, played } = render();
 
     await search('  daft ');
-    await click('compose-listen', 1);
+    all('compose-listen')[1].querySelector('button')!.click();
+    await settle();
 
     expect(api.calls).toEqual(['tracks:daft']);
     expect(all('compose-hit')).toHaveLength(6);
