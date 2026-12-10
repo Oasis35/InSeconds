@@ -57,7 +57,8 @@ export type VideoWriteResult<T> = { readonly kind: 'outcome'; readonly outcome: 
  * est relue.
  *
  * Ce que reçoit l'écran des vidéos : `videosConfigured` est faux tant qu'aucune lecture n'a réussi, y compris quand la **première** lecture échoue (erreur HTTP ou
- * réseau) : YouTube est alors caché, et la relecture de la liste réessaie (au plus `CANDIDATES_VIDEOS_GRACE_POLLS` fois). Une réponse 200 `configured` et `unavailable`
+ * réseau) : YouTube est alors caché, et on réessaie, même si la liste est au calme (au plus `CANDIDATES_VIDEOS_GRACE_POLLS` fois, le budget ne se remet qu'à `load()`) :
+ * si la panne dure, YouTube reste caché jusqu'à la réouverture de l'écran. Quand YouTube est fermé (`configured` faux), aucune relecture de plus. Une réponse 200 `configured` et `unavailable`
  * garde YouTube visible : les pastilles viennent de l'état du candidat, les détails (`videoDetails`) se montrent en chargement ou indisponibles.
  */
 export const CandidatesStore = signalStore(
@@ -122,6 +123,8 @@ export const CandidatesStore = signalStore(
     /** Un candidat a une vidéo sans détail (clip arrivé après l'ouverture, ou vidéo disparue), ou la dernière lecture a échoué. */
     function videosMissing(): boolean {
       if (videosFailed) return true;
+      // YouTube fermé (pas de clé, interrupteur éteint) : un identifiant sans détail n'est pas à relire.
+      if (!store.videosConfigured()) return false;
       const details = store.videoDetails();
       return store.candidates().some(c => c.youtubeVideoId !== null && !details.has(c.id));
     }
@@ -200,6 +203,8 @@ export const CandidatesStore = signalStore(
         if (mine === latestVideos) {
           videosInflight = false;
           videosRead = true;
+          // La liste peut être au calme (rien à lire, fans connus) : sans ce rappel, aucun sondage ne réessaierait une lecture qui vient d'échouer.
+          if (videosFailed) schedulePoll();
         }
       }
     }

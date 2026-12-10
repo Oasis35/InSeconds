@@ -379,6 +379,38 @@ describe('CandidatesStore', () => {
       expect(store.videoDetails().get(1)?.videoId).toBe('abc');
     });
 
+    it('réessaie une première lecture en échec même quand la liste est au calme (fans connus, rien à lire)', async () => {
+      vi.useFakeTimers();
+      const calm = candidate({ id: 1, artistFans: 1000 });
+      await setup([calm], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.videosConfigured()).toBe(false);
+
+      api.listVideos.mockResolvedValue(videos);
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS + 10);
+
+      expect(store.videosConfigured()).toBe(true);
+    });
+
+    it('borne les réessais d\'une lecture qui échoue toujours, liste au calme : YouTube reste caché', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, artistFans: 1000 })], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 5));
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
+      expect(store.videosConfigured()).toBe(false);
+    });
+
+    it('ne relit plus les vidéos quand YouTube est fermé (configured faux), même avec un identifiant sans détail', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: false, unavailable: false, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 4);
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1);
+    });
+
     it('arrête de réessayer une lecture qui échoue toujours, après le délai de grâce', async () => {
       vi.useFakeTimers();
       await setup([a], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
