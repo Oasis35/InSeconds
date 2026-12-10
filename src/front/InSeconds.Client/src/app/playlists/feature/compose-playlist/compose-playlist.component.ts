@@ -13,6 +13,12 @@ const SEARCH_ERRORS = {
   error: 'playlists.compose.searchFailed',
 } as const;
 
+/** La phrase d'un refus de création (« error » : un échec à réessayer). */
+function createErrorKey(kind: string): string {
+  if (kind === 'error') return 'playlists.compose.createFailed';
+  return kind === 'too_many_requests' ? 'errors.common.too_many_requests' : `errors.playlists.${kind}`;
+}
+
 type SearchState = 'idle' | 'loading' | 'done' | 'failed';
 
 /**
@@ -51,8 +57,6 @@ export class ComposePlaylistComponent {
   protected readonly count = computed(() => this.selection().length);
   protected readonly ready = computed(() => this.count() >= HAND_MADE_MIN);
   protected readonly full = computed(() => this.count() >= HAND_MADE_MAX);
-  /** La part de la barre : 100 % dès le minimum atteint. */
-  protected readonly progress = computed(() => Math.min(100, Math.round((this.count() / HAND_MADE_MIN) * 100)));
   private readonly selectedIds = computed(() => new Set(this.selection().map(h => h.deezerTrackId)));
 
   private searching = false;
@@ -109,6 +113,6 @@ export class ComposePlaylistComponent {
       this.created.emit(outcome.challenge);
       return;
     }
-    this.error.set(outcome.kind === 'error' ? 'playlists.compose.createFailed' : outcome.kind === 'too_many_requests' ? 'errors.common.too_many_requests' : `errors.playlists.${outcome.kind}`);
+    this.error.set(createErrorKey(outcome.kind));
   }
 }

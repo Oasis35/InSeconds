@@ -43,9 +43,8 @@
   <section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)" data-testid="compose-selection">
     <h2 class="text-lg font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.compose.selection' | translate }}</h2>
     <p class="mt-1 text-sm" style="color:var(--text-muted)" data-testid="compose-count">{{ 'playlists.compose.count' | translate: { count: count(), min: min } }}</p>
-    <div class="mt-2 h-1.5 overflow-hidden rounded-full" style="background:var(--bg-surface-2)" role="progressbar" [attr.aria-valuenow]="count()" [attr.aria-valuemin]="0" [attr.aria-valuemax]="min">
-      <div class="h-full rounded-full" style="background:var(--color-accent)" [style.width.%]="progress()"></div>
-    </div>
+    <progress class="mt-2 block h-1.5 w-full overflow-hidden rounded-full" style="accent-color:var(--color-accent)" [max]="min" [value]="count() > min ? min : count()"
+              [attr.aria-label]="'playlists.compose.selection' | translate"></progress>
     @if (count() > 0) {
       <ul class="mt-2">
         @for (hit of selection(); track hit.deezerTrackId) {
