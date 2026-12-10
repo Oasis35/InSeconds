@@ -41,7 +41,7 @@ public sealed class VideoLinkValidator : AbstractValidator<VideoLink>
 
 internal static class YoutubeAccess
 {
-    public static bool IsConfigured(IOptionsMonitor<YoutubeOptions> options, IVideoDetailsSource source) => options.CurrentValue.Enabled && source.IsConfigured;
+    public static bool IsConfigured(IOptionsMonitor<ClipSearchOptions> options, IVideoDetailsSource source) => options.CurrentValue.Enabled && source.IsConfigured;
 
     /// <summary>La vidéo lue et fraîche, ou le problème à rendre. Une valeur périmée (panne en cours) ne prouve pas que la vidéo existe encore.</summary>
     public static ProblemDetails? Problem(string videoId, VideoReadResult read)
@@ -62,7 +62,7 @@ public sealed record CandidateVideosLookup(bool Configured, IReadOnlyList<ClipCh
 public static class ListCandidateVideosEndpoint
 {
     public static async Task<CandidateVideosLookup> LoadAsync(
-        ICandidateStore candidates, VideoDetailsCache cache, IVideoDetailsSource source, IOptionsMonitor<YoutubeOptions> options, CancellationToken ct)
+        ICandidateStore candidates, VideoDetailsCache cache, IVideoDetailsSource source, IOptionsMonitor<ClipSearchOptions> options, CancellationToken ct)
     {
         if (!YoutubeAccess.IsConfigured(options, source))
             return new CandidateVideosLookup(false, [], null);
@@ -108,7 +108,7 @@ public sealed record VideoPreviewLookup(bool Configured, string? VideoId, VideoR
 public static class PreviewVideoEndpoint
 {
     public static async Task<VideoPreviewLookup> LoadAsync(
-        VideoLink request, VideoDetailsCache cache, IVideoDetailsSource source, IOptionsMonitor<YoutubeOptions> options, CancellationToken ct)
+        VideoLink request, VideoDetailsCache cache, IVideoDetailsSource source, IOptionsMonitor<ClipSearchOptions> options, CancellationToken ct)
     {
         if (!YoutubeAccess.IsConfigured(options, source))
             return new VideoPreviewLookup(false, null, null);
@@ -148,7 +148,7 @@ public static class SetCandidateVideoEndpoint
 {
     public static async Task<SetVideoPlan> LoadAsync(
         int id, VideoLink request, ICandidateStore candidates, VideoDetailsCache cache, IVideoDetailsSource source,
-        IOptionsMonitor<YoutubeOptions> options, CancellationToken ct)
+        IOptionsMonitor<ClipSearchOptions> options, CancellationToken ct)
     {
         var candidate = await candidates.FindCandidateAsync(id, ct);
         if (candidate is null)
@@ -212,7 +212,7 @@ public sealed record YoutubeGate(bool Configured, int Targets, bool QuotaExhaust
 public static class FindClipsEndpoint
 {
     public static async Task<YoutubeGate> LoadAsync(
-        IOptionsMonitor<YoutubeOptions> options, IVideoDetailsSource source, ICandidateStore candidates, SearchQuotaGate quota, CancellationToken ct)
+        IOptionsMonitor<ClipSearchOptions> options, IVideoDetailsSource source, ICandidateStore candidates, SearchQuotaGate quota, CancellationToken ct)
     {
         if (!YoutubeAccess.IsConfigured(options, source))
             return new YoutubeGate(false, 0);
@@ -236,7 +236,7 @@ public static class FindClipsEndpoint
     /// </summary>
     [WolverinePost("/api/admin/catalogue/youtube/find-clips", OperationId = "findClips")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public static (FindClipsResponse, OutgoingMessages) Post([NotBody] YoutubeGate gate, IOptionsMonitor<YoutubeOptions> options)
+    public static (FindClipsResponse, OutgoingMessages) Post([NotBody] YoutubeGate gate, IOptionsMonitor<ClipSearchOptions> options)
     {
         var messages = new OutgoingMessages();
         if (gate.Targets > 0)

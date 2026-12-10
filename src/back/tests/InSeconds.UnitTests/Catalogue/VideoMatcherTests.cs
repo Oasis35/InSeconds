@@ -7,7 +7,7 @@ namespace InSeconds.UnitTests.Catalogue;
 public class VideoMatcherTests
 {
     private static ClipTarget Target(string artist = "Daft Punk", string title = "One More Time", int? duration = 320)
-        => new(1, artist, title, duration, null);
+        => new(1, artist, title, duration);
 
     private static VideoDetails Video(string id, string title, string channel, int? duration = 320, long? views = 1000)
         => new(id, title, channel, views, duration, null, true);
@@ -41,14 +41,33 @@ public class VideoMatcherTests
     [Fact]
     public void Deux_plausibles_de_durees_proches_sont_ambigus_avec_la_mieux_notee()
     {
+        // La seconde porte la chaîne de l'artiste en plus : elle est mieux notée, sans que les vues y soient pour rien.
         var match = VideoMatcher.Choose(Target(),
         [
-            Video("a", "Daft Punk - One More Time", "Daft Punk", 322, views: 10),
-            Video("b", "Daft Punk - One More Time (Official Video)", "Daft Punk", 318, views: 5000),
+            Video("a", "Daft Punk - One More Time", "Une chaine", 322),
+            Video("b", "Daft Punk - One More Time (Official Video)", "Daft Punk", 318),
         ]);
 
         Assert.Equal(ClipState.Ambiguous, match.State);
         Assert.Equal("b", match.VideoId);
+    }
+
+    [Fact]
+    public void Piege56_LesVuesNeDepartagentJamais()
+    {
+        var vuesAuPremier = VideoMatcher.Choose(Target(),
+        [
+            Video("a", "Daft Punk - One More Time", "Daft Punk", views: 5000),
+            Video("b", "Daft Punk - One More Time", "Daft Punk", views: 10),
+        ]);
+        var vuesAuSecond = VideoMatcher.Choose(Target(),
+        [
+            Video("a", "Daft Punk - One More Time", "Daft Punk", views: 10),
+            Video("b", "Daft Punk - One More Time", "Daft Punk", views: 5000),
+        ]);
+
+        Assert.Equal("a", vuesAuPremier.VideoId);
+        Assert.Equal("a", vuesAuSecond.VideoId);
     }
 
     [Fact]
@@ -303,12 +322,13 @@ public class VideoMatcherTests
         var target = Target("Daft Punk", "One More Time - Remix");
         var match = VideoMatcher.Choose(target,
         [
-            Video("a", "Daft Punk - One More Time (Remix)", "Daft Punk", 320, views: 1),
-            Video("b", "Daft Punk - One More Time", "Daft Punk", 320, views: 5),
+            Video("a", "Daft Punk - One More Time (Remix)", "Daft Punk", 320),
+            Video("b", "Daft Punk - One More Time", "Daft Punk", 320),
         ]);
 
+        // Même note (aucune pénalité pour le marqueur voulu) : ambigu, et l'ordre de YouTube départage.
         Assert.Equal(ClipState.Ambiguous, match.State);
-        Assert.Equal("b", match.VideoId);
+        Assert.Equal("a", match.VideoId);
     }
 
     [Theory]

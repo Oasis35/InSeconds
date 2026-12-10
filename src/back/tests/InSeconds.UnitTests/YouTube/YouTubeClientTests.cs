@@ -262,6 +262,61 @@ public class YouTubeClientTests
         Assert.DoesNotContain(sink.Texts, t => t.Contains(Key, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task LaCleNeSortJamaisDansLActiviteHttpDeSystemNetHttp()
+    {
+        // Le transport réel (SocketsHttpHandler) vers une écoute locale : seul lui produit l'activité de la requête sortante, qui porte l'adresse (url.full).
+        // .NET masque la requête de l'adresse par défaut ; ce test garde contre un commutateur futur qui la rendrait lisible.
+        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var serving = Task.Run(async () =>
+        {
+            using var socket = await listener.AcceptTcpClientAsync(Ct);
+            var stream = socket.GetStream();
+            var buffer = new byte[4096];
+            var seen = new StringBuilder();
+            while (!seen.ToString().Contains("\r\n\r\n", StringComparison.Ordinal))
+                seen.Append(Encoding.ASCII.GetString(buffer, 0, await stream.ReadAsync(buffer, Ct)));
+            var body = Encoding.UTF8.GetBytes("""{"items":[]}""");
+            var head = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+            await stream.WriteAsync(head, Ct);
+            await stream.WriteAsync(body, Ct);
+        }, Ct);
+
+        var activities = new System.Collections.Concurrent.ConcurrentQueue<System.Diagnostics.Activity>();
+        using var activityListener = new System.Diagnostics.ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "System.Net.Http",
+            Sample = (ref System.Diagnostics.ActivityCreationOptions<System.Diagnostics.ActivityContext> _) => System.Diagnostics.ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activities.Enqueue,
+        };
+        System.Diagnostics.ActivitySource.AddActivityListener(activityListener);
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["YouTube:ApiKey"] = Key,
+            ["YouTube:ResilienceEnabled"] = "false",
+            ["YouTube:BaseUrl"] = $"http://127.0.0.1:{port}",
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddYouTube(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var lookup = await provider.GetRequiredService<IVideoSearch>().SearchAsync("recherche", Ct);
+        await serving;
+
+        Assert.IsType<VideoSearchLookup.Found>(lookup);
+        var outgoing = activities.Where(a => a.Source.Name == "System.Net.Http").ToList();
+        Assert.NotEmpty(outgoing);
+        foreach (var activity in outgoing)
+        {
+            Assert.DoesNotContain(Key, activity.DisplayName, StringComparison.Ordinal);
+            Assert.DoesNotContain(activity.TagObjects, t => Convert.ToString(t.Value, System.Globalization.CultureInfo.InvariantCulture)!.Contains(Key, StringComparison.Ordinal));
+            Assert.DoesNotContain(activity.Events.SelectMany(e => e.Tags), t => Convert.ToString(t.Value, System.Globalization.CultureInfo.InvariantCulture)!.Contains(Key, StringComparison.Ordinal));
+        }
+    }
+
     // ---------- Outils ----------
 
     private static YouTubeClient Create(StubHttpHandler handler, string? key = Key) =>

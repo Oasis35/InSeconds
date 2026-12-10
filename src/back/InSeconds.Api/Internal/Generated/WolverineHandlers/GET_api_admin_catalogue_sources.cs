@@ -19,20 +19,20 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate _searchQuotaGate;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> _optionsMonitorOfSuggestionOptions;
-        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> _optionsMonitorOfYoutubeOptions;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly System.TimeProvider _timeProvider1;
         private readonly System.TimeProvider _timeProvider2;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_catalogue_sources(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> optionsMonitorOfSuggestionOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> optionsMonitorOfYoutubeOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_catalogue_sources(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> optionsMonitorOfSuggestionOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _searchQuotaGate = searchQuotaGate;
             _serviceScopeFactory = serviceScopeFactory;
+            _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
             _optionsMonitorOfSuggestionOptions = optionsMonitorOfSuggestionOptions;
-            _optionsMonitorOfYoutubeOptions = optionsMonitorOfYoutubeOptions;
             _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _timeProvider1 = __timeProvider1;
             _timeProvider2 = __timeProvider2;
@@ -66,7 +66,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                var sourcesResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint.Get(efFollowedPlaylistStore, efCatalogueQueries, efCandidateStore, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfYoutubeOptions, videoDetailsSource, _searchQuotaGate, httpContext.RequestAborted).ConfigureAwait(false);
+                var sourcesResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint.Get(efFollowedPlaylistStore, efCatalogueQueries, efCandidateStore, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfClipSearchOptions, videoDetailsSource, _searchQuotaGate, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

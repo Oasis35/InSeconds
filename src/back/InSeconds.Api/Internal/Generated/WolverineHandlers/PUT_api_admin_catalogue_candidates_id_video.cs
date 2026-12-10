@@ -20,18 +20,18 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Catalogue.Application.VideoLink> _validatorOfVideoLink;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
-        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> _optionsMonitorOfYoutubeOptions;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Catalogue.Application.VideoLink> _problemDetailSourceOfVideoLink;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public PUT_api_admin_catalogue_candidates_id_video(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Catalogue.Application.VideoLink> validatorOfVideoLink, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> optionsMonitorOfYoutubeOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Catalogue.Application.VideoLink> problemDetailSourceOfVideoLink, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public PUT_api_admin_catalogue_candidates_id_video(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Catalogue.Application.VideoLink> validatorOfVideoLink, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Catalogue.Application.VideoLink> problemDetailSourceOfVideoLink, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfVideoLink = validatorOfVideoLink;
             _serviceScopeFactory = serviceScopeFactory;
-            _optionsMonitorOfYoutubeOptions = optionsMonitorOfYoutubeOptions;
+            _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
             _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _timeProvider = timeProvider;
             _problemDetailSourceOfVideoLink = problemDetailSourceOfVideoLink;
@@ -89,7 +89,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var setVideoPlan = await InSeconds.Api.Modules.Catalogue.Application.SetCandidateVideoEndpoint.LoadAsync(id, request, efCandidateStore, videoDetailsCache, videoDetailsSource, _optionsMonitorOfYoutubeOptions, httpContext.RequestAborted).ConfigureAwait(false);
+                var setVideoPlan = await InSeconds.Api.Modules.Catalogue.Application.SetCandidateVideoEndpoint.LoadAsync(id, request, efCandidateStore, videoDetailsCache, videoDetailsSource, _optionsMonitorOfClipSearchOptions, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails2 = InSeconds.Api.Modules.Catalogue.Application.SetCandidateVideoEndpoint.Validate(setVideoPlan);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))

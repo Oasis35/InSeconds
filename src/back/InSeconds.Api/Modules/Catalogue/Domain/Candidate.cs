@@ -210,6 +210,34 @@ public sealed class Candidate
     /// <summary>Le morceau doit être relu chez Deezer avant de lire ses fans : pas encore lu, ou lu sans que l'artiste soit noté.</summary>
     public bool NeedsTrackRead => Status == CandidateStatus.Pending || (Status == CandidateStatus.Ready && ArtistId is null);
 
+    /// <summary>Après combien de temps un clip introuvable est cherché de nouveau.</summary>
+    public static readonly TimeSpan ClipRetryDelay = TimeSpan.FromDays(7);
+
+    /// <summary>Combien de recherches au plus pour un clip introuvable.</summary>
+    public const int ClipMaxAttempts = 2;
+
+    /// <summary>La recherche automatique peut écrire : aucun identifiant posé, et jamais cherché ou introuvable (jamais sur le choix de l'admin).</summary>
+    public bool CanRecordClipSearch => YoutubeVideoId is null && YoutubeState is (null or ClipState.Missing);
+
+    /// <summary>
+    /// Note le résultat d'une recherche de clip : un essai de plus, vérification datée. Introuvable n'a jamais d'identifiant ; trouvé et ambigu en exigent un.
+    /// Sans effet quand l'admin a déjà posé ou retiré un clip entre-temps (<see cref="CanRecordClipSearch"/>).
+    /// </summary>
+    public void RecordClipSearch(ClipState state, string? videoId, DateTimeOffset now)
+    {
+        if (state is not (ClipState.Found or ClipState.Ambiguous or ClipState.Missing))
+            throw new ArgumentOutOfRangeException(nameof(state), state, "Une recherche ne rend que trouvé, ambigu ou introuvable.");
+        if (state != ClipState.Missing && string.IsNullOrEmpty(videoId))
+            throw new ArgumentException("Un clip trouvé ou ambigu a un identifiant de vidéo.", nameof(videoId));
+        if (!CanRecordClipSearch)
+            return;
+
+        YoutubeState = state;
+        YoutubeVideoId = state == ClipState.Missing ? null : videoId;
+        YoutubeCheckedAt = now;
+        YoutubeSearchAttempts++;
+    }
+
     /// <summary>Pose le clip choisi par l'admin : trouvé, essais remis à zéro.</summary>
     public void SetClip(string videoId, DateTimeOffset now)
     {

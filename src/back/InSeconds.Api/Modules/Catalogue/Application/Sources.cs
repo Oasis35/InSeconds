@@ -73,7 +73,7 @@ public static class GetSourcesEndpoint
     [WolverineGet("/api/admin/catalogue/sources", OperationId = "getSources")]
     public static async Task<SourcesResponse> Get(
         IFollowedPlaylistStore playlists, ICatalogueQueries queries, ICandidateStore candidates, IOptionsMonitor<SuggestionOptions> options,
-        IOptionsMonitor<YoutubeOptions> youtubeOptions, IVideoDetailsSource videoSource, SearchQuotaGate quota, CancellationToken ct)
+        IOptionsMonitor<ClipSearchOptions> youtubeOptions, IVideoDetailsSource videoSource, SearchQuotaGate quota, CancellationToken ct)
     {
         var settings = options.CurrentValue;
         var followed = await playlists.ListAsync(ct);

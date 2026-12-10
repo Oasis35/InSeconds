@@ -105,9 +105,8 @@ public static class ReadCandidatesHandler
         var tracksRead = await ReadTracksAsync(candidates, store, deezer, time, logger, ct);
         await ReadArtistFansAsync(candidates, tracksRead > 0, store, artists, time, refresh.CurrentValue, logger, ct);
 
-        var toLookUp = firstRead
-            .Where(c => c is { Status: CandidateStatus.Ready, YoutubeVideoId: null, YoutubeState: null, DismissedAt: null })
-            .Select(c => c.Id).ToList();
+        // Le message re-filtre par le store (lu, ni écarté ni en cours d'ajout, sans clip ni état) : on envoie les identifiants tels quels.
+        var toLookUp = firstRead.Select(c => c.Id).ToList();
         if (toLookUp.Count > 0)
             outgoing.Add(new LookupCandidateVideos(toLookUp));
         return outgoing;

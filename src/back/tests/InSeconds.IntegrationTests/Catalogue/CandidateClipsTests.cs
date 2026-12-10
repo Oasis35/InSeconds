@@ -203,11 +203,40 @@ public class CandidateClipsTests(PostgresFixture postgres) : IAsyncLifetime
 
         await WithStoreAsync(async s =>
         {
-            await s.MarkClipsCheckedAsync([id], Now, Ct);
+            await s.MarkClipsCheckedAsync([new ClipCheck(id, "abcdefghijk")], Now, Ct);
             return 0;
         });
 
         Assert.Equal(Now.UtcDateTime, await _app.Api.ScalarAsync<DateTime>($"SELECT youtube_checked_at FROM catalogue.candidates WHERE id = {id}"));
+    }
+
+    [Fact]
+    public async Task MarkClipsChecked_ClipChangeDepuisLaLecture_NeTouchePas()
+    {
+        var id = await InsertAsync(1, videoId: "abcdefghijk", state: 0);
+
+        await WithStoreAsync(async s =>
+        {
+            await s.MarkClipsCheckedAsync([new ClipCheck(id, "autreIdentif")], Now, Ct);
+            return 0;
+        });
+
+        Assert.NotEqual(Now.UtcDateTime, await _app.Api.ScalarAsync<DateTime>($"SELECT coalesce(youtube_checked_at, '2000-01-01') FROM catalogue.candidates WHERE id = {id}"));
+    }
+
+    [Fact]
+    public async Task ClearGoneClips_ClipChangeDepuisLaLecture_NEffacePasLeNouveau()
+    {
+        var id = await InsertAsync(1, videoId: "bcdefghijkl", state: 0);
+
+        await WithStoreAsync(async s =>
+        {
+            await s.ClearGoneClipsAsync([new ClipCheck(id, "abcdefghijk")], Ct);
+            return 0;
+        });
+
+        Assert.Equal("bcdefghijkl", await VideoIdAsync(id));
+        Assert.Equal((short?)0, await StateAsync(id));
     }
 
     [Fact]
@@ -218,7 +247,7 @@ public class CandidateClipsTests(PostgresFixture postgres) : IAsyncLifetime
 
         await WithStoreAsync(async s =>
         {
-            await s.ClearGoneClipsAsync([gone], Ct);
+            await s.ClearGoneClipsAsync([new ClipCheck(gone, "abcdefghijk")], Ct);
             return 0;
         });
 

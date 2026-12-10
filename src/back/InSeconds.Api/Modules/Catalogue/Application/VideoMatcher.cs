@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
@@ -14,7 +12,7 @@ public sealed record VideoMatch(ClipState State, string? VideoId);
 /// La règle qui choisit, parmi les vidéos rendues par YouTube, le clip d'un candidat. Logique pure, sans accès au réseau.
 /// Une vidéo est plausible quand l'artiste figure dans son titre (hors de la partie qui porte le titre du morceau) ou est la chaîne,
 /// ET le titre du morceau figure dans son titre, le tout en mots entiers. Dans le doute (nom trop court, version live ou cover seule)
-/// le résultat est ambigu, jamais certain. La durée et les versions (live, cover...) ne font que noter, jamais écarter.
+/// le résultat est ambigu, jamais certain. La durée et les versions (live, cover...) ne font que noter, jamais écarter. Les vues ne servent jamais (piège 56) : à note égale, l'ordre de YouTube départage.
 /// </summary>
 public static partial class VideoMatcher
 {
@@ -61,7 +59,7 @@ public static partial class VideoMatcher
         if (artistKey.Length == 0 || songKey.Length == 0)
             return new VideoMatch(ClipState.Missing, null);
 
-        var names = new Names(artistKey, Words(target.Artist ?? ""), Words(SongPart(target.Title ?? "")), (target.Title ?? "").ToLowerInvariant());
+        var names = new Names(artistKey, TrackNameKey.Words(target.Artist ?? ""), TrackNameKey.Words(TrackNameKey.SongPart(target.Title ?? "")), (target.Title ?? "").ToLowerInvariant());
         var tooShort = artistKey.Length < MinNameLength || songKey.Length < MinNameLength;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var plausible = new List<(VideoDetails Video, Scored Scored, int Index)>();
@@ -81,7 +79,6 @@ public static partial class VideoMatcher
 
         var ranked = plausible
             .OrderByDescending(p => p.Scored.Score)
-            .ThenByDescending(p => p.Video.Views ?? 0)
             .ThenBy(p => p.Index)
             .ToList();
         var best = ranked[0];
@@ -96,8 +93,8 @@ public static partial class VideoMatcher
         var videoTitle = (video.Title ?? "").ToLowerInvariant();
         var artistInChannel = TrimChannelSuffixes(TrackNameKey.OfArtist(video.Channel ?? "")) == names.ArtistKey;
 
-        if (!Matches(Words(StripNoise(videoTitle, true)), names, artistInChannel)
-            && !Matches(Words(StripNoise(videoTitle, false)), names, artistInChannel))
+        if (!Matches(TrackNameKey.Words(StripNoise(videoTitle, true)), names, artistInChannel)
+            && !Matches(TrackNameKey.Words(StripNoise(videoTitle, false)), names, artistInChannel))
             return null;
 
         var score = BaseScore;
@@ -156,14 +153,6 @@ public static partial class VideoMatcher
         return key;
     }
 
-    /// <summary>Le titre cible comme le compare <see cref="TrackNameKey"/> : sans parenthèses ni suffixe « - ... ».</summary>
-    private static string SongPart(string title)
-    {
-        var clean = TrackTitles.CleanDisplayTitle(title);
-        var dash = clean.IndexOf(" - ", StringComparison.Ordinal);
-        return dash > 0 ? clean[..dash] : clean;
-    }
-
     private static bool HasWord(string text, string word)
         => Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}]){word}(?![\p{{L}}\p{{N}}])", RegexOptions.CultureInvariant);
 
@@ -178,23 +167,6 @@ public static partial class VideoMatcher
             text = FeaturingTail().Replace(text, " ");
         text = OfficialPhrase().Replace(text, " ");
         return thorough ? BareNoise().Replace(text, " ") : text;
-    }
-
-    /// <summary>Les mots du texte, sans accents ni ponctuation, séparés par une espace (de quoi chercher en mots entiers).</summary>
-    private static string Words(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
-                continue;
-            if (char.IsLetterOrDigit(c))
-                builder.Append(char.ToLowerInvariant(c));
-            else if (builder.Length > 0 && builder[^1] != ' ')
-                builder.Append(' ');
-        }
-
-        return builder.ToString().TrimEnd();
     }
 
     [GeneratedRegex(@"[\(\[][^\)\]]*\b(?:feat|ft|featuring)\b[^\)\]]*[\)\]]", RegexOptions.CultureInvariant)]

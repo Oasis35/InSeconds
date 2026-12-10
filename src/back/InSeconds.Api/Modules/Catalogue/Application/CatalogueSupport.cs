@@ -447,10 +447,10 @@ internal static partial class CatalogueLog
         Message = "Voix d'un contributeur enregistrée ({Kind}).")]
     public static partial void VoteRecorded(ILogger logger, string kind);
 
-    // Jamais l'artiste, le titre, la clé d'API ni une adresse : des compteurs et un motif seulement.
-    [LoggerMessage(EventId = 1239, Level = LogLevel.Information,
-        Message = "Recherche des clips : rien n'est cherché ({Reason}).")]
-    public static partial void FindClipsSkipped(ILogger logger, string reason);
+    // Jamais l'artiste, le titre, la clé d'API ni une adresse : des compteurs et un motif seulement. Le niveau est celui de l'appelant : Debug quand
+    // l'interrupteur de la recherche automatique est fermé (le défaut : chaque candidat lu passerait ici), Information sinon.
+    [LoggerMessage(EventId = 1239, Message = "Recherche des clips : rien n'est cherché ({Reason}).")]
+    public static partial void FindClipsSkipped(ILogger logger, LogLevel level, string reason);
 
     [LoggerMessage(EventId = 1243, Level = LogLevel.Information,
         Message = "Recherche des clips : {Searched} recherche(s), {Found} trouvé(s), {Ambiguous} ambigu(s), {Missing} introuvable(s), {Skipped} sans réponse de YouTube, quota épuisé : {QuotaExhausted}.")]

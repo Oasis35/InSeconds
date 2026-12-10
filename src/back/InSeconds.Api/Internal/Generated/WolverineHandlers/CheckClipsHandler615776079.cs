@@ -13,14 +13,14 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.CheckClipsReport> _loggerOfCheckClipsReport;
-        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> _optionsMonitorOfYoutubeOptions;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
         private readonly System.TimeProvider _timeProvider;
 
-        public CheckClipsHandler615776079(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.CheckClipsReport> loggerOfCheckClipsReport, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> optionsMonitorOfYoutubeOptions, System.TimeProvider timeProvider)
+        public CheckClipsHandler615776079(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.CheckClipsReport> loggerOfCheckClipsReport, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.TimeProvider timeProvider)
         {
             _serviceScopeFactory = serviceScopeFactory;
             _loggerOfCheckClipsReport = loggerOfCheckClipsReport;
-            _optionsMonitorOfYoutubeOptions = optionsMonitorOfYoutubeOptions;
+            _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
             _timeProvider = timeProvider;
         }
 
@@ -32,6 +32,8 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext, _timeProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var videoDetailsCache = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.YouTube.VideoDetailsCache>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var videoDetailsSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.YouTube.IVideoDetailsSource>(serviceScope.ServiceProvider);
             // The actual message body
             var checkClips = (InSeconds.Api.Modules.Catalogue.Application.CheckClips)context.Envelope.Message;
@@ -40,7 +42,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.CheckClipsHandler");
             
             // The actual message execution
-            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.CheckClipsHandler.Handle(checkClips, efCandidateStore, videoDetailsSource, _optionsMonitorOfYoutubeOptions, _timeProvider, _loggerOfCheckClipsReport, cancellation).ConfigureAwait(false);
+            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.CheckClipsHandler.Handle(checkClips, efCandidateStore, videoDetailsSource, videoDetailsCache, _optionsMonitorOfClipSearchOptions, _timeProvider, _loggerOfCheckClipsReport, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

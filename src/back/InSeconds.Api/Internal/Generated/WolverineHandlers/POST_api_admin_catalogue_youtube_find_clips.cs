@@ -19,17 +19,17 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate _searchQuotaGate;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
-        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> _optionsMonitorOfYoutubeOptions;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_admin_catalogue_youtube_find_clips(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> optionsMonitorOfYoutubeOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_admin_catalogue_youtube_find_clips(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _searchQuotaGate = searchQuotaGate;
             _serviceScopeFactory = serviceScopeFactory;
-            _optionsMonitorOfYoutubeOptions = optionsMonitorOfYoutubeOptions;
+            _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
             _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _timeProvider = timeProvider;
             _wolverineRuntime = wolverineRuntime;
@@ -58,7 +58,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var youtubeGate = await InSeconds.Api.Modules.Catalogue.Application.FindClipsEndpoint.LoadAsync(_optionsMonitorOfYoutubeOptions, videoDetailsSource, efCandidateStore, _searchQuotaGate, httpContext.RequestAborted).ConfigureAwait(false);
+                var youtubeGate = await InSeconds.Api.Modules.Catalogue.Application.FindClipsEndpoint.LoadAsync(_optionsMonitorOfClipSearchOptions, videoDetailsSource, efCandidateStore, _searchQuotaGate, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.FindClipsEndpoint.Validate(youtubeGate);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
@@ -69,7 +69,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                (var findClipsResponse_response, var outgoingMessages) = InSeconds.Api.Modules.Catalogue.Application.FindClipsEndpoint.Post(youtubeGate, _optionsMonitorOfYoutubeOptions);
+                (var findClipsResponse_response, var outgoingMessages) = InSeconds.Api.Modules.Catalogue.Application.FindClipsEndpoint.Post(youtubeGate, _optionsMonitorOfClipSearchOptions);
 
                 
                 // Outgoing, cascaded message

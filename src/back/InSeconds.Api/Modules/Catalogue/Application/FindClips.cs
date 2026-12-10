@@ -14,7 +14,7 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 // gardé en base ; jamais l'artiste, le titre, la clé ni une adresse dans un journal (piège 36).
 
 /// <summary>Réglages de la recherche des clips, relus à chaud (<c>Catalogue:Youtube:*</c>).</summary>
-public sealed class YoutubeOptions
+public sealed class ClipSearchOptions
 {
     public const string Section = "Catalogue:Youtube";
 
@@ -35,10 +35,14 @@ public sealed class YoutubeOptions
 
     public int EffectiveMaxSearchesPerRun => MaxSearchesPerRun > 0 ? MaxSearchesPerRun : DefaultMaxSearchesPerRun;
 
-    /// <summary>Un intervalle de 1 à 29 jours : une valeur hors limites (jamais au démarrage, qui la refuse) retombe sur 7 jours. Au-delà de 30 jours, un clip supprimé resterait trop longtemps proposé.</summary>
+    /// <summary>
+    /// Un intervalle de 1 à <see cref="MaxCheckIntervalDays"/> jours : une valeur hors limites (jamais au démarrage, qui la refuse) retombe sur 7 jours. La tâche ne
+    /// passe qu'une fois par semaine : un clip n'est relu qu'au premier mardi après l'intervalle, soit au pire intervalle + 7 jours, et la promesse est de 30 jours.
+    /// </summary>
     public int EffectiveCheckIntervalDays => IsValidCheckIntervalDays(CheckIntervalDays) ? CheckIntervalDays : DefaultCheckIntervalDays;
 
-    public const int MaxCheckIntervalDays = 29;
+    /// <summary>30 jours de promesse, moins une semaine de cadence de la tâche, moins un jour de marge.</summary>
+    public const int MaxCheckIntervalDays = 22;
 
     public static bool IsValidCheckIntervalDays(int days) => days is >= 1 and <= MaxCheckIntervalDays;
 }
@@ -117,6 +121,17 @@ public sealed class SearchQuotaGate(TimeProvider time)
         }
     }
 
+    /// <summary>Remet le compteur et la porte à zéro (remise à zéro de l'hôte de test E2E) ; ne touche pas au tour de passage.</summary>
+    public void Reset()
+    {
+        lock (_lock)
+        {
+            _started = false;
+            _searches = 0;
+            _exhausted = false;
+        }
+    }
+
     public void MarkExhausted()
     {
         lock (_lock)
@@ -168,7 +183,7 @@ public sealed record FindClipsInBackground(bool Manual);
 
 /// <summary>Compte rendu d'un passage, lu par <c>/jobs</c>.</summary>
 /// <param name="Enabled">Faux : interrupteur fermé ou clé absente, rien n'a été cherché.</param>
-/// <param name="Searched">Recherches envoyées à YouTube.</param>
+/// <param name="Searched">Recherches envoyées à YouTube, celles restées sans réponse exploitable (<paramref name="Skipped"/>) comprises.</param>
 /// <param name="Found">Clips trouvés sans ambiguïté.</param>
 /// <param name="Ambiguous">Clips ambigus (le premier est gardé, l'admin tranche).</param>
 /// <param name="Missing">Aucun clip trouvé (retenté plus tard, dans la limite des essais).</param>
@@ -194,7 +209,7 @@ public sealed record FindClipsReport(bool Enabled, int Searched, int Found, int 
 /// <summary>La recherche des clips : les gardes (interrupteurs, clé, porte du quota), les recherches, un seul <c>videos.list</c>, puis l'enregistrement.</summary>
 public sealed class ClipFinder(
     ICandidateStore candidates, IVideoSearch search, IVideoDetailsSource details, VideoDetailsCache cache, SearchQuotaGate gate,
-    IOptionsMonitor<YoutubeOptions> options, TimeProvider time, ILogger<ClipFinder> logger)
+    IOptionsMonitor<ClipSearchOptions> options, TimeProvider time, ILogger<ClipFinder> logger)
 {
     /// <summary>Recherches de suite sans réponse exploitable après lesquelles le passage s'arrête (une clé refusée ou une panne ne se corrige pas dans le passage).</summary>
     public const int MaxConsecutiveUnavailable = 3;
@@ -229,20 +244,22 @@ public sealed class ClipFinder(
         var settings = options.CurrentValue;
         if (!settings.Enabled || (!manual && !settings.FindClipsEnabled) || !details.IsConfigured)
         {
-            CatalogueLog.FindClipsSkipped(logger, settings.Enabled ? (details.IsConfigured ? "switch_closed" : "no_key") : "disabled");
+            // Interrupteur de la recherche automatique fermé (le défaut) : chaque candidat lu envoie un message, le journal reste au niveau Debug.
+            var reason = settings.Enabled ? (details.IsConfigured ? "switch_closed" : "no_key") : "disabled";
+            CatalogueLog.FindClipsSkipped(logger, reason == "no_key" ? LogLevel.Information : LogLevel.Debug, reason);
             return FindClipsReport.Disabled;
         }
 
         if (gate.IsExhausted)
         {
-            CatalogueLog.FindClipsSkipped(logger, "quota_exhausted");
+            CatalogueLog.FindClipsSkipped(logger, LogLevel.Information, "quota_exhausted");
             return FindClipsReport.Disabled with { Enabled = true, QuotaExhausted = true };
         }
 
         return null;
     }
 
-    private async Task<FindClipsReport> RunLockedAsync(YoutubeOptions settings, Func<int, Task<IReadOnlyList<ClipTarget>>> loadTargets, CancellationToken ct)
+    private async Task<FindClipsReport> RunLockedAsync(ClipSearchOptions settings, Func<int, Task<IReadOnlyList<ClipTarget>>> loadTargets, CancellationToken ct)
     {
         var limit = settings.EffectiveMaxSearchesPerRun;
         var targets = await loadTargets(limit);
@@ -352,25 +369,20 @@ public sealed class ClipFinder(
         return true;
     }
 
-    // Un seul videos.list pour tout le groupe ; les détails amorcent le cache (la revérification et l'écran les y retrouvent). Rien d'enregistré sur
-    // un quota épuisé ou une panne : les candidats restent à chercher.
+    // Un seul videos.list pour tout le groupe, par le cache (RefreshAsync : les détails y restent pour la revérification et l'écran). Rien d'enregistré
+    // sur un quota épuisé ou une panne : les candidats restent à chercher.
     private async Task<Dictionary<string, VideoDetails>?> ReadVideosAsync(IReadOnlyCollection<string> ids, CancellationToken ct)
     {
         if (ids.Count == 0)
             return [];
 
-        var lookup = await details.GetVideosAsync(ids, ct);
-        switch (lookup)
-        {
-            case VideoDetailsLookup.Found f:
-                cache.Prime(f.Videos);
-                return f.Videos.GroupBy(v => v.VideoId).ToDictionary(g => g.Key, g => g.First());
-            case VideoDetailsLookup.QuotaExceeded:
-                gate.MarkExhausted();
-                return null;
-            default:
-                return null;
-        }
+        var read = await cache.RefreshAsync(ids, ct);
+        if (read.QuotaExceeded)
+            gate.MarkExhausted();
+        if (read.QuotaExceeded || read.Unavailable)
+            return null;
+
+        return read.Videos.ToDictionary(v => v.Key, v => v.Value.Details);
     }
 }
 

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Domain;
@@ -31,9 +32,12 @@ public class CheckClipsTests(PostgresFixture postgres)
     }
 
     /// <summary>Un candidat avec son clip noté, vérifié il y a <paramref name="checkedDaysAgo"/> jours (l'horloge du test est à <see cref="CatalogueApi.Start"/>).</summary>
-    private static Task<int> InsertAsync(CatalogueApi app, string videoId, int checkedDaysAgo = 10)
+    private static Task<int> InsertAsync(CatalogueApi app, string videoId, int checkedDaysAgo = 10) =>
+        InsertAgedAsync(app, videoId, TimeSpan.FromDays(checkedDaysAgo));
+
+    private static Task<int> InsertAgedAsync(CatalogueApi app, string videoId, TimeSpan age)
     {
-        var checkedAt = CatalogueApi.Start.AddDays(-checkedDaysAgo).UtcDateTime.ToString("O");
+        var checkedAt = CatalogueApi.Start.Add(-age).UtcDateTime.ToString("O");
         return app.Api.ScalarAsync<int>(
             "INSERT INTO catalogue.candidates (id, deezer_track_id, status, artist, title, preview_status, created_at, youtube_video_id, youtube_state, youtube_checked_at) " +
             $"VALUES (nextval('catalogue.candidates_hilo'), {Math.Abs(videoId.GetHashCode())}, 1, 'A', 'T', 1, now(), '{videoId}', 0, '{checkedAt}') RETURNING id")!;
@@ -199,7 +203,88 @@ public class CheckClipsTests(PostgresFixture postgres)
         }
     }
 
+    [Fact]
+    public async Task UnClipVerifieIlYAUnIntervalleMoinsUneDemiHeure_EstRelu_UneMargeDUneHeure()
+    {
+        await using var app = await CreateAsync(On);
+        var due = await InsertAgedAsync(app, "found000001", TimeSpan.FromDays(7) - TimeSpan.FromMinutes(30));
+        var notDue = await InsertAgedAsync(app, "found000002", TimeSpan.FromDays(7) - TimeSpan.FromHours(2));
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["checked"]);
+        Assert.Equal(CatalogueApi.Start.UtcDateTime, await CheckedAtAsync(app, due));
+        Assert.Equal(CatalogueApi.Start.UtcDateTime.AddDays(-7).AddHours(2), await CheckedAtAsync(app, notDue));
+    }
+
+    [Fact]
+    public async Task LAdminPoseUneAutreVideoPendantLAppel_LaVideoDisparueNEffacePasLaNouvelle()
+    {
+        await using var app = await CreateAsync(On);
+        var id = await InsertAsync(app, "gone0000001");
+        // Pendant que videos.list est en vol, l'admin pose une autre vidéo sur le même candidat.
+        app.Api.FakeYouTube.Intercept = async (request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/videos", StringComparison.Ordinal))
+                await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET youtube_video_id = 'found000002', youtube_state = 0 WHERE id = {id}");
+            return null;
+        };
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["gone"]);
+        Assert.Equal("found000002", await VideoIdAsync(app, id));
+        Assert.Equal((short?)0, await StateAsync(app, id));
+    }
+
+    [Fact]
+    public async Task LAdminPoseUneAutreVideoPendantLAppel_LaVideoToujoursLaNeDateRienSurLaNouvelle()
+    {
+        await using var app = await CreateAsync(On);
+        var id = await InsertAsync(app, "found000001");
+        app.Api.FakeYouTube.Intercept = async (request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/videos", StringComparison.Ordinal))
+                await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET youtube_video_id = 'found000002' WHERE id = {id}");
+            return null;
+        };
+
+        await RunJobAsync(app);
+
+        Assert.Equal("found000002", await VideoIdAsync(app, id));
+        Assert.Equal(CatalogueApi.Start.AddDays(-10).UtcDateTime, await CheckedAtAsync(app, id));
+    }
+
+    [Fact]
+    public async Task VideoTrouveeDisparue_LeCacheLOublie_LApercuEtLaPoseLARefusent()
+    {
+        await using var app = await CreateAsync(On);
+        var id = await InsertAsync(app, "gone0000001");
+        var gone = false;
+        app.Api.FakeYouTube.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
+            !gone && request.RequestUri!.AbsolutePath.EndsWith("/videos", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """{"items":[{"id":"gone0000001","snippet":{"title":"t","channelTitle":"c","publishedAt":"2020-01-01T00:00:00Z"},"statistics":{"viewCount":"1"},"contentDetails":{"duration":"PT3M33S"},"status":{"embeddable":true}}]}""",
+                        Encoding.UTF8, "application/json"),
+                }
+                : null);
+        var admin = app.Admin();
+        var link = new VideoLink("gone0000001");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/admin/catalogue/youtube/preview", link, Ct)).StatusCode);
+
+        gone = true;
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["gone"]);
+        Assert.Null(await VideoIdAsync(app, id));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PostAsJsonAsync("/api/admin/catalogue/youtube/preview", link, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PutAsJsonAsync($"/api/admin/catalogue/candidates/{id}/video", link, Ct)).StatusCode);
+    }
+
     [Theory]
+    [InlineData("23")]
     [InlineData("30")]
     [InlineData("0")]
     [InlineData("100")]
@@ -217,22 +302,22 @@ public class CheckClipsTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Demarrage_VingtNeufJours_Demarre()
+    public async Task Demarrage_VingtDeuxJours_Demarre()
     {
         await using var api = new ApiFactory(await postgres.CreateDatabaseAsync(), settings: new Dictionary<string, string>
         {
-            ["Catalogue:Youtube:CheckIntervalDays"] = "29",
+            ["Catalogue:Youtube:CheckIntervalDays"] = "22",
         });
 
         Assert.NotNull(api.Server);
-        Assert.Equal(29, api.Services.GetRequiredService<IOptionsMonitor<YoutubeOptions>>().CurrentValue.EffectiveCheckIntervalDays);
+        Assert.Equal(22, api.Services.GetRequiredService<IOptionsMonitor<ClipSearchOptions>>().CurrentValue.EffectiveCheckIntervalDays);
     }
 
     [Fact]
     public void IntervalleInvalideAChaud_RetombeSurLeDefaut()
     {
-        Assert.Equal(7, new YoutubeOptions { CheckIntervalDays = 400 }.EffectiveCheckIntervalDays);
-        Assert.Equal(7, new YoutubeOptions { CheckIntervalDays = 0 }.EffectiveCheckIntervalDays);
+        Assert.Equal(7, new ClipSearchOptions { CheckIntervalDays = 400 }.EffectiveCheckIntervalDays);
+        Assert.Equal(7, new ClipSearchOptions { CheckIntervalDays = 0 }.EffectiveCheckIntervalDays);
     }
 
     private static IEnumerable<Exception> Unwrap(Exception exception)

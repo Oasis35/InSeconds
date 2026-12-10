@@ -49,7 +49,8 @@ public static class CheckClipsHandler
     // Pas de transaction Wolverine : l'appel à YouTube prend plusieurs secondes, chaque mise à jour est une requête du store.
     [NonTransactional]
     public static async Task<CheckClipsReport> Handle(
-        CheckClips command, ICandidateStore candidates, IVideoDetailsSource details, IOptionsMonitor<YoutubeOptions> options, TimeProvider time,
+        CheckClips command, ICandidateStore candidates, IVideoDetailsSource details, VideoDetailsCache cache, IOptionsMonitor<ClipSearchOptions> options,
+        TimeProvider time,
         ILogger<CheckClipsReport> logger, CancellationToken ct)
     {
         var settings = options.CurrentValue;
@@ -60,24 +61,24 @@ public static class CheckClipsHandler
         }
 
         var now = time.GetUtcNow();
-        var toCheck = await candidates.ListClipsToCheckAsync(now.AddDays(-settings.EffectiveCheckIntervalDays), ct);
+        // Une heure de marge : un passage du mardi parti quelques secondes avant l'heure relit aussi les clips vérifiés il y a tout juste un intervalle.
+        var toCheck = await candidates.ListClipsToCheckAsync(now.AddDays(-settings.EffectiveCheckIntervalDays).AddHours(1), ct);
         if (toCheck.Count == 0)
         {
             CatalogueLog.CheckClipsRun(logger, 0, 0, 0, false, false);
             return new CheckClipsReport(true, 0, 0, 0, false, false);
         }
 
-        var lookup = await details.GetVideosAsync(toCheck.Select(c => c.VideoId).Distinct().ToList(), ct);
-        if (lookup is not VideoDetailsLookup.Found found)
+        // Par le cache : une vidéo trouvée disparue en sort aussi, l'aperçu et la pose ne l'acceptent plus.
+        var read = await cache.RefreshAsync(toCheck.Select(c => c.VideoId).Distinct().ToList(), ct);
+        if (read.QuotaExceeded || read.Unavailable)
         {
-            var quota = lookup is VideoDetailsLookup.QuotaExceeded;
-            CatalogueLog.CheckClipsRun(logger, 0, 0, 0, quota, !quota);
-            return new CheckClipsReport(true, 0, 0, 0, quota, !quota);
+            CatalogueLog.CheckClipsRun(logger, 0, 0, 0, read.QuotaExceeded, read.Unavailable);
+            return new CheckClipsReport(true, 0, 0, 0, read.QuotaExceeded, read.Unavailable);
         }
 
-        var present = found.Videos.Select(v => v.VideoId).ToHashSet(StringComparer.Ordinal);
-        var stillThere = toCheck.Where(c => present.Contains(c.VideoId)).Select(c => c.CandidateId).ToList();
-        var gone = toCheck.Where(c => !present.Contains(c.VideoId)).Select(c => c.CandidateId).ToList();
+        var stillThere = toCheck.Where(c => read.Videos.ContainsKey(c.VideoId)).ToList();
+        var gone = toCheck.Where(c => !read.Videos.ContainsKey(c.VideoId)).ToList();
         if (stillThere.Count > 0)
             await candidates.MarkClipsCheckedAsync(stillThere, now, ct);
         if (gone.Count > 0)
@@ -107,19 +108,19 @@ public sealed class CheckClipsJob(IMessageBus bus) : IScheduledJob
 }
 
 /// <summary>
-/// Refuse de démarrer avec <c>Catalogue:Youtube:CheckIntervalDays</c> hors de 1 à 29 jours. Au démarrage seulement : relu à chaud, une valeur
-/// invalide retombe sur le défaut (<see cref="YoutubeOptions.EffectiveCheckIntervalDays"/>). Lancé après le rechargement des réglages.
+/// Refuse de démarrer avec <c>Catalogue:Youtube:CheckIntervalDays</c> hors de 1 à 22 jours (30 jours de promesse moins la cadence hebdomadaire). Au démarrage seulement : relu à chaud, une valeur
+/// invalide retombe sur le défaut (<see cref="ClipSearchOptions.EffectiveCheckIntervalDays"/>). Lancé après le rechargement des réglages.
 /// </summary>
-public sealed class YoutubeOptionsStartupCheck(IOptionsMonitor<YoutubeOptions> options) : IHostedService
+public sealed class YoutubeOptionsStartupCheck(IOptionsMonitor<ClipSearchOptions> options) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
         var days = options.CurrentValue.CheckIntervalDays;
-        return YoutubeOptions.IsValidCheckIntervalDays(days)
+        return ClipSearchOptions.IsValidCheckIntervalDays(days)
             ? Task.CompletedTask
             : throw new OptionsValidationException(
-                YoutubeOptions.Section, typeof(YoutubeOptions),
-                [$"Catalogue:Youtube:CheckIntervalDays : de 1 à {YoutubeOptions.MaxCheckIntervalDays} jours (reçu {days})."]);
+                ClipSearchOptions.Section, typeof(ClipSearchOptions),
+                [$"Catalogue:Youtube:CheckIntervalDays : de 1 à {ClipSearchOptions.MaxCheckIntervalDays} jours (reçu {days})."]);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

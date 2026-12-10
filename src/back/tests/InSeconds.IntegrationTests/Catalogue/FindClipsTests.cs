@@ -369,6 +369,68 @@ public partial class FindClipsTests(PostgresFixture postgres)
         Assert.Equal(1, await app.Api.ScalarAsync<short>("SELECT youtube_search_attempts FROM catalogue.candidates WHERE deezer_track_id = 101"));
     }
 
+    private static async Task<HttpClient> ContributorAsync(CatalogueApi app)
+    {
+        var id = Guid.NewGuid();
+        await app.Api.ExecuteAsync($"INSERT INTO players.players (id, created_at) VALUES ('{id}', now())");
+        await app.Api.ExecuteAsync($"INSERT INTO players.accounts (player_id, email, pseudo) VALUES ('{id}', '{id:N}@example.com', 'p{id.ToString()[..8]}')");
+        await app.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{id}', 'catalogue.contribute', now())");
+        return app.Api.CreateClient(new TestUser(id, IsAdmin: false));
+    }
+
+    private static Task<short?> StateByTrackAsync(CatalogueApi app, long deezerId) =>
+        app.Api.ScalarAsync<short?>($"SELECT youtube_state FROM catalogue.candidates WHERE deezer_track_id = {deezerId}");
+
+    [Fact]
+    public async Task PropositionDUnContributeur_DeclencheLaRechercheDuClip()
+    {
+        await using var app = await CreateAsync(On, null, ("Catalogue:Contributions:Enabled", "true"));
+        var contributor = await ContributorAsync(app);
+
+        var response = await contributor.PostAsJsonAsync("/api/catalogue/contrib/proposals", new ProposeTrack(101), Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var state = await Waiting.UntilAsync(
+            () => StateByTrackAsync(app, 101), s => s is not null, "La recherche du clip n'a pas suivi la proposition.", Ct);
+        Assert.NotNull(state);
+        Assert.Equal(1, Searches(app));
+    }
+
+    [Fact]
+    public async Task EnvoyerAuVote_DeclencheLaRechercheDuClip()
+    {
+        await using var app = await CreateAsync(On, null, ("Catalogue:Contributions:Enabled", "true"), ("Catalogue:Votes:MaxOpen", "3"));
+
+        var response = await app.Admin().PostAsJsonAsync("/api/admin/catalogue/candidates/send-to-vote", new SendTrackToVote(501), Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var state = await Waiting.UntilAsync(
+            () => StateByTrackAsync(app, 501), s => s is not null, "La recherche du clip n'a pas suivi l'envoi au vote.", Ct);
+        Assert.NotNull(state);
+        Assert.Equal(1, Searches(app));
+    }
+
+    [Fact]
+    public async Task RemettreUnCandidatEcarte_NEnvoieAucuneRecherche()
+    {
+        await using var app = await CreateAsync(On, null, ("Catalogue:Contributions:Enabled", "true"));
+        var contributor = await ContributorAsync(app);
+        Assert.Equal(HttpStatusCode.OK, (await contributor.PostAsJsonAsync("/api/catalogue/contrib/proposals", new ProposeTrack(101), Ct)).StatusCode);
+        await Waiting.UntilAsync(() => StateByTrackAsync(app, 101), st => st is not null, "La recherche du clip n'est jamais partie.", Ct);
+        var id = await app.Api.ScalarAsync<int>("SELECT id FROM catalogue.candidates WHERE deezer_track_id = 101");
+        // Le clip est retiré à la main : un message de recherche, s'il partait, le retrouverait cherchable (une requête de plus chez YouTube).
+        await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET youtube_video_id = NULL, youtube_state = NULL, youtube_search_attempts = 0 WHERE id = {id}");
+        Assert.True((await app.Admin().PutAsJsonAsync("/api/admin/catalogue/candidates/dismissed", new DismissCandidates([id], true), Ct)).IsSuccessStatusCode);
+
+        // Le contributeur le repropose : le candidat remonte au sas, sans recherche (il est déjà lu).
+        Assert.Equal(HttpStatusCode.OK, (await contributor.PostAsJsonAsync("/api/catalogue/contrib/proposals", new ProposeTrack(101), Ct)).StatusCode);
+        await Task.Delay(TimeSpan.FromSeconds(2), Ct);
+
+        Assert.Equal(0L, await app.Api.ScalarAsync<long>($"SELECT count(*) FROM catalogue.candidates WHERE id = {id} AND dismissed_at IS NOT NULL"));
+        Assert.Equal(1, Searches(app));
+        Assert.Null(await StateAsync(app, id));
+    }
+
     [Fact]
     public async Task AucunJournalNeContientArtisteTitreCleNiAdresse()
     {

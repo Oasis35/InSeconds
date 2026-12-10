@@ -63,6 +63,18 @@ public class ProjectDependencyTests
     }
 
     [Fact]
+    public void LeDomaineCatalogue_NeConnaitPasLeClientYouTube()
+    {
+        // Le domaine du candidat ne garde qu'un identifiant et un état : l'application traduit ce que YouTube répond.
+        var result = Types.InAssembly(typeof(Program).Assembly)
+            .That().ResideInNamespace("InSeconds.Api.Modules.Catalogue.Domain")
+            .ShouldNot().HaveDependencyOn("InSeconds.YouTube")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Fact]
     public void LApi_UtiliseBienInfrastructure() =>
         Assert.Contains(typeof(Program).Assembly.GetReferencedAssemblies(), a => a.Name == "InSeconds.Infrastructure");
 }

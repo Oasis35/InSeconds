@@ -63,6 +63,68 @@ public class VideoDetailsCacheTests
     }
 
     [Fact]
+    public async Task Relire_ForceLAppel_MemeSiLeCacheEstFrais()
+    {
+        var (cache, source, _) = Create();
+        await cache.GetAsync(["a"], Ct);
+
+        var result = await cache.RefreshAsync(["a"], Ct);
+
+        Assert.Equal(2, source.Calls);
+        Assert.False(result.Videos["a"].Stale);
+    }
+
+    [Fact]
+    public async Task Relire_UneVideoDisparue_SortDuCache_EtLaLectureSuivanteLaRedemande()
+    {
+        var (cache, source, _) = Create();
+        await cache.GetAsync(["a", "b"], Ct);
+        source.Missing.Add("a");
+
+        var refreshed = await cache.RefreshAsync(["a", "b"], Ct);
+        var next = await cache.GetAsync(["a", "b"], Ct);
+
+        Assert.False(refreshed.Videos.ContainsKey("a"));
+        Assert.True(refreshed.Videos.ContainsKey("b"));
+        Assert.Equal(3, source.Calls);
+        Assert.False(next.Videos.ContainsKey("a"));
+        Assert.Equal(["a"], source.Requests[^1]);
+    }
+
+    [Fact]
+    public async Task Relire_EnPanneOuQuotaEpuise_NeChangeRienAuCache_EtNeSertRien()
+    {
+        var (cache, source, _) = Create();
+        await cache.GetAsync(["a"], Ct);
+
+        source.Forced = new VideoDetailsLookup.QuotaExceeded();
+        var quota = await cache.RefreshAsync(["a"], Ct);
+        source.Forced = new VideoDetailsLookup.Unavailable();
+        var down = await cache.RefreshAsync(["a"], Ct);
+        source.Forced = null;
+        var calls = source.Calls;
+        var after = await cache.GetAsync(["a"], Ct);
+
+        Assert.True(quota.QuotaExceeded);
+        Assert.Empty(quota.Videos);
+        Assert.True(down.Unavailable);
+        Assert.Empty(down.Videos);
+        Assert.Equal(calls, source.Calls);
+        Assert.True(after.Videos.ContainsKey("a"));
+    }
+
+    [Fact]
+    public async Task Relire_SansIdentifiant_NAppellePersonne()
+    {
+        var (cache, source, _) = Create();
+
+        var result = await cache.RefreshAsync([], Ct);
+
+        Assert.Empty(result.Videos);
+        Assert.Equal(0, source.Calls);
+    }
+
+    [Fact]
     public async Task DeuxLecturesDeSuite_UnSeulAppel()
     {
         var (cache, source, _) = Create();

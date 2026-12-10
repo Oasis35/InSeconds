@@ -15,16 +15,16 @@ namespace Internal.Generated.WolverineHandlers
         private readonly InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate _searchQuotaGate;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ClipFinder> _loggerOfClipFinder;
-        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> _optionsMonitorOfYoutubeOptions;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
         private readonly System.TimeProvider _timeProvider1;
         private readonly System.TimeProvider _timeProvider2;
 
-        public FindClipsHandler1481002720(InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ClipFinder> loggerOfClipFinder, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> optionsMonitorOfYoutubeOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2)
+        public FindClipsHandler1481002720(InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ClipFinder> loggerOfClipFinder, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2)
         {
             _searchQuotaGate = searchQuotaGate;
             _serviceScopeFactory = serviceScopeFactory;
             _loggerOfClipFinder = loggerOfClipFinder;
-            _optionsMonitorOfYoutubeOptions = optionsMonitorOfYoutubeOptions;
+            _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
             _timeProvider1 = __timeProvider1;
             _timeProvider2 = __timeProvider2;
         }
@@ -42,7 +42,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var videoSearch = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.YouTube.IVideoSearch>(serviceScope.ServiceProvider);
             var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext, _timeProvider1);
-            var clipFinder = new InSeconds.Api.Modules.Catalogue.Application.ClipFinder(efCandidateStore, videoSearch, videoDetailsSource, videoDetailsCache, _searchQuotaGate, _optionsMonitorOfYoutubeOptions, _timeProvider2, _loggerOfClipFinder);
+            var clipFinder = new InSeconds.Api.Modules.Catalogue.Application.ClipFinder(efCandidateStore, videoSearch, videoDetailsSource, videoDetailsCache, _searchQuotaGate, _optionsMonitorOfClipSearchOptions, _timeProvider2, _loggerOfClipFinder);
             // The actual message body
             var findClips = (InSeconds.Api.Modules.Catalogue.Application.FindClips)context.Envelope.Message;
 

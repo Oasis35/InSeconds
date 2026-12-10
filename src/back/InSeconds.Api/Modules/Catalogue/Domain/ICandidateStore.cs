@@ -4,7 +4,7 @@ namespace InSeconds.Api.Modules.Catalogue.Domain;
 public sealed record TrackName(string Artist, string Title);
 
 /// <summary>Un candidat dont le clip reste à chercher : de quoi interroger YouTube (jamais journalisé, piège 36).</summary>
-public sealed record ClipTarget(int CandidateId, string Artist, string Title, int? DurationSeconds, int? Rank);
+public sealed record ClipTarget(int CandidateId, string Artist, string Title, int? DurationSeconds);
 
 /// <summary>Ce qu'une recherche de clip a trouvé : l'identifiant de la vidéo pour Found et Ambiguous, vide pour Missing.</summary>
 public sealed record ClipResult(int CandidateId, ClipState State, string? VideoId);
@@ -101,11 +101,11 @@ public interface ICandidateStore
     /// <summary>Tous les candidats qui ont un identifiant de clip posé (trouvé ou ambigu), dans l'ordre d'import : la liste des détails de l'admin.</summary>
     Task<IReadOnlyList<ClipCheck>> ListCandidateClipsAsync(CancellationToken ct);
 
-    /// <summary>Note que ces clips viennent d'être vérifiés et sont toujours en ligne.</summary>
-    Task MarkClipsCheckedAsync(IReadOnlyCollection<int> candidateIds, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Note que ces clips viennent d'être vérifiés et sont toujours en ligne ; un candidat dont l'identifiant a changé depuis la lecture n'est pas touché.</summary>
+    Task MarkClipsCheckedAsync(IReadOnlyCollection<ClipCheck> clips, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Efface l'identifiant et l'état de ces candidats : leur clip a disparu, ils seront cherchés de nouveau.</summary>
-    Task ClearGoneClipsAsync(IReadOnlyCollection<int> candidateIds, CancellationToken ct);
+    /// <summary>Efface l'identifiant et l'état de ces clips : ils ont disparu, le candidat sera cherché de nouveau (sauf si l'admin a posé une autre vidéo depuis la lecture).</summary>
+    Task ClearGoneClipsAsync(IReadOnlyCollection<ClipCheck> clips, CancellationToken ct);
 
     /// <summary>Combien de candidats la liste de <see cref="ListClipTargetsAsync"/> rendrait, sans limite.</summary>
     Task<int> CountClipTargetsAsync(CancellationToken ct);

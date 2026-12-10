@@ -19,16 +19,16 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly FluentValidation.IValidator<InSeconds.Api.Modules.Catalogue.Application.VideoLink> _validatorOfVideoLink;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
-        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> _optionsMonitorOfYoutubeOptions;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
         private readonly Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Catalogue.Application.VideoLink> _problemDetailSourceOfVideoLink;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_admin_catalogue_youtube_preview(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Catalogue.Application.VideoLink> validatorOfVideoLink, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.YoutubeOptions> optionsMonitorOfYoutubeOptions, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Catalogue.Application.VideoLink> problemDetailSourceOfVideoLink, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_admin_catalogue_youtube_preview(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, FluentValidation.IValidator<InSeconds.Api.Modules.Catalogue.Application.VideoLink> validatorOfVideoLink, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, Wolverine.Http.FluentValidation.IProblemDetailSource<InSeconds.Api.Modules.Catalogue.Application.VideoLink> problemDetailSourceOfVideoLink, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _validatorOfVideoLink = validatorOfVideoLink;
             _serviceScopeFactory = serviceScopeFactory;
-            _optionsMonitorOfYoutubeOptions = optionsMonitorOfYoutubeOptions;
+            _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
             _problemDetailSourceOfVideoLink = problemDetailSourceOfVideoLink;
             _wolverineRuntime = wolverineRuntime;
         }
@@ -57,7 +57,7 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
-            var videoPreviewLookup = await InSeconds.Api.Modules.Catalogue.Application.PreviewVideoEndpoint.LoadAsync(request, videoDetailsCache, videoDetailsSource, _optionsMonitorOfYoutubeOptions, httpContext.RequestAborted).ConfigureAwait(false);
+            var videoPreviewLookup = await InSeconds.Api.Modules.Catalogue.Application.PreviewVideoEndpoint.LoadAsync(request, videoDetailsCache, videoDetailsSource, _optionsMonitorOfClipSearchOptions, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails2 = InSeconds.Api.Modules.Catalogue.Application.PreviewVideoEndpoint.Validate(videoPreviewLookup);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))
