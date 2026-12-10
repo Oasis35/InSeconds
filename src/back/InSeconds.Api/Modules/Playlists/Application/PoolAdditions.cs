@@ -17,14 +17,14 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="Challenge"><c>null</c> : défi inconnu, mal écrit ou d'un autre joueur (même réponse, sans dire s'il existe).</param>
 public sealed record PoolAccess(Guid PlayerId, bool Allowed, Challenge? Challenge)
 {
-    public bool IsSpotify => Challenge?.SpotifyPlaylistId is not null;
+    public bool IsConverted => Challenge?.OriginReference is not null;
 
     /// <summary>Le premier refus, ou <c>null</c> : droit testeur, défi du joueur, défi tiré de Spotify.</summary>
     public ProblemDetails? Refusal() => this switch
     {
         { Allowed: false } => PlaylistsProblems.NotAllowed(),
         { Challenge: null } => PlaylistsProblems.ChallengeNotFound(),
-        { IsSpotify: false } => PlaylistsProblems.NotASpotifyPlaylist(),
+        { IsConverted: false } => PlaylistsProblems.NotASpotifyPlaylist(),
         _ => null,
     };
 }

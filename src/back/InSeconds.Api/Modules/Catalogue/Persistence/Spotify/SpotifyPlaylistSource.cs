@@ -20,6 +20,14 @@ public sealed class SpotifyPlaylistSource(
 
     private const int ResultsPerSearch = 5;
 
+    /// <summary>
+    /// Conversions menées en même temps dans le processus : une conversion de 100 morceaux dure ~14 s et occupe le quota Deezer, qui est partagé. Les suivantes attendent
+    /// leur tour (l'attente suit l'annulation de la requête) plutôt que d'épuiser le quota et de faire échouer toutes les conversions.
+    /// </summary>
+    public const int MaxConcurrentConversions = 2;
+
+    private static readonly SemaphoreSlim ConversionGate = new(MaxConcurrentConversions, MaxConcurrentConversions);
+
     public async Task<PlaylistReading> ReadAsync(string spotifyId, int maxTracks, CancellationToken ct)
     {
         switch (await spotify.ReadAsync(spotifyId, ct))
@@ -36,6 +44,19 @@ public sealed class SpotifyPlaylistSource(
     }
 
     private async Task<PlaylistReading> ConvertAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
+    {
+        await ConversionGate.WaitAsync(ct);
+        try
+        {
+            return await ConvertGatedAsync(playlist, maxTracks, ct);
+        }
+        finally
+        {
+            ConversionGate.Release();
+        }
+    }
+
+    private async Task<PlaylistReading> ConvertGatedAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
     {
         var wanted = playlist.Tracks.Take(maxTracks).ToList();
         var settings = refresh.CurrentValue;
@@ -70,9 +91,9 @@ public sealed class SpotifyPlaylistSource(
             .DistinctBy(t => t.DeezerTrackId)
             .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), cover.CoverUrl(t.CoverHash)))
             .ToList();
-        // L'image de la playlist Spotify n'est pas reprise : elle viendrait d'un autre serveur d'images (la politique de sécurité du site ne l'affiche pas).
+        // L'image de la playlist : son adresse seulement (serveur d'images de Spotify, jamais l'image), montrée en petit comme celle d'une playlist Deezer.
         return new PlaylistReading.Found(new PlaylistContent(
-            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: null, SpotifyId: playlist.Id, SourceTracks: wanted.Count, LostTracks: lost));
+            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: playlist.CoverUrl, Origin: new PlaylistOrigin(SpotifyPlaylistLink.CanonicalLink(playlist.Id)), SourceTracks: wanted.Count, LostTracks: lost));
     }
 
     private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)

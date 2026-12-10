@@ -96,7 +96,7 @@ public static class ChallengeCreationFlow
     /// </summary>
     private static async Task<PlaylistReading> WithAdditionsAsync(Guid playerId, PlaylistReading reading, IPoolAdditionStore additions, CancellationToken ct)
     {
-        if (reading is not PlaylistReading.Found { Playlist: { SpotifyId: not null } playlist })
+        if (reading is not PlaylistReading.Found { Playlist: { Origin: not null } playlist })
             return reading;
         var added = await additions.ListAsync(playerId, playlist.PlaylistId, ct);
         if (added.Count == 0)
@@ -139,12 +139,12 @@ public static class ChallengeCreationFlow
         // Le verrou tient jusqu'à la validation, qui ajoute le défi : une création simultanée voit ce code pris et en tire un autre.
         await store.LockCodeAllocationAsync(ct);
         var challenge = Challenge.Create(
-            await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.SpotifyId, creation.HandMade);
+            await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.Origin?.Reference, creation.HandMade);
         store.Add(challenge);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
-            playlist.Tracks.Count < rules.SmallPlaylistTracks && !creation.HandMade, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.SpotifyTrackLimit,
+            playlist.Tracks.Count < rules.SmallPlaylistTracks && !creation.HandMade, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.ConversionTrackLimit,
             playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList());
     }
 

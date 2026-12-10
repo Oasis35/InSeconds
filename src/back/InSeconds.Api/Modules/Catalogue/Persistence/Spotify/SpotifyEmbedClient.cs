@@ -11,8 +11,8 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 /// <summary>Un morceau d'une playlist Spotify : seulement ce qui sert à le chercher chez Deezer.</summary>
 public sealed record SpotifyTrack(string Artist, string Title);
 
-/// <summary>Une playlist lue sur la page publique d'intégration de Spotify : son titre et ses premiers morceaux (100 au plus).</summary>
-public sealed record SpotifyPlaylist(string Id, string Title, IReadOnlyList<SpotifyTrack> Tracks);
+/// <summary>Une playlist lue sur la page publique d'intégration de Spotify : son titre, ses premiers morceaux (100 au plus) et l'adresse de son image (<c>i.scdn.co</c>, jamais l'image).</summary>
+public sealed record SpotifyPlaylist(string Id, string Title, IReadOnlyList<SpotifyTrack> Tracks, string? CoverUrl = null);
 
 /// <summary>Le résultat de la lecture d'une playlist Spotify : trouvée, introuvable (ou privée), ou pas de réponse exploitable.</summary>
 public abstract record SpotifyLookup
@@ -28,6 +28,29 @@ public abstract record SpotifyLookup
 
     /// <summary>Panne, délai, blocage, ou page qui n'a plus la forme attendue : l'état réel est inconnu, on peut réessayer.</summary>
     public sealed record Unavailable : SpotifyLookup;
+}
+
+/// <summary>Réglages de la lecture de la page Spotify, relus à chaud (<c>Catalogue:Spotify:*</c>) : une valeur invalide retombe sur le défaut.</summary>
+public sealed class SpotifyOptions
+{
+    public const string Section = "Catalogue:Spotify";
+
+    public const string DefaultAddress = "https://open.spotify.com";
+
+    public const int DefaultTimeoutSeconds = 8;
+
+    /// <summary>L'adresse du site de Spotify (https seulement, sans chemin) ; autre chose : défaut.</summary>
+    public string Address { get; set; } = DefaultAddress;
+
+    /// <summary>Le délai d'une lecture, en secondes (de 1 à 60) ; autre chose : défaut.</summary>
+    public int TimeoutSeconds { get; set; } = DefaultTimeoutSeconds;
+
+    public Uri EffectiveAddress() =>
+        Uri.TryCreate(Address, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.AbsolutePath == "/" && uri.Query.Length == 0 && uri.UserInfo.Length == 0
+            ? uri
+            : new Uri(DefaultAddress);
+
+    public TimeSpan EffectiveTimeout() => TimeSpan.FromSeconds(TimeoutSeconds is >= 1 and <= 60 ? TimeoutSeconds : DefaultTimeoutSeconds);
 }
 
 /// <summary>Lire une playlist Spotify publique par son identifiant.</summary>
@@ -46,7 +69,7 @@ public interface ISpotifyPlaylists
 public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cache, IOptionsMonitor<DeezerOptions> options, ILogger<SpotifyEmbedClient> logger) : ISpotifyPlaylists
 {
     /// <summary>Le nombre de morceaux que Spotify rend au plus dans cette page.</summary>
-    public const int EmbedLimit = PlaylistContent.SpotifyTrackLimit;
+    public const int EmbedLimit = PlaylistContent.ConversionTrackLimit;
 
     /// <summary>Poids d'une playlist dans le cache (une recherche pèse 1, une liste de morceaux 20).</summary>
     private const int CacheSize = 20;
@@ -130,13 +153,31 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
                     break;
             }
 
-            return new SpotifyLookup.Found(new SpotifyPlaylist(playlistId, title, tracks));
+            return new SpotifyLookup.Found(new SpotifyPlaylist(playlistId, title, tracks, CoverOf(entity)));
         }
         catch (JsonException)
         {
             SpotifyLog.Unreadable(logger, 200);
             return new SpotifyLookup.Unavailable();
         }
+    }
+
+    /// <summary>Le serveur d'images de Spotify dont l'adresse est reprise (celui de la pochette d'une playlist) ; toute autre origine est ignorée.</summary>
+    public const string CoverHost = "i.scdn.co";
+
+    /// <summary>L'adresse de l'image de la playlist (<c>coverArt.sources[0].url</c>), si elle est en https sur <see cref="CoverHost"/> et tient dans 300 caractères ; sinon <c>null</c>.</summary>
+    private static string? CoverOf(JsonElement entity)
+    {
+        if (!entity.TryGetProperty("coverArt", out var art) || art.ValueKind != JsonValueKind.Object || !art.TryGetProperty("sources", out var sources) || sources.ValueKind != JsonValueKind.Array)
+            return null;
+        foreach (var source in sources.EnumerateArray())
+        {
+            var url = Text(source, "url");
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Equals(CoverHost, StringComparison.OrdinalIgnoreCase) && uri.AbsoluteUri.Length <= 300)
+                return uri.AbsoluteUri;
+        }
+
+        return null;
     }
 
     private static bool TryGetEntity(JsonElement root, out JsonElement entity)

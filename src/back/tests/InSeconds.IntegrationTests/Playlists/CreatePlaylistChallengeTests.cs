@@ -201,7 +201,7 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
         var created = (await (await CreateAsync(alice, link)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
 
         Assert.Equal((82, 100, true), (created.PlayableTracks, created.SourceTracks, created.SourceCapped));
-        Assert.Equal("37i9dQZF1DX8a1tdzq5tbM", await _game.Api.ScalarAsync<string>("SELECT spotify_playlist_id FROM playlists.playlist_challenges"));
+        Assert.Equal("https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM", await _game.Api.ScalarAsync<string>("SELECT origin_reference FROM playlists.playlist_challenges"));
         Assert.Equal(link, _deezer.LastInput);
         Assert.DoesNotContain("spotify", await (await CreateAsync(await NewTesterAsync("Bob"), link)).Content.ReadAsStringAsync(Ct), StringComparison.OrdinalIgnoreCase);
     }

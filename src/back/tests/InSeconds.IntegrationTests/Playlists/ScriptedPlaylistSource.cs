@@ -25,7 +25,7 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
         new PlaylistReading.Found(new PlaylistContent(
             -123456789, title, read,
             [.. Enumerable.Range(1, found).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))],
-            CoverUrl: null, SpotifyId: spotifyId, SourceTracks: read, LostTracks: lost ?? [.. Enumerable.Range(found + 1, read - found).Select(i => new LostTrack($"Perdu {i}", $"Chanson {i}"))]));
+            CoverUrl: null, Origin: new PlaylistOrigin($"https://open.spotify.com/playlist/{spotifyId}"), SourceTracks: read, LostTracks: lost ?? [.. Enumerable.Range(found + 1, read - found).Select(i => new LostTrack($"Perdu {i}", $"Chanson {i}"))]));
 
     /// <summary>Le dernier texte qu'on a demandé de lire (ce que le défi sait de sa source).</summary>
     public string? LastInput { get; private set; }

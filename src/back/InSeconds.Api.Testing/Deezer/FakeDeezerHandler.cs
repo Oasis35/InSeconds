@@ -54,7 +54,7 @@ public sealed class FakeDeezerState
 /// trois variantes parenthésées du même morceau et un morceau distinct.</description></item>
 /// </list>
 /// </summary>
-public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandler
+public sealed partial class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandler
 {
     public const long QuotaFrom = 7_000_000_000L;
     public const long NotFoundFrom = 8_000_000_000L;
@@ -116,6 +116,13 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
             var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace('+', ' '));
             if (query.Contains("maison-test", StringComparison.OrdinalIgnoreCase))
                 return Json(HandMadeSearch);
+            // Une playlist Spotify du faux Spotify nomme « E2E Track 50xx » : la recherche rend ce morceau de la fausse playlist, comme le vrai Deezer rend le morceau cherché.
+            if (PlaylistTrackInQuery().Match(query) is { Success: true } named && long.Parse(named.Groups["id"].Value) is var namedId
+                && namedId >= PlaylistFirstTrackId && namedId < PlaylistFirstTrackId + PlaylistTrackCount)
+                return Json($$"""
+                    { "data": [ { "id": {{namedId}}, "title": "E2E Track {{namedId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + namedId % 1000}},
+                      "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(namedId)}}, "cover_medium": null } } ] }
+                    """);
             return Json(query.Contains("dedup-test", StringComparison.OrdinalIgnoreCase) ? DedupSearch : DefaultSearchWith(query));
         }
 
@@ -267,6 +274,9 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         var close = body.LastIndexOf(']');
         return body[..close].TrimEnd() + ",\n" + string.Join(",\n", known) + "\n" + body[close..];
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"E2E Track (?<id>\d{4})")]
+    private static partial System.Text.RegularExpressions.Regex PlaylistTrackInQuery();
 
     private static HttpResponseMessage Json(string json) =>
         new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };

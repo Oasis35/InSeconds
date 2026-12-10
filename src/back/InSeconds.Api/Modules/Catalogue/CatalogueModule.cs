@@ -5,6 +5,7 @@ using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Catalogue.Persistence;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Api.Modules.Players.Contracts;
+using Microsoft.Extensions.Options;
 
 namespace InSeconds.Api.Modules.Catalogue;
 
@@ -20,6 +21,7 @@ public static class CatalogueModule
     {
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
+        services.AddOptions<SpotifyOptions>().BindConfiguration(SpotifyOptions.Section);
         services.AddOptions<SuggestionOptions>().BindConfiguration(SuggestionOptions.Section);
         services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
         services.AddOptions<VoteOptions>().BindConfiguration(VoteOptions.Section);
@@ -38,10 +40,11 @@ public static class CatalogueModule
         services.AddScoped<ITrackDirectory, EfTrackDirectory>();
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();
         services.AddScoped<DeezerPlaylistSource>();
-        services.AddHttpClient<ISpotifyPlaylists, SpotifyEmbedClient>(client =>
+        services.AddHttpClient<ISpotifyPlaylists, SpotifyEmbedClient>((provider, client) =>
         {
-            client.BaseAddress = new Uri("https://open.spotify.com");
-            client.Timeout = TimeSpan.FromSeconds(8);
+            var spotify = provider.GetRequiredService<IOptionsMonitor<SpotifyOptions>>().CurrentValue;
+            client.BaseAddress = spotify.EffectiveAddress();
+            client.Timeout = spotify.EffectiveTimeout();
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
         });
         services.AddScoped<SpotifyPlaylistSource>();
