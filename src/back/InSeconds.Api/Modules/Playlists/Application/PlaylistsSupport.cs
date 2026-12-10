@@ -99,7 +99,7 @@ public sealed record PlayAnswerExport(
     int Position, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, int HintLevel, DateTimeOffset AnsweredAt);
 
 /// <param name="Code">Le lien du défi.</param>
-/// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient.</param>
+/// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient, ou le nom que le créateur a donné à sa playlist faite à la main.</param>
 /// <param name="Tracks">Les morceaux tirés (artiste et titre), dans l'ordre.</param>
 public sealed record PlaylistChallengeExport(
     string Code, string PlaylistTitle, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);

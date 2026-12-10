@@ -277,7 +277,7 @@ describe('NewChallengePage', () => {
     input.dispatchEvent(new Event('input'));
     el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     await settle();
-    for (let i = 0; i < 5; i++) await click('compose-add', i);
+    for (let i = 0; i < 5; i++) await click('compose-add');
     await click('compose-create');
 
     expect(api.calls).toContain('custom::1,2,3,4,5');

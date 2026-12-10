@@ -42,7 +42,7 @@ describe('ComposePlaylistComponent', () => {
       el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
       await settle();
     };
-    const addTo = async (n: number) => { for (let i = 0; i < n; i++) await click('compose-add', i); };
+    const addTo = async (n: number) => { for (let i = 0; i < n; i++) await click('compose-add'); };
     return { api, el, settle, all, click, type, search, addTo, played, created, cancelled: () => cancelled };
   }
 
@@ -71,16 +71,16 @@ describe('ComposePlaylistComponent', () => {
     await search();
 
     await click('compose-add', 0);
-    await click('compose-add', 0);
 
     expect(all('compose-selected')).toHaveLength(1);
+    expect(all('compose-added')).toHaveLength(1);
     expect(el.querySelector('[data-testid="compose-count"]')?.textContent).toContain('playlists.compose.count');
-    expect(all('compose-add')[0].hasAttribute('disabled')).toBe(true);
+    expect(all('compose-add')).toHaveLength(5);
 
     await click('compose-remove');
 
     expect(all('compose-selected')).toHaveLength(0);
-    expect(all('compose-add')[0].hasAttribute('disabled')).toBe(false);
+    expect(all('compose-add')).toHaveLength(6);
   });
 
   it('« Créer le défi » reste fermé sous 5 morceaux, le champ du nom n\'apparaît qu\'à 5', async () => {
@@ -92,7 +92,7 @@ describe('ComposePlaylistComponent', () => {
     expect(all('compose-create')[0].hasAttribute('disabled')).toBe(true);
     expect(el.querySelector('[data-testid="compose-title"]')).toBeNull();
 
-    await click('compose-add', 4);
+    await click('compose-add');
 
     expect(all('compose-create')[0].hasAttribute('disabled')).toBe(false);
     expect(el.querySelector('[data-testid="compose-title"]')).not.toBeNull();
@@ -140,7 +140,7 @@ describe('ComposePlaylistComponent', () => {
     await addTo(50);
 
     expect(all('compose-selected')).toHaveLength(50);
-    expect(all('compose-add')[50].hasAttribute('disabled')).toBe(true);
+    expect(all('compose-add')[0].hasAttribute('disabled')).toBe(true);
   });
 
   it('« Coller un lien plutôt » revient au formulaire', async () => {

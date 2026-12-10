@@ -18,9 +18,11 @@ public class HandMadePlaylistTests(PostgresFixture postgres) : IAsyncLifetime
     private readonly ScriptedPlaylistSource _source = new();
     private GameApi _game = null!;
 
-    public async ValueTask InitializeAsync() =>
-        _game = await GameApi.CreateAsync(
-            await postgres.CreateDatabaseAsync(), tracks: 0, settings: null,
+    public async ValueTask InitializeAsync() => _game = await NewGameAsync(null);
+
+    private async Task<GameApi> NewGameAsync(IReadOnlyDictionary<string, string>? settings) =>
+        await GameApi.CreateAsync(
+            await postgres.CreateDatabaseAsync(), tracks: 0, settings,
             services =>
             {
                 services.RemoveAll<IPlaylistSource>();
@@ -170,5 +172,45 @@ public class HandMadePlaylistTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Conflict, add.StatusCode);
         Assert.Equal("playlists.not_a_spotify_playlist", await CodeOfProblemAsync(add));
+    }
+
+    [Fact]
+    public async Task NouveauTirage_ParUnAutreJoueur_404()
+    {
+        var alice = await NewTesterAsync("Alice");
+        var bob = await NewTesterAsync("Bob");
+        var created = (await (await CreateAsync(alice, 6)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        var response = await bob.Client.PostAsync($"/api/playlists/{created.Code}/redraw", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("playlists.challenge_not_found", await CodeOfProblemAsync(response));
+    }
+
+    [Fact]
+    public async Task Creation_NomReserve_EstRemplace_EtNomTropLong_400()
+    {
+        var alice = await NewTesterAsync("Alice");
+
+        var reserved = (await (await CreateAsync(alice, 5, "InSeconds")).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        var tooLong = await CreateAsync(alice, 5, new string('a', Challenge.PlaylistTitleLength + 1));
+
+        Assert.Equal(Challenge.GenericTitle, reserved.PlaylistTitle);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
+
+    [Fact]
+    public async Task Creation_AuDessusDeLaLimiteDeDefis_409_AvantTouteLectureDeDeezer()
+    {
+        await _game.DisposeAsync();
+        _game = await NewGameAsync(new Dictionary<string, string> { ["Playlists:MaxChallengesPerPlayer"] = "1" });
+        var alice = await NewTesterAsync("Alice");
+        Assert.Equal(HttpStatusCode.OK, (await CreateAsync(alice, 5)).StatusCode);
+        _source.TrackLookups[1] = new PlaylistTrackLookup.Unavailable();
+
+        var response = await CreateAsync(alice, 5);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("playlists.limit_reached", await CodeOfProblemAsync(response));
     }
 }

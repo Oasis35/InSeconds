@@ -130,7 +130,7 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('compose-search').click();
     await expect(page.getByTestId('compose-hit')).toHaveCount(6);
     await expect(page.getByTestId('compose-create')).toBeDisabled();
-    for (let i = 0; i < 6; i++) await page.getByTestId('compose-add').nth(i).click();
+    for (let i = 0; i < 6; i++) await page.getByTestId('compose-add').first().click();
     await expect(page.getByTestId('compose-selected')).toHaveCount(6);
     await page.getByTestId('compose-title').fill('Mes tubes E2E');
     await page.getByTestId('compose-create').click();
