@@ -1222,6 +1222,13 @@
         "youtubeAmbiguous": "plusieurs vidéos",
         "youtubeMissing": "introuvable",
         "youtubeGone": "vidéo indisponible",
+        "youtubeTitle": {
+          "found": "YouTube",
+          "loading": "YouTube : lecture en cours",
+          "ambiguous": "YouTube : plusieurs vidéos",
+          "missing": "YouTube : introuvable",
+          "gone": "YouTube : vidéo indisponible"
+        },
         "voteYes": "{{ yes }} oui / {{ total }}",
         "voteFew": "{{ count }} voix",
         "foundTitle": "Taux « Trouvé » des morceaux de l'artiste déjà au pool",

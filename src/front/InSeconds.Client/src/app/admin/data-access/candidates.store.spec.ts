@@ -454,6 +454,27 @@ describe('CandidatesStore', () => {
       expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
     });
 
+    it('un clip avec identifiant et sans détail est en attente tant qu\'il reste des relectures, puis plus (vidéo disparue)', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.videosConfigured()).toBe(true);
+      expect(store.videosPending()).toBe(true);
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 10));
+      expect(store.videosPending()).toBe(false);
+    });
+
+    it('est en attente pendant une lecture en cours, et quand YouTube ne répond pas', async () => {
+      let release: (value: typeof videos) => void = () => undefined;
+      await setup([a], { listVideos: vi.fn(() => new Promise<typeof videos>(resolve => { release = resolve; })) });
+      expect(store.videosPending()).toBe(true);
+      release(videos);
+      await vi.waitFor(() => expect(store.videosPending()).toBe(false));
+    });
+
     it('prévisualise un lien : rend l\'issue typée sans rien enregistrer', async () => {
       await setup([a], { previewVideo: vi.fn(async () => ({ ok: true as const, value: detail('zzz') })) });
 

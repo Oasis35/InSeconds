@@ -1222,6 +1222,13 @@
         "youtubeAmbiguous": "several videos",
         "youtubeMissing": "not found",
         "youtubeGone": "video unavailable",
+        "youtubeTitle": {
+          "found": "YouTube",
+          "loading": "YouTube: reading",
+          "ambiguous": "YouTube: several videos",
+          "missing": "YouTube: not found",
+          "gone": "YouTube: video unavailable"
+        },
         "voteYes": "{{ yes }} yes / {{ total }}",
         "voteFew": "{{ count }} vote(s)",
         "foundTitle": "\"Found\" rate of the artist's tracks already in the pool",

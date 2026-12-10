@@ -5,6 +5,7 @@ import { AudioPreviewPlayer, PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../.
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake, videoDetail } from '../../data-access/testing/fake-catalogue-api';
 import { Candidate } from '../../domain/candidates';
+import { CANDIDATES_POLL_MS, CANDIDATES_VIDEOS_GRACE_POLLS } from '../../data-access/candidates.store';
 import { CandidatesPage } from './candidates.page';
 import { flushMicrotasks } from '../../../core/testing/settle';
 
@@ -33,7 +34,12 @@ describe('CandidatesPage', () => {
       ],
     });
     const fixture = TestBed.createComponent(CandidatesPage);
-    const settle = async () => { await fixture.whenStable(); await flushMicrotasks(); fixture.detectChanges(); };
+    // Sous des minuteurs simulés, ni whenStable ni flushMicrotasks ne finiraient : on avance le temps de 0.
+    const settle = async () => {
+      if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0);
+      else { await fixture.whenStable(); await flushMicrotasks(); }
+      fixture.detectChanges();
+    };
     fixture.detectChanges();
     await settle();
     const el = fixture.nativeElement as HTMLElement;
@@ -341,6 +347,28 @@ describe('CandidatesPage', () => {
       listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail({ views: 3_482_117 }) }] })),
     });
 
-    expect(q('candidate-data-youtube')).not.toBeNull();
+    expect(q('candidate-data-youtube')!.textContent!.replace(/\s/g, ' ')).toContain('3 482 117');
+  });
+
+  it('un clip dont le détail tarde : barre de chargement tant que des relectures restent, "indisponible" seulement ensuite', async () => {
+    vi.useFakeTimers();
+    try {
+      const withClip = candidate({ id: 1, deezerTrackId: 11, youtubeVideoId: 'abc', youtubeState: 'found' });
+      const { q, fixture } = await render({
+        listCandidates: vi.fn(async () => [withClip]),
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(q('candidate-youtube-loading')).not.toBeNull();
+      expect(q('candidate-youtube-gone')).toBeNull();
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 10));
+      fixture.detectChanges();
+      expect(q('candidate-youtube-gone')).not.toBeNull();
+      expect(q('candidate-youtube-loading')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

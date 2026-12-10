@@ -62,13 +62,13 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
         }
       </span>
       <span class="hidden 2xl:flex 2xl:w-52 items-center justify-end">
-        <ng-container [ngTemplateOutlet]="youtubePill" />
+        <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
       </span>
       <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
     @if (youtube()) {
-      <button type="button" class="col-start-3 col-span-3 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end 2xl:hidden py-0.5 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
-        <ng-container [ngTemplateOutlet]="youtubePill" />
+      <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden py-0.5 text-left relative before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
+        <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>
     }
     @if (open() && expandable()) {
@@ -124,29 +124,30 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
         }
       </div>
     }
-    <ng-template #youtubePill>
+    <ng-template #youtubePill let-suffix="suffix">
       @if (youtube(); as state) {
-        <span class="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-youtube) / 0.14)" [title]="state === 'ambiguous' ? (('admin.candidates.dataSource.youtube' | translate) + ' : ' + ('admin.candidates.indicator.youtubeAmbiguous' | translate)) : ('admin.candidates.dataSource.youtube' | translate)" [attr.data-testid]="testIdOf(state)" [attr.data-state]="state">
+        <span class="inline-flex items-center gap-2 h-8 px-2.5 max-w-full rounded-lg" style="background:rgb(var(--rgb-youtube) / 0.14)" [title]="youtubeTitleKey() | translate" [attr.data-testid]="testIdOf(state) + suffix" [attr.data-state]="state">
           <img src="logos/youtube-icon.png" alt="" aria-hidden="true" class="block h-5 w-auto shrink-0 lg:hidden" />
-          <img src="logos/youtube-logo.png" alt="" aria-hidden="true" class="hidden lg:block h-5 w-auto shrink-0" data-testid="source-logo-youtube" />
+          <img src="logos/youtube-logo.png" alt="" aria-hidden="true" class="hidden lg:block h-5 w-auto shrink-0" [attr.data-testid]="'source-logo-youtube' + suffix" />
+          <span class="sr-only">{{ 'admin.candidates.dataSource.youtube' | translate }}</span>
           @switch (state) {
             @case ('loading') {
-              <span class="block h-2 w-16 rounded-full animate-pulse" style="background:var(--bg-inactive)" data-testid="candidate-youtube-loading-bar"></span>
+              <span class="block h-2 w-16 rounded-full animate-pulse motion-reduce:animate-none" style="background:var(--bg-inactive)" [attr.data-testid]="'candidate-youtube-loading-bar' + suffix"></span>
             }
             @case ('missing') {
-              <span class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeMissing' | translate }}</span>
+              <span class="text-sm whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeMissing' | translate }}</span>
             }
             @case ('gone') {
-              <span class="text-sm" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeGone' | translate }}</span>
+              <span class="text-sm whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeGone' | translate }}</span>
             }
             @default {
-              @if (video()?.views !== null && video()?.views !== undefined) {
-                <span class="text-sm tabular-nums" style="color:var(--text-hi)" data-testid="candidate-youtube-views">{{ video()!.views | appFullNumber }}</span>
+              @if (views() !== null) {
+                <span class="text-sm tabular-nums whitespace-nowrap shrink-0" style="color:var(--text-hi)" [attr.data-testid]="'candidate-youtube-views' + suffix">{{ views() | appFullNumber }}</span>
               }
               @if (state === 'ambiguous') {
-                <span class="inline-flex items-center gap-1.5" data-testid="candidate-youtube-ambiguous-mark">
-                  <span class="block w-2 h-2 rounded-full" style="background:var(--color-warn)" aria-hidden="true"></span>
-                  <span class="text-sm lg:hidden" style="color:var(--color-warn)">{{ 'admin.candidates.indicator.youtubeAmbiguous' | translate }}</span>
+                <span class="inline-flex items-center gap-1.5 min-w-0" [attr.data-testid]="'candidate-youtube-ambiguous-mark' + suffix">
+                  <span class="block w-2 h-2 rounded-full shrink-0" style="background:var(--color-warn)" aria-hidden="true"></span>
+                  <span class="text-sm leading-tight lg:sr-only" style="color:var(--color-warn)">{{ 'admin.candidates.indicator.youtubeAmbiguous' | translate }}</span>
                 </span>
               }
             }
@@ -189,6 +190,11 @@ export class CandidateIndicatorsComponent {
     if (this.video() !== null) return 'found';
     return this.videosLoading() ? 'loading' : 'gone';
   });
+  /** Les vues du clip ; `null` : pas de détail, ou YouTube ne les donne pas. */
+  protected readonly views = computed(() => this.video()?.views ?? null);
+  /** La clé de l'infobulle de la pastille, une phrase entière par état (jamais un assemblage de morceaux : l'anglais n'a pas la même ponctuation). */
+  protected readonly youtubeTitleKey = computed(() => `admin.candidates.indicator.youtubeTitle.${this.youtube() ?? 'found'}`);
+
   protected testIdOf(state: YoutubePill): string {
     return state === 'found' ? 'candidate-data-youtube' : `candidate-youtube-${state}`;
   }

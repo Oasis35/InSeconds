@@ -46,6 +46,8 @@ interface CandidatesState {
   videosConfigured: boolean;
   /** YouTube n'a pas répondu à la dernière lecture : les valeurs gardées restent affichées. */
   videosUnavailable: boolean;
+  /** Des détails de vidéo sont attendus : une lecture est en cours, une relecture est prévue, ou YouTube n'a pas répondu. Faux : « vidéo indisponible » est une réponse sûre. */
+  videosPending: boolean;
 }
 
 /** Le résultat d'une écriture sur une vidéo : l'issue de YouTube (un refus attendu en fait partie), ou l'erreur d'une vraie panne. */
@@ -65,7 +67,7 @@ export const CandidatesStore = signalStore(
   withRequestStatus(),
   withState<CandidatesState>({
     candidates: [], view: 'todo', priority: null, source: null, sort: 'default', selectedIds: [], lastAdd: null, lastVote: null, busy: false,
-    videoDetails: new Map<number, VideoDetail>(), videosConfigured: false, videosUnavailable: false,
+    videoDetails: new Map<number, VideoDetail>(), videosConfigured: false, videosUnavailable: false, videosPending: false,
   }),
   withComputed(({ candidates, view, priority, source, sort, selectedIds }) => {
     // Le tri par défaut est celui de l'écran ; un autre tri vient du serveur, la liste le garde tel quel (le filtre ne change pas l'ordre).
@@ -120,6 +122,12 @@ export const CandidatesStore = signalStore(
     let videosInflight = false;
     let videoRetriesLeft = 0;
 
+    /** Recopie dans l'état ce que les variables locales savent (lecture en cours, relecture à venir) : l'écran dit « chargement » tant que c'est vrai. */
+    function syncVideosPending(): void {
+      const pending = videosInflight || store.videosUnavailable() || (videosRead && videoRetriesLeft > 0 && videosMissing());
+      if (pending !== store.videosPending()) patchState(store, { videosPending: pending });
+    }
+
     /** Un candidat a une vidéo sans détail (clip arrivé après l'ouverture, ou vidéo disparue), ou la dernière lecture a échoué. */
     function videosMissing(): boolean {
       if (videosFailed) return true;
@@ -152,6 +160,7 @@ export const CandidatesStore = signalStore(
         const known = new Set(candidates.map(c => c.id));
         counts.setCandidates(todoCount(candidates));
         patchState(store, { candidates, selectedIds: store.selectedIds().filter(id => known.has(id)) }, setFulfilled());
+        syncVideosPending();
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latest) patchState(store, setError(appError));
@@ -160,6 +169,7 @@ export const CandidatesStore = signalStore(
         if (videosRead && !videosInflight && videoRetriesLeft > 0 && videosMissing()) {
           videoRetriesLeft--;
           void loadVideos();
+          syncVideosPending();
         }
         schedulePoll();
       }
@@ -184,6 +194,7 @@ export const CandidatesStore = signalStore(
     async function loadVideos(): Promise<void> {
       const mine = ++latestVideos;
       videosInflight = true;
+      syncVideosPending();
       try {
         const videos = await api.listVideos();
         if (mine !== latestVideos) return;
@@ -203,6 +214,7 @@ export const CandidatesStore = signalStore(
         if (mine === latestVideos) {
           videosInflight = false;
           videosRead = true;
+          syncVideosPending();
           // La liste peut être au calme (rien à lire, fans connus) : sans ce rappel, aucun sondage ne réessaierait une lecture qui vient d'échouer.
           if (videosFailed) schedulePoll();
         }

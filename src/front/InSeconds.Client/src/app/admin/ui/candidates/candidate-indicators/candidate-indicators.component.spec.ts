@@ -151,8 +151,7 @@ describe('CandidateIndicatorsComponent', () => {
       const { q, lines } = render(candidate({ ...withVideo, rank: 845_000, artistFans: 4_100_000 }),
         false, { videosConfigured: true, video: videoDetail({ views: 1_873_402_551 }) });
 
-      // La pastille est rendue deux fois (seconde rangée et emplacement 2xl, l'un des deux masqué par le CSS) : l'ordre se lit sans doublon.
-      expect([...new Set(lines())]).toEqual(['candidate-data-deezer', 'candidate-data-youtube']);
+      expect(lines().filter(id => !id!.endsWith('-row'))).toEqual(['candidate-data-deezer', 'candidate-data-youtube']);
       expect(q('candidate-youtube-views')!.textContent!.replace(/\s/g, ' ').trim()).toBe('1 873 402 551');
       expect(q('source-logo-youtube')!.getAttribute('src')).toBe('logos/youtube-logo.png');
       expect(q('candidate-data-youtube')!.style.background).toContain('--rgb-youtube');
@@ -162,7 +161,9 @@ describe('CandidateIndicatorsComponent', () => {
       const { q, toggled } = render(candidate({ ...withVideo, rank: 1 }), false, { videosConfigured: true, videosLoading: true });
 
       expect(q('candidate-youtube-loading')).not.toBeNull();
-      expect(q('candidate-youtube-loading')!.textContent!.trim()).toBe('');
+      // Aucun texte visible : seul le nom de la source, pour les lecteurs d'écran.
+      expect(q('candidate-youtube-loading')!.textContent!.trim()).toBe('admin.candidates.dataSource.youtube');
+      expect(q('candidate-youtube-loading-bar')!.className).toContain('motion-reduce:animate-none');
       q('candidate-indicators')!.click();
       expect(toggled).toEqual([1]);
     });
@@ -172,7 +173,7 @@ describe('CandidateIndicatorsComponent', () => {
 
       expect(q('candidate-youtube-ambiguous')).not.toBeNull();
       expect(q('candidate-youtube-views')).not.toBeNull();
-      expect(q('candidate-youtube-ambiguous-mark')!.querySelector('.lg\\:hidden')).not.toBeNull();
+      expect(q('candidate-youtube-ambiguous-mark')!.querySelector('.lg\\:sr-only')).not.toBeNull();
     });
 
     it('introuvable, et vidéo indisponible (identifiant absent de la lecture)', () => {
@@ -204,6 +205,31 @@ describe('CandidateIndicatorsComponent', () => {
       expect(q('candidate-youtube-row')!.className).toContain('2xl:hidden');
       expect(q('candidate-indicators')!.querySelector('.\\32 xl\\:w-52')).not.toBeNull();
       expect(el.querySelectorAll('button').length).toBe(2);
+    });
+
+    it('chaque data-testid est unique dans le DOM : la copie de la seconde rangée porte le suffixe -row', () => {
+      const { el, q } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail({ views: 1_000_000 }) });
+      const ids = Array.from(el.querySelectorAll('[data-testid]')).map(n => n.getAttribute('data-testid'));
+
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(q('candidate-data-youtube-row')).not.toBeNull();
+      expect(q('candidate-youtube-views-row')!.textContent!.replace(/\s/g, ' ').trim()).toBe('1 000 000');
+    });
+
+    it('nom accessible : YouTube est dit en texte masqué, l\'infobulle est une phrase traduite par état', () => {
+      const { q } = render(candidate({ youtubeVideoId: 'abc', youtubeState: 'ambiguous' }), false, { videosConfigured: true, video: videoDetail() });
+
+      expect(q('candidate-youtube-ambiguous')!.querySelector('.sr-only')!.textContent).toContain('admin.candidates.dataSource.youtube');
+      expect(q('candidate-youtube-ambiguous')!.getAttribute('title')).toBe('admin.candidates.indicator.youtubeTitle.ambiguous');
+    });
+
+    it('seconde rangée : zone tactile étendue par un pseudo-élément (sans grandir la ligne), colonnes de la case comprises sous lg', () => {
+      const { q } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
+      const cls = q('candidate-youtube-row')!.className;
+
+      expect(cls).toContain('before:-inset-y-1.5');
+      expect(cls).not.toContain('min-h-11');
+      expect(cls).toContain('col-start-2 col-span-4');
     });
 
     it('rend la bande dépliable (le panneau sert à coller un lien) dès que YouTube est branché et le candidat lu', () => {
