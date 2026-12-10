@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
@@ -32,10 +32,10 @@ type PanelVariant = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
         <label class="flex flex-col gap-1">
           <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.candidates.youtube.fieldLabel' | translate }}</span>
           <input type="text" class="app-input" autocomplete="off" autocapitalize="off" spellcheck="false" [value]="value()" [disabled]="working() !== null"
-            [placeholder]="'admin.candidates.youtube.fieldPlaceholder' | translate" (input)="onInput($event)" (keydown.enter)="verify()" (paste)="onPaste($event)" data-testid="candidate-youtube-field" />
+            [attr.aria-invalid]="flow()?.errorKey ? 'true' : null" [attr.aria-describedby]="flow()?.errorKey ? errorId : null" [placeholder]="'admin.candidates.youtube.fieldPlaceholder' | translate" (input)="onInput($event)" (keydown.enter)="verify()" (paste)="onPaste($event)" data-testid="candidate-youtube-field" />
         </label>
         @if (flow()?.errorKey; as key) {
-          <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="candidate-youtube-error">{{ key | translate }}</p>
+          <p role="alert" class="text-xs" style="color:var(--text-error)" [id]="errorId" data-testid="candidate-youtube-error">{{ key | translate }}</p>
         }
         @if (verified(); as pasted) {
           <div class="flex flex-col gap-0.5 p-2 rounded-lg" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="candidate-youtube-preview">
@@ -43,15 +43,15 @@ type PanelVariant = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
             <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ video: pasted, prefix: 'candidate-youtube-preview' }" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" appButton variant="accent" size="sm" style="min-height:2.75rem" [disabled]="working() !== null" (click)="saveRequested.emit(value().trim())" data-testid="candidate-youtube-confirm">
+            <button type="button" appButton variant="accent" size="sm" class="min-h-11!" [disabled]="working() !== null" (click)="save()" data-testid="candidate-youtube-confirm">
               {{ (working() === 'save' ? 'admin.candidates.youtube.working' : 'admin.candidates.youtube.confirm') | translate }}</button>
-            <button type="button" appButton variant="ghost" size="sm" style="min-height:2.75rem" [disabled]="working() !== null" (click)="cancel()" data-testid="candidate-youtube-cancel">{{ 'admin.candidates.youtube.cancel' | translate }}</button>
+            <button type="button" appButton variant="ghost" size="sm" class="min-h-11!" [disabled]="working() !== null" (click)="cancel()" data-testid="candidate-youtube-cancel">{{ 'admin.candidates.youtube.cancel' | translate }}</button>
           </div>
         } @else {
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" appButton variant="neutral" size="sm" style="min-height:2.75rem" [disabled]="value().trim() === '' || working() !== null" (click)="verify()" data-testid="candidate-youtube-verify">
+            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="value().trim() === '' || working() !== null" (click)="verify()" data-testid="candidate-youtube-verify">
               {{ (working() === 'preview' ? 'admin.candidates.youtube.working' : 'admin.candidates.youtube.verify') | translate }}</button>
-            <button type="button" appButton variant="ghost" size="sm" style="min-height:2.75rem" [disabled]="working() !== null" (click)="cancel()" data-testid="candidate-youtube-cancel">{{ 'admin.candidates.youtube.cancel' | translate }}</button>
+            <button type="button" appButton variant="ghost" size="sm" class="min-h-11!" [disabled]="working() !== null" (click)="cancel()" data-testid="candidate-youtube-cancel">{{ 'admin.candidates.youtube.cancel' | translate }}</button>
           </div>
         }
       } @else {
@@ -83,9 +83,9 @@ type PanelVariant = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
         @if (variant() !== 'loading') {
           <div class="flex flex-wrap gap-2">
             @if (video(); as current) {
-              <button type="button" appButton variant="neutral" size="sm" style="min-height:2.75rem" [disabled]="!current.embeddable || working() !== null" (click)="watchVideo.emit()" data-testid="candidate-youtube-watch">{{ 'admin.candidates.youtube.watch' | translate }}</button>
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="!current.embeddable || working() !== null" (click)="watchVideo.emit()" data-testid="candidate-youtube-watch">{{ 'admin.candidates.youtube.watch' | translate }}</button>
             }
-            <button type="button" appButton variant="neutral" size="sm" style="min-height:2.75rem" [disabled]="working() !== null" (click)="open()" data-testid="candidate-youtube-change">{{ 'admin.candidates.youtube.change' | translate }}</button>
+            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="working() !== null" (click)="open()" data-testid="candidate-youtube-change">{{ 'admin.candidates.youtube.change' | translate }}</button>
           </div>
           @if (video(); as current) {
             @if (!current.embeddable) {
@@ -94,16 +94,16 @@ type PanelVariant = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
           }
           <div class="flex flex-wrap gap-x-4">
             @if (videoId(); as id) {
-              <a class="inline-flex items-center min-h-11 text-sm underline" [href]="watchUrl(id)" target="_blank" rel="noopener noreferrer" data-testid="candidate-youtube-open">{{ 'admin.candidates.youtube.openOnYoutube' | translate }}</a>
+              <a class="inline-flex items-center min-h-11 text-sm underline" [href]="watchUrl(id)" target="_blank" rel="noopener noreferrer" data-testid="candidate-youtube-open">{{ 'admin.candidates.youtube.openOnYoutube' | translate }}<svg class="w-3.5 h-3.5 ml-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg></a>
             }
-            <a class="inline-flex items-center min-h-11 text-sm underline" [href]="searchUrl()" target="_blank" rel="noopener noreferrer" data-testid="candidate-youtube-search">{{ 'admin.candidates.youtube.searchOnYoutube' | translate }}</a>
+            <a class="inline-flex items-center min-h-11 text-sm underline" [href]="searchUrl()" target="_blank" rel="noopener noreferrer" data-testid="candidate-youtube-search">{{ 'admin.candidates.youtube.searchOnYoutube' | translate }}<svg class="w-3.5 h-3.5 ml-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg></a>
           </div>
           @if (variant() !== 'missing') {
-            <button type="button" class="self-start min-h-11 px-1 text-sm" style="color:var(--text-muted)" [disabled]="working() !== null" (click)="removeRequested.emit()" data-testid="candidate-youtube-remove">
+            <button type="button" appButton variant="ghost" size="sm" class="self-start min-h-11!" [disabled]="working() !== null" (click)="removeRequested.emit()" data-testid="candidate-youtube-remove">
               {{ (working() === 'remove' ? 'admin.candidates.youtube.working' : 'admin.candidates.youtube.remove') | translate }}</button>
           }
           @if (flow()?.errorKey; as key) {
-            <p role="alert" class="text-xs" style="color:var(--text-error)" data-testid="candidate-youtube-error">{{ key | translate }}</p>
+            <p role="alert" class="text-xs" style="color:var(--text-error)" [id]="errorId" data-testid="candidate-youtube-error">{{ key | translate }}</p>
           }
         }
       }
@@ -119,7 +119,14 @@ type PanelVariant = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
   `,
 })
 export class CandidateYoutubePanelComponent {
+  private static nextId = 0;
   private readonly translate = inject(TranslateService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  /** L'identifiant de la phrase d'erreur, unique par bloc : le champ s'y rattache (`aria-describedby`). */
+  protected readonly errorId = `candidate-youtube-error-${CandidateYoutubePanelComponent.nextId++}`;
+  /** Un enregistrement demandé attend sa fin (même s'il finit avant le prochain affichage). */
+  private saving = false;
 
   /** L'état connu du clip pour ce candidat (`found`, `ambiguous`, `missing`, `cleared`) et l'identifiant noté. */
   readonly youtubeState = input<string | null>(null);
@@ -130,10 +137,8 @@ export class CandidateYoutubePanelComponent {
   readonly video = input<VideoDetail | null>(null);
   /** Les détails ne sont pas encore là : une ligne neutre, jamais « disparue ». */
   readonly pending = input(false);
-  /** L'étape en cours de « Changer la vidéo » pour ce candidat (aperçu, erreur, appel en attente) ; `null` : rien. */
+  /** L'étape en cours de « Changer la vidéo » pour ce candidat (aperçu, erreur, appel en attente) ; `null` : rien. Un enregistrement qui s'achève (l'étape disparaît) referme le champ. */
   readonly flow = input<VideoFlow | null>(null);
-  /** Compte les enregistrements réussis : un changement referme le champ. */
-  readonly saved = input(0);
 
   readonly watchVideo = output<void>();
   readonly previewRequested = output<string>();
@@ -161,8 +166,12 @@ export class CandidateYoutubePanelComponent {
   protected readonly searchUrl = computed(() => youtubeSearchUrl(this.artist() ?? '', this.title() ?? ''));
 
   constructor() {
+    // Un enregistrement demandé qui s'achève sans rien laisser (la page a effacé l'étape : ni erreur ni aperçu) referme le champ.
     effect(() => {
-      if (this.saved() > 0) untracked(() => this.close());
+      const flow = this.flow();
+      if (!this.saving || flow?.working === 'save') return;
+      this.saving = false;
+      if (flow === null) untracked(() => this.close());
     });
   }
 
@@ -181,6 +190,7 @@ export class CandidateYoutubePanelComponent {
     this.checkedValue.set(null);
     this.flowReset.emit();
     this.editing.set(true);
+    this.focusAfterRender('candidate-youtube-field');
   }
 
   protected cancel(): void {
@@ -201,6 +211,11 @@ export class CandidateYoutubePanelComponent {
     this.verify();
   }
 
+  protected save(): void {
+    this.saving = true;
+    this.saveRequested.emit(this.value().trim());
+  }
+
   protected verify(): void {
     const pasted = this.value().trim();
     if (pasted === '' || this.working() !== null) return;
@@ -212,5 +227,11 @@ export class CandidateYoutubePanelComponent {
     this.editing.set(false);
     this.value.set('');
     this.checkedValue.set(null);
+    this.focusAfterRender('candidate-youtube-change');
+  }
+
+  /** Le bouton ou le champ qui avait le focus disparaît avec l'état : le focus va où l'admin continue (le champ à l'ouverture, « Changer la vidéo » à la fermeture). */
+  private focusAfterRender(testId: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus(), { injector: this.injector });
   }
 }

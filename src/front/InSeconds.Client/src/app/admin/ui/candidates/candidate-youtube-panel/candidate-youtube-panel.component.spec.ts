@@ -254,19 +254,85 @@ describe('CandidateYoutubePanelComponent', () => {
       expect((q('candidate-youtube-cancel') as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it('un enregistrement réussi referme le champ', () => {
+    it('un enregistrement qui s\'achève (l\'étape disparaît) referme le champ, une étape qui reste (erreur) le garde', () => {
       const { q, click, type, flow, fixture } = render();
       click('candidate-youtube-change');
       type('youtu.be/abc');
       click('candidate-youtube-verify');
       flow({ preview: videoDetail() });
 
-      fixture.componentRef.setInput('saved', 1);
+      click('candidate-youtube-confirm');
+      flow({ preview: videoDetail(), working: 'save' });
+      flow({ preview: videoDetail(), errorKey: 'errors.catalogue.youtube_unavailable' });
+      expect(q('candidate-youtube-field')).not.toBeNull();
+      expect(q('candidate-youtube-confirm')).not.toBeNull();
+
+      click('candidate-youtube-confirm');
+      flow({ preview: videoDetail(), working: 'save' });
+      fixture.componentRef.setInput('flow', null);
       fixture.detectChanges();
 
       expect(q('candidate-youtube-field')).toBeNull();
       expect(q('candidate-youtube-change')).not.toBeNull();
     });
+
+    it('le focus va au champ à l\'ouverture, puis revient sur « Changer la vidéo » à « Annuler » et après un enregistrement', async () => {
+      const { q, click, type, flow, fixture } = render();
+
+      click('candidate-youtube-change');
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(q('candidate-youtube-field'));
+
+      click('candidate-youtube-cancel');
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(q('candidate-youtube-change'));
+
+      click('candidate-youtube-change');
+      type('youtu.be/abc');
+      click('candidate-youtube-verify');
+      flow({ preview: videoDetail() });
+      click('candidate-youtube-confirm');
+      flow({ preview: videoDetail(), working: 'save' });
+      fixture.componentRef.setInput('flow', null);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(q('candidate-youtube-change'));
+    });
+
+    it('rattache l\'erreur au champ (aria-invalid et aria-describedby), avec un identifiant propre à chaque bloc', () => {
+      const { q, click, type, flow } = render();
+      click('candidate-youtube-change');
+      const field = q('candidate-youtube-field')!;
+      expect(field.getAttribute('aria-invalid')).toBeNull();
+      expect(field.getAttribute('aria-describedby')).toBeNull();
+      type('deezer.com/track/1');
+      click('candidate-youtube-verify');
+
+      flow({ errorKey: 'errors.catalogue.youtube_invalid_link' });
+
+      const error = q('candidate-youtube-error')!;
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(error.id).not.toBe('');
+      expect(field.getAttribute('aria-describedby')).toBe(error.id);
+
+      TestBed.resetTestingModule();
+      const other = render();
+      other.click('candidate-youtube-change');
+      other.flow({ errorKey: 'errors.catalogue.youtube_invalid_link' });
+      expect(other.q('candidate-youtube-error')!.id).not.toBe(error.id);
+    });
+  });
+
+  it('les boutons ont 44 px de haut, « Retirer la vidéo » comprise, et les deux liens leur petite icône', () => {
+    const { q } = render();
+
+    for (const id of ['candidate-youtube-watch', 'candidate-youtube-change', 'candidate-youtube-remove']) {
+      expect(q(id)!.getBoundingClientRect().height, id).toBeGreaterThanOrEqual(44);
+    }
+    expect(q('candidate-youtube-remove')!.hasAttribute('appbutton') || q('candidate-youtube-remove')!.classList.contains('app-button--ghost')).toBe(true);
+    for (const id of ['candidate-youtube-open', 'candidate-youtube-search']) {
+      expect(q(id)!.querySelector('svg[aria-hidden="true"]'), id).not.toBeNull();
+    }
   });
 
   it('dit l\'erreur d\'un retrait sous les actions', () => {

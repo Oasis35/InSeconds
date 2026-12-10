@@ -1225,13 +1225,13 @@
         "ambiguous": "Plusieurs vidéos correspondent : celle-ci est provisoire.",
         "missing": "Aucun clip trouvé pour cet artiste et ce titre. Cherche-le sur YouTube, puis colle son adresse.",
         "gone": "La vidéo notée n'est plus lisible chez YouTube (supprimée ou privée).",
-        "loading": "Lecture en cours...",
+        "loading": "Lecture en cours…",
         "fieldLabel": "Adresse ou identifiant de la vidéo",
         "fieldPlaceholder": "youtube.com/watch?v=… ou youtu.be/…",
         "verify": "Vérifier",
         "cancel": "Annuler",
         "confirm": "C'est le bon",
-        "working": "En cours...",
+        "working": "En cours…",
         "pastedVideo": "La vidéo collée"
       },
       "dataSource": {

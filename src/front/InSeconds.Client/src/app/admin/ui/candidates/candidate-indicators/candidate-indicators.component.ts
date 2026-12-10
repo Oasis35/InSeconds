@@ -126,7 +126,7 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
         @if (has('youtube')) {
           <div class="lg:col-span-3 flex flex-col gap-1">
             <app-candidate-youtube-panel [youtubeState]="candidate().youtubeState" [videoId]="candidate().youtubeVideoId" [artist]="candidate().artist" [title]="candidate().title"
-              [video]="video()" [pending]="videosLoading()" [flow]="videoFlow()" [saved]="videoSaved()"
+              [video]="video()" [pending]="videosLoading()" [flow]="videoFlow()"
               (watchVideo)="watchVideo.emit()" (previewRequested)="videoPreviewRequested.emit($event)" (saveRequested)="videoSaveRequested.emit($event)"
               (removeRequested)="videoRemoveRequested.emit()" (flowReset)="videoFlowReset.emit()" />
           </div>
@@ -178,8 +178,6 @@ export class CandidateIndicatorsComponent {
   readonly videosLoading = input(false);
   /** L'étape en cours de « Changer la vidéo » de ce candidat (aperçu, erreur, appel en attente) ; `null` : rien. */
   readonly videoFlow = input<VideoFlow | null>(null);
-  /** Compte les enregistrements réussis : un changement referme le champ du bloc YouTube. */
-  readonly videoSaved = input(0);
   /** Le toucher de la bande : replier ou déplier (jamais nommée `toggle`, un événement du DOM). */
   readonly toggled = output<void>();
   /** Les actions du bloc YouTube du panneau, relayées telles quelles. */

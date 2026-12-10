@@ -1225,13 +1225,13 @@
         "ambiguous": "Several videos match: this one is provisional.",
         "missing": "No clip found for this artist and title. Search for it on YouTube, then paste its address.",
         "gone": "The noted video can no longer be played on YouTube (deleted or private).",
-        "loading": "Reading...",
+        "loading": "Checking…",
         "fieldLabel": "Video address or id",
         "fieldPlaceholder": "youtube.com/watch?v=… or youtu.be/…",
         "verify": "Check",
         "cancel": "Cancel",
         "confirm": "That's the one",
-        "working": "Working...",
+        "working": "Working…",
         "pastedVideo": "The pasted video"
       },
       "dataSource": {

@@ -115,8 +115,8 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
         [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()" [videos]="store.videoDetails()" [videosConfigured]="store.videosConfigured()" [videosLoading]="store.videosPending()"
         (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)"
-        [videoFlow]="videoFlow()" [videoSaved]="videoSaved()" (watchVideo)="watchVideo($event)" (videoPreviewRequested)="previewVideo($event.id, $event.value)"
-        (videoSaveRequested)="saveVideo($event.id, $event.value)" (videoRemoveRequested)="removeVideo($event)" (videoFlowReset)="videoFlow.set(null)" />
+        [videoFlows]="videoFlows()" (watchVideo)="watchVideo($event)" (videoPreviewRequested)="previewVideo($event.id, $event.value)"
+        (videoSaveRequested)="saveVideo($event.id, $event.value)" (videoRemoveRequested)="removeVideo($event)" (videoFlowReset)="setFlow($event, null)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
         <app-admin-empty-state testId="candidates-empty" [messageKey]="emptyKey()" />
       }
@@ -142,18 +142,16 @@ export class CandidatesPage {
   protected readonly loadingPreview = computed(() => this.activeId() !== null && this.player.url() === null);
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai. */
   protected readonly failedId = signal<number | null>(null);
-  /** L'étape en cours de « Changer la vidéo » (aperçu, erreur, appel en attente) ; un seul candidat à la fois. */
-  protected readonly videoFlow = signal<VideoFlow | null>(null);
-  /** Compte les enregistrements réussis : le bloc YouTube referme son champ. */
-  protected readonly videoSaved = signal(0);
+  /** L'étape en cours de « Changer la vidéo » de chaque candidat (aperçu, erreur, appel en attente) : une ligne ne gêne jamais une autre. */
+  protected readonly videoFlows = signal<ReadonlyMap<number, VideoFlow>>(new Map());
   /** Le candidat dont l'admin veut voir la vidéo ; la fenêtre du lecteur lit ce signal (elle vient après). */
   protected readonly videoToWatch = signal<number | null>(null);
-  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
   protected readonly emptyKey = computed(() => {
     const view = this.store.view();
     if (view === 'todo') return 'admin.candidates.empty';
     return view === 'vote' ? 'admin.candidates.emptyVote' : 'admin.candidates.emptyDismissed';
   });
+  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
   protected readonly hasPriority = computed(() => this.store.shown().some(c => c.priority !== null));
 
   constructor() {
@@ -244,33 +242,56 @@ export class CandidatesPage {
     this.videoToWatch.set(candidateId);
   }
 
-  /** Lit le lien collé sans rien enregistrer : l'aperçu ou une phrase d'erreur revient dans le bloc YouTube. */
-  protected async previewVideo(candidateId: number, value: string): Promise<void> {
-    this.videoFlow.set({ candidateId, preview: null, errorKey: null, working: 'preview' });
-    const result = await this.store.previewVideo(value);
-    if (result.kind === 'error') this.videoFlow.set({ candidateId, preview: null, errorKey: errorMessageKey(result.error.code), working: null });
-    else if (!result.outcome.ok) this.videoFlow.set({ candidateId, preview: null, errorKey: refusalKey(result.outcome.refusal), working: null });
-    else this.videoFlow.set({ candidateId, preview: result.outcome.value, errorKey: null, working: null });
+  /** Pose (ou, avec `null`, oublie) l'étape d'un candidat sans toucher à celles des autres. */
+  protected setFlow(candidateId: number, flow: VideoFlow | null): void {
+    const next = new Map(this.videoFlows());
+    if (flow === null) next.delete(candidateId);
+    else next.set(candidateId, flow);
+    this.videoFlows.set(next);
   }
 
-  /** Retient la vidéo du lien collé ; le store relit ensuite la liste et les vidéos. */
+  /** L'appel de ce candidat est toujours attendu (sa ligne ne s'est pas repliée entre-temps : sinon le résultat n'a plus d'endroit où s'afficher). */
+  private stillWorking(candidateId: number, kind: NonNullable<VideoFlow['working']>): boolean {
+    return this.videoFlows().get(candidateId)?.working === kind;
+  }
+
+  /** Lit le lien collé sans rien enregistrer : l'aperçu ou une phrase d'erreur revient dans le bloc YouTube. */
+  protected async previewVideo(candidateId: number, value: string): Promise<void> {
+    this.setFlow(candidateId, { candidateId, preview: null, errorKey: null, working: 'preview' });
+    const result = await this.store.previewVideo(value);
+    if (!this.stillWorking(candidateId, 'preview')) return;
+    if (result.kind === 'error') this.setFlow(candidateId, { candidateId, preview: null, errorKey: errorMessageKey(result.error.code), working: null });
+    else if (!result.outcome.ok) this.setFlow(candidateId, { candidateId, preview: null, errorKey: refusalKey(result.outcome.refusal), working: null });
+    else this.setFlow(candidateId, { candidateId, preview: result.outcome.value, errorKey: null, working: null });
+  }
+
+  /**
+   * Retient la vidéo du lien collé ; le store relit ensuite la liste et les vidéos. Réussi, l'étape est oubliée (le bloc referme son champ). Un refus
+   * passager (YouTube indisponible, quota épuisé, coupure) garde l'aperçu et « C'est le bon » pour réessayer ; un verdict stable (lien invalide, vidéo
+   * introuvable) efface l'aperçu.
+   */
   protected async saveVideo(candidateId: number, value: string): Promise<void> {
-    const before = this.videoFlow();
-    this.videoFlow.set({ candidateId, preview: before?.preview ?? null, errorKey: null, working: 'save' });
+    const preview = this.videoFlows().get(candidateId)?.preview ?? null;
+    this.setFlow(candidateId, { candidateId, preview, errorKey: null, working: 'save' });
     const result = await this.store.setVideo(candidateId, value);
-    const failure = result.kind === 'error' ? errorMessageKey(result.error.code) : result.outcome.ok ? null : refusalKey(result.outcome.refusal);
-    if (failure === null) {
-      this.videoFlow.set(null);
-      this.videoSaved.update(n => n + 1);
-    } else {
-      this.videoFlow.set({ candidateId, preview: null, errorKey: failure, working: null });
+    if (!this.stillWorking(candidateId, 'save')) return;
+    if (result.kind === 'outcome' && result.outcome.ok) {
+      this.setFlow(candidateId, null);
+      return;
+    }
+    if (result.kind === 'error') this.setFlow(candidateId, { candidateId, preview, errorKey: errorMessageKey(result.error.code), working: null });
+    else if (!result.outcome.ok) {
+      const refusal = result.outcome.refusal;
+      const transient = refusal === 'unavailable' || refusal === 'quotaExceeded';
+      this.setFlow(candidateId, { candidateId, preview: transient ? preview : null, errorKey: refusalKey(refusal), working: null });
     }
   }
 
   protected async removeVideo(candidateId: number): Promise<void> {
-    this.videoFlow.set({ candidateId, preview: null, errorKey: null, working: 'remove' });
+    this.setFlow(candidateId, { candidateId, preview: null, errorKey: null, working: 'remove' });
     const error = await this.store.removeVideo(candidateId);
-    this.videoFlow.set(error === null ? null : { candidateId, preview: null, errorKey: errorMessageKey(error.code), working: null });
+    if (!this.stillWorking(candidateId, 'remove')) return;
+    this.setFlow(candidateId, error === null ? null : { candidateId, preview: null, errorKey: errorMessageKey(error.code), working: null });
   }
 
   protected setPriority(event: Event): void {

@@ -371,6 +371,7 @@ describe('CandidatesPage', () => {
       vi.useRealTimers();
     }
   });
+
   describe('bloc YouTube du panneau', () => {
     const withClip = candidate({ id: 1, deezerTrackId: 11, youtubeVideoId: 'abc', youtubeState: 'found' });
     const clipApi = (overrides: Partial<FakeCatalogueApi> = {}): Partial<FakeCatalogueApi> => ({
@@ -470,6 +471,72 @@ describe('CandidatesPage', () => {
 
       expect(page.q('candidate-youtube-field')).not.toBeNull();
       expect(page.q('candidate-youtube-error').textContent).toContain('errors.catalogue.youtube_video_not_found');
+      expect(page.q('candidate-youtube-confirm')).toBeNull();
+    });
+
+    it.each(['unavailable', 'quotaExceeded'] as const)('un refus passager « %s » à l\'enregistrement garde l\'aperçu et « C\'est le bon »', async refusal => {
+      const page = await openChange({ setVideo: vi.fn(async () => ({ ok: false as const, refusal })) });
+      await paste(page, 'youtu.be/xyz');
+
+      page.q('candidate-youtube-confirm').click();
+      await page.settle();
+
+      expect(page.q('candidate-youtube-error')).not.toBeNull();
+      expect(page.q('candidate-youtube-preview')).not.toBeNull();
+      expect(page.q('candidate-youtube-confirm')).not.toBeNull();
+    });
+
+    it('replier la ligne oublie l\'erreur : rouverte, le panneau n\'a plus l\'ancienne phrase', async () => {
+      const page = await render(clipApi({ removeVideo: vi.fn(async () => { throw problem(500, 'common.unexpected'); }) }));
+      page.q('candidate-indicators').click();
+      await page.settle();
+      page.q('candidate-youtube-remove').click();
+      await page.settle();
+      expect(page.q('candidate-youtube-error')).not.toBeNull();
+
+      page.q('candidate-indicators').click();
+      await page.settle();
+      page.q('candidate-indicators').click();
+      await page.settle();
+
+      expect(page.q('candidate-youtube-panel')).not.toBeNull();
+      expect(page.q('candidate-youtube-error')).toBeNull();
+    });
+
+    it('deux lignes ne se gênent pas : l\'enregistrement de l\'une ne referme pas le champ de l\'autre et son « En cours » reste', async () => {
+      let release: (() => void) | undefined;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      const two = [
+        candidate({ id: 1, deezerTrackId: 11, youtubeVideoId: 'a', youtubeState: 'found' }),
+        candidate({ id: 2, deezerTrackId: 12, youtubeVideoId: 'b', youtubeState: 'found' }),
+      ];
+      const page = await render({
+        listCandidates: vi.fn(async () => two),
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail() }, { candidateId: 2, video: videoDetail() }] })),
+        setVideo: vi.fn(async (id: number) => { if (id === 1) await gate; return { ok: true as const, value: videoDetail() }; }),
+      });
+      const rowOf = (n: number) => page.rows()[n] as HTMLElement;
+      const inRow = (n: number, id: string) => rowOf(n).querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+      for (const n of [0, 1]) { inRow(n, 'candidate-indicators').click(); await page.settle(); }
+      inRow(0, 'candidate-youtube-change').click();
+      await page.settle();
+      const field = inRow(0, 'candidate-youtube-field') as HTMLInputElement;
+      field.value = 'youtu.be/aaa';
+      field.dispatchEvent(new Event('input'));
+      await page.settle();
+      inRow(0, 'candidate-youtube-verify').click();
+      await page.settle();
+      inRow(0, 'candidate-youtube-confirm').click();
+      await page.settle();
+
+      inRow(1, 'candidate-youtube-change').click();
+      await page.settle();
+      expect(inRow(0, 'candidate-youtube-confirm').textContent).toContain('admin.candidates.youtube.working');
+      release!();
+      await page.settle();
+
+      expect(rowOf(0).querySelector('[data-testid="candidate-youtube-field"]')).toBeNull();
+      expect(inRow(1, 'candidate-youtube-field')).not.toBeNull();
     });
 
     it('« Annuler » ne rappelle rien', async () => {
