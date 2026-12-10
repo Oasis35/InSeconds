@@ -132,7 +132,8 @@ public sealed class EfCandidateStore(InSecondsDbContext db, TimeProvider clock) 
     private static ClipTarget ToTarget(Candidate c) => new(c.Id, c.Artist!, c.Title!, c.DurationSeconds, c.Rank);
 
     public async Task<IReadOnlyList<ClipTarget>> ListClipTargetsAsync(int limit, DateTimeOffset now, CancellationToken ct) =>
-        (await ClipTargets(now).OrderByDescending(c => c.Rank != null).ThenByDescending(c => c.Rank).ThenBy(c => c.Id).Take(limit).ToListAsync(ct))
+        (await ClipTargets(now).OrderBy(c => c.YoutubeState == null ? 0 : 1).ThenByDescending(c => c.Rank != null).ThenByDescending(c => c.Rank).ThenBy(c => c.Id)
+            .Take(limit).ToListAsync(ct))
         .Select(ToTarget).ToList();
 
     public async Task<IReadOnlyList<ClipTarget>> FindClipTargetsAsync(IReadOnlyCollection<int> candidateIds, CancellationToken ct) =>

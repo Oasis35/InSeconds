@@ -84,6 +84,7 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 | `catalogue-recheck-missing-previews` | jamais planifiée, lancée à la main depuis `/jobs` | revérifie chez Deezer les seuls morceaux actifs marqués sans extrait (même règle que le contrôle de la nuit) |
 | `catalogue-reread-artist-fans` | jamais planifiée, lancée à la main depuis `/jobs` | remet à la lecture les candidats du sas sans les fans de leur artiste (comme le bouton « Relire les fans » de Sources) |
 | `catalogue-suggest-new` | `0 9 * * 1`, jamais au staging (piège 16), interrupteur `Catalogue:Suggestions:Enabled` fermé par défaut | lit des playlists éditoriales Deezer et dépose dans le sas « À valider » les morceaux neufs (plafonds par passage et par sas) |
+| `catalogue-find-clips` | `30 6 * * *`, en pause au staging (cron mort) | cherche chez YouTube le clip des candidats lus sans clip noté (puis les introuvables à retenter), s'arrête sur « quota épuisé » (porte en mémoire jusqu'à minuit heure du Pacifique) ; interrupteurs `Catalogue:Youtube:Enabled` et `FindClipsEnabled` fermés par défaut, sans clé : rien n'est fait |
 | `daily-generate-challenge` | `0 0 * * *` | le défi du jour ; pool insuffisant : réessai toutes les 10 min pendant 24 h |
 | `daily-close-day` | `5 0 * * *` | expire les parties restées en cours, fige les stats de J-2 et avant |
 | `playlists-purge-challenges` | `45 3 * * *` | supprime les défis sur playlist sans partie depuis `Playlists:PurgeAfterDays` (90 jours : la dernière partie, sinon la création), avec leurs morceaux et leurs parties |

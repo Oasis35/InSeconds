@@ -88,7 +88,11 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var sendTrackToVoteResult_response = await InSeconds.Api.Modules.Catalogue.Application.SendTrackToVoteEndpoint.Post(request, sendToVotePlan, efCandidateStore, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                (var sendTrackToVoteResult_response, var outgoingMessages) = await InSeconds.Api.Modules.Catalogue.Application.SendTrackToVoteEndpoint.Post(request, sendToVotePlan, efCandidateStore, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+
+                
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(outgoingMessages).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

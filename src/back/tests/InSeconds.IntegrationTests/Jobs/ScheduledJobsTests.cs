@@ -15,6 +15,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
     private static readonly Dictionary<string, string> ExpectedJobs = new()
     {
         ["catalogue-refresh"] = "0 23 * * *",
+        ["catalogue-find-clips"] = "30 6 * * *",
         ["catalogue-recheck-missing-previews"] = Cron.Never(),
         ["catalogue-reread-artist-fans"] = Cron.Never(),
         ["catalogue-suggest-new"] = "0 9 * * 1",

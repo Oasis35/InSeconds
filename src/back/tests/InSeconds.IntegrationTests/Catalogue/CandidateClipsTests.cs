@@ -89,6 +89,21 @@ public class CandidateClipsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ListClipTargets_LesNeufsPassentAvantLesMissingAretenter_CommeLaLimite()
+    {
+        var retryHigh = await InsertAsync(1, rank: 900, state: 2, attempts: 1, checkedAt: "now() - interval '8 days'");
+        var freshLow = await InsertAsync(2, rank: 100);
+        var freshHigh = await InsertAsync(3, rank: 500);
+        var retryLow = await InsertAsync(4, rank: 50, state: 2, attempts: 1, checkedAt: "now() - interval '8 days'");
+
+        var all = await WithStoreAsync(s => s.ListClipTargetsAsync(100, DateTimeOffset.UtcNow, Ct));
+        var limited = await WithStoreAsync(s => s.ListClipTargetsAsync(2, DateTimeOffset.UtcNow, Ct));
+
+        Assert.Equal([freshHigh, freshLow, retryHigh, retryLow], all.Select(t => t.CandidateId));
+        Assert.Equal([freshHigh, freshLow], limited.Select(t => t.CandidateId));
+    }
+
+    [Fact]
     public async Task FindClipTargets_NeRendQueLesCandidatsSansIdentifiantNiEtat()
     {
         var fresh = await InsertAsync(1);

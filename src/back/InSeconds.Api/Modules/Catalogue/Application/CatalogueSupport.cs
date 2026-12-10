@@ -423,4 +423,13 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1236, Level = LogLevel.Information,
         Message = "Voix d'un contributeur enregistrée ({Kind}).")]
     public static partial void VoteRecorded(ILogger logger, string kind);
+
+    // Jamais l'artiste, le titre, la clé d'API ni une adresse : des compteurs et un motif seulement.
+    [LoggerMessage(EventId = 1239, Level = LogLevel.Information,
+        Message = "Recherche des clips : rien n'est cherché ({Reason}).")]
+    public static partial void FindClipsSkipped(ILogger logger, string reason);
+
+    [LoggerMessage(EventId = 1243, Level = LogLevel.Information,
+        Message = "Recherche des clips : {Searched} recherche(s), {Found} trouvé(s), {Ambiguous} ambigu(s), {Missing} introuvable(s), {Skipped} sans réponse de YouTube, quota épuisé : {QuotaExhausted}.")]
+    public static partial void FindClipsRun(ILogger logger, int searched, int found, int ambiguous, int missing, int skipped, bool quotaExhausted);
 }

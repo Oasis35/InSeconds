@@ -99,7 +99,11 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var proposalReceipt_response = await InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint.Post(request, proposalPlan, efCandidateStore, efCandidateProposalStore, _timeProvider, _loggerForMessage, httpContext.RequestAborted).ConfigureAwait(false);
+                (var proposalReceipt_response, var outgoingMessages) = await InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint.Post(request, proposalPlan, efCandidateStore, efCandidateProposalStore, _timeProvider, _loggerForMessage, httpContext.RequestAborted).ConfigureAwait(false);
+
+                
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(outgoingMessages).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

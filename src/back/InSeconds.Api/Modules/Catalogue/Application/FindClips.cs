@@ -1,0 +1,319 @@
+using Hangfire;
+using InSeconds.Api.Infrastructure.Jobs;
+using InSeconds.Api.Modules.Catalogue.Domain;
+using InSeconds.YouTube;
+using Microsoft.Extensions.Options;
+using Wolverine;
+using Wolverine.Attributes;
+
+namespace InSeconds.Api.Modules.Catalogue.Application;
+
+// La recherche des clips YouTube des candidats du sas : une tâche quotidienne (6 h 30 UTC) et, dès qu'un candidat est lu, un message par lot. Chaque
+// cible coûte une recherche (100 unités du quota quotidien), puis un seul videos.list pour tout le lot. Piège 56 : seul l'identifiant de la vidéo est
+// gardé en base ; jamais l'artiste, le titre, la clé ni une adresse dans un journal (piège 36).
+
+/// <summary>Réglages de la recherche des clips, relus à chaud (<c>Catalogue:Youtube:*</c>).</summary>
+public sealed class YoutubeOptions
+{
+    public const string Section = "Catalogue:Youtube";
+
+    public const int DefaultMaxSearchesPerRun = 100;
+    public const int DefaultCheckIntervalDays = 7;
+
+    /// <summary>Interrupteur général : fermé, aucune requête ne part vers YouTube (recherche, revérification).</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Interrupteur de la recherche automatique (tâche de 6 h 30 UTC et recherche à la lecture d'un candidat) ; le bouton de Sources l'ignore.</summary>
+    public bool FindClipsEnabled { get; set; }
+
+    /// <summary>Recherches au plus par passage (garde-fou : le vrai plafond est celui du quota, qu'YouTube ne dit pas).</summary>
+    public int MaxSearchesPerRun { get; set; } = DefaultMaxSearchesPerRun;
+
+    /// <summary>Âge (en jours) à partir duquel un clip noté est revérifié chez YouTube.</summary>
+    public int CheckIntervalDays { get; set; } = DefaultCheckIntervalDays;
+
+    public int EffectiveMaxSearchesPerRun => MaxSearchesPerRun > 0 ? MaxSearchesPerRun : DefaultMaxSearchesPerRun;
+}
+
+/// <summary>
+/// La porte du quota de recherche : YouTube ne dit pas le quota restant, on s'arrête sur sa réponse « quota épuisé » et la porte reste fermée
+/// jusqu'au prochain minuit heure du Pacifique (la remise à zéro du quota, été comme hiver). Singleton, en mémoire : un redémarrage la rouvre et
+/// remet le compteur à zéro.
+/// </summary>
+public sealed class SearchQuotaGate(TimeProvider time)
+{
+    // L'image de l'API est Debian (tzdata présent). Sans base de fuseaux, repli sur UTC-8 toute l'année : la remise à zéro est alors
+    // retardée d'une heure l'été, jamais avancée (la porte ne rouvre jamais trop tôt).
+    private static readonly TimeZoneInfo Pacific = FindPacific();
+
+    private readonly object _lock = new();
+    private DateOnly _day;
+    private bool _started;
+    private int _searches;
+    private bool _exhausted;
+
+    /// <summary>Vrai jusqu'au prochain minuit heure du Pacifique après <see cref="MarkExhausted"/>.</summary>
+    public bool IsExhausted
+    {
+        get
+        {
+            lock (_lock)
+            {
+                Roll();
+                return _exhausted;
+            }
+        }
+    }
+
+    /// <summary>Recherches faites aujourd'hui (jour du Pacifique), remis à zéro à son minuit et au redémarrage.</summary>
+    public int SearchesToday
+    {
+        get
+        {
+            lock (_lock)
+            {
+                Roll();
+                return _searches;
+            }
+        }
+    }
+
+    public void RecordSearch()
+    {
+        lock (_lock)
+        {
+            Roll();
+            _searches++;
+        }
+    }
+
+    public void MarkExhausted()
+    {
+        lock (_lock)
+        {
+            Roll();
+            _exhausted = true;
+        }
+    }
+
+    // On compare la date du Pacifique, jamais un intervalle de 24 h : les nuits de changement d'heure ne sautent ni ne répètent un jour.
+    private void Roll()
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(time.GetUtcNow(), Pacific).Date);
+        if (_started && today == _day)
+            return;
+        _started = true;
+        _day = today;
+        _searches = 0;
+        _exhausted = false;
+    }
+
+    private static TimeZoneInfo FindPacific()
+    {
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles");
+        }
+        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            return TimeZoneInfo.CreateCustomTimeZone("Pacific-fixed", TimeSpan.FromHours(-8), "Pacific-fixed", "Pacific-fixed");
+        }
+    }
+}
+
+/// <summary>Cherche le clip de ces candidats (la lecture d'un candidat vient de finir : ils sont lus, sans clip noté).</summary>
+public sealed record LookupCandidateVideos(IReadOnlyList<int> CandidateIds);
+
+/// <summary>
+/// Lance un passage de recherche des clips (tâche <c>catalogue-find-clips</c>, bouton de Sources, <c>/jobs</c>). <paramref name="Manual"/> :
+/// le bouton de Sources ignore <c>FindClipsEnabled</c> (la tâche et la recherche à la lecture le respectent) ; tous exigent <c>Enabled</c> et une clé.
+/// </summary>
+public sealed record FindClips(bool Manual = false);
+
+/// <summary>Compte rendu d'un passage, lu par <c>/jobs</c>.</summary>
+/// <param name="Enabled">Faux : interrupteur fermé ou clé absente, rien n'a été cherché.</param>
+/// <param name="Searched">Recherches envoyées à YouTube.</param>
+/// <param name="Found">Clips trouvés sans ambiguïté.</param>
+/// <param name="Ambiguous">Clips ambigus (le premier est gardé, l'admin tranche).</param>
+/// <param name="Missing">Aucun clip trouvé (retenté plus tard, dans la limite des essais).</param>
+/// <param name="QuotaExhausted">Vrai : YouTube a répondu « quota épuisé » (ou la porte l'était déjà).</param>
+public sealed record FindClipsReport(bool Enabled, int Searched, int Found, int Ambiguous, int Missing, bool QuotaExhausted)
+{
+    public static FindClipsReport Disabled => new(false, 0, 0, 0, 0, false);
+
+    /// <summary>Un dictionnaire plutôt que le record : Hangfire n'écrit pas les propriétés à zéro.</summary>
+    public Dictionary<string, int> ToReport() => new()
+    {
+        ["enabled"] = Enabled ? 1 : 0,
+        ["searched"] = Searched,
+        ["found"] = Found,
+        ["ambiguous"] = Ambiguous,
+        ["missing"] = Missing,
+        ["quotaExhausted"] = QuotaExhausted ? 1 : 0,
+    };
+}
+
+/// <summary>La recherche des clips : les gardes (interrupteurs, clé, porte du quota), les recherches, un seul <c>videos.list</c>, puis l'enregistrement.</summary>
+public sealed class ClipFinder(
+    ICandidateStore candidates, IVideoSearch search, IVideoDetailsSource details, VideoDetailsCache cache, SearchQuotaGate gate,
+    IOptionsMonitor<YoutubeOptions> options, TimeProvider time, ILogger<ClipFinder> logger)
+{
+    // Un passage à la fois dans le processus (la tâche, le bouton de Sources et les messages de lecture) : deux passages chercheraient les mêmes
+    // candidats et dépenseraient deux fois le quota de recherche.
+    private static readonly SemaphoreSlim OnePass = new(1, 1);
+
+    /// <summary>Tous les candidats à traiter : sans clip noté, puis les introuvables à retenter (au plus <c>MaxSearchesPerRun</c>).</summary>
+    public Task<FindClipsReport> RunAsync(bool manual, CancellationToken ct) =>
+        RunAsync(manual, limit => candidates.ListClipTargetsAsync(limit, time.GetUtcNow(), ct), ct);
+
+    /// <summary>Ces candidats seulement (ceux sans clip ni état), à la demande : la recherche automatique respecte <c>FindClipsEnabled</c>.</summary>
+    public Task<FindClipsReport> RunForAsync(IReadOnlyCollection<int> candidateIds, CancellationToken ct) =>
+        RunAsync(false, _ => candidates.FindClipTargetsAsync(candidateIds, ct), ct);
+
+    private async Task<FindClipsReport> RunAsync(bool manual, Func<int, Task<IReadOnlyList<ClipTarget>>> loadTargets, CancellationToken ct)
+    {
+        await OnePass.WaitAsync(ct);
+        try
+        {
+            return await RunLockedAsync(manual, loadTargets, ct);
+        }
+        finally
+        {
+            OnePass.Release();
+        }
+    }
+
+    private async Task<FindClipsReport> RunLockedAsync(bool manual, Func<int, Task<IReadOnlyList<ClipTarget>>> loadTargets, CancellationToken ct)
+    {
+        var settings = options.CurrentValue;
+        if (!settings.Enabled || (!manual && !settings.FindClipsEnabled) || !details.IsConfigured)
+        {
+            CatalogueLog.FindClipsSkipped(logger, settings.Enabled ? (details.IsConfigured ? "switch_closed" : "no_key") : "disabled");
+            return FindClipsReport.Disabled;
+        }
+
+        if (gate.IsExhausted)
+        {
+            CatalogueLog.FindClipsSkipped(logger, "quota_exhausted");
+            return FindClipsReport.Disabled with { Enabled = true, QuotaExhausted = true };
+        }
+
+        var limit = settings.EffectiveMaxSearchesPerRun;
+        var targets = await loadTargets(limit);
+        var found = new List<(ClipTarget Target, IReadOnlyList<string> VideoIds)>();
+        int searched = 0, skipped = 0;
+        var quota = false;
+        foreach (var target in targets)
+        {
+            if (gate.IsExhausted)
+            {
+                quota = true;
+                break;
+            }
+
+            if (searched >= limit)
+                break;
+
+            var lookup = await search.SearchAsync($"{target.Artist} {target.Title}", ct);
+            gate.RecordSearch();
+            searched++;
+            if (lookup is VideoSearchLookup.Found f)
+            {
+                found.Add((target, f.VideoIds));
+                continue;
+            }
+
+            if (lookup is VideoSearchLookup.QuotaExceeded)
+            {
+                gate.MarkExhausted();
+                quota = true;
+                break;
+            }
+
+            // Pas de réponse : rien ne change pour ce candidat, aucun essai n'est compté.
+            skipped++;
+        }
+
+        int foundCount = 0, ambiguous = 0, missing = 0;
+        if (found.Count > 0 && await ReadVideosAsync(found.SelectMany(t => t.VideoIds).Distinct().ToList(), ct) is { } videos)
+        {
+            var results = new List<ClipResult>();
+            foreach (var (target, videoIds) in found)
+            {
+                var own = videoIds.Where(videos.ContainsKey).Select(id => videos[id]).ToList();
+                var match = VideoMatcher.Choose(target, own);
+                results.Add(new ClipResult(target.CandidateId, match.State, match.VideoId));
+                switch (match.State)
+                {
+                    case ClipState.Found:
+                        foundCount++;
+                        break;
+                    case ClipState.Ambiguous:
+                        ambiguous++;
+                        break;
+                    default:
+                        missing++;
+                        break;
+                }
+            }
+
+            await candidates.SaveClipResultsAsync(results, time.GetUtcNow(), ct);
+        }
+
+        // Un videos.list sans quota ferme aussi la porte : le compte rendu le dit.
+        quota |= gate.IsExhausted;
+        CatalogueLog.FindClipsRun(logger, searched, foundCount, ambiguous, missing, skipped, quota);
+        return new FindClipsReport(true, searched, foundCount, ambiguous, missing, quota);
+    }
+
+    // Un seul videos.list pour tout le lot ; les détails amorcent le cache (la revérification et l'écran les y retrouvent). Rien d'enregistré sur
+    // un quota épuisé ou une panne : les candidats restent à chercher.
+    private async Task<Dictionary<string, VideoDetails>?> ReadVideosAsync(IReadOnlyCollection<string> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+            return [];
+
+        var lookup = await details.GetVideosAsync(ids, ct);
+        switch (lookup)
+        {
+            case VideoDetailsLookup.Found f:
+                cache.Prime(f.Videos);
+                return f.Videos.GroupBy(v => v.VideoId).ToDictionary(g => g.Key, g => g.First());
+            case VideoDetailsLookup.QuotaExceeded:
+                gate.MarkExhausted();
+                return null;
+            default:
+                return null;
+        }
+    }
+}
+
+public static class FindClipsHandler
+{
+    // Pas de transaction Wolverine : les recherches appellent YouTube (plusieurs secondes), et chaque résultat s'enregistre tout de suite par le store.
+    [NonTransactional]
+    public static Task<FindClipsReport> Handle(FindClips command, ClipFinder finder, CancellationToken ct) => finder.RunAsync(command.Manual, ct);
+
+    [NonTransactional]
+    public static async Task Handle(LookupCandidateVideos message, ClipFinder finder, CancellationToken ct) =>
+        await finder.RunForAsync(message.CandidateIds, ct);
+}
+
+/// <summary>
+/// Tâche <c>catalogue-find-clips</c> : tous les jours à 6 h 30 UTC (30 minutes à 1 h 30 avant la remise à zéro du quota YouTube, à minuit heure du
+/// Pacifique), jamais au staging. Se lance aussi à la main depuis <c>/jobs</c> (elle respecte alors <c>FindClipsEnabled</c> : le bouton de Sources, lui,
+/// l'ignore). Interrupteur fermé ou clé absente : rapport <c>enabled: 0</c>, sans échec.
+/// </summary>
+public sealed class FindClipsJob(IMessageBus bus) : IScheduledJob
+{
+    public const string Id = "catalogue-find-clips";
+    public const string DefaultCron = "30 6 * * *";
+
+    [DisableConcurrentExecution(timeoutInSeconds: 600)]
+    [AutomaticRetry(Attempts = 0)]
+    public async Task<object?> RunAsync(CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<FindClipsReport>(new FindClips(), cancellationToken);
+        return result.ToReport();
+    }
+}

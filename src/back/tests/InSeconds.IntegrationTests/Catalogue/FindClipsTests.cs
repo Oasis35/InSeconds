@@ -1,0 +1,396 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.RegularExpressions;
+using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Testing.YouTube;
+using InSeconds.YouTube;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Wolverine;
+using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
+
+namespace InSeconds.IntegrationTests.Catalogue;
+
+/// <summary>
+/// La recherche des clips YouTube (tâche <c>catalogue-find-clips</c> et message de lecture d'un candidat) sur le faux YouTube : les interrupteurs et la clé,
+/// ce qu'une passe enregistre, le quota épuisé, la panne, et ce qu'aucun journal ne doit contenir (pièges 36 et 56).
+/// </summary>
+public partial class FindClipsTests(PostgresFixture postgres)
+{
+    private static readonly string[] On = ["Catalogue:Youtube:Enabled", "true", "Catalogue:Youtube:FindClipsEnabled", "true"];
+
+    private async Task<CatalogueApi> CreateAsync(
+        string[]? settings = null, Action<IServiceCollection>? configureServices = null, params (string Key, string Value)[] more)
+    {
+        var merged = new Dictionary<string, string>();
+        for (var i = 0; i < (settings?.Length ?? 0); i += 2)
+            merged[settings![i]] = settings[i + 1];
+        foreach (var (key, value) in more)
+            merged[key] = value;
+        var app = CatalogueApi.Create(await postgres.CreateDatabaseAsync(), merged, configureServices);
+        _ = app.Api.Server;
+        return app;
+    }
+
+    private static Task<int> InsertAsync(CatalogueApi app, long deezerId, string? artist = null, int? rank = null) =>
+        app.Api.ScalarAsync<int>(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, artist, title, rank, preview_status, created_at) " +
+            $"VALUES (nextval('catalogue.candidates_hilo'), {deezerId}, 1, '{artist ?? $"Artiste {deezerId}"}', 'Titre {deezerId}', {rank?.ToString() ?? "NULL"}, 1, now()) RETURNING id")!;
+
+    [GeneratedRegex(@"Artiste (\d+)")]
+    private static partial Regex ArtistNumber();
+
+    private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private static string VideoJson(string id, string title, string channel) => $$$"""
+        {"id":"{{{id}}}","snippet":{"title":"{{{title}}}","channelTitle":"{{{channel}}}","publishedAt":"2020-01-01T00:00:00Z"},
+         "statistics":{"viewCount":"1000000"},"contentDetails":{"duration":"PT3M33S"},"status":{"embeddable":true}}
+        """;
+
+    /// <summary>
+    /// La recherche d'« Artiste N » rend la vidéo <c>vidN</c> (de 11 caractères) ; <c>/videos</c> la décrit comme « Artiste N - Titre N » de la chaîne
+    /// « Artiste N ». Les mots-clés du faux (<c>missing</c>, <c>quota</c>, <c>down</c>, <c>ambiguous</c>) gardent leur comportement. <paramref name="before"/> s'exécute à chaque recherche.
+    /// </summary>
+    private static void ServeMatching(CatalogueApi app, Func<string, Task>? before = null) =>
+        app.Api.FakeYouTube.Intercept = async (request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            var query = request.RequestUri.Query;
+            if (path.EndsWith("/search", StringComparison.Ordinal))
+            {
+                var q = Uri.UnescapeDataString(query).Replace('+', ' ');
+                if (before is not null)
+                    await before(q);
+                if (ArtistNumber().Match(q) is { Success: true } m && !Regex.IsMatch(q, "missing|quota|down|ambiguous"))
+                    return Json("{\"items\":[{\"id\":{\"videoId\":\"" + $"vid{m.Groups[1].Value}".PadRight(11, 'x') + "\"}}]}");
+                return null;
+            }
+
+            if (path.EndsWith("/videos", StringComparison.Ordinal))
+            {
+                var ids = Regex.Match(query, "id=([^&]*)").Groups[1].Value.Split("%2C", StringSplitOptions.RemoveEmptyEntries)
+                    .SelectMany(part => part.Split(','))
+                    .Where(id => id.StartsWith("vid", StringComparison.Ordinal));
+                var items = ids.Select(id =>
+                {
+                    var n = Regex.Match(id, @"vid(\d+)").Groups[1].Value;
+                    return VideoJson(id, $"Artiste {n} - Titre {n}", $"Artiste {n}");
+                });
+                return Json("{\"items\":[" + string.Join(",", items) + "]}");
+            }
+
+            return null;
+        };
+
+    private static async Task<Dictionary<string, int>> RunJobAsync(CatalogueApi app)
+    {
+        await using var scope = app.Api.Services.CreateAsyncScope();
+        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<FindClipsJob>().RunAsync(Ct));
+    }
+
+    private static async Task<FindClipsReport> InvokeAsync(CatalogueApi app, FindClips command)
+    {
+        await using var scope = app.Api.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<FindClipsReport>(command, Ct);
+    }
+
+    private static Task LookupAsync(CatalogueApi app, params int[] ids) =>
+        app.Api.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope().ServiceProvider.GetRequiredService<IMessageBus>()
+            .InvokeAsync(new LookupCandidateVideos(ids), Ct);
+
+    private static Task<string?> VideoIdAsync(CatalogueApi app, int id) =>
+        app.Api.ScalarAsync<string?>($"SELECT youtube_video_id FROM catalogue.candidates WHERE id = {id}");
+
+    private static Task<short?> StateAsync(CatalogueApi app, int id) =>
+        app.Api.ScalarAsync<short?>($"SELECT youtube_state FROM catalogue.candidates WHERE id = {id}");
+
+    private static Task<short> AttemptsAsync(CatalogueApi app, int id) =>
+        app.Api.ScalarAsync<short>($"SELECT youtube_search_attempts FROM catalogue.candidates WHERE id = {id}");
+
+    private static int Searches(CatalogueApi app) => app.Api.FakeYouTube.Requests.Count(r => r.Contains("/search", StringComparison.Ordinal));
+
+    [Fact]
+    public async Task InterrupteurGeneralFerme_AucuneRequete_RapportDesactive()
+    {
+        await using var app = await CreateAsync(["Catalogue:Youtube:FindClipsEnabled", "true"]);
+        var id = await InsertAsync(app, 1);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(0, report["enabled"]);
+        Assert.Empty(app.Api.FakeYouTube.Requests);
+        Assert.Null(await StateAsync(app, id));
+    }
+
+    [Fact]
+    public async Task RechercheAutomatiqueFermee_LaTacheEtLeMessageNeCherchentRien_LeBoutonCherche()
+    {
+        await using var app = await CreateAsync(["Catalogue:Youtube:Enabled", "true"]);
+        ServeMatching(app);
+        var id = await InsertAsync(app, 1);
+
+        Assert.Equal(0, (await RunJobAsync(app))["enabled"]);
+        await LookupAsync(app, id);
+        Assert.Empty(app.Api.FakeYouTube.Requests);
+
+        var manual = await InvokeAsync(app, new FindClips(Manual: true));
+
+        Assert.True(manual.Enabled);
+        Assert.Equal(1, manual.Searched);
+        Assert.Equal((short?)0, await StateAsync(app, id));
+    }
+
+    [Fact]
+    public async Task CleAbsente_AucuneRequete_MemePourLeBouton()
+    {
+        await using var app = await CreateAsync(On, null, ("YouTube:ApiKey", ""));
+        await InsertAsync(app, 1);
+
+        var manual = await InvokeAsync(app, new FindClips(Manual: true));
+        var report = await RunJobAsync(app);
+
+        Assert.False(manual.Enabled);
+        Assert.Equal(0, report["enabled"]);
+        Assert.Empty(app.Api.FakeYouTube.Requests);
+    }
+
+    [Fact]
+    public async Task CandidatLu_RecoitLIdentifiantEtTrouve_EtSesDetailsAmorcentLeCache()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        var id = await InsertAsync(app, 7);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["enabled"]);
+        Assert.Equal(1, report["searched"]);
+        Assert.Equal(1, report["found"]);
+        Assert.Equal("vid7xxxxxxx", await VideoIdAsync(app, id));
+        Assert.Equal((short?)0, await StateAsync(app, id));
+        Assert.Equal(1, await AttemptsAsync(app, id));
+
+        // Les détails lus par la passe sont dans le cache : les relire ne repart pas vers YouTube.
+        var videosBefore = app.Api.FakeYouTube.Requests.Count(r => r.Contains("/videos", StringComparison.Ordinal));
+        await using var scope = app.Api.Services.CreateAsyncScope();
+        var read = await scope.ServiceProvider.GetRequiredService<VideoDetailsCache>().GetAsync(["vid7xxxxxxx"], Ct);
+        Assert.True(read.Videos.ContainsKey("vid7xxxxxxx"));
+        Assert.Equal(1, videosBefore);
+        Assert.Equal(videosBefore, app.Api.FakeYouTube.Requests.Count(r => r.Contains("/videos", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task DeuxResultatsProches_Ambigu_LePremierEstGarde()
+    {
+        await using var app = await CreateAsync(On);
+        app.Api.FakeYouTube.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
+            request.RequestUri!.AbsolutePath.EndsWith("/videos", StringComparison.Ordinal)
+                ? Json("{\"items\":[" + VideoJson("ambigA1xxxx", "Artiste ambiguous - Titre 5", "Artiste ambiguous") + ","
+                       + VideoJson("ambigB2xxxx", "Artiste ambiguous - Titre 5", "Artiste ambiguous") + "]}")
+                : null);
+        var id = await InsertAsync(app, 5, artist: "Artiste ambiguous");
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["ambiguous"]);
+        Assert.Equal((short?)1, await StateAsync(app, id));
+        Assert.Equal("ambigA1xxxx", await VideoIdAsync(app, id));
+    }
+
+    [Fact]
+    public async Task AucunResultat_Missing_UnEssaiCompte()
+    {
+        await using var app = await CreateAsync(On);
+        var id = await InsertAsync(app, 3, artist: "Artiste missing");
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["missing"]);
+        Assert.Equal((short?)2, await StateAsync(app, id));
+        Assert.Null(await VideoIdAsync(app, id));
+        Assert.Equal(1, await AttemptsAsync(app, id));
+        // Aucun identifiant à lire : pas de videos.list.
+        Assert.DoesNotContain(app.Api.FakeYouTube.Requests, r => r.Contains("/videos", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task MaxSearchesPerRun_LimiteLePassage_LesMieuxClassesDAbord()
+    {
+        await using var app = await CreateAsync(On, null, ("Catalogue:Youtube:MaxSearchesPerRun", "2"));
+        ServeMatching(app);
+        var low = await InsertAsync(app, 1, rank: 100);
+        var high = await InsertAsync(app, 2, rank: 900);
+        var mid = await InsertAsync(app, 3, rank: 500);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(2, report["searched"]);
+        Assert.NotNull(await StateAsync(app, high));
+        Assert.NotNull(await StateAsync(app, mid));
+        Assert.Null(await StateAsync(app, low));
+    }
+
+    [Fact]
+    public async Task QuotaEpuiseAuMilieu_LePremierEstGarde_LaPorteSeFermeEtPlusRienNEstCherche()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        var first = await InsertAsync(app, 1, rank: 900);
+        var second = await InsertAsync(app, 2, artist: "Artiste quota", rank: 500);
+        var third = await InsertAsync(app, 3, rank: 100);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["found"]);
+        Assert.Equal(1, report["quotaExhausted"]);
+        Assert.Equal((short?)0, await StateAsync(app, first));
+        Assert.Null(await StateAsync(app, second));
+        Assert.Equal(0, await AttemptsAsync(app, second));
+        Assert.Null(await StateAsync(app, third));
+        Assert.True(app.Api.Services.GetRequiredService<SearchQuotaGate>().IsExhausted);
+
+        var searchesBefore = Searches(app);
+        var again = await RunJobAsync(app);
+
+        Assert.Equal(1, again["quotaExhausted"]);
+        Assert.Equal(0, again["searched"]);
+        Assert.Equal(searchesBefore, Searches(app));
+        Assert.Null(await StateAsync(app, third));
+    }
+
+    [Fact]
+    public async Task QuotaEpuiseALaLectureDesVideos_RienNEstEnregistre_LaPorteSeFerme()
+    {
+        await using var app = await CreateAsync(On);
+        app.Api.FakeYouTube.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
+            request.RequestUri!.AbsolutePath.EndsWith("/videos", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.Forbidden)
+                {
+                    Content = new StringContent("""{"error":{"code":403,"errors":[{"reason":"quotaExceeded"}]}}""", Encoding.UTF8, "application/json"),
+                }
+                : null);
+        var id = await InsertAsync(app, 1);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["quotaExhausted"]);
+        Assert.Null(await StateAsync(app, id));
+        Assert.Equal(0, await AttemptsAsync(app, id));
+        Assert.True(app.Api.Services.GetRequiredService<SearchQuotaGate>().IsExhausted);
+    }
+
+    [Fact]
+    public async Task Panne_AucunEtatNeChange_AucunEssaiNEstCompte()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        var down = await InsertAsync(app, 1, artist: "Artiste down", rank: 900);
+        var fine = await InsertAsync(app, 2, rank: 500);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Null(await StateAsync(app, down));
+        Assert.Equal(0, await AttemptsAsync(app, down));
+        Assert.Equal((short?)0, await StateAsync(app, fine));
+        Assert.Equal(1, report["found"]);
+        Assert.False(app.Api.Services.GetRequiredService<SearchQuotaGate>().IsExhausted);
+    }
+
+    [Fact]
+    public async Task CandidatSupprimePendantLaRecherche_LesAutresSontEnregistres()
+    {
+        await using var app = await CreateAsync(On);
+        var doomed = await InsertAsync(app, 1, rank: 900);
+        var kept = await InsertAsync(app, 2, rank: 500);
+        ServeMatching(app, async q =>
+        {
+            if (q.Contains("Artiste 2", StringComparison.Ordinal))
+                await app.Api.ExecuteAsync($"DELETE FROM catalogue.candidates WHERE id = {doomed}");
+        });
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(2, report["searched"]);
+        Assert.Equal(0, await app.Api.ScalarAsync<long>($"SELECT count(*) FROM catalogue.candidates WHERE id = {doomed}"));
+        Assert.Equal((short?)0, await StateAsync(app, kept));
+        Assert.Equal("vid2xxxxxxx", await VideoIdAsync(app, kept));
+    }
+
+    [Fact]
+    public async Task IdentifiantPoseALaMainPendantLaRecherche_NEstPasEcrase()
+    {
+        await using var app = await CreateAsync(On);
+        var id = await InsertAsync(app, 1);
+        ServeMatching(app, _ => app.Api.ExecuteAsync(
+            $"UPDATE catalogue.candidates SET youtube_video_id = 'handmade123', youtube_state = 0 WHERE id = {id}"));
+
+        await RunJobAsync(app);
+
+        Assert.Equal("handmade123", await VideoIdAsync(app, id));
+        Assert.Equal((short?)0, await StateAsync(app, id));
+        Assert.Equal(0, await AttemptsAsync(app, id));
+    }
+
+    [Fact]
+    public async Task MessageDeLecture_NeCherchePasUnCandidatDejaNote_EtRespecteLesInterrupteurs()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        var fresh = await InsertAsync(app, 1);
+        var noted = await InsertAsync(app, 2);
+        await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET youtube_state = 3 WHERE id = {noted}");
+
+        await LookupAsync(app, fresh, noted);
+
+        Assert.Equal(1, Searches(app));
+        Assert.Equal((short?)0, await StateAsync(app, fresh));
+        Assert.Equal((short?)3, await StateAsync(app, noted));
+    }
+
+    [Fact]
+    public async Task LectureDUnCandidat_DeclencheSaRecherche()
+    {
+        await using var app = await CreateAsync(On);
+        await app.Api.ExecuteAsync(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, created_at) " +
+            "VALUES (nextval('catalogue.candidates_hilo'), 101, 0, 0, now())");
+
+        var response = await app.Admin().PostAsync("/api/admin/catalogue/candidates/reread", null, Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var state = await Waiting.UntilAsync(
+            () => app.Api.ScalarAsync<short?>("SELECT youtube_state FROM catalogue.candidates WHERE deezer_track_id = 101"),
+            s => s is not null, "La recherche du clip n'a pas suivi la lecture du candidat.", Ct);
+        Assert.NotNull(state);
+        Assert.Equal(1, await app.Api.ScalarAsync<short>("SELECT youtube_search_attempts FROM catalogue.candidates WHERE deezer_track_id = 101"));
+    }
+
+    [Fact]
+    public async Task AucunJournalNeContientArtisteTitreCleNiAdresse()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var app = await CreateAsync(On, s => s.AddSingleton<ILoggerProvider>(logs));
+        var id = await InsertAsync(app, 1, artist: "Secretartiste");
+        await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET title = 'Secrettitre' WHERE id = {id}");
+        app.Api.FakeYouTube.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
+            request.RequestUri!.AbsolutePath.EndsWith("/videos", StringComparison.Ordinal)
+                ? Json("{\"items\":[" + VideoJson(FakeYouTubeHandler.VideoIdOf("found", 1), "Secretartiste - Secrettitre", "Secretartiste") + "]}")
+                : null);
+
+        await RunJobAsync(app);
+
+        Assert.Equal((short?)0, await StateAsync(app, id));
+        Assert.Contains(logs.Messages, m => m.Contains("Recherche des clips", StringComparison.Ordinal));
+        foreach (var message in logs.Messages)
+        {
+            Assert.DoesNotContain("Secretartiste", message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Secrettitre", message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("test-key", message, StringComparison.Ordinal);
+            Assert.DoesNotContain("googleapis", message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("youtube.com", message, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(FakeYouTubeHandler.VideoIdOf("found", 1), message, StringComparison.Ordinal);
+        }
+    }
+}

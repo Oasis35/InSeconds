@@ -82,7 +82,7 @@ public interface ICandidateStore
 
     /// <summary>
     /// Les candidats dont le clip est à chercher, au plus <paramref name="limit"/> : lus, ni écartés ni en cours d'ajout, sans identifiant ni état ;
-    /// puis ceux restés <see cref="ClipState.Missing"/> (moins de 2 essais, vérifiés il y a 7 jours ou plus). Rang décroissant (sans rang à la fin).
+    /// puis ceux restés <see cref="ClipState.Missing"/> (moins de 2 essais, vérifiés il y a 7 jours ou plus). Les neufs d'abord, puis les à retenter, chaque groupe par rang décroissant (sans rang à la fin).
     /// </summary>
     Task<IReadOnlyList<ClipTarget>> ListClipTargetsAsync(int limit, DateTimeOffset now, CancellationToken ct);
 
