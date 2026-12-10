@@ -28,8 +28,10 @@ public sealed class SpotifyPlaylistSource(
                 return new PlaylistReading.NotFound();
             case SpotifyLookup.Found found:
                 return await ConvertAsync(found.Playlist, Math.Min(maxTracks, SpotifyEmbedClient.EmbedLimit), ct);
-            default:
+            case SpotifyLookup.Unavailable:
                 return new PlaylistReading.SpotifyUnavailable();
+            default:
+                throw new InvalidOperationException("Résultat de lecture Spotify inconnu.");
         }
     }
 

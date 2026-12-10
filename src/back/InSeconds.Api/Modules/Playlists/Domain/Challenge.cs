@@ -12,9 +12,10 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 /// </summary>
 public sealed class Challenge
 {
-    /// <summary>La borne de la colonne du titre de la playlist.</summary>
+    /// <summary>La borne de la colonne de l'identifiant de la playlist Spotify (22 caractères aujourd'hui).</summary>
     public const int SpotifyPlaylistIdLength = 32;
 
+    /// <summary>La borne de la colonne du titre de la playlist.</summary>
     public const int PlaylistTitleLength = 100;
 
     /// <summary>La borne de la colonne de l'adresse de l'image de la playlist.</summary>

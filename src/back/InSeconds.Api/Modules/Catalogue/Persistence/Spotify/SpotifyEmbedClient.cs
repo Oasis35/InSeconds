@@ -110,7 +110,11 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
         {
             using var document = JsonDocument.Parse(match.Groups["json"].Value);
             if (!TryGetEntity(document.RootElement, out var entity))
-                return new SpotifyLookup.NotFound();
+            {
+                // Pas d'entité du tout : la page n'a plus la forme attendue, rien ne s'en conclut (piège 16), jamais un « introuvable ».
+                SpotifyLog.Unreadable(logger, 200);
+                return new SpotifyLookup.Unavailable();
+            }
             if (!entity.TryGetProperty("trackList", out var list) || list.ValueKind != JsonValueKind.Array)
                 return new SpotifyLookup.NotFound();
 

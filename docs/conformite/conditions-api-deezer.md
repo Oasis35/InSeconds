@@ -22,7 +22,7 @@ Aucun texte n'interdit les jeux ni de jouer une partie de l'extrait. La charte l
 La discussion communauté répond à la même question (un blind test qui fait deviner l'année ou le titre) :
 > « If it's not for commercial purposes, then yes, you can. Don't forget to mention that the information and audio are from Deezer, and that's all :) »
 
-Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer : elle est cohérente avec les conditions mais ne les engage pas. Par contraste, Spotify interdit expressément les jeux et quiz dans ses conditions développeur ; Deezer ne contient rien de tel.
+Cette réponse vient d'un membre de la communauté, pas d'un employé de Deezer : elle est cohérente avec les conditions mais ne les engage pas. Par contraste, Spotify interdit expressément les jeux et quiz dans ses conditions développeur ; Deezer ne contient rien de tel. Le « Blind test maison » lit pourtant, pour les testeurs seulement, la page d'intégration publique d'une playlist Spotify (artiste et titre, jamais d'audio ni d'image) : risque connu et assumé, voir `architecture/decisions.md`. Le piège 47 vaut pour Deezer ; les noms lus chez Spotify ne sont pas gardés au-delà du défi.
 
 ### 2. Lecture des extraits dans le navigateur : conforme
 

@@ -30,15 +30,16 @@ public static partial class SpotifyMatching
         var title = Normalize(wanted.Title);
         var artists = Normalize(wanted.Artist);
         var first = Normalize(FirstArtist(wanted.Artist));
-        return candidates.FirstOrDefault(c =>
-            !string.IsNullOrEmpty(c.PreviewUrl) && SameTitle(title, Normalize(c.Title)) && SameArtist(first, artists, Normalize(c.Artist)));
+        var playable = candidates.Where(c => !string.IsNullOrEmpty(c.PreviewUrl) && SameArtist(first, artists, Normalize(c.Artist))).ToList();
+        // Le même titre d'abord, puis seulement un titre qui le prolonge (« Love » pour « Love Story ») : la version exacte passe avant une variante.
+        return playable.FirstOrDefault(c => title.Length > 0 && Normalize(c.Title) == title) ?? playable.FirstOrDefault(c => SameTitle(title, Normalize(c.Title)));
     }
 
     private static bool SameTitle(string wanted, string found) =>
         wanted.Length > 0 && (wanted == found || found.StartsWith(wanted + " ", StringComparison.Ordinal) || wanted.StartsWith(found + " ", StringComparison.Ordinal));
 
     private static bool SameArtist(string first, string all, string found) =>
-        found.Length > 0 && (found == first || all.Contains(found, StringComparison.Ordinal) || found.Contains(first, StringComparison.Ordinal));
+        first.Length > 0 && found.Length > 0 && (found == first || all.Contains(found, StringComparison.Ordinal) || found.Contains(first, StringComparison.Ordinal));
 
     private static string FirstArtist(string artists)
     {

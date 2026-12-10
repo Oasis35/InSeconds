@@ -80,14 +80,14 @@ public class SpotifyPlaylistTests
     }
 
     [Fact]
-    public void Page_WithoutAPlaylist_IsNotFound_AndAPageWithoutTheExpectedShapeIsUnavailable()
+    public void Page_WithoutAnEntity_IsUnavailable_AndAnEntityWithoutTracksIsNotFound()
     {
         var empty = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{}}}"), NullLogger.Instance);
         var noList = SpotifyEmbedClient.Parse(Id, Page("{\"props\":{\"pageProps\":{\"state\":{\"data\":{\"entity\":{\"type\":\"playlist\"}}}}}}"), NullLogger.Instance);
         var changed = SpotifyEmbedClient.Parse(Id, "<html>autre chose</html>", NullLogger.Instance);
         var broken = SpotifyEmbedClient.Parse(Id, Page("{pas du json"), NullLogger.Instance);
 
-        Assert.IsType<SpotifyLookup.NotFound>(empty);
+        Assert.IsType<SpotifyLookup.Unavailable>(empty);
         Assert.IsType<SpotifyLookup.NotFound>(noList);
         Assert.IsType<SpotifyLookup.Unavailable>(changed);
         Assert.IsType<SpotifyLookup.Unavailable>(broken);
@@ -111,6 +111,15 @@ public class SpotifyPlaylistTests
 
         Assert.Equal(3, SpotifyMatching.Pick(wanted, candidates)?.DeezerTrackId);
         Assert.Null(SpotifyMatching.Pick(wanted, [Deezer(5, "Beyoncé", "Haloween"), Deezer(6, "Autre", "Halo")]));
+    }
+
+    [Fact]
+    public void Matching_PrefersTheExactTitle_AndAnArtistWithoutLettersNeverMatchesEveryone()
+    {
+        var wanted = new SpotifyTrack("Artiste", "Love");
+
+        Assert.Equal(2, SpotifyMatching.Pick(wanted, [Deezer(1, "Artiste", "Love Story"), Deezer(2, "Artiste", "Love")])?.DeezerTrackId);
+        Assert.Null(SpotifyMatching.Pick(new SpotifyTrack("!!!", "Love"), [Deezer(3, "Quelqu'un", "Love")]));
     }
 
     [Fact]

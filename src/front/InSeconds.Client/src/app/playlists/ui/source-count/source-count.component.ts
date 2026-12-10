@@ -14,19 +14,19 @@ import { TranslatePipe } from '@ngx-translate/core';
     <div class="flex flex-col gap-2">
       <span class="flex items-center gap-1.5 text-[15px] tabular-nums whitespace-nowrap" style="color:var(--text-hi)" data-testid="source-count">
         {{ 'playlists.source.found' | translate: { found: found(), read: read() } }}
-        <button type="button" class="inline-flex shrink-0 items-center justify-center rounded-full text-xs font-bold italic"
-                style="width:24px;height:24px;font-family:var(--font-display)"
-                [style.border]="open() ? '1px solid var(--color-accent-2)' : '1px solid var(--border-strong)'"
-                [style.color]="open() ? 'var(--color-accent-2)' : 'var(--text-muted)'" style.background="var(--bg-surface-2)"
+        <button type="button" class="relative inline-flex shrink-0 items-center justify-center rounded-full text-xs font-bold italic before:absolute before:-inset-2.5 before:content-['']"
+                style="width:24px;height:24px;font-family:var(--font-display);background:var(--bg-surface-2)"
+                [style.border]="open() ? '1px solid var(--text-hi)' : '1px solid var(--border-strong)'"
+                [style.color]="open() ? 'var(--text-hi)' : 'var(--text-muted)'"
                 [attr.aria-expanded]="open()" [attr.aria-label]="'playlists.source.explain' | translate" data-testid="source-info"
                 (click)="open.set(!open())">i</button>
       </span>
       <div class="w-full overflow-hidden rounded-full" style="height:6px;background:var(--bg-surface-2);border:1px solid var(--border-medium)" aria-hidden="true">
-        <div class="h-full" style="background:var(--color-accent-2)" [style.width.%]="percent()"></div>
+        <div class="h-full" style="background:var(--color-accent-3)" [style.width.%]="percent()"></div>
       </div>
     </div>
     @if (open()) {
-      <div class="mt-3 flex flex-col gap-1.5 rounded-xl p-3 text-sm leading-snug" style="background:var(--bg-surface-2);border:1px solid var(--border-medium);color:var(--text-light)" data-testid="source-explain">
+      <div class="mt-3 flex flex-col gap-1.5 rounded-(--radius-card) p-3 text-sm leading-snug" style="background:var(--bg-surface-2);border:1px solid var(--border-medium);color:var(--text-light)" data-testid="source-explain">
         <span>{{ 'playlists.source.convert' | translate }}</span>
         @if (capped()) {
           <span data-testid="source-cap">{{ 'playlists.source.cap' | translate }}</span>
