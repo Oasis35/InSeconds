@@ -5,7 +5,7 @@ import { AnsweredTrack, DailySettings, DailyToday, DayStats } from '../domain/da
 import { DailyScreen, PeekContext, isRecapScreen, refocusContext, screenAfterToday } from '../domain/daily-screen';
 import { formatCountdown, secondsUntilMidnightUtc, todayUtc } from '../../core/game-day/game-day';
 import { EMPTY_STREAK, Streak, pluralKey } from '../domain/streak';
-import { maxDayScore, scoreVerdict } from '../domain/verdict';
+import { maxDayScore, scoreVerdict } from '../../gameplay/domain/verdict';
 import { GuestTileDismissal, guestTile, recapToasts } from '../domain/toasts';
 import { DailyApi } from './daily.api';
 
