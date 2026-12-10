@@ -7,7 +7,7 @@ Lecture des textes de YouTube (décembre 2026). Ce n'est pas un avis juridique. 
 ## Ce qui est utilisé
 
 - **YouTube Data API v3, depuis le serveur seulement** : `search.list` (100 unités de quota, pour trouver le clip d'un candidat) et `videos.list` (1 unité, 50 identifiants au plus, pour le titre, la chaîne, la durée, les vues et le caractère « embarquable »). Le client est le projet `InSeconds.YouTube`. L'usage est interne : l'administrateur choisit un clip pour décider d'un morceau ; YouTube n'est pas une source de candidats ni de contenu pour les joueurs.
-- **Le lecteur intégré** (iframe), dans la fenêtre « Voir la vidéo » du sas `/admin/a-valider`, vue par l'administrateur seul. Aucun joueur ne charge le lecteur, aucune image ni miniature YouTube n'est affichée nulle part.
+- **Le lecteur intégré** (iframe), dans la fenêtre « Voir la vidéo » du sas `/admin/a-valider`, vue par l'administrateur seul. Aucun joueur ne charge le lecteur, aucune miniature ni image de vidéo YouTube (seuls les logos de marque, copiés dans `public/logos`, sont affichés).
 
 ## Les règles suivies et où elles sont tenues
 
@@ -34,11 +34,11 @@ Reprise des règles de la page Player Parameters et des règles du lecteur inté
 
 | Règle | Où elle est tenue |
 |---|---|
-| Au moins 200 x 200 px, contrôles compris (480 x 270 recommandé) | Fenêtre `candidate-video-dialog` : 16:9, `min-height` et `min-width` de 200 px ; téléphone pleine largeur (320 x 200, 375 x 211, 412 x 232), PC 640 x 360 dans une fenêtre de 672 px (`styles.scss`) |
+| Au moins 200 x 200 px, contrôles compris (480 x 270 recommandé) | Fenêtre `candidate-video-dialog` : 16:9, `min-height` et `min-width` de 200 px ; téléphone pleine largeur (320 x 200, 375 x 211, 412 x 232), PC environ 640 x 360 dans une fenêtre de 672 px (environ : le cadre de 1 px et la marge retirent quelques pixels ; sur téléphone, la largeur de l'écran moins 2 px) (`styles.scss`) |
 | Rien par-dessus le lecteur | Titre et croix (44 px) au-dessus, chaîne, vues, lien et note en dessous ; fermeture par la croix, Échap ou un clic à côté. Spec : « le titre et la croix sont au-dessus du lecteur » |
 | Pas de lecture en arrière-plan | L'iframe n'est créée qu'à l'ouverture de la fenêtre et détruite à sa fermeture (le composant disparaît avec elle). Spec : « l'iframe est détruite à la fermeture » |
 | Pas de lecture automatique | `autoplay=0` dans l'adresse ; la page coupe en plus l'extrait Deezer à l'ouverture |
-| Pas de modification du lecteur, des publicités ni des contrôles | Aucun style ni script sur l'iframe, pas d'API JavaScript (`enablejsapi` absent) |
+| Pas de modification du lecteur, des publicités ni des contrôles | Aucune modification du contenu ni des commandes du lecteur (pas d'overlay, pas d'`enablejsapi`) |
 | Le Referer n'est jamais supprimé | `referrerpolicy="strict-origin-when-cross-origin"` sur l'iframe ; `Referrer-Policy: strict-origin-when-cross-origin` sur chaque `location` du front (`nginx/security-headers.conf`) |
 | Une vidéo non embarquable ne s'ouvre pas | Bouton « Voir la vidéo » grisé avec sa raison ; la page refuse aussi. Reste « Ouvrir sur YouTube » (nouvel onglet) |
 | Aucune adresse arbitraire dans l'iframe | `youtubeEmbedUrl` (domaine pur) ne rend une adresse que pour un identifiant de 11 caractères `A-Za-z0-9_-` ; le seul `bypassSecurityTrustResourceUrl` est appliqué à cette adresse. Spec : un identifiant hostile ne donne aucune iframe |
@@ -61,6 +61,7 @@ Reprise des règles de la page Player Parameters et des règles du lecteur inté
 - Documentation lue par résumés (voir en tête), pas dans le texte intégral.
 - Le comportement exact des cookies du mode `youtube-nocookie.com` n'est pas confirmé par la documentation officielle lue.
 - La lecture « un identifiant avec notre état est hors de la règle des 30 jours » est une interprétation ; la revérification hebdomadaire la rend sans objet tant que la fonction est ouverte.
+- Les logos YouTube viennent du kit de marque fourni par le propriétaire (les versions numériques blanches officielles) ; ils n'ont pas été comparés aux règles de marque au-delà de cela.
 - Aucune demande d'audit de conformité n'a été faite auprès de YouTube.
 
 ## Ce que fait le propriétaire (Clément)
