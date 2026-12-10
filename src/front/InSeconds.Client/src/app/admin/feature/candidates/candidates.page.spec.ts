@@ -462,6 +462,145 @@ describe('CandidatesPage', () => {
       expect(vi.mocked(api.listVideos).mock.calls.length).toBeGreaterThan(reads);
     });
 
+    it('une erreur d\'API à l\'enregistrement (coupure, 500) garde l\'aperçu, comme un refus passager', async () => {
+      const page = await openChange({ setVideo: vi.fn(async () => { throw problem(500, 'common.unexpected'); }) });
+      await paste(page, 'youtu.be/xyz');
+
+      page.q('candidate-youtube-confirm').click();
+      await page.settle();
+
+      expect(page.q('candidate-youtube-error')).not.toBeNull();
+      expect(page.q('candidate-youtube-preview')).not.toBeNull();
+      expect(page.q('candidate-youtube-confirm')).not.toBeNull();
+    });
+
+    it.each(['preview', 'save'] as const)('« non configuré » à %s ferme l\'étape et relit les vidéos : le bloc YouTube disparaît', async step => {
+      let reads = 0;
+      const notConfigured = { ok: false as const, refusal: 'notConfigured' as const };
+      const page = await openChange({
+        listVideos: vi.fn(async () => (reads++ === 0
+          ? { configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail() }] }
+          : { configured: false, unavailable: false, items: [] })),
+        previewVideo: vi.fn(async () => (step === 'preview' ? notConfigured : { ok: true as const, value: videoDetail() })),
+        setVideo: vi.fn(async () => notConfigured),
+      });
+      const readsBefore = vi.mocked(api.listVideos).mock.calls.length;
+      await paste(page, 'youtu.be/xyz');
+      if (step === 'save') {
+        page.q('candidate-youtube-confirm').click();
+        await page.settle();
+      }
+
+      expect(vi.mocked(api.listVideos).mock.calls.length).toBeGreaterThan(readsBefore);
+      expect(page.q('candidate-youtube-panel')).toBeNull();
+      expect(page.q('candidate-youtube-error')).toBeNull();
+    });
+
+    describe('un appel en retard ne touche pas une étape plus récente', () => {
+      /** Une promesse qu'on libère à la main, pour garder un appel « en vol ». */
+      function gate<T>() {
+        let release!: (value: T) => void;
+        const promise = new Promise<T>(resolve => { release = resolve; });
+        return { promise, release };
+      }
+
+      const toggleRow = async (page: Awaited<ReturnType<typeof render>>) => { page.q('candidate-indicators').click(); await page.settle(); };
+      const openField = async (page: Awaited<ReturnType<typeof render>>) => {
+        page.q('candidate-youtube-change').click();
+        await page.settle();
+        const field = page.q<HTMLInputElement>('candidate-youtube-field');
+        field.value = 'youtu.be/xyz';
+        field.dispatchEvent(new Event('input'));
+        await page.settle();
+      };
+
+      it('un ancien enregistrement réussi ne referme pas le nouveau panneau, dont l\'enregistrement attend encore', async () => {
+        const first = gate<{ ok: true; value: ReturnType<typeof videoDetail> }>();
+        const second = gate<{ ok: true; value: ReturnType<typeof videoDetail> }>();
+        const setVideo = vi.fn<(id: number, value: string) => Promise<{ ok: true; value: ReturnType<typeof videoDetail> }>>()
+          .mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+        const page = await render(clipApi({ setVideo }));
+        await toggleRow(page);
+        await openField(page);
+        page.q('candidate-youtube-verify').click();
+        await page.settle();
+        page.q('candidate-youtube-confirm').click();
+        await page.settle();
+
+        await toggleRow(page);
+        await toggleRow(page);
+        await openField(page);
+        page.q('candidate-youtube-verify').click();
+        await page.settle();
+        page.q('candidate-youtube-confirm').click();
+        await page.settle();
+        expect(setVideo).toHaveBeenCalledTimes(2);
+
+        first.release({ ok: true, value: videoDetail() });
+        await page.settle();
+        expect(page.q('candidate-youtube-field')).not.toBeNull();
+        expect(page.q('candidate-youtube-confirm').textContent).toContain('admin.candidates.youtube.working');
+
+        second.release({ ok: true, value: videoDetail() });
+        await page.settle();
+        expect(page.q('candidate-youtube-field')).toBeNull();
+      });
+
+      it('un ancien aperçu ne remplace pas le nouveau', async () => {
+        const first = gate<{ ok: true; value: ReturnType<typeof videoDetail> }>();
+        const second = gate<{ ok: true; value: ReturnType<typeof videoDetail> }>();
+        const previewVideo = vi.fn<(value: string) => Promise<{ ok: true; value: ReturnType<typeof videoDetail> }>>()
+          .mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+        const page = await render(clipApi({ previewVideo }));
+        await toggleRow(page);
+        await openField(page);
+        page.q('candidate-youtube-verify').click();
+        await page.settle();
+
+        await toggleRow(page);
+        await toggleRow(page);
+        await openField(page);
+        page.q('candidate-youtube-verify').click();
+        await page.settle();
+
+        first.release({ ok: true, value: videoDetail({ title: 'Ancien' }) });
+        await page.settle();
+        expect(page.q('candidate-youtube-preview')).toBeNull();
+        expect(page.q('candidate-youtube-verify').textContent).toContain('admin.candidates.youtube.working');
+
+        second.release({ ok: true, value: videoDetail({ title: 'Nouveau' }) });
+        await page.settle();
+        expect(page.q('candidate-youtube-preview-title').textContent).toContain('Nouveau');
+      });
+
+      it('un ancien retrait en erreur n\'efface pas l\'étape du nouveau retrait', async () => {
+        const first = gate<void>();
+        const second = gate<void>();
+        const removeVideo = vi.fn<(id: number) => Promise<void>>().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+        const page = await render(clipApi({ removeVideo }));
+        await toggleRow(page);
+        page.q('candidate-youtube-remove').click();
+        await page.settle();
+
+        await toggleRow(page);
+        await toggleRow(page);
+        page.q('candidate-youtube-remove').click();
+        await page.settle();
+        expect(removeVideo).toHaveBeenCalledTimes(2);
+
+        first.promise.catch(() => undefined);
+        await page.settle();
+        expect(page.q('candidate-youtube-remove').textContent).toContain('admin.candidates.youtube.working');
+        first.release();
+        await page.settle();
+
+        expect(page.q('candidate-youtube-remove').textContent).toContain('admin.candidates.youtube.working');
+        second.release();
+        await page.settle();
+        expect(page.q('candidate-youtube-remove').textContent).not.toContain('admin.candidates.youtube.working');
+      });
+    });
+
     it('un refus à l\'enregistrement reste sous le champ', async () => {
       const page = await openChange({ setVideo: vi.fn(async () => ({ ok: false as const, refusal: 'notFound' as const })) });
       await paste(page, 'youtu.be/xyz');

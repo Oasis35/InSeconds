@@ -324,11 +324,26 @@ describe('CandidateYoutubePanelComponent', () => {
   });
 
   it('les boutons ont 44 px de haut, « Retirer la vidéo » comprise, et les deux liens leur petite icône', () => {
-    const { q } = render();
+    const { q, fixture, type, flow } = render();
 
     for (const id of ['candidate-youtube-watch', 'candidate-youtube-change', 'candidate-youtube-remove']) {
       expect(q(id)!.getBoundingClientRect().height, id).toBeGreaterThanOrEqual(44);
     }
+    // Les boutons du champ ont la même hauteur tactile.
+    q('candidate-youtube-change')!.click();
+    fixture.detectChanges();
+    type('youtu.be/abc');
+    q('candidate-youtube-verify')!.click();
+    flow({ preview: videoDetail() });
+    for (const id of ['candidate-youtube-confirm', 'candidate-youtube-cancel']) {
+      expect(q(id)!.getBoundingClientRect().height, id).toBeGreaterThanOrEqual(44);
+    }
+    flow({ preview: null });
+    type('youtu.be/autre');
+    expect(q('candidate-youtube-verify')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    fixture.componentRef.setInput('flow', null);
+    q('candidate-youtube-cancel')!.click();
+    fixture.detectChanges();
     expect(q('candidate-youtube-remove')!.hasAttribute('appbutton') || q('candidate-youtube-remove')!.classList.contains('app-button--ghost')).toBe(true);
     for (const id of ['candidate-youtube-open', 'candidate-youtube-search']) {
       expect(q(id)!.querySelector('svg[aria-hidden="true"]'), id).not.toBeNull();

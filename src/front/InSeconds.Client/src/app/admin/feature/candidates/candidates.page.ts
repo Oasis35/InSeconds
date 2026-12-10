@@ -250,37 +250,42 @@ export class CandidatesPage {
     this.videoFlows.set(next);
   }
 
-  /** L'appel de ce candidat est toujours attendu (sa ligne ne s'est pas repliée entre-temps : sinon le résultat n'a plus d'endroit où s'afficher). */
-  private stillWorking(candidateId: number, kind: NonNullable<VideoFlow['working']>): boolean {
-    return this.videoFlows().get(candidateId)?.working === kind;
+  /** L'étape posée par l'appel est toujours celle du candidat : sinon la ligne s'est repliée (ou un autre appel a commencé) et le résultat n'a plus d'endroit où s'afficher. */
+  private isCurrent(candidateId: number, started: VideoFlow): boolean {
+    return this.videoFlows().get(candidateId) === started;
   }
 
   /** Lit le lien collé sans rien enregistrer : l'aperçu ou une phrase d'erreur revient dans le bloc YouTube. */
   protected async previewVideo(candidateId: number, value: string): Promise<void> {
-    this.setFlow(candidateId, { candidateId, preview: null, errorKey: null, working: 'preview' });
+    const started: VideoFlow = { candidateId, preview: null, errorKey: null, working: 'preview' };
+    this.setFlow(candidateId, started);
     const result = await this.store.previewVideo(value);
-    if (!this.stillWorking(candidateId, 'preview')) return;
+    if (!this.isCurrent(candidateId, started)) return;
     if (result.kind === 'error') this.setFlow(candidateId, { candidateId, preview: null, errorKey: errorMessageKey(result.error.code), working: null });
+    else if (!result.outcome.ok && result.outcome.refusal === 'notConfigured') this.dropAndRereadVideos(candidateId);
     else if (!result.outcome.ok) this.setFlow(candidateId, { candidateId, preview: null, errorKey: refusalKey(result.outcome.refusal), working: null });
     else this.setFlow(candidateId, { candidateId, preview: result.outcome.value, errorKey: null, working: null });
   }
 
   /**
-   * Retient la vidéo du lien collé ; le store relit ensuite la liste et les vidéos. Réussi, l'étape est oubliée (le bloc referme son champ). Un refus
-   * passager (YouTube indisponible, quota épuisé, coupure) garde l'aperçu et « C'est le bon » pour réessayer ; un verdict stable (lien invalide, vidéo
+   * Retient la vidéo du lien collé ; le store relit ensuite la liste et les vidéos. Réussi, l'étape est oubliée (le bloc referme son champ). YouTube
+   * qui n'est plus branché ferme l'étape (le bloc disparaît à la relecture). Un refus passager (YouTube indisponible, quota épuisé) et une erreur d'API
+   * (coupure, 500 : rien ne dit que le lien est mauvais) gardent l'aperçu et « C'est le bon » pour réessayer ; un verdict stable (lien invalide, vidéo
    * introuvable) efface l'aperçu.
    */
   protected async saveVideo(candidateId: number, value: string): Promise<void> {
     const preview = this.videoFlows().get(candidateId)?.preview ?? null;
-    this.setFlow(candidateId, { candidateId, preview, errorKey: null, working: 'save' });
+    const started: VideoFlow = { candidateId, preview, errorKey: null, working: 'save' };
+    this.setFlow(candidateId, started);
     const result = await this.store.setVideo(candidateId, value);
-    if (!this.stillWorking(candidateId, 'save')) return;
+    if (!this.isCurrent(candidateId, started)) return;
     if (result.kind === 'outcome' && result.outcome.ok) {
       this.setFlow(candidateId, null);
-      return;
-    }
-    if (result.kind === 'error') this.setFlow(candidateId, { candidateId, preview, errorKey: errorMessageKey(result.error.code), working: null });
-    else if (!result.outcome.ok) {
+    } else if (result.kind === 'error') {
+      this.setFlow(candidateId, { candidateId, preview, errorKey: errorMessageKey(result.error.code), working: null });
+    } else if (!result.outcome.ok && result.outcome.refusal === 'notConfigured') {
+      this.dropAndRereadVideos(candidateId);
+    } else if (!result.outcome.ok) {
       const refusal = result.outcome.refusal;
       const transient = refusal === 'unavailable' || refusal === 'quotaExceeded';
       this.setFlow(candidateId, { candidateId, preview: transient ? preview : null, errorKey: refusalKey(refusal), working: null });
@@ -288,10 +293,17 @@ export class CandidatesPage {
   }
 
   protected async removeVideo(candidateId: number): Promise<void> {
-    this.setFlow(candidateId, { candidateId, preview: null, errorKey: null, working: 'remove' });
+    const started: VideoFlow = { candidateId, preview: null, errorKey: null, working: 'remove' };
+    this.setFlow(candidateId, started);
     const error = await this.store.removeVideo(candidateId);
-    if (!this.stillWorking(candidateId, 'remove')) return;
+    if (!this.isCurrent(candidateId, started)) return;
     this.setFlow(candidateId, error === null ? null : { candidateId, preview: null, errorKey: errorMessageKey(error.code), working: null });
+  }
+
+  /** YouTube n'est plus branché (clé retirée, interrupteur fermé) : l'étape se ferme et les vidéos sont relues, le bloc disparaît quand `configured` tombe. */
+  private dropAndRereadVideos(candidateId: number): void {
+    this.setFlow(candidateId, null);
+    void this.store.reloadVideos();
   }
 
   protected setPriority(event: Event): void {

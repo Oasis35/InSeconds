@@ -310,6 +310,9 @@ export const CandidatesStore = signalStore(
       voteOne: (id: number) => voteIds([id], true, false),
       withdrawOne: (id: number) => voteIds([id], false, false),
 
+      /** Relit les vidéos seules (YouTube vient d'annoncer qu'il n'est plus branché : le bloc doit disparaître). */
+      reloadVideos: () => loadVideos(),
+
       /** Relance la lecture des candidats que Deezer n'a pas encore rendus. */
       reread: () => act(async () => { await api.rereadCandidates(); }),
 
