@@ -34,6 +34,13 @@ public sealed class YoutubeOptions
     public int CheckIntervalDays { get; set; } = DefaultCheckIntervalDays;
 
     public int EffectiveMaxSearchesPerRun => MaxSearchesPerRun > 0 ? MaxSearchesPerRun : DefaultMaxSearchesPerRun;
+
+    /// <summary>Un intervalle de 1 à 29 jours : une valeur hors limites (jamais au démarrage, qui la refuse) retombe sur 7 jours. Au-delà de 30 jours, un clip supprimé resterait trop longtemps proposé.</summary>
+    public int EffectiveCheckIntervalDays => IsValidCheckIntervalDays(CheckIntervalDays) ? CheckIntervalDays : DefaultCheckIntervalDays;
+
+    public const int MaxCheckIntervalDays = 29;
+
+    public static bool IsValidCheckIntervalDays(int days) => days is >= 1 and <= MaxCheckIntervalDays;
 }
 
 /// <summary>

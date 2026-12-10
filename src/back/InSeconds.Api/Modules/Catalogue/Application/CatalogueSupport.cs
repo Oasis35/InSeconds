@@ -432,4 +432,13 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1243, Level = LogLevel.Information,
         Message = "Recherche des clips : {Searched} recherche(s), {Found} trouvé(s), {Ambiguous} ambigu(s), {Missing} introuvable(s), {Skipped} sans réponse de YouTube, quota épuisé : {QuotaExhausted}.")]
     public static partial void FindClipsRun(ILogger logger, int searched, int found, int ambiguous, int missing, int skipped, bool quotaExhausted);
+
+    [LoggerMessage(EventId = 1244, Level = LogLevel.Information,
+        Message = "Vérification des clips : rien n'est vérifié ({Reason}).")]
+    public static partial void CheckClipsSkipped(ILogger logger, string reason);
+
+    // Des compteurs seulement : jamais un identifiant de vidéo.
+    [LoggerMessage(EventId = 1245, Level = LogLevel.Information,
+        Message = "Vérification des clips : {Checked} vérifié(s), {StillThere} toujours en ligne, {Gone} disparu(s), quota épuisé : {QuotaExhausted}, YouTube indisponible : {Unavailable}.")]
+    public static partial void CheckClipsRun(ILogger logger, int @checked, int stillThere, int gone, bool quotaExhausted, bool unavailable);
 }

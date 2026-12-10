@@ -16,6 +16,7 @@ public class ScheduledJobsTests(PostgresFixture postgres)
     {
         ["catalogue-refresh"] = "0 23 * * *",
         ["catalogue-find-clips"] = "30 6 * * *",
+        ["catalogue-check-clips"] = "0 5 * * 2",
         ["catalogue-recheck-missing-previews"] = Cron.Never(),
         ["catalogue-reread-artist-fans"] = Cron.Never(),
         ["catalogue-suggest-new"] = "0 9 * * 1",
