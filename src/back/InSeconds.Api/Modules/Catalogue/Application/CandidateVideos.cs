@@ -207,26 +207,32 @@ public static class RemoveCandidateVideoEndpoint
 }
 
 /// <summary>Ce que le bouton a chargé : clé présente et interrupteur général ouvert, et combien de candidats attendent leur recherche.</summary>
-public sealed record YoutubeGate(bool Configured, int Targets);
+public sealed record YoutubeGate(bool Configured, int Targets, bool QuotaExhausted = false);
 
 public static class FindClipsEndpoint
 {
     public static async Task<YoutubeGate> LoadAsync(
-        IOptionsMonitor<YoutubeOptions> options, IVideoDetailsSource source, ICandidateStore candidates, CancellationToken ct)
+        IOptionsMonitor<YoutubeOptions> options, IVideoDetailsSource source, ICandidateStore candidates, SearchQuotaGate quota, CancellationToken ct)
     {
         if (!YoutubeAccess.IsConfigured(options, source))
             return new YoutubeGate(false, 0);
+        if (quota.IsExhausted)
+            return new YoutubeGate(true, 0, QuotaExhausted: true);
         return new YoutubeGate(true, await candidates.CountClipTargetsAsync(ct));
     }
 
-    public static ProblemDetails Validate(YoutubeGate gate) => gate.Configured ? WolverineContinue.NoProblems : CatalogueProblems.YoutubeNotConfigured();
+    public static ProblemDetails Validate(YoutubeGate gate) =>
+        !gate.Configured ? CatalogueProblems.YoutubeNotConfigured()
+        : gate.QuotaExhausted ? CatalogueProblems.YoutubeQuotaExceeded()
+        : WolverineContinue.NoProblems;
 
     /// <summary>
     /// <c>POST /api/admin/catalogue/youtube/find-clips</c> : le bouton de « Sources » : met un passage de recherche en file **en arrière-plan** (la requête ne
     /// l'attend pas : il peut durer plusieurs minutes), <c>FindClipsEnabled</c> ignoré (le message porte <c>Manual</c>). Rend <c>{ count }</c>, les candidats
     /// mis en file : ceux qui attendent une recherche, au plus <c>MaxSearchesPerRun</c> (le plafond du passage). Aucun candidat à chercher : <c>count</c>
     /// à zéro et aucun message. Deux clics de suite ne font pas deux passages en parallèle (un verrou de processus les sérialise ; le second ne trouve
-    /// plus rien à chercher). 503 <c>catalogue.youtube_not_configured</c> sans clé ou interrupteur général fermé, avant toute mise en file.
+    /// plus rien à chercher). 503 <c>catalogue.youtube_not_configured</c> sans clé ou interrupteur général fermé, 503 <c>catalogue.youtube_quota_exceeded</c> quand la porte
+    /// du quota est fermée (le passage ne ferait rien), avant toute mise en file.
     /// </summary>
     [WolverinePost("/api/admin/catalogue/youtube/find-clips", OperationId = "findClips")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]

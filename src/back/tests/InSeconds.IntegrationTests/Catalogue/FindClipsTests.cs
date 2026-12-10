@@ -96,9 +96,11 @@ public partial class FindClipsTests(PostgresFixture postgres)
         return await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<FindClipsReport>(command, Ct);
     }
 
-    private static Task LookupAsync(CatalogueApi app, params int[] ids) =>
-        app.Api.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope().ServiceProvider.GetRequiredService<IMessageBus>()
-            .InvokeAsync(new LookupCandidateVideos(ids), Ct);
+    private static async Task LookupAsync(CatalogueApi app, params int[] ids)
+    {
+        await using var scope = app.Api.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync(new LookupCandidateVideos(ids), Ct);
+    }
 
     private static Task<string?> VideoIdAsync(CatalogueApi app, int id) =>
         app.Api.ScalarAsync<string?>($"SELECT youtube_video_id FROM catalogue.candidates WHERE id = {id}");
@@ -517,4 +519,100 @@ public partial class FindClipsTests(PostgresFixture postgres)
         foreach (var id in new[] { dismissed, toPool, unread })
             Assert.Null(await StateAsync(app, id));
     }
+
+    private static void RefuseSearches(CatalogueApi app, HttpStatusCode status, string body = "") =>
+        app.Api.FakeYouTube.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
+            request.RequestUri!.AbsolutePath.EndsWith("/search", StringComparison.Ordinal)
+                ? new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") }
+                : null);
+
+    [Fact]
+    public async Task CleRefusee400_LePassageSArreteApresTroisRecherchesDeSuite_RienNeChange()
+    {
+        await using var app = await CreateAsync(On);
+        RefuseSearches(app, HttpStatusCode.BadRequest, """{"error":{"errors":[{"reason":"keyInvalid"}]}}""");
+        var ids = new List<int>();
+        for (var n = 1; n <= 6; n++)
+            ids.Add(await InsertAsync(app, n, rank: 1000 - n));
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(3, Searches(app));
+        Assert.Equal(3, report["searched"]);
+        Assert.Equal(3, report["skipped"]);
+        Assert.Equal(0, report["quotaExhausted"]);
+        foreach (var id in ids)
+        {
+            Assert.Null(await StateAsync(app, id));
+            Assert.Equal(0, await AttemptsAsync(app, id));
+        }
+
+        Assert.False(app.Api.Services.GetRequiredService<SearchQuotaGate>().IsExhausted);
+    }
+
+    [Fact]
+    public async Task DemandeDeRalentir429_LePassageSArreteTout_SansFermerLaPorte()
+    {
+        await using var app = await CreateAsync(On);
+        RefuseSearches(app, HttpStatusCode.TooManyRequests);
+        var id = await InsertAsync(app, 1, rank: 900);
+        await InsertAsync(app, 2, rank: 500);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, Searches(app));
+        Assert.Equal(1, report["skipped"]);
+        Assert.Equal(0, report["quotaExhausted"]);
+        Assert.Null(await StateAsync(app, id));
+        Assert.False(app.Api.Services.GetRequiredService<SearchQuotaGate>().IsExhausted);
+    }
+
+    [Fact]
+    public async Task LimiteJournaliere403_FermeLaPorte()
+    {
+        await using var app = await CreateAsync(On);
+        RefuseSearches(app, HttpStatusCode.Forbidden, """{"error":{"errors":[{"reason":"dailyLimitExceeded"}]}}""");
+        await InsertAsync(app, 1);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(1, report["quotaExhausted"]);
+        Assert.True(app.Api.Services.GetRequiredService<SearchQuotaGate>().IsExhausted);
+    }
+
+    [Fact]
+    public async Task PannesIsolees_EntreDesSucces_NeStoppentPasLePassage()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        for (var n = 1; n <= 6; n++)
+            await InsertAsync(app, n, artist: n % 2 == 1 ? "Artiste down" : null, rank: 1000 - n);
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(6, report["searched"]);
+        Assert.Equal(3, report["skipped"]);
+        Assert.Equal(3, report["found"]);
+    }
+
+    [Fact]
+    public async Task MessageDeLecture_InterrupteursFermes_NAttendPasUnPassageEnCours()
+    {
+        await using var app = await CreateAsync(["Catalogue:Youtube:Enabled", "true"]);
+        var id = await InsertAsync(app, 1);
+        using var turn = await app.Api.Services.GetRequiredService<SearchQuotaGate>().EnterPassAsync(Ct);
+
+        var lookup = LookupAsync(app, id);
+
+        Assert.Same(lookup, await Task.WhenAny(lookup, Task.Delay(TimeSpan.FromSeconds(10), Ct)));
+        await lookup;
+        Assert.Empty(app.Api.FakeYouTube.Requests);
+    }
+
+    [Theory]
+    [InlineData("Countdown Artist", false)]
+    [InlineData("Breakdown", false)]
+    [InlineData("Artiste Down", true)]
+    public void FauxYouTube_LesMotsClesSontDesMotsEntiers(string query, bool expected) =>
+        Assert.Equal(expected, FakeYouTubeHandler.HasWord(query, "down"));
 }

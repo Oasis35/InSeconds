@@ -60,6 +60,28 @@ public sealed class SearchQuotaGate(TimeProvider time)
     private int _searches;
     private bool _exhausted;
 
+    // Un passage de recherche à la fois dans le processus (la tâche, le bouton de Sources et les messages de lecture) : deux passages chercheraient
+    // les mêmes candidats et dépenseraient deux fois le quota. Porté par ce singleton : un verrou par hôte, jamais partagé entre deux hôtes de test.
+    private readonly SemaphoreSlim _onePass = new(1, 1);
+
+    /// <summary>Attend son tour de passage ; le jeton rendu libère le tour.</summary>
+    public async Task<IDisposable> EnterPassAsync(CancellationToken ct)
+    {
+        await _onePass.WaitAsync(ct);
+        return new PassTurn(_onePass);
+    }
+
+    private sealed class PassTurn(SemaphoreSlim semaphore) : IDisposable
+    {
+        private int _released;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0)
+                semaphore.Release();
+        }
+    }
+
     /// <summary>Vrai jusqu'au prochain minuit heure du Pacifique après <see cref="MarkExhausted"/>.</summary>
     public bool IsExhausted
     {
@@ -151,7 +173,8 @@ public sealed record FindClipsInBackground(bool Manual);
 /// <param name="Ambiguous">Clips ambigus (le premier est gardé, l'admin tranche).</param>
 /// <param name="Missing">Aucun clip trouvé (retenté plus tard, dans la limite des essais).</param>
 /// <param name="QuotaExhausted">Vrai : YouTube a répondu « quota épuisé » (ou la porte l'était déjà).</param>
-public sealed record FindClipsReport(bool Enabled, int Searched, int Found, int Ambiguous, int Missing, bool QuotaExhausted)
+/// <param name="Skipped">Recherches sans réponse exploitable (refus, panne, demande de ralentir) : rien n'a changé pour ces candidats.</param>
+public sealed record FindClipsReport(bool Enabled, int Searched, int Found, int Ambiguous, int Missing, bool QuotaExhausted, int Skipped = 0)
 {
     public static FindClipsReport Disabled => new(false, 0, 0, 0, 0, false);
 
@@ -164,6 +187,7 @@ public sealed record FindClipsReport(bool Enabled, int Searched, int Found, int 
         ["ambiguous"] = Ambiguous,
         ["missing"] = Missing,
         ["quotaExhausted"] = QuotaExhausted ? 1 : 0,
+        ["skipped"] = Skipped,
     };
 }
 
@@ -172,9 +196,8 @@ public sealed class ClipFinder(
     ICandidateStore candidates, IVideoSearch search, IVideoDetailsSource details, VideoDetailsCache cache, SearchQuotaGate gate,
     IOptionsMonitor<YoutubeOptions> options, TimeProvider time, ILogger<ClipFinder> logger)
 {
-    // Un passage à la fois dans le processus (la tâche, le bouton de Sources et les messages de lecture) : deux passages chercheraient les mêmes
-    // candidats et dépenseraient deux fois le quota de recherche.
-    private static readonly SemaphoreSlim OnePass = new(1, 1);
+    /// <summary>Recherches de suite sans réponse exploitable après lesquelles le passage s'arrête (une clé refusée ou une panne ne se corrige pas dans le passage).</summary>
+    public const int MaxConsecutiveUnavailable = 3;
 
     /// <summary>Cibles cherchées avant de lire et d'enregistrer : le lot de la spec (un videos.list par lot) est ce groupe, pour borner la perte sur un quota épuisé.</summary>
     public const int SearchGroupSize = 10;
@@ -189,18 +212,19 @@ public sealed class ClipFinder(
 
     private async Task<FindClipsReport> RunAsync(bool manual, Func<int, Task<IReadOnlyList<ClipTarget>>> loadTargets, CancellationToken ct)
     {
-        await OnePass.WaitAsync(ct);
-        try
-        {
-            return await RunLockedAsync(manual, loadTargets, ct);
-        }
-        finally
-        {
-            OnePass.Release();
-        }
+        // Les gardes avant d'attendre (un message aux interrupteurs fermés n'attend pas un passage en cours), puis de nouveau une fois son tour venu.
+        if (Guard(manual) is { } early)
+            return early;
+
+        using var turn = await gate.EnterPassAsync(ct);
+        if (Guard(manual) is { } late)
+            return late;
+
+        return await RunLockedAsync(options.CurrentValue, loadTargets, ct);
     }
 
-    private async Task<FindClipsReport> RunLockedAsync(bool manual, Func<int, Task<IReadOnlyList<ClipTarget>>> loadTargets, CancellationToken ct)
+    /// <summary>Un rapport quand le passage ne doit pas partir (interrupteur, clé, porte du quota), sinon <c>null</c>.</summary>
+    private FindClipsReport? Guard(bool manual)
     {
         var settings = options.CurrentValue;
         if (!settings.Enabled || (!manual && !settings.FindClipsEnabled) || !details.IsConfigured)
@@ -215,11 +239,16 @@ public sealed class ClipFinder(
             return FindClipsReport.Disabled with { Enabled = true, QuotaExhausted = true };
         }
 
+        return null;
+    }
+
+    private async Task<FindClipsReport> RunLockedAsync(YoutubeOptions settings, Func<int, Task<IReadOnlyList<ClipTarget>>> loadTargets, CancellationToken ct)
+    {
         var limit = settings.EffectiveMaxSearchesPerRun;
         var targets = await loadTargets(limit);
         var group = new List<(ClipTarget Target, IReadOnlyList<string> VideoIds)>();
         var tally = new Tally();
-        int searched = 0, skipped = 0, inGroup = 0;
+        int searched = 0, skipped = 0, inGroup = 0, unavailableRun = 0;
         var quota = false;
         foreach (var target in targets)
         {
@@ -237,8 +266,10 @@ public sealed class ClipFinder(
             searched++;
             inGroup++;
             var searchQuota = false;
+            var stopSearching = false;
             if (lookup is VideoSearchLookup.Found f)
             {
+                unavailableRun = 0;
                 group.Add((target, f.VideoIds));
             }
             else if (lookup is VideoSearchLookup.QuotaExceeded)
@@ -249,17 +280,21 @@ public sealed class ClipFinder(
             }
             else
             {
-                // Pas de réponse : rien ne change pour ce candidat, aucun essai n'est compté.
+                // Pas de réponse : rien ne change pour ce candidat, aucun essai n'est compté (piège 16). YouTube qui demande de ralentir arrête le
+                // passage tout de suite (sans fermer la porte : ce n'est pas le quota du jour) ; un refus ou une panne, après trois de suite
+                // (une clé refusée ou une API coupée ne se corrige pas en cours de passage, un accroc isolé oui).
                 skipped++;
+                unavailableRun++;
+                stopSearching = lookup is VideoSearchLookup.RateLimited || unavailableRun >= MaxConsecutiveUnavailable;
             }
 
             // Un groupe plein, ou la recherche qui vient d'épuiser le quota : on lit et on enregistre ce qu'on a (un autre seau de quota est possible).
-            if (searchQuota || inGroup >= SearchGroupSize)
+            if (searchQuota || stopSearching || inGroup >= SearchGroupSize)
             {
                 var stop = !await FlushGroupAsync(group, tally, ct);
                 group.Clear();
                 inGroup = 0;
-                if (stop || searchQuota)
+                if (stop || searchQuota || stopSearching)
                     break;
             }
         }
@@ -270,7 +305,7 @@ public sealed class ClipFinder(
         // Un videos.list sans quota ferme aussi la porte : le compte rendu le dit.
         quota |= gate.IsExhausted;
         CatalogueLog.FindClipsRun(logger, searched, tally.Found, tally.Ambiguous, tally.Missing, skipped, quota);
-        return new FindClipsReport(true, searched, tally.Found, tally.Ambiguous, tally.Missing, quota);
+        return new FindClipsReport(true, searched, tally.Found, tally.Ambiguous, tally.Missing, quota, skipped);
     }
 
     private sealed class Tally

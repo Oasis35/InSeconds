@@ -441,6 +441,19 @@ public class CandidateVideosTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task ChercherLesClips_PorteDuQuotaFermee_503Quota_RienNEstMisEnFile()
+    {
+        await using var app = await CreateAsync(On);
+        await InsertAsync(app, 1);
+        app.Api.Services.GetRequiredService<SearchQuotaGate>().MarkExhausted();
+
+        await AssertProblemAsync(await app.Admin().PostAsync(FindClipsRoute, null, Ct), HttpStatusCode.ServiceUnavailable, "catalogue.youtube_quota_exceeded");
+
+        await Task.Delay(300, Ct);
+        Assert.Empty(app.Api.FakeYouTube.Requests);
+    }
+
+    [Fact]
     public async Task ListeDesCandidats_PorteLIdentifiantEtLEtatDuClip()
     {
         await using var app = await CreateAsync(On);

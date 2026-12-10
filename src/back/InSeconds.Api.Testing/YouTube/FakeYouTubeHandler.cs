@@ -30,7 +30,7 @@ public sealed class FakeYouTubeState
 }
 
 /// <summary>
-/// Le faux YouTube de l'hôte de test (jamais dans l'image de prod) : le vrai client tourne sur ce transport truqué. Conventions par mot
+/// Le faux YouTube de l'hôte de test (jamais dans l'image de prod) : le vrai client tourne sur ce transport truqué. Conventions par mot entier
 /// de la recherche (<c>q</c>) :
 /// <list type="bullet">
 /// <item><description><c>ambiguous</c> : deux vidéos proches (même durée, vues voisines) ;</description></item>
@@ -48,6 +48,10 @@ public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHand
     /// <summary>Un identifiant de vidéo bien formé (11 caractères) pour la <paramref name="n"/>e vidéo de la recherche.</summary>
     public static string VideoIdOf(string tag, int n) => $"{tag}{n}".PadRight(11, 'x')[..11];
 
+    /// <summary>Le mot entier, sans la casse : « Countdown » ou « Breakdown » ne contiennent pas <c>down</c>.</summary>
+    internal static bool HasWord(string text, string word) =>
+        System.Text.RegularExpressions.Regex.IsMatch(text, $@"\b{word}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         state.Record(request);
@@ -61,14 +65,14 @@ public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHand
         if (path.EndsWith("/search", StringComparison.OrdinalIgnoreCase))
         {
             var q = query.GetValueOrDefault("q", string.Empty);
-            if (q.Contains("quota", StringComparison.OrdinalIgnoreCase))
+            if (HasWord(q, "quota"))
                 return Json(QuotaBody, HttpStatusCode.Forbidden);
-            if (q.Contains("down", StringComparison.OrdinalIgnoreCase))
+            if (HasWord(q, "down"))
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
-            if (q.Contains("missing", StringComparison.OrdinalIgnoreCase))
+            if (HasWord(q, "missing"))
                 return Json("""{"items":[]}""");
 
-            var ids = q.Contains("ambiguous", StringComparison.OrdinalIgnoreCase)
+            var ids = HasWord(q, "ambiguous")
                 ? new[] { VideoIdOf("ambigA", 1), VideoIdOf("ambigB", 2) }
                 : [VideoIdOf("found", 1)];
             return Json("{\"items\":[" + string.Join(",", ids.Select(id => "{\"id\":{\"videoId\":\"" + id + "\"}}")) + "]}");
