@@ -75,6 +75,7 @@ test.describe('Blind test maison', () => {
   test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
     await createChallenge(page, api);
     await page.getByTestId('challenge-play').click();
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     const code = codeOf(page);
 
     const guest = await openOtherDevice(browser);
@@ -84,9 +85,10 @@ test.describe('Blind test maison', () => {
 
     // Arrivée : le défi se lit sans rien écrire (pas de cookie joueur tant qu'on n'a pas cliqué sur « Jouer »).
     await expect(guest.getByTestId('play-title')).toHaveText('Road trip E2E');
-    expect((await guest.context().cookies()).find(c => c.name === 'inseconds')).toBeUndefined();
+    expect((await guest.context().cookies()).some(c => c.name === 'inseconds')).toBe(false);
     await guest.getByTestId('play-start').click();
-    expect((await guest.context().cookies()).find(c => c.name === 'inseconds')).toBeDefined();
+    // Le cookie arrive avec l'identité invitée, un peu après le clic.
+    await expect.poll(async () => (await guest.context().cookies()).some(c => c.name === 'inseconds')).toBe(true);
 
     const round = new BlindRoundPage(guest);
     await playTracks(round, 2);
