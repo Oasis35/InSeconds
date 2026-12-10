@@ -223,12 +223,13 @@ describe('CandidateIndicatorsComponent', () => {
       expect(q('candidate-youtube-ambiguous')!.getAttribute('title')).toBe('admin.candidates.indicator.youtubeTitle.ambiguous');
     });
 
-    it('seconde rangée : zone tactile étendue par un pseudo-élément (sans grandir la ligne), colonnes de la case comprises sous lg', () => {
+    it('seconde rangée : vraie hauteur tactile de 44 px (min-h-11), sans calque positionné, colonnes de la case comprises sous lg', () => {
       const { q } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
       const cls = q('candidate-youtube-row')!.className;
 
-      expect(cls).toContain('before:-inset-y-1.5');
-      expect(cls).not.toContain('min-h-11');
+      expect(cls).toContain('min-h-11');
+      expect(cls).not.toContain('before:');
+      expect(cls).not.toContain('relative');
       expect(cls).toContain('col-start-2 col-span-4');
     });
 

@@ -67,7 +67,7 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
       <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
     @if (youtube()) {
-      <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden py-0.5 text-left relative before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
+      <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>
     }

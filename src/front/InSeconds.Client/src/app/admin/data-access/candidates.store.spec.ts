@@ -467,12 +467,23 @@ describe('CandidatesStore', () => {
       expect(store.videosPending()).toBe(false);
     });
 
-    it('est en attente pendant une lecture en cours, et quand YouTube ne répond pas', async () => {
+    it('est en attente pendant une lecture en cours, puis plus une fois les vidéos lues', async () => {
       let release: (value: typeof videos) => void = () => undefined;
       await setup([a], { listVideos: vi.fn(() => new Promise<typeof videos>(resolve => { release = resolve; })) });
       expect(store.videosPending()).toBe(true);
       release(videos);
       await vi.waitFor(() => expect(store.videosPending()).toBe(false));
+    });
+
+    it('reste en attente quand YouTube répond 200 configuré mais unavailable (le détail n\'est pas « disparu »)', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: true, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 10));
+
+      expect(store.videosUnavailable()).toBe(true);
+      expect(store.videosPending()).toBe(true);
     });
 
     it('prévisualise un lien : rend l\'issue typée sans rien enregistrer', async () => {
