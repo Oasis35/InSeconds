@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
+import { VideoOutcome } from '../../domain/videos';
 import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, votesSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
 import { SourcesPage } from './sources.page';
 
@@ -26,11 +27,13 @@ describe('SourcesPage', () => {
     return { el, q, settle, type };
   }
 
-  it('regroupe les tuiles par source : Contributeurs, puis Deezer (son logo en intitulé)', async () => {
+  it('regroupe les tuiles par source : Contributeurs, Deezer, puis YouTube (leur logo en intitulé)', async () => {
     const { el, q } = await render();
 
     const groups = Array.from(el.querySelectorAll('[data-testid^="sources-group-"]')).filter(g => g.tagName === 'SECTION').map(g => g.getAttribute('data-testid'));
-    expect(groups).toEqual(['sources-group-contributors', 'sources-group-deezer']);
+    expect(groups).toEqual(['sources-group-contributors', 'sources-group-deezer', 'sources-group-youtube']);
+    expect(q('sources-group-youtube').contains(q('sources-clips-toggle'))).toBe(true);
+    expect(q('sources-group-youtube-title').querySelector('img')!.getAttribute('src')).toBe('logos/youtube-logo.png');
     expect(q('sources-group-deezer').contains(q('sources-playlists-toggle'))).toBe(true);
     expect(q('sources-group-deezer').contains(q('sources-rhythm-toggle'))).toBe(true);
     expect(q('sources-group-deezer').contains(q('sources-fans-toggle'))).toBe(true);
@@ -76,6 +79,96 @@ describe('SourcesPage', () => {
 
       expect(q('fans-error')).not.toBeNull();
       expect(q('fans-queued')).toBeNull();
+    });
+  });
+
+  describe('clips YouTube', () => {
+    const youtube = (overrides: Partial<ReturnType<typeof sources>['youtube']> = {}) =>
+      ({ configured: true, enabled: true, findClipsEnabled: true, searchesToday: 37, pendingCount: 12, ...overrides });
+    const withYoutube = (overrides = {}) => ({ getSources: vi.fn(async () => sources({ youtube: youtube(overrides) })) });
+
+    it('sans clé : le groupe reste là, avec une phrase, sans interrupteur ni bouton', async () => {
+      const { q } = await render();
+
+      expect(q('sources-clips-summary').textContent).toContain('summaryNoKey');
+      expect(q('clips-no-key-help')).not.toBeNull();
+      expect(q('clips-key').textContent).toContain('keyAbsent');
+      expect(q('clips-enabled')).toBeNull();
+      expect(q('clips-find')).toBeNull();
+    });
+
+    it('dit l\'état des deux interrupteurs, sans pouvoir les toucher', async () => {
+      const { q } = await render(withYoutube({ enabled: true, findClipsEnabled: false }));
+
+      expect(q('clips-enabled').tagName).not.toBe('BUTTON');
+      expect(q('clips-enabled').textContent).toContain('clips.open');
+      expect(q('clips-find-enabled').textContent).toContain('clips.closedF');
+      expect(q('clips-key').textContent).toContain('keyPresent');
+    });
+
+    it('dit les recherches du jour et les candidats en attente (absents à zéro)', async () => {
+      const { q } = await render(withYoutube());
+
+      expect(q('clips-searches').textContent).toContain('37');
+      expect(q('clips-pending').textContent).toContain('12');
+      expect(q('sources-clips-summary').textContent).toContain('summaryPending');
+    });
+
+    it('cache la ligne des candidats en attente à zéro', async () => {
+      const { q } = await render(withYoutube({ pendingCount: 0 }));
+
+      expect(q('clips-pending')).toBeNull();
+      expect(q('sources-clips-summary').textContent).not.toContain('summaryPending');
+    });
+
+    it('grise le bouton quand la fonction est fermée', async () => {
+      const { q } = await render(withYoutube({ enabled: false }));
+
+      expect(q<HTMLButtonElement>('clips-find').disabled).toBe(true);
+      expect(q('clips-off-help')).not.toBeNull();
+    });
+
+    it('lance la recherche au clic et dit combien de clips sont en file', async () => {
+      const { q, settle } = await render({ ...withYoutube(), findClips: vi.fn(async (): Promise<VideoOutcome<number>> => ({ ok: true, value: 12 })) });
+
+      expect(q<HTMLButtonElement>('clips-find').disabled).toBe(false);
+      q('clips-find').click();
+      await settle();
+
+      expect(api.findClips).toHaveBeenCalledTimes(1);
+      expect(q('clips-found').textContent).toContain('clips.found');
+      expect(q('clips-quota')).toBeNull();
+    });
+
+    it('quota épuisé : le bouton se grise et la phrase en ambre le dit', async () => {
+      const { q, settle } = await render({ ...withYoutube(), findClips: vi.fn(async (): Promise<VideoOutcome<number>> => ({ ok: false, refusal: 'quotaExceeded' })) });
+
+      q('clips-find').click();
+      await settle();
+
+      expect(q('clips-quota')).not.toBeNull();
+      expect(q<HTMLButtonElement>('clips-find').disabled).toBe(true);
+      expect(q('sources-clips-summary').textContent).toContain('summaryQuota');
+      expect(q('clips-found')).toBeNull();
+    });
+
+    it('clé absente côté serveur : dit l\'erreur, sans compte rendu', async () => {
+      const { q, settle } = await render({ ...withYoutube(), findClips: vi.fn(async (): Promise<VideoOutcome<number>> => ({ ok: false, refusal: 'notConfigured' })) });
+
+      q('clips-find').click();
+      await settle();
+
+      expect(q('clips-error')).not.toBeNull();
+      expect(q('clips-found')).toBeNull();
+    });
+
+    it('dit l\'erreur d\'un refus du serveur', async () => {
+      const { q, settle } = await render({ ...withYoutube(), findClips: vi.fn(async (): Promise<VideoOutcome<number>> => { throw problem(503, 'common.unavailable'); }) });
+
+      q('clips-find').click();
+      await settle();
+
+      expect(q('clips-error')).not.toBeNull();
     });
   });
 
