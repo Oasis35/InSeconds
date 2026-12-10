@@ -1215,9 +1215,13 @@
       "dataSource": {
         "contributors": "Contributeurs",
         "players": "Joueurs",
-        "deezer": "Deezer"
+        "deezer": "Deezer",
+        "youtube": "YouTube"
       },
       "indicator": {
+        "youtubeAmbiguous": "plusieurs vidéos",
+        "youtubeMissing": "introuvable",
+        "youtubeGone": "vidéo indisponible",
         "voteYes": "{{ yes }} oui / {{ total }}",
         "voteFew": "{{ count }} voix",
         "foundTitle": "Taux « Trouvé » des morceaux de l'artiste déjà au pool",

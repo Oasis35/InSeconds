@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AudioPreviewPlayer, PREVIEW_AUDIO_FACTORY, PreviewAudio } from '../../../core/audio-preview/audio-preview.player';
 import { AdminActionBar } from '../../data-access/admin-action-bar';
-import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
+import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake, videoDetail } from '../../data-access/testing/fake-catalogue-api';
 import { Candidate } from '../../domain/candidates';
 import { CandidatesPage } from './candidates.page';
 import { flushMicrotasks } from '../../../core/testing/settle';
@@ -332,5 +332,15 @@ describe('CandidatesPage', () => {
     const { q } = await render({ listCandidates: vi.fn(async () => []) });
 
     expect(q('candidates-empty')).not.toBeNull();
+  });
+
+  it('passe les vidéos du store à la liste : la pastille YouTube, vues en entier', async () => {
+    const withClip = candidate({ id: 1, deezerTrackId: 11, youtubeVideoId: 'abc', youtubeState: 'found' });
+    const { q } = await render({
+      listCandidates: vi.fn(async () => [withClip]),
+      listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail({ views: 3_482_117 }) }] })),
+    });
+
+    expect(q('candidate-data-youtube')).not.toBeNull();
   });
 });

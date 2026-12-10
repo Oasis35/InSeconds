@@ -1,15 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Candidate } from '../../../domain/candidates';
-import { candidate } from '../../../data-access/testing/fake-catalogue-api';
+import { candidate, videoDetail } from '../../../data-access/testing/fake-catalogue-api';
 import { CandidateIndicatorsComponent } from './candidate-indicators.component';
 
 describe('CandidateIndicatorsComponent', () => {
-  function render(value: Candidate, open = false) {
+  function render(value: Candidate, open = false, inputs: Record<string, unknown> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(CandidateIndicatorsComponent);
     fixture.componentRef.setInput('candidate', value);
     fixture.componentRef.setInput('open', open);
+    for (const [name, v] of Object.entries(inputs)) fixture.componentRef.setInput(name, v);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const toggled: number[] = [];
@@ -141,5 +142,77 @@ describe('CandidateIndicatorsComponent', () => {
     const { lines } = render(candidate({ rank: null, artistFans: null, releaseYear: null }));
 
     expect(lines()).toEqual([]);
+  });
+
+  describe('pastille YouTube', () => {
+    const withVideo = { youtubeVideoId: 'abc', youtubeState: 'found' as const };
+
+    it('lue : logo et vues en entier avec séparateur, après la pastille Deezer', () => {
+      const { q, lines } = render(candidate({ ...withVideo, rank: 845_000, artistFans: 4_100_000 }),
+        false, { videosConfigured: true, video: videoDetail({ views: 1_873_402_551 }) });
+
+      // La pastille est rendue deux fois (seconde rangée et emplacement 2xl, l'un des deux masqué par le CSS) : l'ordre se lit sans doublon.
+      expect([...new Set(lines())]).toEqual(['candidate-data-deezer', 'candidate-data-youtube']);
+      expect(q('candidate-youtube-views')!.textContent!.replace(/\s/g, ' ').trim()).toBe('1 873 402 551');
+      expect(q('source-logo-youtube')!.getAttribute('src')).toBe('logos/youtube-logo.png');
+      expect(q('candidate-data-youtube')!.style.background).toContain('--rgb-youtube');
+    });
+
+    it('chargement : barre grise sans texte, la bande reste utilisable', () => {
+      const { q, toggled } = render(candidate({ ...withVideo, rank: 1 }), false, { videosConfigured: true, videosLoading: true });
+
+      expect(q('candidate-youtube-loading')).not.toBeNull();
+      expect(q('candidate-youtube-loading')!.textContent!.trim()).toBe('');
+      q('candidate-indicators')!.click();
+      expect(toggled).toEqual([1]);
+    });
+
+    it('plusieurs vidéos : les vues et le point ambre, le mot seulement sous lg', () => {
+      const { q } = render(candidate({ youtubeVideoId: 'abc', youtubeState: 'ambiguous' }), false, { videosConfigured: true, video: videoDetail({ views: 847_220 }) });
+
+      expect(q('candidate-youtube-ambiguous')).not.toBeNull();
+      expect(q('candidate-youtube-views')).not.toBeNull();
+      expect(q('candidate-youtube-ambiguous-mark')!.querySelector('.lg\\:hidden')).not.toBeNull();
+    });
+
+    it('introuvable, et vidéo indisponible (identifiant absent de la lecture)', () => {
+      const missing = render(candidate({ youtubeState: 'missing' }), false, { videosConfigured: true });
+      expect(missing.q('candidate-youtube-missing')).not.toBeNull();
+
+      TestBed.resetTestingModule();
+      const gone = render(candidate(withVideo), false, { videosConfigured: true, video: null });
+      expect(gone.q('candidate-youtube-gone')).not.toBeNull();
+    });
+
+    it('aucune pastille : sans clé, sans donnée, ou clip retiré', () => {
+      const off = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: false, video: videoDetail() });
+      expect(off.q('candidate-data-youtube')).toBeNull();
+      expect(off.q('candidate-youtube-row')).toBeNull();
+
+      TestBed.resetTestingModule();
+      const none = render(candidate({ rank: 5 }), false, { videosConfigured: true });
+      expect(none.q('candidate-youtube-row')).toBeNull();
+
+      TestBed.resetTestingModule();
+      const cleared = render(candidate({ youtubeVideoId: null, youtubeState: 'cleared', rank: 5 }), false, { videosConfigured: true });
+      expect(cleared.q('candidate-youtube-row')).toBeNull();
+    });
+
+    it('placement : une seconde rangée sous 2xl, un emplacement fixe dès 2xl, un seul rendu actif', () => {
+      const { q, el } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
+
+      expect(q('candidate-youtube-row')!.className).toContain('2xl:hidden');
+      expect(q('candidate-indicators')!.querySelector('.\\32 xl\\:w-52')).not.toBeNull();
+      expect(el.querySelectorAll('button').length).toBe(2);
+    });
+
+    it('rend la bande dépliable (le panneau sert à coller un lien) dès que YouTube est branché et le candidat lu', () => {
+      const closed = render(candidate({ rank: null, artistFans: null }), false, { videosConfigured: true });
+      expect((closed.q('candidate-indicators') as HTMLButtonElement).disabled).toBe(false);
+
+      TestBed.resetTestingModule();
+      const off = render(candidate({ rank: null, artistFans: null }), false, { videosConfigured: false });
+      expect((off.q('candidate-indicators') as HTMLButtonElement).disabled).toBe(true);
+    });
   });
 });
