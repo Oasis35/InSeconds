@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -8,13 +8,17 @@ import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { SoundService } from '../../../core/sound/sound.service';
 import { TrackRoundStore } from '../../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../../gameplay/domain/track-round';
+import { formatSeconds } from '../../../ui/format/format-seconds';
 import { TrackRoundComponent } from '../../../gameplay/feature/track-round/track-round.component';
 import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.component';
 import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { ChallengeShare } from '../../data-access/challenge-share';
 import { PlaylistPlayStore } from '../../data-access/playlist-play.store';
+import { PlayEndComponent } from '../../ui/play-end/play-end.component';
+import { rowsOfAnswers } from '../../ui/play-end/play-rows';
 import { PlayHeaderComponent } from '../../ui/play-header/play-header.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
 
@@ -27,9 +31,9 @@ import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.c
   selector: 'app-play-page',
   imports: [
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, TrackRoundComponent, HintBarComponent, RoundScoreComponent,
-    PlayHeaderComponent, PlaylistCoverComponent,
+    PlayHeaderComponent, PlayEndComponent, PlaylistCoverComponent,
   ],
-  providers: [PlaylistPlayStore, TrackRoundStore],
+  providers: [PlaylistPlayStore, TrackRoundStore, ChallengeShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './play.page.html',
 })
@@ -39,7 +43,9 @@ export class PlayPage {
 
   protected readonly store = inject(PlaylistPlayStore);
   protected readonly language = inject(LanguageService);
+  protected readonly share = inject(ChallengeShare);
   protected readonly sounds = inject(SoundService);
+  private readonly router = inject(Router);
   private readonly chrome = inject(ShellChromeStore);
 
   /** Le message sous « Jouer » quand la partie n'a pas pu se créer. */
@@ -52,10 +58,19 @@ export class PlayPage {
     }
   });
 
+  /** Les lignes du détail de la fin de partie. */
+  protected readonly endRows = computed(() => rowsOfAnswers(this.store.answers()));
+
   constructor() {
     effect(() => {
       const code = this.code();
-      if (code) untracked(() => void this.store.load(code));
+      // Le défi tiré par « Tirer 5 autres » est déjà lu : l'adresse change, la page ne recharge rien.
+      if (code && code !== untracked(() => this.store.challenge()?.code)) untracked(() => void this.store.load(code));
+    });
+    // « Tirer 5 autres » : l'adresse devient celle du nouveau défi (sans empiler l'ancienne dans l'historique).
+    effect(() => {
+      const drawn = this.store.drawnCode();
+      if (drawn && drawn !== untracked(this.code)) untracked(() => void this.router.navigate(['/p', drawn], { replaceUrl: true }));
     });
     // La barre du bas disparaît pendant la manche.
     effect(() => this.chrome.setImmersive(this.store.isPlaying()));
@@ -75,5 +90,15 @@ export class PlayPage {
 
   protected nextTrack(): void {
     this.store.nextTrack();
+  }
+
+  protected sendResult(): void {
+    const challenge = this.store.challenge();
+    if (challenge) void this.share.sendResult(challenge, this.store.shareTracks(), this.store.totalScore(), formatSeconds);
+  }
+
+  protected redraw(): void {
+    this.share.reset();
+    void this.store.redraw();
   }
 }

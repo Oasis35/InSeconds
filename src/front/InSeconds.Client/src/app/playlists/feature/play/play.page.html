@@ -48,14 +48,10 @@
       }
 
       @case ('ended') {
-        <section class="screen-enter flex flex-col gap-3 p-[18px] text-center" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium)" data-testid="play-ended">
-          <app-playlist-cover [url]="store.challenge()?.coverUrl ?? null" />
-          <h1 class="text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)">{{ store.challenge()?.title }}</h1>
-          <p class="tabular-nums" style="font-family:var(--font-score);font-size:2.4rem;font-weight:900;color:var(--text-hi)" data-testid="play-total">{{ store.totalScore() }}
-            <span class="text-sm font-normal" style="font-family:var(--font-body);color:var(--text-muted)">{{ 'daily.round.points' | translate }}</span>
-          </p>
-          <a appButton routerLink="/" [block]="true">{{ 'playlists.play.home' | translate }}</a>
-        </section>
+        <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
+          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()"
+          [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
+          [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
       }
 
       @default {
