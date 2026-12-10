@@ -1,0 +1,126 @@
+import { Page, expect } from '@playwright/test';
+import { test } from '../fixtures/test';
+import { loginAsPlayer } from '../fixtures/player-login';
+import { times } from '../fixtures/sequence';
+import { ApiTestClient } from '../fixtures/api-client';
+import { BlindRoundPage } from '../pages/blind-round.page';
+import { openOtherDevice } from '../pages/login.page';
+
+// Le Blind test maison : un testeur colle une playlist Deezer (le faux Deezer en a douze morceaux), le serveur en tire cinq, le lien `/p/<code>` se joue
+// comme le défi du jour (invité compris, partie reprise après un rechargement) et la fin se termine sur « Tirer 5 autres » pour le créateur seulement.
+
+const PLAYLIST_LINK = 'https://www.deezer.com/fr/playlist/424242';
+
+/** Un testeur connecté qui crée un défi sur la playlist du faux Deezer : la page montre le défi prêt. */
+async function createChallenge(page: Page, api: ApiTestClient): Promise<void> {
+  const playerId = await loginAsPlayer(page, 'testeur-playlists@e2e.test', 'TesteurPlaylists');
+  await api.grantPermission(playerId, 'players.tester');
+  await page.goto('/playlists/new');
+  await page.getByTestId('new-challenge-input').fill(PLAYLIST_LINK);
+  await page.getByTestId('new-challenge-submit').click();
+  await expect(page.getByTestId('challenge-ready')).toBeVisible();
+}
+
+/** Le code du lien `/p/<code>` où la page se trouve. */
+function codeOf(page: Page): string {
+  const code = /\/p\/([^/?#]+)/.exec(page.url())?.[1];
+  if (!code) throw new Error(`Pas de lien de défi dans ${page.url()}`);
+  return code;
+}
+
+/** Joue `count` morceaux à réponse vide, au premier palier. */
+async function playTracks(round: BlindRoundPage, count: number): Promise<void> {
+  await times(count, () => round.playRound(0.5));
+}
+
+test.describe('Blind test maison', () => {
+  test.beforeEach(async ({ api }) => {
+    await api.reset();
+  });
+
+  test('un testeur crée un défi, le joue, voit la fin et tire 5 autres en un tap', async ({ page, api }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
+
+    await page.getByTestId('challenge-play').click();
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    const firstCode = codeOf(page);
+    await expect(page.getByTestId('play-title')).toHaveText('Road trip E2E');
+    await page.getByTestId('play-start').click();
+
+    const header = page.getByTestId('play-header-count');
+    await expect(header).toHaveAttribute('data-current', '1');
+    await expect(header).toHaveAttribute('data-total', '5');
+    await playTracks(new BlindRoundPage(page), 5);
+
+    // La fin : le cadre de la carte du jour, une barre par morceau, le détail ouvert d'office, jamais d'emoji affiché.
+    const end = page.getByTestId('play-ended');
+    await expect(end).toBeVisible();
+    await expect(end.getByTestId('play-end-title')).toHaveText('Road trip E2E');
+    await expect(end.getByTestId('play-total')).toBeVisible();
+    await expect(end.getByTestId('play-bar')).toHaveCount(5);
+    await expect(end.getByTestId('play-detail')).toBeVisible();
+    await expect(end.getByTestId('play-home')).toBeVisible();
+    await expect(end).not.toContainText(/[✅❌]/u);
+
+    // « Tirer 5 autres » : un nouveau lien, et la partie suivante démarre tout de suite sur le premier morceau.
+    await end.getByTestId('play-redraw').click();
+    await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    expect(codeOf(page)).not.toBe(firstCode);
+    await expect(page.getByTestId('play-ended')).toHaveCount(0);
+  });
+
+  test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
+    await createChallenge(page, api);
+    await page.getByTestId('challenge-play').click();
+    const code = codeOf(page);
+
+    const guest = await openOtherDevice(browser);
+    await guest.clock.install({ time: Date.now() });
+    const link = `${new URL(page.url()).origin}/p/${code}`;
+    await guest.goto(link);
+
+    // Arrivée : le défi se lit sans rien écrire (pas de cookie joueur tant qu'on n'a pas cliqué sur « Jouer »).
+    await expect(guest.getByTestId('play-title')).toHaveText('Road trip E2E');
+    expect((await guest.context().cookies()).find(c => c.name === 'inseconds')).toBeUndefined();
+    await guest.getByTestId('play-start').click();
+    expect((await guest.context().cookies()).find(c => c.name === 'inseconds')).toBeDefined();
+
+    const round = new BlindRoundPage(guest);
+    await playTracks(round, 2);
+    await expect(guest.getByTestId('play-header-count')).toHaveAttribute('data-current', '3');
+
+    // Rechargement : « Jouer » reprend au morceau en cours.
+    await guest.reload();
+    await guest.getByTestId('play-start').click();
+    await expect(guest.getByTestId('play-header-count')).toHaveAttribute('data-current', '3');
+    await playTracks(round, 3);
+
+    const end = guest.getByTestId('play-ended');
+    await expect(end).toBeVisible();
+    await expect(end.getByTestId('play-bar')).toHaveCount(5);
+    await expect(end.getByTestId('play-redraw')).toHaveCount(0);
+
+    // Une partie finie se relit : le lien rouvert rend la fin, sans manche.
+    await guest.reload();
+    await guest.getByTestId('play-start').click();
+    await expect(guest.getByTestId('play-ended')).toBeVisible();
+    await expect(guest.getByTestId('play-redraw')).toHaveCount(0);
+    await guest.context().close();
+  });
+
+  test('un lien inconnu se dit dans la page', async ({ page }) => {
+    await page.goto('/p/ZZZZZZZZ');
+
+    await expect(page.getByTestId('play-not-found')).toBeVisible();
+  });
+
+  test('un invité ne peut pas créer de défi : la porte demande un compte', async ({ page }) => {
+    await page.goto('/playlists/new');
+
+    await expect(page.getByTestId('new-challenge-guest')).toBeVisible();
+    await expect(page.getByTestId('new-challenge-input')).toHaveCount(0);
+  });
+});

@@ -42,6 +42,5 @@
 
 Cf. [`architecture/decisions.md`](architecture/decisions.md).
 - Playlists : l'écran Système de l'admin (`NIGHTLY_JOBS`) ne surveille pas `playlists-purge-challenges` (seul healthchecks.io la suit). Le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
-- Playlists : aucun test E2E ne couvre `/p/<code>` (PR 4 du plan : création, lien, partie d'un invité, reprise).
 - Playlists : `answerSound` est écrit dans `daily` et dans `playlists` (à factoriser dans `gameplay`) ; les clés `daily.*` des composants partagés attendent un renommage. Aucun moyen de supprimer un défi ni liste « Tes défis » : seule la purge à 90 jours libère la limite de 100. `LastDrawnByCreatorAsync` relit tous les défis du créateur sur la playlist (pas de table des morceaux vus).
 - Playlists : `PlaySession` recopie la machine d'état de `DailySession` (verrou du morceau, indice, seconde tentative) et `PlayTurn`, `TurnOf`, `ForTurn`, `KindName` doublent ceux du Daily : les remonter dans `Gameplay/Contracts`. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.
