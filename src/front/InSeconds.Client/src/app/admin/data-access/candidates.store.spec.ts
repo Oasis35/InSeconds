@@ -322,4 +322,92 @@ describe('CandidatesStore', () => {
     expect(await store.previewUrl(1)).toBe('https://preview/candidate.mp3');
     expect(api.candidatePreviewUrl).toHaveBeenCalledWith(1);
   });
+
+  describe('vidéos YouTube', () => {
+    const detail = (videoId: string) => ({
+      videoId, title: 'Clip', channel: 'Chaîne', views: 1000, durationSeconds: 200, embeddable: true, readAt: new Date('2026-12-10T14:05:00Z'), stale: false,
+    });
+    const videos = { configured: true, unavailable: false, items: [{ candidateId: 1, video: detail('abc') }] };
+
+    it('lit la liste d\'abord, puis les vidéos : la liste ne les attend pas', async () => {
+      const order: string[] = [];
+      let release: (value: typeof videos) => void = () => undefined;
+      await setup([a], {
+        listCandidates: vi.fn(async () => { order.push('liste'); return [a]; }),
+        listVideos: vi.fn(() => { order.push('vidéos'); return new Promise<typeof videos>(resolve => { release = resolve; }); }),
+      });
+
+      expect(store.isFulfilled()).toBe(true);
+      expect(order).toEqual(['liste', 'vidéos']);
+      expect(store.videosConfigured()).toBe(false);
+      release(videos);
+      await vi.waitFor(() => expect(store.videosConfigured()).toBe(true));
+      expect(store.videoDetails().get(1)?.videoId).toBe('abc');
+    });
+
+    it('garde le drapeau « vidéos indisponibles » quand le serveur le dit', async () => {
+      await setup([a], { listVideos: vi.fn(async () => ({ configured: true, unavailable: true, items: [] })) });
+      await vi.waitFor(() => expect(store.videosUnavailable()).toBe(true));
+      expect(store.videoDetails().size).toBe(0);
+    });
+
+    it('dit « indisponible » (sans vider la liste) quand la lecture des vidéos échoue', async () => {
+      await setup([a], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.waitFor(() => expect(store.videosUnavailable()).toBe(true));
+      expect(store.shown().map(c => c.id)).toEqual([1]);
+      expect(store.error()).toBeNull();
+    });
+
+    it('ne relit pas les vidéos à chaque sondage de la liste', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending' })]);
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 2);
+
+      expect(api.listCandidates.mock.calls.length).toBeGreaterThan(2);
+      expect(api.listVideos).toHaveBeenCalledTimes(1);
+    });
+
+    it('prévisualise un lien : rend l\'issue typée sans rien enregistrer', async () => {
+      await setup([a], { previewVideo: vi.fn(async () => ({ ok: true as const, value: detail('zzz') })) });
+
+      const outcome = await store.previewVideo('https://youtu.be/zzz');
+
+      expect(outcome).toEqual({ ok: true, value: detail('zzz') });
+      expect(api.setVideo).not.toHaveBeenCalled();
+    });
+
+    it('rend un refus attendu comme issue, et toute autre erreur comme AppError, sans lever', async () => {
+      await setup([a], { previewVideo: vi.fn(async () => ({ ok: false as const, refusal: 'invalidLink' as const })) });
+      expect(await store.previewVideo('x')).toEqual({ ok: false, refusal: 'invalidLink' });
+
+      api.previewVideo.mockRejectedValue(problem(500, 'common.unexpected'));
+      const result = await store.previewVideo('x');
+      expect('ok' in result).toBe(false);
+      expect((result as { code: string }).code).toBe('common.unexpected');
+    });
+
+    it('relit la liste et les vidéos après setVideo', async () => {
+      await setup([a]);
+      await vi.waitFor(() => expect(api.listVideos).toHaveBeenCalledTimes(1));
+
+      const outcome = await store.setVideo(1, 'https://youtu.be/abc');
+
+      expect(api.setVideo).toHaveBeenCalledWith(1, 'https://youtu.be/abc');
+      expect(outcome).toMatchObject({ ok: true });
+      expect(api.listVideos).toHaveBeenCalledTimes(2);
+      expect(api.listCandidates).toHaveBeenCalledTimes(2);
+    });
+
+    it('relit la liste et les vidéos après removeVideo, et rend l\'erreur sans lever', async () => {
+      await setup([a]);
+      await vi.waitFor(() => expect(api.listVideos).toHaveBeenCalledTimes(1));
+
+      expect(await store.removeVideo(1)).toBeNull();
+      expect(api.removeVideo).toHaveBeenCalledWith(1);
+      expect(api.listVideos).toHaveBeenCalledTimes(2);
+
+      api.removeVideo.mockRejectedValue(problem(503, 'common.unavailable'));
+      expect((await store.removeVideo(1))?.code).toBe('common.unavailable');
+    });
+  });
 });

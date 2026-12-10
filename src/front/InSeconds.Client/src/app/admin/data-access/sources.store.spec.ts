@@ -162,6 +162,46 @@ describe('SourcesStore', () => {
     expect(api.getVotesSettings).toHaveBeenCalledTimes(2);
   });
 
+  describe('Clips YouTube', () => {
+    it('lit le statut YouTube avec les Sources', async () => {
+      await setup({ getSources: vi.fn(async () => sources({ youtube: { configured: true, enabled: true, findClipsEnabled: true, searchesToday: 5, pendingCount: 3 } })) });
+
+      expect(store.sources()?.youtube.searchesToday).toBe(5);
+      expect(store.sources()?.youtube.pendingCount).toBe(3);
+    });
+
+    it('cherche les clips, garde le compte rendu et relit l\'écran', async () => {
+      await setup({ findClips: vi.fn(async () => ({ ok: true as const, value: 7 })) });
+      expect(store.clipsFound()).toBeNull();
+
+      expect(await store.findClips()).toBeNull();
+
+      expect(store.clipsFound()).toBe(7);
+      expect(store.clipsRefusal()).toBeNull();
+      expect(api.getSources).toHaveBeenCalledTimes(2);
+    });
+
+    it('garde le refus attendu (quota épuisé) sans compte rendu ni erreur', async () => {
+      await setup({ findClips: vi.fn(async () => ({ ok: false as const, refusal: 'quotaExceeded' as const })) });
+
+      expect(await store.findClips()).toBeNull();
+
+      expect(store.clipsFound()).toBeNull();
+      expect(store.clipsRefusal()).toBe('quotaExceeded');
+    });
+
+    it('rend l\'erreur du serveur et oublie le dernier compte rendu quand on relance', async () => {
+      await setup({ findClips: vi.fn(async () => ({ ok: true as const, value: 2 })) });
+      await store.findClips();
+      api.findClips.mockRejectedValue(problem(503, 'common.unavailable'));
+
+      const error = await store.findClips();
+
+      expect(error?.code).toBe('common.unavailable');
+      expect(store.clipsFound()).toBeNull();
+    });
+  });
+
   it('garde l\'écran Sources quand seuls les réglages du vote ne se lisent pas', async () => {
     await setup({ getVotesSettings: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
 

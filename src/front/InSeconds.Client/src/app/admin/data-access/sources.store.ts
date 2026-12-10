@@ -4,6 +4,7 @@ import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import { ContributionsSettings, VotesSettings } from '../domain/contributions';
 import { CheckedPlaylist, Sources, sourcesNeedAttention } from '../domain/sources';
+import { VideoRefusal } from '../domain/videos';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
 
@@ -21,6 +22,10 @@ interface SourcesState {
   lastRun: boolean | null;
   /** Le dernier « Relire les fans » : le nombre de candidats mis en file ; `null` : pas lancé. */
   fansQueued: number | null;
+  /** Le dernier « Chercher les clips maintenant » : le nombre de candidats traités ; `null` : pas lancé, ou refusé (voir `clipsRefusal`). */
+  clipsFound: number | null;
+  /** Le refus attendu du dernier « Chercher les clips » (quota épuisé, clé absente) ; `null` : aucun. */
+  clipsRefusal: VideoRefusal | null;
 }
 
 /**
@@ -29,7 +34,7 @@ interface SourcesState {
  */
 export const SourcesStore = signalStore(
   withRequestStatus(),
-  withState<SourcesState>({ sources: null, contributions: null, votes: null, checked: null, busy: false, lastRun: null, fansQueued: null }),
+  withState<SourcesState>({ sources: null, contributions: null, votes: null, checked: null, busy: false, lastRun: null, fansQueued: null, clipsFound: null, clipsRefusal: null }),
   withMethods((store, api = inject(CatalogueApi), counts = inject(AdminCounts)) => {
     let latest = 0;
 
@@ -99,6 +104,15 @@ export const SourcesStore = signalStore(
       async rereadFans(): Promise<AppError | null> {
         patchState(store, { fansQueued: null });
         return act(async () => patchState(store, { fansQueued: await api.rereadCandidateFans() }));
+      },
+
+      /** Lance la recherche des clips des candidats en attente ; l'écran est relu (le compte des recherches du jour a changé). */
+      async findClips(): Promise<AppError | null> {
+        patchState(store, { clipsFound: null, clipsRefusal: null });
+        return act(async () => {
+          const outcome = await api.findClips();
+          patchState(store, outcome.ok ? { clipsFound: outcome.value } : { clipsRefusal: outcome.refusal });
+        });
       },
 
       async run(): Promise<AppError | null> {

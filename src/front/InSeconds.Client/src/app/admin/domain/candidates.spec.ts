@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { candidatesOf, hasIndicatorDetail, isAddable, isExpandable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
+import { DATA_SOURCES, candidatesOf, hasIndicatorDetail, isAddable, isExpandable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -106,5 +106,46 @@ describe('candidats', () => {
     expect(isAddable(candidate({ preview: 'missing' }))).toBe(false);
     expect(isAddable(candidate({ inCatalogue: true }))).toBe(false);
     expect(isAddable(candidate({ isAdding: true }))).toBe(false);
+  });
+
+  describe('source YouTube', () => {
+    const bare = candidate({ rank: null });
+    it('ajoute youtube en dernier quand les vidéos sont configurées et que le candidat a une vidéo', () => {
+      const full = candidate({ inVote: true, artistFoundPercent: 40, rank: 10, youtubeVideoId: 'abc', youtubeState: 'found' });
+      expect(sourcesWithData(full, false, true)).toEqual(['contributors', 'players', 'deezer', 'youtube']);
+    });
+
+    it('ne dit rien de YouTube quand les vidéos ne sont pas configurées (ou par défaut)', () => {
+      const found = candidate({ youtubeVideoId: 'abc', youtubeState: 'found' });
+      expect(sourcesWithData(found, true, false)).not.toContain('youtube');
+      expect(sourcesWithData(found, true)).not.toContain('youtube');
+    });
+
+    it('donne une pastille à une vidéo, à plusieurs correspondances ou à un introuvable, pas à un effacé ni à un pas-encore-cherché', () => {
+      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: 'abc', youtubeState: 'found' }), false, true)).toEqual(['youtube']);
+      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: 'abc', youtubeState: 'ambiguous' }), false, true)).toEqual(['youtube']);
+      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: 'ambiguous' }), false, true)).toEqual(['youtube']);
+      expect(sourcesWithData({ ...bare, youtubeVideoId: null, youtubeState: 'missing' as const }, false, true)).toEqual(['youtube']);
+      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: 'cleared' }), false, true)).toEqual([]);
+      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: null }), false, true)).toEqual([]);
+    });
+
+    it('rend toute carte dépliable dès que les vidéos sont configurées (coller un lien, chercher sur YouTube)', () => {
+      const missing = { ...bare, youtubeVideoId: null, youtubeState: 'missing' as const };
+      expect(isExpandable(missing, true)).toBe(true);
+      expect(isExpandable(bare, true)).toBe(true);
+      expect(isExpandable({ ...bare, status: 'pending' as const }, true)).toBe(false);
+      expect(isExpandable(bare, false)).toBe(false);
+      expect(isExpandable(bare)).toBe(false);
+    });
+
+    it('compte YouTube dans le détail de la bande', () => {
+      expect(hasIndicatorDetail({ ...bare, youtubeState: 'missing' as const }, true)).toBe(true);
+      expect(hasIndicatorDetail({ ...bare, youtubeState: 'missing' as const })).toBe(false);
+    });
+
+    it('place youtube en dernier de DATA_SOURCES', () => {
+      expect(DATA_SOURCES[DATA_SOURCES.length - 1]).toBe('youtube');
+    });
   });
 });
