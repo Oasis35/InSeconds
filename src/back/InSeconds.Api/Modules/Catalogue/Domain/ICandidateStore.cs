@@ -98,6 +98,9 @@ public interface ICandidateStore
     /// <summary>Les clips notés (identifiant posé) pas vérifiés depuis <paramref name="olderThan"/>, à revérifier chez YouTube.</summary>
     Task<IReadOnlyList<ClipCheck>> ListClipsToCheckAsync(DateTimeOffset olderThan, CancellationToken ct);
 
+    /// <summary>Tous les candidats qui ont un identifiant de clip posé (trouvé ou ambigu), dans l'ordre d'import : la liste des détails de l'admin.</summary>
+    Task<IReadOnlyList<ClipCheck>> ListCandidateClipsAsync(CancellationToken ct);
+
     /// <summary>Note que ces clips viennent d'être vérifiés et sont toujours en ligne.</summary>
     Task MarkClipsCheckedAsync(IReadOnlyCollection<int> candidateIds, DateTimeOffset now, CancellationToken ct);
 

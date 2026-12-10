@@ -165,6 +165,12 @@ public sealed class EfCandidateStore(InSecondsDbContext db, TimeProvider clock) 
             .OrderBy(c => c.Id).Select(c => new { c.Id, VideoId = c.YoutubeVideoId! }).ToListAsync(ct))
         .Select(c => new ClipCheck(c.Id, c.VideoId)).ToList();
 
+    public async Task<IReadOnlyList<ClipCheck>> ListCandidateClipsAsync(CancellationToken ct) =>
+        (await db.Set<Candidate>().AsNoTracking()
+            .Where(c => c.YoutubeVideoId != null)
+            .OrderBy(c => c.Id).Select(c => new { c.Id, VideoId = c.YoutubeVideoId! }).ToListAsync(ct))
+        .Select(c => new ClipCheck(c.Id, c.VideoId)).ToList();
+
     public async Task MarkClipsCheckedAsync(IReadOnlyCollection<int> candidateIds, DateTimeOffset now, CancellationToken ct) =>
         await db.Set<Candidate>().Where(c => candidateIds.Contains(c.Id) && c.YoutubeVideoId != null)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.YoutubeCheckedAt, (DateTimeOffset?)now), ct);

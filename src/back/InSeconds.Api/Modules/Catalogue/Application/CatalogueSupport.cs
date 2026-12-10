@@ -27,6 +27,11 @@ public static class CatalogueErrorCodes
     public const string NotContributor = "catalogue.not_contributor";
     public const string VoteCapReached = "catalogue.vote_cap_reached";
     public const string InvalidCandidateSort = "catalogue.invalid_candidate_sort";
+    public const string YoutubeInvalidLink = "catalogue.youtube_invalid_link";
+    public const string YoutubeVideoNotFound = "catalogue.youtube_video_not_found";
+    public const string YoutubeUnavailable = "catalogue.youtube_unavailable";
+    public const string YoutubeQuotaExceeded = "catalogue.youtube_quota_exceeded";
+    public const string YoutubeNotConfigured = "catalogue.youtube_not_configured";
 }
 
 internal static class CatalogueProblems
@@ -86,6 +91,21 @@ internal static class CatalogueProblems
 
     public static ProblemDetails InvalidCandidateSort() =>
         ApiProblem.Of(StatusCodes.Status400BadRequest, CatalogueErrorCodes.InvalidCandidateSort, "Le tri doit être default, rank, fans, rate ou added.");
+
+    public static ProblemDetails YoutubeInvalidLink() =>
+        ApiProblem.Of(StatusCodes.Status400BadRequest, CatalogueErrorCodes.YoutubeInvalidLink, "Colle un lien de vidéo YouTube ou son identifiant.");
+
+    public static ProblemDetails YoutubeVideoNotFound() =>
+        ApiProblem.Of(StatusCodes.Status422UnprocessableEntity, CatalogueErrorCodes.YoutubeVideoNotFound, "Cette vidéo est introuvable chez YouTube.");
+
+    public static ProblemDetails YoutubeUnavailable() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, CatalogueErrorCodes.YoutubeUnavailable, "YouTube est momentanément indisponible, réessaie.");
+
+    public static ProblemDetails YoutubeQuotaExceeded() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, CatalogueErrorCodes.YoutubeQuotaExceeded, "Le quota quotidien de YouTube est atteint, réessaie demain.");
+
+    public static ProblemDetails YoutubeNotConfigured() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, CatalogueErrorCodes.YoutubeNotConfigured, "YouTube n'est pas configuré (interrupteur fermé ou clé absente).");
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, CatalogueErrorCodes.DeezerUnavailable, "Deezer est momentanément indisponible, réessaie.");
@@ -295,11 +315,14 @@ public sealed record VoteHistoryItem(long DeezerTrackId, string Artist, string T
 /// <param name="ArtistAnswerCount">Les réponses cumulées derrière ce taux (0 sans morceau de l'artiste au pool).</param>
 /// <param name="ArtistPoolTrackCount">Les morceaux de l'artiste déjà au pool.</param>
 /// <param name="AddedAt">Quand le candidat est entré dans le sas.</param>
+/// <param name="YoutubeVideoId">L'identifiant de la vidéo du clip YouTube ; vide : pas de clip.</param>
+/// <param name="YoutubeState"><c>found</c>, <c>ambiguous</c>, <c>missing</c> ou <c>cleared</c> ; vide : jamais cherché.</param>
 public sealed record CandidateItem(
     int Id, long DeezerTrackId, string? Priority, string Status, string? Artist, string? Title, int? ReleaseYear, int? Rank, string PreviewStatus,
     bool InCatalogue, bool IsDismissed, bool IsAdding, string Source, int ProposalCount = 0, string? ProposedBy = null, bool InVote = false,
     int VotesYes = 0, int VotesNo = 0, int VotesUnknown = 0, bool VoteResultReady = false, int? ArtistFans = null, int? PlaylistCount = null,
-    int? ArtistFoundPercent = null, int ArtistAnswerCount = 0, int ArtistPoolTrackCount = 0, DateTimeOffset? AddedAt = null);
+    int? ArtistFoundPercent = null, int ArtistAnswerCount = 0, int ArtistPoolTrackCount = 0, DateTimeOffset? AddedAt = null,
+    string? YoutubeVideoId = null, string? YoutubeState = null);
 
 /// <summary>Un morceau du pool et son artiste, pour retrouver les morceaux d'un même artiste.</summary>
 public sealed record PoolTrackArtist(int TrackId, string Artist);

@@ -14,9 +14,9 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         Assert.Equal(
             [
                 "addCandidates", "addTheme", "addTrack", "assignTracksToThemes", "checkPlaylist", "clearTheme", "contribCastVote", "contribCountVotes", "contribListProposals", "contribListVotes",
-                "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal", "deleteTheme", "deleteTrack", "dismissCandidates", "followPlaylist", "getCandidatePreview",
-                "getCatalogueHealth", "getContributionsSettings", "getContributor", "getSources", "getVotesSettings", "listCandidates", "listThemes", "listTracks",
-                "recheckTrackPreviews", "renameTheme", "renameTrack", "rereadCandidateFans", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setThemeIcon", "setTrackDisabled",
+                "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal", "deleteTheme", "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidatePreview",
+                "getCatalogueHealth", "getContributionsSettings", "getContributor", "getSources", "getVotesSettings", "listCandidateVideos", "listCandidates", "listThemes", "listTracks",
+                "previewVideo", "recheckTrackPreviews", "removeCandidateVideo", "renameTheme", "renameTrack", "rereadCandidateFans", "rereadCandidates", "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled",
                 "setTrackThemes", "submitCandidatesToVote", "unfollowPlaylist", "updateContributionsSettings", "updateSourcesSettings", "updateTrack", "updateVotesSettings",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
@@ -52,6 +52,13 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         Assert.Equal("sort", Operation(document, "listCandidates")["parameters"]![0]!["name"]!.GetValue<string>());
         Assert.Contains("400", Codes(document, "listCandidates"));
         Assert.Equal("/api/admin/catalogue/candidates/{id}/preview", PathOf(document, "getCandidatePreview"));
+        // Les clips YouTube : liste des détails, aperçu, pose, retrait et bouton de recherche.
+        Assert.Equal("/api/admin/catalogue/candidates/videos", PathOf(document, "listCandidateVideos"));
+        Assert.Equal("/api/admin/catalogue/youtube/preview", PathOf(document, "previewVideo"));
+        Assert.Equal("put", MethodOf(document, "setCandidateVideo"));
+        Assert.Equal("/api/admin/catalogue/candidates/{id}/video", PathOf(document, "setCandidateVideo"));
+        Assert.Equal("delete", MethodOf(document, "removeCandidateVideo"));
+        Assert.Equal("/api/admin/catalogue/youtube/find-clips", PathOf(document, "findClips"));
     }
 
     [Fact]
