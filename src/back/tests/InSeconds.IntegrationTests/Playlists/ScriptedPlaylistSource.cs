@@ -21,11 +21,11 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     /// Une playlist Spotify convertie : <paramref name="found"/> morceaux retrouvés chez Deezer sur <paramref name="read"/> lus chez Spotify (100 : le plafond de
     /// l'embed). Son identifiant Deezer est le dérivé négatif que le vrai lecteur donne.
     /// </summary>
-    public static PlaylistReading FoundFromSpotify(string title, int found, int read, string spotifyId = "37i9dQZF1DX8a1tdzq5tbM") =>
+    public static PlaylistReading FoundFromSpotify(string title, int found, int read, string spotifyId = "37i9dQZF1DX8a1tdzq5tbM", IReadOnlyList<LostTrack>? lost = null) =>
         new PlaylistReading.Found(new PlaylistContent(
             -123456789, title, read,
             [.. Enumerable.Range(1, found).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))],
-            CoverUrl: null, SpotifyId: spotifyId, SourceTracks: read));
+            CoverUrl: null, SpotifyId: spotifyId, SourceTracks: read, LostTracks: lost ?? [.. Enumerable.Range(found + 1, read - found).Select(i => new LostTrack($"Perdu {i}", $"Chanson {i}"))]));
 
     /// <summary>Le dernier texte qu'on a demandé de lire (ce que le défi sait de sa source).</summary>
     public string? LastInput { get; private set; }
@@ -36,6 +36,25 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
         Interlocked.Increment(ref _reads);
         return Task.FromResult(Reading);
     }
+
+    /// <summary>Ce que la recherche rend (une liste vide par défaut) et le dernier texte cherché.</summary>
+    public PlaylistSearch Search { get; set; } = new PlaylistSearch.Found([]);
+
+    public string? LastQuery { get; private set; }
+
+    public Task<PlaylistSearch> SearchTracksAsync(string query, int limit, CancellationToken ct)
+    {
+        LastQuery = query;
+        return Task.FromResult(Search);
+    }
+
+    /// <summary>Ce que Deezer dit de chaque morceau demandé : jouable par défaut, sauf ceux de <see cref="TrackLookups"/>.</summary>
+    public Dictionary<long, PlaylistTrackLookup> TrackLookups { get; } = [];
+
+    public Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct) =>
+        Task.FromResult(TrackLookups.TryGetValue(deezerTrackId, out var lookup)
+            ? lookup
+            : new PlaylistTrackLookup.Found(new PlaylistTrack(deezerTrackId, $"Trouvé {deezerTrackId}", $"Morceau {deezerTrackId}", $"Morceau {deezerTrackId}", null)));
 
     /// <summary>Les morceaux dont Deezer n'a pas d'extrait : leur adresse manque du résultat.</summary>
     public HashSet<long> WithoutPreview { get; } = [];

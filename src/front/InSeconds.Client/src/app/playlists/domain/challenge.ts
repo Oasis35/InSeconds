@@ -1,3 +1,17 @@
+/** Un morceau que Spotify a rendu et que Deezer n'a pas (ou sans extrait) : le joueur peut le retrouver à la main. */
+export interface LostTrack {
+  readonly artist: string;
+  readonly title: string;
+}
+
+/** Un résultat de recherche Deezer jouable : l'adresse de l'extrait est signée et périssable, jamais gardée ; aucune pochette. */
+export interface SearchHit {
+  readonly deezerTrackId: number;
+  readonly artist: string;
+  readonly title: string;
+  readonly previewUrl: string;
+}
+
 /** Un défi sur playlist tel que son créateur le voit après l'avoir créé (ou tiré 5 autres) : jamais un morceau (le serveur n'en dit aucun). */
 export interface CreatedChallenge {
   readonly code: string;
@@ -14,6 +28,8 @@ export interface CreatedChallenge {
   readonly sourceTracks: number | null;
   /** Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire. */
   readonly sourceCapped: boolean;
+  /** Les morceaux de la playlist Spotify introuvables chez Deezer, à retrouver à la main ; vide pour une playlist Deezer. */
+  readonly lostTracks: readonly LostTrack[];
 }
 
 /** Le texte collé tient dans la borne du serveur (300 caractères) : un lien de partage Deezer est bien plus court. */
@@ -49,4 +65,15 @@ export type PlayWarning = 'low' | 'small';
 export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'smallPlaylist'>): PlayWarning | null {
   if (challenge.sourceTracks !== null && challenge.playableTracks < challenge.sourceTracks * LOW_FOUND_SHARE) return 'low';
   return challenge.smallPlaylist ? 'small' : null;
+}
+
+/** Ce que le joueur tape d'abord pour retrouver un morceau perdu : « Artiste Titre ». */
+export function lostTrackQuery(lost: LostTrack): string {
+  return `${lost.artist} ${lost.title}`.trim();
+}
+
+/** Un morceau perdu retrouvé : il quitte la liste des perdus et rejoint le pool. */
+export function withFound(challenge: CreatedChallenge, lost: LostTrack): CreatedChallenge {
+  const lostTracks = challenge.lostTracks.filter(l => l !== lost);
+  return lostTracks.length === challenge.lostTracks.length ? challenge : { ...challenge, lostTracks, playableTracks: challenge.playableTracks + 1 };
 }

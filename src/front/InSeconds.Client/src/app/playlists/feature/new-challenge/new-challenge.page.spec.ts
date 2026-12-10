@@ -6,6 +6,7 @@ import { ShareService } from '../../../core/share/share.service';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { signIn } from '../../../social/feature/testing/session';
+import { LostTracksData } from '../lost-tracks/lost-tracks-sheet.component';
 import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { NewChallengePage } from './new-challenge.page';
 
@@ -13,17 +14,20 @@ describe('NewChallengePage', () => {
   let api: FakePlaylistsApi;
   let shared: string[];
   let opened: unknown[];
-  let answer: boolean | undefined;
+  let sheets: LostTracksData[];
+  let answer: boolean | 'find' | undefined;
 
   function render(who: 'account' | 'guest' = 'account') {
     api = new FakePlaylistsApi();
     shared = [];
     opened = [];
+    sheets = [];
     answer = true;
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api),
-        { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; } } },
+        { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; },
+          openSheet: (_c: unknown, options: { data: LostTracksData }) => { sheets.push(options.data); return { closed: of(undefined) }; } } },
         { provide: ShareService, useValue: { share: (text: string) => { shared.push(text); return Promise.resolve('shared'); } } },
       ],
     });
@@ -178,7 +182,7 @@ describe('NewChallengePage', () => {
     await click('challenge-play');
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100 }]);
+    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 0 }]);
     expect(navigate).toHaveBeenCalledTimes(2);
   });
 
@@ -190,7 +194,7 @@ describe('NewChallengePage', () => {
 
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null }]);
+    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null, lost: 0 }]);
     expect(navigate).not.toHaveBeenCalled();
     expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
   });
@@ -210,5 +214,56 @@ describe('NewChallengePage', () => {
 
     expect(el.querySelector('[data-testid="new-challenge-guest"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="new-challenge"]')).toBeNull();
+  });
+
+  const LOST = [{ artist: 'Daft Punk', title: 'Contact' }, { artist: 'Phoenix', title: 'Lisztomania' }];
+  const WITH_LOST = { kind: 'ok' as const, challenge: { ...SPOTIFY, playableTracks: 98, sourceCapped: false, lostTracks: LOST } };
+
+  it('une playlist Spotify avec des perdus montre « Voir les N introuvables », qui ouvre la liste', async () => {
+    const { el, submit, click } = render();
+    api.outcomes = [WITH_LOST];
+    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
+
+    expect(text(el, 'lost-open')).toContain('playlists.lost.link');
+    await click('lost-open');
+
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0].code).toBe(CHALLENGE.code);
+    expect(sheets[0].lost).toEqual(LOST);
+  });
+
+  it('sans perdu (Deezer, ou tout retrouvé), pas de lien', async () => {
+    const { el, submit } = render();
+    api.outcomes = [{ kind: 'ok', challenge: { ...SPOTIFY, lostTracks: [] } }];
+
+    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
+
+    expect(el.querySelector('[data-testid="lost-open"]')).toBeNull();
+  });
+
+  it('un morceau retrouvé rejoint le compteur et sort du lien', async () => {
+    const { el, submit, click, settle } = render();
+    api.outcomes = [WITH_LOST];
+    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
+    await click('lost-open');
+
+    sheets[0].onFound(LOST[0]);
+    await settle();
+
+    expect(el.querySelector('app-source-count')?.textContent).toContain('playlists.source.found');
+    expect(text(el, 'lost-open')).toContain('playlists.lost.linkOne');
+  });
+
+  it('« Retrouver les perdus » de l\'avertissement ouvre la liste, sans jouer', async () => {
+    const { submit, click, navigate } = render();
+    api.outcomes = [{ kind: 'ok', challenge: { ...WITH_LOST.challenge, playableTracks: 38 } }];
+    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
+    answer = 'find';
+
+    await click('challenge-play');
+
+    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 2 }]);
+    expect(sheets).toHaveLength(1);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

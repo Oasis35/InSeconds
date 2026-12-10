@@ -41,18 +41,23 @@ public sealed class SpotifyPlaylistSource(
         var settings = refresh.CurrentValue;
         var batchSize = Math.Max(1, settings.BatchSize);
         var matched = new List<DeezerTrack?>();
+        var lost = new List<LostTrack>();
         var unavailable = 0;
         for (var start = 0; start < wanted.Count; start += batchSize)
         {
             if (start > 0 && settings.BatchDelay > TimeSpan.Zero)
                 await Task.Delay(settings.BatchDelay, time, ct);
 
-            var batch = await Task.WhenAll(wanted.Skip(start).Take(batchSize).Select(track => SearchOneAsync(track, ct)));
-            foreach (var (track, failed) in batch)
+            var group = wanted.Skip(start).Take(batchSize).ToList();
+            var batch = await Task.WhenAll(group.Select(track => SearchOneAsync(track, ct)));
+            for (var i = 0; i < batch.Length; i++)
             {
+                var (track, failed) = batch[i];
                 matched.Add(track);
                 if (failed)
                     unavailable++;
+                else if (track is null)
+                    lost.Add(new LostTrack(group[i].Artist, group[i].Title));
             }
         }
 
@@ -67,7 +72,7 @@ public sealed class SpotifyPlaylistSource(
             .ToList();
         // L'image de la playlist Spotify n'est pas reprise : elle viendrait d'un autre serveur d'images (la politique de sécurité du site ne l'affiche pas).
         return new PlaylistReading.Found(new PlaylistContent(
-            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: null, SpotifyId: playlist.Id, SourceTracks: wanted.Count));
+            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: null, SpotifyId: playlist.Id, SourceTracks: wanted.Count, LostTracks: lost));
     }
 
     private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)

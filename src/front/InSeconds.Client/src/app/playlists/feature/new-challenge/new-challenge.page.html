@@ -18,7 +18,14 @@
         <p class="text-sm" [class.mt-2.5]="current.coverUrl" style="color:var(--text-muted)">{{ 'playlists.ready.label' | translate }}</p>
         <h1 class="my-1 text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="challenge-title">{{ current.title }}</h1>
         @if (current.sourceTracks !== null) {
-          <app-source-count class="mb-3" [found]="current.playableTracks" [read]="current.sourceTracks" [capped]="current.sourceCapped" />
+          <app-source-count [class.mb-3]="current.lostTracks.length === 0" [found]="current.playableTracks" [read]="current.sourceTracks" [capped]="current.sourceCapped" />
+          @if (current.lostTracks.length > 0) {
+            <p class="mb-1 text-left">
+              <button type="button" class="min-h-11 text-sm underline" style="color:var(--text-light)" data-testid="lost-open" (click)="findLost(current)">
+                {{ (current.lostTracks.length === 1 ? 'playlists.lost.linkOne' : 'playlists.lost.link') | translate: { count: current.lostTracks.length } }}
+              </button>
+            </p>
+          }
         } @else {
           <p class="mb-3 text-[15px] leading-snug" style="color:var(--text-muted)" data-testid="challenge-seen">
             {{ 'playlists.ready.seen' | translate: { seen: current.seenTracks, total: current.playableTracks } }}

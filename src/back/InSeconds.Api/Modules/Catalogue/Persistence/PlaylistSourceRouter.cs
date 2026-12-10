@@ -22,4 +22,8 @@ public sealed class PlaylistSourceRouter(DeezerPlaylistSource deezer, SpotifyPla
 
     public Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
         deezer.GetPreviewUrlsAsync(deezerTrackIds, ct);
+
+    public Task<PlaylistSearch> SearchTracksAsync(string query, int limit, CancellationToken ct) => deezer.SearchTracksAsync(query, limit, ct);
+
+    public Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct) => deezer.GetTrackAsync(deezerTrackId, ct);
 }
