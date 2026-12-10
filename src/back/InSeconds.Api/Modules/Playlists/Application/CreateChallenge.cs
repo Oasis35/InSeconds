@@ -70,7 +70,7 @@ public static class ChallengeCreationFlow
     }
 
     /// <summary>
-    /// Une playlist Spotify : le pool compte aussi les morceaux que le créateur a retrouvés à la main (il s'ajoutent à ceux de la conversion, sans doublon), et ces
+    /// Une playlist Spotify : le pool compte aussi les morceaux que le créateur a retrouvés à la main (ils s'ajoutent à ceux de la conversion, sans doublon), et ces
     /// morceaux ne sont plus « perdus ». Une playlist Deezer, ou une lecture qui n'a pas abouti, reste telle quelle.
     /// </summary>
     private static async Task<PlaylistReading?> WithAdditionsAsync(Guid playerId, PlaylistReading reading, IPoolAdditionStore additions, CancellationToken ct)
