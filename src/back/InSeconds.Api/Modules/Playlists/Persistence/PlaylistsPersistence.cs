@@ -162,8 +162,20 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
 
 public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionStore
 {
+    // Espace du verrou consultatif des ajouts d'un créateur sur une playlist.
+    private const int PoolAdditionLockNamespace = 0x50_4C_50_41; // « PLPA »
+
     public async Task<IReadOnlyList<PoolAddition>> ListAsync(Guid creatorId, long playlistId, CancellationToken ct) =>
         await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == creatorId && a.PlaylistId == playlistId).OrderBy(a => a.AddedAt).ToListAsync(ct);
+
+    // Un verrou par (créateur, playlist) : hashtext donne un entier de 32 bits ; une collision rarissime fait seulement attendre un instant.
+    public async Task LockAsync(Guid creatorId, long playlistId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Les ajouts d'un créateur doivent tourner dans une transaction.");
+        var key = $"{creatorId}:{playlistId}";
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PoolAdditionLockNamespace}, hashtext({key}))", ct);
+    }
 
     public void Add(PoolAddition addition) => db.Set<PoolAddition>().Add(addition);
 

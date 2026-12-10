@@ -116,6 +116,8 @@ public static class AddPoolTrackEndpoint
         var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
         if (access.Refusal() is not null)
             return new PoolAddAttempt(access, [], null);
+        // Deux ajouts simultanés se suivent : le second voit le premier (idempotence, plafond de 100).
+        await additions.LockAsync(access.PlayerId, access.Challenge!.PlaylistId, ct);
         var existing = await additions.ListAsync(access.PlayerId, access.Challenge!.PlaylistId, ct);
         // Un morceau déjà ajouté ne coûte rien : ni appel chez Deezer, ni place de plus.
         if (existing.Any(a => a.DeezerTrackId == request.DeezerTrackId) || existing.Count >= PoolAddition.MaxPerPlaylist)

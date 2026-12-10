@@ -81,6 +81,12 @@ public sealed class PoolAddition
 /// <summary>Les morceaux ajoutés à la main au pool d'un créateur sur une playlist (<see cref="PoolAddition"/>).</summary>
 public interface IPoolAdditionStore
 {
+    /// <summary>
+    /// Prend le verrou consultatif de ce créateur sur cette playlist, jusqu'à la fin de la transaction : deux ajouts simultanés se suivent, le second voit le
+    /// premier (idempotence, plafond). Exige la transaction Wolverine.
+    /// </summary>
+    Task LockAsync(Guid creatorId, long playlistId, CancellationToken ct);
+
     /// <summary>Les ajouts de ce créateur sur cette playlist.</summary>
     Task<IReadOnlyList<PoolAddition>> ListAsync(Guid creatorId, long playlistId, CancellationToken ct);
 
