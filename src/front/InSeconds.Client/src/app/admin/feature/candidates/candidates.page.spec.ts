@@ -371,4 +371,140 @@ describe('CandidatesPage', () => {
       vi.useRealTimers();
     }
   });
+  describe('bloc YouTube du panneau', () => {
+    const withClip = candidate({ id: 1, deezerTrackId: 11, youtubeVideoId: 'abc', youtubeState: 'found' });
+    const clipApi = (overrides: Partial<FakeCatalogueApi> = {}): Partial<FakeCatalogueApi> => ({
+      listCandidates: vi.fn(async () => [withClip]),
+      listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: videoDetail({ title: 'Actuelle' }) }] })),
+      ...overrides,
+    });
+
+    async function openChange(overrides: Partial<FakeCatalogueApi> = {}) {
+      const page = await render(clipApi(overrides));
+      page.q('candidate-indicators').click();
+      await page.settle();
+      page.q('candidate-youtube-change').click();
+      await page.settle();
+      return page;
+    }
+
+    async function paste(page: Awaited<ReturnType<typeof render>>, text: string) {
+      const field = page.q<HTMLInputElement>('candidate-youtube-field');
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await page.settle();
+      page.q('candidate-youtube-verify').click();
+      await page.settle();
+    }
+
+    it('montre le bloc dans le panneau déplié', async () => {
+      const { q, settle } = await render(clipApi());
+      q('candidate-indicators').click();
+      await settle();
+
+      expect(q('candidate-youtube-panel')).not.toBeNull();
+      expect(q('candidate-youtube-title').textContent).toContain('Actuelle');
+    });
+
+    it('« Voir la vidéo » note le candidat à regarder', async () => {
+      const page = await render(clipApi());
+      page.q('candidate-indicators').click();
+      await page.settle();
+
+      page.q('candidate-youtube-watch').click();
+
+      expect((page.fixture.componentInstance as unknown as { videoToWatch(): number | null }).videoToWatch()).toBe(1);
+    });
+
+    it('« Vérifier » appelle l\'aperçu du store et rend la vidéo du lien, sans rien enregistrer', async () => {
+      const page = await openChange({ previewVideo: vi.fn(async () => ({ ok: true as const, value: videoDetail({ title: 'Collée' }) })) });
+
+      await paste(page, 'youtu.be/xyz');
+
+      expect(api.previewVideo).toHaveBeenCalledWith('youtu.be/xyz');
+      expect(page.q('candidate-youtube-preview-title').textContent).toContain('Collée');
+      expect(api.setVideo).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['invalidLink', 'errors.catalogue.youtube_invalid_link'],
+      ['notFound', 'errors.catalogue.youtube_video_not_found'],
+      ['unavailable', 'errors.catalogue.youtube_unavailable'],
+      ['quotaExceeded', 'errors.catalogue.youtube_quota_exceeded'],
+    ] as const)('un refus « %s » est dit sous le champ', async (refusal, key) => {
+      const page = await openChange({ previewVideo: vi.fn(async () => ({ ok: false as const, refusal })) });
+
+      await paste(page, 'deezer.com/track/1');
+
+      expect(page.q('candidate-youtube-error').textContent).toContain(key);
+      expect(page.q('candidate-youtube-confirm')).toBeNull();
+    });
+
+    it('une erreur d\'API est dite par la table des codes', async () => {
+      const page = await openChange({ previewVideo: vi.fn(async () => { throw problem(502, 'catalogue.youtube_unavailable'); }) });
+
+      await paste(page, 'youtu.be/xyz');
+
+      expect(page.q('candidate-youtube-error').textContent).toContain('errors.catalogue.youtube_unavailable');
+    });
+
+    it('« C\'est le bon » enregistre, referme le champ, et le store relit', async () => {
+      const page = await openChange();
+      await paste(page, 'youtu.be/xyz');
+      const reads = vi.mocked(api.listVideos).mock.calls.length;
+
+      page.q('candidate-youtube-confirm').click();
+      await page.settle();
+
+      expect(api.setVideo).toHaveBeenCalledWith(1, 'youtu.be/xyz');
+      expect(page.q('candidate-youtube-field')).toBeNull();
+      expect(vi.mocked(api.listVideos).mock.calls.length).toBeGreaterThan(reads);
+    });
+
+    it('un refus à l\'enregistrement reste sous le champ', async () => {
+      const page = await openChange({ setVideo: vi.fn(async () => ({ ok: false as const, refusal: 'notFound' as const })) });
+      await paste(page, 'youtu.be/xyz');
+
+      page.q('candidate-youtube-confirm').click();
+      await page.settle();
+
+      expect(page.q('candidate-youtube-field')).not.toBeNull();
+      expect(page.q('candidate-youtube-error').textContent).toContain('errors.catalogue.youtube_video_not_found');
+    });
+
+    it('« Annuler » ne rappelle rien', async () => {
+      const page = await openChange();
+
+      page.q('candidate-youtube-cancel').click();
+      await page.settle();
+
+      expect(api.previewVideo).not.toHaveBeenCalled();
+      expect(api.setVideo).not.toHaveBeenCalled();
+      expect(page.q('candidate-youtube-field')).toBeNull();
+    });
+
+    it('« Retirer la vidéo » appelle le store, qui relit', async () => {
+      const page = await render(clipApi());
+      page.q('candidate-indicators').click();
+      await page.settle();
+      const reads = vi.mocked(api.listVideos).mock.calls.length;
+
+      page.q('candidate-youtube-remove').click();
+      await page.settle();
+
+      expect(api.removeVideo).toHaveBeenCalledWith(1);
+      expect(vi.mocked(api.listVideos).mock.calls.length).toBeGreaterThan(reads);
+    });
+
+    it('une erreur au retrait est dite dans le bloc', async () => {
+      const page = await render(clipApi({ removeVideo: vi.fn(async () => { throw problem(500, 'common.unexpected'); }) }));
+      page.q('candidate-indicators').click();
+      await page.settle();
+
+      page.q('candidate-youtube-remove').click();
+      await page.settle();
+
+      expect(page.q('candidate-youtube-error')).not.toBeNull();
+    });
+  });
 });

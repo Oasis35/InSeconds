@@ -1212,6 +1212,28 @@
         "contributor": "proposed by a contributor",
         "contributorBy": "proposed by {{ pseudo }}"
       },
+      "youtube": {
+        "readAt": "read at {{ time }}",
+        "staleLabel": "yesterday's value",
+        "views": "views",
+        "watch": "Watch the video",
+        "notEmbeddable": "The channel does not allow playback outside YouTube: open it on YouTube.",
+        "change": "Change the video",
+        "openOnYoutube": "Open on YouTube",
+        "searchOnYoutube": "Search on YouTube",
+        "remove": "Remove the video",
+        "ambiguous": "Several videos match: this one is provisional.",
+        "missing": "No clip found for this artist and title. Search for it on YouTube, then paste its address.",
+        "gone": "The noted video can no longer be played on YouTube (deleted or private).",
+        "loading": "Reading...",
+        "fieldLabel": "Video address or id",
+        "fieldPlaceholder": "youtube.com/watch?v=… or youtu.be/…",
+        "verify": "Check",
+        "cancel": "Cancel",
+        "confirm": "That's the one",
+        "working": "Working...",
+        "pastedVideo": "The pasted video"
+      },
       "dataSource": {
         "contributors": "Contributors",
         "players": "Players",

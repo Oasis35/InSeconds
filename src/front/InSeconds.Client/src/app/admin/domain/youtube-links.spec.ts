@@ -1,5 +1,5 @@
 import { VideoDetail } from './videos';
-import { formatViews, isStaleVideo, youtubeSearchUrl, youtubeWatchUrl } from './youtube-links';
+import { formatClipDuration, formatReadTime, formatViews, isStaleVideo, youtubeSearchUrl, youtubeWatchUrl } from './youtube-links';
 
 describe('liens YouTube', () => {
   it('ouvre la vidéo sur YouTube par son identifiant', () => {
@@ -27,5 +27,17 @@ describe('liens YouTube', () => {
     };
     expect(isStaleVideo(detail)).toBe(true);
     expect(isStaleVideo({ ...detail, stale: false })).toBe(false);
+  });
+});
+
+describe('formatClipDuration et formatReadTime', () => {
+  it('écrit la durée en minutes et secondes, avec les heures au-delà', () => {
+    expect(formatClipDuration(258)).toBe('4:18');
+    expect(formatClipDuration(3725)).toBe('1:02:05');
+    expect(formatClipDuration(null)).toBe('');
+  });
+
+  it('écrit l\'heure de lecture à la française', () => {
+    expect(formatReadTime(new Date(2026, 11, 10, 14, 5), 'fr')).toBe('14 h 05');
   });
 });

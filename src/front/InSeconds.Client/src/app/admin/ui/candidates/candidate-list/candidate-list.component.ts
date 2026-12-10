@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
 import { Candidate, hasIndicatorDetail, isAddable, isVotable } from '../../../domain/candidates';
-import { VideoDetail } from '../../../domain/videos';
+import { VideoDetail, VideoFlow } from '../../../domain/videos';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
 import { CandidateRowMenuComponent } from '../candidate-row-menu/candidate-row-menu.component';
 
@@ -57,7 +57,10 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             <span class="hidden lg:block shrink-0 w-7 lg:col-start-6 lg:row-start-1" aria-hidden="true"></span>
           }
           @if (hasIndicators(c)) {
-            <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)" />
+            <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)"
+              [videoFlow]="videoFlow()?.candidateId === c.id ? videoFlow() : null" [videoSaved]="videoSaved()"
+              (watchVideo)="watchVideo.emit(c.id)" (videoPreviewRequested)="videoPreviewRequested.emit({ id: c.id, value: $event })" (videoSaveRequested)="videoSaveRequested.emit({ id: c.id, value: $event })"
+              (videoRemoveRequested)="videoRemoveRequested.emit(c.id)" (videoFlowReset)="videoFlowReset.emit()" />
           }
           <span class="col-start-5 row-start-1 lg:col-start-3 flex gap-1 lg:gap-2" data-testid="candidate-actions" [attr.aria-busy]="isPressed(c) ? 'true' : null">
             @if (dismissedView()) {
@@ -118,7 +121,17 @@ export class CandidateListComponent {
   readonly videosConfigured = input(false);
   /** Les détails ne sont pas disponibles pour l'instant (YouTube ne répond pas) : les pastilles attendent en barre grise. */
   readonly videosLoading = input(false);
+  /** L'étape en cours de « Changer la vidéo » (d'un seul candidat à la fois) ; `null` : rien. */
+  readonly videoFlow = input<VideoFlow | null>(null);
+  /** Compte les enregistrements réussis (referme le champ du bloc YouTube). */
+  readonly videoSaved = input(0);
   readonly selectionToggle = output<number>();
+  /** Les actions du bloc YouTube du panneau d'un candidat. */
+  readonly watchVideo = output<number>();
+  readonly videoPreviewRequested = output<{ id: number; value: string }>();
+  readonly videoSaveRequested = output<{ id: number; value: string }>();
+  readonly videoRemoveRequested = output<number>();
+  readonly videoFlowReset = output<void>();
   readonly listen = output<Candidate>();
   readonly add = output<number>();
   readonly dismiss = output<number>();

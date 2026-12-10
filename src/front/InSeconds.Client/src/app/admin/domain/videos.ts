@@ -26,3 +26,14 @@ export type VideoRefusal = 'invalidLink' | 'notFound' | 'unavailable' | 'quotaEx
 
 /** Le résultat d'une opération YouTube : sa valeur, ou un refus attendu. */
 export type VideoOutcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly refusal: VideoRefusal };
+
+/** L'étape en cours du « Changer la vidéo » d'un candidat : l'aperçu du lien collé, l'erreur à dire, et l'appel qui attend sa fin. */
+export interface VideoFlow {
+  readonly candidateId: number;
+  /** La vidéo du lien vérifié, montrée avant de la retenir ; `null` : rien de vérifié. */
+  readonly preview: VideoDetail | null;
+  /** La clé de la phrase d'erreur sous le champ ; `null` : rien à dire. */
+  readonly errorKey: string | null;
+  /** Un appel part ou attend : le bouton correspondant dit « En cours » et tout est grisé. */
+  readonly working: 'preview' | 'save' | 'remove' | null;
+}

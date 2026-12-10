@@ -242,4 +242,25 @@ describe('CandidateIndicatorsComponent', () => {
       expect((off.q('candidate-indicators') as HTMLButtonElement).disabled).toBe(true);
     });
   });
+  it('le panneau déplié porte le bloc YouTube en dernier, et relaie ses actions', () => {
+    const { q, el, fixture } = render(candidate({ rank: 10, youtubeVideoId: 'abc', youtubeState: 'found' }), true, { video: videoDetail(), videosConfigured: true });
+    const watched: number[] = [];
+    const removed: number[] = [];
+    fixture.componentInstance.watchVideo.subscribe(() => watched.push(1));
+    fixture.componentInstance.videoRemoveRequested.subscribe(() => removed.push(1));
+
+    const blocks = Array.from(el.querySelectorAll('[data-testid="candidate-details"] > div')).map(b => b.getAttribute('data-testid') ?? 'youtube');
+    expect(blocks[blocks.length - 1]).toBe('youtube');
+    q('candidate-youtube-watch')!.click();
+    q('candidate-youtube-remove')!.click();
+
+    expect(watched).toEqual([1]);
+    expect(removed).toEqual([1]);
+  });
+
+  it('sans YouTube branché, le panneau n\'a pas de bloc YouTube', () => {
+    const { q } = render(candidate({ rank: 10, youtubeVideoId: 'abc', youtubeState: 'found' }), true, { video: videoDetail(), videosConfigured: false });
+
+    expect(q('candidate-youtube-panel')).toBeNull();
+  });
 });

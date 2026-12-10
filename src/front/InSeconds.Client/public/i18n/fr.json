@@ -1212,6 +1212,28 @@
         "contributor": "proposé par un contributeur",
         "contributorBy": "proposé par {{ pseudo }}"
       },
+      "youtube": {
+        "readAt": "lues à {{ time }}",
+        "staleLabel": "valeur de la veille",
+        "views": "vues",
+        "watch": "Voir la vidéo",
+        "notEmbeddable": "La chaîne interdit la lecture hors de YouTube : ouvre-la sur YouTube.",
+        "change": "Changer la vidéo",
+        "openOnYoutube": "Ouvrir sur YouTube",
+        "searchOnYoutube": "Chercher sur YouTube",
+        "remove": "Retirer la vidéo",
+        "ambiguous": "Plusieurs vidéos correspondent : celle-ci est provisoire.",
+        "missing": "Aucun clip trouvé pour cet artiste et ce titre. Cherche-le sur YouTube, puis colle son adresse.",
+        "gone": "La vidéo notée n'est plus lisible chez YouTube (supprimée ou privée).",
+        "loading": "Lecture en cours...",
+        "fieldLabel": "Adresse ou identifiant de la vidéo",
+        "fieldPlaceholder": "youtube.com/watch?v=… ou youtu.be/…",
+        "verify": "Vérifier",
+        "cancel": "Annuler",
+        "confirm": "C'est le bon",
+        "working": "En cours...",
+        "pastedVideo": "La vidéo collée"
+      },
       "dataSource": {
         "contributors": "Contributeurs",
         "players": "Joueurs",

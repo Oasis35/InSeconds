@@ -4,7 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
 import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
 import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
-import { VideoDetail } from '../../../domain/videos';
+import { VideoDetail, VideoFlow } from '../../../domain/videos';
+import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candidate-youtube-panel.component';
 
 /** Ce que dit la pastille YouTube : une vidéo lue, la lecture en cours, plusieurs correspondances, rien trouvé, ou une vidéo qui n'est plus chez YouTube. */
 type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
@@ -22,7 +23,7 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
  */
 @Component({
   selector: 'app-candidate-indicators',
-  imports: [TranslatePipe, CompactPipe, FullNumberPipe, NgTemplateOutlet],
+  imports: [TranslatePipe, CompactPipe, FullNumberPipe, NgTemplateOutlet, CandidateYoutubePanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -122,6 +123,14 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
             }
           </div>
         }
+        @if (has('youtube')) {
+          <div class="lg:col-span-3 flex flex-col gap-1">
+            <app-candidate-youtube-panel [youtubeState]="candidate().youtubeState" [videoId]="candidate().youtubeVideoId" [artist]="candidate().artist" [title]="candidate().title"
+              [video]="video()" [pending]="videosLoading()" [flow]="videoFlow()" [saved]="videoSaved()"
+              (watchVideo)="watchVideo.emit()" (previewRequested)="videoPreviewRequested.emit($event)" (saveRequested)="videoSaveRequested.emit($event)"
+              (removeRequested)="videoRemoveRequested.emit()" (flowReset)="videoFlowReset.emit()" />
+          </div>
+        }
       </div>
     }
     <ng-template #youtubePill let-suffix="suffix">
@@ -167,8 +176,18 @@ export class CandidateIndicatorsComponent {
   readonly videosConfigured = input(false);
   /** Les détails des vidéos ne sont pas encore là (lecture en cours ou YouTube ne répond pas) : la pastille est une barre grise, la carte reste utilisable. */
   readonly videosLoading = input(false);
+  /** L'étape en cours de « Changer la vidéo » de ce candidat (aperçu, erreur, appel en attente) ; `null` : rien. */
+  readonly videoFlow = input<VideoFlow | null>(null);
+  /** Compte les enregistrements réussis : un changement referme le champ du bloc YouTube. */
+  readonly videoSaved = input(0);
   /** Le toucher de la bande : replier ou déplier (jamais nommée `toggle`, un événement du DOM). */
   readonly toggled = output<void>();
+  /** Les actions du bloc YouTube du panneau, relayées telles quelles. */
+  readonly watchVideo = output<void>();
+  readonly videoPreviewRequested = output<string>();
+  readonly videoSaveRequested = output<string>();
+  readonly videoRemoveRequested = output<void>();
+  readonly videoFlowReset = output<void>();
 
   /** Les sources à montrer, dans l'ordre de la carte (Contributeurs, Joueurs, Deezer). */
   protected readonly sources = computed(() => sourcesWithData(this.candidate(), this.open(), this.videosConfigured()));

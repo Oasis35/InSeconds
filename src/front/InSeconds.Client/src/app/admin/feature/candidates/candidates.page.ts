@@ -6,6 +6,7 @@ import { errorMessageKey } from '../../../core/errors/error-messages';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { AdminActionBar } from '../../data-access/admin-action-bar';
 import { CandidatesStore } from '../../data-access/candidates.store';
+import { VideoFlow, VideoRefusal } from '../../domain/videos';
 import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
@@ -113,7 +114,9 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
         [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()" [videos]="store.videoDetails()" [videosConfigured]="store.videosConfigured()" [videosLoading]="store.videosPending()"
-        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)" />
+        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)"
+        [videoFlow]="videoFlow()" [videoSaved]="videoSaved()" (watchVideo)="watchVideo($event)" (videoPreviewRequested)="previewVideo($event.id, $event.value)"
+        (videoSaveRequested)="saveVideo($event.id, $event.value)" (videoRemoveRequested)="removeVideo($event)" (videoFlowReset)="videoFlow.set(null)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
         <app-admin-empty-state testId="candidates-empty" [messageKey]="emptyKey()" />
       }
@@ -139,7 +142,12 @@ export class CandidatesPage {
   protected readonly loadingPreview = computed(() => this.activeId() !== null && this.player.url() === null);
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai. */
   protected readonly failedId = signal<number | null>(null);
-  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
+  /** L'étape en cours de « Changer la vidéo » (aperçu, erreur, appel en attente) ; un seul candidat à la fois. */
+  protected readonly videoFlow = signal<VideoFlow | null>(null);
+  /** Compte les enregistrements réussis : le bloc YouTube referme son champ. */
+  protected readonly videoSaved = signal(0);
+  /** Le candidat dont l'admin veut voir la vidéo ; la fenêtre du lecteur lit ce signal (elle vient après). */
+  protected readonly videoToWatch = signal<number | null>(null);
   /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
   protected readonly emptyKey = computed(() => {
     const view = this.store.view();
@@ -232,6 +240,39 @@ export class CandidatesPage {
     this.actionErrorKey.set(this.keyOf(await this.store.restoreOne(id)));
   }
 
+  protected watchVideo(candidateId: number): void {
+    this.videoToWatch.set(candidateId);
+  }
+
+  /** Lit le lien collé sans rien enregistrer : l'aperçu ou une phrase d'erreur revient dans le bloc YouTube. */
+  protected async previewVideo(candidateId: number, value: string): Promise<void> {
+    this.videoFlow.set({ candidateId, preview: null, errorKey: null, working: 'preview' });
+    const result = await this.store.previewVideo(value);
+    if (result.kind === 'error') this.videoFlow.set({ candidateId, preview: null, errorKey: errorMessageKey(result.error.code), working: null });
+    else if (!result.outcome.ok) this.videoFlow.set({ candidateId, preview: null, errorKey: refusalKey(result.outcome.refusal), working: null });
+    else this.videoFlow.set({ candidateId, preview: result.outcome.value, errorKey: null, working: null });
+  }
+
+  /** Retient la vidéo du lien collé ; le store relit ensuite la liste et les vidéos. */
+  protected async saveVideo(candidateId: number, value: string): Promise<void> {
+    const before = this.videoFlow();
+    this.videoFlow.set({ candidateId, preview: before?.preview ?? null, errorKey: null, working: 'save' });
+    const result = await this.store.setVideo(candidateId, value);
+    const failure = result.kind === 'error' ? errorMessageKey(result.error.code) : result.outcome.ok ? null : refusalKey(result.outcome.refusal);
+    if (failure === null) {
+      this.videoFlow.set(null);
+      this.videoSaved.update(n => n + 1);
+    } else {
+      this.videoFlow.set({ candidateId, preview: null, errorKey: failure, working: null });
+    }
+  }
+
+  protected async removeVideo(candidateId: number): Promise<void> {
+    this.videoFlow.set({ candidateId, preview: null, errorKey: null, working: 'remove' });
+    const error = await this.store.removeVideo(candidateId);
+    this.videoFlow.set(error === null ? null : { candidateId, preview: null, errorKey: errorMessageKey(error.code), working: null });
+  }
+
   protected setPriority(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.store.setPriority(value === 'A' || value === 'B' || value === 'C' || value === 'none' ? (value as PriorityFilter) : null);
@@ -254,4 +295,16 @@ export class CandidatesPage {
   private keyOf(error: AppError | null): string | null {
     return error ? errorMessageKey(error.code) : null;
   }
+}
+
+/** La phrase d'un refus attendu de YouTube : les textes sont ceux des codes d'erreur de l'API, une seule table. */
+function refusalKey(refusal: VideoRefusal): string {
+  const codes: Record<VideoRefusal, string> = {
+    invalidLink: 'catalogue.youtube_invalid_link',
+    notFound: 'catalogue.youtube_video_not_found',
+    unavailable: 'catalogue.youtube_unavailable',
+    quotaExceeded: 'catalogue.youtube_quota_exceeded',
+    notConfigured: 'catalogue.youtube_not_configured',
+  };
+  return errorMessageKey(codes[refusal]);
 }
