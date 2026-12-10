@@ -43,7 +43,7 @@ describe('NewChallengePage', () => {
       el.querySelector<HTMLFormElement>('[data-testid="new-challenge"]')!.dispatchEvent(new Event('submit'));
       await settle();
     };
-    const click = async (testid: string) => { el.querySelector<HTMLElement>(`[data-testid="${testid}"]`)!.click(); await settle(); };
+    const click = async (testid: string, index = 0) => { el.querySelectorAll<HTMLElement>(`[data-testid="${testid}"]`)[index].click(); await settle(); };
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     return { fixture, el, submit, click, settle, navigate };
   }
@@ -265,5 +265,22 @@ describe('NewChallengePage', () => {
     expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 2 }]);
     expect(sheets).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('« Ou compose-la à la main » ouvre la composition, qui ramène au défi prêt une fois créé', async () => {
+    const { el, click, settle } = render();
+    api.tracksOutcome = { kind: 'ok', hits: Array.from({ length: 5 }, (_, i) => ({ deezerTrackId: i + 1, artist: 'A', title: `T${i}`, previewUrl: 'https://cdn.dzcdn.net/x.mp3' })) };
+
+    await click('new-challenge-compose');
+    const input = el.querySelector<HTMLInputElement>('[data-testid="compose-query"]')!;
+    input.value = 'daft';
+    input.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+    for (let i = 0; i < 5; i++) await click('compose-add');
+    await click('compose-create');
+
+    expect(api.calls).toContain('custom::1,2,3,4,5');
+    expect(text(el, 'challenge-title')).toBe('Road trip été 2019');
   });
 });

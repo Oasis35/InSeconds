@@ -63,7 +63,7 @@ describe('TrackSearchSheetComponent', () => {
     const { el, settle, played } = render();
     await settle();
 
-    el.querySelectorAll<HTMLElement>('[data-testid="lost-listen"]')[1].click();
+    el.querySelectorAll<HTMLElement>('[data-testid="lost-listen"] button')[1].click();
     await settle();
 
     expect(played).toEqual(['https://cdn.dzcdn.net/2.mp3']);

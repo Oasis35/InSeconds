@@ -11,6 +11,7 @@ import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
 import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, isPlaylistInputValid, playWarning, withFound } from '../../domain/challenge';
 import { LostTracksData, LostTracksSheetComponent } from '../lost-tracks/lost-tracks-sheet.component';
+import { ComposePlaylistComponent } from '../compose-playlist/compose-playlist.component';
 import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
 import { SourceCountComponent } from '../../ui/source-count/source-count.component';
@@ -31,7 +32,7 @@ function messageKey(outcome: Exclude<CreateOutcome, { kind: 'ok' }>): string {
  */
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, SourceCountComponent],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, SourceCountComponent, ComposePlaylistComponent],
   providers: [ChallengeShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge.page.html',
@@ -56,6 +57,8 @@ export class NewChallengePage {
   protected readonly error = signal<string | null>(null);
   /** Le défi prêt ; `null` tant que le formulaire est affiché. */
   protected readonly challenge = signal<CreatedChallenge | null>(null);
+  /** « Compose-la à la main » : l'écran de composition remplace le champ du lien. */
+  protected readonly composing = signal(false);
   protected readonly looping = computed(() => {
     const current = this.challenge();
     return current !== null && isLooping(current);
@@ -68,6 +71,14 @@ export class NewChallengePage {
       return;
     }
     await this.run(() => this.api.create(this.text()));
+  }
+
+  /** Une playlist composée à la main a donné son défi : on arrive sur le défi prêt, comme après un lien collé. */
+  protected composed(created: CreatedChallenge): void {
+    this.share.reset();
+    this.composing.set(false);
+    this.error.set(null);
+    this.challenge.set(created);
   }
 
   /** « Tirer 5 autres » : un nouveau lien sur la même playlist. */

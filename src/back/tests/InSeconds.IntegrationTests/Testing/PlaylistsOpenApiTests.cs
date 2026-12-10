@@ -8,7 +8,7 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["addPlaylistTrack", "createPlaylistChallenge", "getPlaylistChallenge", "getPlaylistPreviews", "redrawPlaylistChallenge", "requestPlaylistHint", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.Equal(["addPlaylistTrack", "createHandMadePlaylistChallenge", "createPlaylistChallenge", "getPlaylistChallenge", "getPlaylistPreviews", "redrawPlaylistChallenge", "requestPlaylistHint", "searchHandMadeTracks", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.StartsWith("/api/playlists", path, StringComparison.Ordinal));
     }
 

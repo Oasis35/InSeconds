@@ -24,6 +24,9 @@ public sealed class Challenge
     /// <summary>Le titre montré à la place d'un titre de playlist qui prête à confusion (nom réservé).</summary>
     public const string GenericTitle = "Playlist Deezer";
 
+    /// <summary>Le titre d'une playlist faite à la main que son créateur n'a pas nommée.</summary>
+    public const string HandMadeTitle = "Ma playlist";
+
     private readonly List<ChallengeTrack> _tracks = [];
 
     private Challenge()
@@ -43,6 +46,12 @@ public sealed class Challenge
 
     /// <summary>L'identifiant de la playlist chez Spotify quand le défi est bâti depuis un lien Spotify (ses morceaux ont été retrouvés chez Deezer) ; <c>null</c> sinon.</summary>
     public string? SpotifyPlaylistId { get; private set; }
+
+    /// <summary>
+    /// Le défi est bâti sur une playlist composée à la main (morceaux cherchés un à un chez Deezer) : <see cref="PlaylistId"/> est alors un identifiant négatif
+    /// tiré au hasard, et ses morceaux sont les ajouts du créateur sur cette playlist (<c>playlist_pool_additions</c>), d'où « Tirer 5 autres » les tire.
+    /// </summary>
+    public bool HandMade { get; private set; }
 
     /// <summary>
     /// Ce qu'un nouveau tirage relit : le lien de la playlist Spotify d'où le défi a été bâti, sinon l'identifiant de la playlist Deezer. Le texte que le joueur avait collé n'est
@@ -78,7 +87,7 @@ public sealed class Challenge
     /// </summary>
     public static Challenge Create(
         string code, Guid creatorId, long playlistId, string playlistTitle, string? playlistCoverUrl, int seed, IReadOnlyList<PlaylistTrack> tracks,
-        DateTimeOffset now, string? spotifyPlaylistId = null)
+        DateTimeOffset now, string? spotifyPlaylistId = null, bool handMade = false)
     {
         ArgumentNullException.ThrowIfNull(tracks);
         if (ChallengeCode.Normalize(code) != code)
@@ -93,6 +102,7 @@ public sealed class Challenge
             CreatorId = creatorId,
             PlaylistId = playlistId,
             SpotifyPlaylistId = spotifyPlaylistId is { Length: > 0 and <= SpotifyPlaylistIdLength } ? spotifyPlaylistId : null,
+            HandMade = handMade,
             PlaylistTitle = title.Length > PlaylistTitleLength ? title[..PlaylistTitleLength] : title,
             PlaylistCoverUrl = playlistCoverUrl is { Length: > 0 and <= PlaylistCoverUrlLength } ? playlistCoverUrl : null,
             Seed = seed,

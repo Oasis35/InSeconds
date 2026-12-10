@@ -116,6 +116,18 @@ public class PoolAdditionsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Ajout_DeuxFoisLeMemeMorceauEnMemeTemps_NeFaitQuUneLigneEtAucuneErreur()
+    {
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateSpotifyChallengeAsync(alice);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => AddAsync(alice, created.Code, 777)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+        Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_pool_additions"));
+    }
+
+    [Fact]
     public async Task Ajout_UnMorceauSansExtrait_EstRefuse_UneAbsenceDeReponseAussi()
     {
         var alice = await NewTesterAsync("Alice");
