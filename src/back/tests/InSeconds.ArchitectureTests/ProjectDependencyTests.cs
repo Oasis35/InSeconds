@@ -1,6 +1,7 @@
 using InSeconds.Deezer;
 using InSeconds.Infrastructure.Email;
 using InSeconds.Waveform;
+using InSeconds.YouTube;
 using NetArchTest.Rules;
 
 namespace InSeconds.ArchitectureTests;
@@ -32,6 +33,12 @@ public class ProjectDependencyTests
             a => a.Name!.StartsWith("InSeconds.", StringComparison.Ordinal));
 
     [Fact]
+    public void YouTube_NeConnaitRienDuReste() =>
+        // Le client YouTube est un adaptateur isolé : ni l'API, ni les modules, ni l'infrastructure, ni Deezer.
+        Assert.DoesNotContain(typeof(YouTubeLinks).Assembly.GetReferencedAssemblies(),
+            a => a.Name!.StartsWith("InSeconds.", StringComparison.Ordinal));
+
+    [Fact]
     public void LApi_UtiliseBienWaveform() =>
         Assert.Contains(typeof(Program).Assembly.GetReferencedAssemblies(), a => a.Name == "InSeconds.Waveform");
 
@@ -40,12 +47,28 @@ public class ProjectDependencyTests
         Assert.Contains(typeof(Program).Assembly.GetReferencedAssemblies(), a => a.Name == "InSeconds.Deezer");
 
     [Fact]
+    public void LApi_UtiliseBienYouTube() =>
+        Assert.Contains(typeof(Program).Assembly.GetReferencedAssemblies(), a => a.Name == "InSeconds.YouTube");
+
+    [Fact]
     public void LeDomaineCatalogue_NeConnaitPasLeClientDeezer()
     {
         // Le domaine du morceau ne dépend que de lui-même : l'application traduit ce que Deezer répond.
         var result = Types.InAssembly(typeof(Program).Assembly)
             .That().ResideInNamespace("InSeconds.Api.Modules.Catalogue.Domain")
             .ShouldNot().HaveDependencyOn("InSeconds.Deezer")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Fact]
+    public void LeDomaineCatalogue_NeConnaitPasLeClientYouTube()
+    {
+        // Le domaine du candidat ne garde qu'un identifiant et un état : l'application traduit ce que YouTube répond.
+        var result = Types.InAssembly(typeof(Program).Assembly)
+            .That().ResideInNamespace("InSeconds.Api.Modules.Catalogue.Domain")
+            .ShouldNot().HaveDependencyOn("InSeconds.YouTube")
             .GetResult();
 
         Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));

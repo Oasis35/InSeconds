@@ -1,4 +1,5 @@
 using InSeconds.Api.Testing.Deezer;
+using InSeconds.Api.Testing.YouTube;
 using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -31,6 +32,9 @@ public sealed class ApiFactory(
     /// <summary>Ce que le faux Deezer a reçu, et le comportement que le test lui impose.</summary>
     public FakeDeezerState FakeDeezer => Services.GetRequiredService<FakeDeezerState>();
 
+    /// <summary>Ce que le faux YouTube a reçu, et le comportement que le test lui impose.</summary>
+    public FakeYouTubeState FakeYouTube => Services.GetRequiredService<FakeYouTubeState>();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
@@ -44,6 +48,9 @@ public sealed class ApiFactory(
         builder.UseSetting("Deezer:ResilienceEnabled", "false");
         // Le faux Deezer sert l'extrait synthétique depuis localhost : seul hôte joint par le téléchargement des extraits.
         builder.UseSetting("Deezer:PreviewHostSuffix", "localhost");
+        // Jamais le vrai YouTube : le faux, sans la résilience HTTP, avec une clé factice (sans clé, le client ne fait aucun appel).
+        builder.UseSetting("YouTube:ResilienceEnabled", "false");
+        builder.UseSetting("YouTube:ApiKey", "test-key");
         foreach (var (key, value) in settings ?? new Dictionary<string, string>())
             builder.UseSetting(key, value);
 
@@ -51,6 +58,7 @@ public sealed class ApiFactory(
         {
             services.AddTestAuthentication();
             services.AddFakeDeezer();
+            services.AddFakeYouTube();
             configureServices?.Invoke(services);
         });
     }

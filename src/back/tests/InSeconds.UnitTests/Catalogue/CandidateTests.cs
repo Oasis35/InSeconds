@@ -289,4 +289,75 @@ public class CandidateTests
         history.Decide(ProposalOutcome.Pending, T1);
         Assert.Null(history.DecidedAt);
     }
+
+    private static Candidate Fresh() => Candidate.Create(321, null, T0);
+
+    [Fact]
+    public void RechercheDeClip_Trouve_PoseLIdentifiant_UnEssaiDePlus()
+    {
+        var candidate = Fresh();
+
+        candidate.RecordClipSearch(ClipState.Found, "abcdefghijk", T1);
+
+        Assert.Equal("abcdefghijk", candidate.YoutubeVideoId);
+        Assert.Equal(ClipState.Found, candidate.YoutubeState);
+        Assert.Equal(T1, candidate.YoutubeCheckedAt);
+        Assert.Equal(1, candidate.YoutubeSearchAttempts);
+    }
+
+    [Fact]
+    public void RechercheDeClip_Introuvable_N_A_JamaisDIdentifiant()
+    {
+        var candidate = Fresh();
+
+        candidate.RecordClipSearch(ClipState.Missing, "abcdefghijk", T1);
+
+        Assert.Null(candidate.YoutubeVideoId);
+        Assert.Equal(ClipState.Missing, candidate.YoutubeState);
+        Assert.Equal(1, candidate.YoutubeSearchAttempts);
+    }
+
+    [Fact]
+    public void RechercheDeClip_TrouveOuAmbigu_ExigeUnIdentifiant()
+    {
+        Assert.Throws<ArgumentException>(() => Fresh().RecordClipSearch(ClipState.Found, null, T1));
+        Assert.Throws<ArgumentException>(() => Fresh().RecordClipSearch(ClipState.Ambiguous, "", T1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Fresh().RecordClipSearch(ClipState.Cleared, null, T1));
+    }
+
+    [Fact]
+    public void RechercheDeClip_IntrouvableDeNouveau_CompteUnSecondEssai()
+    {
+        var candidate = Fresh();
+        candidate.RecordClipSearch(ClipState.Missing, null, T1);
+
+        candidate.RecordClipSearch(ClipState.Missing, null, T1.AddDays(7));
+
+        Assert.Equal(Candidate.ClipMaxAttempts, candidate.YoutubeSearchAttempts);
+    }
+
+    [Fact]
+    public void RechercheDeClip_SansEffetSurUnClipPoseOuRetireParLAdmin()
+    {
+        var posed = Fresh();
+        posed.SetClip("abcdefghijk", T1);
+        var removed = Fresh();
+        removed.RemoveClip(T1);
+
+        posed.RecordClipSearch(ClipState.Ambiguous, "zzzzzzzzzzz", T1.AddDays(1));
+        removed.RecordClipSearch(ClipState.Found, "zzzzzzzzzzz", T1.AddDays(1));
+
+        Assert.False(posed.CanRecordClipSearch);
+        Assert.Equal("abcdefghijk", posed.YoutubeVideoId);
+        Assert.Equal(ClipState.Found, posed.YoutubeState);
+        Assert.Equal(ClipState.Cleared, removed.YoutubeState);
+        Assert.Null(removed.YoutubeVideoId);
+    }
+
+    [Fact]
+    public void RegleDeRetentative_SeptJoursEtDeuxEssais()
+    {
+        Assert.Equal(TimeSpan.FromDays(7), Candidate.ClipRetryDelay);
+        Assert.Equal(2, Candidate.ClipMaxAttempts);
+    }
 }

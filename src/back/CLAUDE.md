@@ -36,7 +36,7 @@ Les deux dernières (`PlayerDataCommand`) enregistrent les contributeurs par `Ap
 ## Structure
 
 - `InSeconds.Api` : `Program.cs`, `Infrastructure/` (transverse : `Persistence`, `Settings`, `Time`, `Errors`, `Health`, `Auth`, `Messaging`, `Jobs`, `Operations`, `Hosting`), `Modules/<Module>/` (`Players`, `Catalogue`, `Gameplay`, `Daily`, `Social`), `Internal/Generated/` (code Wolverine, commité).
-- `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.Waveform` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
+- `InSeconds.Infrastructure` (email, observabilité, proxies, rate limiting, en-têtes, CORS), `InSeconds.Deezer`, `InSeconds.Waveform`, `InSeconds.YouTube` : ne connaissent ni l'API ni les modules (`ProjectDependencyTests`).
 - `InSeconds.Api.Testing` : hôte de test, jamais dans l'image de prod (S9).
 - `tests/` : `InSeconds.UnitTests`, `InSeconds.ArchitectureTests`, `InSeconds.IntegrationTests` (un dossier par module, plus `Security/`, `Jobs/`, `Messaging/`, `Operations/`, `Testing/`), `InSeconds.MigrationTests` (scripts de `deploy/vps` et `deploy/infra`).
 - `scripts/integration-durations.mjs` : durée des tests d'intégration par dossier (répartition des jobs CI).
@@ -118,11 +118,12 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1007, 1011 | `EmailLog` | emails (`InSeconds.Infrastructure`) |
 | 11xx | `ClientErrorLog` | erreurs du front et rapports CSP |
 | 1110 | `RateLimitLog` | requête refusée par une limite (la route seulement, `InSeconds.Infrastructure`) |
-| 1200 à 1209, 1230 à 1238 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs |
+| 1200 à 1209, 1230 à 1239, 1243 à 1245 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification) |
 | 1210 à 1227 | `DeezerLog` | client Deezer |
+| 1240 à 1242 | `YouTubeLog` | client YouTube |
 | 1800 à 1812 | `SocialLog` | groupes, classement |
 
-Un nouvel identifiant prend le suivant de sa plage ; un nouveau module prend une centaine libre (15xx à 17xx).
+Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1246) ; un nouveau module prend une centaine libre (15xx à 17xx).
 
 ## Document OpenAPI
 

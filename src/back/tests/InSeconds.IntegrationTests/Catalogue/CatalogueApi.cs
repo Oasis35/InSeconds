@@ -52,7 +52,8 @@ internal sealed class CatalogueApi : IAsyncDisposable
 
     public FakeDeezerState Deezer => Api.FakeDeezer;
 
-    public static CatalogueApi Create(string connectionString, IReadOnlyDictionary<string, string>? settings = null)
+    public static CatalogueApi Create(
+        string connectionString, IReadOnlyDictionary<string, string>? settings = null, Action<IServiceCollection>? configureServices = null)
     {
         var usage = new TestTrackUsage("daily");
         var otherMode = new TestTrackUsage("autre");
@@ -72,6 +73,7 @@ internal sealed class CatalogueApi : IAsyncDisposable
             // Deux modes : jamais de remplacement, chaque mode ajoute son usage et Catalogue les réunit.
             services.AddSingleton<ITrackUsage>(usage);
             services.AddSingleton<ITrackUsage>(otherMode);
+            configureServices?.Invoke(services);
         }, merged);
         return new CatalogueApi(api, usage, otherMode, time);
     }

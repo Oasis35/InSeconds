@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
-public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
+public sealed class EfCandidateStore(InSecondsDbContext db, TimeProvider clock) : ICandidateStore
 {
     public async ValueTask AddCandidateAsync(Candidate candidate, CancellationToken ct) => await db.AddAsync(candidate, ct);
 
@@ -52,6 +52,7 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
             var preview = candidate.PreviewStatus;
             var albumId = candidate.AlbumId;
             var artistId = candidate.ArtistId;
+            var duration = candidate.DurationSeconds;
             var artistFans = candidate.ArtistFans;
             var readAt = candidate.ReadAt;
             await db.Set<Candidate>().Where(c => c.Id == candidate.Id).ExecuteUpdateAsync(s => s
@@ -64,6 +65,7 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
                 .SetProperty(c => c.PreviewStatus, preview)
                 .SetProperty(c => c.AlbumId, albumId)
                 .SetProperty(c => c.ArtistId, artistId)
+                .SetProperty(c => c.DurationSeconds, duration)
                 .SetProperty(c => c.ArtistFans, artistFans)
                 .SetProperty(c => c.ReadAt, readAt), ct);
         }
@@ -107,4 +109,91 @@ public sealed class EfCandidateStore(InSecondsDbContext db) : ICandidateStore
         await db.AddRangeAsync(candidates, ct);
         await db.SaveChangesAsync(ct);
     }
+
+    // Lus, ni écartés ni en cours d'ajout (même règle que Candidate.IsAddingAt), sans identifiant ni état ; puis les Missing à retenter.
+    private IQueryable<Candidate> ClipTargets(DateTimeOffset now)
+    {
+        var addCutoff = now - Candidate.AddRequestTimeout;
+        var retryBefore = now - Candidate.ClipRetryDelay;
+        return db.Set<Candidate>().AsNoTracking().Where(c =>
+            c.Status == CandidateStatus.Ready && c.DismissedAt == null && c.Artist != null && c.Title != null
+            && (c.AddRequestedAt == null || c.AddRequestedAt <= addCutoff)
+            && c.YoutubeVideoId == null
+            && (c.YoutubeState == null
+                || (c.YoutubeState == ClipState.Missing && c.YoutubeSearchAttempts < Candidate.ClipMaxAttempts && c.YoutubeCheckedAt <= retryBefore)));
+    }
+
+    private static ClipTarget ToTarget(Candidate c) => new(c.Id, c.Artist!, c.Title!, c.DurationSeconds);
+
+    public async Task<IReadOnlyList<ClipTarget>> ListClipTargetsAsync(int limit, DateTimeOffset now, CancellationToken ct) =>
+        (await ClipTargets(now).OrderBy(c => c.YoutubeState == null ? 0 : 1).ThenByDescending(c => c.Rank != null).ThenByDescending(c => c.Rank).ThenBy(c => c.Id)
+            .Take(limit).ToListAsync(ct))
+        .Select(ToTarget).ToList();
+
+    // Même règle que la liste : un candidat écarté, parti au pool ou plus lu entre le message et son traitement ne coûte aucune recherche.
+    public async Task<IReadOnlyList<ClipTarget>> FindClipTargetsAsync(IReadOnlyCollection<int> candidateIds, CancellationToken ct) =>
+        (await ClipTargets(clock.GetUtcNow()).Where(c => candidateIds.Contains(c.Id) && c.YoutubeState == null)
+            .OrderBy(c => c.Id).ToListAsync(ct)).Select(ToTarget).ToList();
+
+    // La règle est celle du domaine (Candidate.RecordClipSearch) ; une requête par candidat, avec la garde de la base : jamais sur un identifiant
+    // déjà posé (l'admin a pu en poser un pendant la recherche), un candidat supprimé est ignoré.
+    public async Task SaveClipResultsAsync(IReadOnlyCollection<ClipResult> results, DateTimeOffset now, CancellationToken ct)
+    {
+        var ids = results.Select(r => r.CandidateId).ToList();
+        var loaded = await db.Set<Candidate>().AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
+        foreach (var result in results)
+        {
+            if (!loaded.TryGetValue(result.CandidateId, out var candidate))
+                continue;
+
+            candidate.RecordClipSearch(result.State, result.VideoId, now);
+            var id = candidate.Id;
+            var state = candidate.YoutubeState;
+            var videoId = candidate.YoutubeVideoId;
+            var checkedAt = candidate.YoutubeCheckedAt;
+            var attempts = candidate.YoutubeSearchAttempts;
+            await db.Set<Candidate>()
+                .Where(c => c.Id == id && c.YoutubeVideoId == null && (c.YoutubeState == null || c.YoutubeState == ClipState.Missing))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.YoutubeVideoId, videoId)
+                    .SetProperty(c => c.YoutubeState, state)
+                    .SetProperty(c => c.YoutubeCheckedAt, checkedAt)
+                    .SetProperty(c => c.YoutubeSearchAttempts, attempts), ct);
+        }
+    }
+
+    public async Task<IReadOnlyList<ClipCheck>> ListClipsToCheckAsync(DateTimeOffset olderThan, CancellationToken ct) =>
+        (await db.Set<Candidate>().AsNoTracking()
+            .Where(c => c.YoutubeVideoId != null && (c.YoutubeCheckedAt == null || c.YoutubeCheckedAt <= olderThan))
+            .OrderBy(c => c.Id).Select(c => new { c.Id, VideoId = c.YoutubeVideoId! }).ToListAsync(ct))
+        .Select(c => new ClipCheck(c.Id, c.VideoId)).ToList();
+
+    public async Task<IReadOnlyList<ClipCheck>> ListCandidateClipsAsync(CancellationToken ct) =>
+        (await db.Set<Candidate>().AsNoTracking()
+            .Where(c => c.YoutubeVideoId != null)
+            .OrderBy(c => c.Id).Select(c => new { c.Id, VideoId = c.YoutubeVideoId! }).ToListAsync(ct))
+        .Select(c => new ClipCheck(c.Id, c.VideoId)).ToList();
+
+    // Une requête par clip, sur le couple (candidat, identifiant lu) : si l'admin a posé une autre vidéo pendant l'appel à YouTube, rien n'est touché.
+    public async Task MarkClipsCheckedAsync(IReadOnlyCollection<ClipCheck> clips, DateTimeOffset now, CancellationToken ct)
+    {
+        foreach (var (id, videoId) in clips)
+        {
+            await db.Set<Candidate>().Where(c => c.Id == id && c.YoutubeVideoId == videoId)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.YoutubeCheckedAt, (DateTimeOffset?)now), ct);
+        }
+    }
+
+    public async Task ClearGoneClipsAsync(IReadOnlyCollection<ClipCheck> clips, CancellationToken ct)
+    {
+        foreach (var (id, videoId) in clips)
+        {
+            await db.Set<Candidate>().Where(c => c.Id == id && c.YoutubeVideoId == videoId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.YoutubeVideoId, (string?)null)
+                    .SetProperty(c => c.YoutubeState, (ClipState?)null), ct);
+        }
+    }
+
+    public Task<int> CountClipTargetsAsync(CancellationToken ct) => ClipTargets(clock.GetUtcNow()).CountAsync(ct);
 }

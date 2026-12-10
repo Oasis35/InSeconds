@@ -55,7 +55,7 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efCandidateVoteStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateVoteStore(inSecondsDbContext);
             var efCatalogueStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore(inSecondsDbContext);
-            var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext);
+            var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext, _timeProvider);
             var efCandidateProposalStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateProposalStore(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
@@ -99,7 +99,11 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var proposalReceipt_response = await InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint.Post(request, proposalPlan, efCandidateStore, efCandidateProposalStore, _timeProvider, _loggerForMessage, httpContext.RequestAborted).ConfigureAwait(false);
+                (var proposalReceipt_response, var outgoingMessages) = await InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint.Post(request, proposalPlan, efCandidateStore, efCandidateProposalStore, _timeProvider, _loggerForMessage, httpContext.RequestAborted).ConfigureAwait(false);
+
+                
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(outgoingMessages).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

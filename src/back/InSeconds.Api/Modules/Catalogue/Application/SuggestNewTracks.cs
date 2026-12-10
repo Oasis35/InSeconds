@@ -100,19 +100,23 @@ public sealed record SuggestionRunResult(
 /// </summary>
 public static class TrackNameKey
 {
-    public static string Of(string artist, string title)
+    public static string Of(string artist, string title) => Normalize(artist) + "|" + Normalize(SongPart(title));
+
+    /// <summary>Le titre comme le compare <see cref="Of"/> : sans parenthèses ni suffixe « - ... ».</summary>
+    public static string SongPart(string title)
     {
         var clean = TrackTitles.CleanDisplayTitle(title);
         var dash = clean.IndexOf(" - ", StringComparison.Ordinal);
-        if (dash > 0)
-            clean = clean[..dash];
-        return Normalize(artist) + "|" + Normalize(clean);
+        return dash > 0 ? clean[..dash] : clean;
     }
+
+    /// <summary>Les mots du texte, sans accents ni ponctuation, séparés par une espace (même normalisation que <see cref="Of"/>, espaces gardées).</summary>
+    public static string Words(string text) => Normalize(text, keepSpaces: true);
 
     /// <summary>La clé d'un artiste seul (même normalisation que <see cref="Of"/>) : de quoi retrouver ses morceaux au pool.</summary>
     public static string OfArtist(string artist) => Normalize(artist);
 
-    private static string Normalize(string text)
+    private static string Normalize(string text, bool keepSpaces = false)
     {
         var builder = new StringBuilder(text.Length);
         foreach (var c in text.Normalize(NormalizationForm.FormD))
@@ -121,9 +125,11 @@ public static class TrackNameKey
                 continue;
             if (char.IsLetterOrDigit(c))
                 builder.Append(char.ToLowerInvariant(c));
+            else if (keepSpaces && builder.Length > 0 && builder[^1] != ' ')
+                builder.Append(' ');
         }
 
-        return builder.ToString();
+        return keepSpaces ? builder.ToString().TrimEnd() : builder.ToString();
     }
 }
 
