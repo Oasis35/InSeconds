@@ -1,5 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { ButtonComponent } from '../../../ui/button/button.component';
@@ -13,6 +13,22 @@ export interface TrackSearchData {
   /** Le morceau perdu qu'on cherche (tel que Spotify le nomme). */
   readonly lost: LostTrack;
 }
+
+/** La phrase de chaque panne de recherche (une panne de Deezer se dit autrement qu'un échec quelconque). */
+const SEARCH_ERRORS = {
+  too_many_requests: 'errors.common.too_many_requests',
+  deezer_unavailable: 'errors.playlists.deezer_unavailable',
+  error: 'playlists.lost.searchFailed',
+} as const;
+
+/** La phrase de chaque refus d'ajout. */
+const ADD_ERRORS = {
+  too_many_requests: 'errors.common.too_many_requests',
+  track_not_playable: 'errors.playlists.track_not_playable',
+  additions_limit_reached: 'errors.playlists.additions_limit_reached',
+  deezer_unavailable: 'errors.playlists.deezer_unavailable',
+  error: 'playlists.lost.addFailed',
+} as const;
 
 type SearchState = 'loading' | 'done' | 'failed';
 
@@ -87,7 +103,8 @@ export class TrackSearchSheetComponent {
   protected readonly adding = signal<number | null>(null);
 
   constructor() {
-    void this.search();
+    // La recherche part dès l'ouverture, avec « Artiste Titre ».
+    afterNextRender(() => void this.search());
   }
 
   protected key(hit: SearchHit): string {
@@ -108,13 +125,13 @@ export class TrackSearchSheetComponent {
     } else {
       this.hits.set([]);
       this.state.set('failed');
-      this.error.set(outcome.kind === 'too_many_requests' ? 'errors.common.too_many_requests' : outcome.kind === 'deezer_unavailable' ? 'errors.playlists.deezer_unavailable' : 'playlists.lost.searchFailed');
+      this.error.set(SEARCH_ERRORS[outcome.kind]);
     }
   }
 
   protected listen(hit: SearchHit): void {
     // L'adresse de l'extrait est signée et périssable : on joue celle que la recherche vient de rendre.
-    void this.player.listen(this.key(hit), async () => hit.previewUrl);
+    void this.player.listen(this.key(hit), () => Promise.resolve(hit.previewUrl));
   }
 
   protected async add(hit: SearchHit): Promise<void> {
@@ -128,11 +145,7 @@ export class TrackSearchSheetComponent {
       this.ref.close(true);
       return;
     }
-    this.error.set(
-      outcome.kind === 'too_many_requests' ? 'errors.common.too_many_requests'
-      : outcome.kind === 'error' ? 'playlists.lost.addFailed'
-      : `errors.playlists.${outcome.kind}`,
-    );
+    this.error.set(ADD_ERRORS[outcome.kind]);
   }
 
   /** Une recherche est en cours : un second envoi attend la fin du premier. */

@@ -27,14 +27,14 @@ export class FakePlaylistsApi {
   searchOutcome: SearchOutcome = { kind: 'ok', hits: [] };
   addOutcome: AddOutcome = { kind: 'ok' };
 
-  async search(code: string, query: string): Promise<SearchOutcome> {
+  search(code: string, query: string): Promise<SearchOutcome> {
     this.calls.push(`search:${code}:${query.trim()}`);
-    return this.searchOutcome;
+    return Promise.resolve(this.searchOutcome);
   }
 
-  async addTrack(code: string, hit: SearchHit, lost: LostTrack): Promise<AddOutcome> {
+  addTrack(code: string, hit: SearchHit, lost: LostTrack): Promise<AddOutcome> {
     this.calls.push(`add:${code}:${hit.deezerTrackId}:${lost.artist} - ${lost.title}`);
-    return this.addOutcome;
+    return Promise.resolve(this.addOutcome);
   }
 
   private async next(): Promise<CreateOutcome> {
