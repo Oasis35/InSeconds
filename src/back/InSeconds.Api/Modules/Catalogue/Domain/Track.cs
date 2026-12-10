@@ -6,7 +6,7 @@ namespace InSeconds.Api.Modules.Catalogue.Domain;
 /// <param name="AlbumId">L'album chez Deezer, lu dans la même réponse : c'est lui qui porte les genres du morceau.</param>
 /// <param name="ArtistId">L'artiste chez Deezer, lu dans la même réponse : le sas en tire les fans de l'artiste ; le pool ne le garde pas.</param>
 public sealed record TrackMetadata(
-    long DeezerTrackId, string Artist, string Title, string? CoverHash, short? ReleaseYear, int? Rank, PreviewStatus Preview, long? AlbumId, long? ArtistId = null);
+    long DeezerTrackId, string Artist, string Title, string? CoverHash, short? ReleaseYear, int? Rank, PreviewStatus Preview, long? AlbumId, long? ArtistId = null, int? DurationSeconds = null);
 
 /// <summary>
 /// Un morceau du pool : ce que le jeu fait écouter, avec son extrait, son année, son rang

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Client YouTube : l'analyse des liens de vidéo (et, ensuite, la lecture de la durée et de la disponibilité d'une vidéo).
+       Ne connaît ni l'API ni aucun module. -->
+  <PropertyGroup>
+    <RootNamespace>InSeconds.YouTube</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="InSeconds.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+</Project>

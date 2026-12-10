@@ -43,6 +43,11 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'catalogue.track_in_use': 'errors.catalogue.track_in_use',
   'catalogue.vote_cap_reached': 'errors.catalogue.vote_cap_reached',
   'catalogue.invalid_candidate_sort': 'errors.catalogue.invalid_candidate_sort',
+  'catalogue.youtube_invalid_link': 'errors.catalogue.youtube_invalid_link',
+  'catalogue.youtube_video_not_found': 'errors.catalogue.youtube_video_not_found',
+  'catalogue.youtube_unavailable': 'errors.catalogue.youtube_unavailable',
+  'catalogue.youtube_quota_exceeded': 'errors.catalogue.youtube_quota_exceeded',
+  'catalogue.youtube_not_configured': 'errors.catalogue.youtube_not_configured',
 
   // Daily
   'daily.abandoned': 'errors.daily.abandoned',

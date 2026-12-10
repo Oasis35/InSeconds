@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
 using InSeconds.Api.Modules.Catalogue.Application;
 using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 
@@ -62,6 +63,45 @@ public class SourcesTests(PostgresFixture postgres) : IAsyncLifetime
             "(nextval('catalogue.candidates_hilo'), 5, 0, 0, NULL, NULL, now())");        // pas encore lu : sa lecture normale suffit
 
         Assert.Equal(1, (await GetAsync()).CandidatesWithoutFans);
+    }
+
+    private async Task<CatalogueApi> CreateYoutubeAppAsync(params (string Key, string Value)[] settings)
+    {
+        var app = CatalogueApi.Create(await postgres.CreateDatabaseAsync(), settings.ToDictionary(s => s.Key, s => s.Value));
+        _ = app.Api.Server;
+        return app;
+    }
+
+    [Fact]
+    public async Task GetSources_PorteLEtatYouTube()
+    {
+        // Par defaut : cle de test presente, les deux interrupteurs fermes, rien en attente ni cherche.
+        var initial = (await GetAsync()).Youtube;
+        Assert.Equal(new YoutubeSourceStatus(true, false, false, 0, 0), initial);
+
+        // Cle absente.
+        await using (var noKey = await CreateYoutubeAppAsync(("YouTube:ApiKey", "")))
+            Assert.False((await noKey.Admin().GetFromJsonAsync<SourcesResponse>(Sources, Ct))!.Youtube.Configured);
+
+        // Les deux interrupteurs, separement.
+        await using (var general = await CreateYoutubeAppAsync(("Catalogue:Youtube:Enabled", "true")))
+        {
+            var status = (await general.Admin().GetFromJsonAsync<SourcesResponse>(Sources, Ct))!.Youtube;
+            Assert.True(status.Enabled);
+            Assert.False(status.FindClipsEnabled);
+        }
+
+        await using var open = await CreateYoutubeAppAsync(("Catalogue:Youtube:Enabled", "true"), ("Catalogue:Youtube:FindClipsEnabled", "true"));
+        await open.Api.ExecuteAsync(
+            "INSERT INTO catalogue.candidates (id, deezer_track_id, status, artist, title, preview_status, created_at) VALUES " +
+            "(nextval('catalogue.candidates_hilo'), 1, 1, 'A', 'T', 1, now()), (nextval('catalogue.candidates_hilo'), 2, 1, 'B', 'U', 1, now())");
+        open.Api.Services.GetRequiredService<SearchQuotaGate>().RecordSearch();
+        open.Api.Services.GetRequiredService<SearchQuotaGate>().RecordSearch();
+
+        var full = (await open.Admin().GetFromJsonAsync<SourcesResponse>(Sources, Ct))!.Youtube;
+
+        Assert.Equal(new YoutubeSourceStatus(true, true, true, 2, 2), full);
+        Assert.Empty(open.Api.FakeYouTube.Requests);
     }
 
     [Fact]

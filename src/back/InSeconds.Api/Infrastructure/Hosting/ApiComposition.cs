@@ -15,6 +15,7 @@ using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.Api.Modules.Playlists;
 using InSeconds.Api.Modules.Social;
 using InSeconds.Deezer;
+using InSeconds.YouTube;
 using InSeconds.Infrastructure.Email;
 using InSeconds.Infrastructure.Http;
 using InSeconds.Infrastructure.Networking;
@@ -56,6 +57,7 @@ public static class ApiComposition
             httpContext => httpContext.User.FindFirst(PlayerClaims.PlayerId)?.Value);
         builder.Services.AddInSecondsEmail(configuration, builder.Environment);
         builder.Services.AddDeezer(configuration);
+        builder.Services.AddYouTube(configuration);
         builder.Services.AddSingleton<IPlaylistCacheStore, PostgresPlaylistCacheStore>();
         builder.AddInSecondsWolverine(connectionString);
         builder.Services.AddInSecondsJobs(connectionString, configuration);

@@ -23,6 +23,10 @@ public static class CatalogueModule
         services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
         services.AddOptions<VoteOptions>().BindConfiguration(VoteOptions.Section);
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
+        services.AddOptions<ClipSearchOptions>().BindConfiguration(ClipSearchOptions.Section);
+        // La porte du quota YouTube vit en mémoire tant que l'API tourne ; le cache des vidéos (transitoire) n'est jamais injecté dans un singleton.
+        services.AddSingleton<SearchQuotaGate>();
+        services.AddScoped<ClipFinder>();
         services.AddSingleton<IPermissionDeclaration, CataloguePermissionDeclaration>();
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
@@ -43,6 +47,9 @@ public static class CatalogueModule
         services.AddScheduledJob<RefreshPreviewsJob>(RefreshPreviewsJob.Id, RefreshPreviewsJob.DefaultCron);
         services.AddScheduledJob<RecheckMissingPreviewsJob>(RecheckMissingPreviewsJob.Id, RecheckMissingPreviewsJob.DefaultCron, signalHealthchecks: false);
         services.AddScheduledJob<SuggestNewTracksJob>(SuggestNewTracksJob.Id, SuggestNewTracksJob.DefaultCron);
+        services.AddScheduledJob<FindClipsJob>(FindClipsJob.Id, FindClipsJob.DefaultCron);
+        services.AddScheduledJob<CheckClipsJob>(CheckClipsJob.Id, CheckClipsJob.DefaultCron);
+        services.AddHostedService<YoutubeOptionsStartupCheck>();
         services.AddScheduledJob<RereadArtistFansJob>(RereadArtistFansJob.Id, RereadArtistFansJob.DefaultCron, signalHealthchecks: false);
         services.AddExceptionHandler<TrackConflictExceptionHandler>();
         return services;

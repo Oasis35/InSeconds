@@ -4,6 +4,7 @@ using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Wolverine;
 using Wolverine.Attributes;
 using Wolverine.Http;
 
@@ -194,20 +195,23 @@ public static class SendTrackToVoteEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public static async Task<SendTrackToVoteResult> Post(
+    public static async Task<(SendTrackToVoteResult, OutgoingMessages)> Post(
         SendTrackToVote request, [NotBody] SendToVotePlan plan, ICandidateStore candidates, TimeProvider time, CancellationToken ct)
     {
         var now = time.GetUtcNow();
+        var messages = new OutgoingMessages();
         if (plan.Existing is { } existing)
         {
             existing.SetDismissed(false, now);
             existing.OpenVote(now);
-            return new SendTrackToVoteResult(false);
+            return (new SendTrackToVoteResult(false), messages);
         }
 
         var candidate = Candidate.CreateManualRead(TrackMapping.ToMetadata(((TrackMetadataLookup.Found)plan.Lookup!).Track), now);
         candidate.OpenVote(now);
         await candidates.AddCandidateAsync(candidate, ct);
-        return new SendTrackToVoteResult(true);
+        // Déjà lu chez Deezer : son clip est cherché tout de suite (le message part après l'enregistrement).
+        messages.Add(new LookupCandidateVideos([candidate.Id]));
+        return (new SendTrackToVoteResult(true), messages);
     }
 }

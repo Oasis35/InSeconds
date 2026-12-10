@@ -4,6 +4,7 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Testing.E2E;
+using InSeconds.YouTube;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -123,6 +124,29 @@ public class E2eHostTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Empty(await usage.GetAsync(ids, Ct));
         Assert.Empty(await usage.GetTracksInCooldownAsync(DateOnly.MaxValue, Ct));
+    }
+
+    [Fact]
+    public async Task Reset_VideLesLecturesDeVideosEtLeQuotaDeRecherche()
+    {
+        var admin = await SeededAdminAsync();
+        var gate = _host.Services.GetRequiredService<SearchQuotaGate>();
+        gate.RecordSearch();
+        gate.MarkExhausted();
+        using (var scope = _host.Services.CreateScope())
+        {
+            var cache = scope.ServiceProvider.GetRequiredService<VideoDetailsCache>();
+            cache.Prime([new VideoDetails("abcdefghijk", "t", "c", 1, 200, null, true)]);
+        }
+
+        await admin.PostAsync("/api/e2e/reset", null, Ct);
+
+        Assert.False(gate.IsExhausted);
+        Assert.Equal(0, gate.SearchesToday);
+        using var after = _host.Services.CreateScope();
+        // La lecture ne trouve plus rien en cache : elle redemande à YouTube (le faux n'a pas d'interception après la remise à zéro).
+        var read = await after.ServiceProvider.GetRequiredService<VideoDetailsCache>().GetAsync(["abcdefghijk"], Ct);
+        Assert.Equal("E2E Clip abcdefghijk", read.Videos["abcdefghijk"].Details.Title);
     }
 
     [Fact]

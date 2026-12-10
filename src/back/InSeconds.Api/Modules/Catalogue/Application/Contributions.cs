@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Wolverine;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
@@ -259,15 +260,17 @@ public static class ProposeTrackEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public static async Task<ProposalReceipt> Post(
+    public static async Task<(ProposalReceipt, OutgoingMessages)> Post(
         ProposeTrack request, [NotBody] ProposalPlan plan, ICandidateStore candidates, ICandidateProposalStore proposals, TimeProvider time,
         ILogger<ProposeTrack> logger, CancellationToken ct)
     {
         var receipt = new ProposalReceipt(true);
+        // Le morceau est déjà lu chez Deezer : un dépôt neuf cherche son clip tout de suite (le message part après l'enregistrement).
+        var messages = new OutgoingMessages();
         if (plan.Action == ProposalAction.Ignored)
         {
             CatalogueLog.ProposalIgnored(logger, plan.Reason ?? "unknown");
-            return receipt;
+            return (receipt, messages);
         }
 
         var now = time.GetUtcNow();
@@ -279,7 +282,7 @@ public static class ProposeTrackEndpoint
             else
                 await proposals.AddAsync(CandidateProposal.CreateNoAction(plan.PlayerId, track0.DeezerTrackId, track0.Artist, track0.Title, now), ct);
             CatalogueLog.ProposalIgnored(logger, plan.Reason ?? "unknown");
-            return receipt;
+            return (receipt, messages);
         }
 
         var track = plan.Track!;
@@ -289,6 +292,7 @@ public static class ProposeTrackEndpoint
             var candidate = Candidate.CreateContributed(TrackMapping.ToMetadata(track), now);
             await candidates.AddCandidateAsync(candidate, ct);
             candidateId = candidate.Id;
+            messages.Add(new LookupCandidateVideos([candidate.Id]));
         }
 
         if (plan.Action == ProposalAction.Restore)
@@ -302,7 +306,7 @@ public static class ProposeTrackEndpoint
         else
             await proposals.AddAsync(new CandidateProposal(plan.PlayerId, track.DeezerTrackId, track.Artist, track.Title, candidateId, now), ct);
         CatalogueLog.ProposalRecorded(logger, plan.Action switch { ProposalAction.Deposit => "new", ProposalAction.Restore => "restored", _ => "already_in_sas" });
-        return receipt;
+        return (receipt, messages);
     }
 }
 

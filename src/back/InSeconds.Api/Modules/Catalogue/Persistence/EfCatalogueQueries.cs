@@ -49,6 +49,8 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                 c.ArtistFans,
                 c.PlaylistCount,
                 c.CreatedAt,
+                c.YoutubeVideoId,
+                c.YoutubeState,
                 InCatalogue = db.Set<Track>().Any(t => t.DeezerTrackId == c.DeezerTrackId),
                 IsDismissed = c.DismissedAt != null,
                 AddRequestedAt = c.AddRequestedAt,
@@ -65,7 +67,8 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
                 r.Id, r.DeezerTrackId, r.Priority, CandidateStatusName(r.Status), r.Artist, r.Title, r.ReleaseYear, r.Rank,
                 TrackMapping.Name(r.PreviewStatus), r.InCatalogue, r.IsDismissed, Candidate.IsAddingAt(r.AddRequestedAt, now), CandidateSourceName(r.Source),
                 InVote: r.InVote, VotesYes: r.VotesYes, VotesNo: r.VotesNo, VotesUnknown: r.VotesUnknown,
-                ArtistFans: r.ArtistFans, PlaylistCount: r.PlaylistCount, AddedAt: r.CreatedAt)),
+                ArtistFans: r.ArtistFans, PlaylistCount: r.PlaylistCount, AddedAt: r.CreatedAt,
+                YoutubeVideoId: r.YoutubeVideoId, YoutubeState: ClipStateName(r.YoutubeState))),
         ];
     }
 
@@ -156,6 +159,15 @@ public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time)
         CandidateSource.Suggestion => "suggestion",
         CandidateSource.Contributor => "contributor",
         _ => "manual",
+    };
+
+    private static string? ClipStateName(ClipState? state) => state switch
+    {
+        ClipState.Found => "found",
+        ClipState.Ambiguous => "ambiguous",
+        ClipState.Missing => "missing",
+        ClipState.Cleared => "cleared",
+        _ => null,
     };
 
     private static string CandidateStatusName(CandidateStatus status) => status switch
