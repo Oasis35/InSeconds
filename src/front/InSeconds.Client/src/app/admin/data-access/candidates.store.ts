@@ -17,6 +17,12 @@ export const CANDIDATES_POLL_MS = 3000;
  * colonne n'a pas de fans et ne fait sonder que ce court délai : « Relire les fans » est dans Sources).
  */
 export const CANDIDATES_FANS_GRACE_POLLS = 5;
+/**
+ * Les détails d'une vidéo (panneau) arrivent par une lecture à part : un clip trouvé après l'ouverture de la page a son identifiant (la liste le dit) mais pas
+ * encore son détail, et une première lecture qui a échoué n'a rien rendu. Tant que c'est le cas, les vidéos sont relues à chaque relecture de la liste, ce
+ * nombre de fois au plus (une vidéo vraiment disparue ne fait pas sonder sans fin).
+ */
+export const CANDIDATES_VIDEOS_GRACE_POLLS = 5;
 /** Sans progrès (rien de lu ni d'ajouté) pendant ce nombre de relectures de suite, le sondage s'arrête : Deezer ne répond pas, « Relancer la lecture » reprend. */
 export const CANDIDATES_MAX_IDLE_POLLS = 20;
 
@@ -42,10 +48,17 @@ interface CandidatesState {
   videosUnavailable: boolean;
 }
 
+/** Le résultat d'une écriture sur une vidéo : l'issue de YouTube (un refus attendu en fait partie), ou l'erreur d'une vraie panne. */
+export type VideoWriteResult<T> = { readonly kind: 'outcome'; readonly outcome: VideoOutcome<T> } | { readonly kind: 'error'; readonly error: AppError };
+
 /**
  * Le sas « À valider » : les candidats, leur lecture chez Deezer (suivie par relectures tant qu'il en reste à lire ou à ajouter), la
  * sélection, et les actions (ajouter la sélection au pool, écarter, remettre). Aucune mutation locale : après chaque action la liste
  * est relue.
+ *
+ * Ce que reçoit l'écran des vidéos : `videosConfigured` est faux tant qu'aucune lecture n'a réussi, y compris quand la **première** lecture échoue (erreur HTTP ou
+ * réseau) : YouTube est alors caché, et la relecture de la liste réessaie (au plus `CANDIDATES_VIDEOS_GRACE_POLLS` fois). Une réponse 200 `configured` et `unavailable`
+ * garde YouTube visible : les pastilles viennent de l'état du candidat, les détails (`videoDetails`) se montrent en chargement ou indisponibles.
  */
 export const CandidatesStore = signalStore(
   withRequestStatus(),
@@ -100,6 +113,18 @@ export const CandidatesStore = signalStore(
     let lastWaiting = -1;
     let fansGrace = 0;
     let latestVideos = 0;
+    // Vrai dès que la première lecture des vidéos a fini (réussie ou non) ; avant, seule l'ouverture de la page les lit.
+    let videosRead = false;
+    let videosFailed = false;
+    let videosInflight = false;
+    let videoRetriesLeft = 0;
+
+    /** Un candidat a une vidéo sans détail (clip arrivé après l'ouverture, ou vidéo disparue), ou la dernière lecture a échoué. */
+    function videosMissing(): boolean {
+      if (videosFailed) return true;
+      const details = store.videoDetails();
+      return store.candidates().some(c => c.youtubeVideoId !== null && !details.has(c.id));
+    }
 
     function schedulePoll(): void {
       clearTimeout(timer);
@@ -110,7 +135,8 @@ export const CandidatesStore = signalStore(
       if (waiting > 0) fansGrace = CANDIDATES_FANS_GRACE_POLLS;
       const fansComing = waiting === 0 && fansGrace > 0 && store.withoutFansCount() > 0;
       if (fansComing) fansGrace--;
-      if (destroyed || (waiting === 0 && !fansComing) || idlePolls >= CANDIDATES_MAX_IDLE_POLLS) return;
+      const videosComing = videosRead && videoRetriesLeft > 0 && videosMissing();
+      if (destroyed || (waiting === 0 && !fansComing && !videosComing) || idlePolls >= CANDIDATES_MAX_IDLE_POLLS) return;
       timer = setTimeout(() => void load(false), CANDIDATES_POLL_MS);
     }
 
@@ -127,7 +153,13 @@ export const CandidatesStore = signalStore(
         const appError = await toAppError(error);
         if (mine === latest) patchState(store, setError(appError));
       }
-      if (mine === latest) schedulePoll();
+      if (mine === latest) {
+        if (videosRead && !videosInflight && videoRetriesLeft > 0 && videosMissing()) {
+          videoRetriesLeft--;
+          void loadVideos();
+        }
+        schedulePoll();
+      }
     }
 
     /** Lance une action, relit la liste dans tous les cas (une partie a pu aboutir) et rend l'erreur, ou `null`. */
@@ -148,6 +180,7 @@ export const CandidatesStore = signalStore(
     /** Lit les vidéos ; un échec ne vide ni la liste ni les valeurs déjà lues, il se dit par `videosUnavailable`. */
     async function loadVideos(): Promise<void> {
       const mine = ++latestVideos;
+      videosInflight = true;
       try {
         const videos = await api.listVideos();
         if (mine !== latestVideos) return;
@@ -156,8 +189,18 @@ export const CandidatesStore = signalStore(
           videosConfigured: videos.configured,
           videosUnavailable: videos.unavailable,
         });
+        videosFailed = false;
       } catch {
-        if (mine === latestVideos) patchState(store, { videosUnavailable: true });
+        // Une lecture qui échoue ne rend rien : `videosConfigured` garde sa valeur (faux à la première lecture, YouTube caché jusqu'à une lecture réussie).
+        if (mine === latestVideos) {
+          videosFailed = true;
+          patchState(store, { videosUnavailable: true });
+        }
+      } finally {
+        if (mine === latestVideos) {
+          videosInflight = false;
+          videosRead = true;
+        }
       }
     }
 
@@ -201,6 +244,7 @@ export const CandidatesStore = signalStore(
         idlePolls = 0;
         // À l'ouverture, des fans peuvent être en route (la lecture finit pendant qu'on arrive) : le délai de grâce court aussi.
         fansGrace = CANDIDATES_FANS_GRACE_POLLS;
+        videoRetriesLeft = CANDIDATES_VIDEOS_GRACE_POLLS;
         // La liste d'abord ; les vidéos ne la retardent pas (elles arrivent après, la page ne les attend pas).
         return load().then(() => { void loadVideos(); });
       },
@@ -253,21 +297,21 @@ export const CandidatesStore = signalStore(
       reread: () => act(async () => { await api.rereadCandidates(); }),
 
       /** Lit un lien collé pour l'aperçu, sans rien enregistrer ; rend l'issue (un refus attendu en fait partie) ou l'erreur, jamais ne lève. */
-      async previewVideo(value: string): Promise<VideoOutcome<VideoDetail> | AppError> {
+      async previewVideo(value: string): Promise<VideoWriteResult<VideoDetail>> {
         try {
-          return await api.previewVideo(value);
+          return { kind: 'outcome', outcome: await api.previewVideo(value) };
         } catch (error) {
-          return await toAppError(error);
+          return { kind: 'error', error: await toAppError(error) };
         }
       },
 
-      /** Retient la vidéo du lien collé pour un candidat, puis relit la liste et les vidéos ; rend l'issue ou l'erreur, jamais ne lève. */
-      async setVideo(candidateId: number, value: string): Promise<VideoOutcome<VideoDetail> | AppError> {
-        let result: VideoOutcome<VideoDetail> | AppError;
+      /** Retient la vidéo du lien collé pour un candidat, puis relit la liste et les vidéos ; rend le résultat (issue ou erreur), jamais ne lève. */
+      async setVideo(candidateId: number, value: string): Promise<VideoWriteResult<VideoDetail>> {
+        let result: VideoWriteResult<VideoDetail>;
         try {
-          result = await api.setVideo(candidateId, value);
+          result = { kind: 'outcome', outcome: await api.setVideo(candidateId, value) };
         } catch (error) {
-          result = await toAppError(error);
+          result = { kind: 'error', error: await toAppError(error) };
         }
         await reloadAfterVideoWrite();
         return result;

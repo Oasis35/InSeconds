@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Candidate } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
-import { CANDIDATES_FANS_GRACE_POLLS, CANDIDATES_MAX_IDLE_POLLS, CANDIDATES_POLL_MS, CandidatesStore } from './candidates.store';
+import { CANDIDATES_FANS_GRACE_POLLS, CANDIDATES_MAX_IDLE_POLLS, CANDIDATES_POLL_MS, CANDIDATES_VIDEOS_GRACE_POLLS, CandidatesStore } from './candidates.store';
 import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake } from './testing/fake-catalogue-api';
 
 describe('CandidatesStore', () => {
@@ -351,39 +351,94 @@ describe('CandidatesStore', () => {
       expect(store.videoDetails().size).toBe(0);
     });
 
-    it('dit « indisponible » (sans vider la liste) quand la lecture des vidéos échoue', async () => {
-      await setup([a], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+    it('garde YouTube visible quand la réponse 200 dit configuré et indisponible (pastilles par l\'état du candidat, détails absents)', async () => {
+      await setup([candidate({ id: 1, youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: true, items: [] })),
+      });
       await vi.waitFor(() => expect(store.videosUnavailable()).toBe(true));
-      expect(store.shown().map(c => c.id)).toEqual([1]);
-      expect(store.error()).toBeNull();
+
+      expect(store.videosConfigured()).toBe(true);
+      expect(store.videoDetails().size).toBe(0);
     });
 
-    it('ne relit pas les vidéos à chaque sondage de la liste', async () => {
+    it('cache YouTube quand la première lecture échoue (erreur levée), sans vider la liste, puis le montre dès qu\'une relecture réussit', async () => {
       vi.useFakeTimers();
-      await setup([candidate({ id: 1, status: 'pending' })]);
+      await setup([a], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.videosConfigured()).toBe(false);
+      expect(store.videosUnavailable()).toBe(true);
+      expect(store.shown().map(c => c.id)).toEqual([1]);
+      expect(store.error()).toBeNull();
+
+      api.listVideos.mockResolvedValue(videos);
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS + 10);
+
+      expect(store.videosConfigured()).toBe(true);
+      expect(store.videosUnavailable()).toBe(false);
+      expect(store.videoDetails().get(1)?.videoId).toBe('abc');
+    });
+
+    it('arrête de réessayer une lecture qui échoue toujours, après le délai de grâce', async () => {
+      vi.useFakeTimers();
+      await setup([a], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 5));
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
+    });
+
+    it('ne relit pas les vidéos au sondage quand chaque vidéo a son détail', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], { listVideos: vi.fn(async () => videos) });
       await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 2);
 
       expect(api.listCandidates.mock.calls.length).toBeGreaterThan(2);
       expect(api.listVideos).toHaveBeenCalledTimes(1);
     });
 
+    it('relit les vidéos quand un clip arrive après l\'ouverture : l\'identifiant sans détail ne se lit pas « disparu »', async () => {
+      vi.useFakeTimers();
+      let list = [candidate({ id: 1, status: 'pending' })];
+      await setup(list, {
+        listCandidates: vi.fn(async () => list),
+        listVideos: vi.fn(async () => (list[0].youtubeVideoId === null ? { configured: true, unavailable: false, items: [] } : videos)),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.videoDetails().size).toBe(0);
+
+      list = [candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })];
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 2);
+
+      expect(store.videoDetails().get(1)?.videoId).toBe('abc');
+    });
+
+    it('plafonne les relectures d\'une vidéo vraiment disparue (identifiant sans détail)', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 10));
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
+    });
+
     it('prévisualise un lien : rend l\'issue typée sans rien enregistrer', async () => {
       await setup([a], { previewVideo: vi.fn(async () => ({ ok: true as const, value: detail('zzz') })) });
 
-      const outcome = await store.previewVideo('https://youtu.be/zzz');
+      const result = await store.previewVideo('https://youtu.be/zzz');
 
-      expect(outcome).toEqual({ ok: true, value: detail('zzz') });
+      expect(result).toEqual({ kind: 'outcome', outcome: { ok: true, value: detail('zzz') } });
       expect(api.setVideo).not.toHaveBeenCalled();
     });
 
-    it('rend un refus attendu comme issue, et toute autre erreur comme AppError, sans lever', async () => {
+    it('rend un refus attendu comme issue, et toute autre erreur comme erreur, sans lever', async () => {
       await setup([a], { previewVideo: vi.fn(async () => ({ ok: false as const, refusal: 'invalidLink' as const })) });
-      expect(await store.previewVideo('x')).toEqual({ ok: false, refusal: 'invalidLink' });
+      expect(await store.previewVideo('x')).toEqual({ kind: 'outcome', outcome: { ok: false, refusal: 'invalidLink' } });
 
       api.previewVideo.mockRejectedValue(problem(500, 'common.unexpected'));
       const result = await store.previewVideo('x');
-      expect('ok' in result).toBe(false);
-      expect((result as { code: string }).code).toBe('common.unexpected');
+      expect(result.kind).toBe('error');
+      if (result.kind === 'error') expect(result.error.code).toBe('common.unexpected');
     });
 
     it('relit la liste et les vidéos après setVideo', async () => {
@@ -393,7 +448,7 @@ describe('CandidatesStore', () => {
       const outcome = await store.setVideo(1, 'https://youtu.be/abc');
 
       expect(api.setVideo).toHaveBeenCalledWith(1, 'https://youtu.be/abc');
-      expect(outcome).toMatchObject({ ok: true });
+      expect(outcome).toMatchObject({ kind: 'outcome', outcome: { ok: true } });
       expect(api.listVideos).toHaveBeenCalledTimes(2);
       expect(api.listCandidates).toHaveBeenCalledTimes(2);
     });
