@@ -525,6 +525,13 @@ describe('TrackRoundStore et la forme de l\'extrait', () => {
     expect(waveforms.calls).toEqual([`load ${URL} 10`]);
   });
 
+  it('un mode sans forme d\'onde côté serveur la calcule sans la remonter comme un repli', () => {
+    store.start({ ...CONFIG, waveformInBrowser: true });
+    emit('playing');
+    expect(waveforms.calls).toEqual([`load ${URL} 10`]);
+    expect(reports).toEqual([]);
+  });
+
   it('remonte chaque repli en Warning, avec le morceau', () => {
     store.start(CONFIG);
     emit('playing');

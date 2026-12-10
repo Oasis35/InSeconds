@@ -17,15 +17,24 @@
         <app-playlist-cover [url]="current.coverUrl" />
         <p class="text-sm" [class.mt-2.5]="current.coverUrl" style="color:var(--text-muted)">{{ 'playlists.ready.label' | translate }}</p>
         <h1 class="my-1 text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="challenge-title">{{ current.title }}</h1>
-        <p class="mb-3 text-[15px] leading-snug" style="color:var(--text-muted)" data-testid="challenge-seen">
-          {{ 'playlists.ready.seen' | translate: { seen: current.seenTracks, total: current.playableTracks } }}
-        </p>
-        @if (current.smallPlaylist) {
-          <p class="mb-3 text-[15px] leading-snug" style="color:var(--text-faint)" data-testid="challenge-small">{{ 'playlists.ready.small' | translate }}</p>
+        @if (current.sourceTracks !== null) {
+          <app-source-count [class.mb-3]="current.lostTracks.length === 0" [found]="current.playableTracks" [read]="current.sourceTracks" [capped]="current.sourceCapped" />
+          @if (current.lostTracks.length > 0) {
+            <p class="mb-1 text-left">
+              <button type="button" class="min-h-11 text-sm underline" style="color:var(--text-light)" data-testid="lost-open" (click)="findLost(current)">
+                {{ (current.lostTracks.length === 1 ? 'playlists.lost.linkOne' : 'playlists.lost.link') | translate: { count: current.lostTracks.length } }}
+              </button>
+            </p>
+          }
+        } @else {
+          <p class="mb-3 text-[15px] leading-snug" style="color:var(--text-muted)" data-testid="challenge-seen">
+            {{ 'playlists.ready.seen' | translate: { seen: current.seenTracks, total: current.playableTracks } }}
+          </p>
         }
 
         <div class="mt-3 flex flex-col gap-2.5">
-          <button appButton type="button" [block]="true" (click)="send(current)" data-testid="challenge-share">{{ 'playlists.ready.share' | translate }}</button>
+          <button appButton size="lg" type="button" [block]="true" data-testid="challenge-play" (click)="play(current)">{{ 'playlists.ready.play' | translate }}</button>
+          <button appButton variant="neutral" type="button" [block]="true" (click)="send(current)" data-testid="challenge-share">{{ 'playlists.ready.share' | translate }}</button>
         </div>
         @if (share.copied()) {
           <output class="mt-2 block text-sm" style="color:var(--text-muted)" data-testid="challenge-copied">{{ 'playlists.ready.copied' | translate }}</output>
@@ -48,21 +57,24 @@
           </p>
         }
       </section>
+    } @else if (composing()) {
+      <app-compose-playlist (created)="composed($event)" (cancelled)="composing.set(false)" />
     } @else {
       <form class="flex flex-col gap-5" data-testid="new-challenge" (submit)="$event.preventDefault(); create()">
         <section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)">
           <h1 class="mb-2 text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.create.title' | translate }}</h1>
-          <p class="mb-3 text-[15px]" style="color:var(--text-light)">{{ 'playlists.create.subtitle' | translate }}</p>
-          <label class="block space-y-1.5">
-            <span class="text-xs font-semibold" style="color:var(--text-muted)">{{ 'playlists.create.label' | translate }}</span>
-            <input type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" [attr.maxlength]="maxLength" data-testid="new-challenge-input"
+          <p class="mb-3 flex gap-2" aria-hidden="true">
+            @for (name of services; track name) {
+              <span class="inline-flex items-center rounded-full px-2.5 text-xs font-semibold" style="height:24px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-strong)">{{ name }}</span>
+            }
+          </p>
+          <label class="block">
+            <input type="text" [attr.aria-label]="'playlists.create.label' | translate" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" [attr.maxlength]="maxLength" data-testid="new-challenge-input"
                    class="app-input w-full"
                    [placeholder]="'playlists.create.placeholder' | translate" [disabled]="busy()"
                    [value]="text()" [attr.aria-invalid]="error() ? 'true' : null" (input)="text.set($any($event.target).value); error.set(null)" />
           </label>
-          @if (busy()) {
-            <output class="mt-1 block text-sm" style="color:var(--text-faint)" data-testid="new-challenge-reading">{{ 'playlists.create.reading' | translate }}</output>
-          } @else if (error(); as key) {
+          @if (!busy() && error(); as key) {
             <p class="mt-1 text-sm" style="color:var(--text-error)" role="alert" data-testid="new-challenge-error">{{ key | translate }}</p>
           }
           <div class="mt-3">
@@ -70,6 +82,9 @@
               {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
             </button>
           </div>
+          <p class="mt-1 text-center">
+            <button type="button" class="min-h-11 px-3 text-sm underline" style="color:var(--text-light)" data-testid="new-challenge-compose" (click)="composing.set(true)">{{ 'playlists.create.compose' | translate }}</button>
+          </p>
         </section>
         <a routerLink="/" class="self-center text-sm underline py-3 px-4" style="color:var(--text-muted)">{{ 'playlists.create.cancel' | translate }}</a>
       </form>

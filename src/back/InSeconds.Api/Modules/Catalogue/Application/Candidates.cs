@@ -91,16 +91,25 @@ public static class ReadCandidatesHandler
 {
     // Pas de transaction Wolverine : la lecture appelle Deezer, et chaque candidat est enregistré tout de suite par le store.
     [NonTransactional]
-    public static async Task Handle(
+    public static async Task<OutgoingMessages> Handle(
         ReadCandidates message, ICandidateStore store, ITrackMetadataSource deezer, IArtistLookup artists, TimeProvider time,
         IOptionsMonitor<RefreshOptions> refresh, ILogger<ReadCandidates> logger, CancellationToken ct)
     {
+        var outgoing = new OutgoingMessages();
         var candidates = await store.ListCandidatesToReadAsync(message.CandidateIds, ct);
         if (candidates.Count == 0)
-            return;
+            return outgoing;
 
+        // Ceux dont le morceau est lu ici pour la première fois : leur clip est cherché ensuite (pas celui d'un candidat dont on relit les fans).
+        var firstRead = candidates.Where(c => c.NeedsTrackRead).ToList();
         var tracksRead = await ReadTracksAsync(candidates, store, deezer, time, logger, ct);
         await ReadArtistFansAsync(candidates, tracksRead > 0, store, artists, time, refresh.CurrentValue, logger, ct);
+
+        // Le message re-filtre par le store (lu, ni écarté ni en cours d'ajout, sans clip ni état) : on envoie les identifiants tels quels.
+        var toLookUp = firstRead.Select(c => c.Id).ToList();
+        if (toLookUp.Count > 0)
+            outgoing.Add(new LookupCandidateVideos(toLookUp));
+        return outgoing;
     }
 
     /// <summary>Lit les morceaux qui doivent l'être ; rend le nombre d'appels faits à Deezer.</summary>

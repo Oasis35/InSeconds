@@ -1,0 +1,193 @@
+import { Page, expect } from '@playwright/test';
+import { test } from '../fixtures/test';
+import { loginAsPlayer } from '../fixtures/player-login';
+import { times } from '../fixtures/sequence';
+import { ApiTestClient } from '../fixtures/api-client';
+import { BlindRoundPage } from '../pages/blind-round.page';
+import { openOtherDevice } from '../pages/login.page';
+
+// Le Blind test maison : un testeur colle une playlist Deezer (le faux Deezer en a douze morceaux), le serveur en tire cinq, le lien `/p/<code>` se joue
+// comme le défi du jour (invité compris, partie reprise après un rechargement) et la fin se termine sur « Tirer 5 autres » pour le créateur seulement.
+
+const PLAYLIST_LINK = 'https://www.deezer.com/fr/playlist/424242';
+
+/** Un testeur connecté qui crée un défi sur la playlist du faux Deezer : la page montre le défi prêt. */
+async function createChallenge(page: Page, api: ApiTestClient): Promise<void> {
+  const playerId = await loginAsPlayer(page, 'testeur-playlists@e2e.test', 'TesteurPlaylists');
+  await api.grantPermission(playerId, 'players.tester');
+  await page.goto('/playlists/new');
+  await page.getByTestId('new-challenge-input').fill(PLAYLIST_LINK);
+  await page.getByTestId('new-challenge-submit').click();
+  await expect(page.getByTestId('challenge-ready')).toBeVisible();
+}
+
+/** Le code du lien `/p/<code>` où la page se trouve. */
+function codeOf(page: Page): string {
+  const code = /\/p\/([^/?#]+)/.exec(page.url())?.[1];
+  if (!code) throw new Error(`Pas de lien de défi dans ${page.url()}`);
+  return code;
+}
+
+/** Joue `count` morceaux à réponse vide, au premier palier. */
+async function playTracks(round: BlindRoundPage, count: number): Promise<void> {
+  await times(count, () => round.playRound(0.5));
+}
+
+/** « Jouer » sur le défi prêt : la playlist du faux Deezer est petite (12 morceaux), l'avertissement s'ouvre et on joue quand même. */
+async function playAnyway(page: Page): Promise<void> {
+  await page.getByTestId('challenge-play').click();
+  await expect(page.getByTestId('warning-body')).toBeVisible();
+  await page.getByTestId('warning-play').click();
+}
+
+test.describe('Blind test maison', () => {
+  test.beforeEach(async ({ api }) => {
+    await api.reset();
+  });
+
+  test('un testeur crée un défi, le joue, voit la fin et tire 5 autres en un tap', async ({ page, api }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
+
+    await playAnyway(page);
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    const firstCode = codeOf(page);
+    await expect(page.getByTestId('play-title')).toHaveText('Road trip E2E');
+    await page.getByTestId('play-start').click();
+
+    const header = page.getByTestId('play-header-count');
+    await expect(header).toHaveAttribute('data-current', '1');
+    await expect(header).toHaveAttribute('data-total', '5');
+    await playTracks(new BlindRoundPage(page), 5);
+
+    // La fin : le cadre de la carte du jour, une barre par morceau, le détail ouvert d'office, jamais d'emoji affiché.
+    const end = page.getByTestId('play-ended');
+    await expect(end).toBeVisible();
+    await expect(end.getByTestId('play-end-title')).toHaveText('Road trip E2E');
+    await expect(end.getByTestId('play-total')).toBeVisible();
+    await expect(end.getByTestId('play-bar')).toHaveCount(5);
+    await expect(end.getByTestId('play-detail')).toBeVisible();
+    await expect(end.getByTestId('play-home')).toBeVisible();
+    await expect(end).not.toContainText(/[✅❌]/u);
+
+    // « Tirer 5 autres » : un nouveau lien, et la partie suivante démarre tout de suite sur le premier morceau.
+    await end.getByTestId('play-redraw').click();
+    await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    expect(codeOf(page)).not.toBe(firstCode);
+    await expect(page.getByTestId('play-ended')).toHaveCount(0);
+  });
+
+  test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
+    await createChallenge(page, api);
+    await playAnyway(page);
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    const code = codeOf(page);
+
+    const guest = await openOtherDevice(browser);
+    await guest.clock.install({ time: Date.now() });
+    const link = `${new URL(page.url()).origin}/p/${code}`;
+    await guest.goto(link);
+
+    // Arrivée : le défi se lit sans rien écrire (pas de cookie joueur tant qu'on n'a pas cliqué sur « Jouer »).
+    await expect(guest.getByTestId('play-title')).toHaveText('Road trip E2E');
+    expect((await guest.context().cookies()).some(c => c.name === 'inseconds')).toBe(false);
+    await guest.getByTestId('play-start').click();
+    // Le cookie arrive avec l'identité invitée, un peu après le clic.
+    await expect.poll(async () => (await guest.context().cookies()).some(c => c.name === 'inseconds')).toBe(true);
+
+    const round = new BlindRoundPage(guest);
+    await playTracks(round, 2);
+    await expect(guest.getByTestId('play-header-count')).toHaveAttribute('data-current', '3');
+
+    // Rechargement : « Jouer » reprend au morceau en cours.
+    await guest.reload();
+    await guest.getByTestId('play-start').click();
+    await expect(guest.getByTestId('play-header-count')).toHaveAttribute('data-current', '3');
+    await playTracks(round, 3);
+
+    const end = guest.getByTestId('play-ended');
+    await expect(end).toBeVisible();
+    await expect(end.getByTestId('play-bar')).toHaveCount(5);
+    await expect(end.getByTestId('play-redraw')).toHaveCount(0);
+
+    // Une partie finie se relit : le lien rouvert rend la fin, sans manche.
+    await guest.reload();
+    await guest.getByTestId('play-start').click();
+    await expect(guest.getByTestId('play-ended')).toBeVisible();
+    await expect(guest.getByTestId('play-redraw')).toHaveCount(0);
+    await guest.context().close();
+  });
+
+  test('un testeur compose une playlist à la main, la nomme, puis tire 5 autres dans son pool', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-maison@e2e.test', 'TesteurMaison');
+    await api.grantPermission(playerId, 'players.tester');
+    await page.goto('/playlists/new');
+    await page.getByTestId('new-challenge-compose').click();
+
+    await page.getByTestId('compose-query').fill('maison-test');
+    await page.getByTestId('compose-search').click();
+    await expect(page.getByTestId('compose-hit')).toHaveCount(6);
+    await expect(page.getByTestId('compose-create')).toBeDisabled();
+    for (let i = 0; i < 6; i++) await page.getByTestId('compose-add').first().click();
+    await expect(page.getByTestId('compose-selected')).toHaveCount(6);
+    await page.getByTestId('compose-title').fill('Mes tubes E2E');
+    await page.getByTestId('compose-create').click();
+
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+    await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
+    await expect(page.getByTestId('challenge-seen')).toContainText('6');
+    await page.getByTestId('challenge-redraw').click();
+    await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
+  });
+
+  test('un testeur colle un lien Spotify, retrouve un morceau perdu à la main et le compte monte', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-spotify@e2e.test', 'TesteurSpotify');
+    await api.grantPermission(playerId, 'players.tester');
+    // L'image de la playlist vient du serveur d'images de Spotify : le test la remplace par un pixel, rien ne sort du poste.
+    await page.route('https://i.scdn.co/**', route => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=', 'base64') }));
+    await page.goto('/playlists/new');
+    await page.getByTestId('new-challenge-input').fill('https://open.spotify.com/playlist/E2ESPOTIFYPLAYLIST0001');
+    await page.getByTestId('new-challenge-submit').click();
+
+    // Dix morceaux sur seize existent chez Deezer, les six autres sont à retrouver.
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+    await expect(page.getByTestId('challenge-title')).toHaveText('Sons du week-end');
+    await expect(page.getByTestId('playlist-cover')).toHaveAttribute('src', 'https://i.scdn.co/image/e2e-cover');
+    await expect(page.getByTestId('source-count')).toHaveText(/10\s*\/\s*16/);
+    await page.getByTestId('lost-open').click();
+    await expect(page.getByTestId('lost-row')).toHaveCount(5);
+    await page.getByTestId('lost-find').first().click();
+    await expect(page.getByTestId('lost-hit')).toHaveCount(1);
+    await page.getByTestId('lost-add').click();
+
+    await expect(page.getByTestId('lost-hit')).toHaveCount(0);
+    await expect(page.getByTestId('source-count')).toHaveText(/11\s*\/\s*16/);
+  });
+
+  test('Spotify qui ne répond pas : le refus se dit, rien n\'est créé', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-spotify2@e2e.test', 'TesteurSpotifyDeux');
+    await api.grantPermission(playerId, 'players.tester');
+    await page.goto('/playlists/new');
+    await page.getByTestId('new-challenge-input').fill('https://open.spotify.com/playlist/E2ESPOTIFYPLAYLIST0002');
+    await page.getByTestId('new-challenge-submit').click();
+
+    await expect(page.getByTestId('new-challenge-error')).toContainText('Spotify ne répond pas');
+    await expect(page.getByTestId('new-challenge-input')).toHaveValue('https://open.spotify.com/playlist/E2ESPOTIFYPLAYLIST0002');
+    await expect(page.getByTestId('challenge-ready')).toHaveCount(0);
+  });
+
+  test('un lien inconnu se dit dans la page', async ({ page }) => {
+    await page.goto('/p/ZZZZZZZZ');
+
+    await expect(page.getByTestId('play-not-found')).toBeVisible();
+  });
+
+  test('un invité ne peut pas créer de défi : la porte demande un compte', async ({ page }) => {
+    await page.goto('/playlists/new');
+
+    await expect(page.getByTestId('new-challenge-guest')).toBeVisible();
+    await expect(page.getByTestId('new-challenge-input')).toHaveCount(0);
+  });
+});

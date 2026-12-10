@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { enterHomeCard } from '../../../ui/motion/motion';
 import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/track-results-list/track-results-list.component';
-import { trackBar } from '../result-rows/result-rows';
+import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 
 /**
  * La carte du défi du jour abandonné sur l'accueil de la V4. Abandonné après au moins une réponse : le score des morceaux répondus, « partie abandonnée »,

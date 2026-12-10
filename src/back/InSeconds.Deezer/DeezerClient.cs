@@ -339,7 +339,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     /// <summary>Un morceau sans titre ou sans artiste (ou aux noms blancs) est inexploitable : comme s'il n'existait pas.</summary>
     private static DeezerTrack? ToDeezerTrack(DeezerTrackResponse track) =>
         track is { Title: { } title, Artist.Name: { } artist } && !string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(artist)
-            ? new DeezerTrack(track.Id, track.Artist.Name, track.Title, track.Preview, ExtractCoverHash(track.Album?.CoverMedium), ExtractReleaseYear(track.ReleaseDate), track.Rank, track.Album is { Id: > 0 } album ? album.Id : null, track.Artist.Id > 0 ? track.Artist.Id : null)
+            ? new DeezerTrack(track.Id, track.Artist.Name, track.Title, track.Preview, ExtractCoverHash(track.Album?.CoverMedium), ExtractReleaseYear(track.ReleaseDate), track.Rank, track.Album is { Id: > 0 } album ? album.Id : null, track.Artist.Id > 0 ? track.Artist.Id : null, track.Duration is > 0 ? track.Duration : null)
             : null;
 
     // Année du champ Deezer « release_date » (« yyyy-MM-dd »), vide s'il est absent ou d'un autre format.
@@ -391,6 +391,9 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
 
         [JsonPropertyName("rank")]
         public int? Rank { get; set; }
+
+        [JsonPropertyName("duration")]
+        public int? Duration { get; set; }
 
         [JsonPropertyName("artist")]
         public DeezerArtist? Artist { get; set; }

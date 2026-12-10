@@ -228,6 +228,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("dismissed_at");
 
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_seconds");
+
                     b.Property<int?>("PlaylistCount")
                         .HasColumnType("integer")
                         .HasColumnName("playlist_count");
@@ -271,6 +275,25 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("vote_opened_at");
 
+                    b.Property<DateTimeOffset?>("YoutubeCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("youtube_checked_at");
+
+                    b.Property<short>("YoutubeSearchAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("youtube_search_attempts");
+
+                    b.Property<short?>("YoutubeState")
+                        .HasColumnType("smallint")
+                        .HasColumnName("youtube_state");
+
+                    b.Property<string>("YoutubeVideoId")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("youtube_video_id");
+
                     b.HasKey("Id")
                         .HasName("pk_candidates");
 
@@ -282,6 +305,8 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_candidates_artist_fans", "artist_fans IS NULL OR artist_fans >= 0");
 
+                            t.HasCheckConstraint("ck_candidates_duration_seconds", "duration_seconds IS NULL OR duration_seconds >= 1");
+
                             t.HasCheckConstraint("ck_candidates_playlist_count", "playlist_count IS NULL OR playlist_count >= 1");
 
                             t.HasCheckConstraint("ck_candidates_preview_status", "preview_status IN (0, 1, 2)");
@@ -291,6 +316,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_candidates_source", "source IN (0, 1, 2)");
 
                             t.HasCheckConstraint("ck_candidates_status", "status IN (0, 1, 2)");
+
+                            t.HasCheckConstraint("ck_candidates_youtube_search_attempts", "youtube_search_attempts >= 0");
+
+                            t.HasCheckConstraint("ck_candidates_youtube_state", "youtube_state IS NULL OR youtube_state IN (0, 1, 2, 3)");
+
+                            t.HasCheckConstraint("ck_candidates_youtube_video_id", "youtube_video_id IS NULL OR length(youtube_video_id) = 11");
                         });
                 });
 
@@ -1159,9 +1190,20 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("creator_id");
 
+                    b.Property<bool>("HandMade")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("hand_made");
+
                     b.Property<DateTimeOffset?>("LastPlayedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_played_at");
+
+                    b.Property<string>("OriginReference")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("origin_reference");
 
                     b.Property<string>("PlaylistCoverUrl")
                         .HasMaxLength(300)
@@ -1369,6 +1411,59 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1)");
                         });
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PoolAddition", b =>
+                {
+                    b.Property<Guid>("CreatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creator_id");
+
+                    b.Property<long>("PlaylistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("playlist_id");
+
+                    b.Property<long>("DeezerTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deezer_track_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<string>("Artist")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("artist");
+
+                    b.Property<string>("CoverUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("cover_url");
+
+                    b.Property<string>("DisplayTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("display_title");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source_key");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("CreatorId", "PlaylistId", "DeezerTrackId")
+                        .HasName("pk_playlist_pool_additions");
+
+                    b.ToTable("playlist_pool_additions", "playlists");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
@@ -1794,6 +1889,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_play_sessions_players_player_id");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PoolAddition", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("CreatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_playlist_pool_additions_players_creator_id");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>

@@ -8,7 +8,9 @@ using InSeconds.Api.Modules.Players.Application;
 using InSeconds.Api.Modules.Players.Domain;
 using InSeconds.Api.Testing.Deezer;
 using InSeconds.Api.Testing.Email;
+using InSeconds.Api.Testing.YouTube;
 using InSeconds.Deezer;
+using InSeconds.YouTube;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 
@@ -34,9 +36,9 @@ public static class E2EEndpoints
     {
         var e2e = routes.MapGroup(Prefix).ExcludeFromDescription();
 
-        // Vide les tables des modules, les emails capturés, et remet le faux Deezer et son cache à zéro.
-        e2e.MapPost("/reset", async (DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache, IPlaylistCacheStore cacheStore, CancellationToken ct) =>
-            Results.Ok(new ResetResponse(await ResetAsync(resetter, emails, deezer, deezerCache, cacheStore, ct))));
+        // Vide les tables des modules, les emails capturés, et remet les faux Deezer et YouTube, leurs caches et le quota de recherche à zéro.
+        e2e.MapPost("/reset", async (DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, FakeYouTubeState youtube, VideoDetailsStore videoStore, SearchQuotaGate quotaGate, DeezerCache deezerCache, IPlaylistCacheStore cacheStore, CancellationToken ct) =>
+            Results.Ok(new ResetResponse(await ResetAsync(resetter, emails, deezer, youtube, videoStore, quotaGate, deezerCache, cacheStore, ct))));
 
         // Le pool de test : 50 morceaux jouables et 5 sans extrait, avec leurs défis (rien si le pool n'est pas vide).
         e2e.MapPost("/seed-catalogue", async (InSecondsDbContext db, TimeProvider time, CancellationToken ct) =>
@@ -44,10 +46,10 @@ public static class E2EEndpoints
 
         // Remise à zéro complète puis seed du catalogue (le fixture E2E envoie un jeton admin, ignoré ici).
         e2e.MapPost("/reseed", async (
-            DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache,
+            DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, FakeYouTubeState youtube, VideoDetailsStore videoStore, SearchQuotaGate quotaGate, DeezerCache deezerCache,
             IPlaylistCacheStore cacheStore, InSecondsDbContext db, TimeProvider time, CancellationToken ct) =>
         {
-            await ResetAsync(resetter, emails, deezer, deezerCache, cacheStore, ct);
+            await ResetAsync(resetter, emails, deezer, youtube, videoStore, quotaGate, deezerCache, cacheStore, ct);
             return Results.Ok(new SeedResponse(await CatalogueSeed.SeedAsync(db, time, ct)));
         });
 
@@ -134,11 +136,16 @@ public static class E2EEndpoints
     }
 
     private static async Task<IReadOnlyList<string>> ResetAsync(
-        DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, DeezerCache deezerCache, IPlaylistCacheStore cacheStore, CancellationToken ct)
+        DatabaseResetter resetter, CapturingEmailSender emails, FakeDeezerState deezer, FakeYouTubeState youtube, VideoDetailsStore videoStore, SearchQuotaGate quotaGate, DeezerCache deezerCache,
+        IPlaylistCacheStore cacheStore, CancellationToken ct)
     {
         var schemas = await resetter.ResetAsync(ct);
         emails.Clear();
         deezer.Reset();
+        youtube.Reset();
+        // Les lectures de vidéos et le compteur de quota d'un test ne doivent pas survivre au suivant (les formes d'onde et Deezer suivent la même règle).
+        videoStore.Clear();
+        quotaGate.Reset();
         deezerCache.Clear();
         await cacheStore.ClearAsync(ct);
         return schemas;

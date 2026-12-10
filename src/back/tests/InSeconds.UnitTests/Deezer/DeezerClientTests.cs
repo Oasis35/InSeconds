@@ -273,6 +273,22 @@ public class DeezerClientTests
         Assert.Equal(new DeezerTrack(123, "Daft Punk", "One More Time", "https://p.mp3", "abc123def", 2000, 884273, null), found.Track);
     }
 
+    [Fact]
+    public async Task GetTrack_LitLaDuree()
+    {
+        var lookup = await Create(Ok("""{"id":1,"title":"T","duration":213,"artist":{"name":"A"}}""")).GetTrackAsync(1, Ct);
+
+        Assert.Equal(213, Assert.IsType<TrackMetadataLookup.Found>(lookup).Track.DurationSeconds);
+    }
+
+    [Fact]
+    public async Task GetTrack_SansDuree_RendNull()
+    {
+        var lookup = await Create(Ok("""{"id":1,"title":"T","artist":{"name":"A"}}""")).GetTrackAsync(1, Ct);
+
+        Assert.Null(Assert.IsType<TrackMetadataLookup.Found>(lookup).Track.DurationSeconds);
+    }
+
     [Theory]
     [InlineData("""{"id":1,"title":"T","artist":{"name":"A"}}""", null)]
     [InlineData("""{"id":1,"title":"T","artist":{"name":"A"},"release_date":"n/a"}""", null)]

@@ -15,7 +15,8 @@ public class DeezerPlaylistSourceTests
 
     private static DeezerPlaylistSource Source(
         FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null) =>
-        new(new CachedTrackListSource(lists ?? new FakeLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
+        new(new CachedTrackListSource(lists ?? new FakeLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new CachedTrackSearch(new NoSearch(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoMetadata(), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
 
     [Theory]
     [InlineData("123456")]
@@ -231,5 +232,15 @@ public class DeezerPlaylistSourceTests
         public CatalogueOptions Get(string? name) => value;
 
         public IDisposable? OnChange(Action<CatalogueOptions, string?> listener) => null;
+    }
+
+    private sealed class NoSearch : ITrackSearch
+    {
+        public Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default) => Task.FromResult<SearchLookup>(new SearchLookup.Found([]));
+    }
+
+    private sealed class NoMetadata : ITrackMetadataSource
+    {
+        public Task<TrackMetadataLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct = default) => Task.FromResult<TrackMetadataLookup>(new TrackMetadataLookup.NotFound());
     }
 }

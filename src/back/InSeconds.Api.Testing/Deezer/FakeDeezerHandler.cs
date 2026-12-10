@@ -47,15 +47,26 @@ public sealed class FakeDeezerState
 /// (<see cref="GenresOf"/>) : aucun, Pop, Rap/Hip Hop et Dance, ou Rock ; les erreurs d'un album se simulent par <see cref="FakeDeezerState.Intercept"/> ;</description></item>
 /// <item><description>un artiste (<c>/artist/{id}</c>) a <see cref="FansOf"/> fans ; un identifiant ≥ <see cref="NotFoundFrom"/> est inconnu (800) et ≥ <see cref="QuotaFrom"/>
 /// dépasse le quota (4), comme pour un morceau ;</description></item>
-/// <item><description>la recherche répond un seul morceau, ou, pour une requête contenant <c>dedup-test</c>,
+/// <item><description>la playlist <see cref="KnownPlaylistId"/> (<c>/playlist/{id}</c> et <c>/playlist/{id}/tracks</c>) a <see cref="PlaylistTrackCount"/> morceaux, d'identifiants
+/// <see cref="PlaylistFirstTrackId"/> et suivants (leur extrait se lit par <c>/track/{id}</c>, comme tout morceau) ; un identifiant ≥ <see cref="NotFoundFrom"/>
+/// est inconnu (800) et ≥ <see cref="QuotaFrom"/> dépasse le quota (4), toute autre playlist répond 404 ;</description></item>
+/// <item><description>la recherche répond un seul morceau, pour une requête contenant <c>maison-test</c> six morceaux de la fausse playlist, ou, pour une requête contenant <c>dedup-test</c>,
 /// trois variantes parenthésées du même morceau et un morceau distinct.</description></item>
 /// </list>
 /// </summary>
-public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandler
+public sealed partial class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandler
 {
     public const long QuotaFrom = 7_000_000_000L;
     public const long NotFoundFrom = 8_000_000_000L;
     public const long NoPreviewFrom = 9_000_000_000L;
+
+    /// <summary>Les morceaux d'une fausse playlist : leurs identifiants vont de <see cref="PlaylistFirstTrackId"/> à ce premier plus ce nombre moins un.</summary>
+    public const int PlaylistTrackCount = 12;
+
+    public const long PlaylistFirstTrackId = 5001;
+
+    /// <summary>La seule playlist que le faux Deezer connaît : toute autre (hors les seuils de quota et d'inconnu) répond 404, comme avant.</summary>
+    public const long KnownPlaylistId = 424242;
 
     // Port du front (E2E_FRONT_PORT) : l'extrait est le fichier audio de test servi par le front.
     private static readonly string PreviewUrl =
@@ -97,13 +108,53 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         if (path.StartsWith("/artist/", StringComparison.OrdinalIgnoreCase) && long.TryParse(path["/artist/".Length..], out var artistId))
             return Json(ArtistJson(artistId));
 
+        if (path.StartsWith("/playlist/", StringComparison.OrdinalIgnoreCase))
+            return PlaylistResponse(path["/playlist/".Length..]);
+
         if (path.StartsWith("/search", StringComparison.OrdinalIgnoreCase))
         {
             var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace('+', ' '));
+            if (query.Contains("maison-test", StringComparison.OrdinalIgnoreCase))
+                return Json(HandMadeSearch);
+            // Une playlist Spotify du faux Spotify nomme « E2E Track 50xx » : la recherche rend ce morceau de la fausse playlist, comme le vrai Deezer rend le morceau cherché.
+            if (PlaylistTrackInQuery().Match(query) is { Success: true } named && long.Parse(named.Groups["id"].Value) is var namedId
+                && namedId >= PlaylistFirstTrackId && namedId < PlaylistFirstTrackId + PlaylistTrackCount)
+                return Json($$"""
+                    { "data": [ { "id": {{namedId}}, "title": "E2E Track {{namedId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + namedId % 1000}},
+                      "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(namedId)}}, "cover_medium": null } } ] }
+                    """);
             return Json(query.Contains("dedup-test", StringComparison.OrdinalIgnoreCase) ? DedupSearch : DefaultSearchWith(query));
         }
 
         return new HttpResponseMessage(HttpStatusCode.NotFound);
+    }
+
+    /// <summary>Une playlist (<c>{id}</c>) ou ses morceaux (<c>{id}/tracks</c>) : douze morceaux, un titre, une image d'un serveur d'images de Deezer.</summary>
+    private static HttpResponseMessage PlaylistResponse(string rest)
+    {
+        var parts = rest.Split('/');
+        if (!long.TryParse(parts[0], out var id))
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        if (id >= QuotaFrom && id < NotFoundFrom)
+            return Json("""{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""");
+        if (id >= NotFoundFrom)
+            return Json("""{"error":{"type":"DataException","message":"no data","code":800}}""");
+        if (id != KnownPlaylistId)
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+
+        if (parts.Length == 1)
+        {
+            return Json($$"""
+                { "id": {{id}}, "title": "Road trip E2E", "nb_tracks": {{PlaylistTrackCount}},
+                  "picture_medium": "https://cdn-images.dzcdn.net/images/playlist/e2eplaylist{{id}}/250x250-000000-80-0-0.jpg" }
+                """);
+        }
+
+        var tracks = Enumerable.Range(0, PlaylistTrackCount).Select(i => PlaylistFirstTrackId + i).Select(trackId => $$"""
+            { "id": {{trackId}}, "title": "E2E Track {{trackId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + trackId % 1000}},
+              "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(trackId)}}, "cover_medium": null } }
+            """);
+        return Json($$"""{ "data": [ {{string.Join(",\n", tracks)}} ] }""");
     }
 
     private static HttpResponseMessage TrackResponse(long id)
@@ -155,12 +206,16 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         return $$"""{ "id": {{albumId}}, "title": "E2E Album {{albumId}}", "genres": { "data": [ {{genres}} ] } }""";
     }
 
+    /// <summary>La durée du faux morceau, déduite de son identifiant (de 180 à 279 secondes).</summary>
+    public static int DurationOf(long trackId) => 180 + (int)(trackId % 100);
+
     private static string TrackJson(long id, string preview) => $$"""
         {
           "id": {{id}},
           "title": "E2E Track {{id}}",
           "preview": "{{preview}}",
           "rank": {{500_000 + id % 1000}},
+          "duration": {{DurationOf(id)}},
           "artist": { "id": 1, "name": "E2E Artist" },
           "album": { "id": {{AlbumIdOf(id)}}, "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e2ecover{{id}}/250x250-000000-80-0-0.jpg" },
           "release_date": "2015-06-01"
@@ -180,6 +235,14 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
           { "id": 4, "title": "Another Track", "preview": "{{PreviewUrl}}", "rank": 100000,
             "artist": { "id": 2, "name": "Other Artist" }, "album": { "id": 1, "cover_medium": null } }
         ]}
+        """;
+
+    /// <summary>La recherche d'une playlist faite à la main (<c>maison-test</c>) : six morceaux de la fausse playlist, dont l'extrait se lit par <c>/track/{id}</c>.</summary>
+    private static readonly string HandMadeSearch = $$"""
+        { "data": [ {{string.Join(",\n", Enumerable.Range(0, 6).Select(i => PlaylistFirstTrackId + i).Select(trackId => $$"""
+            { "id": {{trackId}}, "title": "E2E Track {{trackId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + trackId % 1000}},
+              "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(trackId)}}, "cover_medium": null } }
+            """))}} ] }
         """;
 
     private static readonly string DefaultSearch = $$"""
@@ -211,6 +274,9 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         var close = body.LastIndexOf(']');
         return body[..close].TrimEnd() + ",\n" + string.Join(",\n", known) + "\n" + body[close..];
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"E2E Track (?<id>\d{4})")]
+    private static partial System.Text.RegularExpressions.Regex PlaylistTrackInQuery();
 
     private static HttpResponseMessage Json(string json) =>
         new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };

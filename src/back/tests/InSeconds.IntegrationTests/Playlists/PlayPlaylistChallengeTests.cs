@@ -20,6 +20,7 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     private GameApi _game = null!;
     private HttpClient _anonymous = null!;
     private Gamer _player = null!;
+    private Gamer _creator = null!;
     private string _code = null!;
 
     public async ValueTask InitializeAsync()
@@ -33,8 +34,8 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
             });
         _anonymous = _game.Api.CreateClient();
         _player = await _game.NewPlayerAsync();
-        var creator = await _game.NewPlayerAsync("Alice");
-        _code = await AddChallengeAsync(creator.Id);
+        _creator = await _game.NewPlayerAsync("Alice");
+        _code = await AddChallengeAsync(_creator.Id);
     }
 
     public ValueTask DisposeAsync() => _game.DisposeAsync();
@@ -91,6 +92,9 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal((_code, "Soirée 90s", 5), (view.Code, view.PlaylistTitle, view.TrackCount));
         Assert.Equal([0.5m, 1m, 1.5m, 2m, 3m, 5m, 10m], view.AllowedDurationsSeconds);
         Assert.Equal((0.5m, 1000), (view.DurationScores[0].Seconds, view.DurationScores[0].Score));
+        // Les règles du défi du jour : seconde tentative et indices (le front en tire les points en jeu et la rangée d'indices).
+        Assert.Equal((70, 2), (view.RetryScorePercent, view.HintsPerChallenge));
+        Assert.Equal([1m, 3m, 5m, 10m], view.HintUnlockSeconds);
     }
 
     [Fact]
@@ -246,6 +250,13 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.NotEqual(mine.SessionId, theirs.SessionId);
         await AnswerRightAsync(mine.SessionId, 1);
         Assert.Equal(1, (await StartAsync(other.Client)).NextPosition);
+    }
+
+    [Fact]
+    public async Task Demarrage_SeulLeCreateurPeutTirerCinqAutres()
+    {
+        Assert.False((await StartAsync()).CanRedraw);
+        Assert.True((await StartAsync(_creator.Client)).CanRedraw);
     }
 
     // --- répondre ---

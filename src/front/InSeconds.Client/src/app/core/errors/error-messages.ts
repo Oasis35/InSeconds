@@ -43,6 +43,11 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'catalogue.track_in_use': 'errors.catalogue.track_in_use',
   'catalogue.vote_cap_reached': 'errors.catalogue.vote_cap_reached',
   'catalogue.invalid_candidate_sort': 'errors.catalogue.invalid_candidate_sort',
+  'catalogue.youtube_invalid_link': 'errors.catalogue.youtube_invalid_link',
+  'catalogue.youtube_video_not_found': 'errors.catalogue.youtube_video_not_found',
+  'catalogue.youtube_unavailable': 'errors.catalogue.youtube_unavailable',
+  'catalogue.youtube_quota_exceeded': 'errors.catalogue.youtube_quota_exceeded',
+  'catalogue.youtube_not_configured': 'errors.catalogue.youtube_not_configured',
 
   // Daily
   'daily.abandoned': 'errors.daily.abandoned',
@@ -102,6 +107,10 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'playlists.challenge_not_found': 'errors.playlists.challenge_not_found',
   'playlists.invalid_answer': 'errors.playlists.invalid_answer',
   'playlists.deezer_unavailable': 'errors.playlists.deezer_unavailable',
+  'playlists.spotify_unavailable': 'errors.playlists.spotify_unavailable',
+  'playlists.not_a_spotify_playlist': 'errors.playlists.not_a_spotify_playlist',
+  'playlists.track_not_playable': 'errors.playlists.track_not_playable',
+  'playlists.additions_limit_reached': 'errors.playlists.additions_limit_reached',
   'playlists.session_not_found': 'errors.playlists.session_not_found',
   'playlists.already_played': 'errors.playlists.already_played',
   'playlists.already_answered': 'errors.playlists.already_answered',

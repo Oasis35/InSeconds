@@ -22,6 +22,7 @@
     <ProjectReference Include="../../InSeconds.Deezer/InSeconds.Deezer.csproj" />
     <ProjectReference Include="../../InSeconds.Infrastructure/InSeconds.Infrastructure.csproj" />
     <ProjectReference Include="../../InSeconds.Waveform/InSeconds.Waveform.csproj" />
+    <ProjectReference Include="../../InSeconds.YouTube/InSeconds.YouTube.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -43,6 +43,7 @@ public class PlayerDataExportCoverageTests(PostgresFixture postgres) : IAsyncLif
     private static readonly Dictionary<string, string> OtherReferences = new()
     {
         ["playlists.playlist_challenges.creator_id"] = "playlists", // PlaylistsDataExport : les défis qu'il a créés (lien, titre de la playlist, morceaux)
+        ["playlists.playlist_pool_additions.creator_id"] = "playlists", // PlaylistsDataExport : les morceaux retrouvés à la main (Deezer)
         ["social.groups.owner_id"] = "social",     // Groups : IsOwner, son rôle dans chaque groupe
     };
 

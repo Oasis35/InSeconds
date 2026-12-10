@@ -1,0 +1,72 @@
+<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+  <app-decor-background />
+
+  <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+    <header class="pb-4">
+      <app-brand [homeLink]="!store.isPlaying()" />
+      @if (store.isPlaying() && store.challenge(); as challenge) {
+        <app-play-header [title]="challenge.title" [coverUrl]="challenge.coverUrl" [currentIndex]="store.currentIndex()" [trackCount]="store.trackCount()" />
+      }
+    </header>
+
+    @switch (store.phase()) {
+      @case ('loading') {
+        <div class="flex-1 flex items-center justify-center">
+          <p class="text-sm animate-pulse" style="color:var(--text-faint)">{{ 'playlists.play.loading' | translate }}</p>
+        </div>
+      }
+
+      @case ('not_found') {
+        <section class="flex flex-col gap-3 p-[18px] text-center" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium)" data-testid="play-not-found">
+          <h1 class="text-2xl" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.play.notFoundTitle' | translate }}</h1>
+          <p class="text-[15px]" style="color:var(--text-light)">{{ 'errors.playlists.challenge_not_found' | translate }}</p>
+          <a appButton routerLink="/" [block]="true">{{ 'playlists.play.home' | translate }}</a>
+        </section>
+      }
+
+      @case ('error') {
+        <section class="flex flex-col gap-3 p-[18px] text-center" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium)" data-testid="play-error">
+          <p class="text-[15px]" style="color:var(--text-light)" role="alert">{{ 'playlists.play.loadFailed' | translate }}</p>
+          <button appButton type="button" [block]="true" (click)="store.load(code())">{{ 'playlists.play.retry' | translate }}</button>
+        </section>
+      }
+
+      @case ('playing') {
+        <div class="screen-enter flex-1 flex flex-col justify-start pt-2">
+          <app-track-round [result]="store.roundResult()" [showStats]="false" (answered)="onAnswered($event)">
+            @if (store.hintsPerChallenge() > 0) {
+              <app-hint-bar roundAids [perChallenge]="store.hintsPerChallenge()" [remaining]="store.hintsRemaining()"
+                [levelOffered]="store.hintLevelOffered()" [firstSeconds]="store.firstHintSeconds()" [hint]="store.hint()"
+                [loading]="store.hintLoading()" [error]="store.hintError()" (take)="store.takeHint()" />
+            }
+            <app-round-score roundScore [score]="store.roundScore()" [breakdown]="store.roundBreakdown()" [deezerTrackId]="store.roundDeezerTrackId()" [lang]="language.current()" />
+            <app-round-next roundNext [last]="store.isLastTrack()" (next)="nextTrack()" />
+          </app-track-round>
+        </div>
+      }
+
+      @case ('ended') {
+        <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
+          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()"
+          [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
+          [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
+      }
+
+      @default {
+        <!-- Arrivée : le défi est lu, « Jouer » crée ou reprend la partie. -->
+        <section class="screen-enter flex flex-col gap-3 p-[18px] text-center tube-amber" style="background:var(--bg-surface);border-radius:var(--radius-card);backdrop-filter:var(--blur-tile)" data-testid="play-arrival">
+          <app-playlist-cover [url]="store.challenge()?.coverUrl ?? null" />
+          <p class="text-sm" style="color:var(--text-muted)">{{ 'playlists.play.label' | translate }}</p>
+          <h1 class="text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="play-title">{{ store.challenge()?.title }}</h1>
+          <p class="text-[15px] leading-snug" style="color:var(--text-light)">{{ 'playlists.play.intro' | translate: { n: store.trackCount() } }}</p>
+          <button appButton type="button" size="lg" [block]="true" [disabled]="store.phase() === 'starting'" (click)="play()" data-testid="play-start">
+            {{ (store.phase() === 'starting' ? 'playlists.play.starting' : 'playlists.play.start') | translate }}
+          </button>
+          @if (startFailureKey(); as key) {
+            <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="play-start-error">{{ key | translate }}</p>
+          }
+        </section>
+      }
+    }
+  </main>
+</div>

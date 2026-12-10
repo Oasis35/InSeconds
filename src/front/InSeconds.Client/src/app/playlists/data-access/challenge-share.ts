@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ShareService } from '../../core/share/share.service';
 import { environment } from '../../../environments/environment';
+import { FormatDuration, ShareTrack, shareLines } from '../../gameplay/domain/share-text';
 import { CreatedChallenge, challengeUrl } from '../domain/challenge';
 
 /** Le texte envoyé à un ami : une phrase avec le titre de la playlist, puis le lien du défi. */
@@ -30,7 +31,21 @@ export class ChallengeShare {
   }
 
   async send(challenge: Pick<CreatedChallenge, 'title' | 'code'>): Promise<void> {
-    const outcome = await this.sharing.share(challengeShareText(challenge, (key, params) => this.translate.instant(key, params)));
+    await this.deliver(challengeShareText(challenge, (key, params) => this.translate.instant(key, params)));
+  }
+
+  /**
+   * L'envoi du résultat d'une partie : le score et le nom de la playlist, une ligne par morceau (`✅`/`❌` de l'artiste puis du titre, palier écouté)
+   * et le lien du défi, pour que l'ami joue les mêmes morceaux. `formatDuration` met le palier au format de la langue (`data-access` ne voit pas `ui`).
+   */
+  async sendResult(challenge: Pick<CreatedChallenge, 'title' | 'code'>, tracks: readonly ShareTrack[], score: number, formatDuration: FormatDuration): Promise<void> {
+    const lang = this.translate.getCurrentLang() ?? 'fr';
+    const header = this.translate.instant('playlists.share.result', { score: new Intl.NumberFormat(lang).format(score), title: challenge.title });
+    await this.deliver([header, ...shareLines(tracks, formatDuration, lang), challengeUrl(environment.appUrl, challenge.code)].join('\n'));
+  }
+
+  private async deliver(text: string): Promise<void> {
+    const outcome = await this.sharing.share(text);
     if (outcome !== 'copied' && outcome !== 'failed') return;
     const flag = outcome === 'copied' ? this._copied : this._failed;
     flag.set(true);

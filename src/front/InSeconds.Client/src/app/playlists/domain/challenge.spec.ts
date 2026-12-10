@@ -1,4 +1,4 @@
-import { PLAYLIST_INPUT_MAX, challengePath, challengeUrl, isLooping, isPlaylistInputValid } from './challenge';
+import { PLAYLIST_INPUT_MAX, challengePath, challengeUrl, isLooping, isPlaylistInputValid, playWarning } from './challenge';
 
 describe('challenge', () => {
   it('le lien d\'un défi est court : /p/<code>', () => {
@@ -16,5 +16,12 @@ describe('challenge', () => {
   it('on reboucle quand tous les morceaux ont été vus', () => {
     expect(isLooping({ playableTracks: 12, seenTracks: 10 })).toBe(false);
     expect(isLooping({ playableTracks: 12, seenTracks: 12 })).toBe(true);
+  });
+
+  it('l\'avertissement : moins de la moitié retrouvée chez Spotify, ou petite playlist, sinon rien', () => {
+    expect(playWarning({ playableTracks: 38, sourceTracks: 100, smallPlaylist: false })).toBe('low');
+    expect(playWarning({ playableTracks: 50, sourceTracks: 100, smallPlaylist: false })).toBeNull();
+    expect(playWarning({ playableTracks: 9, sourceTracks: null, smallPlaylist: true })).toBe('small');
+    expect(playWarning({ playableTracks: 42, sourceTracks: null, smallPlaylist: false })).toBeNull();
   });
 });

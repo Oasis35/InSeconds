@@ -19,6 +19,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: "Host=shared-postgres;Port=5432;Database=inseconds;Username=inseconds;Password=${INSECONDS_DB_PASSWORD}"
       Brevo__ApiKey: ${BREVO_API_KEY}
+      # Clé de l'API YouTube Data (clips des candidats du sas). Vide = la fonction YouTube reste cachée ; jamais de recherche au staging.
+      YouTube__ApiKey: ${YOUTUBE_API_KEY:-}
       # Certificat qui chiffre les clés Data Protection (PLAN S16), chargé par l'API au démarrage.
       DataProtection__CertificatePath: /run/secrets/dataprotection.pfx
       DataProtection__CertificatePassword: ${DATA_PROTECTION_CERTIFICATE_PASSWORD:?à renseigner dans .env.prod (mot de passe de secrets/dataprotection.pfx)}

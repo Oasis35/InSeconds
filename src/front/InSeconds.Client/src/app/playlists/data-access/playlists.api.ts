@@ -2,10 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
 import { toAppError } from '../../core/errors/app-error';
-import { CreatedChallenge } from '../domain/challenge';
+import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'challenge_not_found'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
@@ -13,6 +13,16 @@ export type CreateOutcome =
   | { readonly kind: 'ok'; readonly challenge: CreatedChallenge }
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
+
+/** La recherche d'un morceau perdu : les résultats jouables, ou une panne (Deezer ne répond pas, trop de demandes, autre erreur). */
+export type SearchOutcome =
+  | { readonly kind: 'ok'; readonly hits: readonly SearchHit[] }
+  | { readonly kind: 'deezer_unavailable' | 'too_many_requests' | 'error' };
+
+/** L'ajout d'un morceau retrouvé au pool : réussi, ou refusé pour une raison que l'écran dit. */
+export type AddOutcome = { readonly kind: 'ok' | 'track_not_playable' | 'additions_limit_reached' | 'deezer_unavailable' | 'too_many_requests' | 'error' };
+
+const ADD_REFUSALS = ['track_not_playable', 'additions_limit_reached', 'deezer_unavailable'] as const;
 
 /**
  * Adaptateur de l'API du module Playlists : seule porte d'entrée vers le client généré (`api/playlists`). Il rend des types du domaine et des
@@ -22,14 +32,56 @@ export type CreateOutcome =
 export class PlaylistsApi {
   private readonly client = inject(PlaylistsClient);
 
-  /** Crée un défi sur la playlist Deezer collée (lien, lien court ou identifiant). */
+  /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant) ou Spotify (lien). */
   create(playlist: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
+  }
+
+  /** Crée un défi sur une playlist composée à la main : les morceaux choisis (identifiants Deezer) et un nom facultatif. */
+  createHandMade(title: string, deezerTrackIds: readonly number[]): Promise<CreateOutcome> {
+    const name = title.trim();
+    return this.write(() => firstValueFrom(this.client.createHandMadePlaylistChallenge({ title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] })));
   }
 
   /** « Tirer 5 autres » : un nouveau défi, un nouveau lien, sur la même playlist. Réservé au créateur du défi. */
   redraw(code: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.redrawPlaylistChallenge(code)));
+  }
+
+  /** Cherche chez Deezer un morceau à ajouter à la place d'un perdu. Le texte cherché n'est ni gardé ni journalisé. */
+  async search(code: string, query: string): Promise<SearchOutcome> {
+    try {
+      const response = await firstValueFrom(this.client.searchPlaylistTracks(code, query.trim()));
+      return { kind: 'ok', hits: response.hits.map(h => ({ deezerTrackId: h.deezerTrackId, artist: h.artist, title: h.title, previewUrl: h.previewUrl })) };
+    } catch (error) {
+      const code2 = (await toAppError(error)).code;
+      if (code2 === 'common.too_many_requests') return { kind: 'too_many_requests' };
+      return { kind: code2 === 'playlists.deezer_unavailable' ? 'deezer_unavailable' : 'error' };
+    }
+  }
+
+  /** Cherche chez Deezer un morceau à mettre dans une playlist faite à la main. Le texte cherché n'est ni gardé ni journalisé. */
+  async searchTracks(query: string): Promise<SearchOutcome> {
+    try {
+      const response = await firstValueFrom(this.client.searchHandMadeTracks(query.trim()));
+      return { kind: 'ok', hits: response.hits.map(h => ({ deezerTrackId: h.deezerTrackId, artist: h.artist, title: h.title, previewUrl: h.previewUrl })) };
+    } catch (error) {
+      const failure = (await toAppError(error)).code;
+      if (failure === 'common.too_many_requests') return { kind: 'too_many_requests' };
+      return { kind: failure === 'playlists.deezer_unavailable' ? 'deezer_unavailable' : 'error' };
+    }
+  }
+
+  /** Ajoute `hit` au pool des prochains tirages, à la place du morceau perdu `lost` (tel que Spotify le nomme). */
+  async addTrack(code: string, hit: SearchHit, lost: LostTrack): Promise<AddOutcome> {
+    try {
+      await firstValueFrom(this.client.addPlaylistTrack(code, { deezerTrackId: hit.deezerTrackId, sourceArtist: lost.artist, sourceTitle: lost.title }));
+      return { kind: 'ok' };
+    } catch (error) {
+      const failure = (await toAppError(error)).code;
+      if (failure === 'common.too_many_requests') return { kind: 'too_many_requests' };
+      return { kind: ADD_REFUSALS.find(refusal => failure === `playlists.${refusal}`) ?? 'error' };
+    }
   }
 
   private async write(call: () => Promise<PlaylistChallengeResponse>): Promise<CreateOutcome> {
@@ -51,5 +103,7 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
   return {
     code: response.code, title: response.playlistTitle, coverUrl: response.playlistCoverUrl ?? null,
     playableTracks: response.playableTracks, seenTracks: response.seenTracks, smallPlaylist: response.smallPlaylist,
+    sourceTracks: response.sourceTracks ?? null, sourceCapped: response.sourceCapped ?? false,
+    lostTracks: (response.lostTracks ?? []).map(l => ({ artist: l.artist, title: l.title })),
   };
 }

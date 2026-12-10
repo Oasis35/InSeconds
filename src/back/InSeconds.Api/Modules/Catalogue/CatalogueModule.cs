@@ -3,7 +3,9 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Api.Modules.Players.Contracts;
+using Microsoft.Extensions.Options;
 
 namespace InSeconds.Api.Modules.Catalogue;
 
@@ -19,10 +21,15 @@ public static class CatalogueModule
     {
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
+        services.AddOptions<SpotifyOptions>().BindConfiguration(SpotifyOptions.Section);
         services.AddOptions<SuggestionOptions>().BindConfiguration(SuggestionOptions.Section);
         services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
         services.AddOptions<VoteOptions>().BindConfiguration(VoteOptions.Section);
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
+        services.AddOptions<ClipSearchOptions>().BindConfiguration(ClipSearchOptions.Section);
+        // La porte du quota YouTube vit en mémoire tant que l'API tourne ; le cache des vidéos (transitoire) n'est jamais injecté dans un singleton.
+        services.AddSingleton<SearchQuotaGate>();
+        services.AddScoped<ClipFinder>();
         services.AddSingleton<IPermissionDeclaration, CataloguePermissionDeclaration>();
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
@@ -32,7 +39,16 @@ public static class CatalogueModule
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();
         services.AddScoped<ITrackDirectory, EfTrackDirectory>();
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();
-        services.AddScoped<IPlaylistSource, DeezerPlaylistSource>();
+        services.AddScoped<DeezerPlaylistSource>();
+        services.AddHttpClient<ISpotifyPlaylists, SpotifyEmbedClient>((provider, client) =>
+        {
+            var spotify = provider.GetRequiredService<IOptionsMonitor<SpotifyOptions>>().CurrentValue;
+            client.BaseAddress = spotify.EffectiveAddress();
+            client.Timeout = spotify.EffectiveTimeout();
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
+        });
+        services.AddScoped<SpotifyPlaylistSource>();
+        services.AddScoped<IPlaylistSource, PlaylistSourceRouter>();
         services.AddScoped<EfTrackWaveforms>();
         services.AddScoped<ITrackWaveforms, LoggedTrackWaveforms>();
         services.AddSingleton<CatalogueTelemetry>();
@@ -43,6 +59,9 @@ public static class CatalogueModule
         services.AddScheduledJob<RefreshPreviewsJob>(RefreshPreviewsJob.Id, RefreshPreviewsJob.DefaultCron);
         services.AddScheduledJob<RecheckMissingPreviewsJob>(RecheckMissingPreviewsJob.Id, RecheckMissingPreviewsJob.DefaultCron, signalHealthchecks: false);
         services.AddScheduledJob<SuggestNewTracksJob>(SuggestNewTracksJob.Id, SuggestNewTracksJob.DefaultCron);
+        services.AddScheduledJob<FindClipsJob>(FindClipsJob.Id, FindClipsJob.DefaultCron);
+        services.AddScheduledJob<CheckClipsJob>(CheckClipsJob.Id, CheckClipsJob.DefaultCron);
+        services.AddHostedService<YoutubeOptionsStartupCheck>();
         services.AddScheduledJob<RereadArtistFansJob>(RereadArtistFansJob.Id, RereadArtistFansJob.DefaultCron, signalHealthchecks: false);
         services.AddExceptionHandler<TrackConflictExceptionHandler>();
         return services;

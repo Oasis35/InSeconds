@@ -5,10 +5,10 @@ import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
 import { ScoreDistributionChartComponent } from '../../../ui/score-distribution-chart/score-distribution-chart.component';
 import { ShareButtonComponent } from '../../../gameplay/ui/share-button/share-button.component';
 import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/track-results-list/track-results-list.component';
-import { trackBar } from '../result-rows/result-rows';
+import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 import { DayHighlightComponent } from '../day-highlight/day-highlight.component';
 import { DayHistory, DayStats } from '../../domain/daily';
-import { ScoreVerdict } from '../../domain/verdict';
+import { ScoreVerdict } from '../../../gameplay/domain/verdict';
 import { Streak } from '../../domain/streak';
 import { StreakEventLineComponent } from '../streak-event-line/streak-event-line.component';
 import { StreakPillComponent } from '../streak-pill/streak-pill.component';
@@ -35,10 +35,10 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           @if (maxScore() || verdict()) {
             <p class="flex flex-wrap items-baseline gap-x-2 mt-1.5 text-[13px]" style="color:var(--text-muted)">
               @if (verdict(); as word) {
-                <span class="text-[15px] font-semibold" style="color:var(--text-hi)" data-testid="home-verdict">{{ 'daily.result.verdict.' + word | translate }}</span>
+                <span class="text-[15px] font-semibold" style="color:var(--text-hi)" data-testid="home-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
               }
               @if (maxScore(); as max) {
-                <span class="tabular-nums" data-testid="home-score-max">{{ 'daily.result.outOf' | translate: { max: (max | appPoints) } }}</span>
+                <span class="tabular-nums" data-testid="home-score-max">{{ 'gameplay.result.outOf' | translate: { max: (max | appPoints) } }}</span>
               }
             </p>
           }

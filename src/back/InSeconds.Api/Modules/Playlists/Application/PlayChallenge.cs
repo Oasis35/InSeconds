@@ -19,9 +19,10 @@ public static class PlayChallenge
     public static ProblemDetails NotFound() => PlaylistsProblems.ChallengeNotFound();
 }
 
-/// <summary>Ce que la page de jeu apprend du défi : son titre, l'image de la playlist (petite, montrée à qui a le lien), le nombre de morceaux et le barème (paliers d'écoute et points).</summary>
+/// <summary>Ce que la page de jeu apprend du défi : son titre, l'image de la playlist (petite, montrée à qui a le lien), le nombre de morceaux et les règles de la manche (paliers d'écoute et points, seconde tentative, indices : celles du défi du jour).</summary>
 public sealed record PlaylistChallengeView(
-    string Code, string PlaylistTitle, string? PlaylistCoverUrl, int TrackCount, IReadOnlyList<decimal> AllowedDurationsSeconds, IReadOnlyList<PlaylistDurationScore> DurationScores);
+    string Code, string PlaylistTitle, string? PlaylistCoverUrl, int TrackCount, IReadOnlyList<decimal> AllowedDurationsSeconds, IReadOnlyList<PlaylistDurationScore> DurationScores,
+    int RetryScorePercent, int HintsPerChallenge, IReadOnlyList<decimal> HintUnlockSeconds);
 
 public sealed record PlaylistDurationScore(decimal Seconds, int Score);
 
@@ -42,7 +43,7 @@ public static class GetPlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static PlaylistChallengeView Get([NotBody] Challenge challenge, PlaylistsRules rules) => new(
         challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, challenge.Tracks.Count, rules.AllowedDurations,
-        [.. rules.DurationScores.Select(s => new PlaylistDurationScore(s.Seconds, s.Score))]);
+        [.. rules.DurationScores.Select(s => new PlaylistDurationScore(s.Seconds, s.Score))], rules.RetryScorePercent, rules.HintsPerChallenge, rules.HintUnlockSeconds);
 }
 
 /// <param name="Position">Le rang du morceau dans le défi, de 1 à son nombre de morceaux.</param>

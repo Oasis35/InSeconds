@@ -72,6 +72,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     /// <summary>Le stock d'indices d'un défi, comme au défi du jour.</summary>
     public int HintsPerChallenge => round.HintsPerChallenge;
 
+    /// <summary>Les durées d'écoute qui ouvrent chaque niveau d'indice : le front nomme le bouton d'après la première.</summary>
+    public IReadOnlyList<decimal> HintUnlockSeconds => round.HintUnlockSeconds;
+
     /// <summary>Le niveau d'indice que cette écoute (vue par le serveur) ouvre ; 0 si aucun.</summary>
     public int HintLevelAt(decimal listenedSeconds) => RoundRuleChecks.HintLevelAt(round.HintUnlockSeconds, listenedSeconds);
 
@@ -82,7 +85,11 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 /// La section « playlists » de la copie des données d'un joueur (RGPD) : les défis qu'il a créés. Une section vide (aucun défi) reste une section. Jamais
 /// ce que les autres ont joué : le défi ne garde aucune partie.
 /// </summary>
-public sealed record PlaylistsDataExport(IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions);
+public sealed record PlaylistsDataExport(
+    IReadOnlyList<PlaylistChallengeExport> Challenges, IReadOnlyList<PlaySessionExport> Sessions, IReadOnlyList<PlaylistAdditionExport> Additions);
+
+/// <summary>Un morceau que le joueur a ajouté à la main au pool d'une playlist Spotify : le morceau Deezer (artiste, titre) et la date.</summary>
+public sealed record PlaylistAdditionExport(string Artist, string Title, DateTimeOffset AddedAt);
 
 /// <summary>Une partie jouée par le joueur : le défi (son lien), l'état, le score et le verdict de chaque morceau ; jamais le texte tapé.</summary>
 public sealed record PlaySessionExport(
@@ -92,7 +99,7 @@ public sealed record PlayAnswerExport(
     int Position, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, int HintLevel, DateTimeOffset AnsweredAt);
 
 /// <param name="Code">Le lien du défi.</param>
-/// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient.</param>
+/// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient, ou le nom que le créateur a donné à sa playlist faite à la main.</param>
 /// <param name="Tracks">Les morceaux tirés (artiste et titre), dans l'ordre.</param>
 public sealed record PlaylistChallengeExport(
     string Code, string PlaylistTitle, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);
@@ -146,6 +153,18 @@ public static class PlaylistsErrorCodes
 
     /// <summary>Deezer n'a pas répondu : rien ne se conclut de la playlist, on peut réessayer (piège 16).</summary>
     public const string DeezerUnavailable = "playlists.deezer_unavailable";
+
+    /// <summary>Spotify n'a pas répondu (ou sa page a changé) : rien ne se conclut de la playlist, on peut réessayer.</summary>
+    public const string SpotifyUnavailable = "playlists.spotify_unavailable";
+
+    /// <summary>Retrouver un morceau à la main n'a de sens que pour un défi tiré d'une playlist Spotify.</summary>
+    public const string NotASpotifyPlaylist = "playlists.not_a_spotify_playlist";
+
+    /// <summary>Deezer dit que ce morceau n'existe pas ou n'a pas d'extrait : il ne se joue pas.</summary>
+    public const string TrackNotPlayable = "playlists.track_not_playable";
+
+    /// <summary>Le créateur a ajouté autant de morceaux que Spotify en rend au plus.</summary>
+    public const string AdditionsLimitReached = "playlists.additions_limit_reached";
 }
 
 internal static class PlaylistsProblems
@@ -203,6 +222,18 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable, "Deezer ne répond pas pour le moment. Réessaie dans un instant.");
+
+    public static ProblemDetails NotASpotifyPlaylist() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotASpotifyPlaylist, "Seul un défi tiré d'une playlist Spotify a des morceaux à retrouver.");
+
+    public static ProblemDetails TrackNotPlayable() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.TrackNotPlayable, "Ce morceau n'est pas jouable (introuvable ou sans extrait chez Deezer).");
+
+    public static ProblemDetails AdditionsLimitReached() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.AdditionsLimitReached, "Tu as déjà ajouté le maximum de morceaux à cette playlist.");
+
+    public static ProblemDetails SpotifyUnavailable() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.SpotifyUnavailable, "Spotify ne répond pas pour le moment. Réessaie dans un instant.");
 }
 
 /// <summary>

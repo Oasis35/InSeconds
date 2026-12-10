@@ -38,6 +38,7 @@ export const routes: Routes = [
   { path: 'history/daily', loadChildren: () => import('./daily/feature/daily.routes').then(m => m.DAILY_HISTORY_ROUTES) },
   { path: 'ranking', loadChildren: () => import('./social/feature/social.routes').then(m => m.SOCIAL_ROUTES) },
   { path: 'playlists', loadChildren: () => import('./playlists/feature/playlists.routes').then(m => m.PLAYLISTS_ROUTES) },
+  { path: 'p', loadChildren: () => import('./playlists/feature/playlists.routes').then(m => m.PLAYLIST_PLAY_ROUTES) },
   { path: 'account', loadChildren: () => import('./account/feature/account.routes').then(m => m.ACCOUNT_ROUTES) },
   { path: 'contribuer', loadChildren: () => import('./contribution/feature/contribution.routes').then(m => m.CONTRIBUTION_ROUTES) },
   { path: 'admin', loadChildren: () => import('./admin/feature/admin.routes').then(m => m.ADMIN_ROUTES) },

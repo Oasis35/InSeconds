@@ -56,6 +56,8 @@ export interface RoundConfig {
   readonly previewUrl: string | null;
   /** La forme de l'extrait calculée par l'API (blob en base64) ; absente : le navigateur la calcule, une fois le son lancé. */
   readonly waveform?: string | null;
+  /** Le mode ne fournit pas de forme d'onde : le navigateur la calcule, sans le remonter comme un repli. */
+  readonly waveformInBrowser?: boolean;
   readonly listen: ListenPolicy;
   /**
    * Le plus long palier déjà écouté sur ce morceau (reprise d'une partie, piège 35) : les paliers

@@ -1,3 +1,17 @@
+/** Un morceau que Spotify a rendu et que Deezer n'a pas (ou sans extrait) : le joueur peut le retrouver à la main. */
+export interface LostTrack {
+  readonly artist: string;
+  readonly title: string;
+}
+
+/** Un résultat de recherche Deezer jouable : l'adresse de l'extrait est signée et périssable, jamais gardée ; aucune pochette. */
+export interface SearchHit {
+  readonly deezerTrackId: number;
+  readonly artist: string;
+  readonly title: string;
+  readonly previewUrl: string;
+}
+
 /** Un défi sur playlist tel que son créateur le voit après l'avoir créé (ou tiré 5 autres) : jamais un morceau (le serveur n'en dit aucun). */
 export interface CreatedChallenge {
   readonly code: string;
@@ -10,6 +24,12 @@ export interface CreatedChallenge {
   readonly seenTracks: number;
   /** La playlist est petite : il retrouvera vite les mêmes morceaux. */
   readonly smallPlaylist: boolean;
+  /** Défi bâti depuis une playlist Spotify : combien de morceaux Spotify a rendus (`playableTracks` est la part retrouvée chez Deezer) ; `null` pour une playlist Deezer. */
+  readonly sourceTracks: number | null;
+  /** Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire. */
+  readonly sourceCapped: boolean;
+  /** Les morceaux de la playlist Spotify introuvables chez Deezer, à retrouver à la main ; vide pour une playlist Deezer. */
+  readonly lostTracks: readonly LostTrack[];
 }
 
 /** Le texte collé tient dans la borne du serveur (300 caractères) : un lien de partage Deezer est bien plus court. */
@@ -35,3 +55,31 @@ export function challengeUrl(appUrl: string, code: string): string {
 export function isLooping(challenge: Pick<CreatedChallenge, 'playableTracks' | 'seenTracks'>): boolean {
   return challenge.seenTracks >= challenge.playableTracks;
 }
+
+/** Sous cette part de morceaux retrouvés chez Deezer, le créateur est prévenu avant de jouer. */
+export const LOW_FOUND_SHARE = 0.5;
+
+/** Ce que le créateur doit savoir avant de jouer : peu de morceaux retrouvés (Spotify), ou une petite playlist ; `null` si tout va bien. */
+export type PlayWarning = 'low' | 'small';
+
+export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'smallPlaylist'>): PlayWarning | null {
+  if (challenge.sourceTracks !== null && challenge.playableTracks < challenge.sourceTracks * LOW_FOUND_SHARE) return 'low';
+  return challenge.smallPlaylist ? 'small' : null;
+}
+
+/** Ce que le joueur tape d'abord pour retrouver un morceau perdu : « Artiste Titre ». */
+export function lostTrackQuery(lost: LostTrack): string {
+  return `${lost.artist} ${lost.title}`.trim();
+}
+
+/** Un morceau perdu retrouvé : il quitte la liste des perdus et rejoint le pool. */
+export function withFound(challenge: CreatedChallenge, lost: LostTrack): CreatedChallenge {
+  const lostTracks = challenge.lostTracks.filter(l => l !== lost);
+  return lostTracks.length === challenge.lostTracks.length ? challenge : { ...challenge, lostTracks, playableTracks: challenge.playableTracks + 1 };
+}
+
+/** Une playlist faite à la main : au moins 5 morceaux (autant que le défi en tire), au plus 50 (bornes du serveur). */
+export const HAND_MADE_MIN = 5;
+export const HAND_MADE_MAX = 50;
+/** Longueur maximale du nom facultatif (borne du serveur). */
+export const HAND_MADE_TITLE_MAX = 100;

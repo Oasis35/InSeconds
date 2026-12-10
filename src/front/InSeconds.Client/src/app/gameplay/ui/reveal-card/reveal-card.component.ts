@@ -39,10 +39,12 @@ import { MembraneComponent } from '../membrane/membrane.component';
 
         <ng-content select="[roundScore]" />
 
-        <div class="w-full">
-          <app-guess-time-chart [distribution]="result().distribution" [notFoundCount]="result().notFoundCount"
-            [highlightDuration]="found() ? result().listenedSeconds : null" [highlightNotFound]="!found()" />
-        </div>
+        @if (showStats()) {
+          <div class="w-full">
+            <app-guess-time-chart [distribution]="result().distribution" [notFoundCount]="result().notFoundCount"
+              [highlightDuration]="found() ? result().listenedSeconds : null" [highlightNotFound]="!found()" />
+          </div>
+        }
       </div>
 
       <ng-content select="[roundNext]" />
@@ -53,5 +55,7 @@ export class RevealCardComponent {
   readonly result = input.required<RoundResult>();
   /** L'énergie des basses de l'extrait rejoué, de 0 à 1. */
   readonly bass = input(0);
+  /** L'histogramme des autres joueurs : un mode qui n'en a pas le retire. */
+  readonly showStats = input(true);
   protected readonly found = computed(() => foundSomething(this.result()));
 }

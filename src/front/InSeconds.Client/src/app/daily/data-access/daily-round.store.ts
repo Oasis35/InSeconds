@@ -1,23 +1,18 @@
-import { computed, effect, inject, untracked } from '@angular/core';
+import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SessionLoader } from '../../account/data-access/session-loader';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
+import { createRoundSync, followChosenListening } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { AnsweredTrack, DailySettings, ResumedTrack, StartedSession, TrackSlot } from '../domain/daily';
 import { toRoundResult } from '../domain/round-result';
-import { scoreBreakdown } from '../domain/score-breakdown';
-import { dailyStake } from '../domain/stake';
-import { DailyHint, HintError, firstHintSeconds, hintLevelAt } from '../domain/hint';
+import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
+import { stakeAt } from '../../gameplay/domain/stake';
+import { RoundHint, HintError, firstHintSeconds, hintLevelAt } from '../../gameplay/domain/hint';
 import { DailyApi } from './daily.api';
 import { HomeStore } from './home.store';
 import { SoundService } from '../../core/sound/sound.service';
-import { SoundName } from '../../core/sound/sound.port';
-
-/** Le son d'une réponse corrigée : tout juste, à moitié juste (artiste ou titre), ou raté. */
-export function answerSound(artistCorrect: boolean, titleCorrect: boolean): SoundName {
-  if (artistCorrect && titleCorrect) return 'correct';
-  return artistCorrect || titleCorrect ? 'partial' : 'wrong';
-}
+import { answerSound } from '../../gameplay/domain/answer-sound';
 
 /** Où mène la fin d'une étape de la manche : la partie continue ici, ou on rend la main à l'accueil. */
 export type RoundExit = 'playing' | 'home';
@@ -36,7 +31,7 @@ interface RoundState {
   /** Les indices qu'il reste pour tout le défi (le serveur tient le compte, jamais le client). */
   hintsRemaining: number;
   /** L'indice pris sur le morceau en cours, rendu par le serveur ; `null` tant que le joueur n'en a pas pris sur ce morceau. */
-  hint: DailyHint | null;
+  hint: RoundHint | null;
   hintLoading: boolean;
   /** Pourquoi la dernière demande d'indice n'a rien donné (dit sous la rangée d'aide) ; `null` sinon. */
   hintError: HintError | null;
@@ -96,9 +91,12 @@ export const DailyRoundStore = signalStore(
     };
   }),
   withMethods((store, api = inject(DailyApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), home = inject(HomeStore), sounds = inject(SoundService)) => {
-    /** Les écoutes envoyées au serveur se suivent : le serveur garde le maximum vu. */
-    let listeningQueue: Promise<void> = Promise.resolve();
-    const sentListening = new Map<number, number>();
+    // L'écoute et les indices se suivent au serveur dans l'ordre : le serveur garde le maximum vu (piège 35).
+    const sync = createRoundSync({
+      isPlaying: () => store.phase() === 'playing', sessionId: () => store.sessionId(), position: () => store.position(), hasHint: () => store.hint() !== null,
+      hintLoading: () => store.hintLoading(), sendListening: (position, seconds) => api.updateListening(store.sessionId(), position, seconds),
+      requestHint: position => api.requestHint(store.sessionId(), position), patch: state => patchState(store, state),
+    });
 
     /**
      * Redemande l'extrait d'un morceau à une adresse fraîche (la signature Deezer expire, piège 14) : la reprise de la partie en donne
@@ -116,7 +114,7 @@ export const DailyRoundStore = signalStore(
       trackId: position,
       previewUrl: store.tracks().find(t => t.position === position)?.previewUrl || null,
       waveform: store.tracks().find(t => t.position === position)?.waveform ?? null,
-      listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => dailyStake(settings, seconds, isRetry) },
+      listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => stakeAt(settings, seconds, isRetry) },
       // Reprise : le plancher d'écoute du morceau en cours.
       listenedFloor: resumed && resumed.listenedSeconds > 0 ? resumed.listenedSeconds : null,
       failedAttempts: resumed?.failedAttempts ?? 0,
@@ -128,7 +126,7 @@ export const DailyRoundStore = signalStore(
     const startTrack = (position: number, resumed: ResumedTrack | null) => {
       const settings = store.settings();
       if (!settings) return;
-      sentListening.delete(position);
+      sync.forget(position);
       const next = store.tracks().find(t => t.position === position + 1)?.previewUrl || null;
       patchState(store, { position, hint: resumed?.hint ?? null, hintError: null });
       round.start(configOf(position, settings, resumed), next);
@@ -155,18 +153,6 @@ export const DailyRoundStore = signalStore(
       } catch {
         return null;
       }
-    };
-
-    /** Envoie l'écoute au serveur : il fixe le plancher anti-triche d'après ce palier (piège 35). */
-    const reportListening = (position: number, seconds: number) => {
-      const sessionId = store.sessionId();
-      sentListening.set(position, seconds);
-      listeningQueue = listeningQueue
-        .then(() => api.updateListening(sessionId, position, seconds))
-        .catch(() => {
-          // Pas partie : on la renverra au prochain changement de palier.
-          if (sentListening.get(position) === seconds) sentListening.delete(position);
-        });
     };
 
     /** La partie est finie ou abandonnée ailleurs, ou ici : plus rien à jouer, la manche et son son s'arrêtent. */
@@ -319,46 +305,15 @@ export const DailyRoundStore = signalStore(
         return 'home';
       },
 
-      /**
-       * Prend l'indice du morceau en cours. La demande attend que l'écoute choisie soit partie au serveur : c'est d'après ce qu'il a vu qu'il choisit le
-       * niveau (piège 35). Le niveau est figé à la prise ; un refus attendu ne change rien à l'écran, sauf « plus d'indice » qui vide le stock.
-       */
-      async takeHint(): Promise<void> {
-        if (store.phase() !== 'playing' || store.hint() !== null || store.hintLoading()) return;
-        const position = store.position();
-        patchState(store, { hintLoading: true, hintError: null });
-        try {
-          await listeningQueue;
-          const outcome = await api.requestHint(store.sessionId(), position);
-          // Le joueur a changé de morceau pendant la demande : l'indice n'est plus pour cet écran.
-          if (store.position() !== position) return;
-          if (outcome.kind === 'ok') patchState(store, { hint: outcome.hint, hintsRemaining: outcome.hintsRemaining });
-          else if (outcome.kind === 'limit') patchState(store, { hintsRemaining: 0 });
-          // Un refus ou un échec se dit : un clic sans effet ni message ne dit pas pourquoi.
-          else patchState(store, { hintError: outcome.kind });
-        } finally {
-          patchState(store, { hintLoading: false });
-        }
-      },
+      takeHint: sync.takeHint,
 
-      /** Suit le palier choisi de la manche (appelé par le hook ci-dessous, jamais par un composant). */
-      syncListening(position: number, seconds: number): void {
-        if (store.phase() !== 'playing' || store.sessionId() === 0 || position < 1 || seconds <= (sentListening.get(position) ?? 0)) return;
-        reportListening(position, seconds);
-      },
+      syncListening: sync.syncListening,
     };
   }),
   withHooks({
     onInit(store) {
       const round = inject(TrackRoundStore);
-      // Chaque palier choisi part au serveur ; l'effet ne fait que suivre la manche, il ne lance jamais de son.
-      effect(() => {
-        const position = round.trackId();
-        const seconds = round.chosenSeconds();
-        untracked(() => {
-          if (position !== null) store.syncListening(position, seconds);
-        });
-      });
+      followChosenListening(round, (position, seconds) => store.syncListening(position, seconds));
     },
   }),
 );
