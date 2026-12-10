@@ -184,6 +184,57 @@ public class SpotifyPlaylistTests
             TimeProvider.System);
     }
 
+    private sealed class SlowSearch : ITrackSearch
+    {
+        private int _inFlight;
+
+        public int MaxInFlight { get; private set; }
+
+        public async Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
+        {
+            var now = Interlocked.Increment(ref _inFlight);
+            lock (this)
+                MaxInFlight = Math.Max(MaxInFlight, now);
+            await Task.Delay(40, ct);
+            Interlocked.Decrement(ref _inFlight);
+            return new SearchLookup.Found([]);
+        }
+    }
+
+    [Fact]
+    public async Task Read_ManyConversionsAtOnce_NeverRunMoreThanTheCapAtATime()
+    {
+        // Lots de 3 recherches : au plus MaxConcurrentConversions conversions en même temps, donc au plus 2 x 3 recherches en vol.
+        var search = new SlowSearch();
+        var sources = Enumerable.Range(0, 6).Select(n =>
+        {
+            var playlist = new SpotifyLookup.Found(new SpotifyPlaylist($"P{n}", "Playlist", [.. Enumerable.Range(1, 6).Select(i => new SpotifyTrack("Artiste", $"Titre {n}-{i}"))]));
+            return new SpotifyPlaylistSource(
+                new FakeSpotify(playlist), new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+                new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
+                TimeProvider.System);
+        }).ToList();
+
+        var readings = await Task.WhenAll(sources.Select((source, n) => source.ReadAsync($"P{n}", 100, CancellationToken.None)));
+
+        Assert.All(readings, reading => Assert.IsType<PlaylistReading.Found>(reading));
+        Assert.True(search.MaxInFlight <= SpotifyPlaylistSource.MaxConcurrentConversions * 3, $"{search.MaxInFlight} recherches en vol");
+    }
+
+    [Theory]
+    [InlineData("https://open.spotify.com", 8, "https://open.spotify.com/", 8)]
+    [InlineData("http://open.spotify.com", 0, "https://open.spotify.com/", 8)]
+    [InlineData("https://spotify.test/chemin", 61, "https://open.spotify.com/", 8)]
+    [InlineData("pas une adresse", 30, "https://open.spotify.com/", 30)]
+    [InlineData("https://spotify.test", 5, "https://spotify.test/", 5)]
+    public void Options_AnInvalidValueFallsBackToTheDefault(string address, int seconds, string expectedAddress, int expectedSeconds)
+    {
+        var options = new SpotifyOptions { Address = address, TimeoutSeconds = seconds };
+
+        Assert.Equal(expectedAddress, options.EffectiveAddress().ToString());
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), options.EffectiveTimeout());
+    }
+
     private static SpotifyLookup Playlist(int count) =>
         new SpotifyLookup.Found(new SpotifyPlaylist(Id, "Ma playlist", [.. Enumerable.Range(1, count).Select(i => new SpotifyTrack("Artiste", $"Titre {i}"))]));
 

@@ -30,6 +30,29 @@ public abstract record SpotifyLookup
     public sealed record Unavailable : SpotifyLookup;
 }
 
+/// <summary>Réglages de la lecture de la page Spotify, relus à chaud (<c>Catalogue:Spotify:*</c>) : une valeur invalide retombe sur le défaut.</summary>
+public sealed class SpotifyOptions
+{
+    public const string Section = "Catalogue:Spotify";
+
+    public const string DefaultAddress = "https://open.spotify.com";
+
+    public const int DefaultTimeoutSeconds = 8;
+
+    /// <summary>L'adresse du site de Spotify (https seulement, sans chemin) ; autre chose : défaut.</summary>
+    public string Address { get; set; } = DefaultAddress;
+
+    /// <summary>Le délai d'une lecture, en secondes (de 1 à 60) ; autre chose : défaut.</summary>
+    public int TimeoutSeconds { get; set; } = DefaultTimeoutSeconds;
+
+    public Uri EffectiveAddress() =>
+        Uri.TryCreate(Address, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.AbsolutePath == "/" && uri.Query.Length == 0 && uri.UserInfo.Length == 0
+            ? uri
+            : new Uri(DefaultAddress);
+
+    public TimeSpan EffectiveTimeout() => TimeSpan.FromSeconds(TimeoutSeconds is >= 1 and <= 60 ? TimeoutSeconds : DefaultTimeoutSeconds);
+}
+
 /// <summary>Lire une playlist Spotify publique par son identifiant.</summary>
 public interface ISpotifyPlaylists
 {

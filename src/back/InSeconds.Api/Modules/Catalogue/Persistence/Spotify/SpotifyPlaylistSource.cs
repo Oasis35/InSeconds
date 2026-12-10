@@ -20,6 +20,14 @@ public sealed class SpotifyPlaylistSource(
 
     private const int ResultsPerSearch = 5;
 
+    /// <summary>
+    /// Conversions menées en même temps dans le processus : une conversion de 100 morceaux dure ~14 s et occupe le quota Deezer, qui est partagé. Les suivantes attendent
+    /// leur tour (l'attente suit l'annulation de la requête) plutôt que d'épuiser le quota et de faire échouer toutes les conversions.
+    /// </summary>
+    public const int MaxConcurrentConversions = 2;
+
+    private static readonly SemaphoreSlim ConversionGate = new(MaxConcurrentConversions, MaxConcurrentConversions);
+
     public async Task<PlaylistReading> ReadAsync(string spotifyId, int maxTracks, CancellationToken ct)
     {
         switch (await spotify.ReadAsync(spotifyId, ct))
@@ -36,6 +44,19 @@ public sealed class SpotifyPlaylistSource(
     }
 
     private async Task<PlaylistReading> ConvertAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
+    {
+        await ConversionGate.WaitAsync(ct);
+        try
+        {
+            return await ConvertGatedAsync(playlist, maxTracks, ct);
+        }
+        finally
+        {
+            ConversionGate.Release();
+        }
+    }
+
+    private async Task<PlaylistReading> ConvertGatedAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
     {
         var wanted = playlist.Tracks.Take(maxTracks).ToList();
         var settings = refresh.CurrentValue;

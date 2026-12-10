@@ -18,6 +18,9 @@ public sealed class FakeSpotifyPlaylists : ISpotifyPlaylists
 
     public const int LostTracks = 6;
 
+    /// <summary>L'adresse de l'image de la playlist : le test E2E l'intercepte, rien n'est lu chez Spotify.</summary>
+    public const string CoverUrl = "https://i.scdn.co/image/e2e-cover";
+
     public Task<SpotifyLookup> ReadAsync(string playlistId, CancellationToken ct) => Task.FromResult<SpotifyLookup>(playlistId switch
     {
         KnownPlaylistId => new SpotifyLookup.Found(new SpotifyPlaylist(
@@ -25,7 +28,7 @@ public sealed class FakeSpotifyPlaylists : ISpotifyPlaylists
             [
                 .. Enumerable.Range(0, FoundTracks).Select(i => new SpotifyTrack("E2E Artist", $"E2E Track {FakeDeezerHandler.PlaylistFirstTrackId + i}")),
                 .. Enumerable.Range(1, LostTracks).Select(i => new SpotifyTrack($"Artiste perdu {i}", $"Chanson perdue {i}")),
-            ])),
+            ], CoverUrl)),
         UnavailableId => new SpotifyLookup.Unavailable(),
         _ => new SpotifyLookup.NotFound(),
     });
