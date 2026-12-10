@@ -393,4 +393,128 @@ public partial class FindClipsTests(PostgresFixture postgres)
             Assert.DoesNotContain(FakeYouTubeHandler.VideoIdOf("found", 1), message, StringComparison.Ordinal);
         }
     }
+
+    private sealed class ThrowingDetailsSource : IVideoDetailsSource
+    {
+        public bool IsConfigured => true;
+
+        public Task<VideoDetailsLookup> GetVideosAsync(IReadOnlyCollection<string> videoIds, CancellationToken ct = default) =>
+            throw new InvalidOperationException("panne simulee apres la recherche");
+    }
+
+    [Fact]
+    public async Task EchecApresLesRecherches_LeMessageNEstJamaisRejoue_ToutDeSuiteNiPlusTard()
+    {
+        await using var app = await CreateAsync(On, s => s.AddSingleton<IVideoDetailsSource, ThrowingDetailsSource>());
+        var id = await InsertAsync(app, 1);
+
+        await using (var scope = app.Api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<IMessageBus>().PublishAsync(new LookupCandidateVideos([id]));
+
+        await Waiting.UntilAsync(() => Task.FromResult(Searches(app)), n => n >= 1, "La recherche n'est jamais partie.", Ct);
+        // Un rejeu automatique (nouvelle tentative, reprise) dépenserait de nouveau 100 unités : on laisse le temps à Wolverine d'en lancer un.
+        await Task.Delay(TimeSpan.FromSeconds(4), Ct);
+
+        Assert.Equal(1, Searches(app));
+        Assert.Null(await StateAsync(app, id));
+        Assert.Equal(0, await AttemptsAsync(app, id));
+    }
+
+    private static HttpResponseMessage QuotaResponse() => new(HttpStatusCode.Forbidden)
+    {
+        Content = new StringContent("""{"error":{"code":403,"errors":[{"reason":"quotaExceeded"}]}}""", Encoding.UTF8, "application/json"),
+    };
+
+    [Fact]
+    public async Task QuotaEpuiseSurLaRechercheEtSurLeVideosListSuivant_LesGroupesDejaEnregistresRestent_EtLeLendemainAvance()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        var inner = app.Api.FakeYouTube.Intercept!;
+        int searches = 0, videos = 0;
+        // Le seau de quota est partagé : la 12e recherche l'épuise, et le videos.list qui suit (le 2e) échoue aussi.
+        app.Api.FakeYouTube.Intercept = (request, ct) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/search", StringComparison.Ordinal) && Interlocked.Increment(ref searches) == 12)
+                return Task.FromResult<HttpResponseMessage?>(QuotaResponse());
+            if (path.EndsWith("/videos", StringComparison.Ordinal) && Interlocked.Increment(ref videos) == 2)
+                return Task.FromResult<HttpResponseMessage?>(QuotaResponse());
+            return inner(request, ct);
+        };
+        var ids = new List<int>();
+        for (var n = 1; n <= 12; n++)
+            ids.Add(await InsertAsync(app, n, rank: 1000 - n));
+
+        var report = await RunJobAsync(app);
+
+        // Groupe 1 (10 cibles) enregistré ; groupe 2 : une recherche réussie puis le quota, videos.list refusé : rien d'enregistré, aucun essai.
+        Assert.Equal(10, report["found"]);
+        Assert.Equal(1, report["quotaExhausted"]);
+        Assert.Equal(12, report["searched"]);
+        foreach (var id in ids.Take(10))
+            Assert.Equal((short?)0, await StateAsync(app, id));
+        foreach (var id in ids.Skip(10))
+        {
+            Assert.Null(await StateAsync(app, id));
+            Assert.Equal(0, await AttemptsAsync(app, id));
+        }
+
+        Assert.True(app.Api.Services.GetRequiredService<SearchQuotaGate>().IsExhausted);
+
+        // Le lendemain (après minuit du Pacifique), le quota est revenu : seuls les deux restants sont cherchés, le passage avance.
+        app.Time.Advance(TimeSpan.FromDays(1));
+        app.Api.FakeYouTube.Intercept = inner;
+        var before = Searches(app);
+        var next = await RunJobAsync(app);
+
+        Assert.Equal(2, next["searched"]);
+        Assert.Equal(2, Searches(app) - before);
+        foreach (var id in ids.Skip(10))
+            Assert.Equal((short?)0, await StateAsync(app, id));
+    }
+
+    [Fact]
+    public async Task VideosListEnPanne_LeGroupeEstAbandonne_LePassageContinueAvecLeSuivant()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        var inner = app.Api.FakeYouTube.Intercept!;
+        var videos = 0;
+        app.Api.FakeYouTube.Intercept = (request, ct) =>
+            request.RequestUri!.AbsolutePath.EndsWith("/videos", StringComparison.Ordinal) && Interlocked.Increment(ref videos) == 1
+                ? Task.FromResult<HttpResponseMessage?>(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable))
+                : inner(request, ct);
+        var ids = new List<int>();
+        for (var n = 1; n <= 12; n++)
+            ids.Add(await InsertAsync(app, n, rank: 1000 - n));
+
+        var report = await RunJobAsync(app);
+
+        Assert.Equal(2, report["found"]);
+        Assert.Equal(0, report["quotaExhausted"]);
+        foreach (var id in ids.Take(10))
+            Assert.Equal(0, await AttemptsAsync(app, id));
+        foreach (var id in ids.Skip(10))
+            Assert.Equal((short?)0, await StateAsync(app, id));
+    }
+
+    [Fact]
+    public async Task MessageDeLecture_NeCherchePasUnCandidatEcarteParti_AuPoolOuPlusLu()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        var dismissed = await InsertAsync(app, 1);
+        var toPool = await InsertAsync(app, 2);
+        var unread = await InsertAsync(app, 3);
+        await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET dismissed_at = now() WHERE id = {dismissed}");
+        await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET add_requested_at = now() WHERE id = {toPool}");
+        await app.Api.ExecuteAsync($"UPDATE catalogue.candidates SET status = 0 WHERE id = {unread}");
+
+        await LookupAsync(app, dismissed, toPool, unread);
+
+        Assert.Equal(0, Searches(app));
+        foreach (var id in new[] { dismissed, toPool, unread })
+            Assert.Null(await StateAsync(app, id));
+    }
 }

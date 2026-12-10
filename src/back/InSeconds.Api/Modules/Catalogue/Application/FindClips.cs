@@ -4,12 +4,13 @@ using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.YouTube;
 using Microsoft.Extensions.Options;
 using Wolverine;
+using Wolverine.ErrorHandling;
 using Wolverine.Attributes;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
 // La recherche des clips YouTube des candidats du sas : une tâche quotidienne (6 h 30 UTC) et, dès qu'un candidat est lu, un message par lot. Chaque
-// cible coûte une recherche (100 unités du quota quotidien), puis un seul videos.list pour tout le lot. Piège 56 : seul l'identifiant de la vidéo est
+// cible coûte une recherche (100 unités du quota quotidien), puis un seul videos.list par groupe de 10 cibles, enregistré tout de suite. Piège 56 : seul l'identifiant de la vidéo est
 // gardé en base ; jamais l'artiste, le titre, la clé ni une adresse dans un journal (piège 36).
 
 /// <summary>Réglages de la recherche des clips, relus à chaud (<c>Catalogue:Youtube:*</c>).</summary>
@@ -162,6 +163,9 @@ public sealed class ClipFinder(
     // candidats et dépenseraient deux fois le quota de recherche.
     private static readonly SemaphoreSlim OnePass = new(1, 1);
 
+    /// <summary>Cibles cherchées avant de lire et d'enregistrer : le lot de la spec (un videos.list par lot) est ce groupe, pour borner la perte sur un quota épuisé.</summary>
+    public const int SearchGroupSize = 10;
+
     /// <summary>Tous les candidats à traiter : sans clip noté, puis les introuvables à retenter (au plus <c>MaxSearchesPerRun</c>).</summary>
     public Task<FindClipsReport> RunAsync(bool manual, CancellationToken ct) =>
         RunAsync(manual, limit => candidates.ListClipTargetsAsync(limit, time.GetUtcNow(), ct), ct);
@@ -200,8 +204,9 @@ public sealed class ClipFinder(
 
         var limit = settings.EffectiveMaxSearchesPerRun;
         var targets = await loadTargets(limit);
-        var found = new List<(ClipTarget Target, IReadOnlyList<string> VideoIds)>();
-        int searched = 0, skipped = 0;
+        var group = new List<(ClipTarget Target, IReadOnlyList<string> VideoIds)>();
+        var tally = new Tally();
+        int searched = 0, skipped = 0, inGroup = 0;
         var quota = false;
         foreach (var target in targets)
         {
@@ -217,56 +222,89 @@ public sealed class ClipFinder(
             var lookup = await search.SearchAsync($"{target.Artist} {target.Title}", ct);
             gate.RecordSearch();
             searched++;
+            inGroup++;
+            var searchQuota = false;
             if (lookup is VideoSearchLookup.Found f)
             {
-                found.Add((target, f.VideoIds));
-                continue;
+                group.Add((target, f.VideoIds));
             }
-
-            if (lookup is VideoSearchLookup.QuotaExceeded)
+            else if (lookup is VideoSearchLookup.QuotaExceeded)
             {
                 gate.MarkExhausted();
                 quota = true;
-                break;
+                searchQuota = true;
             }
-
-            // Pas de réponse : rien ne change pour ce candidat, aucun essai n'est compté.
-            skipped++;
-        }
-
-        int foundCount = 0, ambiguous = 0, missing = 0;
-        if (found.Count > 0 && await ReadVideosAsync(found.SelectMany(t => t.VideoIds).Distinct().ToList(), ct) is { } videos)
-        {
-            var results = new List<ClipResult>();
-            foreach (var (target, videoIds) in found)
+            else
             {
-                var own = videoIds.Where(videos.ContainsKey).Select(id => videos[id]).ToList();
-                var match = VideoMatcher.Choose(target, own);
-                results.Add(new ClipResult(target.CandidateId, match.State, match.VideoId));
-                switch (match.State)
-                {
-                    case ClipState.Found:
-                        foundCount++;
-                        break;
-                    case ClipState.Ambiguous:
-                        ambiguous++;
-                        break;
-                    default:
-                        missing++;
-                        break;
-                }
+                // Pas de réponse : rien ne change pour ce candidat, aucun essai n'est compté.
+                skipped++;
             }
 
-            await candidates.SaveClipResultsAsync(results, time.GetUtcNow(), ct);
+            // Un groupe plein, ou la recherche qui vient d'épuiser le quota : on lit et on enregistre ce qu'on a (un autre seau de quota est possible).
+            if (searchQuota || inGroup >= SearchGroupSize)
+            {
+                var stop = !await FlushGroupAsync(group, tally, ct);
+                group.Clear();
+                inGroup = 0;
+                if (stop || searchQuota)
+                    break;
+            }
         }
+
+        if (group.Count > 0)
+            await FlushGroupAsync(group, tally, ct);
 
         // Un videos.list sans quota ferme aussi la porte : le compte rendu le dit.
         quota |= gate.IsExhausted;
-        CatalogueLog.FindClipsRun(logger, searched, foundCount, ambiguous, missing, skipped, quota);
-        return new FindClipsReport(true, searched, foundCount, ambiguous, missing, quota);
+        CatalogueLog.FindClipsRun(logger, searched, tally.Found, tally.Ambiguous, tally.Missing, skipped, quota);
+        return new FindClipsReport(true, searched, tally.Found, tally.Ambiguous, tally.Missing, quota);
     }
 
-    // Un seul videos.list pour tout le lot ; les détails amorcent le cache (la revérification et l'écran les y retrouvent). Rien d'enregistré sur
+    private sealed class Tally
+    {
+        public int Found;
+        public int Ambiguous;
+        public int Missing;
+    }
+
+    /// <summary>
+    /// Un seul videos.list pour ce groupe, puis le choix et l'enregistrement : un quota épuisé en plein passage ne perd que le groupe en cours (les
+    /// groupes déjà enregistrés le restent). Rend faux quand le passage doit s'arrêter (quota épuisé) ; une panne ne fait qu'abandonner le groupe.
+    /// </summary>
+    private async Task<bool> FlushGroupAsync(List<(ClipTarget Target, IReadOnlyList<string> VideoIds)> group, Tally tally, CancellationToken ct)
+    {
+        if (group.Count == 0)
+            return true;
+
+        var videos = await ReadVideosAsync(group.SelectMany(t => t.VideoIds).Distinct().ToList(), ct);
+        if (videos is null)
+            return !gate.IsExhausted;
+
+        var results = new List<ClipResult>();
+        foreach (var (target, videoIds) in group)
+        {
+            var own = videoIds.Where(videos.ContainsKey).Select(id => videos[id]).ToList();
+            var match = VideoMatcher.Choose(target, own);
+            results.Add(new ClipResult(target.CandidateId, match.State, match.VideoId));
+            switch (match.State)
+            {
+                case ClipState.Found:
+                    tally.Found++;
+                    break;
+                case ClipState.Ambiguous:
+                    tally.Ambiguous++;
+                    break;
+                default:
+                    tally.Missing++;
+                    break;
+            }
+        }
+
+        await candidates.SaveClipResultsAsync(results, time.GetUtcNow(), ct);
+        return true;
+    }
+
+    // Un seul videos.list pour tout le groupe ; les détails amorcent le cache (la revérification et l'écran les y retrouvent). Rien d'enregistré sur
     // un quota épuisé ou une panne : les candidats restent à chercher.
     private async Task<Dictionary<string, VideoDetails>?> ReadVideosAsync(IReadOnlyCollection<string> ids, CancellationToken ct)
     {
@@ -290,6 +328,10 @@ public sealed class ClipFinder(
 
 public static class FindClipsHandler
 {
+    // Aucune nouvelle tentative automatique : chaque recherche coûte 100 unités de quota, un rejeu après un échec (enregistrement, base) les dépenserait
+    // de nouveau. Le message échoué va à la file des échecs ; la tâche suivante reprend les candidats restés sans clip.
+    public static void Configure(Wolverine.Runtime.Handlers.HandlerChain chain) => chain.OnAnyException().MoveToErrorQueue();
+
     // Pas de transaction Wolverine : les recherches appellent YouTube (plusieurs secondes), et chaque résultat s'enregistre tout de suite par le store.
     [NonTransactional]
     public static Task<FindClipsReport> Handle(FindClips command, ClipFinder finder, CancellationToken ct) => finder.RunAsync(command.Manual, ct);

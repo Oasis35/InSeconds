@@ -136,9 +136,9 @@ public sealed class EfCandidateStore(InSecondsDbContext db, TimeProvider clock) 
             .Take(limit).ToListAsync(ct))
         .Select(ToTarget).ToList();
 
+    // Même règle que la liste : un candidat écarté, parti au pool ou plus lu entre le message et son traitement ne coûte aucune recherche.
     public async Task<IReadOnlyList<ClipTarget>> FindClipTargetsAsync(IReadOnlyCollection<int> candidateIds, CancellationToken ct) =>
-        (await db.Set<Candidate>().AsNoTracking()
-            .Where(c => candidateIds.Contains(c.Id) && c.Artist != null && c.Title != null && c.YoutubeVideoId == null && c.YoutubeState == null)
+        (await ClipTargets(clock.GetUtcNow()).Where(c => candidateIds.Contains(c.Id) && c.YoutubeState == null)
             .OrderBy(c => c.Id).ToListAsync(ct)).Select(ToTarget).ToList();
 
     // Une requête par candidat : jamais sur un identifiant déjà posé (l'admin a pu en poser un pendant la recherche), un candidat supprimé est ignoré.
