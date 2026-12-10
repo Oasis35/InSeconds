@@ -149,6 +149,9 @@ public static class PlaylistsErrorCodes
 
     /// <summary>Deezer n'a pas répondu : rien ne se conclut de la playlist, on peut réessayer (piège 16).</summary>
     public const string DeezerUnavailable = "playlists.deezer_unavailable";
+
+    /// <summary>Spotify n'a pas répondu (ou sa page a changé) : rien ne se conclut de la playlist, on peut réessayer.</summary>
+    public const string SpotifyUnavailable = "playlists.spotify_unavailable";
 }
 
 internal static class PlaylistsProblems
@@ -206,6 +209,9 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable, "Deezer ne répond pas pour le moment. Réessaie dans un instant.");
+
+    public static ProblemDetails SpotifyUnavailable() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.SpotifyUnavailable, "Spotify ne répond pas pour le moment. Réessaie dans un instant.");
 }
 
 /// <summary>

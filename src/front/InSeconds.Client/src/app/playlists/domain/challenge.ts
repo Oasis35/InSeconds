@@ -10,6 +10,10 @@ export interface CreatedChallenge {
   readonly seenTracks: number;
   /** La playlist est petite : il retrouvera vite les mêmes morceaux. */
   readonly smallPlaylist: boolean;
+  /** Défi bâti depuis une playlist Spotify : combien de morceaux Spotify a rendus (`playableTracks` est la part retrouvée chez Deezer) ; `null` pour une playlist Deezer. */
+  readonly sourceTracks: number | null;
+  /** Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire. */
+  readonly sourceCapped: boolean;
 }
 
 /** Le texte collé tient dans la borne du serveur (300 caractères) : un lien de partage Deezer est bien plus court. */
@@ -34,4 +38,15 @@ export function challengeUrl(appUrl: string, code: string): string {
 /** Tous les morceaux ont déjà été vus : le prochain tirage reboucle, sans l'annoncer, mais l'écran suggère d'ajouter une autre playlist. */
 export function isLooping(challenge: Pick<CreatedChallenge, 'playableTracks' | 'seenTracks'>): boolean {
   return challenge.seenTracks >= challenge.playableTracks;
+}
+
+/** Sous cette part de morceaux retrouvés chez Deezer, le créateur est prévenu avant de jouer. */
+export const LOW_FOUND_SHARE = 0.5;
+
+/** Ce que le créateur doit savoir avant de jouer : peu de morceaux retrouvés (Spotify), ou une petite playlist ; `null` si tout va bien. */
+export type PlayWarning = 'low' | 'small';
+
+export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'smallPlaylist'>): PlayWarning | null {
+  if (challenge.sourceTracks !== null && challenge.playableTracks < challenge.sourceTracks * LOW_FOUND_SHARE) return 'low';
+  return challenge.smallPlaylist ? 'small' : null;
 }

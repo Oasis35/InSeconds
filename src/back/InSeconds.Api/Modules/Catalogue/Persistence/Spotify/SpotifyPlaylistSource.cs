@@ -1,0 +1,82 @@
+using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Deezer;
+using Microsoft.Extensions.Options;
+
+namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
+
+/// <summary>
+/// Lit une playlist Spotify publique (<see cref="ISpotifyPlaylists"/>) et en bâtit une playlist **Deezer** : chaque morceau est cherché chez Deezer
+/// (<see cref="SpotifyMatching"/>), seuls ceux qui y existent avec un extrait sont jouables. Spotify ne sert qu'à lister des noms : le son et les pochettes restent ceux de
+/// Deezer (piège 47). Les recherches sont espacées par lots (<see cref="RefreshOptions"/> : le quota de Deezer est partagé, ~50 requêtes / 5 s) et gardées par
+/// <see cref="CachedTrackSearch"/> : un nouveau tirage ne les refait pas. Un morceau sur lequel Deezer n'a pas répondu n'est pas « perdu » : si la panne touche trop de
+/// recherches, toute la lecture est <see cref="PlaylistReading.Unavailable"/> plutôt qu'une playlist amputée à tort (piège 16).
+/// </summary>
+public sealed class SpotifyPlaylistSource(
+    ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time)
+{
+    /// <summary>Au-delà de cette part de recherches sans réponse de Deezer, la conversion n'est pas fiable : on réessaiera plus tard.</summary>
+    private const double MaxUnavailableShare = 0.2;
+
+    private const int ResultsPerSearch = 5;
+
+    public async Task<PlaylistReading> ReadAsync(string spotifyId, int maxTracks, CancellationToken ct)
+    {
+        switch (await spotify.ReadAsync(spotifyId, ct))
+        {
+            case SpotifyLookup.NotFound:
+                return new PlaylistReading.NotFound();
+            case SpotifyLookup.Found found:
+                return await ConvertAsync(found.Playlist, Math.Min(maxTracks, SpotifyEmbedClient.EmbedLimit), ct);
+            case SpotifyLookup.Unavailable:
+                return new PlaylistReading.SpotifyUnavailable();
+            default:
+                throw new InvalidOperationException("Résultat de lecture Spotify inconnu.");
+        }
+    }
+
+    private async Task<PlaylistReading> ConvertAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
+    {
+        var wanted = playlist.Tracks.Take(maxTracks).ToList();
+        var settings = refresh.CurrentValue;
+        var batchSize = Math.Max(1, settings.BatchSize);
+        var matched = new List<DeezerTrack?>();
+        var unavailable = 0;
+        for (var start = 0; start < wanted.Count; start += batchSize)
+        {
+            if (start > 0 && settings.BatchDelay > TimeSpan.Zero)
+                await Task.Delay(settings.BatchDelay, time, ct);
+
+            var batch = await Task.WhenAll(wanted.Skip(start).Take(batchSize).Select(track => SearchOneAsync(track, ct)));
+            foreach (var (track, failed) in batch)
+            {
+                matched.Add(track);
+                if (failed)
+                    unavailable++;
+            }
+        }
+
+        if (wanted.Count > 0 && unavailable > wanted.Count * MaxUnavailableShare)
+            return new PlaylistReading.Unavailable();
+
+        var cover = catalogue.CurrentValue;
+        var playable = matched
+            .OfType<DeezerTrack>()
+            .DistinctBy(t => t.DeezerTrackId)
+            .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), cover.CoverUrl(t.CoverHash)))
+            .ToList();
+        // L'image de la playlist Spotify n'est pas reprise : elle viendrait d'un autre serveur d'images (la politique de sécurité du site ne l'affiche pas).
+        return new PlaylistReading.Found(new PlaylistContent(
+            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: null, SpotifyId: playlist.Id, SourceTracks: wanted.Count));
+    }
+
+    private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)
+    {
+        var lookup = await search.SearchAsync(SpotifyMatching.Query(wanted), ResultsPerSearch, ct);
+        return lookup switch
+        {
+            SearchLookup.Found found => (SpotifyMatching.Pick(wanted, found.Tracks), false),
+            _ => (null, true),
+        };
+    }
+}

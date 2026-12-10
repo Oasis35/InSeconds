@@ -748,6 +748,8 @@ export interface PlaylistChallengeResponse {
     playableTracks: number;
     seenTracks: number;
     smallPlaylist: boolean;
+    sourceTracks?: number | undefined;
+    sourceCapped?: boolean;
 
     [key: string]: any;
 }

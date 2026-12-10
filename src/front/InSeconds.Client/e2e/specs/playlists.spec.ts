@@ -33,6 +33,13 @@ async function playTracks(round: BlindRoundPage, count: number): Promise<void> {
   await times(count, () => round.playRound(0.5));
 }
 
+/** « Jouer » sur le défi prêt : la playlist du faux Deezer est petite (12 morceaux), l'avertissement s'ouvre et on joue quand même. */
+async function playAnyway(page: Page): Promise<void> {
+  await page.getByTestId('challenge-play').click();
+  await expect(page.getByTestId('warning-body')).toBeVisible();
+  await page.getByTestId('warning-play').click();
+}
+
 test.describe('Blind test maison', () => {
   test.beforeEach(async ({ api }) => {
     await api.reset();
@@ -43,7 +50,7 @@ test.describe('Blind test maison', () => {
     await createChallenge(page, api);
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
 
-    await page.getByTestId('challenge-play').click();
+    await playAnyway(page);
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     const firstCode = codeOf(page);
     await expect(page.getByTestId('play-title')).toHaveText('Road trip E2E');
@@ -74,7 +81,7 @@ test.describe('Blind test maison', () => {
 
   test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
     await createChallenge(page, api);
-    await page.getByTestId('challenge-play').click();
+    await playAnyway(page);
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     const code = codeOf(page);
 

@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Catalogue.Persistence;
+using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Api.Modules.Players.Contracts;
 
 namespace InSeconds.Api.Modules.Catalogue;
@@ -36,7 +37,15 @@ public static class CatalogueModule
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();
         services.AddScoped<ITrackDirectory, EfTrackDirectory>();
         services.AddScoped<ITrackPreviews, DeezerTrackPreviews>();
-        services.AddScoped<IPlaylistSource, DeezerPlaylistSource>();
+        services.AddScoped<DeezerPlaylistSource>();
+        services.AddHttpClient<ISpotifyPlaylists, SpotifyEmbedClient>(client =>
+        {
+            client.BaseAddress = new Uri("https://open.spotify.com");
+            client.Timeout = TimeSpan.FromSeconds(8);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
+        });
+        services.AddScoped<SpotifyPlaylistSource>();
+        services.AddScoped<IPlaylistSource, PlaylistSourceRouter>();
         services.AddScoped<EfTrackWaveforms>();
         services.AddScoped<ITrackWaveforms, LoggedTrackWaveforms>();
         services.AddSingleton<CatalogueTelemetry>();

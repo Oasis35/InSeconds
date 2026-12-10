@@ -5,7 +5,7 @@ import { toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge } from '../domain/challenge';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'challenge_not_found'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
@@ -22,7 +22,7 @@ export type CreateOutcome =
 export class PlaylistsApi {
   private readonly client = inject(PlaylistsClient);
 
-  /** Crée un défi sur la playlist Deezer collée (lien, lien court ou identifiant). */
+  /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant) ou Spotify (lien). */
   create(playlist: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
   }
@@ -51,5 +51,6 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
   return {
     code: response.code, title: response.playlistTitle, coverUrl: response.playlistCoverUrl ?? null,
     playableTracks: response.playableTracks, seenTracks: response.seenTracks, smallPlaylist: response.smallPlaylist,
+    sourceTracks: response.sourceTracks ?? null, sourceCapped: response.sourceCapped ?? false,
   };
 }

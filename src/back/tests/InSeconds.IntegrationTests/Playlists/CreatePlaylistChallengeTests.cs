@@ -170,6 +170,7 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
     [InlineData("notAPlaylist", HttpStatusCode.BadRequest, PlaylistsErrorCodes.InvalidPlaylist)]
     [InlineData("notFound", HttpStatusCode.NotFound, PlaylistsErrorCodes.PlaylistNotFound)]
     [InlineData("unavailable", HttpStatusCode.ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable)]
+    [InlineData("spotifyUnavailable", HttpStatusCode.ServiceUnavailable, PlaylistsErrorCodes.SpotifyUnavailable)]
     [InlineData("tooShort", HttpStatusCode.Conflict, PlaylistsErrorCodes.NotEnoughTracks)]
     public async Task Creation_UneLectureQuiNAboutitPas_RefuseAvecSonCode_EtNeCreeRien(string outcome, HttpStatusCode status, string code)
     {
@@ -178,6 +179,7 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
             "notAPlaylist" => new PlaylistReading.NotAPlaylist(),
             "notFound" => new PlaylistReading.NotFound(),
             "unavailable" => new PlaylistReading.Unavailable(),
+            "spotifyUnavailable" => new PlaylistReading.SpotifyUnavailable(),
             _ => ScriptedPlaylistSource.Found("Trop courte", 4),
         };
         var alice = await NewTesterAsync("Alice");
@@ -187,6 +189,51 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
         Assert.Equal(status, response.StatusCode);
         Assert.Equal(code, await CodeOfAsync(response));
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges"));
+    }
+
+    [Fact]
+    public async Task Creation_DepuisSpotify_GardeLIdentifiantSpotify_EtDitCombienDeMorceauxOntEteLus()
+    {
+        const string link = "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM?si=abc";
+        _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Dance Classics", found: 82, read: 100);
+        var alice = await NewTesterAsync("Alice");
+
+        var created = (await (await CreateAsync(alice, link)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        Assert.Equal((82, 100, true), (created.PlayableTracks, created.SourceTracks, created.SourceCapped));
+        Assert.Equal("37i9dQZF1DX8a1tdzq5tbM", await _game.Api.ScalarAsync<string>("SELECT spotify_playlist_id FROM playlists.playlist_challenges"));
+        Assert.Equal(link, _deezer.LastInput);
+        Assert.DoesNotContain("spotify", await (await CreateAsync(await NewTesterAsync("Bob"), link)).Content.ReadAsStringAsync(Ct), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Creation_DepuisSpotify_SousLePlafond_NeDitPasQuOnEnLitCent_EtUnePlaylistDeezerNAPasDeSource()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Petite", found: 30, read: 40);
+        var spotify = (await (await CreateAsync(alice, "spotify:playlist:37i9dQZF1DX8a1tdzq5tbM")).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        _deezer.Reading = ScriptedPlaylistSource.Found("Deezer", 30);
+        var deezer = (await (await CreateAsync(alice)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        Assert.Equal((40, false), (spotify.SourceTracks, spotify.SourceCapped));
+        Assert.Equal((null, false), (deezer.SourceTracks, deezer.SourceCapped));
+    }
+
+    [Fact]
+    public async Task NouveauTirage_DUnDefiSpotify_RelitLePlaylistSpotify_NonUnIdentifiantDeezer()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Dance Classics", found: 40, read: 100);
+        var first = (await (await CreateAsync(alice, "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM")).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        var again = await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", content: null, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal("https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM", _deezer.LastInput);
+        var next = (await again.Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        Assert.Equal((40, 100), (next.PlayableTracks, next.SourceTracks));
+        // Le nouveau tirage préfère ce que le créateur n'a pas vu : l'historique se range sous l'identifiant dérivé de la playlist Spotify.
+        Assert.Equal(10, next.SeenTracks);
     }
 
     [Fact]

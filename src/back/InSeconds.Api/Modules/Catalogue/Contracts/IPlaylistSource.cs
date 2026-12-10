@@ -36,7 +36,15 @@ public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Tit
 /// <param name="AnnouncedTrackCount">Le nombre de morceaux que Deezer annonce, jouables ou non.</param>
 /// <param name="Tracks">Les morceaux jouables lus (au plus le plafond demandé).</param>
 /// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
-public sealed record PlaylistContent(long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null);
+/// <param name="SpotifyId">L'identifiant de la playlist chez Spotify quand elle vient d'un lien Spotify (ses morceaux ont été retrouvés chez Deezer), sinon <c>null</c>. <see cref="PlaylistId"/> n'est alors qu'un identifiant stable dérivé de celui-ci (négatif).</param>
+/// <param name="SourceTracks">Combien de morceaux la lecture de Spotify a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
+public sealed record PlaylistContent(
+    long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, string? SpotifyId = null,
+    int? SourceTracks = null)
+{
+    /// <summary>Le nombre de morceaux que Spotify rend au plus pour une playlist : une playlist Spotify qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
+    public const int SpotifyTrackLimit = 100;
+}
 
 /// <summary>
 /// Le résultat de la lecture d'une playlist, jamais un <c>null</c> ambigu : « ce n'est pas une playlist » n'est pas « Deezer ne la connaît pas »
@@ -58,6 +66,9 @@ public abstract record PlaylistReading
 
     /// <summary>Pas de réponse exploitable (panne, délai, quota, lien court irrésolu) : l'état réel est inconnu.</summary>
     public sealed record Unavailable : PlaylistReading;
+
+    /// <summary>Spotify n'a pas répondu (ou sa page n'a plus la forme attendue) : l'état réel de la playlist est inconnu, on peut réessayer.</summary>
+    public sealed record SpotifyUnavailable : PlaylistReading;
 }
 
 /// <summary>Les adresses d'extrait trouvées (par identifiant Deezer) et les morceaux sur lesquels Deezer n'a pas répondu.</summary>

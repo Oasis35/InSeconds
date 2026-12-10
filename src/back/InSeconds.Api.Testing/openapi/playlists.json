@@ -826,6 +826,17 @@
           },
           "smallPlaylist": {
             "type": "boolean"
+          },
+          "sourceTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "sourceCapped": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

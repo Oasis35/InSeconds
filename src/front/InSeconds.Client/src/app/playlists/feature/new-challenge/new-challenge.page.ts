@@ -1,14 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
-import { CreatedChallenge, PLAYLIST_INPUT_MAX, isLooping, isPlaylistInputValid } from '../../domain/challenge';
+import { CreatedChallenge, PLAYLIST_INPUT_MAX, isLooping, isPlaylistInputValid, playWarning } from '../../domain/challenge';
+import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
+import { SourceCountComponent } from '../../ui/source-count/source-count.component';
 
 /** Le message de chaque issue qui n'est pas une réussite (« error » : une erreur à réessayer). */
 function messageKey(outcome: Exclude<CreateOutcome, { kind: 'ok' }>): string {
@@ -26,7 +30,7 @@ function messageKey(outcome: Exclude<CreateOutcome, { kind: 'ok' }>): string {
  */
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, SourceCountComponent],
   providers: [ChallengeShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge.page.html',
@@ -35,6 +39,13 @@ export class NewChallengePage {
   protected readonly session = inject(SessionStore);
   protected readonly share = inject(ChallengeShare);
   private readonly api = inject(PlaylistsApi);
+  private readonly router = inject(Router);
+  private readonly modal = inject(ModalService);
+  private readonly injector = inject(Injector);
+  /** Les défis dont l'avertissement a déjà été montré : une fois par défi, pas à chaque tap. */
+  private readonly warned = new Set<string>();
+
+  protected readonly services = ['Deezer', 'Spotify'];
 
   protected readonly maxLength = PLAYLIST_INPUT_MAX;
   protected readonly text = signal('');
@@ -70,6 +81,25 @@ export class NewChallengePage {
     this.challenge.set(null);
     this.text.set('');
     this.error.set(null);
+  }
+
+  /** « Jouer » : une playlist qui donne peu de morceaux jouables prévient une fois le créateur, qui joue quand même ou en choisit une autre. */
+  protected async play(current: CreatedChallenge): Promise<void> {
+    const kind = this.warned.has(current.code) ? null : playWarning(current);
+    if (kind !== null) {
+      this.warned.add(current.code);
+      const ref = this.modal.open<boolean, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
+        data: { kind, playable: current.playableTracks, read: current.sourceTracks },
+        injector: this.injector,
+      });
+      const play = await firstValueFrom(ref.closed);
+      if (play === false) {
+        this.another();
+        return;
+      }
+      if (play !== true) return;
+    }
+    await this.router.navigate(['/p', current.code]);
   }
 
   protected send(current: CreatedChallenge): void {

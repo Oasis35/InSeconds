@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ShareService } from '../../../core/share/share.service';
 import { flushMicrotasks } from '../../../core/testing/settle';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { signIn } from '../../../social/feature/testing/session';
 import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { NewChallengePage } from './new-challenge.page';
@@ -10,13 +12,18 @@ import { NewChallengePage } from './new-challenge.page';
 describe('NewChallengePage', () => {
   let api: FakePlaylistsApi;
   let shared: string[];
+  let opened: unknown[];
+  let answer: boolean | undefined;
 
   function render(who: 'account' | 'guest' = 'account') {
     api = new FakePlaylistsApi();
     shared = [];
+    opened = [];
+    answer = true;
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api),
+        { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; } } },
         { provide: ShareService, useValue: { share: (text: string) => { shared.push(text); return Promise.resolve('shared'); } } },
       ],
     });
@@ -33,7 +40,8 @@ describe('NewChallengePage', () => {
       await settle();
     };
     const click = async (testid: string) => { el.querySelector<HTMLElement>(`[data-testid="${testid}"]`)!.click(); await settle(); };
-    return { fixture, el, submit, click, settle };
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    return { fixture, el, submit, click, settle, navigate };
   }
 
   const text = (el: HTMLElement, testid: string) => el.querySelector(`[data-testid="${testid}"]`)?.textContent?.trim();
@@ -84,7 +92,7 @@ describe('NewChallengePage', () => {
     await flushMicrotasks();
     fixture.detectChanges();
 
-    expect(text(el, 'new-challenge-reading')).toBe('playlists.create.reading');
+    expect(text(el, 'new-challenge-submit')).toBe('playlists.create.submitting');
     expect(el.querySelector<HTMLButtonElement>('[data-testid="new-challenge-submit"]')!.disabled).toBe(true);
     expect(el.querySelector<HTMLInputElement>('[data-testid="new-challenge-input"]')!.disabled).toBe(true);
     release();
@@ -131,22 +139,60 @@ describe('NewChallengePage', () => {
     expect(text(el, 'challenge-error')).toBe('errors.playlists.limit_reached');
   });
 
-  it('la ligne « petite playlist » ne s\'affiche que pour une petite playlist', async () => {
+  const SPOTIFY = { ...CHALLENGE, coverUrl: null, playableTracks: 82, sourceTracks: 100, sourceCapped: true };
+
+  it('une playlist Spotify montre le bilan « retrouvés » à la place de la ligne « vus »', async () => {
     const { el, submit } = render();
-    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 12, smallPlaylist: true } }];
+    api.outcomes = [{ kind: 'ok', challenge: SPOTIFY }];
 
-    await submit('https://link.deezer.com/s/3xK9');
+    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
 
-    expect(el.querySelector('[data-testid="challenge-small"]')).not.toBeNull();
+    expect(el.querySelector('app-source-count')).not.toBeNull();
+    expect(el.querySelector('[data-testid="challenge-seen"]')).toBeNull();
   });
 
-  it('une grande playlist n\'a pas cette ligne ni la suggestion de varier', async () => {
+  it('une playlist Deezer garde la ligne « vus » et n\'a pas de bilan', async () => {
     const { el, submit } = render();
 
     await submit('https://link.deezer.com/s/3xK9');
 
-    expect(el.querySelector('[data-testid="challenge-small"]')).toBeNull();
-    expect(el.querySelector('[data-testid="challenge-another"]')).toBeNull();
+    expect(el.querySelector('[data-testid="challenge-seen"]')).not.toBeNull();
+    expect(el.querySelector('app-source-count')).toBeNull();
+  });
+
+  it('« Jouer » ouvre le jeu sans avertissement quand la playlist donne assez de morceaux', async () => {
+    const { submit, click, navigate } = render();
+    await submit('https://link.deezer.com/s/3xK9');
+
+    await click('challenge-play');
+
+    expect(opened).toEqual([]);
+    expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code]);
+  });
+
+  it('« Jouer » prévient une fois quand moins de la moitié est retrouvée, puis joue sur « Jouer quand même »', async () => {
+    const { submit, click, navigate } = render();
+    api.outcomes = [{ kind: 'ok', challenge: { ...SPOTIFY, playableTracks: 38, sourceCapped: false } }];
+    await submit('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
+
+    await click('challenge-play');
+    await click('challenge-play');
+
+    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100 }]);
+    expect(navigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('« Jouer » prévient d\'une petite playlist, et « Autre playlist » ramène au formulaire', async () => {
+    const { el, submit, click, navigate } = render();
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 12, smallPlaylist: true } }];
+    await submit('https://link.deezer.com/s/3xK9');
+    answer = false;
+
+    await click('challenge-play');
+
+    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null }]);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
   });
 
   it('quand tout a été vu, « Ajoute une autre playlist » ramène au formulaire vide', async () => {
