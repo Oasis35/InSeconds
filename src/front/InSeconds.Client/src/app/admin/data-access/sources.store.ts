@@ -72,7 +72,11 @@ export const SourcesStore = signalStore(
     }
 
     return {
-      load: () => load(),
+      /** Lit l'écran. Une lecture demandée (ouverture, « Réessayer ») oublie le dernier « Chercher les clips » : un quota épuisé la veille ne doit pas rester affiché. */
+      load: () => {
+        patchState(store, { clipsFound: null, clipsRefusal: null });
+        return load();
+      },
 
       /** Lit la playlist collée chez Deezer ; la réponse reste dans `checked` jusqu'à « Suivre » ou une autre vérification. */
       check(input: string): Promise<AppError | null> {
@@ -111,7 +115,7 @@ export const SourcesStore = signalStore(
         patchState(store, { clipsFound: null, clipsRefusal: null });
         return act(async () => {
           const outcome = await api.findClips();
-          patchState(store, outcome.ok ? { clipsFound: outcome.value } : { clipsRefusal: outcome.refusal });
+          patchState(store, outcome.ok ? { clipsFound: outcome.value, clipsRefusal: null } : { clipsFound: null, clipsRefusal: outcome.refusal });
         });
       },
 

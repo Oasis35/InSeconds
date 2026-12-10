@@ -221,20 +221,22 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
               <app-source-tile testId="sources-clips" [heading]="'admin.sasSources.clips.title' | translate" [summaryWarn]="clipsQuotaClosed()"
                 [summary]="clipsSummaryKey(sources.youtube) | translate: { searches: sources.youtube.searchesToday, pending: sources.youtube.pendingCount }">
                 @if (!sources.youtube.configured) {
-                  <p class="m-0 text-sm" style="color:var(--text-muted)" data-testid="clips-no-key-help">{{ 'admin.sasSources.clips.noKeyHelp' | translate }}</p>
+                  <p id="clips-no-key-help" class="m-0 text-sm" style="color:var(--text-muted)" data-testid="clips-no-key-help">{{ 'admin.sasSources.clips.noKeyHelp' | translate }}</p>
                 } @else {
-                  <div class="flex items-center justify-between gap-3 min-h-11">
-                    <span class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.clips.enabled' | translate }}</span>
-                    <span class="text-xs px-2.5 py-1 rounded-full" [style.color]="sources.youtube.enabled ? 'var(--text-accent)' : 'var(--text-muted)'"
-                      [style.border]="'1px solid ' + (sources.youtube.enabled ? 'var(--text-accent)' : 'var(--border-subtle)')" data-testid="clips-enabled">{{
-                      (sources.youtube.enabled ? 'admin.sasSources.clips.open' : 'admin.sasSources.clips.closed') | translate }}</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-3 min-h-11">
-                    <span class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.clips.findEnabled' | translate }}</span>
-                    <span class="text-xs px-2.5 py-1 rounded-full" [style.color]="sources.youtube.findClipsEnabled ? 'var(--text-accent)' : 'var(--text-muted)'"
-                      [style.border]="'1px solid ' + (sources.youtube.findClipsEnabled ? 'var(--text-accent)' : 'var(--border-subtle)')" data-testid="clips-find-enabled">{{
-                      (sources.youtube.findClipsEnabled ? 'admin.sasSources.clips.openF' : 'admin.sasSources.clips.closedF') | translate }}</span>
-                  </div>
+                  <dl class="m-0">
+                    <div class="flex items-center justify-between gap-3 min-h-11">
+                      <dt class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.clips.enabled' | translate }}</dt>
+                      <dd class="m-0 text-xs px-2.5 py-1 rounded-full" [style.color]="sources.youtube.enabled ? 'var(--text-accent)' : 'var(--text-muted)'"
+                        [style.border]="'1px solid ' + (sources.youtube.enabled ? 'var(--text-accent)' : 'var(--border-subtle)')" data-testid="clips-enabled">{{
+                        (sources.youtube.enabled ? 'admin.sasSources.clips.open' : 'admin.sasSources.clips.closed') | translate }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 min-h-11">
+                      <dt class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.clips.findEnabled' | translate }}</dt>
+                      <dd class="m-0 text-xs px-2.5 py-1 rounded-full" [style.color]="sources.youtube.findClipsEnabled ? 'var(--text-accent)' : 'var(--text-muted)'"
+                        [style.border]="'1px solid ' + (sources.youtube.findClipsEnabled ? 'var(--text-accent)' : 'var(--border-subtle)')" data-testid="clips-find-enabled">{{
+                        (sources.youtube.findClipsEnabled ? 'admin.sasSources.clips.openF' : 'admin.sasSources.clips.closedF') | translate }}</dd>
+                    </div>
+                  </dl>
                   <p class="mt-1 text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.clips.settingsHelp' | translate }}</p>
                 }
                 <dl class="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
@@ -252,16 +254,16 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                 @if (sources.youtube.configured) {
                   <div class="mt-3">
                     <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !sources.youtube.enabled || clipsQuotaClosed()"
-                      (click)="findClips()" data-testid="clips-find">{{ 'admin.sasSources.clips.find' | translate }}</button>
+                      [attr.aria-describedby]="clipsDisabledReason(sources.youtube)" (click)="findClips()" data-testid="clips-find">{{ 'admin.sasSources.clips.find' | translate }}</button>
                   </div>
                   @if (!sources.youtube.enabled) {
-                    <p class="mt-2 text-xs" style="color:var(--text-muted)" data-testid="clips-off-help">{{ 'admin.sasSources.clips.offHelp' | translate }}</p>
+                    <p id="clips-off-help" class="mt-2 text-xs" style="color:var(--text-muted)" data-testid="clips-off-help">{{ 'admin.sasSources.clips.offHelp' | translate }}</p>
                   }
                   @if (store.clipsFound() !== null) {
                     <p class="mt-2 text-sm" style="color:var(--text-hi)" role="status" data-testid="clips-found">{{ 'admin.sasSources.clips.found' | translate: { count: store.clipsFound() } }}</p>
                   }
                   @if (clipsQuotaClosed()) {
-                    <p class="mt-2 text-xs" style="color:var(--text-accent)" role="status" data-testid="clips-quota">{{ 'admin.sasSources.clips.quotaClosed' | translate }}</p>
+                    <p id="clips-quota" class="mt-2 text-xs" style="color:var(--text-accent)" role="status" data-testid="clips-quota">{{ 'admin.sasSources.clips.quotaClosed' | translate }}</p>
                   }
                   @if (clipsErrorKey(); as key) {
                     <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="clips-error">{{ key | translate }}</p>
@@ -347,7 +349,7 @@ export class SourcesPage {
     this.fansErrorKey.set(this.keyOf(await this.store.rereadFans()));
   }
 
-  /** Le quota de recherche de YouTube est épuisé : connu seulement par le refus du dernier clic (le serveur ne le dit pas à la lecture). */
+  /** Le quota de recherche de YouTube est épuisé : connu seulement par le refus du dernier clic (le serveur ne le dit pas à la lecture) ; l'écran relu (`load`) l'oublie. */
   protected clipsQuotaClosed(): boolean {
     return this.store.clipsRefusal() === 'quotaExceeded';
   }
@@ -360,7 +362,14 @@ export class SourcesPage {
     return youtube.pendingCount > 0 ? 'admin.sasSources.clips.summaryPending' : 'admin.sasSources.clips.summary';
   }
 
+  /** L'`id` de la phrase qui explique pourquoi « Chercher les clips » est grisé ; `null` quand il ne l'est pas pour une raison écrite. */
+  protected clipsDisabledReason(youtube: YoutubeStatus): string | null {
+    if (this.clipsQuotaClosed()) return 'clips-quota';
+    return youtube.enabled ? null : 'clips-off-help';
+  }
+
   protected async findClips(): Promise<void> {
+    this.clipsErrorKey.set(null);
     const error = await this.store.findClips();
     const refusal = this.store.clipsRefusal();
     this.clipsErrorKey.set(error ? this.keyOf(error) : refusal === 'notConfigured' ? 'admin.sasSources.clips.notConfigured' : null);

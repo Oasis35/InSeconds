@@ -152,6 +152,48 @@ describe('SourcesPage', () => {
       expect(q('clips-found')).toBeNull();
     });
 
+    it('relier le bouton grisé à sa raison (fonction fermée, puis quota)', async () => {
+      const closed = await render(withYoutube({ enabled: false }));
+      expect(closed.q('clips-find').getAttribute('aria-describedby')).toBe('clips-off-help');
+      expect(closed.el.querySelector('#clips-off-help')).not.toBeNull();
+    });
+
+    it('quota : le bouton pointe vers la phrase du quota', async () => {
+      const { q, el, settle } = await render({ ...withYoutube(), findClips: vi.fn(async (): Promise<VideoOutcome<number>> => ({ ok: false, refusal: 'quotaExceeded' })) });
+      expect(q('clips-find').getAttribute('aria-describedby')).toBeNull();
+
+      q('clips-find').click();
+      await settle();
+
+      expect(q('clips-find').getAttribute('aria-describedby')).toBe('clips-quota');
+      expect(el.querySelector('#clips-quota')).not.toBeNull();
+    });
+
+    it('un second clic efface le refus d\'avant, et le bouton attend pendant l\'envoi', async () => {
+      let release: (outcome: VideoOutcome<number>) => void = () => undefined;
+      const findClips = vi.fn<() => Promise<VideoOutcome<number>>>()
+        .mockResolvedValueOnce({ ok: false, refusal: 'notConfigured' })
+        .mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+      const { q, settle } = await render({ ...withYoutube(), findClips });
+      q('clips-find').click();
+      await settle();
+      expect(q('clips-error')).not.toBeNull();
+
+      q('clips-find').click();
+      await settle();
+
+      expect(q('clips-error')).toBeNull();
+      expect(q<HTMLButtonElement>('clips-find').disabled).toBe(true);
+      q('clips-find').click();
+      await settle();
+      expect(findClips).toHaveBeenCalledTimes(2);
+
+      release({ ok: true, value: 3 });
+      await settle();
+      expect(q('clips-found')).not.toBeNull();
+      expect(q<HTMLButtonElement>('clips-find').disabled).toBe(false);
+    });
+
     it('clé absente côté serveur : dit l\'erreur, sans compte rendu', async () => {
       const { q, settle } = await render({ ...withYoutube(), findClips: vi.fn(async (): Promise<VideoOutcome<number>> => ({ ok: false, refusal: 'notConfigured' })) });
 

@@ -190,6 +190,34 @@ describe('SourcesStore', () => {
       expect(store.clipsRefusal()).toBe('quotaExceeded');
     });
 
+    it('oublie le refus (quota) et le compte rendu quand l\'écran est relu', async () => {
+      await setup({ findClips: vi.fn(async () => ({ ok: false as const, refusal: 'quotaExceeded' as const })) });
+      await store.findClips();
+      expect(store.clipsRefusal()).toBe('quotaExceeded');
+
+      await store.load();
+
+      expect(store.clipsRefusal()).toBeNull();
+      expect(store.clipsFound()).toBeNull();
+    });
+
+    it('un nouveau clic oublie le refus d\'avant, et un refus efface le compte rendu', async () => {
+      await setup({ findClips: vi.fn(async () => ({ ok: false as const, refusal: 'quotaExceeded' as const })) });
+      await store.findClips();
+      api.findClips.mockResolvedValue({ ok: true, value: 4 });
+
+      await store.findClips();
+
+      expect(store.clipsRefusal()).toBeNull();
+      expect(store.clipsFound()).toBe(4);
+
+      api.findClips.mockResolvedValue({ ok: false, refusal: 'notConfigured' });
+      await store.findClips();
+
+      expect(store.clipsFound()).toBeNull();
+      expect(store.clipsRefusal()).toBe('notConfigured');
+    });
+
     it('rend l\'erreur du serveur et oublie le dernier compte rendu quand on relance', async () => {
       await setup({ findClips: vi.fn(async () => ({ ok: true as const, value: 2 })) });
       await store.findClips();
