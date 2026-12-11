@@ -1229,6 +1229,8 @@
         "ambiguous": "Plusieurs vidéos correspondent : celle-ci est provisoire.",
         "missing": "Aucun clip trouvé pour cet artiste et ce titre. Cherche-le sur YouTube, puis colle son adresse.",
         "gone": "La vidéo notée n'est plus lisible chez YouTube (supprimée ou privée).",
+        "unavailable": "YouTube ne répond pas pour l'instant : les détails de cette vidéo ne sont pas lisibles.",
+        "none": "Aucune vidéo retenue pour ce morceau.",
         "loading": "Lecture en cours…",
         "fieldLabel": "Adresse ou identifiant de la vidéo",
         "fieldPlaceholder": "youtube.com/watch?v=… ou youtu.be/…",
@@ -1249,12 +1251,15 @@
         "youtubeAmbiguous": "plusieurs vidéos",
         "youtubeMissing": "introuvable",
         "youtubeGone": "vidéo indisponible",
+        "youtubeUnavailable": "indisponible pour l'instant",
+        "youtubeNone": "Ajouter une vidéo",
         "youtubeTitle": {
           "found": "YouTube",
           "loading": "YouTube : lecture en cours",
           "ambiguous": "YouTube : plusieurs vidéos",
           "missing": "YouTube : introuvable",
-          "gone": "YouTube : vidéo indisponible"
+          "gone": "YouTube : vidéo indisponible",
+          "unavailable": "YouTube : indisponible pour l'instant"
         },
         "voteYes": "{{ yes }} oui / {{ total }}",
         "voteFew": "{{ count }} voix",

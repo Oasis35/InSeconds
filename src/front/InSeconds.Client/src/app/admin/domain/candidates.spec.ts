@@ -121,13 +121,15 @@ describe('candidats', () => {
       expect(sourcesWithData(found, true)).not.toContain('youtube');
     });
 
-    it('donne une pastille à une vidéo, à plusieurs correspondances ou à un introuvable, pas à un effacé ni à un pas-encore-cherché', () => {
+    it('donne sa source à une vidéo, à plusieurs correspondances, à un introuvable, et (pour coller un lien) à un clip retiré ou pas encore cherché sur un morceau lu', () => {
       expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: 'abc', youtubeState: 'found' }), false, true)).toEqual(['youtube']);
       expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: 'abc', youtubeState: 'ambiguous' }), false, true)).toEqual(['youtube']);
       expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: 'ambiguous' }), false, true)).toEqual(['youtube']);
       expect(sourcesWithData({ ...bare, youtubeVideoId: null, youtubeState: 'missing' as const }, false, true)).toEqual(['youtube']);
-      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: 'cleared' }), false, true)).toEqual([]);
-      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: null }), false, true)).toEqual([]);
+      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: 'cleared' }), false, true)).toEqual(['youtube']);
+      expect(sourcesWithData(candidate({ rank: null, youtubeVideoId: null, youtubeState: null }), false, true)).toEqual(['youtube']);
+      // Un morceau pas encore lu n'a rien de YouTube tant qu'il n'a pas de clip.
+      expect(sourcesWithData(candidate({ rank: null, status: 'pending', youtubeVideoId: null, youtubeState: null }), false, true)).toEqual([]);
     });
 
     it('rend toute carte dépliable dès que les vidéos sont configurées (coller un lien, chercher sur YouTube)', () => {

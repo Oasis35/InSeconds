@@ -37,3 +37,45 @@ export interface VideoFlow {
   /** Un appel part ou attend : le bouton correspondant dit « En cours » et tout est grisé. */
   readonly working: 'preview' | 'save' | 'remove' | null;
 }
+
+/** Où en est la recherche du clip : une vidéo retenue, plusieurs correspondances (provisoire), introuvable, ou retirée par l'admin. */
+export type ClipState = 'found' | 'ambiguous' | 'missing' | 'cleared';
+
+/** Ce que le sas sait du clip d'un candidat : de quoi décider ce que YouTube montre (pastille, bloc, bande). */
+export interface ClipInputs {
+  /** Où en est la lecture chez Deezer : un clip ne se montre que sur un morceau lu (sauf s'il en a déjà un). */
+  readonly status: 'pending' | 'ready' | 'not_found';
+  readonly youtubeState: ClipState | null;
+  readonly youtubeVideoId: string | null;
+}
+
+/** Ce que l'écran sait de YouTube pour ce candidat : le détail lu de la vidéo, et l'état de la lecture des détails. */
+export interface ClipContext {
+  /** YouTube est branché (clé et interrupteur) : sinon rien de YouTube nulle part. */
+  readonly configured: boolean;
+  /** Le détail de la vidéo notée ; `null` : pas lu, ou disparue. */
+  readonly video: VideoDetail | null;
+  /** Des détails sont encore attendus (lecture en cours ou relecture prévue). */
+  readonly pending: boolean;
+  /** YouTube n'a pas répondu à la dernière lecture. */
+  readonly unavailable: boolean;
+}
+
+/**
+ * Ce que montre YouTube pour un candidat : le seul endroit qui le décide, la pastille, le bloc du panneau et la bande le lisent tous.
+ * `found` : une vidéo lue ; `loading` : ses détails arrivent ; `unavailable` : YouTube ne répond pas et les relectures sont épuisées (la vidéo n'est pas pour autant
+ * disparue) ; `ambiguous` : plusieurs correspondances, une vidéo provisoire ; `missing` : introuvable ; `gone` : la vidéo notée n'est plus chez YouTube ;
+ * `none` : aucune vidéo retenue (jamais cherchée, ou retirée) sur un morceau lu : le bloc existe pour coller un lien, sans pastille. `null` : rien de YouTube
+ * (pas branché, ou morceau pas encore lu et sans clip).
+ */
+export type ClipPresentation = 'found' | 'loading' | 'unavailable' | 'ambiguous' | 'missing' | 'gone' | 'none';
+
+export function clipPresentation(clip: ClipInputs, context: ClipContext): ClipPresentation | null {
+  if (!context.configured) return null;
+  if (clip.youtubeState === 'missing') return 'missing';
+  if (clip.youtubeState === 'ambiguous') return 'ambiguous';
+  if (clip.youtubeState === 'cleared' || clip.youtubeVideoId === null) return clip.status === 'ready' ? 'none' : null;
+  if (context.video !== null) return 'found';
+  if (context.pending) return 'loading';
+  return context.unavailable ? 'unavailable' : 'gone';
+}

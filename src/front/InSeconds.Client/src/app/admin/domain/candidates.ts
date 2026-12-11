@@ -1,3 +1,5 @@
+import { ClipState, clipPresentation } from './videos';
+
 /** La priorité qu'un import peut donner à un candidat : une indication de l'admin (A d'abord), jamais calculée. */
 export type CandidatePriority = 'A' | 'B' | 'C';
 
@@ -10,9 +12,6 @@ export type CandidateStatus = 'pending' | 'ready' | 'not_found';
 export type CandidateSource = 'manual' | 'suggestion' | 'contributor';
 
 export const CANDIDATE_SOURCES: readonly CandidateSource[] = ['suggestion', 'contributor', 'manual'];
-
-/** Où en est la recherche du clip : une vidéo retenue, plusieurs correspondances (provisoire), introuvable, ou retirée par l'admin. */
-export type ClipState = 'found' | 'ambiguous' | 'missing' | 'cleared';
 
 /** Un morceau du sas « À valider » : pas dans le pool, donc jamais tiré, tant que l'admin ne l'a pas ajouté. */
 export interface Candidate {
@@ -76,12 +75,6 @@ export function isInVote(candidate: Candidate): boolean {
   return candidate.inVote && !candidate.isDismissed;
 }
 
-/** YouTube a quelque chose à dire du candidat : une vidéo, plusieurs correspondances ou un introuvable (un clip retiré ou pas encore cherché : rien). */
-function hasClipData(candidate: Candidate): boolean {
-  if (candidate.youtubeState === 'cleared') return false;
-  return candidate.youtubeVideoId !== null || candidate.youtubeState === 'ambiguous' || candidate.youtubeState === 'missing';
-}
-
 /**
  * Les sources qui ont quelque chose à dire de ce candidat, dans l'ordre de la carte : une source sans donnée n'a pas de ligne (pas de tiret, pas de « 0 »).
  * Repliée, une ligne ne montre que ses indicateurs principaux (le vote, le taux, le rang et les fans) ; dépliée (`open`), elle ajoute ses détails (voix,
@@ -94,8 +87,9 @@ export function sourcesWithData(candidate: Candidate, open: boolean, videosConfi
   if (candidate.artistFoundPercent !== null) result.push('players');
   if (candidate.rank !== null || candidate.artistFans !== null || (open && candidate.playlistCount !== null))
     result.push('deezer');
-  // YouTube vient en dernier, et seulement quand les vidéos sont configurées (sans clé ou interrupteur fermé : aucun bloc YouTube nulle part).
-  if (videosConfigured && hasClipData(candidate)) result.push('youtube');
+  // YouTube vient en dernier, et seulement quand les vidéos sont configurées (sans clé ou interrupteur fermé : aucun bloc YouTube nulle part). Un morceau lu
+  // a toujours son bloc (même sans vidéo : c'est là qu'on colle un lien) ; ce que dit le bloc est `clipPresentation`, qui ne dépend ici que de l'état du candidat.
+  if (clipPresentation(candidate, { configured: videosConfigured, video: null, pending: false, unavailable: false }) !== null) result.push('youtube');
   return result;
 }
 

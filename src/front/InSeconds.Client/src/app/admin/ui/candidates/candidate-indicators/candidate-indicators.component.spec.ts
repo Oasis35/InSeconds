@@ -199,6 +199,44 @@ describe('CandidateIndicatorsComponent', () => {
       expect(cleared.q('candidate-youtube-row')).toBeNull();
     });
 
+    it('YouTube qui ne répond pas, relectures épuisées : la pastille le dit (pas « vidéo indisponible » ni la barre de lecture)', () => {
+      const { q } = render(candidate(withVideo), false, { videosConfigured: true, video: null, videosLoading: false, videosUnavailable: true });
+
+      expect(q('candidate-youtube-unavailable')).not.toBeNull();
+      expect(q('candidate-youtube-unavailable')!.getAttribute('title')).toBe('admin.candidates.indicator.youtubeTitle.unavailable');
+      expect(q('candidate-youtube-gone')).toBeNull();
+      expect(q('candidate-youtube-loading')).toBeNull();
+    });
+
+    it('aucune vidéo retenue (retirée ou jamais cherchée) : pas de pastille, mais le bloc du panneau (pour coller un lien) et de quoi déplier sur téléphone', () => {
+      for (const state of ['cleared', null] as const) {
+        TestBed.resetTestingModule();
+        const closed = render(candidate({ youtubeVideoId: null, youtubeState: state }), false, { videosConfigured: true });
+        expect(closed.q('candidate-youtube-row')).toBeNull();
+        expect(closed.q('candidate-data-youtube')).toBeNull();
+        expect(closed.q('candidate-youtube-none-row')).not.toBeNull();
+        closed.q('candidate-youtube-none-row')!.click();
+        expect(closed.toggled).toEqual([1]);
+
+        TestBed.resetTestingModule();
+        const open = render(candidate({ youtubeVideoId: null, youtubeState: state }), true, { videosConfigured: true });
+        expect(open.q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('none');
+        expect(open.q('candidate-youtube-change')).not.toBeNull();
+        expect(open.q('candidate-youtube-remove')).toBeNull();
+      }
+    });
+
+    it('aucune vidéo retenue : rien de YouTube sans clé, ni sur un morceau pas encore lu', () => {
+      const off = render(candidate({ youtubeVideoId: null, youtubeState: 'cleared', rank: 5 }), true, { videosConfigured: false });
+      expect(off.q('candidate-youtube-panel')).toBeNull();
+      expect(off.q('candidate-youtube-none-row')).toBeNull();
+
+      TestBed.resetTestingModule();
+      const pending = render(candidate({ status: 'pending', youtubeVideoId: null, youtubeState: null }), true, { videosConfigured: true });
+      expect(pending.q('candidate-youtube-panel')).toBeNull();
+      expect(pending.q('candidate-youtube-none-row')).toBeNull();
+    });
+
     it('placement : une seconde rangée sous 2xl, un emplacement fixe dès 2xl, un seul rendu actif', () => {
       const { q, el } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
 

@@ -116,7 +116,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
       }
 
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
-        [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()" [videos]="store.videoDetails()" [videosConfigured]="store.videosConfigured()" [videosLoading]="store.videosPending()"
+        [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()" [videos]="store.videoDetails()" [videosConfigured]="store.videosConfigured()" [videosLoading]="store.videosPending()" [videosUnavailable]="store.videosUnavailable()"
         (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)"
         [videoFlows]="videoFlows()" (watchVideo)="watchVideo($event)" (videoPreviewRequested)="previewVideo($event.id, $event.value)"
         (videoSaveRequested)="saveVideo($event.id, $event.value)" (videoRemoveRequested)="removeVideo($event)" (videoFlowReset)="setFlow($event, null)" />

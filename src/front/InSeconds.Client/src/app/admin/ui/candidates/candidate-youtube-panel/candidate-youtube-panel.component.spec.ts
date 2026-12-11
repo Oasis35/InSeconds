@@ -8,7 +8,7 @@ describe('CandidateYoutubePanelComponent', () => {
   function render(inputs: Record<string, unknown> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(CandidateYoutubePanelComponent);
-    fixture.componentRef.setInput('youtubeState', 'found');
+    fixture.componentRef.setInput('presentation', 'found');
     fixture.componentRef.setInput('videoId', 'dQw4w9WgXcQ');
     fixture.componentRef.setInput('artist', 'Oasis');
     fixture.componentRef.setInput('title', 'Wonderwall');
@@ -102,7 +102,7 @@ describe('CandidateYoutubePanelComponent', () => {
   });
 
   it('plusieurs vidéos : la phrase, la provisoire montrée, aucun bouton pour la valider', () => {
-    const { q, el } = render({ youtubeState: 'ambiguous' });
+    const { q, el } = render({ presentation: 'ambiguous' });
 
     expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('ambiguous');
     expect(q('candidate-youtube-sentence')).not.toBeNull();
@@ -112,7 +112,7 @@ describe('CandidateYoutubePanelComponent', () => {
   });
 
   it('introuvable : seulement « Changer la vidéo » et « Chercher sur YouTube »', () => {
-    const { q } = render({ youtubeState: 'missing', videoId: null, video: null });
+    const { q } = render({ presentation: 'missing', videoId: null, video: null });
 
     expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('missing');
     expect(q('candidate-youtube-sentence')).not.toBeNull();
@@ -124,7 +124,7 @@ describe('CandidateYoutubePanelComponent', () => {
   });
 
   it('disparue : la phrase, « Changer », « Chercher » et « Retirer », ni lecture ni ouverture sans détail', () => {
-    const { q } = render({ video: null });
+    const { q } = render({ presentation: 'gone', video: null });
 
     expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('gone');
     expect(q('candidate-youtube-sentence')).not.toBeNull();
@@ -134,13 +134,67 @@ describe('CandidateYoutubePanelComponent', () => {
     expect(q('candidate-youtube-watch')).toBeNull();
   });
 
-  it('en lecture : une ligne neutre, jamais « disparue »', () => {
-    const { q } = render({ video: null, pending: true });
+  it('en lecture : une ligne neutre, jamais « disparue », et les actions qui ne dépendent pas du détail restent là', () => {
+    const { q } = render({ presentation: 'loading', video: null });
 
     expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('loading');
     expect(q('candidate-youtube-loading')).not.toBeNull();
     expect(q('candidate-youtube-sentence')).toBeNull();
-    expect(q('candidate-youtube-change')).toBeNull();
+    expect(q('candidate-youtube-change')).not.toBeNull();
+    expect(q('candidate-youtube-search')).not.toBeNull();
+    expect(q('candidate-youtube-remove')).not.toBeNull();
+    expect(q('candidate-youtube-open')).not.toBeNull();
+    expect(q('candidate-youtube-watch')).toBeNull();
+  });
+
+  it('YouTube indisponible : sa phrase (pas « disparue »), les actions restent, aucune lecture sans détail', () => {
+    const { q } = render({ presentation: 'unavailable', video: null });
+
+    expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('unavailable');
+    expect(q('candidate-youtube-sentence')).not.toBeNull();
+    expect(q('candidate-youtube-loading')).toBeNull();
+    expect(q('candidate-youtube-change')).not.toBeNull();
+    expect(q('candidate-youtube-remove')).not.toBeNull();
+    expect(q('candidate-youtube-watch')).toBeNull();
+  });
+
+  it('aucune vidéo retenue (retirée ou jamais cherchée) : sa phrase, « Changer » et « Chercher » seulement, ni « Retirer » ni « Ouvrir sur YouTube »', () => {
+    const { q } = render({ presentation: 'none', videoId: null, video: null });
+
+    expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('none');
+    expect(q('candidate-youtube-sentence')).not.toBeNull();
+    expect(q('candidate-youtube-change')).not.toBeNull();
+    expect(q('candidate-youtube-search')).not.toBeNull();
+    expect(q('candidate-youtube-remove')).toBeNull();
+    expect(q('candidate-youtube-open')).toBeNull();
+    expect(q('candidate-youtube-watch')).toBeNull();
+  });
+
+  it('aucune vidéo retenue : « Changer la vidéo » colle un lien comme pour une autre vidéo', () => {
+    const { q, click, type, calls } = render({ presentation: 'none', videoId: null, video: null });
+
+    click('candidate-youtube-change');
+    type('youtu.be/abcdefghijk');
+    click('candidate-youtube-verify');
+
+    expect(calls.preview).toEqual(['youtu.be/abcdefghijk']);
+    expect(q('candidate-youtube-field')).not.toBeNull();
+  });
+
+  it('le focus revient sur « Changer la vidéo » quand le retrait finit (le bouton disparaît, le bloc reste)', async () => {
+    const { q, click, fixture, flow } = render();
+
+    click('candidate-youtube-remove');
+    flow({ working: 'remove' });
+    fixture.componentRef.setInput('presentation', 'none');
+    fixture.componentRef.setInput('videoId', null);
+    fixture.componentRef.setInput('video', null);
+    fixture.componentRef.setInput('flow', null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(q('candidate-youtube-remove')).toBeNull();
+    expect(document.activeElement).toBe(q('candidate-youtube-change'));
   });
 
   it('« Retirer la vidéo » le demande', () => {

@@ -118,7 +118,7 @@ test.describe('Admin - clips YouTube du sas', () => {
         await noHorizontalOverflow(page);
       });
 
-      test('« Changer la vidéo » : le lien collé montre son aperçu, « C\'est le bon » remplace la vidéo, « Retirer » la fait disparaître', async ({ page, api }) => {
+      test('« Changer la vidéo » : le lien collé montre son aperçu, « C\'est le bon » remplace la vidéo, « Retirer » la retire puis on recolle un lien', async ({ page, api }) => {
         test.slow();
         await openSasWithClips(page, api, size, [MISSING]);
         const panel = await openPanel(page, MISSING);
@@ -144,11 +144,22 @@ test.describe('Admin - clips YouTube du sas', () => {
         await page.reload();
         await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
 
-        // Retirer : la pastille disparaît (la ligne, elle, reste).
+        // Retirer : la pastille disparaît, mais le bloc reste (variante « aucune vidéo ») : le lien se recolle.
         const again = await openPanel(page, MISSING);
         await again.getByTestId('candidate-youtube-remove').click();
         await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-row')).toHaveCount(0);
-        await expect(rowOf(page, MISSING)).toBeVisible();
+        await expect(again).toHaveAttribute('data-variant', 'none');
+        await expect(again.getByTestId('candidate-youtube-remove')).toHaveCount(0);
+        await expect(again.getByTestId('candidate-youtube-change')).toBeFocused();
+
+        await again.getByTestId('candidate-youtube-change').click();
+        await again.getByTestId('candidate-youtube-field').fill('https://youtu.be/zyxwvutsrqp');
+        await again.getByTestId('candidate-youtube-verify').click();
+        await expect(again.getByTestId('candidate-youtube-preview-title')).toHaveText('E2E Clip zyxwvutsrqp');
+        await again.getByTestId('candidate-youtube-confirm').click();
+        await expect(again).toHaveAttribute('data-variant', 'found');
+        await expect(again.getByTestId('candidate-youtube-title')).toHaveText('E2E Clip zyxwvutsrqp');
+        await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
       });
 
       test('un lien qui n\'est pas une vidéo est refusé en une phrase, sans rien enregistrer', async ({ page, api }) => {

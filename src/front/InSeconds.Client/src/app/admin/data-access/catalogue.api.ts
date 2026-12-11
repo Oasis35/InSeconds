@@ -4,8 +4,8 @@ import {
   CandidateItem, CandidateVideoDetail, VideoPreview, VoteHistoryItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
 } from '../../api/catalogue/api.generated';
 import { toAppError } from '../../core/errors/app-error';
-import { Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus, ClipState } from '../domain/candidates';
-import { CandidateVideos, VideoDetail, VideoOutcome, VideoRefusal } from '../domain/videos';
+import { Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus } from '../domain/candidates';
+import { CandidateVideos, ClipState, VideoDetail, VideoOutcome, VideoRefusal } from '../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
 import { Contributor, ContributionsSettings, GivenVote, VoteChoice, VotesSettings, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';

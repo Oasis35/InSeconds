@@ -46,7 +46,7 @@ interface CandidatesState {
   videosConfigured: boolean;
   /** YouTube n'a pas répondu à la dernière lecture : les valeurs gardées restent affichées. */
   videosUnavailable: boolean;
-  /** Des détails de vidéo sont attendus : une lecture est en cours, une relecture est prévue, ou YouTube n'a pas répondu. Faux : « vidéo indisponible » est une réponse sûre. */
+  /** Des détails de vidéo sont attendus : une lecture est en cours ou une relecture est prévue (le budget n'est pas épuisé). Faux : l'absence d'un détail est une réponse (`videosUnavailable` : YouTube ne répond pas ; sinon la vidéo a disparu). */
   videosPending: boolean;
 }
 
@@ -124,7 +124,8 @@ export const CandidatesStore = signalStore(
 
     /** Recopie dans l'état ce que les variables locales savent (lecture en cours, relecture à venir) : l'écran dit « chargement » tant que c'est vrai. */
     function syncVideosPending(): void {
-      const pending = videosInflight || store.videosUnavailable() || (videosRead && videoRetriesLeft > 0 && videosMissing());
+      // Une panne de YouTube qui dure ne reste pas « en cours » : les relectures épuisées, l'écran dit « indisponible » (`videosUnavailable`), pas « chargement ».
+      const pending = videosInflight || (videosRead && videoRetriesLeft > 0 && videosMissing());
       if (pending !== store.videosPending()) patchState(store, { videosPending: pending });
     }
 

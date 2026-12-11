@@ -57,7 +57,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             <span class="hidden lg:block shrink-0 w-7 lg:col-start-6 lg:row-start-1" aria-hidden="true"></span>
           }
           @if (hasIndicators(c)) {
-            <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)"
+            <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [videosUnavailable]="videosUnavailable()" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)"
               [videoFlow]="videoFlows().get(c.id) ?? null"
               (watchVideo)="watchVideo.emit(c.id)" (videoPreviewRequested)="videoPreviewRequested.emit({ id: c.id, value: $event })" (videoSaveRequested)="videoSaveRequested.emit({ id: c.id, value: $event })"
               (videoRemoveRequested)="videoRemoveRequested.emit(c.id)" (videoFlowReset)="videoFlowReset.emit(c.id)" />
@@ -121,6 +121,8 @@ export class CandidateListComponent {
   readonly videosConfigured = input(false);
   /** Les détails ne sont pas disponibles pour l'instant (YouTube ne répond pas) : les pastilles attendent en barre grise. */
   readonly videosLoading = input(false);
+  /** YouTube n'a pas répondu à la dernière lecture des vidéos. */
+  readonly videosUnavailable = input(false);
   /** L'étape en cours de « Changer la vidéo », par candidat : deux lignes ne se gênent pas. */
   readonly videoFlows = input<ReadonlyMap<number, VideoFlow>>(new Map());
   readonly selectionToggle = output<number>();

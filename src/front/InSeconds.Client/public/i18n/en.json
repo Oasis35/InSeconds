@@ -1229,6 +1229,8 @@
         "ambiguous": "Several videos match: this one is provisional.",
         "missing": "No clip found for this artist and title. Search for it on YouTube, then paste its address.",
         "gone": "The noted video can no longer be played on YouTube (deleted or private).",
+        "unavailable": "YouTube is not answering right now: the details of this video cannot be read.",
+        "none": "No video kept for this track.",
         "loading": "Checking…",
         "fieldLabel": "Video address or id",
         "fieldPlaceholder": "youtube.com/watch?v=… or youtu.be/…",
@@ -1249,12 +1251,15 @@
         "youtubeAmbiguous": "several videos",
         "youtubeMissing": "not found",
         "youtubeGone": "video unavailable",
+        "youtubeUnavailable": "unavailable for now",
+        "youtubeNone": "Add a video",
         "youtubeTitle": {
           "found": "YouTube",
           "loading": "YouTube: reading",
           "ambiguous": "YouTube: several videos",
           "missing": "YouTube: not found",
-          "gone": "YouTube: video unavailable"
+          "gone": "YouTube: video unavailable",
+          "unavailable": "YouTube: unavailable for now"
         },
         "voteYes": "{{ yes }} yes / {{ total }}",
         "voteFew": "{{ count }} vote(s)",

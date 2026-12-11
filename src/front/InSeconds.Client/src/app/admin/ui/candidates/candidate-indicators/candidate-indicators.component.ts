@@ -4,11 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
 import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
 import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
-import { VideoDetail, VideoFlow } from '../../../domain/videos';
+import { ClipPresentation, VideoDetail, VideoFlow, clipPresentation } from '../../../domain/videos';
 import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candidate-youtube-panel.component';
-
-/** Ce que dit la pastille YouTube : une vidéo lue, la lecture en cours, plusieurs correspondances, rien trouvé, ou une vidéo qui n'est plus chez YouTube. */
-type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
 
 /**
  * La bande d'indicateurs d'une ligne du sas : **deux pastilles collées à leur contenu**, sans libellé (le nom de la source est en infobulle) :
@@ -71,6 +68,11 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
       <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>
+    } @else if (presentation() === 'none' && !hasOurs()) {
+      <!-- Aucune vidéo retenue : pas de pastille, mais sur téléphone rien d'autre ne déplie la carte (la bande est cachée sans pastille « nos joueurs »). -->
+      <button type="button" class="col-start-2 col-span-4 row-start-2 justify-self-end max-w-full lg:hidden min-h-11 flex items-center justify-end text-left text-xs" style="color:var(--text-muted)" [attr.aria-expanded]="open()" (click)="toggled.emit()" data-testid="candidate-youtube-none-row">
+        {{ 'admin.candidates.indicator.youtubeNone' | translate }}
+      </button>
     }
     @if (open() && expandable()) {
       <div class="col-span-full lg:col-start-4 lg:col-span-3 flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-6 px-2 pb-2 pt-1" data-testid="candidate-details">
@@ -123,10 +125,10 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
             }
           </div>
         }
-        @if (has('youtube')) {
+        @if (has('youtube') && presentation(); as shown) {
           <div class="lg:col-span-3 flex flex-col gap-1">
-            <app-candidate-youtube-panel [youtubeState]="candidate().youtubeState" [videoId]="candidate().youtubeVideoId" [artist]="candidate().artist" [title]="candidate().title"
-              [video]="video()" [pending]="videosLoading()" [flow]="videoFlow()"
+            <app-candidate-youtube-panel [presentation]="shown" [videoId]="candidate().youtubeVideoId" [artist]="candidate().artist" [title]="candidate().title"
+              [video]="video()" [flow]="videoFlow()"
               (watchVideo)="watchVideo.emit()" (previewRequested)="videoPreviewRequested.emit($event)" (saveRequested)="videoSaveRequested.emit($event)"
               (removeRequested)="videoRemoveRequested.emit()" (flowReset)="videoFlowReset.emit()" />
           </div>
@@ -148,6 +150,9 @@ type YoutubePill = 'found' | 'loading' | 'ambiguous' | 'missing' | 'gone';
             }
             @case ('gone') {
               <span class="text-sm whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeGone' | translate }}</span>
+            }
+            @case ('unavailable') {
+              <span class="text-sm whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeUnavailable' | translate }}</span>
             }
             @default {
               @if (views() !== null) {
@@ -174,8 +179,10 @@ export class CandidateIndicatorsComponent {
   readonly video = input<VideoDetail | null>(null);
   /** YouTube est branché (clé et interrupteur) : sinon aucune pastille, aucune seconde rangée, la ligne reste celle d'avant. */
   readonly videosConfigured = input(false);
-  /** Les détails des vidéos ne sont pas encore là (lecture en cours ou YouTube ne répond pas) : la pastille est une barre grise, la carte reste utilisable. */
+  /** Les détails des vidéos ne sont pas encore là (lecture en cours ou relecture prévue) : la pastille est une barre grise, la carte reste utilisable. */
   readonly videosLoading = input(false);
+  /** YouTube n'a pas répondu à la dernière lecture : une vidéo sans détail n'est pas pour autant disparue. */
+  readonly videosUnavailable = input(false);
   /** L'étape en cours de « Changer la vidéo » de ce candidat (aperçu, erreur, appel en attente) ; `null` : rien. */
   readonly videoFlow = input<VideoFlow | null>(null);
   /** Le toucher de la bande : replier ou déplier (jamais nommée `toggle`, un événement du DOM). */
@@ -196,23 +203,21 @@ export class CandidateIndicatorsComponent {
   /** La pastille « nos joueurs » a quelque chose à dire : un vote en cours ou le taux de l'artiste (un proposant seul reste dans le panneau). */
   protected readonly hasOurs = computed(() => this.inVote() || this.has('players'));
 
-  /** L'état de la pastille YouTube ; `null` : pas de pastille (YouTube fermé, rien cherché, clip retiré). */
-  protected readonly youtube = computed<YoutubePill | null>(() => {
-    if (!this.videosConfigured()) return null;
-    const { youtubeState, youtubeVideoId } = this.candidate();
-    if (youtubeState === 'cleared') return null;
-    if (youtubeState === 'missing') return 'missing';
-    if (youtubeState === 'ambiguous') return 'ambiguous';
-    if (youtubeVideoId === null) return null;
-    if (this.video() !== null) return 'found';
-    return this.videosLoading() ? 'loading' : 'gone';
+  /** Ce que dit YouTube de ce candidat (`clipPresentation`, partagé avec le bloc du panneau et la bande) ; `null` : rien de YouTube. */
+  protected readonly presentation = computed<ClipPresentation | null>(() => clipPresentation(this.candidate(), {
+    configured: this.videosConfigured(), video: this.video(), pending: this.videosLoading(), unavailable: this.videosUnavailable(),
+  }));
+  /** L'état de la pastille YouTube ; `null` : pas de pastille (YouTube fermé, ou aucune vidéo retenue : le bloc du panneau seul). */
+  protected readonly youtube = computed<ClipPresentation | null>(() => {
+    const state = this.presentation();
+    return state === 'none' ? null : state;
   });
   /** Les vues du clip ; `null` : pas de détail, ou YouTube ne les donne pas. */
   protected readonly views = computed(() => this.video()?.views ?? null);
   /** La clé de l'infobulle de la pastille, une phrase entière par état (jamais un assemblage de morceaux : l'anglais n'a pas la même ponctuation). */
   protected readonly youtubeTitleKey = computed(() => `admin.candidates.indicator.youtubeTitle.${this.youtube() ?? 'found'}`);
 
-  protected testIdOf(state: YoutubePill): string {
+  protected testIdOf(state: ClipPresentation): string {
     return state === 'found' ? 'candidate-data-youtube' : `candidate-youtube-${state}`;
   }
 
