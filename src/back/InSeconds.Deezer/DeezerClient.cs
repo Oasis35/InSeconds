@@ -242,7 +242,8 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         var wanted = Math.Clamp(limit, 1, MaxPlaylistTracks);
         var tracks = new List<DeezerTrack>();
 
-        for (var page = 0; page < MaxPlaylistPages && tracks.Count < wanted; page++)
+        // Borné sur l'index (lignes brutes de Deezer), jamais sur les morceaux gardés : des lignes inexploitables ne doivent pas donner une limite nulle ou négative.
+        for (var page = 0; page < MaxPlaylistPages && page * PlaylistPageSize < wanted; page++)
         {
             var index = page * PlaylistPageSize;
             var size = Math.Min(PlaylistPageSize, wanted - index);

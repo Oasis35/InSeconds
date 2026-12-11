@@ -56,6 +56,17 @@ describe('MyPlaylistsComponent', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('▶ : fermer l\'avertissement sans choisir (Échap) ne lance rien', async () => {
+    const { play, navigate } = render(many(1));
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, truncatedFrom: 1500, truncatedAt: 1200 } }];
+    answer = undefined;
+
+    await play(0);
+
+    expect(opened).toHaveLength(1);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('▶ ne répète pas l\'avertissement « petite playlist » à chaque tirage', async () => {
     const { play, navigate } = render(many(1));
     api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 12, smallPlaylist: true } }];

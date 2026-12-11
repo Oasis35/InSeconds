@@ -118,6 +118,26 @@ public class DeezerClientTests
     }
 
     [Fact]
+    public async Task Playlist_LignesInexploitables_NeDonnentJamaisUneLimiteNulleOuNegative()
+    {
+        var limits = new List<int>();
+        var client = Create(new StubHttpHandler((request, _) =>
+        {
+            var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
+            var index = int.Parse(query["index"]!);
+            var size = int.Parse(query["limit"]!);
+            limits.Add(size);
+            // Une ligne sans identifiant par page : la page est pleine en lignes brutes, mais les morceaux gardés restent sous la limite.
+            var rows = Page(index + 1, size - 1)[..^2] + ",{\"id\":0,\"title\":\"X\",\"artist\":{\"name\":\"A\"}}]}";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(rows, Encoding.UTF8, "application/json") });
+        }));
+
+        Assert.IsType<TrackListLookup.Found>(await client.GetPlaylistTracksAsync(42, 500, Ct));
+
+        Assert.Equal([200, 200, 100], limits);
+    }
+
+    [Fact]
     public async Task Playlist_LimiteBasse_NeDemandeQueCeQuIlFaut()
     {
         var urls = new List<string>();

@@ -66,9 +66,9 @@ export const LOW_FOUND_SHARE = 0.5;
 /** Ce que le créateur doit savoir avant de jouer : peu de morceaux retrouvés (Spotify), une playlist plus longue que le plafond de lecture, ou une petite playlist ; `null` si tout va bien. */
 export type PlayWarning = 'low' | 'capped' | 'small';
 
-export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'smallPlaylist'> & { readonly truncatedFrom?: number | null }): PlayWarning | null {
+export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'smallPlaylist' | 'truncatedFrom'>): PlayWarning | null {
   if (challenge.sourceTracks !== null && challenge.playableTracks < challenge.sourceTracks * LOW_FOUND_SHARE) return 'low';
-  if (challenge.truncatedFrom != null) return 'capped';
+  if (challenge.truncatedFrom !== null) return 'capped';
   return challenge.smallPlaylist ? 'small' : null;
 }
 
