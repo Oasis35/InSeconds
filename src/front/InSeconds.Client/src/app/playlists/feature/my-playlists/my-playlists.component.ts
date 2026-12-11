@@ -83,7 +83,7 @@ export class MyPlaylistsComponent {
   protected explain(playlist: MyPlaylist): void {
     if (playlist.announcedTracks === null || playlist.truncatedAt === null) return;
     this.modal.openSheet<void, CappedPlaylistData, CappedPlaylistSheetComponent>(CappedPlaylistSheetComponent, {
-      data: { announced: playlist.announcedTracks, limit: playlist.truncatedAt },
+      data: { announced: new Intl.NumberFormat(this.locale()).format(playlist.announcedTracks), limit: new Intl.NumberFormat(this.locale()).format(playlist.truncatedAt) },
       injector: this.injector,
     });
   }

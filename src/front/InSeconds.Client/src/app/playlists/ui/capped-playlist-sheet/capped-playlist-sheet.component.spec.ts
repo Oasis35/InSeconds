@@ -7,7 +7,7 @@ describe('CappedPlaylistSheetComponent', () => {
   function render() {
     const close = vi.fn();
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), { provide: DIALOG_DATA, useValue: { announced: 1500, limit: 1200 } }, { provide: DialogRef, useValue: { close } }],
+      providers: [provideTranslateService(), { provide: DIALOG_DATA, useValue: { announced: '1 500', limit: '1 200' } }, { provide: DialogRef, useValue: { close } }],
     });
     const fixture = TestBed.createComponent(CappedPlaylistSheetComponent);
     fixture.detectChanges();

@@ -50,7 +50,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-capped');
 
-    expect(sheets).toEqual([{ announced: 1500, limit: 1200 }]);
+    expect(sheets).toEqual([{ announced: new Intl.NumberFormat('fr-FR').format(1500), limit: new Intl.NumberFormat('fr-FR').format(1200) }]);
   });
 
   it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {
