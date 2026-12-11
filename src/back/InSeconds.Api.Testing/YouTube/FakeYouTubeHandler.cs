@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using InSeconds.YouTube;
 
 namespace InSeconds.Api.Testing.YouTube;
@@ -26,7 +28,7 @@ public sealed class FakeYouTubeState
     internal void Remember(string videoId, string title) => _titles[videoId] = title;
 
     internal void Record(HttpRequestMessage request) =>
-        _requests.Enqueue(System.Text.RegularExpressions.Regex.Replace(request.RequestUri?.PathAndQuery ?? string.Empty, "key=[^&]*", "key=***"));
+        _requests.Enqueue(Regex.Replace(request.RequestUri?.PathAndQuery ?? string.Empty, "key=[^&]*", "key=***"));
 
     public void Reset()
     {
@@ -60,7 +62,7 @@ public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHand
 
     /// <summary>Le mot entier, sans la casse : « Countdown » ou « Breakdown » ne contiennent pas <c>down</c>.</summary>
     internal static bool HasWord(string text, string word) =>
-        System.Text.RegularExpressions.Regex.IsMatch(text, $@"\b{word}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Regex.IsMatch(text, $@"\b{word}\b", RegexOptions.IgnoreCase);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -102,7 +104,7 @@ public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHand
         return new HttpResponseMessage(HttpStatusCode.NotFound);
     }
 
-    private static readonly System.Text.RegularExpressions.Regex TrackQuery = new(@"E2E Track (\d+)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly Regex TrackQuery = new(@"E2E Track (\d+)", RegexOptions.CultureInvariant);
 
     private static long? TrackNumberOf(string q) =>
         TrackQuery.Match(q) is { Success: true } m && long.TryParse(m.Groups[1].Value, out var n) ? n : null;
@@ -120,10 +122,15 @@ public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHand
         return Json("{\"items\":[" + string.Join(",", ids.Select(id => "{\"id\":{\"videoId\":\"" + id + "\"}}")) + "]}");
     }
 
-    private static string VideoJson(string id, string title) => $$$"""
-        {"id":"{{{id}}}","snippet":{"title":"{{{title}}}","channelTitle":"E2E Channel","publishedAt":"2020-01-01T00:00:00Z"},
-         "statistics":{"viewCount":"1000000"},"contentDetails":{"duration":"PT3M33S"},"status":{"embeddable":true}}
-        """;
+    /** Le JSON d'une vidéo, bâti par le sérialiseur : un titre (le texte d'une recherche) n'est jamais collé tel quel dans le JSON. */
+    private static string VideoJson(string id, string title) => JsonSerializer.Serialize(new
+    {
+        id,
+        snippet = new { title, channelTitle = "E2E Channel", publishedAt = "2020-01-01T00:00:00Z" },
+        statistics = new { viewCount = "1000000" },
+        contentDetails = new { duration = "PT3M33S" },
+        status = new { embeddable = true },
+    });
 
     private static Dictionary<string, string> ParseQuery(string query) =>
         query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)

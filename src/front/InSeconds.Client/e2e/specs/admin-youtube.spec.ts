@@ -40,6 +40,11 @@ async function openSasWithClips(page: Page, api: ApiTestClient, size: { width: n
 
   const found = await page.request.post('/api/admin/catalogue/youtube/find-clips');
   expect(found.ok()).toBe(true);
+  // La route ne fait que mettre le passage en file : on attend que chaque candidat ait son clip noté avant de recharger.
+  await expect.poll(async () => {
+    const items = (await (await page.request.get('/api/admin/catalogue/candidates')).json()) as { deezerTrackId: number; youtubeState?: string | null }[];
+    return ids.every(id => items.some(item => item.deezerTrackId === id && item.youtubeState != null));
+  }, { timeout: 30_000 }).toBe(true);
   await page.reload();
   await expect(rows(page)).toHaveCount(ids.length, { timeout: 30_000 });
 }
@@ -292,7 +297,11 @@ test.describe('Admin - clips YouTube du sas', () => {
       await group.getByTestId('clips-find').click();
       await expect(group.getByTestId('clips-found')).toBeVisible();
       await expect(group.getByTestId('clips-found')).toContainText('2');
-      await expect(group.getByTestId('clips-searches')).toHaveText('2');
+      // Le passage tourne en arrière-plan (un message) : le compteur du jour et les candidats en attente se lisent après qu'il a fini, en rechargeant l'écran.
+      await expect.poll(async () => {
+        await page.reload();
+        return group.getByTestId('clips-searches').textContent();
+      }, { timeout: 30_000 }).toBe('2');
       // Deux clips notés : plus aucun candidat en attente, la ligne disparaît.
       await expect(group.getByTestId('clips-pending')).toHaveCount(0);
       await expect(group.getByTestId('clips-error')).toHaveCount(0);

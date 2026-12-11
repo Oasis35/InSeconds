@@ -1,5 +1,4 @@
-import { VideoDetail } from './videos';
-import { formatClipDuration, formatReadTime, formatViews, isStaleVideo, youtubeEmbedUrl, youtubeSearchUrl, youtubeWatchUrl } from './youtube-links';
+import { formatClipDuration, formatReadTime, youtubeEmbedUrl, youtubeSearchUrl, youtubeWatchUrl } from './youtube-links';
 
 describe('liens YouTube', () => {
   it('le lecteur intégré : youtube-nocookie, sans lecture automatique', () => {
@@ -26,19 +25,6 @@ describe('liens YouTube', () => {
     expect(youtubeSearchUrl('Simon & Garfunkel', 'The Boxer')).toBe('https://www.youtube.com/results?search_query=Simon%20%26%20Garfunkel%20The%20Boxer');
   });
 
-  it('formate les vues en entier avec le séparateur de la langue, sans jamais abréger', () => {
-    expect(formatViews(1234567, 'en')).toBe('1,234,567');
-    expect(formatViews(1234567, 'fr').replace(/\s/g, ' ')).toBe('1 234 567');
-    expect(formatViews(1_500_000_000, 'en')).toBe('1,500,000,000');
-  });
-
-  it('dit si la valeur est périmée d\'après le détail', () => {
-    const detail: VideoDetail = {
-      videoId: 'a', title: 't', channel: 'c', views: 1, durationSeconds: 60, embeddable: true, readAt: new Date('2026-12-09T14:05:00Z'), stale: true,
-    };
-    expect(isStaleVideo(detail)).toBe(true);
-    expect(isStaleVideo({ ...detail, stale: false })).toBe(false);
-  });
 });
 
 describe('formatClipDuration et formatReadTime', () => {

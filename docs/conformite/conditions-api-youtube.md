@@ -26,7 +26,7 @@ Le nombre de vues ne sert qu'à être **affiché**, jamais à classer, noter ou 
 
 ### 3. Les vues s'affichent en entier
 
-Jamais abrégées (« 12 438 912 », pas « 12,4 M »), avec le séparateur de la langue : pipe `appFullNumber` (`ui/format`), `formatViews` du domaine admin. Specs : `format-full-number.spec.ts`, `candidate-video-dialog.component.spec.ts`.
+Jamais abrégées (« 12 438 912 », pas « 12,4 M »), avec le séparateur de la langue : pipe `appFullNumber` (`ui/format`). Specs : `format-full-number.spec.ts`, `candidate-video-dialog.component.spec.ts`.
 
 ### 4. Le lecteur intégré
 
