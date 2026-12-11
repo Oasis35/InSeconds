@@ -1956,7 +1956,9 @@
       "loading": "Lecture de la playlist…",
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
-      "play": "Jouer {{title}}"
+      "play": "Jouer {{title}}",
+      "count": "{{ count }} titres",
+      "cappedHelp": "{{ count }} titres : seuls les {{ limit }} premiers sont lus. Pourquoi ?"
     },
     "tile": {
       "label": "Blind test maison",
@@ -2043,6 +2045,7 @@
       "cap": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."
     },
     "warn": {
+      "close": "Fermer",
       "low": {
         "title": "Peu de morceaux retrouvés",
         "body": "{{ found }} morceaux sur {{ read }} existent chez Deezer. Tu retrouveras vite les mêmes."

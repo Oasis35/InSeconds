@@ -215,7 +215,7 @@ public static class ChallengeDraw
 /// <summary>Une playlist de ce créateur, telle que son défi le plus récent la décrit : de quoi la rejouer (<see cref="Code"/> est celui du défi à tirer de nouveau).</summary>
 /// <param name="Kind"><c>deezer</c>, <c>spotify</c> (défi bâti depuis un lien Spotify) ou <c>hand</c> (playlist faite à la main).</param>
 /// <param name="LastActivityAt">La dernière partie sur un défi de cette playlist, sinon la création du plus récent.</param>
-public sealed record MyPlaylistRow(string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt);
+public sealed record MyPlaylistRow(long PlaylistId, string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt);
 
 /// <summary>L'accès aux défis. Pas de repository générique : chaque méthode dit ce qu'elle sert.</summary>
 public interface IChallengeStore

@@ -9,21 +9,23 @@ import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from './my-playlists.component';
 
-const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n) });
+const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n), announcedTracks: null, truncatedAt: null, gone: false });
 const many = (count: number) => Array.from({ length: count }, (_, i) => make(i + 1));
 
 describe('MyPlaylistsComponent', () => {
   let api: FakePlaylistsApi;
   let storage: MemoryStoragePort;
   let opened: unknown[];
+  let sheets: unknown[];
   let answer: boolean | undefined;
 
   function render(playlists: MyPlaylist[]) {
     api = new FakePlaylistsApi();
     storage = new MemoryStoragePort();
     opened = [];
+    sheets = [];
     answer = true;
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(undefined) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(MyPlaylistsComponent);
     fixture.componentRef.setInput('playlists', playlists);
@@ -35,6 +37,21 @@ describe('MyPlaylistsComponent', () => {
     const play = async (index: number) => { el.querySelectorAll<HTMLElement>('[data-testid="row-play"]')[index].click(); await settle(); };
     return { fixture, el, settle, rows, click, play, navigate };
   }
+
+  it('une playlist que le serveur a vue disparaître s\'affiche « introuvable », ▶ éteint', async () => {
+    const { el } = render([{ ...make(1), gone: true }]);
+
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent).toContain('playlists.mine.gone');
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(true);
+  });
+
+  it('la pastille ⚠ d\'une playlist plus longue que le plafond ouvre l\'explication avec ses deux nombres', async () => {
+    const { click } = render([{ ...make(1), announcedTracks: 1500, truncatedAt: 1200 }]);
+
+    await click('row-capped');
+
+    expect(sheets).toEqual([{ announced: new Intl.NumberFormat('fr-FR').format(1500), limit: new Intl.NumberFormat('fr-FR').format(1200) }]);
+  });
 
   it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {
     const { play, navigate } = render(many(2));

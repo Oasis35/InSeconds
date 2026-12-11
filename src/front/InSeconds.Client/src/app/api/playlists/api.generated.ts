@@ -1198,12 +1198,16 @@ export interface MyPlaylistResponse {
     coverUrl: string | undefined;
     kind: string;
     lastActivityAt: Date;
+    announcedTracks?: number | undefined;
+    truncatedAt?: number | undefined;
+    gone?: boolean;
 
     [key: string]: any;
 }
 
 export interface MyPlaylistsResponse {
     playlists: MyPlaylistResponse[];
+    refreshing?: number;
 
     [key: string]: any;
 }

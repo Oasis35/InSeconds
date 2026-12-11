@@ -1,0 +1,235 @@
+using System.Net.Http.Json;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.IntegrationTests.Daily;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace InSeconds.IntegrationTests.Playlists;
+
+/// <summary>
+/// La taille et l'accessibilité des playlists Deezer déjà utilisées : un tirage les lit, l'ouverture de « Tes playlists » met en file la vérification de celles
+/// qui n'ont pas été vues depuis 5 minutes (au plus <c>Playlists:RefreshOnOpenMax</c>, jamais deux fois), et ce que la vérification trouve se lit à la liste
+/// suivante. Une playlist qui a changé fait oublier son cache ; une réponse « indisponible » ne change rien (piège 16).
+/// </summary>
+public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private const long PlaylistId = 9876543210;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private readonly ScriptedPlaylistSource _deezer = new();
+    private GameApi _game = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _game = await GameApi.CreateAsync(
+            await postgres.CreateDatabaseAsync(), tracks: 0, settings: new Dictionary<string, string> { ["Playlists:RefreshOnOpenMax"] = "2" },
+            services =>
+            {
+                services.RemoveAll<IPlaylistSource>();
+                services.AddSingleton<IPlaylistSource>(_deezer);
+            });
+        _game.Time.SetUtcNow(DateTimeOffset.UtcNow);
+    }
+
+    public ValueTask DisposeAsync() => _game.DisposeAsync();
+
+    private async Task<Gamer> NewTesterAsync(string pseudo)
+    {
+        var gamer = await _game.NewPlayerAsync(pseudo);
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{gamer.Id}', 'players.tester', now())");
+        return gamer;
+    }
+
+    private static async Task<PlaylistChallengeResponse> CreateAsync(Gamer gamer, string pasted = "https://www.deezer.com/fr/playlist/9876543210") =>
+        (await (await gamer.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge(pasted), Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+    private static async Task<MyPlaylistsResponse> MineAsync(Gamer gamer) =>
+        (await gamer.Client.GetFromJsonAsync<MyPlaylistsResponse>("/api/playlists/mine", Ct))!;
+
+    /// <summary>
+    /// La file traite une vérification à la fois, avec une pause sur l'horloge de l'API (fausse en test) : on la fait avancer pendant l'attente.
+    /// </summary>
+    private async Task WaitForAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 200 && !condition(); i++)
+        {
+            _game.Time.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.True(condition(), "La vérification n'a pas eu lieu à temps.");
+    }
+
+    private async Task<int> ClaimedCountAsync() =>
+        (int)await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NOT NULL");
+
+    private async Task<Gamer> TesterWithOldPlaylistAsync(string title = "Soirée 90s", int count = 20)
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found(title, count);
+        var alice = await NewTesterAsync("Alice");
+        await CreateAsync(alice);
+        // Plus de cinq minutes : la playlist est « à revérifier ».
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        return alice;
+    }
+
+    [Fact]
+    public async Task UnTirage_NoteLaTailleAnnoncee_EtLaListeNeMetRienEnFileTantQuElleEstRecente()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        var alice = await NewTesterAsync("Alice");
+        await CreateAsync(alice);
+
+        var mine = await MineAsync(alice);
+
+        var line = Assert.Single(mine.Playlists);
+        Assert.Equal((20, null, false, 0), (line.AnnouncedTracks, line.TruncatedAt, line.Gone, mine.Refreshing));
+        Assert.Empty(_deezer.Checked);
+    }
+
+    [Fact]
+    public async Task OuvrirLaListe_VerifieUnePlaylistVueIlYADepuisPlusDeCinqMinutes_EtOublieSonCacheQuandElleAChange()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+        _deezer.Check = new PlaylistCheck.Found(1500);
+
+        var opened = await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+        var next = Assert.Single((await MineAsync(alice)).Playlists);
+
+        Assert.Equal(1, opened.Refreshing);
+        // 1500 titres annoncés : plus que le plafond de lecture (1200 par défaut), la liste le dit.
+        Assert.Equal((1500, 1200, false), (next.AnnouncedTracks, next.TruncatedAt, next.Gone));
+        Assert.Equal([PlaylistId], _deezer.Forgotten);
+    }
+
+    [Fact]
+    public async Task UneTailleInchangee_NOubliePasLeCache()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+        _deezer.Check = new PlaylistCheck.Found(20);
+
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+
+        Assert.Empty(_deezer.Forgotten);
+    }
+
+    [Fact]
+    public async Task UnePlaylistDisparue_EstMarqueeDisparue_EtLeCacheEstOublie()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+        _deezer.Check = new PlaylistCheck.NotFound();
+
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+        var line = Assert.Single((await MineAsync(alice)).Playlists);
+
+        Assert.True(line.Gone);
+        // La dernière taille connue est gardée.
+        Assert.Equal(20, line.AnnouncedTracks);
+        Assert.Equal([PlaylistId], _deezer.Forgotten);
+    }
+
+    [Fact]
+    public async Task Piege16_DeezerQuiNeRepondPas_NeChangeRien()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+        _deezer.Check = new PlaylistCheck.Unavailable();
+
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        var line = Assert.Single((await MineAsync(alice)).Playlists);
+
+        Assert.Equal((20, false), (line.AnnouncedTracks, line.Gone));
+        Assert.Empty(_deezer.Forgotten);
+    }
+
+    [Fact]
+    public async Task UneVerificationEnFile_NEstPasMiseUneSecondeFois()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+
+        var first = await MineAsync(alice);
+        var second = await MineAsync(alice);
+
+        Assert.Equal((1, 0), (first.Refreshing, second.Refreshing));
+    }
+
+    [Fact]
+    public async Task UneOuverture_NeMetEnFileQueRefreshOnOpenMax_LesPlusAnciennesDAbord()
+    {
+        var alice = await NewTesterAsync("Alice");
+        for (var i = 1; i <= 3; i++)
+        {
+            _deezer.Reading = ScriptedPlaylistSource.Found($"Playlist {i}", 20, playlistId: 1000 + i);
+            await CreateAsync(alice, $"https://www.deezer.com/fr/playlist/{1000 + i}");
+            _game.Time.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        var mine = await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Checked.Count == 2);
+
+        // Réglage à 2 : la plus ancienne (1001) puis 1002 ; la 1003 attendra la prochaine ouverture.
+        Assert.Equal(2, mine.Refreshing);
+        Assert.Equal([1001L, 1002L], _deezer.Checked.OrderBy(id => id));
+    }
+
+    [Fact]
+    public async Task UneSpotifyEtUneFaiteALaMain_NeSontJamaisVerifiees()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Ma verte", 20, 25);
+        await CreateAsync(alice, "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM");
+        await alice.Client.PostAsJsonAsync("/api/playlists/custom", new CreateHandMadePlaylist("Ma soirée rock", [1, 2, 3, 4, 5, 6]), Ct);
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+
+        var mine = await MineAsync(alice);
+
+        Assert.Equal(0, mine.Refreshing);
+        Assert.Empty(_deezer.Checked);
+        Assert.All(mine.Playlists, p => Assert.Null(p.AnnouncedTracks));
+    }
+
+    [Fact]
+    public async Task TirerDeNouveau_RelitChezDeezerTantQueLaPlaylistNAPasEteVueDepuisCinqMinutes()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        var first = await CreateAsync(alice);
+
+        // Vue à l'instant : le cache sert.
+        await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
+        Assert.Empty(_deezer.Forgotten);
+
+        // Plus de cinq minutes : le cache est oublié avant la lecture.
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
+        Assert.Equal([PlaylistId], _deezer.Forgotten);
+
+        // Ce tirage vient de la relire : le suivant utilise le cache.
+        await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
+        Assert.Single(_deezer.Forgotten);
+    }
+
+    [Fact]
+    public async Task LaPurge_SupprimeLaTailleDUnePlaylistDontPlusAucunDefiNeSert_EtGardeLesAutres()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        await CreateAsync(alice);
+        await _game.Api.ExecuteAsync("INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks) VALUES (555, 40)");
+
+        await using (var scope = _game.Api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PlaylistsPurgeJob>().RunAsync(Ct);
+
+        var left = await _game.Api.ScalarAsync<string>("SELECT string_agg(playlist_id::text, ',') FROM playlists.playlist_sources");
+        Assert.Equal(PlaylistId.ToString(), left);
+    }
+}

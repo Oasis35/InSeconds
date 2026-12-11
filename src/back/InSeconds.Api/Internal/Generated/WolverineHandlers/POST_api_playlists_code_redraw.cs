@@ -51,6 +51,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
@@ -77,7 +78,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPoolAdditionStore, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
+                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPoolAdditionStore, playlistSource, efPlaylistSourceStore, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Validate(challengeCreation, _playlistsRules);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
@@ -88,7 +89,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

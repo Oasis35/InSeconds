@@ -1,5 +1,5 @@
 import { firstValueFrom } from 'rxjs';
-import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
@@ -32,6 +32,9 @@ function messageKey(outcome: Exclude<CreateOutcome, { kind: 'ok' }>): string {
  * « défi prêt » (titre, image, morceaux vus, « Envoyer à mes amis », « Tirer 5 autres »). Le serveur décide de tout : le droit testeur, la limite de défis, ce qu'est une
  * playlist valide. Le texte collé n'est jamais gardé ni remonté.
  */
+/** Le délai avant de relire « Tes playlists » quand le serveur vient de lancer des vérifications silencieuses (une à la fois, 150 ms d'écart). */
+const REFRESH_RELOAD_MS = 4000;
+
 @Component({
   selector: 'app-new-challenge-page',
   imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, SourceCountComponent, ComposePlaylistComponent, MyPlaylistsComponent],
@@ -46,6 +49,7 @@ export class NewChallengePage {
   private readonly router = inject(Router);
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   /** Les défis dont l'avertissement a déjà été montré : une fois par défi, pas à chaque tap. */
   private readonly warned = new Set<string>();
 
@@ -151,9 +155,18 @@ export class NewChallengePage {
 
   private async loadHub(): Promise<void> {
     const request = ++this.hubRequest;
-    const list = (await this.api.mine()) ?? [];
-    if (request === this.hubRequest) this.hub.set(list);
+    const view = await this.api.mine();
+    if (request !== this.hubRequest) return;
+    this.hub.set(view?.playlists ?? []);
+    // Le serveur vérifie en silence les playlists pas revues depuis un moment : on relit la liste une fois, le temps qu'il ait fini.
+    if (view !== null && view.refreshing > 0 && !this.reloadedAfterRefresh) {
+      this.reloadedAfterRefresh = true;
+      const timer = setTimeout(() => void this.loadHub(), REFRESH_RELOAD_MS);
+      this.destroyRef.onDestroy(() => clearTimeout(timer));
+    }
   }
+
+  private reloadedAfterRefresh = false;
 
   private async run(call: () => Promise<CreateOutcome>): Promise<void> {
     this.busy.set(true);

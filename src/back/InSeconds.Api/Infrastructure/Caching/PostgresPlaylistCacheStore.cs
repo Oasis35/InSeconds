@@ -84,6 +84,21 @@ public sealed class PostgresPlaylistCacheStore(IServiceScopeFactory scopes, ILog
         await db.Database.ExecuteSqlAsync($"DELETE FROM infra.deezer_cache", ct);
     }
 
+    public async Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<InSecondsDbContext>();
+            // starts_with : le préfixe est une clé, jamais un motif LIKE.
+            await db.Database.ExecuteSqlAsync($"DELETE FROM infra.deezer_cache WHERE starts_with(key, {keyPrefix})", ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            CachingLog.StoreFailed(logger, ex, "remove");
+        }
+    }
+
     /// <summary>Les colonnes portent les noms en snake_case de la convention de nommage d'EF (<c>json</c>, <c>age_seconds</c>, <c>stale</c>).</summary>
     private sealed record CacheRow(string Json, double AgeSeconds, bool Stale);
 }

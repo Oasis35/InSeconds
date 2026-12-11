@@ -19,6 +19,10 @@ public sealed class PlaylistsOptions
     public const int DefaultSmallPlaylistTracks = 15;
     public const int DefaultPurgeAfterDays = 90;
     public const int DefaultMaxPlaylistTracksRead = 1200;
+    public const int DefaultRefreshOnOpenAfterMinutes = 5;
+    public const int DefaultRefreshOnOpenMax = 5;
+    public const int DefaultRefreshQueueMax = 200;
+    public const int DefaultRefreshSpacingMs = 150;
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
@@ -34,6 +38,21 @@ public sealed class PlaylistsOptions
 
     /// <summary>Morceaux lus chez Deezer dans une playlist, dans son ordre, par pages (de 10 à 1200, le plafond dur du client Deezer).</summary>
     public int MaxPlaylistTracksRead { get; set; } = DefaultMaxPlaylistTracksRead;
+
+    /// <summary>
+    /// Ouvrir « Tes playlists » ou tirer de nouveau relit en arrière-plan la taille et l'accessibilité des playlists Deezer dont la dernière vérification date de
+    /// plus de ce nombre de minutes (de 0 à 1440 ; 0 : plus aucune vérification, la liste n'affiche que ce qu'un tirage a lu).
+    /// </summary>
+    public int RefreshOnOpenAfterMinutes { get; set; } = DefaultRefreshOnOpenAfterMinutes;
+
+    /// <summary>Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord (de 1 à 20).</summary>
+    public int RefreshOnOpenMax { get; set; } = DefaultRefreshOnOpenMax;
+
+    /// <summary>Vérifications en attente au plus dans toute l'API (de 10 à 2000) : au-delà, on n'en met plus en file, elles seront refaites à une prochaine ouverture.</summary>
+    public int RefreshQueueMax { get; set; } = DefaultRefreshQueueMax;
+
+    /// <summary>Pause entre deux vérifications (de 50 à 2000 ms) : le quota de Deezer est partagé avec les autres tâches.</summary>
+    public int RefreshSpacingMs { get; set; } = DefaultRefreshSpacingMs;
 }
 
 /// <summary>
@@ -53,6 +72,17 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     public int PurgeAfterDays => InRange(options.CurrentValue.PurgeAfterDays, 7, 365, PlaylistsOptions.DefaultPurgeAfterDays);
 
     public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 1200, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
+
+    /// <summary>Le délai après lequel une playlist est « à revérifier » ; <see cref="TimeSpan.Zero"/> : aucune vérification (<see cref="RefreshEnabled"/> faux).</summary>
+    public TimeSpan RefreshAfter => TimeSpan.FromMinutes(InRange(options.CurrentValue.RefreshOnOpenAfterMinutes, 0, 1440, PlaylistsOptions.DefaultRefreshOnOpenAfterMinutes));
+
+    public bool RefreshEnabled => RefreshAfter > TimeSpan.Zero;
+
+    public int RefreshOnOpenMax => InRange(options.CurrentValue.RefreshOnOpenMax, 1, 20, PlaylistsOptions.DefaultRefreshOnOpenMax);
+
+    public int RefreshQueueMax => InRange(options.CurrentValue.RefreshQueueMax, 10, 2000, PlaylistsOptions.DefaultRefreshQueueMax);
+
+    public TimeSpan RefreshSpacing => TimeSpan.FromMilliseconds(InRange(options.CurrentValue.RefreshSpacingMs, 50, 2000, PlaylistsOptions.DefaultRefreshSpacingMs));
 
     /// <summary>Les paliers d'écoute : ceux des règles de manche partagées, donc ceux du défi du jour (même réglage).</summary>
     public IReadOnlyList<decimal> AllowedDurations => round.AllowedDurations;
@@ -247,4 +277,13 @@ internal static partial class PlaylistsLog
 
     [LoggerMessage(EventId = 1901, Level = LogLevel.Information, Message = "{Count} défis playlist purgés (sans partie depuis {Days} jours)")]
     public static partial void ChallengesPurged(ILogger logger, int count, int days);
+
+    [LoggerMessage(EventId = 1902, Level = LogLevel.Debug, Message = "Playlist vérifiée chez Deezer (changée : {Changed})")]
+    public static partial void SourceChecked(ILogger logger, bool changed);
+
+    [LoggerMessage(EventId = 1903, Level = LogLevel.Information, Message = "Playlist Deezer disparue (introuvable ou privée)")]
+    public static partial void SourceGone(ILogger logger);
+
+    [LoggerMessage(EventId = 1904, Level = LogLevel.Debug, Message = "Deezer n'a pas répondu à la vérification d'une playlist : rien ne change")]
+    public static partial void SourceUnavailable(ILogger logger);
 }
