@@ -96,6 +96,9 @@ export const SourcesStore = signalStore(
 
       saveSettings: (enabled: boolean, perRun: number): Promise<AppError | null> => act(() => api.updateSourcesSettings(enabled, perRun)),
 
+      /** L'interrupteur général des clips YouTube et celui de la recherche automatique. */
+      saveYoutube: (enabled: boolean, findClipsEnabled: boolean): Promise<AppError | null> => act(() => api.updateYoutubeSettings(enabled, findClipsEnabled)),
+
       /** Ouvre ou ferme les propositions des contributeurs et fixe le plafond du sas. */
       saveContributions: (enabled: boolean, maxSasToTreat: number): Promise<AppError | null> =>
         act(() => api.updateContributionsSettings(enabled, maxSasToTreat)),

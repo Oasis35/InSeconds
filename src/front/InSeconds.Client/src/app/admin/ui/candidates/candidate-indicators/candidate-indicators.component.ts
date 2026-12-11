@@ -71,9 +71,9 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
       </button>
     }
     @if (open() && expandable()) {
-      <div class="col-span-full lg:col-start-4 lg:col-span-3 flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-6 px-2 pb-2 pt-1" data-testid="candidate-details">
+      <div class="col-span-full lg:col-start-4 lg:col-span-3 flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-3 px-1 pb-2 pt-1" data-testid="candidate-details">
         @if (has('contributors')) {
-          <div class="flex flex-col gap-1" data-testid="candidate-detail-contributors">
+          <div class="flex flex-col gap-1 p-3 rounded-xl" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="candidate-detail-contributors">
             <span class="text-xs" style="color:var(--color-sky)">{{ 'admin.candidates.dataSource.contributors' | translate }}</span>
             @if (inVote()) {
               <span class="flex flex-col gap-1" data-testid="candidate-votes" [attr.data-ready]="candidate().voteResultReady ? 'true' : 'false'">
@@ -98,15 +98,19 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
           </div>
         }
         @if (has('players')) {
-          <div class="flex flex-col gap-1" data-testid="candidate-detail-players">
+          <div class="flex flex-col gap-1 p-3 rounded-xl" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="candidate-detail-players">
             <span class="text-xs" style="color:var(--color-sky)">{{ 'admin.candidates.dataSource.players' | translate }}</span>
             <span class="text-xs" style="color:var(--text-muted)" data-testid="candidate-found-detail">{{
               'admin.candidates.indicator.foundDetail' | translate: { answers: candidate().artistAnswerCount, tracks: candidate().artistPoolTrackCount } }}</span>
           </div>
         }
         @if (has('deezer')) {
-          <div class="flex flex-col gap-1" data-testid="candidate-deezer-detail">
-            <span class="text-xs" style="color:var(--color-violet)">{{ 'admin.candidates.dataSource.deezer' | translate }}</span>
+          <div class="flex flex-col gap-1 p-3 rounded-xl" style="background:var(--bg-surface);border:1px solid rgb(var(--rgb-violet) / 0.45)" data-testid="candidate-deezer-detail">
+            <span class="flex items-center h-5" data-testid="candidate-deezer-logo">
+              <span class="block w-5 h-5 overflow-hidden shrink-0 lg:hidden"><img src="logos/deezer.svg" alt="" aria-hidden="true" class="block h-5 w-auto max-w-none" /></span>
+              <img src="logos/deezer.svg" alt="" aria-hidden="true" class="hidden lg:block h-5 w-auto" />
+              <span class="sr-only">{{ 'admin.candidates.dataSource.deezer' | translate }}</span>
+            </span>
             <span class="text-xs tabular-nums" style="color:var(--text-muted)">
               @if (candidate().rank !== null) {
                 <span data-testid="candidate-rank">{{ 'admin.candidates.indicator.rank' | translate }} <span style="color:var(--text-hi)">{{ candidate().rank! | appCompact }}</span></span>
@@ -122,7 +126,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
           </div>
         }
         @if (has('youtube') && presentation(); as shown) {
-          <div class="lg:col-span-3 flex flex-col gap-1">
+          <div class="lg:col-span-3 flex flex-col gap-1 p-3 rounded-xl" style="background:var(--bg-surface);border:1px solid rgb(var(--rgb-youtube) / 0.4)" data-testid="candidate-youtube-card">
             <app-candidate-youtube-panel [presentation]="shown" [videoId]="candidate().youtubeVideoId" [artist]="candidate().artist" [title]="candidate().title"
               [video]="video()" [flow]="videoFlow()"
               (watchVideo)="watchVideo.emit()" (previewRequested)="videoPreviewRequested.emit($event)" (saveRequested)="videoSaveRequested.emit($event)"
@@ -153,12 +157,6 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
             @default {
               @if (views() !== null) {
                 <span class="text-sm tabular-nums whitespace-nowrap shrink-0" style="color:var(--text-hi)" [attr.data-testid]="'candidate-youtube-views' + suffix">{{ views() | appFullNumber }}</span>
-              }
-              @if (state === 'ambiguous') {
-                <span class="inline-flex items-center gap-1.5 min-w-0" [attr.data-testid]="'candidate-youtube-ambiguous-mark' + suffix">
-                  <span class="block w-2 h-2 rounded-full shrink-0" style="background:var(--color-warn)" aria-hidden="true"></span>
-                  <span class="text-sm leading-tight lg:sr-only" style="color:var(--color-warn)">{{ 'admin.candidates.indicator.youtubeAmbiguous' | translate }}</span>
-                </span>
               }
             }
           }

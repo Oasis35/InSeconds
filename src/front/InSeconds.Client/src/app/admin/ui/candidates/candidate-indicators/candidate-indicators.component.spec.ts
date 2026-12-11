@@ -168,12 +168,12 @@ describe('CandidateIndicatorsComponent', () => {
       expect(toggled).toEqual([1]);
     });
 
-    it('plusieurs vidéos : les vues et le point ambre, le mot seulement sous lg', () => {
+    it('plusieurs vidéos : les vues seulement, ni point ni mot dans la ligne (l\'alerte est dans le détail)', () => {
       const { q } = render(candidate({ youtubeVideoId: 'abc', youtubeState: 'ambiguous' }), false, { videosConfigured: true, video: videoDetail({ views: 847_220 }) });
 
       expect(q('candidate-youtube-ambiguous')).not.toBeNull();
       expect(q('candidate-youtube-views')).not.toBeNull();
-      expect(q('candidate-youtube-ambiguous-mark')!.querySelector('.lg\\:sr-only')).not.toBeNull();
+      expect(q('candidate-youtube-ambiguous-mark')).toBeNull();
     });
 
     it('introuvable, et vidéo indisponible (identifiant absent de la lecture)', () => {
@@ -296,7 +296,7 @@ describe('CandidateIndicatorsComponent', () => {
     fixture.componentInstance.videoRemoveRequested.subscribe(() => removed.push(1));
 
     const blocks = Array.from(el.querySelectorAll('[data-testid="candidate-details"] > div')).map(b => b.getAttribute('data-testid') ?? 'youtube');
-    expect(blocks[blocks.length - 1]).toBe('youtube');
+    expect(blocks[blocks.length - 1]).toBe('candidate-youtube-card');
     q('candidate-youtube-watch')!.click();
     q('candidate-youtube-remove')!.click();
 

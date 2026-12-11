@@ -3377,6 +3377,60 @@ export class CatalogueClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * @return OK
+     */
+    updateYoutubeSettings(body: UpdateYoutubeSettings): Observable<YoutubeSettingsResponse> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/sources/youtube-settings";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateYoutubeSettings(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateYoutubeSettings(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<YoutubeSettingsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<YoutubeSettingsResponse>;
+        }));
+    }
+
+    protected processUpdateYoutubeSettings(response: HttpResponseBase): Observable<YoutubeSettingsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as YoutubeSettingsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 export interface AddCandidates {
@@ -3951,6 +4005,20 @@ export interface YoutubeSourceStatus {
     findClipsEnabled: boolean;
     searchesToday: number;
     pendingCount: number;
+
+    [key: string]: any;
+}
+
+export interface UpdateYoutubeSettings {
+    enabled: boolean;
+    findClipsEnabled: boolean;
+
+    [key: string]: any;
+}
+
+export interface YoutubeSettingsResponse {
+    enabled: boolean;
+    findClipsEnabled: boolean;
 
     [key: string]: any;
 }

@@ -43,9 +43,10 @@ describe('CandidateYoutubePanelComponent', () => {
 
     expect(q('candidate-youtube-panel')!.getAttribute('data-variant')).toBe('found');
     expect(q('candidate-youtube-logo')).not.toBeNull();
-    // Logo décoratif : le nom vient d'un texte traduit, jamais d'un alt en dur.
-    expect(q('candidate-youtube-logo')!.getAttribute('alt')).toBe('');
-    expect(q('candidate-youtube-logo')!.getAttribute('aria-hidden')).toBe('true');
+    // Logos décoratifs (l'icône seule sur mobile, le logo complet sur PC) : le nom vient d'un texte traduit, jamais d'un alt en dur.
+    const logos = Array.from(q('candidate-youtube-logo')!.querySelectorAll('img'));
+    expect(logos.map(i => i.getAttribute('src'))).toEqual(['logos/youtube-icon.png', 'logos/youtube-logo.png']);
+    expect(logos.every(i => i.getAttribute('alt') === '' && i.getAttribute('aria-hidden') === 'true')).toBe(true);
     expect(q('candidate-youtube-panel')!.querySelector('.sr-only')!.textContent).toContain('admin.candidates.dataSource.youtube');
     expect(q('candidate-youtube-title')!.textContent).toContain('Wonderwall');
     const meta = q('candidate-youtube-meta')!.textContent!;

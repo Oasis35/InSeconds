@@ -1248,7 +1248,6 @@
         "youtube": "YouTube"
       },
       "indicator": {
-        "youtubeAmbiguous": "several videos",
         "youtubeMissing": "not found",
         "youtubeGone": "video unavailable",
         "youtubeUnavailable": "unavailable for now",
@@ -1385,10 +1384,6 @@
         "closed": "Off",
         "openF": "On",
         "closedF": "Off",
-        "settingsHelp": "These two settings are changed in the settings (Catalogue:Youtube:*), not here.",
-        "key": "API key",
-        "keyPresent": "present",
-        "keyAbsent": "absent",
         "searches": "Searches today",
         "pending": "Candidates waiting for their clip",
         "find": "Find clips now",
