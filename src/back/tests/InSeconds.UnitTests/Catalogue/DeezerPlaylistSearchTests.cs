@@ -13,6 +13,7 @@ public class DeezerPlaylistSearchTests
 
     private static DeezerPlaylistSource Source(SearchLookup search, TrackMetadataLookup metadata) =>
         new(new CachedTrackListSource(new NoLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new NoLists(),
             new CachedTrackSearch(new Search(search), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
             new Metadata(metadata), new NoShortLinks(), new NoPreviews(), new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()));
 

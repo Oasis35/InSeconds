@@ -14,9 +14,12 @@ public class DeezerPlaylistSourceTests
         new(id, artist, title, preview, cover, null, null, null);
 
     private static DeezerPlaylistSource Source(
-        FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null) =>
-        new(new CachedTrackListSource(lists ?? new FakeLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+        FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null)
+    {
+        lists ??= new FakeLists();
+        return new(new CachedTrackListSource(lists, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), lists,
             new CachedTrackSearch(new NoSearch(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoMetadata(), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
+    }
 
     [Theory]
     [InlineData("123456")]

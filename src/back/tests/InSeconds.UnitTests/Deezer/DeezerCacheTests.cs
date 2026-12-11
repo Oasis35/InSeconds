@@ -303,6 +303,13 @@ public class DeezerCacheTests
             Rows.Clear();
             return Task.CompletedTask;
         }
+
+        public Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default)
+        {
+            foreach (var key in Rows.Keys.Where(k => k.StartsWith(keyPrefix, StringComparison.Ordinal)).ToList())
+                Rows.Remove(key);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class ScriptedLists(PlaylistInfoLookup info, TrackListLookup tracks) : ITrackListSource

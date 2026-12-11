@@ -4,6 +4,7 @@ using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
@@ -13,35 +14,80 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// ce qui crée un nouveau défi sur la même playlist. Rien qui identifie un morceau (piège 31).
 /// </summary>
 /// <param name="Kind"><c>deezer</c>, <c>spotify</c> ou <c>hand</c> (faite à la main).</param>
-public sealed record MyPlaylistResponse(string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt);
+/// <param name="AnnouncedTracks">Pour une playlist Deezer : le nombre de morceaux que Deezer annonçait à la dernière lecture ou vérification ; <c>null</c> tant qu'on ne l'a pas lu, et pour les autres.</param>
+/// <param name="TruncatedAt">Quand <paramref name="AnnouncedTracks"/> dépasse le plafond de lecture : ce plafond (seuls les premiers morceaux sont lus) ; <c>null</c> sinon.</param>
+/// <param name="Gone">Deezer a dit que la playlist n'existe plus ou n'est plus publique.</param>
+public sealed record MyPlaylistResponse(
+    string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int? AnnouncedTracks = null, int? TruncatedAt = null, bool Gone = false);
 
-public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists);
+/// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
+public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0);
 
 /// <param name="Allowed">Le joueur a le droit testeur.</param>
-public sealed record MyPlaylistsLoaded(bool Allowed, IReadOnlyList<MyPlaylistRow> Rows);
+/// <param name="Infos">Ce que l'on sait de ses playlists Deezer (taille, accessibilité).</param>
+/// <param name="Claimed">Les playlists Deezer dont la vérification vient d'être mise en file.</param>
+public sealed record MyPlaylistsLoaded(
+    bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed);
 
 public static class MyPlaylistsEndpoint
 {
-    public static async Task<MyPlaylistsLoaded> LoadAsync(ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, CancellationToken ct)
+    public static async Task<MyPlaylistsLoaded> LoadAsync(
+        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, PlaylistsRules rules,
+        PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
-            return new MyPlaylistsLoaded(false, []);
-        return new MyPlaylistsLoaded(true, await store.PlaylistsOfCreatorAsync(playerId, ct));
+            return new MyPlaylistsLoaded(false, [], new Dictionary<long, PlaylistSourceInfo>(), []);
+
+        var rows = await store.PlaylistsOfCreatorAsync(playerId, ct);
+        var deezerIds = rows.Where(r => r.Kind == "deezer").Select(r => r.PlaylistId).ToList();
+        var infos = await sources.FindAsync(deezerIds, ct);
+
+        // Les vérifier en arrière-plan : celles dont la dernière vérification est ancienne, les plus anciennes d'abord, au plus RefreshOnOpenMax, et seulement
+        // sous le plafond de la file. Ce que la vérification trouve se voit à la prochaine ouverture (ou à la relecture de la liste).
+        var claimed = new List<long>();
+        if (rules.RefreshEnabled && deezerIds.Count > 0)
+        {
+            var granted = backlog.TryReserve(rules.RefreshOnOpenMax, rules.RefreshQueueMax);
+            if (granted > 0)
+            {
+                var now = time.GetUtcNow();
+                claimed.AddRange(await sources.ClaimStaleAsync(deezerIds, now - rules.RefreshAfter, now, granted, ct));
+                backlog.Release(granted - claimed.Count);
+            }
+        }
+
+        return new MyPlaylistsLoaded(true, rows, infos, claimed);
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
 
     /// <summary>
-    /// <c>GET /api/playlists/mine</c> : les playlists que ce créateur a déjà mises en défi, une ligne par playlist (titre, image, origine, dernière activité), de la plus
-    /// récente à la moins récente, pour les rejouer sans recoller le lien (droit testeur). 403 <c>playlists.not_allowed</c>.
+    /// <c>GET /api/playlists/mine</c> : les playlists que ce créateur a déjà mises en défi, une ligne par playlist (titre, image, origine, dernière activité, et pour
+    /// une playlist Deezer son nombre de titres, l'avertissement « plus longue que le plafond » et si elle a disparu), de la plus récente à la moins récente, pour
+    /// les rejouer sans recoller le lien (droit testeur). Met en file la vérification des playlists Deezer dont la dernière date de plus de
+    /// <c>Playlists:RefreshOnOpenAfterMinutes</c>, sans attendre son résultat. 403 <c>playlists.not_allowed</c>.
     /// </summary>
     [Authorize]
     [WolverineGet("/api/playlists/mine", OperationId = "getMyPlaylists")]
     [EnableRateLimiting(RateLimitPolicies.PlaylistsWrite)]
+    [ProducesResponseType<MyPlaylistsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static MyPlaylistsResponse Get([NotBody] MyPlaylistsLoaded loaded) =>
-        new([.. loaded.Rows.Select(r => new MyPlaylistResponse(r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt))]);
+    public static (MyPlaylistsResponse, OutgoingMessages) Get([NotBody] MyPlaylistsLoaded loaded, PlaylistsRules rules)
+    {
+        var playlists = loaded.Rows.Select(r =>
+        {
+            var info = r.Kind == "deezer" ? loaded.Infos.GetValueOrDefault(r.PlaylistId) : null;
+            var announced = info?.AnnouncedTracks;
+            return new MyPlaylistResponse(
+                r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt, announced, announced > rules.MaxPlaylistTracksRead ? rules.MaxPlaylistTracksRead : null, info?.Gone ?? false);
+        }).ToList();
+
+        var messages = new OutgoingMessages();
+        foreach (var id in loaded.Claimed)
+            messages.Add(new RefreshPlaylistSource(id));
+        return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count), messages);
+    }
 }

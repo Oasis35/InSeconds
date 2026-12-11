@@ -321,6 +321,7 @@ public class SpotifyPlaylistTests
         var spotifySource = Source(Playlist(2), deezerSearch, out var spotify);
         var deezer = new DeezerPlaylistSource(
             new CachedTrackListSource(new EmptyLists(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new EmptyLists(),
             new CachedTrackSearch(deezerSearch, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoMetadata(), new NoShortLinks(), new NoPreviews(),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()));
         var router = new PlaylistSourceRouter(deezer, spotifySource);

@@ -14,12 +14,14 @@ public sealed record PurgeUnplayedChallenges;
 public static class PurgeUnplayedChallengesHandler
 {
     public static async Task<int> Handle(
-        PurgeUnplayedChallenges command, IChallengeStore store, IPoolAdditionStore additions, PlaylistsRules rules, TimeProvider time, ILogger<PurgeUnplayedChallenges> logger, CancellationToken ct)
+        PurgeUnplayedChallenges command, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSourceStore sources, PlaylistsRules rules, TimeProvider time, ILogger<PurgeUnplayedChallenges> logger, CancellationToken ct)
     {
         var cutoff = time.GetUtcNow().AddDays(-rules.PurgeAfterDays);
         var count = await store.DeleteUnplayedSinceAsync(cutoff, ct);
         // Les morceaux ajoutés à la main à une playlist dont plus aucun défi n'existe partent avec elle.
         await additions.DeleteOrphansAsync(ct);
+        // Et la taille connue d'une playlist Deezer dont plus aucun défi ne se sert.
+        await sources.DeleteOrphansAsync(ct);
         PlaylistsLog.ChallengesPurged(logger, count, rules.PurgeAfterDays);
         return count;
     }

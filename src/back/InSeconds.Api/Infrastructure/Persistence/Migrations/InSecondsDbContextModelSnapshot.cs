@@ -1413,6 +1413,41 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaylistSource", b =>
+                {
+                    b.Property<long>("PlaylistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("playlist_id");
+
+                    b.Property<int?>("AnnouncedTracks")
+                        .HasColumnType("integer")
+                        .HasColumnName("announced_tracks");
+
+                    b.Property<DateTimeOffset>("CheckedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at")
+                        .HasDefaultValueSql("'epoch'::timestamptz");
+
+                    b.Property<bool>("Gone")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("gone");
+
+                    b.Property<DateTimeOffset?>("RefreshClaimedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refresh_claimed_at");
+
+                    b.HasKey("PlaylistId")
+                        .HasName("pk_playlist_sources");
+
+                    b.HasIndex("CheckedAt")
+                        .HasDatabaseName("ix_playlist_sources_checked_at");
+
+                    b.ToTable("playlist_sources", "playlists");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PoolAddition", b =>
                 {
                     b.Property<Guid>("CreatorId")

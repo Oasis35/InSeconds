@@ -64,6 +64,18 @@ public sealed class CachedTrackListSource(
         return raw is not null && tracks is null ? raw : new TrackListLookup.Found(tracks!);
     }
 
+    /// <summary>
+    /// Oublie ce que le cache sait de cette playlist (titre, taille et morceaux, aux deux niveaux) : sa prochaine lecture se fait chez Deezer. Appelé quand on
+    /// sait qu'elle a changé. <paramref name="limit"/> est celui de la lecture (la clé des morceaux le porte) ; une entrée d'une autre limite expire d'elle-même.
+    /// </summary>
+    public async Task ForgetPlaylistAsync(long playlistId, int limit, CancellationToken ct = default)
+    {
+        cache.Remove($"deezer:playlist:{playlistId}:info");
+        cache.Remove($"deezer:playlist:{playlistId}:tracks:{limit}");
+        if (store is not null)
+            await store.RemoveByPrefixAsync($"deezer:playlist:{playlistId}:", ct);
+    }
+
     /// <summary>Le palmarès change tout le temps et ne sert qu'aux suggestions : jamais mis en cache.</summary>
     public Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default) =>
         inner.GetChartTracksAsync(limit, ct);
