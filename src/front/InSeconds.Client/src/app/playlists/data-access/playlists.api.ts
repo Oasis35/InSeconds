@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
 import { toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
-import { MyPlaylist, PlaylistKind } from '../domain/my-playlists';
+import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
 const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable'] as const;
@@ -50,10 +50,10 @@ export class PlaylistsApi {
   }
 
   /** « Tes playlists » : les playlists déjà collées, la plus récemment active d'abord ; `null` si la lecture échoue (l'écran retombe sur le formulaire). */
-  async mine(): Promise<MyPlaylist[] | null> {
+  async mine(): Promise<MyPlaylistsView | null> {
     try {
       const response = await firstValueFrom(this.client.getMyPlaylists());
-      return response.playlists.map(toMyPlaylist);
+      return { playlists: response.playlists.map(toMyPlaylist), refreshing: response.refreshing ?? 0 };
     } catch {
       return null;
     }
@@ -114,6 +114,7 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
   return {
     code: response.code, title: response.playlistTitle, coverUrl: response.playlistCoverUrl ?? null,
     playableTracks: response.playableTracks, seenTracks: response.seenTracks, smallPlaylist: response.smallPlaylist,
+    truncatedFrom: response.truncatedFrom ?? null, truncatedAt: response.truncatedAt ?? null,
     sourceTracks: response.sourceTracks ?? null, sourceCapped: response.sourceCapped ?? false,
     lostTracks: (response.lostTracks ?? []).map(l => ({ artist: l.artist, title: l.title })),
   };
@@ -121,5 +122,8 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
 
 function toMyPlaylist(row: MyPlaylistResponse): MyPlaylist {
   const kind: PlaylistKind = row.kind === 'spotify' || row.kind === 'hand' ? row.kind : 'deezer';
-  return { code: row.code, title: row.title, coverUrl: row.coverUrl ?? null, kind, lastActivityAt: new Date(row.lastActivityAt) };
+  return {
+    code: row.code, title: row.title, coverUrl: row.coverUrl ?? null, kind, lastActivityAt: new Date(row.lastActivityAt),
+    announcedTracks: row.announcedTracks ?? null, truncatedAt: row.truncatedAt ?? null, gone: row.gone ?? false,
+  };
 }

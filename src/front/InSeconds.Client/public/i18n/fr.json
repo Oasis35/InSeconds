@@ -1903,7 +1903,7 @@
       },
       "afterGame": {
         "title": "Ta partie est sur ce téléphone",
-        "body": "Un compte la garde, avec ta série, et te laisse défier tes amis."
+        "body": "Un compte la garde, avec ta série, et te laisse jouer avec tes amis dans un groupe."
       },
       "freezeMiss": {
         "title": "Tu aurais gagné un gel",
@@ -1956,7 +1956,9 @@
       "loading": "Lecture de la playlist…",
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
-      "play": "Jouer {{title}}"
+      "play": "Jouer {{title}}",
+      "count": "{{ count }} titres",
+      "cappedHelp": "{{ count }} titres : seuls les {{ limit }} premiers sont lus. Pourquoi ?"
     },
     "tile": {
       "label": "Blind test maison",
@@ -2043,9 +2045,14 @@
       "cap": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."
     },
     "warn": {
+      "close": "Fermer",
       "low": {
         "title": "Peu de morceaux retrouvés",
         "body": "{{ found }} morceaux sur {{ read }} existent chez Deezer. Tu retrouveras vite les mêmes."
+      },
+      "capped": {
+        "title": "Playlist très longue",
+        "body": "{{ announced }} titres, c'est beaucoup ! Seuls les {{ limit }} premiers sont lus, c'est voulu. Pour jouer avec toute la playlist, contacte-nous : contact@inseconds.cc"
       },
       "small": {
         "title": "Petite playlist",
@@ -2141,7 +2148,7 @@
       "title": "Joue contre tes amis",
       "body": "Crée un groupe, envoie le lien : vous vous retrouvez dans le même classement.",
       "create": "Créer un groupe",
-      "guestBody": "Un classement privé entre amis. Il faut un compte pour en faire partie.",
+      "guestBody": "Crée un groupe, envoie le lien : vous vous retrouvez dans le même classement chaque jour. Il suffit d'un compte.",
       "createAccount": "Créer un compte"
     },
     "home": {

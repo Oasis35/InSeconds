@@ -29,6 +29,12 @@ describe('PlayWarningComponent', () => {
     expect(render({ kind: 'small', playable: 9, read: null, lost: 0 }).el.textContent).toContain('playlists.warn.small.body');
   });
 
+  it('une playlist plus longue que le plafond dit que ce n\'est pas un bug', () => {
+    const { el } = render({ kind: 'capped', playable: 600, read: null, lost: 0, announced: 1500, limit: 1200 });
+
+    expect(el.textContent).toContain('playlists.warn.capped.body');
+  });
+
   it('propose « Retrouver les perdus » seulement s\'il y en a, et ferme sur « find »', () => {
     const { el, closed } = render({ kind: 'low', playable: 38, read: 100, lost: 62 });
 

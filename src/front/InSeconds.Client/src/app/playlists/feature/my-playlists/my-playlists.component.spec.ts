@@ -1,23 +1,31 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
-import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from './my-playlists.component';
 
-const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n) });
+const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n), announcedTracks: null, truncatedAt: null, gone: false });
 const many = (count: number) => Array.from({ length: count }, (_, i) => make(i + 1));
 
 describe('MyPlaylistsComponent', () => {
   let api: FakePlaylistsApi;
   let storage: MemoryStoragePort;
+  let opened: unknown[];
+  let sheets: unknown[];
+  let answer: boolean | undefined;
 
   function render(playlists: MyPlaylist[]) {
     api = new FakePlaylistsApi();
     storage = new MemoryStoragePort();
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    opened = [];
+    sheets = [];
+    answer = true;
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(undefined) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(MyPlaylistsComponent);
     fixture.componentRef.setInput('playlists', playlists);
@@ -30,6 +38,21 @@ describe('MyPlaylistsComponent', () => {
     return { fixture, el, settle, rows, click, play, navigate };
   }
 
+  it('une playlist que le serveur a vue disparaître s\'affiche « introuvable », ▶ éteint', async () => {
+    const { el } = render([{ ...make(1), gone: true }]);
+
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent).toContain('playlists.mine.gone');
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(true);
+  });
+
+  it('la pastille ⚠ d\'une playlist plus longue que le plafond ouvre l\'explication avec ses deux nombres', async () => {
+    const { click } = render([{ ...make(1), announcedTracks: 1500, truncatedAt: 1200 }]);
+
+    await click('row-capped');
+
+    expect(sheets).toEqual([{ announced: new Intl.NumberFormat('fr-FR').format(1500), limit: new Intl.NumberFormat('fr-FR').format(1200) }]);
+  });
+
   it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {
     const { play, navigate } = render(many(2));
 
@@ -37,6 +60,51 @@ describe('MyPlaylistsComponent', () => {
 
     expect(api.calls).toEqual(['redraw:C1']);
     expect(navigate).toHaveBeenCalledWith(['/p', 'ABCD2345'], { state: { autoStart: true } });
+  });
+
+  it('▶ prévient avant de jouer quand la playlist relue dépasse le plafond, et « Autre playlist » ne lance rien', async () => {
+    const { play, navigate } = render(many(1));
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 600, truncatedFrom: 1500, truncatedAt: 1200 } }];
+    answer = false;
+
+    await play(0);
+
+    expect(opened).toEqual([{ kind: 'capped', playable: 600, read: null, lost: 0, announced: 1500, limit: 1200 }]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('▶ : fermer l\'avertissement sans choisir (Échap) ne lance rien', async () => {
+    const { play, navigate } = render(many(1));
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, truncatedFrom: 1500, truncatedAt: 1200 } }];
+    answer = undefined;
+
+    await play(0);
+
+    expect(opened).toHaveLength(1);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('▶ ne répète pas l\'avertissement « petite playlist » à chaque tirage', async () => {
+    const { play, navigate } = render(many(1));
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 12, smallPlaylist: true } }];
+
+    await play(0);
+
+    expect(opened).toEqual([]);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('▶ ne prévient pas quand la playlist n\'a pas changé, et joue sur « Jouer quand même »', async () => {
+    const { play, navigate } = render(many(2));
+
+    await play(0);
+    expect(opened).toEqual([]);
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, truncatedFrom: 1500, truncatedAt: 1200 } }];
+    await play(1);
+    expect(opened).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledTimes(2);
   });
 
   it('une playlist disparue passe « à réparer », se retient et se filtre', async () => {

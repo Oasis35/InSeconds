@@ -1,10 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { RepairMemory } from '../../data-access/repair-memory';
+import { CreatedChallenge, playWarning } from '../../domain/challenge';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
+import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
+import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 
 /**
@@ -22,6 +27,8 @@ export class MyPlaylistsComponent {
 
   private readonly api = inject(PlaylistsApi);
   private readonly router = inject(Router);
+  private readonly modal = inject(ModalService);
+  private readonly injector = inject(Injector);
   private readonly memory = inject(RepairMemory);
   private readonly language = inject(LanguageService);
 
@@ -64,9 +71,32 @@ export class MyPlaylistsComponent {
     return relativeDays(playlist.lastActivityAt, new Date(), this.language.current());
   }
 
+  protected readonly locale = computed(() => (this.language.current() === 'en' ? 'en-GB' : 'fr-FR'));
+
   protected stateOf(playlist: MyPlaylist): PlaylistRowState {
     if (this.loadingCode() === playlist.code) return 'loading';
-    return this.repairs()[playlist.code] ?? 'ready';
+    // Ce que le joueur a vu sur cet appareil prime ; sinon la dernière vérification du serveur.
+    return this.repairs()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
+  }
+
+  /** La pastille ⚠ : pourquoi seuls les premiers titres de cette playlist sont lus. */
+  protected explain(playlist: MyPlaylist): void {
+    if (playlist.announcedTracks === null || playlist.truncatedAt === null) return;
+    this.modal.openSheet<void, CappedPlaylistData, CappedPlaylistSheetComponent>(CappedPlaylistSheetComponent, {
+      data: { announced: new Intl.NumberFormat(this.locale()).format(playlist.announcedTracks), limit: new Intl.NumberFormat(this.locale()).format(playlist.truncatedAt) },
+      injector: this.injector,
+    });
+  }
+
+  /** L'avertissement « playlist trop longue » de la playlist relue, s'il y a lieu : `true` pour jouer (rien à dire, ou « Jouer quand même »), `false` pour renoncer. */
+  private async confirmPlay(challenge: CreatedChallenge): Promise<boolean> {
+    const kind = playWarning(challenge);
+    if (kind !== 'capped') return true;
+    const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
+      data: { kind, playable: challenge.playableTracks, read: challenge.sourceTracks, lost: 0, announced: challenge.truncatedFrom, limit: challenge.truncatedAt },
+      injector: this.injector,
+    });
+    return (await firstValueFrom(ref.closed)) === true;
   }
 
   /** ▶ : un nouveau tirage sur la playlist, puis le jeu sur son premier morceau. */
@@ -79,6 +109,9 @@ export class MyPlaylistsComponent {
     switch (outcome.kind) {
       case 'ok':
         this.repairs.set(this.memory.clear(playlist.code));
+        // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu, pour éviter
+        // la frustration. Les autres avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
+        if (!(await this.confirmPlay(outcome.challenge))) break;
         await this.router.navigate(['/p', outcome.challenge.code], { state: { autoStart: true } });
         break;
       case 'playlist_not_found':

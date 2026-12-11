@@ -184,7 +184,7 @@ describe('NewChallengePage', () => {
     await click('challenge-play');
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 0 }]);
+    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 0, announced: null, limit: null }]);
     expect(navigate).toHaveBeenCalledTimes(2);
   });
 
@@ -196,9 +196,21 @@ describe('NewChallengePage', () => {
 
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null, lost: 0 }]);
+    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null, lost: 0, announced: null, limit: null }]);
     expect(navigate).not.toHaveBeenCalled();
     expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+  });
+
+  it('« Jouer » prévient d\'une playlist plus longue que le plafond de lecture, avec ce qu\'elle annonce et ce qui est lu', async () => {
+    const { submit, click, navigate } = render();
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 600, truncatedFrom: 1500, truncatedAt: 1200 } }];
+    await submit('https://link.deezer.com/s/3xK9');
+    answer = true;
+
+    await click('challenge-play');
+
+    expect(opened).toEqual([{ kind: 'capped', playable: 600, read: null, lost: 0, announced: 1500, limit: 1200 }]);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('quand tout a été vu, « Ajoute une autre playlist » ramène au formulaire vide', async () => {
@@ -264,7 +276,7 @@ describe('NewChallengePage', () => {
 
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 2 }]);
+    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 2, announced: null, limit: null }]);
     expect(sheets).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -288,7 +300,7 @@ describe('NewChallengePage', () => {
   });
 
   describe('Tes playlists', () => {
-    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date() }];
+    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date(), announcedTracks: null, truncatedAt: null, gone: false }];
 
     it('sans playlist, le formulaire est déplié et rien d\'autre', async () => {
       const { el, settle } = render();
@@ -311,6 +323,28 @@ describe('NewChallengePage', () => {
       expect(el.querySelector('[data-testid="my-playlists"]')).not.toBeNull();
       await click('mine-add');
       expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+    });
+
+    it('relit la liste une seule fois quand le serveur a lancé des vérifications silencieuses', async () => {
+      api = new FakePlaylistsApi();
+      api.mineOutcome = MINE;
+      api.mineRefreshing = 2;
+      const realSetTimeout = globalThis.setTimeout;
+      const reloads: (() => void)[] = [];
+      vi.spyOn(globalThis, 'setTimeout').mockImplementation(((handler: () => void, delay?: number) => {
+        if (delay === 4000) { reloads.push(handler); return 0 as unknown as ReturnType<typeof setTimeout>; }
+        return realSetTimeout(handler, delay);
+      }) as typeof setTimeout);
+      const { settle } = render('account', api);
+      await settle();
+      expect(api.mineCalls).toBe(1);
+      expect(reloads).toHaveLength(1);
+
+      reloads[0]();
+      await settle();
+
+      expect(api.mineCalls).toBe(2);
+      expect(reloads).toHaveLength(1);
     });
 
     it('une lecture en échec retombe sur le formulaire', async () => {

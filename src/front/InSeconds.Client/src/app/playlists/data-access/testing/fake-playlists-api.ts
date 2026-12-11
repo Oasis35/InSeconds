@@ -1,10 +1,10 @@
 import { CreatedChallenge, LostTrack, SearchHit } from '../../domain/challenge';
-import { MyPlaylist } from '../../domain/my-playlists';
+import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
 import { AddOutcome, CreateOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
-  playableTracks: 42, seenTracks: 5, smallPlaylist: false, sourceTracks: null, sourceCapped: false, lostTracks: [],
+  playableTracks: 42, seenTracks: 5, smallPlaylist: false, truncatedFrom: null, truncatedAt: null, sourceTracks: null, sourceCapped: false, lostTracks: [],
 };
 
 /** Un faux adaptateur de l'API Playlists : il rend, dans l'ordre, ce qu'on lui a posé (puis un défi par défaut) et note les appels. */
@@ -28,9 +28,12 @@ export class FakePlaylistsApi {
   mineOutcome: MyPlaylist[] | null = [];
   mineCalls = 0;
 
-  mine(): Promise<MyPlaylist[] | null> {
+  /** Les vérifications silencieuses que la liste annonce (la page relit la liste une fois quand c'est plus que 0). */
+  mineRefreshing = 0;
+
+  mine(): Promise<MyPlaylistsView | null> {
     this.mineCalls++;
-    return Promise.resolve(this.mineOutcome);
+    return Promise.resolve(this.mineOutcome === null ? null : { playlists: this.mineOutcome, refreshing: this.mineRefreshing });
   }
 
   /** Les résultats de la prochaine recherche (un tableau vide par défaut), ou une panne. */

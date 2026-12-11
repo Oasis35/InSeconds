@@ -381,6 +381,16 @@
         ],
         "operationId": "getMyPlaylists",
         "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPlaylistsResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -407,16 +417,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyPlaylistsResponse"
                 }
               }
             }
@@ -1258,6 +1258,24 @@
           "lastActivityAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "announcedTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "truncatedAt": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "gone": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -1272,6 +1290,11 @@
             "items": {
               "$ref": "#/components/schemas/MyPlaylistResponse"
             }
+          },
+          "refreshing": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -1386,6 +1409,20 @@
             "items": {
               "$ref": "#/components/schemas/LostTrackResponse"
             }
+          },
+          "truncatedFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "truncatedAt": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

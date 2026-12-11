@@ -70,6 +70,100 @@ public class DeezerClientTests
         Assert.Null(track.ReleaseYear);
     }
 
+    private static string Page(int from, int count) =>
+        "{\"data\":[" + string.Join(",", Enumerable.Range(from, count).Select(i =>
+            "{\"id\":" + i + ",\"title\":\"T" + i + "\",\"preview\":\"https://p/" + i + ".mp3\",\"artist\":{\"name\":\"A\"}}")) + "]}";
+
+    [Fact]
+    public async Task Playlist_Longue_EstLueParPages_JusquAuBoutDeLaPlaylist()
+    {
+        var urls = new List<string>();
+        var client = Create(new StubHttpHandler((request, _) =>
+        {
+            urls.Add(request.RequestUri!.PathAndQuery);
+            var index = int.Parse(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["index"]!);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(Page(index + 1, Math.Min(200, 450 - index)), Encoding.UTF8, "application/json"),
+            });
+        }));
+
+        var found = Assert.IsType<TrackListLookup.Found>(await client.GetPlaylistTracksAsync(42, 1000, Ct));
+
+        Assert.Equal(450, found.Tracks.Count);
+        Assert.Equal(
+            ["/playlist/42/tracks?limit=200&index=0", "/playlist/42/tracks?limit=200&index=200", "/playlist/42/tracks?limit=200&index=400"],
+            urls);
+    }
+
+    [Fact]
+    public async Task Playlist_DixMilleMorceaux_PlafonneAuMaximum_EtAuNombreDAppelsPrevu()
+    {
+        var calls = 0;
+        var client = Create(new StubHttpHandler((request, _) =>
+        {
+            calls++;
+            var index = int.Parse(System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query)["index"]!);
+            var size = int.Parse(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["limit"]!);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(Page(index + 1, size), Encoding.UTF8, "application/json"),
+            });
+        }));
+
+        var found = Assert.IsType<TrackListLookup.Found>(await client.GetPlaylistTracksAsync(42, 100_000, Ct));
+
+        Assert.Equal(DeezerClient.MaxPlaylistTracks, found.Tracks.Count);
+        Assert.Equal(DeezerClient.MaxPlaylistPages, calls);
+    }
+
+    [Fact]
+    public async Task Playlist_LignesInexploitables_NeDonnentJamaisUneLimiteNulleOuNegative()
+    {
+        var limits = new List<int>();
+        var client = Create(new StubHttpHandler((request, _) =>
+        {
+            var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
+            var index = int.Parse(query["index"]!);
+            var size = int.Parse(query["limit"]!);
+            limits.Add(size);
+            // Une ligne sans identifiant par page : la page est pleine en lignes brutes, mais les morceaux gardés restent sous la limite.
+            var rows = Page(index + 1, size - 1)[..^2] + ",{\"id\":0,\"title\":\"X\",\"artist\":{\"name\":\"A\"}}]}";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(rows, Encoding.UTF8, "application/json") });
+        }));
+
+        Assert.IsType<TrackListLookup.Found>(await client.GetPlaylistTracksAsync(42, 500, Ct));
+
+        Assert.Equal([200, 200, 100], limits);
+    }
+
+    [Fact]
+    public async Task Playlist_LimiteBasse_NeDemandeQueCeQuIlFaut()
+    {
+        var urls = new List<string>();
+        var client = Create(new StubHttpHandler((request, _) =>
+        {
+            urls.Add(request.RequestUri!.PathAndQuery);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Page(1, 50), Encoding.UTF8, "application/json") });
+        }));
+
+        Assert.Equal(50, Assert.IsType<TrackListLookup.Found>(await client.GetPlaylistTracksAsync(42, 50, Ct)).Tracks.Count);
+        Assert.Equal(["/playlist/42/tracks?limit=50&index=0"], urls);
+    }
+
+    [Fact]
+    public async Task Piege16_Playlist_PageEnEchec_Indisponible_JamaisUneListePartielle()
+    {
+        var calls = 0;
+        var client = Create(new StubHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(++calls == 1 ? Page(1, 200) : Quota, Encoding.UTF8, "application/json"),
+        })));
+
+        Assert.IsType<TrackListLookup.Unavailable>(await client.GetPlaylistTracksAsync(42, 1000, Ct));
+        Assert.Equal(2, calls);
+    }
+
     [Fact]
     public async Task Playlist_Vide_EstTrouveeVide() =>
         Assert.Empty(Assert.IsType<TrackListLookup.Found>(await Create(Ok("""{"data":[],"total":0}""")).GetPlaylistTracksAsync(42, 100, Ct)).Tracks);

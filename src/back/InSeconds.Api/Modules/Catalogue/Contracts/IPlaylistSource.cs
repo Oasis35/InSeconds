@@ -29,6 +29,35 @@ public interface IPlaylistSource
 
     /// <summary>Un morceau précis, pour vérifier qu'il existe et qu'il est jouable (extrait annoncé) avant de l'ajouter à une playlist.</summary>
     Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct);
+
+    /// <summary>
+    /// Ce que Deezer dit aujourd'hui de cette playlist (son nombre de morceaux annoncé, ou qu'elle n'existe plus ou n'est plus publique), **sans passer par le cache** :
+    /// un seul appel, sans lire les morceaux. Sert à garder à jour la taille et l'accessibilité d'une playlist déjà utilisée.
+    /// </summary>
+    Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct);
+
+    /// <summary>
+    /// Oublie ce que le cache sait de cette playlist, pour que sa prochaine lecture se fasse chez Deezer. <paramref name="maxTracks"/> est la limite de la
+    /// lecture (celle que <see cref="ReadAsync"/> a reçue).
+    /// </summary>
+    Task ForgetAsync(long deezerPlaylistId, int maxTracks, CancellationToken ct);
+}
+
+/// <summary>Le résultat de <see cref="IPlaylistSource.CheckAsync"/> : trois cas, jamais un <c>null</c> ambigu (piège 16).</summary>
+public abstract record PlaylistCheck
+{
+    private PlaylistCheck()
+    {
+    }
+
+    /// <summary>La playlist existe : le nombre de morceaux que Deezer annonce.</summary>
+    public sealed record Found(int AnnouncedTracks) : PlaylistCheck;
+
+    /// <summary>Réponse déterminée : la playlist n'existe plus, ou n'est plus publique.</summary>
+    public sealed record NotFound : PlaylistCheck;
+
+    /// <summary>Deezer n'a pas répondu : rien ne s'en conclut.</summary>
+    public sealed record Unavailable : PlaylistCheck;
 }
 
 /// <summary>Un résultat de recherche jouable : l'identifiant Deezer, l'artiste, le titre et l'adresse (signée, périssable) de l'extrait.</summary>

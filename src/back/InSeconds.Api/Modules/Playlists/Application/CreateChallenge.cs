@@ -20,10 +20,12 @@ public sealed record CreatePlaylistChallenge(string Playlist);
 /// </summary>
 /// <param name="SourceTracks">Pour un défi bâti depuis un lien Spotify : combien de morceaux la lecture de Spotify a rendus (<see cref="PlayableTracks"/> est la part retrouvée chez Deezer avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="SourceCapped">Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire.</param>
+/// <param name="TruncatedFrom">La playlist Deezer annonce plus de morceaux que la lecture n'en prend (<c>Playlists:MaxPlaylistTracksRead</c>) : ce qu'elle annonce ; <c>null</c> sinon. Le créateur est prévenu que seuls les premiers sont lus, et que ce n'est pas un bug.</param>
+/// <param name="TruncatedAt">Avec <paramref name="TruncatedFrom"/> : le nombre de morceaux lus au plus (le plafond) ; <c>null</c> sinon.</param>
 /// <param name="LostTracks">Pour un défi bâti depuis un lien Spotify : les morceaux que Deezer n'a pas retrouvés (ce que Spotify en dit : artiste et titre), moins ceux que le créateur a déjà retrouvés à la main ; <c>null</c> pour une playlist Deezer. Le créateur seul reçoit cette réponse.</param>
 public sealed record PlaylistChallengeResponse(
     string Code, string PlaylistTitle, string? PlaylistCoverUrl, int PlayableTracks, int SeenTracks, bool SmallPlaylist, int? SourceTracks = null, bool SourceCapped = false,
-    IReadOnlyList<LostTrackResponse>? LostTracks = null);
+    IReadOnlyList<LostTrackResponse>? LostTracks = null, int? TruncatedFrom = null, int? TruncatedAt = null);
 
 /// <summary>Un morceau d'une playlist Spotify que Deezer n'a pas retrouvé, tel que Spotify le nomme.</summary>
 public sealed record LostTrackResponse(string Artist, string Title);
@@ -127,11 +129,13 @@ public static class ChallengeCreationFlow
     /// <summary>Tire les morceaux (les jamais tirés par ce créateur d'abord, puis les moins récents), ajoute le défi et rend ce que son créateur voit.</summary>
     public static async Task<PlaylistChallengeResponse> CreateAsync(
         ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
-        ILogger<Challenge> logger, CancellationToken ct)
+        ILogger<Challenge> logger, CancellationToken ct, IPlaylistSourceStore? sources = null)
     {
         var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
         var lastDrawn = creation.LastDrawn ?? new Dictionary<long, DateTimeOffset>();
         var seed = ChallengeDraw.NewSeed();
+        // Une playlist Deezer plus longue que le plafond de lecture n'est lue que jusqu'à lui : on le dit, pour que ce ne passe pas pour un bug.
+        var truncated = !creation.HandMade && playlist.Origin is null && playlist.AnnouncedTrackCount > rules.MaxPlaylistTracksRead;
         var tracks = ChallengeDraw.Pick(playlist.Tracks, rules.TracksPerChallenge, seed, shuffle, lastDrawn);
         // Le titre est un texte libre de Deezer, montré à qui a le lien : un titre qui se fait passer pour le jeu (« Admin », « InSeconds »…) est remplacé.
         var shown = playlist.Title.Length > Challenge.PlaylistTitleLength ? playlist.Title[..Challenge.PlaylistTitleLength] : playlist.Title;
@@ -141,11 +145,15 @@ public static class ChallengeCreationFlow
         var challenge = Challenge.Create(
             await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.Origin?.Reference, creation.HandMade);
         store.Add(challenge);
+        // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une Spotify convertie ou une faite à la main).
+        if (sources is not null && !creation.HandMade && playlist.Origin is null && playlist.PlaylistId > 0)
+            await sources.RecordReadAsync(playlist.PlaylistId, playlist.AnnouncedTrackCount, time.GetUtcNow(), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
             playlist.Tracks.Count < rules.SmallPlaylistTracks && !creation.HandMade, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.ConversionTrackLimit,
-            playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList());
+            playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList(),
+            truncated ? playlist.AnnouncedTrackCount : null, truncated ? rules.MaxPlaylistTracksRead : null);
     }
 
     /// <summary>Un code qu'aucun défi n'a (le verrou de l'attribution écarte l'égalité simultanée ; l'index unique reste le dernier filet).</summary>
@@ -189,8 +197,8 @@ public static class CreatePlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static Task<PlaylistChallengeResponse> Post(
         CreatePlaylistChallenge request, [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules,
-        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, CancellationToken ct) =>
-        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct);
+        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, CancellationToken ct) =>
+        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
 }
 
 public static class RedrawPlaylistChallengeEndpoint
@@ -198,15 +206,25 @@ public static class RedrawPlaylistChallengeEndpoint
     /// <summary>Le défi doit être à ce joueur : un autre code, ou le code d'un autre, répond pareil (404), sans dire qu'il existe.</summary>
     public static async Task<ChallengeCreation> LoadAsync(
         string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
-        PlaylistsRules rules, CancellationToken ct)
+        IPlaylistSourceStore sources, PlaylistsRules rules, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
         if (challenge is { HandMade: true } && challenge.CreatorId == playerId)
             return await ChallengeCreationFlow.LoadHandMadeRedrawAsync(challenge, permissions, store, additions, rules, ct);
-        return challenge is null || challenge.CreatorId != playerId
-            ? new ChallengeCreation(playerId, true, false, null, Missing: true)
-            : await ChallengeCreationFlow.LoadAsync(playerId, challenge.SourceInput, permissions, store, additions, source, rules, ct);
+        if (challenge is null || challenge.CreatorId != playerId)
+            return new ChallengeCreation(playerId, true, false, null, Missing: true);
+
+        // Le cache de Deezer peut montrer une ancienne version de la playlist (14 h, 48 h au plus) : tant qu'on ne l'a pas vérifiée depuis RefreshAfter, on la relit
+        // chez Deezer. Une vérification récente (la liste vient de s'ouvrir) a déjà vidé le cache si la playlist a changé.
+        if (rules.RefreshEnabled && challenge.OriginReference is null && challenge.PlaylistId > 0)
+        {
+            var known = (await sources.FindAsync([challenge.PlaylistId], ct)).GetValueOrDefault(challenge.PlaylistId);
+            if (known is null || known.CheckedAt < time.GetUtcNow() - rules.RefreshAfter)
+                await source.ForgetAsync(challenge.PlaylistId, rules.MaxPlaylistTracksRead, ct);
+        }
+
+        return await ChallengeCreationFlow.LoadAsync(playerId, challenge.SourceInput, permissions, store, additions, source, rules, ct);
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
@@ -227,6 +245,6 @@ public static class RedrawPlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static Task<PlaylistChallengeResponse> Post(
         [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames,
-        TimeProvider time, ILogger<Challenge> logger, CancellationToken ct) =>
-        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct);
+        TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, CancellationToken ct) =>
+        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
 }

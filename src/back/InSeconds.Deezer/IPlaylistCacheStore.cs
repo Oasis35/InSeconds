@@ -21,4 +21,7 @@ public interface IPlaylistCacheStore
 
     /// <summary>Vide la table (remise à zéro de l'hôte de test).</summary>
     Task ClearAsync(CancellationToken ct = default);
+
+    /// <summary>Retire les entrées dont la clé commence par <paramref name="keyPrefix"/> (une playlist qui a changé : sa prochaine lecture se fait chez Deezer). Une panne est ignorée.</summary>
+    Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default);
 }

@@ -52,6 +52,21 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
     }
 }
 
+internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<PlaylistSource>
+{
+    public void Configure(EntityTypeBuilder<PlaylistSource> builder)
+    {
+        builder.ToTable("playlist_sources", DbSchemas.Playlists);
+        // Une ligne par playlist Deezer ; l'identifiant est celui de Deezer, jamais généré ici.
+        builder.HasKey(s => s.PlaylistId);
+        builder.Property(s => s.PlaylistId).ValueGeneratedNever();
+        builder.Property(s => s.CheckedAt).HasDefaultValueSql("'epoch'::timestamptz");
+        builder.Property(s => s.Gone).HasDefaultValue(false);
+        // Pour trouver les plus anciennes à vérifier.
+        builder.HasIndex(s => s.CheckedAt);
+    }
+}
+
 internal sealed class PoolAdditionConfiguration : IEntityTypeConfiguration<PoolAddition>
 {
     public void Configure(EntityTypeBuilder<PoolAddition> builder)
@@ -160,7 +175,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
             {
                 var latest = g.MaxBy(c => c.CreatedAt)!;
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
-                return new MyPlaylistRow(latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity);
+                return new MyPlaylistRow(g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity);
             })
             .OrderByDescending(r => r.LastActivityAt)];
     }
@@ -176,6 +191,55 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
 
     public Task<int> DeleteUnplayedSinceAsync(DateTimeOffset cutoff, CancellationToken ct) =>
         db.Set<Challenge>().Where(c => (c.LastPlayedAt ?? c.CreatedAt) < cutoff).ExecuteDeleteAsync(ct);
+}
+
+public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSourceStore
+{
+    public async Task<IReadOnlyDictionary<long, PlaylistSourceInfo>> FindAsync(IReadOnlyCollection<long> playlistIds, CancellationToken ct) =>
+        await db.Set<PlaylistSource>().AsNoTracking().Where(s => playlistIds.Contains(s.PlaylistId))
+            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone))
+            .ToDictionaryAsync(s => s.PlaylistId, ct);
+
+    public Task RecordReadAsync(long playlistId, int announcedTracks, DateTimeOffset now, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checked_at, gone, refresh_claimed_at)
+            VALUES ({playlistId}, {announcedTracks}, {now}, false, NULL)
+            ON CONFLICT (playlist_id) DO UPDATE
+            SET announced_tracks = EXCLUDED.announced_tracks, checked_at = EXCLUDED.checked_at, gone = false, refresh_claimed_at = NULL
+            """, ct);
+
+    public Task RecordCheckAsync(long playlistId, int? announcedTracks, DateTimeOffset now, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE playlists.playlist_sources
+            SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checked_at = {now}, gone = {announcedTracks is null}, refresh_claimed_at = NULL
+            WHERE playlist_id = {playlistId}
+            """, ct);
+
+    public async Task<IReadOnlyList<long>> ClaimStaleAsync(
+        IReadOnlyCollection<long> playlistIds, DateTimeOffset staleBefore, DateTimeOffset now, int max, CancellationToken ct)
+    {
+        if (playlistIds.Count == 0 || max <= 0)
+            return [];
+        var ids = playlistIds.ToArray();
+        // Une playlist jamais vue reçoit sa ligne (jamais vérifiée : checked_at à l'origine des temps), puis les plus anciennes sont réservées d'un coup ;
+        // SKIP LOCKED : une ouverture simultanée ne prend pas ce qu'une autre est en train de réserver.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO playlists.playlist_sources (playlist_id)
+            SELECT unnest({ids}::bigint[]) ON CONFLICT (playlist_id) DO NOTHING
+            """, ct);
+        return await db.Database.SqlQuery<long>($"""
+            WITH picked AS (
+                SELECT playlist_id FROM playlists.playlist_sources
+                WHERE playlist_id = ANY({ids}) AND checked_at < {staleBefore} AND (refresh_claimed_at IS NULL OR refresh_claimed_at < {staleBefore})
+                ORDER BY checked_at LIMIT {max} FOR UPDATE SKIP LOCKED)
+            UPDATE playlists.playlist_sources s SET refresh_claimed_at = {now}
+            FROM picked WHERE s.playlist_id = picked.playlist_id
+            RETURNING s.playlist_id AS "Value"
+            """).ToListAsync(ct);
+    }
+
+    public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
+        db.Set<PlaylistSource>().Where(s => !db.Set<Challenge>().Any(c => c.PlaylistId == s.PlaylistId)).ExecuteDeleteAsync(ct);
 }
 
 public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionStore

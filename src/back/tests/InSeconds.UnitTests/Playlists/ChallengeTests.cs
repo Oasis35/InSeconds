@@ -177,7 +177,34 @@ public class ChallengeTests
     {
         var rules = new PlaylistsRules(new FixedOptions(new PlaylistsOptions()), new FixedRoundRules());
 
-        Assert.Equal((5, 5, 100, 90, 200, 15), (rules.TracksPerChallenge, rules.MinPlayableTracks, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead, rules.SmallPlaylistTracks));
+        Assert.Equal((5, 5, 100, 90, 1200, 15), (rules.TracksPerChallenge, rules.MinPlayableTracks, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead, rules.SmallPlaylistTracks));
+    }
+
+    [Fact]
+    public void Rules_VerificationALOuverture_Defauts_Bornes_EtZeroLaCoupe()
+    {
+        var defaults = new PlaylistsRules(new FixedOptions(new PlaylistsOptions()), new FixedRoundRules());
+        var tuned = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterMinutes = 30, RefreshOnOpenMax = 3, RefreshQueueMax = 50, RefreshSpacingMs = 300 }), new FixedRoundRules());
+        var off = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterMinutes = 0 }), new FixedRoundRules());
+        var outOfBounds = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterMinutes = 5000, RefreshOnOpenMax = 0, RefreshQueueMax = 1, RefreshSpacingMs = 5 }), new FixedRoundRules());
+
+        Assert.Equal((TimeSpan.FromMinutes(5), true, 5, 200, TimeSpan.FromMilliseconds(150)), (defaults.RefreshAfter, defaults.RefreshEnabled, defaults.RefreshOnOpenMax, defaults.RefreshQueueMax, defaults.RefreshSpacing));
+        Assert.Equal((TimeSpan.FromMinutes(30), 3, 50, TimeSpan.FromMilliseconds(300)), (tuned.RefreshAfter, tuned.RefreshOnOpenMax, tuned.RefreshQueueMax, tuned.RefreshSpacing));
+        Assert.False(off.RefreshEnabled);
+        Assert.Equal((TimeSpan.FromMinutes(5), 5, 200, TimeSpan.FromMilliseconds(150)), (outOfBounds.RefreshAfter, outOfBounds.RefreshOnOpenMax, outOfBounds.RefreshQueueMax, outOfBounds.RefreshSpacing));
+    }
+
+    [Fact]
+    public void Backlog_NeDonnePasPlusQueLePlafond_EtRendLesPlaces()
+    {
+        var backlog = new PlaylistRefreshBacklog();
+
+        Assert.Equal(3, backlog.TryReserve(3, 4));
+        Assert.Equal(1, backlog.TryReserve(3, 4));
+        Assert.Equal(0, backlog.TryReserve(1, 4));
+        backlog.Release(2);
+        Assert.Equal(2, backlog.TryReserve(5, 4));
+        Assert.Equal(4, backlog.Pending);
     }
 
     [Fact]
@@ -192,7 +219,7 @@ public class ChallengeTests
             SmallPlaylistTracks = 0,
         }), new FixedRoundRules());
 
-        Assert.Equal((5, 3, 90, 200), (rules.TracksPerChallenge, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
+        Assert.Equal((5, 3, 90, 1200), (rules.TracksPerChallenge, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
         // 0 est une valeur permise : plus jamais de ligne « petite playlist ».
         Assert.Equal(0, rules.SmallPlaylistTracks);
         Assert.Equal(15, new PlaylistsRules(new FixedOptions(new PlaylistsOptions { SmallPlaylistTracks = 101 }), new FixedRoundRules()).SmallPlaylistTracks);

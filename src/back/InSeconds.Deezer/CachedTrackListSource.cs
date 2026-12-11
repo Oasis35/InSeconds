@@ -29,7 +29,7 @@ public sealed class CachedTrackListSource(
     /// <summary>Ce que porte <see cref="DeezerTrack.PreviewUrl"/> d'un morceau relu du cache : Deezer a un extrait, mais son adresse signée n'est pas gardée.</summary>
     public const string PreviewNotKept = "cache:preview-not-kept";
 
-    /// <summary>Poids d'une liste de morceaux dans le cache (une entrée de recherche pèse 1) : jusqu'à 500 morceaux.</summary>
+    /// <summary>Poids d'une liste de 500 morceaux au plus dans le cache (une entrée de recherche pèse 1) ; une liste plus longue pèse ce poids par tranche de 500.</summary>
     internal const int TracksSize = 20;
 
     public async Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
@@ -52,7 +52,7 @@ public sealed class CachedTrackListSource(
     {
         TrackListLookup? raw = null;
         var tracks = await ReadThroughAsync<List<DeezerTrack>>(
-            $"deezer:playlist:{playlistId}:tracks:{limit}", TracksSize,
+            $"deezer:playlist:{playlistId}:tracks:{limit}", TracksSize * Math.Max(1, (limit + 499) / 500),
             async () =>
             {
                 raw = await inner.GetPlaylistTracksAsync(playlistId, limit, ct);
@@ -62,6 +62,18 @@ public sealed class CachedTrackListSource(
 
         // Un échec ou un « introuvable » n'est jamais gardé : on rend la réponse du port brut, déjà obtenue.
         return raw is not null && tracks is null ? raw : new TrackListLookup.Found(tracks!);
+    }
+
+    /// <summary>
+    /// Oublie ce que le cache sait de cette playlist (titre, taille et morceaux, aux deux niveaux) : sa prochaine lecture se fait chez Deezer. Appelé quand on
+    /// sait qu'elle a changé. <paramref name="limit"/> est celui de la lecture (la clé des morceaux le porte) ; une entrée d'une autre limite expire d'elle-même.
+    /// </summary>
+    public async Task ForgetPlaylistAsync(long playlistId, int limit, CancellationToken ct = default)
+    {
+        cache.Remove($"deezer:playlist:{playlistId}:info");
+        cache.Remove($"deezer:playlist:{playlistId}:tracks:{limit}");
+        if (store is not null)
+            await store.RemoveByPrefixAsync($"deezer:playlist:{playlistId}:", ct);
     }
 
     /// <summary>Le palmarès change tout le temps et ne sert qu'aux suggestions : jamais mis en cache.</summary>

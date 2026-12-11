@@ -12,10 +12,16 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     public int Reads => Volatile.Read(ref _reads);
 
     /// <summary>Une playlist de <paramref name="count"/> morceaux jouables, numérotés de 1 à <paramref name="count"/>.</summary>
-    public static PlaylistReading Found(string title, int count, string? coverUrl = null) =>
+    public static PlaylistReading Found(string title, int count, string? coverUrl = null, long playlistId = 9876543210) =>
         new PlaylistReading.Found(new PlaylistContent(
-            9876543210, title, count,
+            playlistId, title, count,
             [.. Enumerable.Range(1, count).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))], coverUrl));
+
+    /// <summary>Une playlist de <paramref name="playable"/> morceaux jouables que Deezer annonce à <paramref name="announced"/> titres (la lecture en prend moins).</summary>
+    public static PlaylistReading FoundAnnouncing(string title, int playable, int announced) =>
+        new PlaylistReading.Found(new PlaylistContent(
+            9876543210, title, announced,
+            [.. Enumerable.Range(1, playable).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))]));
 
     /// <summary>
     /// Une playlist Spotify convertie : <paramref name="found"/> morceaux retrouvés chez Deezer sur <paramref name="read"/> lus chez Spotify (100 : le plafond de
@@ -35,6 +41,27 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
         LastInput = input;
         Interlocked.Increment(ref _reads);
         return Task.FromResult(Reading);
+    }
+
+    /// <summary>Ce que la vérification d'une playlist rend (la taille annoncée 0 par défaut) et les identifiants vérifiés ou oubliés, dans l'ordre.</summary>
+    public PlaylistCheck Check { get; set; } = new PlaylistCheck.Found(0);
+
+    public List<long> Checked { get; } = [];
+
+    public List<long> Forgotten { get; } = [];
+
+    public Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct)
+    {
+        lock (Checked)
+            Checked.Add(deezerPlaylistId);
+        return Task.FromResult(Check);
+    }
+
+    public Task ForgetAsync(long deezerPlaylistId, int maxTracks, CancellationToken ct)
+    {
+        lock (Forgotten)
+            Forgotten.Add(deezerPlaylistId);
+        return Task.CompletedTask;
     }
 
     /// <summary>Ce que la recherche rend (une liste vide par défaut) et le dernier texte cherché.</summary>
