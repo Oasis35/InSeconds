@@ -2471,6 +2471,36 @@
           }
         }
       }
+    },
+    "/api/admin/catalogue/sources/youtube-settings": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "updateYoutubeSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateYoutubeSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YoutubeSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4238,6 +4268,36 @@
             "format": "int32"
           }
         }
+      },
+      "UpdateYoutubeSettings": {
+        "required": [
+          "enabled",
+          "findClipsEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "findClipsEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "YoutubeSettingsResponse": {
+        "required": [
+          "enabled",
+          "findClipsEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "findClipsEnabled": {
+            "type": "boolean"
+          }
+        }
       }
     }
   },
@@ -4346,6 +4406,9 @@
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateSourcesSettingsEndpoint"
+    },
+    {
+      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateYoutubeSettingsEndpoint"
     },
     {
       "name": "InSeconds.Api.Modules.Catalogue.Application.RunSuggestionsEndpoint"

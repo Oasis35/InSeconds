@@ -7,7 +7,7 @@ import { ClipPresentation, VideoDetail, VideoFlow } from '../../../domain/videos
 import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl } from '../../../domain/youtube-links';
 
 /**
- * Le bloc YouTube du panneau déplié d'un candidat du sas, après Deezer : le titre du bloc est le logo, puis la vidéo retenue (titre, chaîne, durée,
+ * Le bloc YouTube du panneau déplié d'un candidat du sas, dans la carte du clip (filet rouge) sous les tuiles : le titre du bloc est le logo (le bouton play seul sous `lg`, le logo complet dès `lg`), puis la vidéo retenue (titre, chaîne, durée,
  * vues **en entier**, heure de lecture, « valeur de la veille » quand elle est périmée), « Voir la vidéo » et « Changer la vidéo » en contour neutre,
  * « Ouvrir sur YouTube » et « Chercher sur YouTube » en liens, et « Retirer la vidéo » en bouton discret (sans rouge : retirer n'est pas une erreur).
  * Ce que dit le bloc est `presentation` (`clipPresentation`, le même état que la pastille) ; `none` (aucune vidéo retenue : jamais cherchée ou retirée) n'a que « Changer » et « Chercher ».
@@ -22,7 +22,7 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-2" data-testid="candidate-youtube-panel" [attr.data-variant]="presentation()">
-      <img src="logos/youtube-logo.png" alt="" aria-hidden="true" class="block h-4 w-auto self-start" data-testid="candidate-youtube-logo" />
+      <span class="flex items-center self-start h-5" data-testid="candidate-youtube-logo"><img src="logos/youtube-icon.png" alt="" aria-hidden="true" class="block h-5 w-auto lg:hidden" /><img src="logos/youtube-logo.png" alt="" aria-hidden="true" class="hidden lg:block h-5 w-auto" /></span>
       <span class="sr-only">{{ 'admin.candidates.dataSource.youtube' | translate }}</span>
 
       @if (editing()) {
@@ -55,6 +55,8 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
           </div>
         }
       } @else {
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
+        <div class="flex flex-col gap-1 min-w-0 lg:flex-1">
         @switch (presentation()) {
           @case ('loading') {
             <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-loading">{{ 'admin.candidates.youtube.loading' | translate }}</p>
@@ -86,27 +88,31 @@ import { formatClipDuration, formatReadTime, youtubeSearchUrl, youtubeWatchUrl }
             }
           </p>
         }
-        <div class="flex flex-wrap gap-2">
+        </div>
+        <div class="flex flex-col gap-1 shrink-0 lg:items-end">
+          <div class="flex flex-wrap items-center gap-2">
+            @if (video(); as current) {
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11! flex-1 lg:flex-none" [disabled]="!current.embeddable || working() !== null" (click)="watchVideo.emit()" data-testid="candidate-youtube-watch">{{ 'admin.candidates.youtube.watch' | translate }}</button>
+            }
+            <button type="button" appButton variant="neutral" size="sm" class="min-h-11! flex-1 lg:flex-none" [disabled]="working() !== null" (click)="open()" data-testid="candidate-youtube-change">{{ 'admin.candidates.youtube.change' | translate }}</button>
+          </div>
           @if (video(); as current) {
-            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="!current.embeddable || working() !== null" (click)="watchVideo.emit()" data-testid="candidate-youtube-watch">{{ 'admin.candidates.youtube.watch' | translate }}</button>
+            @if (!current.embeddable) {
+              <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-watch-reason">{{ 'admin.candidates.youtube.notEmbeddable' | translate }}</p>
+            }
           }
-          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="working() !== null" (click)="open()" data-testid="candidate-youtube-change">{{ 'admin.candidates.youtube.change' | translate }}</button>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (videoId(); as id) {
+              <a appButton variant="neutral" size="sm" class="min-h-11! lg:min-w-11 lg:px-0!" [href]="watchUrl(id)" target="_blank" rel="noopener noreferrer" [attr.title]="'admin.candidates.youtube.openOnYoutube' | translate" data-testid="candidate-youtube-open"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg><span class="lg:sr-only">{{ 'admin.candidates.youtube.openShort' | translate }}</span><span class="sr-only max-lg:hidden">{{ 'admin.candidates.youtube.openOnYoutube' | translate }}</span></a>
+            }
+            <a appButton variant="neutral" size="sm" class="min-h-11! lg:min-w-11 lg:px-0!" [href]="searchUrl()" target="_blank" rel="noopener noreferrer" [attr.title]="'admin.candidates.youtube.searchOnYoutube' | translate" data-testid="candidate-youtube-search"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><span class="lg:sr-only">{{ 'admin.candidates.youtube.searchShort' | translate }}</span><span class="sr-only max-lg:hidden">{{ 'admin.candidates.youtube.searchOnYoutube' | translate }}</span></a>
+          @if (presentation() !== 'missing' && presentation() !== 'none') {
+            <button type="button" appButton variant="ghost" size="sm" class="self-start min-h-11!" [disabled]="working() !== null" (click)="remove()" data-testid="candidate-youtube-remove">
+              {{ (working() === 'remove' ? 'admin.candidates.youtube.working' : 'admin.candidates.youtube.remove') | translate }}</button>
+          }
+          </div>
         </div>
-        @if (video(); as current) {
-          @if (!current.embeddable) {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="candidate-youtube-watch-reason">{{ 'admin.candidates.youtube.notEmbeddable' | translate }}</p>
-          }
-        }
-        <div class="flex flex-wrap gap-x-4">
-          @if (videoId(); as id) {
-            <a class="inline-flex items-center min-h-11 text-sm underline" [href]="watchUrl(id)" target="_blank" rel="noopener noreferrer" data-testid="candidate-youtube-open">{{ 'admin.candidates.youtube.openOnYoutube' | translate }}<svg class="w-3.5 h-3.5 ml-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg></a>
-          }
-          <a class="inline-flex items-center min-h-11 text-sm underline" [href]="searchUrl()" target="_blank" rel="noopener noreferrer" data-testid="candidate-youtube-search">{{ 'admin.candidates.youtube.searchOnYoutube' | translate }}<svg class="w-3.5 h-3.5 ml-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg></a>
-        </div>
-        @if (presentation() !== 'missing' && presentation() !== 'none') {
-          <button type="button" appButton variant="ghost" size="sm" class="self-start min-h-11!" [disabled]="working() !== null" (click)="remove()" data-testid="candidate-youtube-remove">
-            {{ (working() === 'remove' ? 'admin.candidates.youtube.working' : 'admin.candidates.youtube.remove') | translate }}</button>
-        }
+      </div>
         @if (flow()?.errorKey; as key) {
           <p role="alert" class="text-xs" style="color:var(--text-error)" [id]="errorId" data-testid="candidate-youtube-error">{{ key | translate }}</p>
         }

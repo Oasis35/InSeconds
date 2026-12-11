@@ -161,6 +161,11 @@ export class CatalogueApi {
     await firstValueFrom(this.client.updateSourcesSettings({ enabled, perRun }));
   }
 
+  /** L'interrupteur général des clips YouTube et celui de leur recherche automatique. */
+  async updateYoutubeSettings(enabled: boolean, findClipsEnabled: boolean): Promise<void> {
+    await firstValueFrom(this.client.updateYoutubeSettings({ enabled, findClipsEnabled }));
+  }
+
   /** Lance un passage de suggestion en arrière-plan ; rend faux si l'interrupteur est fermé (rien n'est parti). */
   async runSuggestions(): Promise<boolean> {
     return (await firstValueFrom(this.client.runSuggestions())).started;

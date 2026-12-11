@@ -128,6 +128,7 @@ function defaults() {
     checkPlaylist: vi.fn<(input: string) => Promise<CheckedPlaylist>>(() => Promise.resolve(checkedPlaylist())),
     followPlaylist: vi.fn<(input: string) => Promise<FollowedPlaylist>>(() => Promise.resolve(followedPlaylist({ playlistId: 888, title: 'Hits France 2020', trackCount: 50 }))),
     unfollowPlaylist: vi.fn<(playlistId: number) => Promise<void>>(() => Promise.resolve()),
+    updateYoutubeSettings: vi.fn<(enabled: boolean, findClipsEnabled: boolean) => Promise<void>>(() => Promise.resolve()),
     updateSourcesSettings: vi.fn<(enabled: boolean, perRun: number) => Promise<void>>(() => Promise.resolve()),
     runSuggestions: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
     listVideos: vi.fn<() => Promise<CandidateVideos>>(() => Promise.resolve({ configured: false, unavailable: false, items: [] })),

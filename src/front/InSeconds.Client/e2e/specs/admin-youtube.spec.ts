@@ -86,7 +86,6 @@ test.describe('Admin - clips YouTube du sas', () => {
         await expect(foundRow.getByTestId('candidate-youtube-views-row')).toHaveText(FULL_VIEWS);
         // Plusieurs vidéos : un repère ambre, mais une vidéo provisoire est tout de même lue.
         await expect(rowOf(page, AMBIGUOUS).getByTestId('candidate-youtube-ambiguous-row')).toHaveAttribute('data-state', 'ambiguous');
-        await expect(rowOf(page, AMBIGUOUS).getByTestId('candidate-youtube-ambiguous-mark-row')).toBeVisible();
         // Introuvable : gris, sans vue.
         await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toHaveAttribute('data-state', 'missing');
         await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-views-row')).toHaveCount(0);
@@ -137,10 +136,9 @@ test.describe('Admin - clips YouTube du sas', () => {
         // L'aperçu d'abord : rien n'est enregistré tant qu'on n'a pas confirmé.
         await expect(panel.getByTestId('candidate-youtube-preview-title')).toHaveText('E2E Clip abcdefghijk');
         await expect(panel.getByTestId('candidate-youtube-preview-views')).toHaveText(FULL_VIEWS);
-        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toBeVisible();
+        await expect(panel).toHaveAttribute('data-variant', 'missing');
 
         await panel.getByTestId('candidate-youtube-confirm').click();
-        await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
         await expect(panel.getByTestId('candidate-youtube-title')).toHaveText('E2E Clip abcdefghijk');
         await expect(panel).toHaveAttribute('data-variant', 'found');
         await expect(panel.getByTestId('candidate-youtube-open')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=abcdefghijk');
@@ -164,7 +162,6 @@ test.describe('Admin - clips YouTube du sas', () => {
         await again.getByTestId('candidate-youtube-confirm').click();
         await expect(again).toHaveAttribute('data-variant', 'found');
         await expect(again.getByTestId('candidate-youtube-title')).toHaveText('E2E Clip zyxwvutsrqp');
-        await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
       });
 
       test('un lien qui n\'est pas une vidéo est refusé en une phrase, sans rien enregistrer', async ({ page, api }) => {
@@ -178,7 +175,7 @@ test.describe('Admin - clips YouTube du sas', () => {
 
         await expect(panel.getByTestId('candidate-youtube-error')).toBeVisible();
         await expect(panel.getByTestId('candidate-youtube-preview')).toHaveCount(0);
-        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toBeVisible();
+        await expect(panel).toHaveAttribute('data-variant', 'missing');
       });
 
       test('« Voir la vidéo » ouvre la popup : lecteur nocookie créé à l\'ouverture seulement, extrait Deezer coupé, lecteur détruit à la fermeture', async ({ page, api }) => {
@@ -269,7 +266,7 @@ test.describe('Admin - clips YouTube du sas', () => {
   });
 
   test.describe('Sources', () => {
-    test('le groupe YouTube : son logo, la clé, les interrupteurs en lecture seule, « Chercher les clips maintenant » et son compte rendu', async ({ page, api }) => {
+    test('le groupe YouTube : son logo, les interrupteurs qui se basculent par un clic, « Chercher les clips maintenant » et son compte rendu', async ({ page, api }) => {
       test.slow();
       await api.setYoutube(true);
       await api.seedCandidates([{ deezerTrackId: FOUND }, { deezerTrackId: AMBIGUOUS }]);
@@ -285,11 +282,19 @@ test.describe('Admin - clips YouTube du sas', () => {
       await expect(page).toHaveURL(/\/admin\/sources$/);
       const group = page.getByTestId('sources-group-youtube');
       await expect(group.getByTestId('sources-group-youtube-title').getByRole('img', { name: 'YouTube' })).toBeVisible();
-      await expect(group.getByTestId('clips-key')).toBeVisible();
+      await expect(group.getByTestId('clips-key')).toHaveCount(0);
       await expect(group.getByTestId('clips-enabled')).toBeVisible();
       await expect(group.getByTestId('clips-find-enabled')).toBeVisible();
-      // Les interrupteurs sont en lecture seule : aucun bouton ni case, juste des pastilles.
-      await expect(group.locator('input[type="checkbox"], [role="switch"]')).toHaveCount(0);
+      // Les deux interrupteurs se basculent d'un clic (réglages relus à chaud).
+      await expect(group.locator('[role="switch"]')).toHaveCount(2);
+      const find = group.getByTestId('clips-find-enabled');
+      const wasOpen = (await find.getAttribute('aria-checked')) === 'true';
+      await find.click();
+      await expect(find).toHaveAttribute('aria-checked', String(!wasOpen));
+      await page.reload();
+      await expect(group.getByTestId('clips-find-enabled')).toHaveAttribute('aria-checked', String(!wasOpen));
+      await group.getByTestId('clips-find-enabled').click();
+      await expect(group.getByTestId('clips-find-enabled')).toHaveAttribute('aria-checked', String(wasOpen));
       await expect(group.getByTestId('clips-searches')).toHaveText('0');
       await expect(group.getByTestId('clips-pending')).toHaveText('2');
       await expect(group.getByTestId('clips-found')).toHaveCount(0);
@@ -314,7 +319,7 @@ test.describe('Admin - clips YouTube du sas', () => {
       await page.goto('/admin/sources');
 
       const group = page.getByTestId('sources-group-youtube');
-      await expect(group.getByTestId('clips-key')).toBeVisible();
+      await expect(group.getByTestId('clips-key')).toHaveCount(0);
       await expect(group.getByTestId('clips-off-help')).toBeVisible();
       await expect(group.getByTestId('clips-find')).toBeDisabled();
       await expect(group.getByTestId('clips-found')).toHaveCount(0);
@@ -337,7 +342,7 @@ test.describe('Admin - clips YouTube du sas', () => {
       const group = page.getByTestId('sources-group-youtube');
       await expect(group.getByTestId('source-logo-youtube')).toBeVisible();
       await expect(group.getByTestId('clips-no-key-help')).toBeVisible();
-      await expect(group.getByTestId('clips-key')).toBeVisible();
+      await expect(group.getByTestId('clips-key')).toHaveCount(0);
       await expect(group.getByTestId('clips-find')).toHaveCount(0);
       await expect(group.getByTestId('clips-enabled')).toHaveCount(0);
       await expect(group.getByTestId('clips-found')).toHaveCount(0);

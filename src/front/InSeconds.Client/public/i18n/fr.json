@@ -1225,6 +1225,8 @@
         "change": "Changer la vidéo",
         "openOnYoutube": "Ouvrir sur YouTube",
         "searchOnYoutube": "Chercher sur YouTube",
+        "openShort": "Ouvrir",
+        "searchShort": "Chercher",
         "remove": "Retirer la vidéo",
         "ambiguous": "Plusieurs vidéos correspondent : celle-ci est provisoire.",
         "missing": "Aucun clip trouvé pour cet artiste et ce titre. Cherche-le sur YouTube, puis colle son adresse.",
@@ -1248,7 +1250,6 @@
         "youtube": "YouTube"
       },
       "indicator": {
-        "youtubeAmbiguous": "plusieurs vidéos",
         "youtubeMissing": "introuvable",
         "youtubeGone": "vidéo indisponible",
         "youtubeUnavailable": "indisponible pour l'instant",
@@ -1385,10 +1386,6 @@
         "closed": "Fermé",
         "openF": "Ouverte",
         "closedF": "Fermée",
-        "settingsHelp": "Ces deux réglages se changent dans les réglages (Catalogue:Youtube:*), pas ici.",
-        "key": "Clé d'API",
-        "keyPresent": "présente",
-        "keyAbsent": "absente",
         "searches": "Recherches du jour",
         "pending": "Candidats en attente de leur clip",
         "find": "Chercher les clips maintenant",

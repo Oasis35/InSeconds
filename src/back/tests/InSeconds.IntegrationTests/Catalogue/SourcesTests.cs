@@ -315,6 +315,23 @@ public class SourcesTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ReglagesYoutube_SontPrisEnCompteToutDeSuite()
+    {
+        var response = await _app.Admin().PutAsJsonAsync($"{Sources}/youtube-settings", new UpdateYoutubeSettings(true, true), Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var youtube = (await GetAsync()).Youtube;
+        Assert.True(youtube.Enabled);
+        Assert.True(youtube.FindClipsEnabled);
+
+        await _app.Admin().PutAsJsonAsync($"{Sources}/youtube-settings", new UpdateYoutubeSettings(true, false), Ct);
+
+        youtube = (await GetAsync()).Youtube;
+        Assert.True(youtube.Enabled);
+        Assert.False(youtube.FindClipsEnabled);
+    }
+
+    [Fact]
     public async Task Reglages_UnNombreHorsBornes_Est400()
     {
         var response = await _app.Admin().PutAsJsonAsync($"{Sources}/settings", new UpdateSourcesSettings(true, 0), Ct);
