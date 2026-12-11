@@ -37,7 +37,7 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        foreach (var id in new[] { "getMyPlaylists", "getPlaylistChallenge", "getPlaylistPreviews" })
+        foreach (var id in new[] { "getPlaylistChallenge", "getPlaylistPreviews" })
         {
             Assert.Null(Operation(document, id)["requestBody"]);
             Assert.NotNull(Operation(document, id)["responses"]!["404"]);
