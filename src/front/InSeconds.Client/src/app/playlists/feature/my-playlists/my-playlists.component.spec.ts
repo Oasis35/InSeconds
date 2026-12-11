@@ -56,6 +56,16 @@ describe('MyPlaylistsComponent', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('▶ ne répète pas l\'avertissement « petite playlist » à chaque tirage', async () => {
+    const { play, navigate } = render(many(1));
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 12, smallPlaylist: true } }];
+
+    await play(0);
+
+    expect(opened).toEqual([]);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('▶ ne prévient pas quand la playlist n\'a pas changé, et joue sur « Jouer quand même »', async () => {
     const { play, navigate } = render(many(2));
 

@@ -75,10 +75,10 @@ export class MyPlaylistsComponent {
     return this.repairs()[playlist.code] ?? 'ready';
   }
 
-  /** L'avertissement de la playlist relue, s'il y en a un : `true` pour jouer (aucun avertissement, ou « Jouer quand même »), `false` pour renoncer. */
+  /** L'avertissement « playlist trop longue » de la playlist relue, s'il y a lieu : `true` pour jouer (rien à dire, ou « Jouer quand même »), `false` pour renoncer. */
   private async confirmPlay(challenge: CreatedChallenge): Promise<boolean> {
     const kind = playWarning(challenge);
-    if (kind === null) return true;
+    if (kind !== 'capped') return true;
     const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
       data: { kind, playable: challenge.playableTracks, read: challenge.sourceTracks, lost: 0, announced: challenge.truncatedFrom, limit: challenge.truncatedAt },
       injector: this.injector,
@@ -96,8 +96,8 @@ export class MyPlaylistsComponent {
     switch (outcome.kind) {
       case 'ok':
         this.repairs.set(this.memory.clear(playlist.code));
-        // La playlist a été relue pour ce tirage : si elle a changé au point de mériter un avertissement (plus longue que le plafond de lecture,
-        // devenue petite), on le dit avant de lancer le jeu, pour éviter la frustration.
+        // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu, pour éviter
+        // la frustration. Les autres avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
         if (!(await this.confirmPlay(outcome.challenge))) break;
         await this.router.navigate(['/p', outcome.challenge.code], { state: { autoStart: true } });
         break;
