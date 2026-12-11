@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { CdkDialogContainer, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { TranslatePipe } from '@ngx-translate/core';
 import { VideoDetail } from '../../../domain/videos';
 import { formatClipDuration, youtubeEmbedUrl, youtubeWatchUrl } from '../../../domain/youtube-links';
@@ -34,8 +33,8 @@ let nextTitleId = 0;
     </div>
 
     @if (embedUrl; as url) {
-      <iframe class="block w-full border-0" style="aspect-ratio:16/9;min-height:200px;min-width:200px;background:var(--bg-surface)" data-testid="video-dialog-player"
-        [src]="url" [title]="data.video.title" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <iframe #player class="block w-full border-0" style="aspect-ratio:16/9;min-height:200px;min-width:200px;background:var(--bg-surface)" data-testid="video-dialog-player"
+        [title]="data.video.title" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
     }
 
     <div class="flex flex-col gap-2 px-4 pt-3 pb-4 sm:px-0 sm:pb-0 text-sm" style="color:var(--text-muted)">
@@ -54,20 +53,22 @@ export class CandidateVideoDialogComponent {
   protected readonly watchUrl = youtubeWatchUrl(this.data.video.videoId);
 
   /**
-   * L'adresse de l'iframe. Angular refuse une adresse d'iframe qu'il n'a pas marquée sûre : on la marque ici, en un seul endroit, et seulement
-   * quand `youtubeEmbedUrl` l'a construite (origine youtube-nocookie.com fixe, identifiant de 11 caractères exactement : rien d'autre ne passe).
-   * Un identifiant hostile rend `null` : aucune iframe.
+   * L'adresse de l'iframe, seulement quand `youtubeEmbedUrl` l'a construite (origine youtube-nocookie.com fixe, identifiant de 11 caractères exactement : rien d'autre
+   * ne passe). Un identifiant hostile rend `null` : aucune iframe. Elle n'est jamais liée dans le gabarit (Angular refuse une adresse d'iframe liée qu'il n'a pas
+   * marquée sûre, et on ne contourne pas sa protection) : elle est posée une fois sur l'élément, après son rendu.
    */
-  protected readonly embedUrl = ((): SafeResourceUrl | null => {
-    const url = youtubeEmbedUrl(this.data.video.videoId);
-    return url === null ? null : inject(DomSanitizer).bypassSecurityTrustResourceUrl(url);
-  })();
+  protected readonly embedUrl: string | null = youtubeEmbedUrl(this.data.video.videoId);
+  private readonly player = viewChild<ElementRef<HTMLIFrameElement>>('player');
 
   protected duration(): string {
     return formatClipDuration(this.data.video.durationSeconds);
   }
 
   constructor() {
+    effect(() => {
+      const frame = this.player()?.nativeElement;
+      if (frame !== undefined && this.embedUrl !== null && !frame.hasAttribute('src')) frame.setAttribute('src', this.embedUrl);
+    });
     // Relie la fenêtre à son titre (aria-labelledby), comme le cadre commun des modales.
     const container = this.dialogRef.containerInstance;
     if (container instanceof CdkDialogContainer) {
