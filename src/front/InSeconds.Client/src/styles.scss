@@ -261,13 +261,13 @@ h1, h2, h3, .font-display {
   border-radius: 1rem;
 }
 
-/* Fenêtre du lecteur YouTube de l'admin : le lecteur (16:9, 200 x 200 px au moins) a besoin de toute la place. Téléphone : pleine
+/* Fenêtre du lecteur YouTube de l'admin (la classe `app-video-dialog-panel` que lui donne la page, rien qui dépende de son contenu) : le lecteur (16:9, 200 x 200 px au moins) a besoin de toute la place. Téléphone : pleine
    largeur, sans marge, le texte garde ses propres marges. PC : 672 px de fenêtre, 16 px de marge, donc un lecteur de 640 x 360. */
-.app-modal-panel:has(app-candidate-video-dialog) {
+.app-modal-panel.app-video-dialog-panel {
   width: 100% !important;
 }
 
-.app-modal-panel:has(app-candidate-video-dialog) > .cdk-dialog-container {
+.app-modal-panel.app-video-dialog-panel > .cdk-dialog-container {
   padding: 0;
 }
 
@@ -281,11 +281,11 @@ h1, h2, h3, .font-display {
 }
 
 @media (min-width: 640px) {
-  .app-modal-panel:has(app-candidate-video-dialog) {
+  .app-modal-panel.app-video-dialog-panel {
     width: calc(100% - 2rem) !important;
   }
 
-  .app-modal-panel:has(app-candidate-video-dialog) > .cdk-dialog-container {
+  .app-modal-panel.app-video-dialog-panel > .cdk-dialog-container {
     padding: 1rem;
   }
 }
