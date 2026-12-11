@@ -311,6 +311,7 @@ describe('RankingPage', () => {
 
     expect(find(el, 'ranking-guest')).not.toBeNull();
     expect(find(el, 'ranking-login')?.getAttribute('href')).toBe('/account/login');
+    expect(find(el, 'ranking-have-account')?.getAttribute('href')).toBe('/account/login');
     expect(api.calls).toEqual([]);
   });
 
