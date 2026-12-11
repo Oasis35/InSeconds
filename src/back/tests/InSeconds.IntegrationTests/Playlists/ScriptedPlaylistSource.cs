@@ -17,6 +17,12 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
             9876543210, title, count,
             [.. Enumerable.Range(1, count).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))], coverUrl));
 
+    /// <summary>Une playlist de <paramref name="playable"/> morceaux jouables que Deezer annonce à <paramref name="announced"/> titres (la lecture en prend moins).</summary>
+    public static PlaylistReading FoundAnnouncing(string title, int playable, int announced) =>
+        new PlaylistReading.Found(new PlaylistContent(
+            9876543210, title, announced,
+            [.. Enumerable.Range(1, playable).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", $"https://cdn.example/c{i}.jpg"))]));
+
     /// <summary>
     /// Une playlist Spotify convertie : <paramref name="found"/> morceaux retrouvés chez Deezer sur <paramref name="read"/> lus chez Spotify (100 : le plafond de
     /// l'embed). Son identifiant Deezer est le dérivé négatif que le vrai lecteur donne.

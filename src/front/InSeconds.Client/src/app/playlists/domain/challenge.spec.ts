@@ -23,5 +23,6 @@ describe('challenge', () => {
     expect(playWarning({ playableTracks: 50, sourceTracks: 100, smallPlaylist: false })).toBeNull();
     expect(playWarning({ playableTracks: 9, sourceTracks: null, smallPlaylist: true })).toBe('small');
     expect(playWarning({ playableTracks: 42, sourceTracks: null, smallPlaylist: false })).toBeNull();
+    expect(playWarning({ playableTracks: 600, sourceTracks: null, smallPlaylist: false, truncatedFrom: 1500 })).toBe('capped');
   });
 });

@@ -29,7 +29,7 @@ public sealed class CachedTrackListSource(
     /// <summary>Ce que porte <see cref="DeezerTrack.PreviewUrl"/> d'un morceau relu du cache : Deezer a un extrait, mais son adresse signée n'est pas gardée.</summary>
     public const string PreviewNotKept = "cache:preview-not-kept";
 
-    /// <summary>Poids d'une liste de morceaux dans le cache (une entrée de recherche pèse 1) : jusqu'à 500 morceaux.</summary>
+    /// <summary>Poids d'une liste de 500 morceaux au plus dans le cache (une entrée de recherche pèse 1) ; une liste plus longue pèse ce poids par tranche de 500.</summary>
     internal const int TracksSize = 20;
 
     public async Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
@@ -52,7 +52,7 @@ public sealed class CachedTrackListSource(
     {
         TrackListLookup? raw = null;
         var tracks = await ReadThroughAsync<List<DeezerTrack>>(
-            $"deezer:playlist:{playlistId}:tracks:{limit}", TracksSize,
+            $"deezer:playlist:{playlistId}:tracks:{limit}", TracksSize * Math.Max(1, (limit + 499) / 500),
             async () =>
             {
                 raw = await inner.GetPlaylistTracksAsync(playlistId, limit, ct);

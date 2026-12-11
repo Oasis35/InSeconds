@@ -177,7 +177,7 @@ public class ChallengeTests
     {
         var rules = new PlaylistsRules(new FixedOptions(new PlaylistsOptions()), new FixedRoundRules());
 
-        Assert.Equal((5, 5, 100, 90, 200, 15), (rules.TracksPerChallenge, rules.MinPlayableTracks, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead, rules.SmallPlaylistTracks));
+        Assert.Equal((5, 5, 100, 90, 1200, 15), (rules.TracksPerChallenge, rules.MinPlayableTracks, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead, rules.SmallPlaylistTracks));
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class ChallengeTests
             SmallPlaylistTracks = 0,
         }), new FixedRoundRules());
 
-        Assert.Equal((5, 3, 90, 200), (rules.TracksPerChallenge, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
+        Assert.Equal((5, 3, 90, 1200), (rules.TracksPerChallenge, rules.MaxChallengesPerPlayer, rules.PurgeAfterDays, rules.MaxPlaylistTracksRead));
         // 0 est une valeur permise : plus jamais de ligne « petite playlist ».
         Assert.Equal(0, rules.SmallPlaylistTracks);
         Assert.Equal(15, new PlaylistsRules(new FixedOptions(new PlaylistsOptions { SmallPlaylistTracks = 101 }), new FixedRoundRules()).SmallPlaylistTracks);

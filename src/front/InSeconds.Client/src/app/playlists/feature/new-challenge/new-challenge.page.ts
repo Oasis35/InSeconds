@@ -118,7 +118,7 @@ export class NewChallengePage {
     if (kind !== null) {
       this.warned.add(current.code);
       const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
-        data: { kind, playable: current.playableTracks, read: current.sourceTracks, lost: current.lostTracks.length },
+        data: { kind, playable: current.playableTracks, read: current.sourceTracks, lost: current.lostTracks.length, announced: current.truncatedFrom, limit: current.truncatedAt },
         injector: this.injector,
       });
       const play = await firstValueFrom(ref.closed);

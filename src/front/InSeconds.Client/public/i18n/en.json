@@ -2047,6 +2047,10 @@
         "title": "Few tracks found",
         "body": "{{ found }} tracks out of {{ read }} exist on Deezer. You will soon get the same ones again."
       },
+      "capped": {
+        "title": "Very long playlist",
+        "body": "{{ announced }} tracks, that's a lot! Only the first {{ limit }} are read, on purpose. To play with the whole playlist, contact us: contact@inseconds.cc"
+      },
       "small": {
         "title": "Small playlist",
         "body": "Only {{ count }} playable tracks. You will soon get the same ones again."

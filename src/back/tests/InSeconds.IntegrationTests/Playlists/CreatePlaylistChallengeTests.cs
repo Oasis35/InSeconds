@@ -99,6 +99,20 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
+    public async Task Creation_PlaylistPlusLongueQueLePlafond_LeDit_SousLePlafond_RienNEstDit()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _deezer.Reading = ScriptedPlaylistSource.FoundAnnouncing("Immense", 600, 1500);
+        var capped = (await (await CreateAsync(alice)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        _deezer.Reading = ScriptedPlaylistSource.FoundAnnouncing("Longue", 600, 1141);
+        var under = (await (await CreateAsync(alice)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        Assert.Equal((1500, 1200), (capped.TruncatedFrom, capped.TruncatedAt));
+        Assert.Null(under.TruncatedFrom);
+        Assert.Null(under.TruncatedAt);
+    }
+
+    [Fact]
     public async Task Creation_GardeLImageDeLaPlaylist_QueLeLienDonneEnPetit()
     {
         const string cover = "https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg";

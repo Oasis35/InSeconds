@@ -1234,6 +1234,8 @@ export interface PlaylistChallengeResponse {
     sourceTracks?: number | undefined;
     sourceCapped?: boolean;
     lostTracks?: LostTrackResponse[] | undefined;
+    truncatedFrom?: number | undefined;
+    truncatedAt?: number | undefined;
 
     [key: string]: any;
 }

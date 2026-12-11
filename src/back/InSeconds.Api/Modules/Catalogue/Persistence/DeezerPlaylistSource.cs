@@ -19,7 +19,7 @@ public sealed class DeezerPlaylistSource(
     IOptionsMonitor<CatalogueOptions> options) : IPlaylistSource
 {
     /// <summary>Le plafond de lecture : une playlist plus longue est lue jusqu'à là, dans l'ordre de Deezer.</summary>
-    internal const int MaxTracksCap = 500;
+    internal const int MaxTracksCap = DeezerClient.MaxPlaylistTracks;
 
     public async Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
     {

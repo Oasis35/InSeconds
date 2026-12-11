@@ -23,6 +23,15 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
 {
     private const int NoDataErrorCode = 800;
 
+    /// <summary>Plafond dur de la lecture d'une playlist : au-delà, rien n'est lu, quelle que soit la limite demandée.</summary>
+    public const int MaxPlaylistTracks = 1200;
+
+    /// <summary>Morceaux demandés à Deezer par appel (<c>limit</c>, avec <c>index</c> pour la page suivante).</summary>
+    public const int PlaylistPageSize = 200;
+
+    /// <summary>Appels au plus pour lire une playlist (<see cref="MaxPlaylistTracks"/> ÷ <see cref="PlaylistPageSize"/>) : le quota de Deezer est partagé.</summary>
+    public const int MaxPlaylistPages = MaxPlaylistTracks / PlaylistPageSize;
+
     /// <summary>Un extrait fait environ 480 Ko (30 s à 128 kbit/s) : au-delà de 3 Mo, ce n'est pas un extrait.</summary>
     private const int MaxPreviewBytes = 3 * 1024 * 1024;
 
@@ -226,8 +235,33 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         }
     }
 
-    public Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default) =>
-        GetTrackListAsync($"/playlist/{playlistId}/tracks?limit={limit}", playlistId, ct);
+    public async Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default)
+    {
+        // Garde-fou : une playlist de 10 000 morceaux n'est lue que jusqu'à MaxPlaylistTracks, au plus MaxPlaylistPages appels, jamais
+        // plus, quelle que soit la limite demandée par l'appelant.
+        var wanted = Math.Clamp(limit, 1, MaxPlaylistTracks);
+        var tracks = new List<DeezerTrack>();
+
+        for (var page = 0; page < MaxPlaylistPages && tracks.Count < wanted; page++)
+        {
+            var index = page * PlaylistPageSize;
+            var size = Math.Min(PlaylistPageSize, wanted - index);
+            var (lookup, rawCount) = await GetTrackListPageAsync($"/playlist/{playlistId}/tracks?limit={size}&index={index}", playlistId, ct);
+
+            // Une page en échec rend la lecture indisponible (ou la liste absente, pour la première) : jamais une liste partielle, qui
+            // fausserait le tirage vers le début de la playlist (piège 16).
+            if (lookup is not TrackListLookup.Found found)
+                return lookup;
+
+            tracks.AddRange(found.Tracks);
+
+            // Page courte : c'est la fin de la playlist.
+            if (rawCount < size)
+                break;
+        }
+
+        return new TrackListLookup.Found(tracks);
+    }
 
     public async Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
     {
@@ -265,7 +299,11 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     public Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default) =>
         GetTrackListAsync($"/chart/0/tracks?limit={limit}", 0, ct);
 
-    private async Task<TrackListLookup> GetTrackListAsync(string path, long listId, CancellationToken ct)
+    private async Task<TrackListLookup> GetTrackListAsync(string path, long listId, CancellationToken ct) =>
+        (await GetTrackListPageAsync(path, listId, ct)).Lookup;
+
+    /// <summary>Une page de morceaux, avec le nombre de lignes brutes de Deezer (avant d'écarter les inexploitables) : une page courte marque la fin.</summary>
+    private async Task<(TrackListLookup Lookup, int RawCount)> GetTrackListPageAsync(string path, long listId, CancellationToken ct)
     {
         try
         {
@@ -274,7 +312,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             if (response?.Error is { } error)
             {
                 DeezerLog.TrackListError(logger, listId, error.Code, error.Message);
-                return error.Code == NoDataErrorCode ? new TrackListLookup.NotFound() : new TrackListLookup.Unavailable();
+                return (error.Code == NoDataErrorCode ? new TrackListLookup.NotFound() : new TrackListLookup.Unavailable(), 0);
             }
 
             // Une réponse sans champ « data » (corps vide, tronqué) ne dit rien de la liste : indisponible. Seule une liste présente,
@@ -282,10 +320,10 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             if (response?.Data is not { } data)
             {
                 DeezerLog.TrackListRequestFailed(logger, null, listId);
-                return new TrackListLookup.Unavailable();
+                return (new TrackListLookup.Unavailable(), 0);
             }
 
-            return new TrackListLookup.Found(data.Where(t => t.Id > 0).Select(ToDeezerTrack).OfType<DeezerTrack>().ToList());
+            return (new TrackListLookup.Found(data.Where(t => t.Id > 0).Select(ToDeezerTrack).OfType<DeezerTrack>().ToList()), data.Count);
         }
         // Seule l'annulation demandée par l'appelant est relancée (piège 13).
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -295,7 +333,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         catch (Exception ex)
         {
             DeezerLog.TrackListRequestFailed(logger, ex, listId);
-            return new TrackListLookup.Unavailable();
+            return (new TrackListLookup.Unavailable(), 0);
         }
     }
 

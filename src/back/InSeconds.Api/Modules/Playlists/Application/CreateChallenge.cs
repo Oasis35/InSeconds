@@ -20,10 +20,12 @@ public sealed record CreatePlaylistChallenge(string Playlist);
 /// </summary>
 /// <param name="SourceTracks">Pour un défi bâti depuis un lien Spotify : combien de morceaux la lecture de Spotify a rendus (<see cref="PlayableTracks"/> est la part retrouvée chez Deezer avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="SourceCapped">Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire.</param>
+/// <param name="TruncatedFrom">La playlist Deezer annonce plus de morceaux que la lecture n'en prend (<c>Playlists:MaxPlaylistTracksRead</c>) : ce qu'elle annonce ; <c>null</c> sinon. Le créateur est prévenu que seuls les premiers sont lus, et que ce n'est pas un bug.</param>
+/// <param name="TruncatedAt">Avec <paramref name="TruncatedFrom"/> : le nombre de morceaux lus au plus (le plafond) ; <c>null</c> sinon.</param>
 /// <param name="LostTracks">Pour un défi bâti depuis un lien Spotify : les morceaux que Deezer n'a pas retrouvés (ce que Spotify en dit : artiste et titre), moins ceux que le créateur a déjà retrouvés à la main ; <c>null</c> pour une playlist Deezer. Le créateur seul reçoit cette réponse.</param>
 public sealed record PlaylistChallengeResponse(
     string Code, string PlaylistTitle, string? PlaylistCoverUrl, int PlayableTracks, int SeenTracks, bool SmallPlaylist, int? SourceTracks = null, bool SourceCapped = false,
-    IReadOnlyList<LostTrackResponse>? LostTracks = null);
+    IReadOnlyList<LostTrackResponse>? LostTracks = null, int? TruncatedFrom = null, int? TruncatedAt = null);
 
 /// <summary>Un morceau d'une playlist Spotify que Deezer n'a pas retrouvé, tel que Spotify le nomme.</summary>
 public sealed record LostTrackResponse(string Artist, string Title);
@@ -132,6 +134,8 @@ public static class ChallengeCreationFlow
         var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
         var lastDrawn = creation.LastDrawn ?? new Dictionary<long, DateTimeOffset>();
         var seed = ChallengeDraw.NewSeed();
+        // Une playlist Deezer plus longue que le plafond de lecture n'est lue que jusqu'à lui : on le dit, pour que ce ne passe pas pour un bug.
+        var truncated = !creation.HandMade && playlist.Origin is null && playlist.AnnouncedTrackCount > rules.MaxPlaylistTracksRead;
         var tracks = ChallengeDraw.Pick(playlist.Tracks, rules.TracksPerChallenge, seed, shuffle, lastDrawn);
         // Le titre est un texte libre de Deezer, montré à qui a le lien : un titre qui se fait passer pour le jeu (« Admin », « InSeconds »…) est remplacé.
         var shown = playlist.Title.Length > Challenge.PlaylistTitleLength ? playlist.Title[..Challenge.PlaylistTitleLength] : playlist.Title;
@@ -145,7 +149,8 @@ public static class ChallengeCreationFlow
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
             playlist.Tracks.Count < rules.SmallPlaylistTracks && !creation.HandMade, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.ConversionTrackLimit,
-            playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList());
+            playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList(),
+            truncated ? playlist.AnnouncedTrackCount : null, truncated ? rules.MaxPlaylistTracksRead : null);
     }
 
     /// <summary>Un code qu'aucun défi n'a (le verrou de l'attribution écarte l'égalité simultanée ; l'index unique reste le dernier filet).</summary>
