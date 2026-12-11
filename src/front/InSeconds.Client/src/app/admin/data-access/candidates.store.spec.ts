@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Candidate } from '../domain/candidates';
 import { AdminCounts } from './admin-counts';
-import { CANDIDATES_FANS_GRACE_POLLS, CANDIDATES_MAX_IDLE_POLLS, CANDIDATES_POLL_MS, CandidatesStore } from './candidates.store';
+import { CANDIDATES_FANS_GRACE_POLLS, CANDIDATES_MAX_IDLE_POLLS, CANDIDATES_POLL_MS, CANDIDATES_VIDEOS_GRACE_POLLS, CandidatesStore } from './candidates.store';
 import { FakeCatalogueApi, candidate, fakeCatalogueApi, problem, provideCatalogueApiFake } from './testing/fake-catalogue-api';
 
 describe('CandidatesStore', () => {
@@ -321,5 +321,261 @@ describe('CandidatesStore', () => {
 
     expect(await store.previewUrl(1)).toBe('https://preview/candidate.mp3');
     expect(api.candidatePreviewUrl).toHaveBeenCalledWith(1);
+  });
+
+  describe('vidéos YouTube', () => {
+    const detail = (videoId: string) => ({
+      videoId, title: 'Clip', channel: 'Chaîne', views: 1000, durationSeconds: 200, embeddable: true, readAt: new Date('2026-12-10T14:05:00Z'), stale: false,
+    });
+    const videos = { configured: true, unavailable: false, items: [{ candidateId: 1, video: detail('abc') }] };
+
+    it('lit la liste d\'abord, puis les vidéos : la liste ne les attend pas', async () => {
+      const order: string[] = [];
+      let release: (value: typeof videos) => void = () => undefined;
+      await setup([a], {
+        listCandidates: vi.fn(async () => { order.push('liste'); return [a]; }),
+        listVideos: vi.fn(() => { order.push('vidéos'); return new Promise<typeof videos>(resolve => { release = resolve; }); }),
+      });
+
+      expect(store.isFulfilled()).toBe(true);
+      expect(order).toEqual(['liste', 'vidéos']);
+      expect(store.videosConfigured()).toBe(false);
+      release(videos);
+      await vi.waitFor(() => expect(store.videosConfigured()).toBe(true));
+      expect(store.videoDetails().get(1)?.videoId).toBe('abc');
+    });
+
+    it('garde le drapeau « vidéos indisponibles » quand le serveur le dit', async () => {
+      await setup([a], { listVideos: vi.fn(async () => ({ configured: true, unavailable: true, items: [] })) });
+      await vi.waitFor(() => expect(store.videosUnavailable()).toBe(true));
+      expect(store.videoDetails().size).toBe(0);
+    });
+
+    it('garde YouTube visible quand la réponse 200 dit configuré et indisponible (pastilles par l\'état du candidat, détails absents)', async () => {
+      await setup([candidate({ id: 1, youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: true, items: [] })),
+      });
+      await vi.waitFor(() => expect(store.videosUnavailable()).toBe(true));
+
+      expect(store.videosConfigured()).toBe(true);
+      expect(store.videoDetails().size).toBe(0);
+    });
+
+    it('cache YouTube quand la première lecture échoue (erreur levée), sans vider la liste, puis le montre dès qu\'une relecture réussit', async () => {
+      vi.useFakeTimers();
+      await setup([a], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.videosConfigured()).toBe(false);
+      expect(store.videosUnavailable()).toBe(true);
+      expect(store.shown().map(c => c.id)).toEqual([1]);
+      expect(store.error()).toBeNull();
+
+      api.listVideos.mockResolvedValue(videos);
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS + 10);
+
+      expect(store.videosConfigured()).toBe(true);
+      expect(store.videosUnavailable()).toBe(false);
+      expect(store.videoDetails().get(1)?.videoId).toBe('abc');
+    });
+
+    it('réessaie une première lecture en échec même quand la liste est au calme (fans connus, rien à lire)', async () => {
+      vi.useFakeTimers();
+      const calm = candidate({ id: 1, artistFans: 1000 });
+      await setup([calm], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.videosConfigured()).toBe(false);
+
+      api.listVideos.mockResolvedValue(videos);
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS + 10);
+
+      expect(store.videosConfigured()).toBe(true);
+    });
+
+    it('borne les réessais d\'une lecture qui échoue toujours, liste au calme : YouTube reste caché', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, artistFans: 1000 })], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 5));
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
+      expect(store.videosConfigured()).toBe(false);
+    });
+
+    it('ne relit plus les vidéos quand YouTube est fermé (configured faux), même avec un identifiant sans détail', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: false, unavailable: false, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 4);
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1);
+    });
+
+    it('arrête de réessayer une lecture qui échoue toujours, après le délai de grâce', async () => {
+      vi.useFakeTimers();
+      await setup([a], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 5));
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
+    });
+
+    it('ne relit pas les vidéos au sondage quand chaque vidéo a son détail', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], { listVideos: vi.fn(async () => videos) });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 2);
+
+      expect(api.listCandidates.mock.calls.length).toBeGreaterThan(2);
+      expect(api.listVideos).toHaveBeenCalledTimes(1);
+    });
+
+    it('relit les vidéos quand un clip arrive après l\'ouverture : l\'identifiant sans détail ne se lit pas « disparu »', async () => {
+      vi.useFakeTimers();
+      let list = [candidate({ id: 1, status: 'pending' })];
+      await setup(list, {
+        listCandidates: vi.fn(async () => list),
+        listVideos: vi.fn(async () => (list[0].youtubeVideoId === null ? { configured: true, unavailable: false, items: [] } : videos)),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.videoDetails().size).toBe(0);
+
+      list = [candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })];
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * 2);
+
+      expect(store.videoDetails().get(1)?.videoId).toBe('abc');
+    });
+
+    it('plafonne les relectures d\'une vidéo vraiment disparue (identifiant sans détail)', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 10));
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
+    });
+
+    it('un clip avec identifiant et sans détail est en attente tant qu\'il reste des relectures, puis plus (vidéo disparue)', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.videosConfigured()).toBe(true);
+      expect(store.videosPending()).toBe(true);
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 10));
+      expect(store.videosPending()).toBe(false);
+    });
+
+    it('est en attente pendant une lecture en cours, puis plus une fois les vidéos lues', async () => {
+      let release: (value: typeof videos) => void = () => undefined;
+      await setup([a], { listVideos: vi.fn(() => new Promise<typeof videos>(resolve => { release = resolve; })) });
+      expect(store.videosPending()).toBe(true);
+      release(videos);
+      await vi.waitFor(() => expect(store.videosPending()).toBe(false));
+    });
+
+    it('YouTube qui ne répond pas : en attente tant qu\'il reste des relectures, puis plus, mais toujours « indisponible » (le détail n\'est pas « disparu »)', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, status: 'pending', youtubeVideoId: 'abc', youtubeState: 'found' })], {
+        listVideos: vi.fn(async () => ({ configured: true, unavailable: true, items: [] })),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.videosUnavailable()).toBe(true);
+      expect(store.videosPending()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 10));
+
+      expect(api.listVideos).toHaveBeenCalledTimes(1 + CANDIDATES_VIDEOS_GRACE_POLLS);
+      expect(store.videosUnavailable()).toBe(true);
+      expect(store.videosPending()).toBe(false);
+    });
+
+    it('reloadVideos relit les vidéos seules, sans relire la liste : YouTube fermé entre-temps, plus rien ne s\'affiche', async () => {
+      await setup([a], { listVideos: vi.fn(async () => videos) });
+      await vi.waitFor(() => expect(store.videosConfigured()).toBe(true));
+      const lists = api.listCandidates.mock.calls.length;
+      api.listVideos.mockResolvedValue({ configured: false, unavailable: false, items: [] });
+
+      await store.reloadVideos();
+
+      expect(store.videosConfigured()).toBe(false);
+      expect(store.videoDetails().size).toBe(0);
+      expect(api.listCandidates.mock.calls).toHaveLength(lists);
+    });
+
+    it('garde un seul sondage programmé quand une lecture de vidéos échoue pendant une lecture de la liste', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, artistFans: 1000 })], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Une écriture lit la liste et les vidéos ensemble : la lecture des vidéos qui échoue pendant celle de la liste laisse la liste reprogrammer le sondage.
+      await store.removeVideo(1);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('deux lectures de la liste qui se chevauchent ne bloquent pas le sondage : une lecture de vidéos qui échoue ensuite, au calme, le reprogramme jusqu\'à « indisponible »', async () => {
+      vi.useFakeTimers();
+      const calm = candidate({ id: 1, artistFans: 1000, youtubeVideoId: 'abc', youtubeState: 'found' });
+      await setup([calm], { listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: detail('abc') }] })) });
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Deux lectures de la liste qui se chevauchent : la plus ancienne est dépassée et repart sans rien écrire.
+      await Promise.all([store.setSort('rank'), store.setSort('default')]);
+      // Les vidéos tombent en panne, la liste est au calme : la relecture doit être reprogrammée, jusqu'à épuiser le budget.
+      api.listVideos.mockRejectedValue(problem(503, 'common.unavailable'));
+      await store.reloadVideos();
+      expect(store.videosPending()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 5));
+
+      expect(store.videosPending()).toBe(false);
+      expect(store.videosUnavailable()).toBe(true);
+    });
+
+    it('prévisualise un lien : rend l\'issue typée sans rien enregistrer', async () => {
+      await setup([a], { previewVideo: vi.fn(async () => ({ ok: true as const, value: detail('zzz') })) });
+
+      const result = await store.previewVideo('https://youtu.be/zzz');
+
+      expect(result).toEqual({ kind: 'outcome', outcome: { ok: true, value: detail('zzz') } });
+      expect(api.setVideo).not.toHaveBeenCalled();
+    });
+
+    it('rend un refus attendu comme issue, et toute autre erreur comme erreur, sans lever', async () => {
+      await setup([a], { previewVideo: vi.fn(async () => ({ ok: false as const, refusal: 'invalidLink' as const })) });
+      expect(await store.previewVideo('x')).toEqual({ kind: 'outcome', outcome: { ok: false, refusal: 'invalidLink' } });
+
+      api.previewVideo.mockRejectedValue(problem(500, 'common.unexpected'));
+      const result = await store.previewVideo('x');
+      expect(result.kind).toBe('error');
+      if (result.kind === 'error') expect(result.error.code).toBe('common.unexpected');
+    });
+
+    it('relit la liste et les vidéos après setVideo', async () => {
+      await setup([a]);
+      await vi.waitFor(() => expect(api.listVideos).toHaveBeenCalledTimes(1));
+
+      const outcome = await store.setVideo(1, 'https://youtu.be/abc');
+
+      expect(api.setVideo).toHaveBeenCalledWith(1, 'https://youtu.be/abc');
+      expect(outcome).toMatchObject({ kind: 'outcome', outcome: { ok: true } });
+      expect(api.listVideos).toHaveBeenCalledTimes(2);
+      expect(api.listCandidates).toHaveBeenCalledTimes(2);
+    });
+
+    it('relit la liste et les vidéos après removeVideo, et rend l\'erreur sans lever', async () => {
+      await setup([a]);
+      await vi.waitFor(() => expect(api.listVideos).toHaveBeenCalledTimes(1));
+
+      expect(await store.removeVideo(1)).toBeNull();
+      expect(api.removeVideo).toHaveBeenCalledWith(1);
+      expect(api.listVideos).toHaveBeenCalledTimes(2);
+
+      api.removeVideo.mockRejectedValue(problem(503, 'common.unavailable'));
+      expect((await store.removeVideo(1))?.code).toBe('common.unavailable');
+    });
   });
 });

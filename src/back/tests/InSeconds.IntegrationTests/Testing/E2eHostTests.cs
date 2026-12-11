@@ -150,6 +150,37 @@ public class E2eHostTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task YoutubeSettings_OuvreEtFermeLesInterrupteurs_ResetNeLesTouchePas()
+    {
+        var client = _host.CreateClient();
+        var options = _host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<ClipSearchOptions>>();
+        Assert.False(options.CurrentValue.Enabled);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/e2e/youtube-settings", new YoutubeSettingsRequest(true, false), Ct)).StatusCode);
+        Assert.True(options.CurrentValue.Enabled);
+        Assert.False(options.CurrentValue.FindClipsEnabled);
+
+        // Les réglages ne sont pas dans les schémas vidés par reset : le test qui les ouvre les referme.
+        await client.PostAsync("/api/e2e/reset", null, Ct);
+        Assert.True(options.CurrentValue.Enabled);
+        await client.PostAsJsonAsync("/api/e2e/youtube-settings", new YoutubeSettingsRequest(false, false), Ct);
+        Assert.False(options.CurrentValue.Enabled);
+    }
+
+    [Theory]
+    [InlineData(6_000_001, 1)]
+    [InlineData(6_100_001, 2)]
+    [InlineData(6_200_001, 0)]
+    public async Task FauxYouTube_UneRechercheDUnMorceauE2E_DonneTrouveAmbiguOuIntrouvableSelonSonNumero(long deezerId, int videos)
+    {
+        var search = _host.Services.GetRequiredService<IVideoSearch>();
+
+        var lookup = await search.SearchAsync($"E2E Artist E2E Track {deezerId}", Ct);
+
+        Assert.Equal(videos, Assert.IsType<VideoSearchLookup.Found>(lookup).VideoIds.Count);
+    }
+
+    [Fact]
     public async Task Reseed_RemetToutAZero_PuisSeedeLePool_Idempotent()
     {
         var client = _host.CreateClient();

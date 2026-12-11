@@ -22,6 +22,7 @@
 - [ ] **Bruit des erreurs de validation** - Wolverine peut loguer en `Error` (avec stack) chaque échec FluentValidation alors que l'API répond un 400 normal : à vérifier (validation par Wolverine.Http) avant de créer les alertes « erreurs »
 - [ ] (optionnel) Collecteur Grafana Alloy sur le VPS pour remonter aussi les logs Caddy/nginx
 - [ ] **Tâche récurrente de nettoyage des invités jamais joués** - tâche Hangfire nocturne (ou une étape de plus de `players-purge-expired-tokens`, qui supprime déjà leurs appareils au bout de 91 jours) qui supprime les invités sans aucune partie au-delà d'un seuil (ex : 30 jours). Attention : la règle croise Players et Daily, qui ne se lisent que par leurs contrats
+- [ ] **Quota YouTube lisible à l'ouverture de Sources** - le back devrait exposer `quotaExhausted` dans `SourcesResponse.youtube` : aujourd'hui le front ne connaît le quota épuisé que par le refus d'un clic sur « Chercher les clips maintenant » et l'oublie à chaque rechargement de l'écran
 - [ ] Cache Redis en remplacement de `DeezerCache` (utile seulement en multi-instances : les playlists survivent déjà aux redémarrages par `infra.deezer_cache`)
 
 ## Mobile

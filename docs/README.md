@@ -29,6 +29,7 @@ InSeconds est un blind test musical : un défi du jour, le même pour tout le mo
 | Tableaux de bord Grafana | [`deploy/grafana/README.md`](../deploy/grafana/README.md) |
 | **Conformité** | |
 | Conditions de l'API Deezer | [`conformite/conditions-api-deezer.md`](conformite/conditions-api-deezer.md) |
+| Conditions de l'API YouTube | [`conformite/conditions-api-youtube.md`](conformite/conditions-api-youtube.md) |
 | RGPD : ce qui est en place | [`conformite/rgpd.md`](conformite/rgpd.md) |
 | **Historique** | |
 | L'histoire du projet (refonte, anciens modèles et anciens modes, dont la Survie, retirée) | [`historique/README.md`](historique/README.md) |

@@ -23,6 +23,17 @@ export interface PoolBalance {
   bands: readonly PoolBand[];
 }
 
+/** Les clips YouTube : la clé, les deux interrupteurs (en lecture seule à l'écran), les recherches du jour et ce qui attend. */
+export interface YoutubeStatus {
+  readonly configured: boolean;
+  readonly enabled: boolean;
+  /** L'interrupteur de la recherche automatique des clips. */
+  readonly findClipsEnabled: boolean;
+  readonly searchesToday: number;
+  /** Les candidats en attente de leur clip. */
+  readonly pendingCount: number;
+}
+
 export interface Sources {
   /** L'interrupteur des suggestions. */
   enabled: boolean;
@@ -33,6 +44,7 @@ export interface Sources {
   candidatesWithoutFans: number;
   playlists: readonly FollowedPlaylist[];
   pool: PoolBalance;
+  youtube: YoutubeStatus;
 }
 
 /** Ce que Deezer dit d'une playlist collée, avant de la suivre. */

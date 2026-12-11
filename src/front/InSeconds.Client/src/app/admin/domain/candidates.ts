@@ -1,3 +1,5 @@
+import { ClipState, clipPresentation } from './videos';
+
 /** La priorité qu'un import peut donner à un candidat : une indication de l'admin (A d'abord), jamais calculée. */
 export type CandidatePriority = 'A' | 'B' | 'C';
 
@@ -49,6 +51,10 @@ export interface Candidate {
   readonly artistAnswerCount: number;
   /** Les morceaux de l'artiste déjà au pool. */
   readonly artistPoolTrackCount: number;
+  /** La vidéo YouTube retenue (ou provisoire) ; `null` : aucune. */
+  readonly youtubeVideoId: string | null;
+  /** Où en est la recherche du clip ; `null` : pas encore cherché. */
+  readonly youtubeState: ClipState | null;
 }
 
 /** Le tri de la liste, côté serveur : `default` garde l'ordre de l'écran (priorité, puis rang), les autres trient par indicateur, du plus fort au plus faible. */
@@ -58,11 +64,11 @@ export const CANDIDATE_SORTS: readonly CandidateSort[] = ['default', 'rank', 'fa
 
 /**
  * D'où vient une donnée de la carte : les contributeurs (leur vote), les joueurs (le taux « Trouvé » de l'artiste au pool) puis les sources externes
- * (Deezer, et plus tard d'autres). C'est l'ordre des lignes de la carte et des groupes de l'écran Sources.
+ * (Deezer, puis YouTube). C'est l'ordre des lignes de la carte et des groupes de l'écran Sources.
  */
-export type DataSource = 'contributors' | 'players' | 'deezer';
+export type DataSource = 'contributors' | 'players' | 'deezer' | 'youtube';
 
-export const DATA_SOURCES: readonly DataSource[] = ['contributors', 'players', 'deezer'];
+export const DATA_SOURCES: readonly DataSource[] = ['contributors', 'players', 'deezer', 'youtube'];
 
 /** Le candidat est au vote des contributeurs (un écarté n'y est plus). */
 export function isInVote(candidate: Candidate): boolean {
@@ -74,27 +80,40 @@ export function isInVote(candidate: Candidate): boolean {
  * Repliée, une ligne ne montre que ses indicateurs principaux (le vote, le taux, le rang et les fans) ; dépliée (`open`), elle ajoute ses détails (voix,
  * proposants, réponses derrière le taux, année et playlists), qui peuvent à eux seuls faire exister la ligne de Deezer ou celle des contributeurs.
  */
-export function sourcesWithData(candidate: Candidate, open: boolean): readonly DataSource[] {
+export function sourcesWithData(candidate: Candidate, open: boolean, videosConfigured = false): readonly DataSource[] {
   const result: DataSource[] = [];
   // Un candidat proposé par des contributeurs mais pas au vote garde sa ligne dépliée : c'est là que se lisent les proposants.
   if (isInVote(candidate) || (open && candidate.proposalCount > 0)) result.push('contributors');
   if (candidate.artistFoundPercent !== null) result.push('players');
   if (candidate.rank !== null || candidate.artistFans !== null || (open && candidate.playlistCount !== null))
     result.push('deezer');
+  // YouTube vient en dernier, et seulement quand les vidéos sont configurées (sans clé ou interrupteur fermé : aucun bloc YouTube nulle part). Un morceau lu
+  // a toujours son bloc (même sans vidéo : c'est là qu'on colle un lien) ; ce que dit le bloc est `clipPresentation`, qui ne dépend ici que de l'état du candidat.
+  if (clipPresentation(candidate, { configured: videosConfigured, video: null, pending: false, unavailable: false }) !== null) result.push('youtube');
   return result;
 }
 
 /**
  * La bande a de quoi se déplier : un détail que les pastilles ne montrent pas (voix du vote, proposants, réponses derrière le taux, rang Deezer, playlists).
+ * Quand les vidéos sont configurées (`videosConfigured`), toute carte lue (`ready`) se déplie : le panneau sert aussi à coller un lien et à chercher sur YouTube.
  * Les fans de Deezer se lisent déjà sur la pastille (sur la ligne, sous le titre, au téléphone ; le rang aussi sur PC, son libellé reste dans le détail), et l'année est sur la ligne de l'artiste : ils ne suffisent pas.
  */
-export function isExpandable(candidate: Candidate): boolean {
-  return isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null;
+export function isExpandable(candidate: Candidate, videosConfigured = false): boolean {
+  return (videosConfigured && candidate.status === 'ready') || isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null;
+}
+
+/**
+ * Le dépliage passe par le titre : sur téléphone la bande est cachée quand la ligne n'a ni vote ni taux (« nos joueurs ») et que YouTube n'a pas de pastille (aucune vidéo
+ * retenue). Sans cela rien ne déplierait la carte, alors que son bloc YouTube sert à coller un lien. Le titre devient le bouton, sans ligne ni colonne de plus.
+ */
+export function togglesFromTitle(candidate: Candidate, videosConfigured = false): boolean {
+  return candidate.status === 'ready' && !isInVote(candidate) && candidate.artistFoundPercent === null
+    && clipPresentation(candidate, { configured: videosConfigured, video: null, pending: false, unavailable: false }) === 'none';
 }
 
 /** La carte a de quoi montrer une bande : au moins une source avec une donnée. */
-export function hasIndicatorDetail(candidate: Candidate): boolean {
-  return sourcesWithData(candidate, true).length > 0 || candidate.proposalCount > 0;
+export function hasIndicatorDetail(candidate: Candidate, videosConfigured = false): boolean {
+  return sourcesWithData(candidate, true, videosConfigured).length > 0 || candidate.proposalCount > 0;
 }
 
 /** Les voix d'un candidat au vote : oui, non, « ne connaît pas ». */

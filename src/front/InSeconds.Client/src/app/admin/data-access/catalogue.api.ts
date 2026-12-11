@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  CandidateItem, VoteHistoryItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
+  CandidateItem, CandidateVideoDetail, VideoPreview, VoteHistoryItem, CatalogueClient, CheckedPlaylist as ApiCheckedPlaylist, ContributorResponse, DeezerTrackResult, FollowedPlaylistItem, ProposalHistoryItem, RecheckedTrack, SourcesResponse, TrackListItem, TrackModeUsage,
 } from '../../api/catalogue/api.generated';
+import { toAppError } from '../../core/errors/app-error';
 import { Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus } from '../domain/candidates';
+import { CandidateVideos, ClipState, VideoDetail, VideoOutcome, VideoRefusal } from '../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
 import { Contributor, ContributionsSettings, GivenVote, VoteChoice, VotesSettings, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
@@ -164,6 +166,35 @@ export class CatalogueApi {
     return (await firstValueFrom(this.client.runSuggestions())).started;
   }
 
+  /** Les vidéos YouTube retenues, par candidat (une vidéo absente a disparu de YouTube) ; `configured` faux : rien de YouTube à l'écran. */
+  async listVideos(): Promise<CandidateVideos> {
+    const response = await firstValueFrom(this.client.listCandidateVideos());
+    return {
+      configured: response.configured,
+      unavailable: response.unavailable,
+      items: response.items.map(item => ({ candidateId: item.candidateId, video: toVideoDetail(item) })),
+    };
+  }
+
+  /** Lit un lien collé chez YouTube pour l'aperçu, sans rien enregistrer. Un refus attendu (lien invalide, introuvable, YouTube absent) est rendu, pas levé. */
+  previewVideo(value: string): Promise<VideoOutcome<VideoDetail>> {
+    return attempt(async () => toVideoDetail(await firstValueFrom(this.client.previewVideo({ value }))));
+  }
+
+  /** Retient la vidéo d'un lien collé pour un candidat. Mêmes refus attendus qu'à l'aperçu. */
+  setVideo(candidateId: number, value: string): Promise<VideoOutcome<VideoDetail>> {
+    return attempt(async () => toVideoDetail(await firstValueFrom(this.client.setCandidateVideo(candidateId, { value }))));
+  }
+
+  async removeVideo(candidateId: number): Promise<void> {
+    await firstValueFrom(this.client.removeCandidateVideo(candidateId));
+  }
+
+  /** Lance la recherche des clips des candidats en attente ; rend le nombre traité, ou le refus (quota épuisé, clé absente). */
+  findClips(): Promise<VideoOutcome<number>> {
+    return attempt(async () => (await firstValueFrom(this.client.findClips())).count);
+  }
+
   /** Les réglages des propositions des contributeurs et ce qui s'est passé cette semaine. */
   async getContributionsSettings(): Promise<ContributionsSettings> {
     return await firstValueFrom(this.client.getContributionsSettings());
@@ -235,7 +266,46 @@ function toCandidate(item: CandidateItem): Candidate {
     artistFoundPercent: item.artistFoundPercent ?? null,
     artistAnswerCount: item.artistAnswerCount ?? 0,
     artistPoolTrackCount: item.artistPoolTrackCount ?? 0,
+    youtubeVideoId: item.youtubeVideoId ?? null,
+    youtubeState: toClipState(item.youtubeState),
   };
+}
+
+function toClipState(state: string | undefined): ClipState | null {
+  return state === 'found' || state === 'ambiguous' || state === 'missing' || state === 'cleared' ? state : null;
+}
+
+function toVideoDetail(item: CandidateVideoDetail | VideoPreview): VideoDetail {
+  return {
+    videoId: item.videoId,
+    title: item.title,
+    channel: item.channel,
+    views: item.views ?? null,
+    durationSeconds: item.durationSeconds ?? null,
+    embeddable: item.embeddable,
+    readAt: new Date(item.readAt),
+    // L'aperçu d'un lien collé vient d'être lu : jamais périmé.
+    stale: 'stale' in item ? item.stale : false,
+  };
+}
+
+const VIDEO_REFUSALS: Readonly<Record<string, VideoRefusal>> = {
+  'catalogue.youtube_invalid_link': 'invalidLink',
+  'catalogue.youtube_video_not_found': 'notFound',
+  'catalogue.youtube_unavailable': 'unavailable',
+  'catalogue.youtube_quota_exceeded': 'quotaExceeded',
+  'catalogue.youtube_not_configured': 'notConfigured',
+};
+
+/** Exécute l'appel : un refus attendu de YouTube devient une issue typée, toute autre erreur est relancée telle quelle. */
+async function attempt<T>(call: () => Promise<T>): Promise<VideoOutcome<T>> {
+  try {
+    return { ok: true, value: await call() };
+  } catch (error) {
+    const refusal = VIDEO_REFUSALS[(await toAppError(error)).code];
+    if (refusal === undefined) throw error;
+    return { ok: false, refusal };
+  }
 }
 
 function toContributor(item: ContributorResponse): Contributor {
@@ -344,6 +414,10 @@ function toSources(r: SourcesResponse): Sources {
     maxPlaylists: r.maxPlaylists,
     candidatesWithoutFans: r.candidatesWithoutFans ?? 0,
     playlists: r.playlists.map(toFollowedPlaylist),
+    youtube: {
+      configured: r.youtube.configured, enabled: r.youtube.enabled, findClipsEnabled: r.youtube.findClipsEnabled,
+      searchesToday: r.youtube.searchesToday, pendingCount: r.youtube.pendingCount,
+    },
     pool: { total: r.pool.total, bands: r.pool.bands.map(b => ({ from: b.from ?? null, to: b.to ?? null, count: b.count, percent: b.percent, targetPercent: b.targetPercent })) },
   };
 }

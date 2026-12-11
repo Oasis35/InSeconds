@@ -38,6 +38,17 @@ describe('ModalService', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach(el => (el.innerHTML = ''));
   });
 
+  it('une classe de panneau demandée s\'ajoute à celle de la modale, et les autres modales n\'en portent aucune', () => {
+    const plain = modal.open(SampleContentComponent);
+    const pane = () => Array.from(document.querySelectorAll('.cdk-overlay-pane'));
+    expect(pane().every(p => p.classList.contains('app-modal-panel') && !p.classList.contains('app-video-dialog-panel'))).toBe(true);
+    plain.close();
+
+    modal.open(SampleContentComponent, { panelClass: 'app-video-dialog-panel' });
+
+    expect(pane().some(p => p.classList.contains('app-modal-panel') && p.classList.contains('app-video-dialog-panel'))).toBe(true);
+  });
+
   const settle = () => new Promise(resolve => setTimeout(resolve, 0));
   // Échap est écouté par le CDK sur le document (OverlayKeyboardDispatcher), depuis l'élément qui a le focus.
   const pressEscape = () =>
