@@ -25,6 +25,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
   host: { class: 'contents' },
   template: `
     <button type="button" class="col-start-4 row-start-1 lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [class.max-lg:hidden]="!hasOurs()" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
+
       <span class="lg:w-36 flex items-center justify-end lg:justify-start">
         @if (hasOurs()) {
           <span class="inline-flex items-center gap-1.5 lg:gap-3 h-8 px-1.5 lg:px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
@@ -67,11 +68,6 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
     @if (youtube()) {
       <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
-      </button>
-    } @else if (presentation() === 'none' && !hasOurs()) {
-      <!-- Aucune vidéo retenue : pas de pastille, mais sur téléphone rien d'autre ne déplie la carte (la bande est cachée sans pastille « nos joueurs »). -->
-      <button type="button" class="col-start-2 col-span-4 row-start-2 justify-self-end max-w-full lg:hidden min-h-11 flex items-center justify-end text-left text-xs" style="color:var(--text-muted)" [attr.aria-expanded]="open()" (click)="toggled.emit()" data-testid="candidate-youtube-none-row">
-        {{ 'admin.candidates.indicator.youtubeNone' | translate }}
       </button>
     }
     @if (open() && expandable()) {

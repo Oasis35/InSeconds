@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
@@ -165,6 +165,13 @@ export class CandidateYoutubePanelComponent {
   protected readonly searchUrl = computed(() => youtubeSearchUrl(this.artist() ?? '', this.title() ?? ''));
 
   constructor() {
+    // Un retrait peut faire disparaître le bloc entier (morceau pas encore lu, sans clip : plus rien de YouTube) : le focus ne reste pas dans le vide, il va au bouton de la ligne.
+    const row = this.host.nativeElement.closest('[data-testid="candidate"]');
+    inject(DestroyRef).onDestroy(() => {
+      if (!this.removing) return;
+      const toggles = Array.from(row?.querySelectorAll<HTMLElement>('[data-testid="candidate-indicators"], [data-testid="candidate-youtube-row"]') ?? []);
+      toggles.find(t => t.offsetParent !== null)?.focus();
+    });
     // Un enregistrement demandé qui s'achève sans rien laisser (la page a effacé l'étape : ni erreur ni aperçu) referme le champ.
     effect(() => {
       const flow = this.flow();

@@ -389,4 +389,28 @@ describe('CandidateListComponent', () => {
     expect(off.el.querySelector('[data-testid="candidate-data-youtube"]')).toBeNull();
     expect(off.el.querySelector('[data-testid="candidate-indicators"]')).toBeNull();
   });
+
+  it('une carte lue sans bande ni pastille (aucune vidéo retenue) se déplie par son titre : un vrai bouton, aucune ligne de plus', () => {
+    const c = candidate({ id: 7, rank: null, artistFans: null, youtubeVideoId: null, youtubeState: null });
+    const { el, fixture } = render([c], [], false, { videosConfigured: true });
+    const toggle = el.querySelector<HTMLButtonElement>('[data-testid="candidate-title-toggle"]')!;
+
+    expect(toggle.tagName).toBe('BUTTON');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('[data-testid="candidate-youtube-row"]')).toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('[data-testid="candidate-youtube-panel"]')).not.toBeNull();
+  });
+
+  it('le titre n\'est pas un bouton quand la bande existe déjà, ni sans YouTube branché', () => {
+    const withBand = render([candidate({ id: 7, artistFoundPercent: 30 })], [], false, { videosConfigured: true });
+    expect(withBand.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const off = render([candidate({ id: 7, rank: null, artistFans: null })], [], false, { videosConfigured: false });
+    expect(off.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
+  });
 });

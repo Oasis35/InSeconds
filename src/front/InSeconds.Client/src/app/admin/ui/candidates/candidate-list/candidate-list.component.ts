@@ -1,8 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
-import { Candidate, hasIndicatorDetail, isAddable, isVotable } from '../../../domain/candidates';
+import { Candidate, hasIndicatorDetail, isAddable, isVotable, togglesFromTitle } from '../../../domain/candidates';
 import { VideoDetail, VideoFlow } from '../../../domain/videos';
 import { CandidateIndicatorsComponent } from '../candidate-indicators/candidate-indicators.component';
 import { CandidateRowMenuComponent } from '../candidate-row-menu/candidate-row-menu.component';
@@ -21,7 +22,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
  */
 @Component({
   selector: 'app-candidate-list',
-  imports: [TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateRowMenuComponent, CompactPipe],
+  imports: [NgTemplateOutlet, TranslatePipe, ButtonComponent, CandidateIndicatorsComponent, CandidateRowMenuComponent, CompactPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
@@ -38,18 +39,15 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             [attr.aria-label]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             data-testid="candidate-listen">{{ c.id === activeId() && loading() ? '…' : c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
-          <span class="min-w-0 flex flex-col col-start-3 row-start-1 px-1 lg:px-0 lg:col-start-4">
-            @if (c.status === 'ready') {
-              <span class="text-sm line-clamp-2 lg:line-clamp-1" style="color:var(--text-hi)">{{ c.title }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="lg:hidden"> · {{ c.priority }}</span> }@if (c.artistFans !== null) { <span class="lg:hidden" data-testid="candidate-fans-line"> · <span class="inline-block w-3.5 h-3.5 overflow-hidden align-[-2px]"><img src="logos/deezer.svg" alt="Deezer" class="block h-3.5 w-auto max-w-none" /></span> {{ c.artistFans | appCompact }}</span> }</span>
-            } @else {
-              <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>
-            }
-            @if (note(c); as key) {
-              <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
-            }
-          </span>
+          @if (titleToggles(c)) {
+            <button type="button" class="min-w-0 min-h-11 flex flex-col justify-center text-left col-start-3 row-start-1 px-1 lg:px-0 lg:col-start-4" [attr.aria-expanded]="isOpen(c.id)" (click)="toggleOpen(c.id)" data-testid="candidate-title-toggle">
+              <ng-container [ngTemplateOutlet]="titleBlock" [ngTemplateOutletContext]="{ c }" />
+            </button>
+          } @else {
+            <span class="min-w-0 flex flex-col col-start-3 row-start-1 px-1 lg:px-0 lg:col-start-4">
+              <ng-container [ngTemplateOutlet]="titleBlock" [ngTemplateOutletContext]="{ c }" />
+            </span>
+          }
           @if (c.priority) {
             <span class="hidden lg:block shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-6 lg:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
               [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
@@ -98,6 +96,18 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
         </li>
       }
     </ul>
+    <ng-template #titleBlock let-c="c">
+            @if (c.status === 'ready') {
+              <span class="text-sm line-clamp-2 lg:line-clamp-1" style="color:var(--text-hi)">{{ c.title }}</span>
+              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="lg:hidden"> · {{ c.priority }}</span> }@if (c.artistFans !== null) { <span class="lg:hidden" data-testid="candidate-fans-line"> · <span class="inline-block w-3.5 h-3.5 overflow-hidden align-[-2px]"><img src="logos/deezer.svg" alt="Deezer" class="block h-3.5 w-auto max-w-none" /></span> {{ c.artistFans | appCompact }}</span> }</span>
+            } @else {
+              <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
+              <span class="truncate text-xs" style="color:var(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>
+            }
+            @if (note(c); as key) {
+              <span class="text-xs" [style.color]="warning(c) ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="candidate-note">{{ key | translate }}</span>
+            }
+    </ng-template>
   `,
 })
 export class CandidateListComponent {
@@ -149,6 +159,11 @@ export class CandidateListComponent {
   /** Le candidat a de quoi montrer une bande : au moins une source avec une donnée. */
   protected hasIndicators(candidate: Candidate): boolean {
     return candidate.status === 'ready' && hasIndicatorDetail(candidate, this.videosConfigured());
+  }
+
+  /** Le titre déplie la carte (téléphone, aucune bande à toucher) : voir `togglesFromTitle`. */
+  protected titleToggles(candidate: Candidate): boolean {
+    return togglesFromTitle(candidate, this.videosConfigured());
   }
 
   protected isOpen(id: number): boolean {

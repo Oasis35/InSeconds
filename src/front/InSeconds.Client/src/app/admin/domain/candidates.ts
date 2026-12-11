@@ -102,6 +102,15 @@ export function isExpandable(candidate: Candidate, videosConfigured = false): bo
   return (videosConfigured && candidate.status === 'ready') || isInVote(candidate) || candidate.proposalCount > 0 || candidate.artistFoundPercent !== null || candidate.rank !== null || candidate.playlistCount !== null;
 }
 
+/**
+ * Le dépliage passe par le titre : sur téléphone la bande est cachée quand la ligne n'a ni vote ni taux (« nos joueurs ») et que YouTube n'a pas de pastille (aucune vidéo
+ * retenue). Sans cela rien ne déplierait la carte, alors que son bloc YouTube sert à coller un lien. Le titre devient le bouton, sans ligne ni colonne de plus.
+ */
+export function togglesFromTitle(candidate: Candidate, videosConfigured = false): boolean {
+  return candidate.status === 'ready' && !isInVote(candidate) && candidate.artistFoundPercent === null
+    && clipPresentation(candidate, { configured: videosConfigured, video: null, pending: false, unavailable: false }) === 'none';
+}
+
 /** La carte a de quoi montrer une bande : au moins une source avec une donnée. */
 export function hasIndicatorDetail(candidate: Candidate, videosConfigured = false): boolean {
   return sourcesWithData(candidate, true, videosConfigured).length > 0 || candidate.proposalCount > 0;

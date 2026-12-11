@@ -1,5 +1,5 @@
 import { candidate } from '../data-access/testing/fake-catalogue-api';
-import { DATA_SOURCES, candidatesOf, hasIndicatorDetail, isAddable, isExpandable, isVotable, sortCandidates, sourcesWithData, voteCount, voteTotal } from './candidates';
+import { DATA_SOURCES, candidatesOf, hasIndicatorDetail, isAddable, isExpandable, isVotable, sortCandidates, sourcesWithData, togglesFromTitle, voteCount, voteTotal } from './candidates';
 
 describe('candidats', () => {
   it('trie A, B, C, sans priorité, puis par rang décroissant', () => {
@@ -106,6 +106,23 @@ describe('candidats', () => {
     expect(isAddable(candidate({ preview: 'missing' }))).toBe(false);
     expect(isAddable(candidate({ inCatalogue: true }))).toBe(false);
     expect(isAddable(candidate({ isAdding: true }))).toBe(false);
+  });
+
+  describe('togglesFromTitle', () => {
+    const none = { rank: null, youtubeVideoId: null, youtubeState: null } as const;
+    it('le titre déplie une carte lue sans vote ni taux ni vidéo retenue, quand YouTube est branché', () => {
+      expect(togglesFromTitle(candidate(none), true)).toBe(true);
+      expect(togglesFromTitle(candidate({ ...none, youtubeState: 'cleared' }), true)).toBe(true);
+    });
+
+    it('jamais quand la bande existe déjà (vote, taux, pastille YouTube), ni sans YouTube, ni sur un morceau pas lu', () => {
+      expect(togglesFromTitle(candidate(none), false)).toBe(false);
+      expect(togglesFromTitle(candidate({ ...none, artistFoundPercent: 40 }), true)).toBe(false);
+      expect(togglesFromTitle(candidate({ ...none, inVote: true }), true)).toBe(false);
+      expect(togglesFromTitle(candidate({ ...none, youtubeState: 'missing' }), true)).toBe(false);
+      expect(togglesFromTitle(candidate({ ...none, youtubeVideoId: 'abc', youtubeState: 'found' }), true)).toBe(false);
+      expect(togglesFromTitle(candidate({ ...none, status: 'pending' }), true)).toBe(false);
+    });
   });
 
   describe('source YouTube', () => {

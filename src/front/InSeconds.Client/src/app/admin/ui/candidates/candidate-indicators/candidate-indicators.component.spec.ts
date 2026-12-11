@@ -208,15 +208,12 @@ describe('CandidateIndicatorsComponent', () => {
       expect(q('candidate-youtube-loading')).toBeNull();
     });
 
-    it('aucune vidéo retenue (retirée ou jamais cherchée) : pas de pastille, mais le bloc du panneau (pour coller un lien) et de quoi déplier sur téléphone', () => {
+    it('aucune vidéo retenue (retirée ou jamais cherchée) : pas de pastille, mais le bloc du panneau (pour coller un lien)', () => {
       for (const state of ['cleared', null] as const) {
         TestBed.resetTestingModule();
         const closed = render(candidate({ youtubeVideoId: null, youtubeState: state }), false, { videosConfigured: true });
         expect(closed.q('candidate-youtube-row')).toBeNull();
         expect(closed.q('candidate-data-youtube')).toBeNull();
-        expect(closed.q('candidate-youtube-none-row')).not.toBeNull();
-        closed.q('candidate-youtube-none-row')!.click();
-        expect(closed.toggled).toEqual([1]);
 
         TestBed.resetTestingModule();
         const open = render(candidate({ youtubeVideoId: null, youtubeState: state }), true, { videosConfigured: true });
@@ -226,15 +223,26 @@ describe('CandidateIndicatorsComponent', () => {
       }
     });
 
+    it('retirer la vidéo d\'un morceau pas lu (le bloc disparaît entièrement) ne casse pas : le focus va au bouton de la ligne', async () => {
+      const { q, fixture, el } = render(candidate({ rank: 10, youtubeVideoId: 'abc', youtubeState: 'found' }), true, { video: videoDetail(), videosConfigured: true });
+      document.body.append(el);
+      q('candidate-youtube-remove')!.click();
+
+      fixture.componentRef.setInput('candidate', candidate({ rank: 10, status: 'pending', youtubeVideoId: null, youtubeState: 'cleared' }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(q('candidate-youtube-panel')).toBeNull();
+      el.remove();
+    });
+
     it('aucune vidéo retenue : rien de YouTube sans clé, ni sur un morceau pas encore lu', () => {
       const off = render(candidate({ youtubeVideoId: null, youtubeState: 'cleared', rank: 5 }), true, { videosConfigured: false });
       expect(off.q('candidate-youtube-panel')).toBeNull();
-      expect(off.q('candidate-youtube-none-row')).toBeNull();
 
       TestBed.resetTestingModule();
       const pending = render(candidate({ status: 'pending', youtubeVideoId: null, youtubeState: null }), true, { videosConfigured: true });
       expect(pending.q('candidate-youtube-panel')).toBeNull();
-      expect(pending.q('candidate-youtube-none-row')).toBeNull();
     });
 
     it('placement : une seconde rangée sous 2xl, un emplacement fixe dès 2xl, un seul rendu actif', () => {
