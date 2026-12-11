@@ -102,8 +102,8 @@ describe('SourcesPage', () => {
 
       expect(q('clips-enabled').getAttribute('aria-checked')).toBe('true');
       expect(q('clips-find-enabled').getAttribute('aria-checked')).toBe('false');
-      expect(q('clips-enabled').textContent).toContain('on');
-      expect(q('clips-find-enabled').textContent).toContain('off');
+      expect(q('clips-enabled').textContent).toContain('clips.open');
+      expect(q('clips-find-enabled').textContent).toContain('clips.closedF');
 
       q('clips-find-enabled').click();
       await settle();

@@ -1225,6 +1225,8 @@
         "change": "Change the video",
         "openOnYoutube": "Open on YouTube",
         "searchOnYoutube": "Search on YouTube",
+        "openShort": "Open",
+        "searchShort": "Search",
         "remove": "Remove the video",
         "ambiguous": "Several videos match: this one is provisional.",
         "missing": "No clip found for this artist and title. Search for it on YouTube, then paste its address.",

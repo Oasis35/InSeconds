@@ -23,7 +23,7 @@ export interface PoolBalance {
   bands: readonly PoolBand[];
 }
 
-/** Les clips YouTube : la clé, les deux interrupteurs (en lecture seule à l'écran), les recherches du jour et ce qui attend. */
+/** Les clips YouTube : la présence de la clé (jamais dite à l'écran), les deux interrupteurs (basculables à l'écran), les recherches du jour et ce qui attend. */
 export interface YoutubeStatus {
   readonly configured: boolean;
   readonly enabled: boolean;

@@ -17,7 +17,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
  * `/admin/sources` (l'onglet « Sources » de Contenu) : ce qui remplit le sas tout seul, **regroupé par source**. En tête, la répartition du pool par années face à une
  * cible (le pool n'est pas une source), puis un groupe par source, dans l'ordre de la carte du sas : les contributeurs (propositions et votes), puis Deezer (son logo
  * officiel en intitulé) : les playlists suivies (coller un lien ou un identifiant, vérifier, suivre, retirer), le rythme (interrupteur, candidats par passage, « Lancer
- * maintenant ») et les fans des artistes (« Relire les fans » pour les candidats d'avant). Puis YouTube (son logo en intitulé) : la tuile des clips, interrupteurs en lecture seule et « Chercher les clips maintenant ». Une source de plus sera un groupe de plus. Rien
+ * maintenant ») et les fans des artistes (« Relire les fans » pour les candidats d'avant). Puis YouTube (son logo en intitulé) : la tuile des clips, ses deux interrupteurs (d'un clic) et « Chercher les clips maintenant ». Une source de plus sera un groupe de plus. Rien
  * n'entre dans le pool sans le clic de l'admin dans « À valider ».
  */
 @Component({
@@ -229,7 +229,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                       <dd class="m-0">
                         <button type="button" appButton size="sm" class="min-h-11" [variant]="sources.youtube.enabled ? 'accent' : 'neutral'" role="switch" [attr.aria-checked]="sources.youtube.enabled"
                           [disabled]="store.busy()" (click)="toggleClips(sources.youtube.enabled, sources.youtube.findClipsEnabled, 'enabled')" data-testid="clips-enabled">{{
-                          (sources.youtube.enabled ? 'admin.sasSources.rhythm.on' : 'admin.sasSources.rhythm.off') | translate }}</button>
+                          (sources.youtube.enabled ? 'admin.sasSources.clips.open' : 'admin.sasSources.clips.closed') | translate }}</button>
                       </dd>
                     </div>
                     <div class="flex items-center justify-between gap-3 min-h-11">
@@ -237,7 +237,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                       <dd class="m-0">
                         <button type="button" appButton size="sm" class="min-h-11" [variant]="sources.youtube.findClipsEnabled ? 'accent' : 'neutral'" role="switch" [attr.aria-checked]="sources.youtube.findClipsEnabled"
                           [disabled]="store.busy()" (click)="toggleClips(sources.youtube.enabled, sources.youtube.findClipsEnabled, 'find')" data-testid="clips-find-enabled">{{
-                          (sources.youtube.findClipsEnabled ? 'admin.sasSources.rhythm.on' : 'admin.sasSources.rhythm.off') | translate }}</button>
+                          (sources.youtube.findClipsEnabled ? 'admin.sasSources.clips.openF' : 'admin.sasSources.clips.closedF') | translate }}</button>
                       </dd>
                     </div>
                   </dl>

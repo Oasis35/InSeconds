@@ -269,7 +269,7 @@ test.describe('Admin - clips YouTube du sas', () => {
   });
 
   test.describe('Sources', () => {
-    test('le groupe YouTube : son logo, la clé, les interrupteurs en lecture seule, « Chercher les clips maintenant » et son compte rendu', async ({ page, api }) => {
+    test('le groupe YouTube : son logo, les interrupteurs qui se basculent par un clic, « Chercher les clips maintenant » et son compte rendu', async ({ page, api }) => {
       test.slow();
       await api.setYoutube(true);
       await api.seedCandidates([{ deezerTrackId: FOUND }, { deezerTrackId: AMBIGUOUS }]);
@@ -290,6 +290,12 @@ test.describe('Admin - clips YouTube du sas', () => {
       await expect(group.getByTestId('clips-find-enabled')).toBeVisible();
       // Les deux interrupteurs se basculent d'un clic (réglages relus à chaud).
       await expect(group.locator('[role="switch"]')).toHaveCount(2);
+      const find = group.getByTestId('clips-find-enabled');
+      const wasOpen = (await find.getAttribute('aria-checked')) === 'true';
+      await find.click();
+      await expect(find).toHaveAttribute('aria-checked', String(!wasOpen));
+      await page.reload();
+      await expect(group.getByTestId('clips-find-enabled')).toHaveAttribute('aria-checked', String(!wasOpen));
       await expect(group.getByTestId('clips-searches')).toHaveText('0');
       await expect(group.getByTestId('clips-pending')).toHaveText('2');
       await expect(group.getByTestId('clips-found')).toHaveCount(0);

@@ -1225,6 +1225,8 @@
         "change": "Changer la vidéo",
         "openOnYoutube": "Ouvrir sur YouTube",
         "searchOnYoutube": "Chercher sur YouTube",
+        "openShort": "Ouvrir",
+        "searchShort": "Chercher",
         "remove": "Retirer la vidéo",
         "ambiguous": "Plusieurs vidéos correspondent : celle-ci est provisoire.",
         "missing": "Aucun clip trouvé pour cet artiste et ce titre. Cherche-le sur YouTube, puis colle son adresse.",
