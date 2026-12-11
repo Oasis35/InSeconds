@@ -35,10 +35,10 @@ describe('RepairMemory', () => {
   });
 
   it('retient l\'interrupteur', () => {
-    expect(memory.hideIssues()).toBe(false);
-    memory.setHideIssues(true);
-    expect(memory.hideIssues()).toBe(true);
-    memory.setHideIssues(false);
-    expect(memory.hideIssues()).toBe(false);
+    expect(memory.issuesHidden()).toBe(false);
+    memory.hideIssues();
+    expect(memory.issuesHidden()).toBe(true);
+    memory.showIssues();
+    expect(memory.issuesHidden()).toBe(false);
   });
 });

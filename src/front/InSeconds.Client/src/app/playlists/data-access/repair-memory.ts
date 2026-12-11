@@ -40,13 +40,16 @@ export class RepairMemory {
     return this.write(kept);
   }
 
-  hideIssues(): boolean {
+  issuesHidden(): boolean {
     return this.storage.get(HIDE_ISSUES_KEY) === '1';
   }
 
-  setHideIssues(hide: boolean): void {
-    if (hide) this.storage.set(HIDE_ISSUES_KEY, '1');
-    else this.storage.remove(HIDE_ISSUES_KEY);
+  hideIssues(): void {
+    this.storage.set(HIDE_ISSUES_KEY, '1');
+  }
+
+  showIssues(): void {
+    this.storage.remove(HIDE_ISSUES_KEY);
   }
 
   private write(repairs: Record<string, RepairState>): Record<string, RepairState> {

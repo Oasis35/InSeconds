@@ -27,7 +27,7 @@ export class MyPlaylistsComponent {
 
   protected readonly repairs = signal<Record<string, RepairState>>(this.memory.read());
   protected readonly view = signal<ListView>('all');
-  protected readonly hideIssues = signal(this.memory.hideIssues());
+  protected readonly hideIssues = signal(this.memory.issuesHidden());
   protected readonly query = signal('');
   protected readonly expanded = signal(false);
   /** Le code de la ligne dont le tirage est en cours (un seul à la fois). */
@@ -56,7 +56,8 @@ export class MyPlaylistsComponent {
 
   protected setHideIssues(hide: boolean): void {
     this.hideIssues.set(hide);
-    this.memory.setHideIssues(hide);
+    if (hide) this.memory.hideIssues();
+    else this.memory.showIssues();
   }
 
   protected agoOf(playlist: MyPlaylist): string {
