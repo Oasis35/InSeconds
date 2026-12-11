@@ -20,7 +20,55 @@ public interface IPlaylistSource
     /// Un morceau d'<see cref="PlaylistPreviews.Unavailable"/> est un morceau sur lequel Deezer n'a pas répondu : ce n'est pas une conclusion (piège 16), l'appelant redemande. Une erreur imprévue ou une annulation de l'appelant remonte, comme pour <see cref="ITrackPreviews"/>.
     /// </summary>
     Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct);
+
+    /// <summary>
+    /// Cherche des morceaux chez Deezer pour retrouver à la main un morceau qu'une conversion n'a pas trouvé : seuls ceux qui ont un extrait sont rendus, avec
+    /// l'adresse signée de cet extrait (piège 14, jamais gardée), sans pochette. Le texte cherché n'est jamais écrit dans un journal (piège 36).
+    /// </summary>
+    Task<PlaylistSearch> SearchTracksAsync(string query, int limit, CancellationToken ct);
+
+    /// <summary>Un morceau précis, pour vérifier qu'il existe et qu'il est jouable (extrait annoncé) avant de l'ajouter à une playlist.</summary>
+    Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct);
 }
+
+/// <summary>Un résultat de recherche jouable : l'identifiant Deezer, l'artiste, le titre et l'adresse (signée, périssable) de l'extrait.</summary>
+public sealed record PlaylistSearchHit(long DeezerTrackId, string Artist, string Title, string PreviewUrl);
+
+/// <summary>Le résultat d'une recherche : des morceaux jouables (une liste vide est une réponse), ou pas de réponse de Deezer (<see cref="Unavailable"/>, rien ne s'en conclut, piège 16).</summary>
+public abstract record PlaylistSearch
+{
+    private PlaylistSearch()
+    {
+    }
+
+    public sealed record Found(IReadOnlyList<PlaylistSearchHit> Hits) : PlaylistSearch;
+
+    public sealed record Unavailable : PlaylistSearch;
+}
+
+/// <summary>Un morceau lu chez Deezer : jouable, ou réponse déterminée qu'il ne l'est pas (inconnu, sans extrait), ou pas de réponse.</summary>
+public abstract record PlaylistTrackLookup
+{
+    private PlaylistTrackLookup()
+    {
+    }
+
+    public sealed record Found(PlaylistTrack Track) : PlaylistTrackLookup;
+
+    /// <summary>Réponse déterminée : le morceau n'existe pas, ou n'a pas d'extrait.</summary>
+    public sealed record NotPlayable : PlaylistTrackLookup;
+
+    public sealed record Unavailable : PlaylistTrackLookup;
+}
+
+/// <summary>
+/// D'où vient une playlist convertie : <paramref name="Reference"/> est le lien canonique que la source sait relire (<see cref="IPlaylistSource.ReadAsync"/>), opaque pour les autres
+/// modules : ils le gardent pour « Tirer 5 autres » et ne le lisent pas. Jamais le texte que le joueur avait collé (piège 36).
+/// </summary>
+public sealed record PlaylistOrigin(string Reference);
+
+/// <summary>Un morceau d'une playlist Spotify que la conversion n'a pas retrouvé chez Deezer (ou sans extrait) : ce que Spotify en dit, rien de plus.</summary>
+public sealed record LostTrack(string Artist, string Title);
 
 /// <summary>Un morceau d'une playlist Deezer, jouable (Deezer annonce un extrait).</summary>
 /// <param name="DeezerTrackId">L'identifiant chez Deezer.</param>
@@ -35,8 +83,17 @@ public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Tit
 /// <param name="Title">Le titre de la playlist, brut : un mode qui l'affiche le filtre lui-même.</param>
 /// <param name="AnnouncedTrackCount">Le nombre de morceaux que Deezer annonce, jouables ou non.</param>
 /// <param name="Tracks">Les morceaux jouables lus (au plus le plafond demandé).</param>
-/// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
-public sealed record PlaylistContent(long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null);
+/// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c> ou <c>i.scdn.co</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
+/// <param name="Origin">D'où vient une playlist convertie depuis un autre service (ses morceaux ont été retrouvés chez Deezer), sinon <c>null</c>. <see cref="PlaylistId"/> n'est alors qu'un identifiant stable dérivé de la source (négatif).</param>
+/// <param name="SourceTracks">Combien de morceaux la lecture de Spotify a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
+/// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
+public sealed record PlaylistContent(
+    long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, PlaylistOrigin? Origin = null,
+    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null)
+{
+    /// <summary>Le nombre de morceaux qu'un service converti (Spotify) rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
+    public const int ConversionTrackLimit = 100;
+}
 
 /// <summary>
 /// Le résultat de la lecture d'une playlist, jamais un <c>null</c> ambigu : « ce n'est pas une playlist » n'est pas « Deezer ne la connaît pas »
@@ -58,6 +115,9 @@ public abstract record PlaylistReading
 
     /// <summary>Pas de réponse exploitable (panne, délai, quota, lien court irrésolu) : l'état réel est inconnu.</summary>
     public sealed record Unavailable : PlaylistReading;
+
+    /// <summary>Spotify n'a pas répondu (ou sa page n'a plus la forme attendue) : l'état réel de la playlist est inconnu, on peut réessayer.</summary>
+    public sealed record SpotifyUnavailable : PlaylistReading;
 }
 
 /// <summary>Les adresses d'extrait trouvées (par identifiant Deezer) et les morceaux sur lesquels Deezer n'a pas répondu.</summary>

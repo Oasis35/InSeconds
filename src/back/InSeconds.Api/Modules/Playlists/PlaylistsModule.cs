@@ -19,6 +19,7 @@ public static class PlaylistsModule
         services.AddOptions<PlaylistsOptions>().BindConfiguration(PlaylistsOptions.Section);
         services.AddSingleton<PlaylistsRules>();
         services.AddScoped<IChallengeStore, EfChallengeStore>();
+        services.AddScoped<IPoolAdditionStore, EfPoolAdditionStore>();
         services.AddScoped<IPlaySessionStore, EfPlaySessionStore>();
         // Les défis sans partie depuis 90 jours. N'appelle pas Deezer : tourne aussi au staging.
         services.AddScheduledJob<PlaylistsPurgeJob>(PlaylistsPurgeJob.Id, PlaylistsPurgeJob.DefaultCron);

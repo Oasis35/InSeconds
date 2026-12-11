@@ -50,11 +50,11 @@ public sealed class FakeDeezerState
 /// <item><description>la playlist <see cref="KnownPlaylistId"/> (<c>/playlist/{id}</c> et <c>/playlist/{id}/tracks</c>) a <see cref="PlaylistTrackCount"/> morceaux, d'identifiants
 /// <see cref="PlaylistFirstTrackId"/> et suivants (leur extrait se lit par <c>/track/{id}</c>, comme tout morceau) ; un identifiant ≥ <see cref="NotFoundFrom"/>
 /// est inconnu (800) et ≥ <see cref="QuotaFrom"/> dépasse le quota (4), toute autre playlist répond 404 ;</description></item>
-/// <item><description>la recherche répond un seul morceau, ou, pour une requête contenant <c>dedup-test</c>,
+/// <item><description>la recherche répond un seul morceau, pour une requête contenant <c>maison-test</c> six morceaux de la fausse playlist, ou, pour une requête contenant <c>dedup-test</c>,
 /// trois variantes parenthésées du même morceau et un morceau distinct.</description></item>
 /// </list>
 /// </summary>
-public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandler
+public sealed partial class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandler
 {
     public const long QuotaFrom = 7_000_000_000L;
     public const long NotFoundFrom = 8_000_000_000L;
@@ -114,6 +114,15 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         if (path.StartsWith("/search", StringComparison.OrdinalIgnoreCase))
         {
             var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace('+', ' '));
+            if (query.Contains("maison-test", StringComparison.OrdinalIgnoreCase))
+                return Json(HandMadeSearch);
+            // Une playlist Spotify du faux Spotify nomme « E2E Track 50xx » : la recherche rend ce morceau de la fausse playlist, comme le vrai Deezer rend le morceau cherché.
+            if (PlaylistTrackInQuery().Match(query) is { Success: true } named && long.Parse(named.Groups["id"].Value) is var namedId
+                && namedId >= PlaylistFirstTrackId && namedId < PlaylistFirstTrackId + PlaylistTrackCount)
+                return Json($$"""
+                    { "data": [ { "id": {{namedId}}, "title": "E2E Track {{namedId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + namedId % 1000}},
+                      "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(namedId)}}, "cover_medium": null } } ] }
+                    """);
             return Json(query.Contains("dedup-test", StringComparison.OrdinalIgnoreCase) ? DedupSearch : DefaultSearchWith(query));
         }
 
@@ -228,6 +237,14 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         ]}
         """;
 
+    /// <summary>La recherche d'une playlist faite à la main (<c>maison-test</c>) : six morceaux de la fausse playlist, dont l'extrait se lit par <c>/track/{id}</c>.</summary>
+    private static readonly string HandMadeSearch = $$"""
+        { "data": [ {{string.Join(",\n", Enumerable.Range(0, 6).Select(i => PlaylistFirstTrackId + i).Select(trackId => $$"""
+            { "id": {{trackId}}, "title": "E2E Track {{trackId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + trackId % 1000}},
+              "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(trackId)}}, "cover_medium": null } }
+            """))}} ] }
+        """;
+
     private static readonly string DefaultSearch = $$"""
         { "data": [
           { "id": 1, "title": "E2E Track", "preview": "{{PreviewUrl}}", "rank": 400000,
@@ -257,6 +274,9 @@ public sealed class FakeDeezerHandler(FakeDeezerState state) : HttpMessageHandle
         var close = body.LastIndexOf(']');
         return body[..close].TrimEnd() + ",\n" + string.Join(",\n", known) + "\n" + body[close..];
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"E2E Track (?<id>\d{4})")]
+    private static partial System.Text.RegularExpressions.Regex PlaylistTrackInQuery();
 
     private static HttpResponseMessage Json(string json) =>
         new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };

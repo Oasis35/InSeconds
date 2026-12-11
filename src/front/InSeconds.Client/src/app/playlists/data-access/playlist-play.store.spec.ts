@@ -182,7 +182,7 @@ describe('PlaylistPlayStore', () => {
 
     it('tire un nouveau défi puis lance sa partie tout de suite, sans repasser par l\'arrivée', async () => {
       await creator();
-      playlists.outcomes = [{ kind: 'ok', challenge: { code: 'ZZZZ2345', title: 'Road trip été 2019', coverUrl: null, playableTracks: 42, seenTracks: 10, smallPlaylist: false } }];
+      playlists.outcomes = [{ kind: 'ok', challenge: { code: 'ZZZZ2345', title: 'Road trip été 2019', coverUrl: null, playableTracks: 42, seenTracks: 10, smallPlaylist: false, sourceTracks: null, sourceCapped: false, lostTracks: [] } }];
       api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, code: 'ZZZZ2345' } };
       api.calls.length = 0;
 

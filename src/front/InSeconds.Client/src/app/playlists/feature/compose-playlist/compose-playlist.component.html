@@ -1,0 +1,77 @@
+<div class="flex flex-col gap-5" data-testid="compose-playlist">
+  <section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)">
+    <h1 class="mb-3 text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.compose.title' | translate }}</h1>
+    <form class="flex gap-2" (submit)="$event.preventDefault(); search()">
+      <input type="text" class="app-input min-w-0 flex-1" [attr.aria-label]="'playlists.compose.searchLabel' | translate" [placeholder]="'playlists.compose.placeholder' | translate"
+             autocomplete="off" spellcheck="false" maxlength="100" data-testid="compose-query" [value]="query()" (input)="query.set($any($event.target).value)" />
+      <button appButton type="submit" variant="neutral" [disabled]="state() === 'loading'" data-testid="compose-search">{{ 'playlists.compose.search' | translate }}</button>
+    </form>
+
+    @if (error(); as key) {
+      <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert" data-testid="compose-error">{{ key | translate }}</p>
+    }
+    @switch (state()) {
+      @case ('loading') {
+        <p class="mt-3 text-sm" style="color:var(--text-muted)">{{ 'playlists.compose.searching' | translate }}</p>
+      }
+      @case ('done') {
+        @if (hits().length === 0) {
+          <p class="mt-3 text-sm" style="color:var(--text-muted)" data-testid="compose-empty">{{ 'playlists.compose.empty' | translate }}</p>
+        } @else {
+          <ul class="mt-2">
+            @for (hit of hits(); track hit.deezerTrackId) {
+              <li class="flex items-center gap-2 py-2" style="border-top:1px solid var(--border-medium)" data-testid="compose-hit">
+                <app-preview-play-button [playing]="player.playingKey() === key(hit)" data-testid="compose-listen"
+                                         [label]="(player.playingKey() === key(hit) ? 'playlists.compose.pause' : 'playlists.compose.listen') | translate" (toggled)="listen(hit)" />
+                <span class="min-w-0 flex-1 text-left">
+                  <span class="block truncate text-[15px]" style="color:var(--text-hi)">{{ hit.title }}</span>
+                  <span class="block truncate text-sm" style="color:var(--text-muted)">{{ hit.artist }}</span>
+                </span>
+                @if (isSelected(hit)) {
+                  <span class="shrink-0 px-2 text-sm" style="color:var(--text-muted)" data-testid="compose-added">{{ 'playlists.compose.added' | translate }}</span>
+                } @else {
+                  <button appButton type="button" variant="neutral" [disabled]="full()" data-testid="compose-add" (click)="add(hit)">{{ 'playlists.compose.add' | translate }}</button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+
+  <section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)" data-testid="compose-selection">
+    <h2 class="text-lg font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.compose.selection' | translate }}</h2>
+    <p class="mt-1 text-sm" style="color:var(--text-muted)" data-testid="compose-count">{{ 'playlists.compose.count' | translate: { count: count(), min: min } }}</p>
+    <progress class="mt-2 block h-1.5 w-full overflow-hidden rounded-full" style="accent-color:var(--color-accent)" [max]="min" [value]="count() > min ? min : count()"
+              [attr.aria-label]="'playlists.compose.selection' | translate"></progress>
+    @if (count() > 0) {
+      <ul class="mt-2">
+        @for (hit of selection(); track hit.deezerTrackId) {
+          <li class="flex items-center gap-2 py-1" style="border-top:1px solid var(--border-medium)" data-testid="compose-selected">
+            <span class="min-w-0 flex-1 text-left">
+              <span class="block truncate text-[15px]" style="color:var(--text-hi)">{{ hit.title }}</span>
+              <span class="block truncate text-sm" style="color:var(--text-muted)">{{ hit.artist }}</span>
+            </span>
+            <button type="button" class="flex shrink-0 items-center justify-center" style="width:44px;height:44px;color:var(--text-muted)" data-testid="compose-remove"
+                    [attr.aria-label]="'playlists.compose.remove' | translate" (click)="remove(hit)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (ready()) {
+      <label class="mt-3 block">
+        <input type="text" class="app-input w-full" [attr.aria-label]="'playlists.compose.nameLabel' | translate" [placeholder]="'playlists.compose.namePlaceholder' | translate"
+               autocomplete="off" [attr.maxlength]="titleMax" data-testid="compose-title" [value]="title()" (input)="title.set($any($event.target).value)" />
+      </label>
+    }
+  </section>
+
+  <button appButton type="button" size="lg" [block]="true" [disabled]="!ready() || busy()" data-testid="compose-create" (click)="create()">
+    {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
+  </button>
+
+  <button type="button" class="self-center min-h-11 px-4 py-3 text-sm underline" style="color:var(--text-muted)" data-testid="compose-back" (click)="cancelled.emit()">{{ 'playlists.compose.back' | translate }}</button>
+</div>

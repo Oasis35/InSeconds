@@ -24,6 +24,9 @@ BEGIN
     IF to_regclass('playlists.playlist_challenges') IS NOT NULL THEN
         TRUNCATE playlists.playlist_challenges CASCADE;
     END IF;
+    IF to_regclass('playlists.playlist_pool_additions') IS NOT NULL THEN
+        TRUNCATE playlists.playlist_pool_additions;
+    END IF;
     IF to_regclass('social.groups') IS NOT NULL THEN
         UPDATE social.groups SET name = 'groupe-' || id, invite_code = upper(substr(md5(id::text || 'staging'), 1, 8)) WHERE id IS NOT NULL;
     END IF;

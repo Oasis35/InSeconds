@@ -12,6 +12,8 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence;
 /// </summary>
 public sealed class DeezerPlaylistSource(
     CachedTrackListSource lists,
+    CachedTrackSearch search,
+    ITrackMetadataSource tracks,
     IShortLinkResolver shortLinks,
     IPreviewProvider previews,
     IOptionsMonitor<CatalogueOptions> options) : IPlaylistSource
@@ -60,6 +62,35 @@ public sealed class DeezerPlaylistSource(
         var urls = lookups.Where(l => l.Value is PreviewLookup.Found).ToDictionary(l => l.Key, l => ((PreviewLookup.Found)l.Value).Url);
         var unavailable = lookups.Where(l => l.Value is PreviewLookup.Unavailable).Select(l => l.Key).ToHashSet();
         return new PlaylistPreviews(urls, unavailable);
+    }
+
+    public async Task<PlaylistSearch> SearchTracksAsync(string query, int limit, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(query);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(limit, 0);
+
+        // Le texte cherché reste dans le cache de recherche (mémoire seule, piège 36) : il n'est jamais journalisé ici.
+        return await search.SearchAsync(query, limit, ct) is SearchLookup.Found found
+            ? new PlaylistSearch.Found([.. found.Tracks
+                .Where(t => !string.IsNullOrEmpty(t.PreviewUrl))
+                .DistinctBy(t => t.DeezerTrackId)
+                .Select(t => new PlaylistSearchHit(t.DeezerTrackId, t.Artist, t.Title, t.PreviewUrl!))])
+            : new PlaylistSearch.Unavailable();
+    }
+
+    public async Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct)
+    {
+        switch (await tracks.GetTrackAsync(deezerTrackId, ct))
+        {
+            case TrackMetadataLookup.Found { Track: var t } when !string.IsNullOrEmpty(t.PreviewUrl):
+                return new PlaylistTrackLookup.Found(
+                    new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), options.CurrentValue.CoverUrl(t.CoverHash)));
+            case TrackMetadataLookup.Found:
+            case TrackMetadataLookup.NotFound:
+                return new PlaylistTrackLookup.NotPlayable();
+            default:
+                return new PlaylistTrackLookup.Unavailable();
+        }
     }
 
     private PlaylistContent ToContent(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks)

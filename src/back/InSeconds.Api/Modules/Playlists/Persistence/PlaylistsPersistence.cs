@@ -25,6 +25,8 @@ internal sealed class ChallengeConfiguration : IEntityTypeConfiguration<Challeng
         builder.HasIndex(c => c.Code).IsUnique().HasDatabaseName(CodeIndex);
         builder.Property(c => c.PlaylistTitle).HasMaxLength(Challenge.PlaylistTitleLength).IsRequired();
         builder.Property(c => c.PlaylistCoverUrl).HasMaxLength(Challenge.PlaylistCoverUrlLength);
+        builder.Property(c => c.OriginReference).HasMaxLength(Challenge.OriginReferenceLength);
+        builder.Property(c => c.HandMade).HasDefaultValue(false);
         // Pour compter les défis d'un joueur, retrouver ceux à effacer avec lui et ce qu'il a déjà tiré sur une playlist.
         builder.HasIndex(c => new { c.CreatorId, c.PlaylistId });
         // Pour la purge des défis sans partie.
@@ -47,6 +49,24 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
         builder.Property(t => t.Title).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.DisplayTitle).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.CoverUrl).HasMaxLength(ChallengeTrack.CoverUrlLength);
+    }
+}
+
+internal sealed class PoolAdditionConfiguration : IEntityTypeConfiguration<PoolAddition>
+{
+    public void Configure(EntityTypeBuilder<PoolAddition> builder)
+    {
+        builder.ToTable("playlist_pool_additions", DbSchemas.Playlists);
+        // Un morceau n'est ajouté qu'une fois par créateur et par playlist.
+        builder.HasKey(a => new { a.CreatorId, a.PlaylistId, a.DeezerTrackId });
+        builder.Property(a => a.SourceKey).HasMaxLength(PoolAddition.SourceKeyLength).IsRequired();
+        builder.Property(a => a.Artist).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(a => a.Title).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(a => a.DisplayTitle).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(a => a.CoverUrl).HasMaxLength(PoolAddition.CoverUrlLength);
+        // Les ajouts d'un joueur partent avant lui (PlaylistsPlayerData).
+        builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
+            .HasForeignKey(nameof(PoolAddition.CreatorId)).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -141,6 +161,29 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
         db.Set<Challenge>().Where(c => (c.LastPlayedAt ?? c.CreatedAt) < cutoff).ExecuteDeleteAsync(ct);
 }
 
+public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionStore
+{
+    // Espace du verrou consultatif des ajouts d'un créateur sur une playlist.
+    private const int PoolAdditionLockNamespace = 0x50_4C_50_41; // « PLPA »
+
+    public async Task<IReadOnlyList<PoolAddition>> ListAsync(Guid creatorId, long playlistId, CancellationToken ct) =>
+        await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == creatorId && a.PlaylistId == playlistId).OrderBy(a => a.AddedAt).ToListAsync(ct);
+
+    // Un verrou par (créateur, playlist) : hashtext donne un entier de 32 bits ; une collision rarissime fait seulement attendre un instant.
+    public async Task LockAsync(Guid creatorId, long playlistId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Les ajouts d'un créateur doivent tourner dans une transaction.");
+        var key = $"{creatorId}:{playlistId}";
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PoolAdditionLockNamespace}, hashtext({key}))", ct);
+    }
+
+    public void Add(PoolAddition addition) => db.Set<PoolAddition>().Add(addition);
+
+    public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
+        db.Set<PoolAddition>().Where(a => !db.Set<Challenge>().Any(c => c.CreatorId == a.CreatorId && c.PlaylistId == a.PlaylistId)).ExecuteDeleteAsync(ct);
+}
+
 public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStore
 {
     // Espace du verrou consultatif du démarrage d'une partie.
@@ -202,6 +245,7 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
                 select new { Session = s, c.Code })
             .AsSplitQuery()
             .ToListAsync(ct);
+        var additions = await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == playerId).OrderBy(a => a.AddedAt).ToListAsync(ct);
         return new PlaylistsDataExport(
             [.. challenges.Select(c => new PlaylistChallengeExport(
                 c.Code, c.PlaylistTitle, c.CreatedAt, c.LastPlayedAt,
@@ -209,14 +253,16 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
             [.. sessions.Select(x => new PlaySessionExport(
                 x.Code, x.Session.Status == PlayStatus.Completed, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
                 [.. x.Session.Answers.OrderBy(a => a.Position).Select(a => new PlayAnswerExport(
-                    a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))]);
+                    a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))],
+            [.. additions.Select(a => new PlaylistAdditionExport(a.Artist, a.Title, a.AddedAt))]);
     }
 
     // Exécuté tout de suite, dans la transaction de l'appelant (pas de SaveChanges : la ligne du joueur part juste après). Les morceaux partent avec leur
     // défi (suppression en cascade).
     public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)
     {
-        // Ses parties d'abord (les réponses partent en cascade), puis ses défis : les parties des autres sur ces défis partent avec eux.
+        // Les morceaux qu'il a ajoutés à la main, puis ses parties (les réponses partent en cascade), puis ses défis : les parties des autres sur ces défis partent avec eux.
+        await db.Set<PoolAddition>().Where(a => a.CreatorId == playerId).ExecuteDeleteAsync(ct);
         var sessions = await db.Set<PlaySession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Challenge>().Where(c => c.CreatorId == playerId).ExecuteDeleteAsync(ct);
         return sessions;

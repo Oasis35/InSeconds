@@ -12,6 +12,9 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 /// </summary>
 public sealed class Challenge
 {
+    /// <summary>La borne de la colonne de l'identifiant de la playlist Spotify (22 caractères aujourd'hui).</summary>
+    public const int OriginReferenceLength = 300;
+
     /// <summary>La borne de la colonne du titre de la playlist.</summary>
     public const int PlaylistTitleLength = 100;
 
@@ -20,6 +23,9 @@ public sealed class Challenge
 
     /// <summary>Le titre montré à la place d'un titre de playlist qui prête à confusion (nom réservé).</summary>
     public const string GenericTitle = "Playlist Deezer";
+
+    /// <summary>Le titre d'une playlist faite à la main que son créateur n'a pas nommée.</summary>
+    public const string HandMadeTitle = "Ma playlist";
 
     private readonly List<ChallengeTrack> _tracks = [];
 
@@ -35,14 +41,29 @@ public sealed class Challenge
 
     public Guid CreatorId { get; private set; }
 
-    /// <summary>L'identifiant de la playlist chez Deezer.</summary>
+    /// <summary>L'identifiant de la playlist chez Deezer ; pour une playlist convertie, l'identifiant stable (négatif) que sa source en dérive de <see cref="OriginReference"/> ; pour une playlist faite à la main, un identifiant négatif tiré au hasard.</summary>
     public long PlaylistId { get; private set; }
+
+    /// <summary>Le lien canonique d'où la playlist convertie (Spotify) a été lue, que sa source sait relire ; <c>null</c> pour une playlist Deezer ou faite à la main. Opaque pour ce module.</summary>
+    public string? OriginReference { get; private set; }
+
+    /// <summary>
+    /// Le défi est bâti sur une playlist composée à la main (morceaux cherchés un à un chez Deezer) : <see cref="PlaylistId"/> est alors un identifiant négatif
+    /// tiré au hasard, et ses morceaux sont les ajouts du créateur sur cette playlist (<c>playlist_pool_additions</c>), d'où « Tirer 5 autres » les tire.
+    /// </summary>
+    public bool HandMade { get; private set; }
+
+    /// <summary>
+    /// Ce qu'un nouveau tirage relit : le lien de la playlist Spotify d'où le défi a été bâti, sinon l'identifiant de la playlist Deezer. Le texte que le joueur avait collé n'est
+    /// jamais gardé (piège 36).
+    /// </summary>
+    public string SourceInput => OriginReference ?? PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Le titre de la playlist tel que Deezer le donne, tronqué : un texte libre de tiers, à ne pas journaliser.</summary>
     public string PlaylistTitle { get; private set; } = "";
 
     /// <summary>
-    /// L'adresse de l'image de la playlist chez Deezer (serveur d'images <c>*.dzcdn.net</c>), jamais l'image (piège 47) ; <c>null</c> sans image. Montrée en
+    /// L'adresse de l'image de la playlist chez Deezer (<c>*.dzcdn.net</c>) ou Spotify (<c>i.scdn.co</c>), jamais l'image (piège 47) ; <c>null</c> sans image. Montrée en
     /// petit à qui a le lien : c'est une exception assumée au piège 31 (l'image d'une playlist peut être une mosaïque de pochettes de ses morceaux).
     /// </summary>
     public string? PlaylistCoverUrl { get; private set; }
@@ -64,7 +85,7 @@ public sealed class Challenge
     /// </summary>
     public static Challenge Create(
         string code, Guid creatorId, long playlistId, string playlistTitle, string? playlistCoverUrl, int seed, IReadOnlyList<PlaylistTrack> tracks,
-        DateTimeOffset now)
+        DateTimeOffset now, string? originReference = null, bool handMade = false)
     {
         ArgumentNullException.ThrowIfNull(tracks);
         if (ChallengeCode.Normalize(code) != code)
@@ -78,6 +99,8 @@ public sealed class Challenge
             Code = code,
             CreatorId = creatorId,
             PlaylistId = playlistId,
+            OriginReference = originReference is { Length: > 0 and <= OriginReferenceLength } ? originReference : null,
+            HandMade = handMade,
             PlaylistTitle = title.Length > PlaylistTitleLength ? title[..PlaylistTitleLength] : title,
             PlaylistCoverUrl = playlistCoverUrl is { Length: > 0 and <= PlaylistCoverUrlLength } ? playlistCoverUrl : null,
             Seed = seed,
