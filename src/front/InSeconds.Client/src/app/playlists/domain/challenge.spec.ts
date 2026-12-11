@@ -19,9 +19,10 @@ describe('challenge', () => {
   });
 
   it('l\'avertissement : moins de la moitié retrouvée chez Spotify, ou petite playlist, sinon rien', () => {
-    expect(playWarning({ playableTracks: 38, sourceTracks: 100, smallPlaylist: false })).toBe('low');
-    expect(playWarning({ playableTracks: 50, sourceTracks: 100, smallPlaylist: false })).toBeNull();
-    expect(playWarning({ playableTracks: 9, sourceTracks: null, smallPlaylist: true })).toBe('small');
-    expect(playWarning({ playableTracks: 42, sourceTracks: null, smallPlaylist: false })).toBeNull();
+    expect(playWarning({ playableTracks: 38, sourceTracks: 100, smallPlaylist: false, truncatedFrom: null })).toBe('low');
+    expect(playWarning({ playableTracks: 50, sourceTracks: 100, smallPlaylist: false, truncatedFrom: null })).toBeNull();
+    expect(playWarning({ playableTracks: 9, sourceTracks: null, smallPlaylist: true, truncatedFrom: null })).toBe('small');
+    expect(playWarning({ playableTracks: 42, sourceTracks: null, smallPlaylist: false, truncatedFrom: null })).toBeNull();
+    expect(playWarning({ playableTracks: 600, sourceTracks: null, smallPlaylist: false, truncatedFrom: 1500 })).toBe('capped');
   });
 });

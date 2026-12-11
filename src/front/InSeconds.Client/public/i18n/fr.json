@@ -2047,6 +2047,10 @@
         "title": "Peu de morceaux retrouvés",
         "body": "{{ found }} morceaux sur {{ read }} existent chez Deezer. Tu retrouveras vite les mêmes."
       },
+      "capped": {
+        "title": "Playlist très longue",
+        "body": "{{ announced }} titres, c'est beaucoup ! Seuls les {{ limit }} premiers sont lus, c'est voulu. Pour jouer avec toute la playlist, contacte-nous : contact@inseconds.cc"
+      },
       "small": {
         "title": "Petite playlist",
         "body": "Seulement {{ count }} morceaux jouables. Tu retrouveras vite les mêmes."

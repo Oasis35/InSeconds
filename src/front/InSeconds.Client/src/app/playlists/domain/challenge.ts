@@ -24,6 +24,10 @@ export interface CreatedChallenge {
   readonly seenTracks: number;
   /** La playlist est petite : il retrouvera vite les mêmes morceaux. */
   readonly smallPlaylist: boolean;
+  /** La playlist Deezer annonce plus de morceaux que le plafond de lecture : ce qu'elle annonce ; `null` sinon. */
+  readonly truncatedFrom: number | null;
+  /** Avec `truncatedFrom` : le nombre de morceaux lus au plus ; `null` sinon. */
+  readonly truncatedAt: number | null;
   /** Défi bâti depuis une playlist Spotify : combien de morceaux Spotify a rendus (`playableTracks` est la part retrouvée chez Deezer) ; `null` pour une playlist Deezer. */
   readonly sourceTracks: number | null;
   /** Spotify a rendu son maximum (100) : la playlist en a sans doute davantage, que nous ne pouvons pas lire. */
@@ -59,11 +63,12 @@ export function isLooping(challenge: Pick<CreatedChallenge, 'playableTracks' | '
 /** Sous cette part de morceaux retrouvés chez Deezer, le créateur est prévenu avant de jouer. */
 export const LOW_FOUND_SHARE = 0.5;
 
-/** Ce que le créateur doit savoir avant de jouer : peu de morceaux retrouvés (Spotify), ou une petite playlist ; `null` si tout va bien. */
-export type PlayWarning = 'low' | 'small';
+/** Ce que le créateur doit savoir avant de jouer : peu de morceaux retrouvés (Spotify), une playlist plus longue que le plafond de lecture, ou une petite playlist ; `null` si tout va bien. */
+export type PlayWarning = 'low' | 'capped' | 'small';
 
-export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'smallPlaylist'>): PlayWarning | null {
+export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'smallPlaylist' | 'truncatedFrom'>): PlayWarning | null {
   if (challenge.sourceTracks !== null && challenge.playableTracks < challenge.sourceTracks * LOW_FOUND_SHARE) return 'low';
+  if (challenge.truncatedFrom !== null) return 'capped';
   return challenge.smallPlaylist ? 'small' : null;
 }
 

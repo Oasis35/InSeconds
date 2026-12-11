@@ -184,7 +184,7 @@ describe('NewChallengePage', () => {
     await click('challenge-play');
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 0 }]);
+    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 0, announced: null, limit: null }]);
     expect(navigate).toHaveBeenCalledTimes(2);
   });
 
@@ -196,9 +196,21 @@ describe('NewChallengePage', () => {
 
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null, lost: 0 }]);
+    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null, lost: 0, announced: null, limit: null }]);
     expect(navigate).not.toHaveBeenCalled();
     expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+  });
+
+  it('« Jouer » prévient d\'une playlist plus longue que le plafond de lecture, avec ce qu\'elle annonce et ce qui est lu', async () => {
+    const { submit, click, navigate } = render();
+    api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 600, truncatedFrom: 1500, truncatedAt: 1200 } }];
+    await submit('https://link.deezer.com/s/3xK9');
+    answer = true;
+
+    await click('challenge-play');
+
+    expect(opened).toEqual([{ kind: 'capped', playable: 600, read: null, lost: 0, announced: 1500, limit: 1200 }]);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('quand tout a été vu, « Ajoute une autre playlist » ramène au formulaire vide', async () => {
@@ -264,7 +276,7 @@ describe('NewChallengePage', () => {
 
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 2 }]);
+    expect(opened).toEqual([{ kind: 'low', playable: 38, read: 100, lost: 2, announced: null, limit: null }]);
     expect(sheets).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
   });

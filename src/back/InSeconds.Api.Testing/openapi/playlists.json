@@ -1386,6 +1386,20 @@
             "items": {
               "$ref": "#/components/schemas/LostTrackResponse"
             }
+          },
+          "truncatedFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "truncatedAt": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

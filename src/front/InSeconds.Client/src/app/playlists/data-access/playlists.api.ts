@@ -114,6 +114,7 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
   return {
     code: response.code, title: response.playlistTitle, coverUrl: response.playlistCoverUrl ?? null,
     playableTracks: response.playableTracks, seenTracks: response.seenTracks, smallPlaylist: response.smallPlaylist,
+    truncatedFrom: response.truncatedFrom ?? null, truncatedAt: response.truncatedAt ?? null,
     sourceTracks: response.sourceTracks ?? null, sourceCapped: response.sourceCapped ?? false,
     lostTracks: (response.lostTracks ?? []).map(l => ({ artist: l.artist, title: l.title })),
   };

@@ -18,7 +18,7 @@ public sealed class PlaylistsOptions
     public const int DefaultMaxChallengesPerPlayer = 100;
     public const int DefaultSmallPlaylistTracks = 15;
     public const int DefaultPurgeAfterDays = 90;
-    public const int DefaultMaxPlaylistTracksRead = 200;
+    public const int DefaultMaxPlaylistTracksRead = 1200;
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
@@ -32,7 +32,7 @@ public sealed class PlaylistsOptions
     /// <summary>Jours sans partie après lesquels un défi est supprimé (de 7 à 365).</summary>
     public int PurgeAfterDays { get; set; } = DefaultPurgeAfterDays;
 
-    /// <summary>Morceaux lus chez Deezer dans une playlist, dans son ordre (de 10 à 500).</summary>
+    /// <summary>Morceaux lus chez Deezer dans une playlist, dans son ordre, par pages (de 10 à 1200, le plafond dur du client Deezer).</summary>
     public int MaxPlaylistTracksRead { get; set; } = DefaultMaxPlaylistTracksRead;
 }
 
@@ -52,7 +52,7 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 
     public int PurgeAfterDays => InRange(options.CurrentValue.PurgeAfterDays, 7, 365, PlaylistsOptions.DefaultPurgeAfterDays);
 
-    public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 500, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
+    public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 1200, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
 
     /// <summary>Les paliers d'écoute : ceux des règles de manche partagées, donc ceux du défi du jour (même réglage).</summary>
     public IReadOnlyList<decimal> AllowedDurations => round.AllowedDurations;
