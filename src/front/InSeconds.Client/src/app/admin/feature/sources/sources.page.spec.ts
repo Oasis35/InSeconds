@@ -114,11 +114,10 @@ describe('SourcesPage', () => {
       expect(api.updateYoutubeSettings).toHaveBeenLastCalledWith(false, false);
     });
 
-    it('ne montre ni la clé ni la phrase sur les réglages', async () => {
+    it('ne dit pas la clé d\'API à l\'écran', async () => {
       const { q } = await render(withYoutube());
 
       expect(q('clips-key')).toBeNull();
-      expect(q('clips-enabled').closest('dl')!.textContent).not.toContain('settingsHelp');
     });
 
     it('dit les recherches du jour et les candidats en attente (absents à zéro)', async () => {

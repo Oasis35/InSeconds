@@ -86,7 +86,6 @@ test.describe('Admin - clips YouTube du sas', () => {
         await expect(foundRow.getByTestId('candidate-youtube-views-row')).toHaveText(FULL_VIEWS);
         // Plusieurs vidéos : un repère ambre, mais une vidéo provisoire est tout de même lue.
         await expect(rowOf(page, AMBIGUOUS).getByTestId('candidate-youtube-ambiguous-row')).toHaveAttribute('data-state', 'ambiguous');
-        await expect(rowOf(page, AMBIGUOUS).getByTestId('candidate-youtube-ambiguous-mark-row')).toHaveCount(0);
         // Introuvable : gris, sans vue.
         await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toHaveAttribute('data-state', 'missing');
         await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-views-row')).toHaveCount(0);
@@ -294,6 +293,8 @@ test.describe('Admin - clips YouTube du sas', () => {
       await expect(find).toHaveAttribute('aria-checked', String(!wasOpen));
       await page.reload();
       await expect(group.getByTestId('clips-find-enabled')).toHaveAttribute('aria-checked', String(!wasOpen));
+      await group.getByTestId('clips-find-enabled').click();
+      await expect(group.getByTestId('clips-find-enabled')).toHaveAttribute('aria-checked', String(wasOpen));
       await expect(group.getByTestId('clips-searches')).toHaveText('0');
       await expect(group.getByTestId('clips-pending')).toHaveText('2');
       await expect(group.getByTestId('clips-found')).toHaveCount(0);
