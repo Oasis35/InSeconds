@@ -250,7 +250,7 @@ describe('CandidateIndicatorsComponent', () => {
 
       expect(q('candidate-youtube-row')!.className).toContain('2xl:hidden');
       expect(q('candidate-indicators')!.querySelector('.\\32 xl\\:w-52')).not.toBeNull();
-      expect(el.querySelectorAll('button').length).toBe(2);
+      expect(el.querySelectorAll('button')).toHaveLength(2);
     });
 
     it('chaque data-testid est unique dans le DOM : la copie de la seconde rangée porte le suffixe -row', () => {

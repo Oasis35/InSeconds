@@ -8,9 +8,9 @@ import {
 import { VideoDetail, VideoOutcome } from '../domain/videos';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
-import { CANDIDATES_VIDEOS_GRACE_POLLS, withCandidateVideos } from './with-candidate-videos';
+import { withCandidateVideos } from './with-candidate-videos';
 
-export { CANDIDATES_VIDEOS_GRACE_POLLS };
+export { CANDIDATES_VIDEOS_GRACE_POLLS } from './with-candidate-videos';
 
 /** Tant que des candidats attendent leur lecture chez Deezer ou leur ajout, la liste est relue à ce rythme. */
 export const CANDIDATES_POLL_MS = 3000;

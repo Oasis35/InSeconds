@@ -372,7 +372,8 @@ export class SourcesPage {
     this.clipsErrorKey.set(null);
     const error = await this.store.findClips();
     const refusal = this.store.clipsRefusal();
-    this.clipsErrorKey.set(error ? this.keyOf(error) : refusal === 'notConfigured' ? 'admin.sasSources.clips.notConfigured' : null);
+    const notConfigured = refusal === 'notConfigured' ? 'admin.sasSources.clips.notConfigured' : null;
+    this.clipsErrorKey.set(error ? this.keyOf(error) : notConfigured);
   }
 
   protected async toggleEnabled(enabled: boolean, perRun: number): Promise<void> {

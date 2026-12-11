@@ -108,7 +108,7 @@ describe('CandidateYoutubePanelComponent', () => {
     expect(q('candidate-youtube-sentence')).not.toBeNull();
     expect(q('candidate-youtube-title')).not.toBeNull();
     expect(q('candidate-youtube-confirm')).toBeNull();
-    expect(el.querySelectorAll('button').length).toBe(3);
+    expect(el.querySelectorAll('button')).toHaveLength(3);
   });
 
   it('introuvable : seulement « Changer la vidéo » et « Chercher sur YouTube »', () => {

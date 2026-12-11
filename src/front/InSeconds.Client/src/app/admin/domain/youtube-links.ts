@@ -17,7 +17,8 @@ export function youtubeEmbedUrl(videoId: string): string | null {
 
 /** La recherche « artiste titre » sur YouTube, construite côté navigateur : le texte n'est jamais envoyé à notre API. */
 export function youtubeSearchUrl(artist: string, title: string): string {
-  return `${YOUTUBE}/results?search_query=${encodeURIComponent(`${artist} ${title}`)}`;
+  const query = encodeURIComponent(`${artist} ${title}`);
+  return `${YOUTUBE}/results?search_query=${query}`;
 }
 
 /** La durée d'un clip, « 4:18 » (ou « 1:02:05 » au-delà d'une heure) ; vide quand YouTube ne la donne pas. */

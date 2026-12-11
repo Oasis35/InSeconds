@@ -501,7 +501,7 @@ describe('CandidatesStore', () => {
 
       expect(store.videosConfigured()).toBe(false);
       expect(store.videoDetails().size).toBe(0);
-      expect(api.listCandidates.mock.calls.length).toBe(lists);
+      expect(api.listCandidates.mock.calls).toHaveLength(lists);
     });
 
     it('garde un seul sondage programmé quand une lecture de vidéos échoue pendant une lecture de la liste', async () => {
