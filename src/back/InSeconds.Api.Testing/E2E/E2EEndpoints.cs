@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Infrastructure.Time;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Domain;
@@ -121,6 +122,15 @@ public static class E2EEndpoints
             return Results.Ok(new SeedResponse(candidates.Count));
         });
 
+        // Les interrupteurs de YouTube (aucun écran ne les écrit : lecture seule dans Sources). Fermés par défaut, et `reset` ne touche pas aux réglages :
+        // un test qui les ouvre les referme à la fin.
+        e2e.MapPost("/youtube-settings", async (YoutubeSettingsRequest request, SettingsStore settings, CancellationToken ct) =>
+        {
+            await settings.SetAsync($"{ClipSearchOptions.Section}:{nameof(ClipSearchOptions.Enabled)}", request.Enabled, ct);
+            await settings.SetAsync($"{ClipSearchOptions.Section}:{nameof(ClipSearchOptions.FindClipsEnabled)}", request.FindClipsEnabled, ct);
+            return Results.NoContent();
+        });
+
         // Dernier email envoyé à une adresse (lien de connexion, confirmation de changement d'email).
         e2e.MapGet("/last-email", (string to, CapturingEmailSender emails) =>
             emails.LastTo(to) is { } email ? Results.Ok(email) : Results.NotFound());
@@ -160,6 +170,9 @@ public sealed record SeedResponse(int Added);
 public sealed record SeedCandidateItem(long DeezerTrackId, string? Priority = null);
 
 public sealed record SeedCandidatesRequest(IReadOnlyList<SeedCandidateItem> Items);
+
+/// <summary>Les interrupteurs de YouTube (<c>Catalogue:Youtube:Enabled</c> et <c>FindClipsEnabled</c>).</summary>
+public sealed record YoutubeSettingsRequest(bool Enabled, bool FindClipsEnabled);
 
 public sealed record SetStreakRequest(Guid PlayerId, int Streak, int? LastPlayedDaysAgo, int Freezes);
 

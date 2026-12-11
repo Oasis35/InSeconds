@@ -12,6 +12,7 @@ namespace InSeconds.Api.Testing.YouTube;
 public sealed class FakeYouTubeState
 {
     private readonly ConcurrentQueue<string> _requests = new();
+    private readonly ConcurrentDictionary<string, string> _titles = new(StringComparer.Ordinal);
 
     /// <summary>Chemin et requête de chaque appel reçu, dans l'ordre. La clé d'API y est masquée (jamais gardée en clair).</summary>
     public IReadOnlyCollection<string> Requests => _requests;
@@ -19,12 +20,18 @@ public sealed class FakeYouTubeState
     /// <summary>Répond à la place du comportement par défaut ; une réponse <c>null</c> laisse le comportement par défaut.</summary>
     public Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage?>>? Intercept { get; set; }
 
+    /// <summary>Le titre d'une vidéo rendue par une recherche « E2E Track N » : le texte cherché, que le vrai choix du clip reconnaît comme le morceau.</summary>
+    internal string? TitleOf(string videoId) => _titles.GetValueOrDefault(videoId);
+
+    internal void Remember(string videoId, string title) => _titles[videoId] = title;
+
     internal void Record(HttpRequestMessage request) =>
         _requests.Enqueue(System.Text.RegularExpressions.Regex.Replace(request.RequestUri?.PathAndQuery ?? string.Empty, "key=[^&]*", "key=***"));
 
     public void Reset()
     {
         _requests.Clear();
+        _titles.Clear();
         Intercept = null;
     }
 }
@@ -37,6 +44,9 @@ public sealed class FakeYouTubeState
 /// <item><description><c>missing</c> : aucune vidéo ;</description></item>
 /// <item><description><c>quota</c> : 403 <c>quotaExceeded</c> ;</description></item>
 /// <item><description><c>down</c> : 503 ;</description></item>
+/// <item><description>une recherche « E2E Track N » (le morceau du faux Deezer, lu par la recherche automatique des clips) : N de 6 100 000 à 6 199 999, deux vidéos
+/// que le choix du clip ne sait pas départager (ambigu) ; de 6 200 000 à 6 299 999, aucune (introuvable) ; sinon une seule, que le choix reconnaît (trouvé). Les
+/// vidéos portent alors le texte cherché pour titre, avec un identifiant propre au morceau ;</description></item>
 /// <item><description>toute autre : une seule vidéo.</description></item>
 /// </list>
 /// Les identifiants de vidéo sont <see cref="VideoIdOf"/> : le détail (<c>/videos</c>) d'un identifiant est déduit de lui.
@@ -72,6 +82,9 @@ public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHand
             if (HasWord(q, "missing"))
                 return Json("""{"items":[]}""");
 
+            if (TrackNumberOf(q) is { } n)
+                return SearchTrack(q, n);
+
             var ids = HasWord(q, "ambiguous")
                 ? new[] { VideoIdOf("ambigA", 1), VideoIdOf("ambigB", 2) }
                 : [VideoIdOf("found", 1)];
@@ -82,15 +95,33 @@ public sealed class FakeYouTubeHandler(FakeYouTubeState state) : HttpMessageHand
         {
             var items = query.GetValueOrDefault("id", string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Where(id => !id.StartsWith("gone", StringComparison.Ordinal))
-                .Select(VideoJson);
+                .Select(id => VideoJson(id, state.TitleOf(id) ?? $"E2E Clip {id}"));
             return Json($$"""{"items":[{{string.Join(",", items)}}]}""");
         }
 
         return new HttpResponseMessage(HttpStatusCode.NotFound);
     }
 
-    private static string VideoJson(string id) => $$$"""
-        {"id":"{{{id}}}","snippet":{"title":"E2E Clip {{{id}}}","channelTitle":"E2E Channel","publishedAt":"2020-01-01T00:00:00Z"},
+    private static readonly System.Text.RegularExpressions.Regex TrackQuery = new(@"E2E Track (\d+)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static long? TrackNumberOf(string q) =>
+        TrackQuery.Match(q) is { Success: true } m && long.TryParse(m.Groups[1].Value, out var n) ? n : null;
+
+    private HttpResponseMessage SearchTrack(string q, long n)
+    {
+        var ids = n switch
+        {
+            >= 6_200_000 and < 6_300_000 => [],
+            >= 6_100_000 and < 6_200_000 => new[] { VideoIdOf($"a{n}", 0), VideoIdOf($"b{n}", 0) },
+            _ => [VideoIdOf($"f{n}", 0)],
+        };
+        foreach (var id in ids)
+            state.Remember(id, q);
+        return Json("{\"items\":[" + string.Join(",", ids.Select(id => "{\"id\":{\"videoId\":\"" + id + "\"}}")) + "]}");
+    }
+
+    private static string VideoJson(string id, string title) => $$$"""
+        {"id":"{{{id}}}","snippet":{"title":"{{{title}}}","channelTitle":"E2E Channel","publishedAt":"2020-01-01T00:00:00Z"},
          "statistics":{"viewCount":"1000000"},"contentDetails":{"duration":"PT3M33S"},"status":{"embeddable":true}}
         """;
 

@@ -163,6 +163,17 @@ export class ApiTestClient {
   }
 
   /**
+   * Ouvre ou ferme YouTube dans l'hôte de test (aucun écran ne l'écrit : Sources n'a que la lecture). Fermés par défaut ; `reset` ne touche pas aux réglages :
+   * une spec qui les ouvre les referme à la fin.
+   */
+  async setYoutube(enabled: boolean, findClipsEnabled = false): Promise<void> {
+    const res = await fetch(`${BASE}/api/e2e/youtube-settings`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled, findClipsEnabled }),
+    });
+    if (!res.ok) throw new Error(`E2E youtube-settings failed: ${res.status}`);
+  }
+
+  /**
    * Met ces morceaux du faux Deezer au vote des contributeurs : ils entrent dans le sas, attendent leur lecture, puis l'admin les soumet au vote.
    */
   async openVote(deezerTrackIds: readonly number[]): Promise<void> {
