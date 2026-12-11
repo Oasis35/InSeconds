@@ -137,7 +137,7 @@ test.describe('Admin - clips YouTube du sas', () => {
         // L'aperçu d'abord : rien n'est enregistré tant qu'on n'a pas confirmé.
         await expect(panel.getByTestId('candidate-youtube-preview-title')).toHaveText('E2E Clip abcdefghijk');
         await expect(panel.getByTestId('candidate-youtube-preview-views')).toHaveText(FULL_VIEWS);
-        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toBeVisible();
+        await expect(panel).toHaveAttribute('data-variant', 'missing');
 
         await panel.getByTestId('candidate-youtube-confirm').click();
         await expect(panel.getByTestId('candidate-youtube-title')).toHaveText('E2E Clip abcdefghijk');
@@ -176,7 +176,7 @@ test.describe('Admin - clips YouTube du sas', () => {
 
         await expect(panel.getByTestId('candidate-youtube-error')).toBeVisible();
         await expect(panel.getByTestId('candidate-youtube-preview')).toHaveCount(0);
-        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toBeVisible();
+        await expect(panel).toHaveAttribute('data-variant', 'missing');
       });
 
       test('« Voir la vidéo » ouvre la popup : lecteur nocookie créé à l\'ouverture seulement, extrait Deezer coupé, lecteur détruit à la fermeture', async ({ page, api }) => {
