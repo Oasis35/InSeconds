@@ -491,6 +491,31 @@ describe('CandidatesStore', () => {
       expect(store.videosPending()).toBe(false);
     });
 
+    it('reloadVideos relit les vidéos seules, sans relire la liste : YouTube fermé entre-temps, plus rien ne s\'affiche', async () => {
+      await setup([a], { listVideos: vi.fn(async () => videos) });
+      await vi.waitFor(() => expect(store.videosConfigured()).toBe(true));
+      const lists = api.listCandidates.mock.calls.length;
+      api.listVideos.mockResolvedValue({ configured: false, unavailable: false, items: [] });
+
+      await store.reloadVideos();
+
+      expect(store.videosConfigured()).toBe(false);
+      expect(store.videoDetails().size).toBe(0);
+      expect(api.listCandidates.mock.calls.length).toBe(lists);
+    });
+
+    it('garde un seul sondage programmé quand une lecture de vidéos échoue pendant une lecture de la liste', async () => {
+      vi.useFakeTimers();
+      await setup([candidate({ id: 1, artistFans: 1000 })], { listVideos: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Une écriture lit la liste et les vidéos ensemble : la lecture des vidéos qui échoue pendant celle de la liste laisse la liste reprogrammer le sondage.
+      await store.removeVideo(1);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(vi.getTimerCount()).toBe(1);
+    });
+
     it('prévisualise un lien : rend l\'issue typée sans rien enregistrer', async () => {
       await setup([a], { previewVideo: vi.fn(async () => ({ ok: true as const, value: detail('zzz') })) });
 
