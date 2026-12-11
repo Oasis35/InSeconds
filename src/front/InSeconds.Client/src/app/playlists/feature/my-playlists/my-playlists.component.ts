@@ -9,6 +9,7 @@ import { RepairMemory } from '../../data-access/repair-memory';
 import { CreatedChallenge, playWarning } from '../../domain/challenge';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
 import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
+import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 
 /**
@@ -70,9 +71,21 @@ export class MyPlaylistsComponent {
     return relativeDays(playlist.lastActivityAt, new Date(), this.language.current());
   }
 
+  protected readonly locale = computed(() => (this.language.current() === 'en' ? 'en-GB' : 'fr-FR'));
+
   protected stateOf(playlist: MyPlaylist): PlaylistRowState {
     if (this.loadingCode() === playlist.code) return 'loading';
-    return this.repairs()[playlist.code] ?? 'ready';
+    // Ce que le joueur a vu sur cet appareil prime ; sinon la dernière vérification du serveur.
+    return this.repairs()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
+  }
+
+  /** La pastille ⚠ : pourquoi seuls les premiers titres de cette playlist sont lus. */
+  protected explain(playlist: MyPlaylist): void {
+    if (playlist.announcedTracks === null || playlist.truncatedAt === null) return;
+    this.modal.openSheet<void, CappedPlaylistData, CappedPlaylistSheetComponent>(CappedPlaylistSheetComponent, {
+      data: { announced: playlist.announcedTracks, limit: playlist.truncatedAt },
+      injector: this.injector,
+    });
   }
 
   /** L'avertissement « playlist trop longue » de la playlist relue, s'il y a lieu : `true` pour jouer (rien à dire, ou « Jouer quand même »), `false` pour renoncer. */

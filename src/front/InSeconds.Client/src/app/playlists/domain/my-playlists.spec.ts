@@ -1,7 +1,7 @@
 import { MyPlaylist, countIssues, filterPlaylists, normalized, relativeDays } from './my-playlists';
 
 const at = new Date('2026-12-01T10:00:00Z');
-const make = (code: string, title: string): MyPlaylist => ({ code, title, coverUrl: null, kind: 'deezer', lastActivityAt: at });
+const make = (code: string, title: string): MyPlaylist => ({ code, title, coverUrl: null, kind: 'deezer', lastActivityAt: at, announcedTracks: null, truncatedAt: null, gone: false });
 const ALL = [make('A', 'Été 2019'), make('B', 'Rock des années 80'), make('C', 'Électro')];
 
 describe('my-playlists', () => {

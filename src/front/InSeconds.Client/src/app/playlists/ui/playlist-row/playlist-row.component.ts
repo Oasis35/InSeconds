@@ -29,9 +29,17 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
           @case ('loading') { {{ 'playlists.mine.loading' | translate }} }
           @case ('gone') { {{ 'playlists.mine.gone' | translate }} }
           @case ('down') { {{ 'playlists.mine.down' | translate }} }
-          @default { {{ ('playlists.mine.kind.' + kind()) | translate }} · {{ ago() }} }
+          @default {
+            {{ ('playlists.mine.kind.' + kind()) | translate }}@if (announced() !== null && !truncatedAt()) { · {{ 'playlists.mine.count' | translate: { count: countText() } }} } · {{ ago() }}
+          }
         }
       </span>
+      @if (truncatedAt() && state() === 'ready') {
+        <button type="button" class="mt-1 inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-semibold"
+                style="color:var(--color-warn);border:1px solid var(--color-warn);background:transparent"
+                [attr.aria-label]="'playlists.mine.cappedHelp' | translate: { count: countText(), limit: truncatedAt() }"
+                data-testid="row-capped" (click)="explained.emit()">⚠ {{ 'playlists.mine.count' | translate: { count: countText() } }}</button>
+      }
     </span>
     <button type="button" class="flex shrink-0 items-center justify-center rounded-full disabled:opacity-40" style="width:48px;height:48px"
             [style.background]="accent() && state() === 'ready' ? 'var(--color-accent-3)' : 'transparent'"
@@ -56,7 +64,17 @@ export class PlaylistRowComponent {
   readonly state = input<PlaylistRowState>('ready');
   /** Le ▶ orange : la playlist mise en avant. */
   readonly accent = input(false);
+  /** Les titres que la playlist annonce (`null` : inconnu, rien n'est dit). */
+  readonly announced = input<number | null>(null);
+  /** Le plafond de lecture quand la playlist le dépasse : la pastille ⚠ remplace alors le nombre dans la ligne de détail. */
+  readonly truncatedAt = input<number | null>(null);
+  /** La langue pour écrire le nombre de titres (« 1 500 » / « 1,500 »). */
+  readonly locale = input('fr-FR');
   readonly played = output<void>();
+  /** Un appui sur la pastille ⚠ : l'écran explique pourquoi seuls les premiers titres sont lus. */
+  readonly explained = output<void>();
+
+  protected readonly countText = computed(() => new Intl.NumberFormat(this.locale()).format(this.announced() ?? 0));
 
   protected readonly initial = computed(() => Array.from(this.title().trim())[0]?.toUpperCase() ?? '♪');
 }

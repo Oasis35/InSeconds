@@ -168,6 +168,25 @@ public class DeezerPlaylistSourceTests
         Assert.InRange(previews.MaxInFlight, 1, DeezerTrackPreviews.MaxParallelLookups);
     }
 
+    [Fact]
+    public async Task Check_Trouvee_DitLaTailleAnnoncee_SansToucherAuxMorceaux()
+    {
+        var lists = new FakeLists { Info = new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(1, "Ma playlist", 1141)) };
+
+        var check = await Source(lists).CheckAsync(123456, CancellationToken.None);
+
+        Assert.Equal(1141, Assert.IsType<PlaylistCheck.Found>(check).AnnouncedTracks);
+        Assert.Equal(123456, lists.InfoId);
+        Assert.Equal(0, lists.TracksLimit);
+    }
+
+    [Fact]
+    public async Task Check_Introuvable_EtIndisponible_SeDistinguent()
+    {
+        Assert.IsType<PlaylistCheck.NotFound>(await Source(new FakeLists { Info = new PlaylistInfoLookup.NotFound() }).CheckAsync(1, CancellationToken.None));
+        Assert.IsType<PlaylistCheck.Unavailable>(await Source(new FakeLists { Info = new PlaylistInfoLookup.Unavailable() }).CheckAsync(1, CancellationToken.None));
+    }
+
     private sealed class FakeLists : ITrackListSource
     {
         public long? InfoId { get; private set; }

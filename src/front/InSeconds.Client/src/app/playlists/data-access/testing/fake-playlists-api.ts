@@ -1,5 +1,5 @@
 import { CreatedChallenge, LostTrack, SearchHit } from '../../domain/challenge';
-import { MyPlaylist } from '../../domain/my-playlists';
+import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
 import { AddOutcome, CreateOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
@@ -28,9 +28,12 @@ export class FakePlaylistsApi {
   mineOutcome: MyPlaylist[] | null = [];
   mineCalls = 0;
 
-  mine(): Promise<MyPlaylist[] | null> {
+  /** Les vérifications silencieuses que la liste annonce (la page relit la liste une fois quand c'est plus que 0). */
+  mineRefreshing = 0;
+
+  mine(): Promise<MyPlaylistsView | null> {
     this.mineCalls++;
-    return Promise.resolve(this.mineOutcome);
+    return Promise.resolve(this.mineOutcome === null ? null : { playlists: this.mineOutcome, refreshing: this.mineRefreshing });
   }
 
   /** Les résultats de la prochaine recherche (un tableau vide par défaut), ou une panne. */

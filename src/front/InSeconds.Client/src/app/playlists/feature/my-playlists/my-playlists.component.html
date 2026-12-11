@@ -26,7 +26,7 @@
   <ul class="divide-y" style="border-color:var(--border-medium)">
     @for (playlist of visible(); track playlist.code; let first = $first) {
       <li data-testid="mine-row">
-        <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" (played)="play(playlist)" />
+        <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [locale]="locale()" (played)="play(playlist)" (explained)="explain(playlist)" />
       </li>
     } @empty {
       <li class="py-3 text-sm" style="color:var(--text-muted)" data-testid="mine-empty">{{ 'playlists.mine.noMatch' | translate }}</li>

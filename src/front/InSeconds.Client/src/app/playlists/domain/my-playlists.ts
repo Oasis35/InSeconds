@@ -9,6 +9,18 @@ export interface MyPlaylist {
   readonly kind: PlaylistKind;
   /** Dernière partie jouée, sinon création du défi. */
   readonly lastActivityAt: Date;
+  /** Les titres que Deezer annonce (relevé au dernier tirage ou à la dernière vérification), `null` : inconnu (Spotify, à la main). */
+  readonly announcedTracks: number | null;
+  /** Le plafond de lecture quand la playlist dépasse (seuls les premiers titres sont lus), sinon `null`. */
+  readonly truncatedAt: number | null;
+  /** Le serveur a vu la playlist disparaître (supprimée ou privée) à sa dernière vérification. */
+  readonly gone: boolean;
+}
+
+/** Ce que rend la liste : les playlists, et combien de vérifications silencieuses sont parties (la liste se relit une fois quand il y en a). */
+export interface MyPlaylistsView {
+  readonly playlists: MyPlaylist[];
+  readonly refreshing: number;
 }
 
 /** Le dernier tirage a échoué : la playlist a disparu (ou devenue privée), ou sa source ne répond pas. */

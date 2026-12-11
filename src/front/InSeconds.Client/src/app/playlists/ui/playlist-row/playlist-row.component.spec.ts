@@ -21,6 +21,31 @@ describe('PlaylistRowComponent', () => {
     expect(el.querySelector('[data-testid="row-meta"]')?.textContent?.trim()).toBe('playlists.mine.kind.spotify · hier');
   });
 
+  it('dit le nombre de titres de Deezer dans le détail', () => {
+    const { el } = render({ kind: 'deezer', ago: 'hier', announced: 45 });
+
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('playlists.mine.kind.deezer · playlists.mine.count · hier');
+    expect(el.querySelector('[data-testid="row-capped"]')).toBeNull();
+  });
+
+  it('au-delà du plafond, une pastille ⚠ remplace le nombre dans le détail et ouvre l\'explication', () => {
+    const { fixture, el } = render({ announced: 1500, truncatedAt: 1200, ago: 'hier' });
+    const explained = vi.fn();
+    fixture.componentInstance.explained.subscribe(explained);
+
+    const pill = el.querySelector<HTMLButtonElement>('[data-testid="row-capped"]')!;
+    expect(pill.textContent).toContain('⚠');
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent).not.toContain('playlists.mine.count');
+    pill.click();
+    expect(explained).toHaveBeenCalledOnce();
+  });
+
+  it('pas de pastille sur une ligne à réparer', () => {
+    const { el } = render({ announced: 1500, truncatedAt: 1200, state: 'gone' });
+
+    expect(el.querySelector('[data-testid="row-capped"]')).toBeNull();
+  });
+
   it('émet au clic sur le rond', () => {
     const { fixture, button } = render({});
     let played = 0;

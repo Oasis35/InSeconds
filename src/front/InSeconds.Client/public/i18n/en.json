@@ -1956,7 +1956,9 @@
       "loading": "Reading the playlist…",
       "gone": "Not found (deleted or private)",
       "down": "Not responding",
-      "play": "Play {{title}}"
+      "play": "Play {{title}}",
+      "count": "{{ count }} tracks",
+      "cappedHelp": "{{ count }} tracks: only the first {{ limit }} are read. Why?"
     },
     "tile": {
       "label": "Home blind test",
@@ -2043,6 +2045,7 @@
       "cap": "Spotify only lets us read the first 100 tracks of a playlist."
     },
     "warn": {
+      "close": "Close",
       "low": {
         "title": "Few tracks found",
         "body": "{{ found }} tracks out of {{ read }} exist on Deezer. You will soon get the same ones again."

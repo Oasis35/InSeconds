@@ -300,7 +300,7 @@ describe('NewChallengePage', () => {
   });
 
   describe('Tes playlists', () => {
-    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date() }];
+    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date(), announcedTracks: null, truncatedAt: null, gone: false }];
 
     it('sans playlist, le formulaire est déplié et rien d\'autre', async () => {
       const { el, settle } = render();
@@ -323,6 +323,28 @@ describe('NewChallengePage', () => {
       expect(el.querySelector('[data-testid="my-playlists"]')).not.toBeNull();
       await click('mine-add');
       expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+    });
+
+    it('relit la liste une seule fois quand le serveur a lancé des vérifications silencieuses', async () => {
+      api = new FakePlaylistsApi();
+      api.mineOutcome = MINE;
+      api.mineRefreshing = 2;
+      const realSetTimeout = globalThis.setTimeout;
+      const reloads: (() => void)[] = [];
+      vi.spyOn(globalThis, 'setTimeout').mockImplementation(((handler: () => void, delay?: number) => {
+        if (delay === 4000) { reloads.push(handler); return 0 as unknown as ReturnType<typeof setTimeout>; }
+        return realSetTimeout(handler, delay);
+      }) as typeof setTimeout);
+      const { settle } = render('account', api);
+      await settle();
+      expect(api.mineCalls).toBe(1);
+      expect(reloads).toHaveLength(1);
+
+      reloads[0]();
+      await settle();
+
+      expect(api.mineCalls).toBe(2);
+      expect(reloads).toHaveLength(1);
     });
 
     it('une lecture en échec retombe sur le formulaire', async () => {

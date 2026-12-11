@@ -219,6 +219,25 @@ public class DeezerCacheTests
     }
 
     [Fact]
+    public async Task Playlist_Oubliee_EstRelueChezDeezer_EnMemoireEtEnBase()
+    {
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1)]));
+        var store = new FakeStore();
+        var lists = new CachedTrackListSource(inner, _recording, Options, store);
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+        store.Rows["deezer:playlist:8:info"] = "{}";
+
+        await lists.ForgetPlaylistAsync(7, 100, Ct);
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+
+        Assert.Equal((2, 2), (inner.InfoCalls, inner.TracksCalls));
+        // Une autre playlist garde son cache en base.
+        Assert.Contains("deezer:playlist:8:info", store.Rows.Keys);
+    }
+
+    [Fact]
     public async Task Playlist_CacheBorne_UneTailleSurChaqueEntree()
     {
         using var cache = new DeezerCache();
