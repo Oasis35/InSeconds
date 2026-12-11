@@ -137,8 +137,10 @@ export const CandidatesStore = signalStore(
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latest) patchState(store, setError(appError));
+      } finally {
+        // Même une lecture dépassée par une plus récente (retour anticipé ci-dessus) rend son tour : sinon le compteur resterait au-dessus de zéro toute la vie de la page.
+        listInflight--;
       }
-      listInflight--;
       if (mine === latest) {
         if (store.startDueRetry()) void readVideos();
         schedulePoll();

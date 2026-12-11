@@ -516,6 +516,25 @@ describe('CandidatesStore', () => {
       expect(vi.getTimerCount()).toBe(1);
     });
 
+    it('deux lectures de la liste qui se chevauchent ne bloquent pas le sondage : une lecture de vidéos qui échoue ensuite, au calme, le reprogramme jusqu\'à « indisponible »', async () => {
+      vi.useFakeTimers();
+      const calm = candidate({ id: 1, artistFans: 1000, youtubeVideoId: 'abc', youtubeState: 'found' });
+      await setup([calm], { listVideos: vi.fn(async () => ({ configured: true, unavailable: false, items: [{ candidateId: 1, video: detail('abc') }] })) });
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Deux lectures de la liste qui se chevauchent : la plus ancienne est dépassée et repart sans rien écrire.
+      await Promise.all([store.setSort('rank'), store.setSort('default')]);
+      // Les vidéos tombent en panne, la liste est au calme : la relecture doit être reprogrammée, jusqu'à épuiser le budget.
+      api.listVideos.mockRejectedValue(problem(503, 'common.unavailable'));
+      await store.reloadVideos();
+      expect(store.videosPending()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(CANDIDATES_POLL_MS * (CANDIDATES_VIDEOS_GRACE_POLLS + 5));
+
+      expect(store.videosPending()).toBe(false);
+      expect(store.videosUnavailable()).toBe(true);
+    });
+
     it('prévisualise un lien : rend l\'issue typée sans rien enregistrer', async () => {
       await setup([a], { previewVideo: vi.fn(async () => ({ ok: true as const, value: detail('zzz') })) });
 
