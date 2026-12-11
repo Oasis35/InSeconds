@@ -1,0 +1,44 @@
+<section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)" data-testid="my-playlists">
+  <h2 class="mb-2 text-xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.mine.title' | translate }}</h2>
+
+  @if (issues() > 0) {
+    <div class="mb-2 flex flex-wrap items-center gap-2" role="group">
+      <button type="button" class="min-h-11 rounded-full px-4 text-sm font-semibold" data-testid="chip-all" [attr.aria-pressed]="view() === 'all'"
+              [style.color]="view() === 'all' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.border]="view() === 'all' ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'"
+              (click)="setView('all')">{{ 'playlists.mine.all' | translate }}</button>
+      <button type="button" class="min-h-11 rounded-full px-4 text-sm font-semibold" data-testid="chip-issues" [attr.aria-pressed]="view() === 'issues'"
+              [style.color]="view() === 'issues' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.border]="view() === 'issues' ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'"
+              (click)="setView('issues')">{{ 'playlists.mine.issues' | translate: { count: issues() } }}</button>
+    </div>
+    @if (view() === 'all') {
+      <label class="mb-2 flex min-h-11 items-center gap-2 text-sm" style="color:var(--text-muted)">
+        <input type="checkbox" class="size-5" style="accent-color:var(--color-accent-3)" data-testid="hide-issues" [checked]="hideIssues()" (change)="setHideIssues($any($event.target).checked)" />
+        {{ 'playlists.mine.hideIssues' | translate }}
+      </label>
+    }
+  }
+
+  @if (searchable()) {
+    <input type="search" class="app-input mb-2 w-full" data-testid="mine-search" autocomplete="off" spellcheck="false" [attr.aria-label]="'playlists.mine.search' | translate"
+           [placeholder]="'playlists.mine.search' | translate" [value]="query()" (input)="query.set($any($event.target).value)" />
+  }
+
+  <ul class="divide-y" style="border-color:var(--border-medium)">
+    @for (playlist of visible(); track playlist.code; let first = $first) {
+      <li data-testid="mine-row">
+        <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" (played)="play(playlist)" />
+      </li>
+    } @empty {
+      <li class="py-3 text-sm" style="color:var(--text-muted)" data-testid="mine-empty">{{ 'playlists.mine.noMatch' | translate }}</li>
+    }
+  </ul>
+
+  @if (hidden() > 0) {
+    <button type="button" class="mt-1 min-h-11 w-full text-sm underline" style="color:var(--text-light)" data-testid="mine-more" (click)="expanded.set(true)">
+      {{ 'playlists.mine.more' | translate: { count: hidden() } }}
+    </button>
+  }
+  @if (error(); as key) {
+    <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert" data-testid="mine-error">{{ key | translate }}</p>
+  }
+</section>

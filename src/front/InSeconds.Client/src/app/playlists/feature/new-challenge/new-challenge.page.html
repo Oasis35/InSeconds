@@ -59,7 +59,14 @@
       </section>
     } @else if (composing()) {
       <app-compose-playlist (created)="composed($event)" (cancelled)="composing.set(false)" />
+    } @else if (hub() === 'loading') {
+      <!-- Les playlists déjà collées sont en cours de lecture. -->
     } @else {
+      @if (!showForm()) {
+        <button type="button" class="flex min-h-14 w-full items-center justify-center rounded-[var(--radius-card)] text-[15px] font-semibold" data-testid="mine-add"
+                style="color:var(--text-light);border:1px solid var(--border-medium);background:var(--bg-surface);backdrop-filter:var(--blur-tile)" (click)="adding.set(true)">{{ 'playlists.mine.add' | translate }}</button>
+      }
+      @if (showForm()) {
       <form class="flex flex-col gap-5" data-testid="new-challenge" (submit)="$event.preventDefault(); create()">
         <section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)">
           <h1 class="mb-2 text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.create.title' | translate }}</h1>
@@ -86,8 +93,14 @@
             <button type="button" class="min-h-11 px-3 text-sm underline" style="color:var(--text-light)" data-testid="new-challenge-compose" (click)="composing.set(true)">{{ 'playlists.create.compose' | translate }}</button>
           </p>
         </section>
-        <a routerLink="/" class="self-center text-sm underline py-3 px-4" style="color:var(--text-muted)">{{ 'playlists.create.cancel' | translate }}</a>
+        @if (hubPlaylists().length === 0) {
+          <a routerLink="/" class="self-center text-sm underline py-3 px-4" style="color:var(--text-muted)">{{ 'playlists.create.cancel' | translate }}</a>
+        }
       </form>
+      }
+      @if (hubPlaylists().length > 0) {
+        <app-my-playlists [playlists]="hubPlaylists()" />
+      }
     }
   </main>
 </div>

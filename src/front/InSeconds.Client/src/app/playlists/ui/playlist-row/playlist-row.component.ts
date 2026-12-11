@@ -1,0 +1,62 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { PlaylistKind } from '../../domain/my-playlists';
+import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
+
+/** Où en est la ligne : prête à jouer, en cours de lecture chez la source, disparue, ou source qui ne répond pas (à réessayer). */
+export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
+
+/**
+ * Une playlist de « Tes playlists » : pastille (image ou initiale), titre, une ligne de détail et le rond ▶ qui lance un nouveau tirage. Présentation
+ * seulement : l'écran décide de ce que le rond fait. Le ▶ est orange sur la ligne mise en avant (la plus récente), neutre sur les autres.
+ */
+@Component({
+  selector: 'app-playlist-row',
+  imports: [TranslatePipe, PlaylistCoverComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex items-center gap-3 py-2' },
+  template: `
+    @if (coverUrl()) {
+      <app-playlist-cover [url]="coverUrl()" [size]="44" />
+    } @else {
+      <span class="flex shrink-0 items-center justify-center rounded-[10px] text-lg font-bold" aria-hidden="true"
+            style="width:44px;height:44px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-strong);font-family:var(--font-display)">{{ initial() }}</span>
+    }
+    <span class="min-w-0 flex-1">
+      <span class="line-clamp-2 break-words text-[15px] font-semibold leading-tight" style="color:var(--text-hi)" data-testid="row-title">{{ title() }}</span>
+      <span class="block text-xs" [style.color]="state() === 'gone' || state() === 'down' ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="row-meta">
+        @switch (state()) {
+          @case ('loading') { {{ 'playlists.mine.loading' | translate }} }
+          @case ('gone') { {{ 'playlists.mine.gone' | translate }} }
+          @case ('down') { {{ 'playlists.mine.down' | translate }} }
+          @default { {{ ('playlists.mine.kind.' + kind()) | translate }} · {{ ago() }} }
+        }
+      </span>
+    </span>
+    <button type="button" class="flex shrink-0 items-center justify-center rounded-full disabled:opacity-40" style="width:48px;height:48px"
+            [style.background]="accent() && state() === 'ready' ? 'var(--color-accent-3)' : 'transparent'"
+            [style.color]="accent() && state() === 'ready' ? 'var(--text-on-orange)' : 'var(--text-light)'"
+            [style.border]="accent() && state() === 'ready' ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
+            [disabled]="state() === 'loading' || state() === 'gone'" [attr.aria-label]="'playlists.mine.play' | translate: { title: title() }"
+            data-testid="row-play" (click)="played.emit()">
+      @if (state() === 'down') {
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+      } @else {
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      }
+    </button>
+  `,
+})
+export class PlaylistRowComponent {
+  readonly title = input.required<string>();
+  readonly coverUrl = input<string | null>(null);
+  readonly kind = input<PlaylistKind>('deezer');
+  /** L'ancienneté de la dernière activité, déjà dite (« il y a 3 jours »). */
+  readonly ago = input('');
+  readonly state = input<PlaylistRowState>('ready');
+  /** Le ▶ orange : la playlist mise en avant. */
+  readonly accent = input(false);
+  readonly played = output<void>();
+
+  protected readonly initial = computed(() => Array.from(this.title().trim())[0]?.toUpperCase() ?? '♪');
+}

@@ -1,4 +1,5 @@
 import { CreatedChallenge, LostTrack, SearchHit } from '../../domain/challenge';
+import { MyPlaylist } from '../../domain/my-playlists';
 import { AddOutcome, CreateOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
@@ -21,6 +22,15 @@ export class FakePlaylistsApi {
   redraw(code: string): Promise<CreateOutcome> {
     this.calls.push(`redraw:${code}`);
     return this.next();
+  }
+
+  /** Les playlists de « Tes playlists » ; `null` simule une lecture en échec. */
+  mineOutcome: MyPlaylist[] | null = [];
+  mineCalls = 0;
+
+  mine(): Promise<MyPlaylist[] | null> {
+    this.mineCalls++;
+    return Promise.resolve(this.mineOutcome);
   }
 
   /** Les résultats de la prochaine recherche (un tableau vide par défaut), ou une panne. */

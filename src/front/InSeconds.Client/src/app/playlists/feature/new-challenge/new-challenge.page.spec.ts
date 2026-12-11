@@ -17,8 +17,8 @@ describe('NewChallengePage', () => {
   let sheets: LostTracksData[];
   let answer: boolean | 'find' | undefined;
 
-  function render(who: 'account' | 'guest' = 'account') {
-    api = new FakePlaylistsApi();
+  function render(who: 'account' | 'guest' = 'account', preset?: FakePlaylistsApi) {
+    api = preset ?? new FakePlaylistsApi();
     shared = [];
     opened = [];
     sheets = [];
@@ -37,6 +37,7 @@ describe('NewChallengePage', () => {
     const el = fixture.nativeElement as HTMLElement;
     const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
     const submit = async (text: string) => {
+      await settle();
       const input = el.querySelector<HTMLInputElement>('[data-testid="new-challenge-input"]')!;
       input.value = text;
       input.dispatchEvent(new Event('input'));
@@ -88,7 +89,8 @@ describe('NewChallengePage', () => {
   });
 
   it('pendant la lecture chez Deezer, le champ et le bouton sont fermés', async () => {
-    const { fixture, el, submit } = render();
+    const { fixture, el, submit, settle } = render();
+    await settle();
     let release!: () => void;
     api.hold = new Promise<void>(resolve => (release = resolve));
 
@@ -269,6 +271,7 @@ describe('NewChallengePage', () => {
 
   it('« Ou compose-la à la main » ouvre la composition, qui ramène au défi prêt une fois créé', async () => {
     const { el, click, settle } = render();
+    await settle();
     api.tracksOutcome = { kind: 'ok', hits: Array.from({ length: 5 }, (_, i) => ({ deezerTrackId: i + 1, artist: 'A', title: `T${i}`, previewUrl: 'https://cdn.dzcdn.net/x.mp3' })) };
 
     await click('new-challenge-compose');
@@ -282,5 +285,41 @@ describe('NewChallengePage', () => {
 
     expect(api.calls).toContain('custom::1,2,3,4,5');
     expect(text(el, 'challenge-title')).toBe('Road trip été 2019');
+  });
+
+  describe('Tes playlists', () => {
+    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date() }];
+
+    it('sans playlist, le formulaire est déplié et rien d\'autre', async () => {
+      const { el, settle } = render();
+      await settle();
+
+      expect(api.mineCalls).toBe(1);
+      expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="my-playlists"]')).toBeNull();
+      expect(el.querySelector('[data-testid="mine-add"]')).toBeNull();
+    });
+
+    it('avec des playlists, « Ajouter » est en haut, le formulaire replié, et le clic le déplie', async () => {
+      api = new FakePlaylistsApi();
+      api.mineOutcome = MINE;
+      const { el, click, settle } = render('account', api);
+      await settle();
+
+      expect(el.querySelector('[data-testid="mine-add"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="new-challenge"]')).toBeNull();
+      expect(el.querySelector('[data-testid="my-playlists"]')).not.toBeNull();
+      await click('mine-add');
+      expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+    });
+
+    it('une lecture en échec retombe sur le formulaire', async () => {
+      api = new FakePlaylistsApi();
+      api.mineOutcome = null;
+      const { el, settle } = render('account', api);
+      await settle();
+
+      expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+    });
   });
 });

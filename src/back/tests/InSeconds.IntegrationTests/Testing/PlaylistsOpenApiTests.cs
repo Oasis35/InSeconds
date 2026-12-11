@@ -8,7 +8,7 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["addPlaylistTrack", "createHandMadePlaylistChallenge", "createPlaylistChallenge", "getPlaylistChallenge", "getPlaylistPreviews", "redrawPlaylistChallenge", "requestPlaylistHint", "searchHandMadeTracks", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.Equal(["addPlaylistTrack", "createHandMadePlaylistChallenge", "createPlaylistChallenge", "getMyPlaylists", "getPlaylistChallenge", "getPlaylistPreviews", "redrawPlaylistChallenge", "requestPlaylistHint", "searchHandMadeTracks", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.StartsWith("/api/playlists", path, StringComparison.Ordinal));
     }
 
@@ -37,7 +37,7 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        foreach (var id in new[] { "getPlaylistChallenge", "getPlaylistPreviews" })
+        foreach (var id in new[] { "getMyPlaylists", "getPlaylistChallenge", "getPlaylistPreviews" })
         {
             Assert.Null(Operation(document, id)["requestBody"]);
             Assert.NotNull(Operation(document, id)["responses"]!["404"]);

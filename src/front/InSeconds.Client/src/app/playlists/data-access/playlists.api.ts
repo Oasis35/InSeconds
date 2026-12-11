@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
+import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
 import { toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
+import { MyPlaylist, PlaylistKind } from '../domain/my-playlists';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
 const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable'] as const;
@@ -46,6 +47,16 @@ export class PlaylistsApi {
   /** « Tirer 5 autres » : un nouveau défi, un nouveau lien, sur la même playlist. Réservé au créateur du défi. */
   redraw(code: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.redrawPlaylistChallenge(code)));
+  }
+
+  /** « Tes playlists » : les playlists déjà collées, la plus récemment active d'abord ; `null` si la lecture échoue (l'écran retombe sur le formulaire). */
+  async mine(): Promise<MyPlaylist[] | null> {
+    try {
+      const response = await firstValueFrom(this.client.getMyPlaylists());
+      return response.playlists.map(toMyPlaylist);
+    } catch {
+      return null;
+    }
   }
 
   /** Cherche chez Deezer un morceau à ajouter à la place d'un perdu. Le texte cherché n'est ni gardé ni journalisé. */
@@ -106,4 +117,9 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
     sourceTracks: response.sourceTracks ?? null, sourceCapped: response.sourceCapped ?? false,
     lostTracks: (response.lostTracks ?? []).map(l => ({ artist: l.artist, title: l.title })),
   };
+}
+
+function toMyPlaylist(row: MyPlaylistResponse): MyPlaylist {
+  const kind: PlaylistKind = row.kind === 'spotify' || row.kind === 'hand' ? row.kind : 'deezer';
+  return { code: row.code, title: row.title, coverUrl: row.coverUrl ?? null, kind, lastActivityAt: new Date(row.lastActivityAt) };
 }

@@ -148,6 +148,23 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
         return drawn.ToDictionary(x => x.Id, x => x.Last);
     }
 
+    // Au plus MaxChallengesPerPlayer défis par créateur : on les lit en une requête et on les regroupe en mémoire (le regroupement SQL du plus récent par playlist
+    // n'apporterait rien à cette taille).
+    public async Task<IReadOnlyList<MyPlaylistRow>> PlaylistsOfCreatorAsync(Guid creatorId, CancellationToken ct)
+    {
+        var challenges = await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId)
+            .Select(c => new { c.Code, c.PlaylistId, c.PlaylistTitle, c.PlaylistCoverUrl, c.HandMade, c.OriginReference, c.CreatedAt, c.LastPlayedAt })
+            .ToListAsync(ct);
+        return [.. challenges.GroupBy(c => c.PlaylistId)
+            .Select(g =>
+            {
+                var latest = g.MaxBy(c => c.CreatedAt)!;
+                var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
+                return new MyPlaylistRow(latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity);
+            })
+            .OrderByDescending(r => r.LastActivityAt)];
+    }
+
     public Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct) => db.Set<Challenge>().CountAsync(c => c.CreatorId == creatorId, ct);
 
     public async Task LockCodeAllocationAsync(CancellationToken ct)
