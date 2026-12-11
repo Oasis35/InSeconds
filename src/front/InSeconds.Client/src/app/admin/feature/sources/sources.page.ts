@@ -17,7 +17,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
  * `/admin/sources` (l'onglet « Sources » de Contenu) : ce qui remplit le sas tout seul, **regroupé par source**. En tête, la répartition du pool par années face à une
  * cible (le pool n'est pas une source), puis un groupe par source, dans l'ordre de la carte du sas : les contributeurs (propositions et votes), puis Deezer (son logo
  * officiel en intitulé) : les playlists suivies (coller un lien ou un identifiant, vérifier, suivre, retirer), le rythme (interrupteur, candidats par passage, « Lancer
- * maintenant ») et les fans des artistes (« Relire les fans » pour les candidats d'avant). Puis YouTube (son logo en intitulé) : la tuile des clips, interrupteurs en lecture seule et « Chercher les clips maintenant ». Une source de plus sera un groupe de plus. Rien
+ * maintenant ») et les fans des artistes (« Relire les fans » pour les candidats d'avant). Puis YouTube (son logo en intitulé) : la tuile des clips, ses deux interrupteurs (d'un clic) et « Chercher les clips maintenant ». Une source de plus sera un groupe de plus. Rien
  * n'entre dans le pool sans le clic de l'admin dans « À valider ».
  */
 @Component({
@@ -226,31 +226,32 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                   <dl class="m-0">
                     <div class="flex items-center justify-between gap-3 min-h-11">
                       <dt class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.clips.enabled' | translate }}</dt>
-                      <dd class="m-0 text-xs px-2.5 py-1 rounded-full" [style.color]="sources.youtube.enabled ? 'var(--text-accent)' : 'var(--text-muted)'"
-                        [style.border]="'1px solid ' + (sources.youtube.enabled ? 'var(--text-accent)' : 'var(--border-subtle)')" data-testid="clips-enabled">{{
-                        (sources.youtube.enabled ? 'admin.sasSources.clips.open' : 'admin.sasSources.clips.closed') | translate }}</dd>
+                      <dd class="m-0">
+                        <button type="button" appButton size="sm" class="min-h-11" [variant]="sources.youtube.enabled ? 'accent' : 'neutral'" role="switch" [attr.aria-checked]="sources.youtube.enabled"
+                          [disabled]="store.busy()" (click)="toggleClips(sources.youtube.enabled, sources.youtube.findClipsEnabled, 'enabled')" data-testid="clips-enabled">{{
+                          (sources.youtube.enabled ? 'admin.sasSources.clips.open' : 'admin.sasSources.clips.closed') | translate }}</button>
+                      </dd>
                     </div>
                     <div class="flex items-center justify-between gap-3 min-h-11">
                       <dt class="text-sm" style="color:var(--text-hi)">{{ 'admin.sasSources.clips.findEnabled' | translate }}</dt>
-                      <dd class="m-0 text-xs px-2.5 py-1 rounded-full" [style.color]="sources.youtube.findClipsEnabled ? 'var(--text-accent)' : 'var(--text-muted)'"
-                        [style.border]="'1px solid ' + (sources.youtube.findClipsEnabled ? 'var(--text-accent)' : 'var(--border-subtle)')" data-testid="clips-find-enabled">{{
-                        (sources.youtube.findClipsEnabled ? 'admin.sasSources.clips.openF' : 'admin.sasSources.clips.closedF') | translate }}</dd>
+                      <dd class="m-0">
+                        <button type="button" appButton size="sm" class="min-h-11" [variant]="sources.youtube.findClipsEnabled ? 'accent' : 'neutral'" role="switch" [attr.aria-checked]="sources.youtube.findClipsEnabled"
+                          [disabled]="store.busy()" (click)="toggleClips(sources.youtube.enabled, sources.youtube.findClipsEnabled, 'find')" data-testid="clips-find-enabled">{{
+                          (sources.youtube.findClipsEnabled ? 'admin.sasSources.clips.openF' : 'admin.sasSources.clips.closedF') | translate }}</button>
+                      </dd>
                     </div>
                   </dl>
-                  <p class="mt-1 text-xs" style="color:var(--text-muted)">{{ 'admin.sasSources.clips.settingsHelp' | translate }}</p>
                 }
-                <dl class="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
-                  <dt style="color:var(--text-muted)">{{ 'admin.sasSources.clips.key' | translate }}</dt>
-                  <dd class="text-right m-0" style="color:var(--text-hi)" data-testid="clips-key">{{ (sources.youtube.configured ? 'admin.sasSources.clips.keyPresent' : 'admin.sasSources.clips.keyAbsent') | translate }}</dd>
-                  @if (sources.youtube.configured) {
+                @if (sources.youtube.configured) {
+                  <dl class="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
                     <dt style="color:var(--text-muted)">{{ 'admin.sasSources.clips.searches' | translate }}</dt>
                     <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)" data-testid="clips-searches">{{ sources.youtube.searchesToday }}</dd>
                     @if (sources.youtube.pendingCount > 0) {
                       <dt style="color:var(--text-muted)">{{ 'admin.sasSources.clips.pending' | translate }}</dt>
                       <dd class="text-right tabular-nums m-0" style="color:var(--text-hi)" data-testid="clips-pending">{{ sources.youtube.pendingCount }}</dd>
                     }
-                  }
-                </dl>
+                  </dl>
+                }
                 @if (sources.youtube.configured) {
                   <div class="mt-3">
                     <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || !sources.youtube.enabled || clipsQuotaClosed()"
@@ -374,6 +375,10 @@ export class SourcesPage {
     const refusal = this.store.clipsRefusal();
     const notConfigured = refusal === 'notConfigured' ? 'admin.sasSources.clips.notConfigured' : null;
     this.clipsErrorKey.set(error ? this.keyOf(error) : notConfigured);
+  }
+
+  protected async toggleClips(enabled: boolean, findClipsEnabled: boolean, which: 'enabled' | 'find'): Promise<void> {
+    this.clipsErrorKey.set(this.keyOf(await this.store.saveYoutube(which === 'enabled' ? !enabled : enabled, which === 'find' ? !findClipsEnabled : findClipsEnabled)));
   }
 
   protected async toggleEnabled(enabled: boolean, perRun: number): Promise<void> {

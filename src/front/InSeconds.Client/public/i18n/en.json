@@ -1225,6 +1225,8 @@
         "change": "Change the video",
         "openOnYoutube": "Open on YouTube",
         "searchOnYoutube": "Search on YouTube",
+        "openShort": "Open",
+        "searchShort": "Search",
         "remove": "Remove the video",
         "ambiguous": "Several videos match: this one is provisional.",
         "missing": "No clip found for this artist and title. Search for it on YouTube, then paste its address.",
@@ -1248,7 +1250,6 @@
         "youtube": "YouTube"
       },
       "indicator": {
-        "youtubeAmbiguous": "several videos",
         "youtubeMissing": "not found",
         "youtubeGone": "video unavailable",
         "youtubeUnavailable": "unavailable for now",
@@ -1385,10 +1386,6 @@
         "closed": "Off",
         "openF": "On",
         "closedF": "Off",
-        "settingsHelp": "These two settings are changed in the settings (Catalogue:Youtube:*), not here.",
-        "key": "API key",
-        "keyPresent": "present",
-        "keyAbsent": "absent",
         "searches": "Searches today",
         "pending": "Candidates waiting for their clip",
         "find": "Find clips now",

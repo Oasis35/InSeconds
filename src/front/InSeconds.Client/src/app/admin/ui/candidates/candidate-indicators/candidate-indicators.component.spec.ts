@@ -45,13 +45,22 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('source-logo-deezer')!.getAttribute('alt')).toBe('Deezer');
   });
 
-  it('abrège le rang et les fans selon la langue (« 846 k », « 4,12 M ») : rang et fans sur la pastille, sans les mots', () => {
-    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }), true);
+  it('abrège le rang et les fans selon la langue (« 846 k », « 4,12 M ») : rang et fans sur la pastille repliée, sans les mots', () => {
+    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }));
 
-    expect(q('candidate-fans')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
     expect(q('candidate-rank-chip')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
-    expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
+    expect(q('candidate-data-deezer')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
     expect(q('candidate-data-deezer')!.textContent).not.toContain('admin.candidates.indicator');
+  });
+
+  it('déplié, les pastilles Deezer et YouTube disparaissent : leurs tuiles du détail les remplacent', () => {
+    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000, youtubeVideoId: 'abc', youtubeState: 'found' }), true, { video: videoDetail(), videosConfigured: true });
+
+    expect(q('candidate-data-deezer')).toBeNull();
+    expect(q('candidate-data-youtube')).toBeNull();
+    expect(q('candidate-data-youtube-row')).toBeNull();
+    expect(q('candidate-fans-detail')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
+    expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
   });
 
   it('replié, le rang est sur la pastille mais pas son détail', () => {
@@ -168,12 +177,12 @@ describe('CandidateIndicatorsComponent', () => {
       expect(toggled).toEqual([1]);
     });
 
-    it('plusieurs vidéos : les vues et le point ambre, le mot seulement sous lg', () => {
+    it('plusieurs vidéos : les vues seulement, ni point ni mot dans la ligne (l\'alerte est dans le détail)', () => {
       const { q } = render(candidate({ youtubeVideoId: 'abc', youtubeState: 'ambiguous' }), false, { videosConfigured: true, video: videoDetail({ views: 847_220 }) });
 
       expect(q('candidate-youtube-ambiguous')).not.toBeNull();
       expect(q('candidate-youtube-views')).not.toBeNull();
-      expect(q('candidate-youtube-ambiguous-mark')!.querySelector('.lg\\:sr-only')).not.toBeNull();
+      expect(q('candidate-youtube-ambiguous-mark')).toBeNull();
     });
 
     it('introuvable, et vidéo indisponible (identifiant absent de la lecture)', () => {
@@ -296,7 +305,7 @@ describe('CandidateIndicatorsComponent', () => {
     fixture.componentInstance.videoRemoveRequested.subscribe(() => removed.push(1));
 
     const blocks = Array.from(el.querySelectorAll('[data-testid="candidate-details"] > div')).map(b => b.getAttribute('data-testid') ?? 'youtube');
-    expect(blocks[blocks.length - 1]).toBe('youtube');
+    expect(blocks[blocks.length - 1]).toBe('candidate-youtube-card');
     q('candidate-youtube-watch')!.click();
     q('candidate-youtube-remove')!.click();
 

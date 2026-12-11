@@ -92,18 +92,32 @@ describe('SourcesPage', () => {
 
       expect(q('sources-clips-summary').textContent).toContain('summaryNoKey');
       expect(q('clips-no-key-help')).not.toBeNull();
-      expect(q('clips-key').textContent).toContain('keyAbsent');
+      expect(q('clips-key')).toBeNull();
       expect(q('clips-enabled')).toBeNull();
       expect(q('clips-find')).toBeNull();
     });
 
-    it('dit l\'état des deux interrupteurs, sans pouvoir les toucher', async () => {
-      const { q } = await render(withYoutube({ enabled: true, findClipsEnabled: false }));
+    it('dit l\'état des deux interrupteurs, et chacun se bascule d\'un clic', async () => {
+      const { q, settle } = await render(withYoutube({ enabled: true, findClipsEnabled: false }));
 
-      expect(q('clips-enabled').tagName).not.toBe('BUTTON');
+      expect(q('clips-enabled').getAttribute('aria-checked')).toBe('true');
+      expect(q('clips-find-enabled').getAttribute('aria-checked')).toBe('false');
       expect(q('clips-enabled').textContent).toContain('clips.open');
       expect(q('clips-find-enabled').textContent).toContain('clips.closedF');
-      expect(q('clips-key').textContent).toContain('keyPresent');
+
+      q('clips-find-enabled').click();
+      await settle();
+      expect(api.updateYoutubeSettings).toHaveBeenLastCalledWith(true, true);
+
+      q('clips-enabled').click();
+      await settle();
+      expect(api.updateYoutubeSettings).toHaveBeenLastCalledWith(false, false);
+    });
+
+    it('ne dit pas la clé d\'API à l\'écran', async () => {
+      const { q } = await render(withYoutube());
+
+      expect(q('clips-key')).toBeNull();
     });
 
     it('dit les recherches du jour et les candidats en attente (absents à zéro)', async () => {
