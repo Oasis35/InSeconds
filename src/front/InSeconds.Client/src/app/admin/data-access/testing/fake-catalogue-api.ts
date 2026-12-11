@@ -1,6 +1,7 @@
 import { Provider } from '@angular/core';
 import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignment } from '../../domain/pool-track';
 import { Candidate, CandidateSort } from '../../domain/candidates';
+import { CandidateVideos, VideoDetail, VideoOutcome } from '../../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../../domain/sources';
 import { Contributor, ContributionsSettings, VotesSettings } from '../../domain/contributions';
 import { CatalogueApi } from '../catalogue.api';
@@ -23,7 +24,8 @@ export function candidate(overrides: Partial<Candidate> = {}): Candidate {
     id: 1, deezerTrackId: 1001, priority: null, source: 'manual', status: 'ready', artist: 'Artiste', title: 'Titre', releaseYear: 2024, rank: 500_000,
     preview: 'available', inCatalogue: false, isDismissed: false, isAdding: false, proposalCount: 0, proposedBy: null,
     inVote: false, votes: { yes: 0, no: 0, unknown: 0 }, voteResultReady: false,
-    artistFans: null, playlistCount: null, artistFoundPercent: null, artistAnswerCount: 0, artistPoolTrackCount: 0, ...overrides,
+    artistFans: null, playlistCount: null, artistFoundPercent: null, artistAnswerCount: 0, artistPoolTrackCount: 0,
+    youtubeVideoId: null, youtubeState: null, ...overrides,
   };
 }
 
@@ -35,6 +37,7 @@ export function sources(overrides: Partial<Sources> = {}): Sources {
     maxPlaylists: 10,
     candidatesWithoutFans: 0,
     playlists: [followedPlaylist()],
+    youtube: { configured: false, enabled: false, findClipsEnabled: false, searchesToday: 0, pendingCount: 0 },
     pool: {
       total: 100,
       bands: [
@@ -46,6 +49,14 @@ export function sources(overrides: Partial<Sources> = {}): Sources {
       ],
     },
     ...overrides,
+  };
+}
+
+/** Une vidéo YouTube pour les tests : embarquable, lue ce matin. */
+export function videoDetail(overrides: Partial<VideoDetail> = {}): VideoDetail {
+  return {
+    videoId: 'dQw4w9WgXcQ', title: 'Clip officiel', channel: 'Chaîne officielle', views: 1_234_567, durationSeconds: 215, embeddable: true,
+    readAt: new Date('2026-12-10T14:05:00Z'), stale: false, ...overrides,
   };
 }
 
@@ -119,6 +130,11 @@ function defaults() {
     unfollowPlaylist: vi.fn<(playlistId: number) => Promise<void>>(() => Promise.resolve()),
     updateSourcesSettings: vi.fn<(enabled: boolean, perRun: number) => Promise<void>>(() => Promise.resolve()),
     runSuggestions: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+    listVideos: vi.fn<() => Promise<CandidateVideos>>(() => Promise.resolve({ configured: false, unavailable: false, items: [] })),
+    previewVideo: vi.fn<(value: string) => Promise<VideoOutcome<VideoDetail>>>(() => Promise.resolve({ ok: true, value: videoDetail() })),
+    setVideo: vi.fn<(candidateId: number, value: string) => Promise<VideoOutcome<VideoDetail>>>(() => Promise.resolve({ ok: true, value: videoDetail() })),
+    removeVideo: vi.fn<(candidateId: number) => Promise<void>>(() => Promise.resolve()),
+    findClips: vi.fn<() => Promise<VideoOutcome<number>>>(() => Promise.resolve({ ok: true, value: 0 })),
     getContributionsSettings: vi.fn<() => Promise<ContributionsSettings>>(() => Promise.resolve(contributionsSettings())),
     updateContributionsSettings: vi.fn<(enabled: boolean, maxSasToTreat: number) => Promise<void>>(() => Promise.resolve()),
     getContributor: vi.fn<(playerId: string) => Promise<Contributor>>(playerId => Promise.resolve(contributor({ playerId }))),

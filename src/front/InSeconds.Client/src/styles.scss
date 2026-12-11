@@ -15,6 +15,7 @@
   --rgb-accent-3:  255 149 0;    /* ambre vif : l'orange du joueur, du bouton principal et de ce qu'il fait */
   --rgb-violet:    168 85 247;
   --rgb-sky:       125 211 252;  /* bleu glace : ce qui vient de nos joueurs et contributeurs dans le sas « À valider » de l'admin (le violet y est réservé à Deezer) */
+  --rgb-youtube:   255 0 0;      /* le rouge de la marque YouTube : ce qui vient de YouTube dans le sas « À valider » de l'admin (jamais --color-fail) */
   --rgb-success:   16 185 129;
   --rgb-danger:    255 61 90;
   --rgb-warning:   240 180 0;
@@ -258,6 +259,35 @@ h1, h2, h3, .font-display {
 
 .app-modal-panel > .cdk-dialog-container {
   border-radius: 1rem;
+}
+
+/* Fenêtre du lecteur YouTube de l'admin (la classe `app-video-dialog-panel` que lui donne la page, rien qui dépende de son contenu) : le lecteur (16:9, 200 x 200 px au moins) a besoin de toute la place. Téléphone : pleine
+   largeur, sans marge, le texte garde ses propres marges. PC : 672 px de fenêtre, 16 px de marge, donc un lecteur de 640 x 360. */
+.app-modal-panel.app-video-dialog-panel {
+  width: 100% !important;
+}
+
+.app-modal-panel.app-video-dialog-panel > .cdk-dialog-container {
+  padding: 0;
+}
+
+/* Téléphone : la fenêtre du lecteur s'ouvre collée en haut (sous l'en-tête de la page), comme la maquette, pas centrée. L'alignement est posé
+   en ligne par le CDK sur l'enveloppe du panneau : !important. Des 640 px, elle reste centrée comme les autres modales. */
+@media (max-width: 639.98px) {
+  .cdk-global-overlay-wrapper:has(> .app-video-dialog-panel) {
+    align-items: flex-start !important;
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+@media (min-width: 640px) {
+  .app-modal-panel.app-video-dialog-panel {
+    width: calc(100% - 2rem) !important;
+  }
+
+  .app-modal-panel.app-video-dialog-panel > .cdk-dialog-container {
+    padding: 1rem;
+  }
 }
 
 .app-sheet-panel > .cdk-dialog-container {

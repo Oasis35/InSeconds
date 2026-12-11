@@ -29,12 +29,12 @@ describe('PrivacyPage', () => {
     expect(render().element.textContent).not.toMatch(/\bprivacy\.[a-zA-Z]+(\.[a-zA-Z]+)*\b/);
   });
 
-  it('les sept sections du RGPD sont là, dans l\'ordre : responsable, données, cookie, durées, tiers, sécurité, droits', () => {
+  it('les huit sections sont là, dans l\'ordre : responsable, données, cookie, durées, tiers, lecteur YouTube de l\'admin, sécurité, droits', () => {
     const headings = Array.from(render().element.querySelectorAll('h2')).map(h => h.textContent!.trim());
 
     expect(headings).toEqual([
       fr.privacy.controller.title, fr.privacy.data.title, fr.privacy.cookie.title, fr.privacy.retention.title,
-      fr.privacy.thirdParties.title, fr.privacy.security.title, fr.privacy.rights.title,
+      fr.privacy.thirdParties.title, fr.privacy.youtube.title, fr.privacy.security.title, fr.privacy.rights.title,
     ]);
   });
 
@@ -51,6 +51,23 @@ describe('PrivacyPage', () => {
 
     expect(link('/legal')!.textContent!.trim()).toBe(fr.privacy.legalLink);
     expect(link('/')).not.toBeNull();
+  });
+
+  it('le lecteur YouTube de l\'admin : mode renforcé, liens vers les conditions de YouTube et la politique de Google, dans un nouvel onglet', () => {
+    const { element } = render();
+
+    expect(fr.privacy.youtube.body).toContain('youtube-nocookie.com');
+    // L'adresse IP et la page d'origine vues par YouTube sont dites, comme dans docs/conformite/rgpd.md.
+    expect(element.textContent).toContain('adresse IP');
+    expect(element.textContent).toContain('inseconds.cc).');
+    expect(fr.privacy.thirdParties.body).toContain('lecteur YouTube de l\'administration');
+    expect(element.textContent).toContain(fr.privacy.youtube.body.split('\n')[0]);
+    for (const [href, label] of [['https://www.youtube.com/t/terms', fr.privacy.youtube.terms], ['https://policies.google.com/privacy', fr.privacy.youtube.google]]) {
+      const link = element.querySelector<HTMLAnchorElement>(`a[href="${href}"]`)!;
+      expect(link.textContent!.trim()).toBe(label);
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    }
   });
 
   it('pour exercer ses droits : une adresse mailto', () => {

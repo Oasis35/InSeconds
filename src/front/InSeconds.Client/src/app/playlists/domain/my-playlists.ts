@@ -1,0 +1,62 @@
+/** D'où vient une playlist de « Tes playlists » : Deezer, Spotify (convertie) ou composée à la main. */
+export type PlaylistKind = 'deezer' | 'spotify' | 'hand';
+
+/** Une playlist déjà collée par le joueur : le code est celui de son défi le plus récent, celui qu'on retire de nouveau. */
+export interface MyPlaylist {
+  readonly code: string;
+  readonly title: string;
+  readonly coverUrl: string | null;
+  readonly kind: PlaylistKind;
+  /** Dernière partie jouée, sinon création du défi. */
+  readonly lastActivityAt: Date;
+}
+
+/** Le dernier tirage a échoué : la playlist a disparu (ou devenue privée), ou sa source ne répond pas. */
+export type RepairState = 'gone' | 'down';
+
+/** Toutes les playlists, ou seulement celles à réparer. */
+export type ListView = 'all' | 'issues';
+
+/** Au-delà de ce nombre de playlists, un champ de recherche apparaît. */
+export const SEARCH_THRESHOLD = 8;
+
+/** Combien de lignes la liste montre avant « + N autres ». */
+export const PAGE_SIZE = 6;
+
+/** Le texte sans accents ni majuscules : la recherche ne s'y trompe pas. */
+export function normalized(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
+
+export interface ListFilter {
+  readonly view: ListView;
+  /** Dans « Toutes », cache celles à réparer. */
+  readonly hideIssues: boolean;
+  readonly query: string;
+}
+
+/** Les playlists à montrer : la vue, l'interrupteur « Masquer celles à réparer », puis la recherche. */
+export function filterPlaylists(all: readonly MyPlaylist[], repairs: Readonly<Record<string, RepairState>>, filter: ListFilter): MyPlaylist[] {
+  const query = normalized(filter.query);
+  return all.filter(p => {
+    const broken = repairs[p.code] !== undefined;
+    if (filter.view === 'issues' ? !broken : filter.hideIssues && broken) return false;
+    return query === '' || normalized(p.title).includes(query);
+  });
+}
+
+/** Combien de playlists sont à réparer. */
+export function countIssues(all: readonly MyPlaylist[], repairs: Readonly<Record<string, RepairState>>): number {
+  return all.filter(p => repairs[p.code] !== undefined).length;
+}
+
+const DAY_MS = 86_400_000;
+
+/** « aujourd'hui », « hier », « il y a 3 jours », « il y a 2 mois » : l'ancienneté d'une activité. */
+export function relativeDays(at: Date, now: Date, lang: string): string {
+  const days = Math.max(0, Math.floor((now.getTime() - at.getTime()) / DAY_MS));
+  const format = new Intl.RelativeTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', { numeric: 'auto' });
+  if (days < 30) return format.format(-days, 'day');
+  if (days < 365) return format.format(-Math.floor(days / 30), 'month');
+  return format.format(-Math.floor(days / 365), 'year');
+}

@@ -212,6 +212,11 @@ public static class ChallengeDraw
     }
 }
 
+/// <summary>Une playlist de ce créateur, telle que son défi le plus récent la décrit : de quoi la rejouer (<see cref="Code"/> est celui du défi à tirer de nouveau).</summary>
+/// <param name="Kind"><c>deezer</c>, <c>spotify</c> (défi bâti depuis un lien Spotify) ou <c>hand</c> (playlist faite à la main).</param>
+/// <param name="LastActivityAt">La dernière partie sur un défi de cette playlist, sinon la création du plus récent.</param>
+public sealed record MyPlaylistRow(string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt);
+
 /// <summary>L'accès aux défis. Pas de repository générique : chaque méthode dit ce qu'elle sert.</summary>
 public interface IChallengeStore
 {
@@ -237,6 +242,12 @@ public interface IChallengeStore
     /// tirer d'abord les jamais vus, puis les moins récents (« Tirer 5 autres »), et compter les morceaux vus.
     /// </summary>
     Task<IReadOnlyDictionary<long, DateTimeOffset>> LastDrawnByCreatorAsync(Guid creatorId, long playlistId, CancellationToken ct);
+
+    /// <summary>
+    /// Les playlists de ce créateur, une par playlist (<see cref="Challenge.PlaylistId"/>), décrites par leur défi le plus récent, de la plus récemment
+    /// active à la moins récente.
+    /// </summary>
+    Task<IReadOnlyList<MyPlaylistRow>> PlaylistsOfCreatorAsync(Guid creatorId, CancellationToken ct);
 
     /// <summary>Combien de défis ce joueur a créés et qui existent encore (la limite par compte).</summary>
     Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct);

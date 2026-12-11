@@ -1,14 +1,18 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DialogRef } from '@angular/cdk/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { AppError } from '../../../core/errors/app-error';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { AdminActionBar } from '../../data-access/admin-action-bar';
+import { CandidateVideoFlowStore } from '../../data-access/candidate-video-flow.store';
 import { CandidatesStore } from '../../data-access/candidates.store';
 import { Candidate, CANDIDATE_PRIORITIES, CANDIDATE_SORTS, CANDIDATE_SOURCES, CandidateSource, PriorityFilter } from '../../domain/candidates';
 import { CandidateListComponent } from '../../ui/candidates/candidate-list/candidate-list.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
+import { ModalService } from '../../../ui/modal/modal.service';
+import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candidate-video-dialog/candidate-video-dialog.component';
 
 /**
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
@@ -19,7 +23,7 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 @Component({
   selector: 'app-candidates-page',
   imports: [AdminEmptyStateComponent, TranslatePipe, AdminLoadErrorComponent, CandidateListComponent],
-  providers: [CandidatesStore, AudioPreviewPlayer],
+  providers: [CandidatesStore, CandidateVideoFlowStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
@@ -112,8 +116,10 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
       }
 
       <app-candidate-list [candidates]="store.shown()" [selectedIds]="store.selectedIds()" [dismissedView]="store.view() === 'dismissed'"
-        [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()"
-        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)" />
+        [activeId]="activeId()" [playing]="player.playing()" [loading]="loadingPreview()" [failedId]="failedId()" [busy]="store.busy()" [videos]="store.videoDetails()" [videosConfigured]="store.videosConfigured()" [videosLoading]="store.videosPending()" [videosUnavailable]="store.videosUnavailable()"
+        (selectionToggle)="store.toggleSelection($event)" (listen)="listen($event)" (add)="addOne($event)" (dismiss)="dismissOne($event)" (restore)="restoreOne($event)" (vote)="voteOne($event)" (withdraw)="withdrawOne($event)"
+        [videoFlows]="flows.flows()" (watchVideo)="watchVideo($event)" (videoPreviewRequested)="flows.preview($event.id, $event.value)"
+        (videoSaveRequested)="flows.save($event.id, $event.value)" (videoRemoveRequested)="flows.remove($event)" (videoFlowReset)="flows.reset($event)" />
       @if (store.isFulfilled() && store.shown().length === 0) {
         <app-admin-empty-state testId="candidates-empty" [messageKey]="emptyKey()" />
       }
@@ -122,8 +128,11 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
 })
 export class CandidatesPage {
   protected readonly store = inject(CandidatesStore);
+  protected readonly flows = inject(CandidateVideoFlowStore);
   protected readonly player = inject(AudioPreviewPlayer);
   private readonly actionBar = inject(AdminActionBar);
+  private readonly modal = inject(ModalService);
+  private readonly injector = inject(Injector);
   protected readonly errorMessageKey = errorMessageKey;
   protected readonly priorities = CANDIDATE_PRIORITIES;
   protected readonly sources: readonly CandidateSource[] = CANDIDATE_SOURCES;
@@ -139,13 +148,12 @@ export class CandidatesPage {
   protected readonly loadingPreview = computed(() => this.activeId() !== null && this.player.url() === null);
   /** Le candidat dont l'extrait n'a pas pu être lu au dernier essai. */
   protected readonly failedId = signal<number | null>(null);
-  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
-  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
   protected readonly emptyKey = computed(() => {
     const view = this.store.view();
     if (view === 'todo') return 'admin.candidates.empty';
     return view === 'vote' ? 'admin.candidates.emptyVote' : 'admin.candidates.emptyDismissed';
   });
+  /** Un candidat de la liste montrée a une priorité : la légende des lettres a un sens. */
   protected readonly hasPriority = computed(() => this.store.shown().some(c => c.priority !== null));
 
   constructor() {
@@ -184,7 +192,10 @@ export class CandidatesPage {
         });
       });
     });
-    inject(DestroyRef).onDestroy(() => this.actionBar.clear());
+    inject(DestroyRef).onDestroy(() => {
+      this.actionBar.clear();
+      this.videoDialog?.close();
+    });
   }
 
   protected async addSelected(): Promise<void> {
@@ -230,6 +241,30 @@ export class CandidatesPage {
   protected async restoreOne(id: number): Promise<void> {
     this.player.stop();
     this.actionErrorKey.set(this.keyOf(await this.store.restoreOne(id)));
+  }
+
+  /** La fenêtre du lecteur ouverte, pour la fermer avec la page. */
+  private videoDialog: DialogRef<unknown, CandidateVideoDialogComponent> | null = null;
+
+  /**
+   * Ouvre le lecteur YouTube du candidat : la vidéo doit être lue par le store et embarquable (sinon rien ne s'ouvre, « Ouvrir sur YouTube » reste
+   * le seul recours). L'extrait Deezer est coupé avant (un seul son à la fois, et la fenêtre le dit) ; l'iframe n'existe que dans la fenêtre, donc
+   * seulement tant qu'elle est ouverte. Une fenêtre déjà ouverte n'est pas doublée ; son état est `videoDialog`.
+   */
+  protected watchVideo(candidateId: number): void {
+    const video = this.store.videoDetails().get(candidateId);
+    if (!video?.embeddable || this.videoDialog !== null) return;
+    this.player.stop();
+    const ref = this.modal.open<unknown, CandidateVideoDialogData, CandidateVideoDialogComponent>(CandidateVideoDialogComponent, {
+      data: { video },
+      maxWidth: '42rem',
+      panelClass: 'app-video-dialog-panel',
+      injector: this.injector,
+    });
+    this.videoDialog = ref;
+    ref.closed.subscribe(() => {
+      this.videoDialog = null;
+    });
   }
 
   protected setPriority(event: Event): void {

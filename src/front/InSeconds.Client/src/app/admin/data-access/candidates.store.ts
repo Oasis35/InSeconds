@@ -5,8 +5,12 @@ import { setError, setFulfilled, setPending, withRequestStatus } from '../../cor
 import {
   Candidate, CandidateSort, CandidateView, PriorityFilter, SourceFilter, candidatesOf, isAddable, isVotable, sortCandidates, todoCount, voteCount,
 } from '../domain/candidates';
+import { VideoDetail, VideoOutcome } from '../domain/videos';
 import { AdminCounts } from './admin-counts';
 import { CatalogueApi } from './catalogue.api';
+import { withCandidateVideos } from './with-candidate-videos';
+
+export { CANDIDATES_VIDEOS_GRACE_POLLS } from './with-candidate-videos';
 
 /** Tant que des candidats attendent leur lecture chez Deezer ou leur ajout, la liste est relue à ce rythme. */
 export const CANDIDATES_POLL_MS = 3000;
@@ -35,16 +39,22 @@ interface CandidatesState {
   busy: boolean;
 }
 
+/** Le résultat d'une écriture sur une vidéo : l'issue de YouTube (un refus attendu en fait partie), ou l'erreur d'une vraie panne. */
+export type VideoWriteResult<T> = { readonly kind: 'outcome'; readonly outcome: VideoOutcome<T> } | { readonly kind: 'error'; readonly error: AppError };
+
 /**
  * Le sas « À valider » : les candidats, leur lecture chez Deezer (suivie par relectures tant qu'il en reste à lire ou à ajouter), la
  * sélection, et les actions (ajouter la sélection au pool, écarter, remettre). Aucune mutation locale : après chaque action la liste
  * est relue.
+ *
+ * Les vidéos YouTube sont lues par `withCandidateVideos` (leur propre lecture, leurs états et leur budget de relectures) ; ce store ne fait que la fusionner au sondage de la liste.
  */
 export const CandidatesStore = signalStore(
   withRequestStatus(),
   withState<CandidatesState>({
     candidates: [], view: 'todo', priority: null, source: null, sort: 'default', selectedIds: [], lastAdd: null, lastVote: null, busy: false,
   }),
+  withCandidateVideos(),
   withComputed(({ candidates, view, priority, source, sort, selectedIds }) => {
     // Le tri par défaut est celui de l'écran ; un autre tri vient du serveur, la liste le garde tel quel (le filtre ne change pas l'ordre).
     const shown = computed(() => {
@@ -91,6 +101,8 @@ export const CandidatesStore = signalStore(
     let idlePolls = 0;
     let lastWaiting = -1;
     let fansGrace = 0;
+    // Des lectures de la liste en cours : une lecture de vidéos qui échoue pendant l'une d'elles laisse la liste reprogrammer le sondage (une seule fois).
+    let listInflight = 0;
 
     function schedulePoll(): void {
       clearTimeout(timer);
@@ -101,12 +113,19 @@ export const CandidatesStore = signalStore(
       if (waiting > 0) fansGrace = CANDIDATES_FANS_GRACE_POLLS;
       const fansComing = waiting === 0 && fansGrace > 0 && store.withoutFansCount() > 0;
       if (fansComing) fansGrace--;
-      if (destroyed || (waiting === 0 && !fansComing) || idlePolls >= CANDIDATES_MAX_IDLE_POLLS) return;
+      if (destroyed || (waiting === 0 && !fansComing && !store.videosComing()) || idlePolls >= CANDIDATES_MAX_IDLE_POLLS) return;
       timer = setTimeout(() => void load(false), CANDIDATES_POLL_MS);
+    }
+
+    /** Lit les vidéos ; si la lecture échoue alors que la liste est au calme, le sondage est reprogrammé (sinon aucune relecture ne partirait). */
+    async function readVideos(): Promise<void> {
+      const failed = await store.readVideos();
+      if (failed && listInflight === 0) schedulePoll();
     }
 
     async function load(showPending = true): Promise<void> {
       const mine = ++latest;
+      listInflight++;
       if (showPending) patchState(store, setPending());
       try {
         const candidates = await api.listCandidates(store.sort());
@@ -114,11 +133,18 @@ export const CandidatesStore = signalStore(
         const known = new Set(candidates.map(c => c.id));
         counts.setCandidates(todoCount(candidates));
         patchState(store, { candidates, selectedIds: store.selectedIds().filter(id => known.has(id)) }, setFulfilled());
+        store.syncVideosPending();
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latest) patchState(store, setError(appError));
+      } finally {
+        // Même une lecture dépassée par une plus récente (retour anticipé ci-dessus) rend son tour : sinon le compteur resterait au-dessus de zéro toute la vie de la page.
+        listInflight--;
       }
-      if (mine === latest) schedulePoll();
+      if (mine === latest) {
+        if (store.startDueRetry()) void readVideos();
+        schedulePoll();
+      }
     }
 
     /** Lance une action, relit la liste dans tous les cas (une partie a pu aboutir) et rend l'erreur, ou `null`. */
@@ -134,6 +160,11 @@ export const CandidatesStore = signalStore(
       patchState(store, { busy: false });
       await load(false);
       return error;
+    }
+
+    /** Une écriture sur une vidéo : la liste (état du clip) et les vidéos sont relues ensemble, rien n'est modifié en local. */
+    async function reloadAfterVideoWrite(): Promise<void> {
+      await Promise.all([load(false), readVideos()]);
     }
 
     /** Ce qu'une action décoche : toute la sélection (action groupée) ou seulement les cases traitées (action d'une ligne). */
@@ -171,7 +202,9 @@ export const CandidatesStore = signalStore(
         idlePolls = 0;
         // À l'ouverture, des fans peuvent être en route (la lecture finit pendant qu'on arrive) : le délai de grâce court aussi.
         fansGrace = CANDIDATES_FANS_GRACE_POLLS;
-        return load();
+        store.resetVideoRetries();
+        // La liste d'abord ; les vidéos ne la retardent pas (elles arrivent après, la page ne les attend pas).
+        return load().then(() => { void readVideos(); });
       },
 
       setView(view: CandidateView): void {
@@ -218,8 +251,44 @@ export const CandidatesStore = signalStore(
       voteOne: (id: number) => voteIds([id], true, false),
       withdrawOne: (id: number) => voteIds([id], false, false),
 
+      /** Relit les vidéos seules (YouTube vient d'annoncer qu'il n'est plus branché : le bloc doit disparaître). */
+      reloadVideos: () => readVideos(),
+
       /** Relance la lecture des candidats que Deezer n'a pas encore rendus. */
       reread: () => act(async () => { await api.rereadCandidates(); }),
+
+      /** Lit un lien collé pour l'aperçu, sans rien enregistrer ; rend l'issue (un refus attendu en fait partie) ou l'erreur, jamais ne lève. */
+      async previewVideo(value: string): Promise<VideoWriteResult<VideoDetail>> {
+        try {
+          return { kind: 'outcome', outcome: await api.previewVideo(value) };
+        } catch (error) {
+          return { kind: 'error', error: await toAppError(error) };
+        }
+      },
+
+      /** Retient la vidéo du lien collé pour un candidat, puis relit la liste et les vidéos ; rend le résultat (issue ou erreur), jamais ne lève. */
+      async setVideo(candidateId: number, value: string): Promise<VideoWriteResult<VideoDetail>> {
+        let result: VideoWriteResult<VideoDetail>;
+        try {
+          result = { kind: 'outcome', outcome: await api.setVideo(candidateId, value) };
+        } catch (error) {
+          result = { kind: 'error', error: await toAppError(error) };
+        }
+        await reloadAfterVideoWrite();
+        return result;
+      },
+
+      /** Retire la vidéo d'un candidat (le clip passe à « effacé »), puis relit ; rend l'erreur, ou `null`. */
+      async removeVideo(candidateId: number): Promise<AppError | null> {
+        let error: AppError | null = null;
+        try {
+          await api.removeVideo(candidateId);
+        } catch (error_) {
+          error = await toAppError(error_);
+        }
+        await reloadAfterVideoWrite();
+        return error;
+      },
 
       /** Une adresse d'extrait neuve (elle expire au bout de 15 min). */
       previewUrl: (id: number) => api.candidatePreviewUrl(id),

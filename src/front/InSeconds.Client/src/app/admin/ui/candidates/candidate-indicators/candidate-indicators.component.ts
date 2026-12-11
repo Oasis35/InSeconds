@@ -1,7 +1,11 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
+import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
 import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
+import { ClipPresentation, VideoDetail, VideoFlow, clipPresentation } from '../../../domain/videos';
+import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candidate-youtube-panel.component';
 
 /**
  * La bande d'indicateurs d'une ligne du sas : **deux pastilles collées à leur contenu**, sans libellé (le nom de la source est en infobulle) :
@@ -16,11 +20,12 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
  */
 @Component({
   selector: 'app-candidate-indicators',
-  imports: [TranslatePipe, CompactPipe],
+  imports: [TranslatePipe, CompactPipe, FullNumberPipe, NgTemplateOutlet, CandidateYoutubePanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <button type="button" class="col-start-4 row-start-1 lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
+    <button type="button" class="col-start-4 row-start-1 lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [class.max-lg:hidden]="!hasOurs()" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
+
       <span class="lg:w-36 flex items-center justify-end lg:justify-start">
         @if (hasOurs()) {
           <span class="inline-flex items-center gap-1.5 lg:gap-3 h-8 px-1.5 lg:px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
@@ -55,8 +60,16 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
           </span>
         }
       </span>
+      <span class="hidden 2xl:flex 2xl:w-52 items-center justify-end">
+        <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
+      </span>
       <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
+    @if (youtube()) {
+      <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
+        <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
+      </button>
+    }
     @if (open() && expandable()) {
       <div class="col-span-full lg:col-start-4 lg:col-span-3 flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-6 px-2 pb-2 pt-1" data-testid="candidate-details">
         @if (has('contributors')) {
@@ -108,25 +121,101 @@ import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTot
             }
           </div>
         }
+        @if (has('youtube') && presentation(); as shown) {
+          <div class="lg:col-span-3 flex flex-col gap-1">
+            <app-candidate-youtube-panel [presentation]="shown" [videoId]="candidate().youtubeVideoId" [artist]="candidate().artist" [title]="candidate().title"
+              [video]="video()" [flow]="videoFlow()"
+              (watchVideo)="watchVideo.emit()" (previewRequested)="videoPreviewRequested.emit($event)" (saveRequested)="videoSaveRequested.emit($event)"
+              (removeRequested)="videoRemoveRequested.emit()" (flowReset)="videoFlowReset.emit()" />
+          </div>
+        }
       </div>
     }
+    <ng-template #youtubePill let-suffix="suffix">
+      @if (youtube(); as state) {
+        <span class="inline-flex items-center gap-2 h-8 px-2.5 max-w-full rounded-lg" style="background:rgb(var(--rgb-youtube) / 0.14)" [title]="youtubeTitleKey() | translate" [attr.data-testid]="testIdOf(state) + suffix" [attr.data-state]="state">
+          <img src="logos/youtube-icon.png" alt="" aria-hidden="true" class="block h-5 w-auto shrink-0 lg:hidden" />
+          <img src="logos/youtube-logo.png" alt="" aria-hidden="true" class="hidden lg:block h-5 w-auto shrink-0" [attr.data-testid]="'source-logo-youtube' + suffix" />
+          <span class="sr-only">{{ 'admin.candidates.dataSource.youtube' | translate }}</span>
+          @switch (state) {
+            @case ('loading') {
+              <span class="block h-2 w-16 rounded-full animate-pulse motion-reduce:animate-none" style="background:var(--bg-inactive)" [attr.data-testid]="'candidate-youtube-loading-bar' + suffix"></span>
+            }
+            @case ('missing') {
+              <span class="text-sm whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeMissing' | translate }}</span>
+            }
+            @case ('gone') {
+              <span class="text-sm whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeGone' | translate }}</span>
+            }
+            @case ('unavailable') {
+              <span class="text-sm whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.candidates.indicator.youtubeUnavailable' | translate }}</span>
+            }
+            @default {
+              @if (views() !== null) {
+                <span class="text-sm tabular-nums whitespace-nowrap shrink-0" style="color:var(--text-hi)" [attr.data-testid]="'candidate-youtube-views' + suffix">{{ views() | appFullNumber }}</span>
+              }
+              @if (state === 'ambiguous') {
+                <span class="inline-flex items-center gap-1.5 min-w-0" [attr.data-testid]="'candidate-youtube-ambiguous-mark' + suffix">
+                  <span class="block w-2 h-2 rounded-full shrink-0" style="background:var(--color-warn)" aria-hidden="true"></span>
+                  <span class="text-sm leading-tight lg:sr-only" style="color:var(--color-warn)">{{ 'admin.candidates.indicator.youtubeAmbiguous' | translate }}</span>
+                </span>
+              }
+            }
+          }
+        </span>
+      }
+    </ng-template>
   `,
 })
 export class CandidateIndicatorsComponent {
   readonly candidate = input.required<Candidate>();
   /** La bande est dépliée : le panneau de détails apparaît sous la ligne. */
   readonly open = input(false);
+  /** Le détail de la vidéo YouTube du candidat ; `null` : pas lu (ou aucune vidéo). */
+  readonly video = input<VideoDetail | null>(null);
+  /** YouTube est branché (clé et interrupteur) : sinon aucune pastille, aucune seconde rangée, la ligne reste celle d'avant. */
+  readonly videosConfigured = input(false);
+  /** Les détails des vidéos ne sont pas encore là (lecture en cours ou relecture prévue) : la pastille est une barre grise, la carte reste utilisable. */
+  readonly videosLoading = input(false);
+  /** YouTube n'a pas répondu à la dernière lecture : une vidéo sans détail n'est pas pour autant disparue. */
+  readonly videosUnavailable = input(false);
+  /** L'étape en cours de « Changer la vidéo » de ce candidat (aperçu, erreur, appel en attente) ; `null` : rien. */
+  readonly videoFlow = input<VideoFlow | null>(null);
   /** Le toucher de la bande : replier ou déplier (jamais nommée `toggle`, un événement du DOM). */
   readonly toggled = output<void>();
+  /** Les actions du bloc YouTube du panneau, relayées telles quelles. */
+  readonly watchVideo = output<void>();
+  readonly videoPreviewRequested = output<string>();
+  readonly videoSaveRequested = output<string>();
+  readonly videoRemoveRequested = output<void>();
+  readonly videoFlowReset = output<void>();
 
   /** Les sources à montrer, dans l'ordre de la carte (Contributeurs, Joueurs, Deezer). */
-  protected readonly sources = computed(() => sourcesWithData(this.candidate(), this.open()));
+  protected readonly sources = computed(() => sourcesWithData(this.candidate(), this.open(), this.videosConfigured()));
   protected readonly total = computed(() => voteTotal(this.candidate().votes));
   /** Un détail à déplier existe (sinon la bande n'est qu'une lecture : pas de chevron, rien à toucher). */
-  protected readonly expandable = computed(() => isExpandable(this.candidate()));
+  protected readonly expandable = computed(() => isExpandable(this.candidate(), this.videosConfigured()));
   protected readonly inVote = computed(() => isInVote(this.candidate()));
   /** La pastille « nos joueurs » a quelque chose à dire : un vote en cours ou le taux de l'artiste (un proposant seul reste dans le panneau). */
   protected readonly hasOurs = computed(() => this.inVote() || this.has('players'));
+
+  /** Ce que dit YouTube de ce candidat (`clipPresentation`, partagé avec le bloc du panneau et la bande) ; `null` : rien de YouTube. */
+  protected readonly presentation = computed<ClipPresentation | null>(() => clipPresentation(this.candidate(), {
+    configured: this.videosConfigured(), video: this.video(), pending: this.videosLoading(), unavailable: this.videosUnavailable(),
+  }));
+  /** L'état de la pastille YouTube ; `null` : pas de pastille (YouTube fermé, ou aucune vidéo retenue : le bloc du panneau seul). */
+  protected readonly youtube = computed<ClipPresentation | null>(() => {
+    const state = this.presentation();
+    return state === 'none' ? null : state;
+  });
+  /** Les vues du clip ; `null` : pas de détail, ou YouTube ne les donne pas. */
+  protected readonly views = computed(() => this.video()?.views ?? null);
+  /** La clé de l'infobulle de la pastille, une phrase entière par état (jamais un assemblage de morceaux : l'anglais n'a pas la même ponctuation). */
+  protected readonly youtubeTitleKey = computed(() => `admin.candidates.indicator.youtubeTitle.${this.youtube() ?? 'found'}`);
+
+  protected testIdOf(state: ClipPresentation): string {
+    return state === 'found' ? 'candidate-data-youtube' : `candidate-youtube-${state}`;
+  }
 
   protected has(source: DataSource): boolean {
     return this.sources().includes(source);

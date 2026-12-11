@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SessionLoader } from '../../../account/data-access/session-loader';
@@ -19,7 +19,7 @@ describe('PlayPage', () => {
     return { api, ...(await mount()) };
   }
 
-  async function mount() {
+  async function mount(state?: Record<string, unknown>) {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ code: 'ABCD2345' })) } }, provideFakePlaylistPlayApi(api), provideFakePlaylistsApi(new FakePlaylistsApi()), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
@@ -27,6 +27,7 @@ describe('PlayPage', () => {
         { provide: SessionLoader, useValue: { ensureGuest: () => Promise.resolve() } },
       ],
     });
+    if (state) vi.spyOn(TestBed.inject(Router), 'getCurrentNavigation').mockReturnValue({ extras: { state } } as never);
     const fixture = TestBed.createComponent(PlayPage);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -54,6 +55,21 @@ describe('PlayPage', () => {
     expect(q(el, 'play-header-count')?.textContent?.trim()).toBe('1 / 3');
     expect(q(el, 'play-arrival')).toBeNull();
     expect(el.querySelector('app-track-round')).not.toBeNull();
+  });
+
+  it('arrivé par le ▶ de « Tes playlists », le jeu part sans cliquer sur « Jouer »', async () => {
+    api = new FakePlaylistPlayApi();
+    const { el } = await mount({ autoStart: true });
+
+    expect(q(el, 'play-arrival')).toBeNull();
+    expect(q(el, 'play-header-count')?.textContent?.trim()).toBe('1 / 3');
+  });
+
+  it('un lien ouvert sans ▶ garde l\'écran d\'arrivée', async () => {
+    api = new FakePlaylistPlayApi();
+    const { el } = await mount({});
+
+    expect(q(el, 'play-start')).not.toBeNull();
   });
 
   it('un lien introuvable se dit dans la page', async () => {
