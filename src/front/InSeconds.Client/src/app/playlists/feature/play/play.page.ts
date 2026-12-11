@@ -48,6 +48,8 @@ export class PlayPage {
   protected readonly sounds = inject(SoundService);
   private readonly router = inject(Router);
   private readonly chrome = inject(ShellChromeStore);
+  /** Arrivée par le ▶ de « Tes playlists » : le jeu part tout de suite sur le premier morceau, sans l'écran d'arrivée. */
+  private autoStart = inject(Router).getCurrentNavigation()?.extras.state?.['autoStart'] === true;
 
   /** Le message sous « Jouer » quand la partie n'a pas pu se créer. */
   protected readonly startFailureKey = computed(() => {
@@ -72,6 +74,12 @@ export class PlayPage {
     effect(() => {
       const drawn = this.store.drawnCode();
       if (drawn && drawn !== untracked(this.code)) untracked(() => void this.router.navigate(['/p', drawn], { replaceUrl: true }));
+    });
+    effect(() => {
+      if (this.autoStart && this.store.phase() === 'arrival') {
+        this.autoStart = false;
+        untracked(() => void this.store.begin());
+      }
     });
     // La barre du bas disparaît pendant la manche.
     effect(() => this.chrome.setImmersive(this.store.isPlaying()));

@@ -1,0 +1,121 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { flushMicrotasks } from '../../../core/testing/settle';
+import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
+import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { MyPlaylist } from '../../domain/my-playlists';
+import { MyPlaylistsComponent } from './my-playlists.component';
+
+const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n) });
+const many = (count: number) => Array.from({ length: count }, (_, i) => make(i + 1));
+
+describe('MyPlaylistsComponent', () => {
+  let api: FakePlaylistsApi;
+  let storage: MemoryStoragePort;
+
+  function render(playlists: MyPlaylist[]) {
+    api = new FakePlaylistsApi();
+    storage = new MemoryStoragePort();
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(MyPlaylistsComponent);
+    fixture.componentRef.setInput('playlists', playlists);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
+    const rows = () => Array.from(el.querySelectorAll<HTMLElement>('[data-testid="mine-row"]'));
+    const click = async (testid: string) => { el.querySelector<HTMLElement>(`[data-testid="${testid}"]`)!.click(); await settle(); };
+    const play = async (index: number) => { el.querySelectorAll<HTMLElement>('[data-testid="row-play"]')[index].click(); await settle(); };
+    return { fixture, el, settle, rows, click, play, navigate };
+  }
+
+  it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {
+    const { play, navigate } = render(many(2));
+
+    await play(0);
+
+    expect(api.calls).toEqual(['redraw:C1']);
+    expect(navigate).toHaveBeenCalledWith(['/p', 'ABCD2345'], { state: { autoStart: true } });
+  });
+
+  it('une playlist disparue passe « à réparer », se retient et se filtre', async () => {
+    const { el, rows, play, click } = render(many(2));
+    api.outcomes = [{ kind: 'playlist_not_found' }];
+
+    await play(1);
+
+    expect(el.querySelector('[data-testid="chip-issues"]')?.textContent).toContain('playlists.mine.issues');
+    expect(JSON.parse(storage.get('inseconds.playlists.repair')!)).toEqual({ C2: 'gone' });
+    expect((el.querySelectorAll('[data-testid="row-play"]')[1] as HTMLButtonElement).disabled).toBe(true);
+    await click('chip-issues');
+    expect(rows()).toHaveLength(1);
+    await click('chip-all');
+    await click('hide-issues');
+    expect(rows()).toHaveLength(1);
+    expect(storage.get('inseconds.playlists.hideIssues')).toBe('1');
+  });
+
+  it('une source qui ne répond pas se note, et un tirage réussi efface la note', async () => {
+    const { play, navigate } = render(many(1));
+    api.outcomes = [{ kind: 'deezer_unavailable' }];
+
+    await play(0);
+    expect(JSON.parse(storage.get('inseconds.playlists.repair')!)).toEqual({ C1: 'down' });
+    expect(navigate).not.toHaveBeenCalled();
+
+    await play(0);
+    expect(storage.get('inseconds.playlists.repair')).toBeNull();
+    expect(navigate).toHaveBeenCalled();
+  });
+
+  it('dit la limite sans marquer la playlist', async () => {
+    const { el, play } = render(many(1));
+    api.outcomes = [{ kind: 'limit_reached' }];
+
+    await play(0);
+
+    expect(el.querySelector('[data-testid="mine-error"]')?.textContent).toContain('errors.playlists.limit_reached');
+    expect(storage.get('inseconds.playlists.repair')).toBeNull();
+  });
+
+  it('montre 6 lignes puis « + N autres », sans recherche sous le seuil', async () => {
+    const { el, rows, click } = render(many(8));
+
+    expect(rows()).toHaveLength(6);
+    expect(el.querySelector('[data-testid="mine-search"]')).toBeNull();
+    await click('mine-more');
+    expect(rows()).toHaveLength(8);
+  });
+
+  it('la recherche apparaît au-delà de 8 playlists et filtre', async () => {
+    const { el, rows, settle } = render(many(9));
+    const search = el.querySelector<HTMLInputElement>('[data-testid="mine-search"]')!;
+
+    search.value = 'playlist 9';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+
+    expect(rows()).toHaveLength(1);
+  });
+
+  it('oublie les marques des défis qui ne sont plus listés', () => {
+    api = new FakePlaylistsApi();
+    storage = new MemoryStoragePort();
+    storage.set('inseconds.playlists.repair', JSON.stringify({ C1: 'gone', PURGE: 'down' }));
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    const fixture = TestBed.createComponent(MyPlaylistsComponent);
+    fixture.componentRef.setInput('playlists', many(1));
+    fixture.detectChanges();
+
+    expect(JSON.parse(storage.get('inseconds.playlists.repair')!)).toEqual({ C1: 'gone' });
+  });
+
+  it('seule la première ligne a le ▶ orange', () => {
+    const { el } = render(many(3));
+    const buttons = Array.from(el.querySelectorAll<HTMLElement>('[data-testid="row-play"]'));
+
+    expect(buttons[0].style.background).toContain('accent-3');
+    expect(buttons[1].style.background).not.toContain('accent-3');
+  });
+});

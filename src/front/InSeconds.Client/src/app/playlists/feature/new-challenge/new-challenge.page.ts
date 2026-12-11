@@ -1,5 +1,5 @@
 import { firstValueFrom } from 'rxjs';
-import { ChangeDetectionStrategy, Component, Injector, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
@@ -9,6 +9,8 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
+import { MyPlaylist } from '../../domain/my-playlists';
+import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
 import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, isPlaylistInputValid, playWarning, withFound } from '../../domain/challenge';
 import { LostTracksData, LostTracksSheetComponent } from '../lost-tracks/lost-tracks-sheet.component';
 import { ComposePlaylistComponent } from '../compose-playlist/compose-playlist.component';
@@ -32,7 +34,7 @@ function messageKey(outcome: Exclude<CreateOutcome, { kind: 'ok' }>): string {
  */
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, SourceCountComponent, ComposePlaylistComponent],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, SourceCountComponent, ComposePlaylistComponent, MyPlaylistsComponent],
   providers: [ChallengeShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge.page.html',
@@ -59,10 +61,23 @@ export class NewChallengePage {
   protected readonly challenge = signal<CreatedChallenge | null>(null);
   /** « Compose-la à la main » : l'écran de composition remplace le champ du lien. */
   protected readonly composing = signal(false);
+  /** Les playlists déjà collées : `'loading'` pendant la lecture, vide si le compte n'en a pas (ou si la lecture échoue : le formulaire suffit). */
+  protected readonly hub = signal<readonly MyPlaylist[] | 'loading'>('loading');
+  protected readonly hubPlaylists = computed(() => { const hub = this.hub(); return hub === 'loading' ? [] : hub; });
+  /** « + Ajouter une playlist » : le formulaire se déplie au-dessus de la liste. */
+  protected readonly adding = signal(false);
+  /** Le formulaire est déplié d'office tant que le compte n'a aucune playlist. */
+  protected readonly showForm = computed(() => this.hubPlaylists().length === 0 || this.adding());
   protected readonly looping = computed(() => {
     const current = this.challenge();
     return current !== null && isLooping(current);
   });
+
+  constructor() {
+    effect(() => {
+      if (this.session.isLinked()) untracked(() => void this.loadHub());
+    });
+  }
 
   protected async create(): Promise<void> {
     if (this.busy()) return;
@@ -90,6 +105,8 @@ export class NewChallengePage {
 
   /** « Ajoute une autre playlist pour varier » : retour au formulaire, avec un champ vide. */
   protected another(): void {
+    void this.loadHub();
+    this.adding.set(true);
     this.challenge.set(null);
     this.text.set('');
     this.error.set(null);
@@ -128,6 +145,14 @@ export class NewChallengePage {
 
   protected send(current: CreatedChallenge): void {
     void this.share.send(current);
+  }
+
+  private hubRequest = 0;
+
+  private async loadHub(): Promise<void> {
+    const request = ++this.hubRequest;
+    const list = (await this.api.mine()) ?? [];
+    if (request === this.hubRequest) this.hub.set(list);
   }
 
   private async run(call: () => Promise<CreateOutcome>): Promise<void> {

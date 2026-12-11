@@ -79,6 +79,22 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('play-ended')).toHaveCount(0);
   });
 
+  test('je reviens sur l\'écran : ma playlist est listée, ▶ ouvre le jeu sur le premier morceau sans recoller le lien', async ({ page, api }) => {
+    await createChallenge(page, api);
+    await page.goto('/playlists/new');
+
+    // Une playlist déjà collée : « Ajouter » en haut, le formulaire replié, la liste dessous.
+    await expect(page.getByTestId('mine-add')).toBeVisible();
+    await expect(page.getByTestId('new-challenge')).toHaveCount(0);
+    await expect(page.getByTestId('mine-row')).toHaveCount(1);
+    await expect(page.getByTestId('row-title')).toHaveText('Road trip E2E');
+
+    await page.getByTestId('row-play').click();
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+    await expect(page.getByTestId('play-arrival')).toHaveCount(0);
+  });
+
   test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
     await createChallenge(page, api);
     await playAnyway(page);
