@@ -45,13 +45,22 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('source-logo-deezer')!.getAttribute('alt')).toBe('Deezer');
   });
 
-  it('abrège le rang et les fans selon la langue (« 846 k », « 4,12 M ») : rang et fans sur la pastille, sans les mots', () => {
-    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }), true);
+  it('abrège le rang et les fans selon la langue (« 846 k », « 4,12 M ») : rang et fans sur la pastille repliée, sans les mots', () => {
+    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }));
 
-    expect(q('candidate-fans')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
     expect(q('candidate-rank-chip')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
-    expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
+    expect(q('candidate-data-deezer')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
     expect(q('candidate-data-deezer')!.textContent).not.toContain('admin.candidates.indicator');
+  });
+
+  it('déplié, les pastilles Deezer et YouTube disparaissent : leurs tuiles du détail les remplacent', () => {
+    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000, youtubeVideoId: 'abc', youtubeState: 'found' }), true, { video: videoDetail(), videosConfigured: true });
+
+    expect(q('candidate-data-deezer')).toBeNull();
+    expect(q('candidate-data-youtube')).toBeNull();
+    expect(q('candidate-data-youtube-row')).toBeNull();
+    expect(q('candidate-fans-detail')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
+    expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
   });
 
   it('replié, le rang est sur la pastille mais pas son détail', () => {

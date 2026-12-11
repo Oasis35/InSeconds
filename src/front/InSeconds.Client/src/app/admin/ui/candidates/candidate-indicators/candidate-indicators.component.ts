@@ -16,7 +16,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
  *
  * Le toucher de la bande déplie un panneau de détails sous la ligne (barre et totaux du vote, proposant, réponses derrière le taux, rang Deezer, fans
  * et playlists suivies), avec le nom de chaque source, en trois colonnes sur PC. Le composant n'a pas de boîte à lui (`display: contents`) : la bande et le panneau sont des
- * cellules de la ligne de la liste. Une source de plus (YouTube, Claude…) sera une pastille ou un bloc de plus.
+ * cellules de la ligne de la liste. Dépliée, la ligne n'a plus les pastilles Deezer et YouTube (leurs tuiles du détail les remplacent) ; elles reviennent repliée. Une source de plus (Claude…) sera une pastille ou un bloc de plus.
  */
 @Component({
   selector: 'app-candidate-indicators',
@@ -46,7 +46,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
         }
       </span>
       <span class="hidden lg:flex lg:w-44 items-center">
-        @if (candidate().artistFans !== null || candidate().rank !== null) {
+        @if (!open() && (candidate().artistFans !== null || candidate().rank !== null)) {
           <span class="inline-flex items-center gap-2.5 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer">
             <span class="block w-5 h-5 overflow-hidden shrink-0">
               <img src="logos/deezer.svg" alt="Deezer" class="block h-5 w-auto max-w-none" data-testid="source-logo-deezer" />
@@ -61,11 +61,13 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
         }
       </span>
       <span class="hidden 2xl:flex 2xl:w-52 items-center justify-end">
-        <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
+        @if (!open()) {
+          <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
+        }
       </span>
       <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
-    @if (youtube()) {
+    @if (youtube() && !open()) {
       <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>

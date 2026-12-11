@@ -140,7 +140,6 @@ test.describe('Admin - clips YouTube du sas', () => {
         await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toBeVisible();
 
         await panel.getByTestId('candidate-youtube-confirm').click();
-        await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
         await expect(panel.getByTestId('candidate-youtube-title')).toHaveText('E2E Clip abcdefghijk');
         await expect(panel).toHaveAttribute('data-variant', 'found');
         await expect(panel.getByTestId('candidate-youtube-open')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=abcdefghijk');
@@ -164,7 +163,6 @@ test.describe('Admin - clips YouTube du sas', () => {
         await again.getByTestId('candidate-youtube-confirm').click();
         await expect(again).toHaveAttribute('data-variant', 'found');
         await expect(again.getByTestId('candidate-youtube-title')).toHaveText('E2E Clip zyxwvutsrqp');
-        await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
       });
 
       test('un lien qui n\'est pas une vidéo est refusé en une phrase, sans rien enregistrer', async ({ page, api }) => {

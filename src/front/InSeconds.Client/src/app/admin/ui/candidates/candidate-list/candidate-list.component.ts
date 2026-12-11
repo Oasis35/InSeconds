@@ -39,7 +39,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             [title]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             [attr.aria-label]="(c.id === activeId() && playing() ? 'admin.candidates.pauseTitle' : 'admin.pool.listenTitle') | translate"
             data-testid="candidate-listen">{{ c.id === activeId() && loading() ? '…' : c.id === activeId() && playing() ? '❚❚' : '▶' }}</button>
-          @if (titleToggles(c)) {
+          @if (titleToggles(c) || isOpen(c.id)) {
             <button type="button" class="min-w-0 min-h-11 flex flex-col justify-center text-left col-start-3 row-start-1 px-1 lg:px-0 lg:col-start-4" [attr.aria-expanded]="isOpen(c.id)" (click)="toggleOpen(c.id)" data-testid="candidate-title-toggle">
               <ng-container [ngTemplateOutlet]="titleBlock" [ngTemplateOutletContext]="{ c }" />
             </button>
@@ -161,7 +161,7 @@ export class CandidateListComponent {
     return candidate.status === 'ready' && hasIndicatorDetail(candidate, this.videosConfigured());
   }
 
-  /** Le titre déplie la carte (téléphone, aucune bande à toucher) : voir `togglesFromTitle`. */
+  /** Le titre déplie la carte (téléphone, aucune bande à toucher) : voir `togglesFromTitle`. Une carte dépliée se replie aussi par son titre : la pastille YouTube qui servait de bouton est masquée dépliée. */
   protected titleToggles(candidate: Candidate): boolean {
     return togglesFromTitle(candidate, this.videosConfigured());
   }
