@@ -18,7 +18,9 @@
                style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
         <h2 class="text-lg font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'social.empty.title' | translate }}</h2>
         <p class="text-sm leading-relaxed" style="color:var(--text-light)">{{ 'social.empty.guestBody' | translate }}</p>
-        <a appButton variant="neutral" routerLink="/account/login" [block]="true" data-testid="ranking-login">{{ 'social.empty.createAccount' | translate }}</a>
+        <a appButton variant="accent" routerLink="/account/login" [block]="true" data-testid="ranking-login">{{ 'social.empty.createAccount' | translate }}</a>
+        <a routerLink="/account/login" class="self-center min-h-11 flex items-center text-[13px] underline underline-offset-2" style="color:var(--text-light)"
+          data-testid="ranking-have-account">{{ 'account.guestTile.haveAccount' | translate }}</a>
       </section>
     } @else {
       @if (pendingCode(); as code) {

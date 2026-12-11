@@ -1903,7 +1903,7 @@
       },
       "afterGame": {
         "title": "Ta partie est sur ce téléphone",
-        "body": "Un compte la garde, avec ta série, et te laisse défier tes amis."
+        "body": "Un compte la garde, avec ta série, et te laisse jouer avec tes amis dans un groupe."
       },
       "freezeMiss": {
         "title": "Tu aurais gagné un gel",
@@ -2145,7 +2145,7 @@
       "title": "Joue contre tes amis",
       "body": "Crée un groupe, envoie le lien : vous vous retrouvez dans le même classement.",
       "create": "Créer un groupe",
-      "guestBody": "Un classement privé entre amis. Il faut un compte pour en faire partie.",
+      "guestBody": "Crée un groupe, envoie le lien : vous vous retrouvez dans le même classement chaque jour. Il suffit d'un compte.",
       "createAccount": "Créer un compte"
     },
     "home": {

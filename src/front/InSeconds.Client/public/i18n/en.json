@@ -1903,7 +1903,7 @@
       },
       "afterGame": {
         "title": "Your game is on this phone",
-        "body": "An account keeps it, with your streak, and lets you challenge your friends."
+        "body": "An account keeps it, with your streak, and lets you play with your friends in a group."
       },
       "freezeMiss": {
         "title": "You would have earned a freeze",
@@ -2145,7 +2145,7 @@
       "title": "Play against your friends",
       "body": "Create a group, send the link: you all end up in the same ranking.",
       "create": "Create a group",
-      "guestBody": "A private ranking between friends. You need an account to be part of one.",
+      "guestBody": "Create a group, send the link: you all end up in the same ranking every day. All you need is an account.",
       "createAccount": "Create an account"
     },
     "home": {
