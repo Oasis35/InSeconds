@@ -79,3 +79,17 @@ export function clipPresentation(clip: ClipInputs, context: ClipContext): ClipPr
   if (context.pending) return 'loading';
   return context.unavailable ? 'unavailable' : 'gone';
 }
+
+/** Le code d'erreur de l'API que dit chaque refus attendu : une seule table, le texte vient de celle des codes d'erreur. */
+export const VIDEO_REFUSAL_CODES: Readonly<Record<VideoRefusal, string>> = {
+  invalidLink: 'catalogue.youtube_invalid_link',
+  notFound: 'catalogue.youtube_video_not_found',
+  unavailable: 'catalogue.youtube_unavailable',
+  quotaExceeded: 'catalogue.youtube_quota_exceeded',
+  notConfigured: 'catalogue.youtube_not_configured',
+};
+
+/** Un refus passager (YouTube indisponible, quota épuisé) ne dit rien du lien : l'aperçu reste, pour réessayer. Un verdict stable (lien invalide, vidéo introuvable) l'efface. */
+export function isTransientRefusal(refusal: VideoRefusal): boolean {
+  return refusal === 'unavailable' || refusal === 'quotaExceeded';
+}
