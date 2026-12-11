@@ -52,7 +52,17 @@ public static class MyPlaylistsEndpoint
             if (granted > 0)
             {
                 var now = time.GetUtcNow();
-                claimed.AddRange(await sources.ClaimStaleAsync(deezerIds, now - rules.RefreshAfter, now, granted, ct));
+                try
+                {
+                    claimed.AddRange(await sources.ClaimStaleAsync(deezerIds, now - rules.RefreshAfter, now, granted, ct));
+                }
+                catch
+                {
+                    // Les places réservées ne doivent pas rester prises si la réservation en base échoue.
+                    backlog.Release(granted);
+                    throw;
+                }
+
                 backlog.Release(granted - claimed.Count);
             }
         }

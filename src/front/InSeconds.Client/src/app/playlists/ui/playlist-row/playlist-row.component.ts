@@ -35,10 +35,10 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
         }
       </span>
       @if (truncatedAt() && state() === 'ready') {
-        <button type="button" class="mt-1 inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-semibold"
+        <button type="button" class="mt-1 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"
                 style="color:var(--color-warn);border:1px solid var(--color-warn);background:transparent"
                 [attr.aria-label]="'playlists.mine.cappedHelp' | translate: { count: countText(), limit: truncatedAt() }"
-                data-testid="row-capped" (click)="explained.emit()">⚠ {{ 'playlists.mine.count' | translate: { count: countText() } }}</button>
+                data-testid="row-capped" (click)="explained.emit()">⚠&#xFE0E; {{ 'playlists.mine.count' | translate: { count: countText() } }}</button>
       }
     </span>
     <button type="button" class="flex shrink-0 items-center justify-center rounded-full disabled:opacity-40" style="width:48px;height:48px"

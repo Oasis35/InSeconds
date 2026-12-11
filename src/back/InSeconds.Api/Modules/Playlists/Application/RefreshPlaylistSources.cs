@@ -34,7 +34,16 @@ public sealed class PlaylistRefreshBacklog
     }
 
     /// <summary>Rend des places (une vérification traitée, ou une réservation qu'on n'a pas utilisée).</summary>
-    public void Release(int count = 1) => Interlocked.Add(ref _pending, -count);
+    public void Release(int count = 1)
+    {
+        // Jamais sous zéro : un message rejoué ne rend pas deux fois la même place.
+        while (true)
+        {
+            var current = Volatile.Read(ref _pending);
+            if (Interlocked.CompareExchange(ref _pending, Math.Max(0, current - count), current) == current)
+                return;
+        }
+    }
 }
 
 public static class RefreshPlaylistSourceHandler

@@ -37,6 +37,20 @@ public class PlaylistCacheStoreTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OublierParPrefixe_RetireLaPlaylist_MaisPasUneAutreDontLIdentifiantCommenceDePareil()
+    {
+        await Store.SetAsync("deezer:playlist:12:info", "{}", Sliding, Max, Ct);
+        await Store.SetAsync("deezer:playlist:12:tracks:1200", "{}", Sliding, Max, Ct);
+        await Store.SetAsync("deezer:playlist:123:info", "{}", Sliding, Max, Ct);
+
+        await Store.RemoveByPrefixAsync("deezer:playlist:12:", Ct);
+
+        Assert.Null(await Store.GetAsync("deezer:playlist:12:info", Sliding, Max, Ct));
+        Assert.Null(await Store.GetAsync("deezer:playlist:12:tracks:1200", Sliding, Max, Ct));
+        Assert.NotNull(await Store.GetAsync("deezer:playlist:123:info", Sliding, Max, Ct));
+    }
+
+    [Fact]
     public async Task SansLecture_ApresLaDureeGlissante_EntreeExpiree()
     {
         await Store.SetAsync("k", "{}", Sliding, Max, Ct);
