@@ -7,7 +7,7 @@ import { flushMicrotasks } from '../../../core/testing/settle';
 import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
 import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
-import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_STARTED, provideFakePlaylistPlayApi } from '../../data-access/testing/fake-playlist-play-api';
+import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_CHALLENGE, PLAY_STARTED, provideFakePlaylistPlayApi } from '../../data-access/testing/fake-playlist-play-api';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { PlayPage } from './play.page';
 
@@ -19,10 +19,10 @@ describe('PlayPage', () => {
     return { api, ...(await mount()) };
   }
 
-  async function mount(state?: Record<string, unknown>) {
+  async function mount(state?: Record<string, unknown>, preloaded?: unknown) {
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ code: 'ABCD2345' })) } }, provideFakePlaylistPlayApi(api), provideFakePlaylistsApi(new FakePlaylistsApi()), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
+        provideTranslateService(), provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ code: 'ABCD2345' })), snapshot: { data: { autoStart: preloaded ?? null } } } }, provideFakePlaylistPlayApi(api), provideFakePlaylistsApi(new FakePlaylistsApi()), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
         { provide: AnswerSearchPort, useValue: { search: () => Promise.resolve([]) } },
         { provide: SessionLoader, useValue: { ensureGuest: () => Promise.resolve() } },
       ],
@@ -63,6 +63,15 @@ describe('PlayPage', () => {
 
     expect(q(el, 'play-arrival')).toBeNull();
     expect(q(el, 'play-header-count')?.textContent?.trim()).toBe('1 / 3');
+  });
+
+  it('défi et partie déjà lus par la route : la manche s\'ouvre sans lire ni démarrer, donc sans écran intermédiaire', async () => {
+    api = new FakePlaylistPlayApi();
+    const { el } = await mount({ autoStart: true }, { challenge: PLAY_CHALLENGE, play: PLAY_STARTED });
+
+    expect(q(el, 'play-header-count')?.textContent?.trim()).toBe('1 / 3');
+    expect(q(el, 'play-arrival')).toBeNull();
+    expect(api.calls.filter(call => call.startsWith('view:') || call.startsWith('start:'))).toEqual([]);
   });
 
   it('un lien ouvert sans ▶ garde l\'écran d\'arrivée', async () => {
