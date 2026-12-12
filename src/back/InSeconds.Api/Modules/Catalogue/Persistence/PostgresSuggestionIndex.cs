@@ -43,7 +43,7 @@ public sealed class PostgresSuggestionIndex(IServiceScopeFactory scopes, TimePro
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            SuggestionIndexLog.Unavailable(logger, ex, "read");
+            CatalogueLog.SuggestionIndexUnavailable(logger, "read", ex.GetType().Name);
             return [];
         }
     }
@@ -57,6 +57,8 @@ public sealed class PostgresSuggestionIndex(IServiceScopeFactory scopes, TimePro
             .Where(x => x.Key.Length > 1 && x.Artist.Length > 0 && x.Title.Length > 0)
             .GroupBy(x => x.Key)
             .Select(group => group.OrderByDescending(x => x.Entry.Rank ?? NoRank).First())
+            // Toujours dans le même ordre : deux recherches simultanées qui se recoupent ne prennent pas les verrous de ligne en sens inverse.
+            .OrderBy(x => x.Key, StringComparer.Ordinal)
             .ToList();
         if (rows.Count == 0)
             return;
@@ -85,7 +87,7 @@ public sealed class PostgresSuggestionIndex(IServiceScopeFactory scopes, TimePro
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            SuggestionIndexLog.Unavailable(logger, ex, "write");
+            CatalogueLog.SuggestionIndexUnavailable(logger, "write", ex.GetType().Name);
         }
     }
 

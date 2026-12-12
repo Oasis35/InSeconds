@@ -1,4 +1,5 @@
 using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Domain;
 
 namespace InSeconds.UnitTests.Catalogue;
 

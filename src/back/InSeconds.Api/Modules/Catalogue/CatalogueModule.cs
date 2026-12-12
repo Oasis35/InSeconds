@@ -37,6 +37,7 @@ public static class CatalogueModule
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
         // L'index local des suggestions prend sa propre portée à chaque appel : singleton, jamais dans la transaction d'une route.
         services.AddSingleton<ISuggestionIndex, PostgresSuggestionIndex>();
+        services.AddScoped<SuggestionSearch>();
         services.AddScoped<ICandidateProposalStore, EfCandidateProposalStore>();
         services.AddScoped<ICandidateVoteStore, EfCandidateVoteStore>();
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();

@@ -37,11 +37,12 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var cachedTrackSearch = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.CachedTrackSearch>(serviceScope.ServiceProvider);
+            var suggestionSearch = new InSeconds.Api.Modules.Catalogue.Application.SuggestionSearch(cachedTrackSearch, _suggestionIndex, _optionsMonitorOfSuggestionIndexOptions);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.SearchTracksEndpoint").SetTag("http.route", "/api/catalogue/search").SetTag("http.request.method", "GET");
             var q = httpContext.Request.Query["q"];
             
             // The actual HTTP request handler execution
-            var trackSuggestionIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.SearchTracksEndpoint.Get(q, cachedTrackSearch, _suggestionIndex, _optionsMonitorOfSuggestionIndexOptions, httpContext.RequestAborted).ConfigureAwait(false);
+            var trackSuggestionIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.SearchTracksEndpoint.Get(q, suggestionSearch, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, trackSuggestionIReadOnlyList_response, 404);

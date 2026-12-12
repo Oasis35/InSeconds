@@ -71,6 +71,18 @@ public class SuggestionIndexTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DeuxVariantesDuMemeMorceauDansUnLot_UneSeuleLigne_AuMeilleurRang()
+    {
+        var index = _app.Api.Services.GetRequiredService<ISuggestionIndex>();
+
+        await index.RememberAsync(
+            [new SuggestionEntry("Daft Punk", "One More Time", 10), new SuggestionEntry("DAFT PUNK", "one more time", 500), new SuggestionEntry("Daft Punk", "Aerodynamic", null)], Ct);
+
+        Assert.Equal(2, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.answer_suggestions"));
+        Assert.Equal(500, await _app.Api.ScalarAsync<int>("SELECT rank FROM catalogue.answer_suggestions WHERE search_text LIKE '%one more time'"));
+    }
+
+    [Fact]
     public async Task LesPlusPopulairesPassentEnPremier()
     {
         var index = _app.Api.Services.GetRequiredService<ISuggestionIndex>();
