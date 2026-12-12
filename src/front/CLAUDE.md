@@ -15,7 +15,7 @@ npm run generate-api         # clients NSwag, depuis les documents OpenAPI sauve
 E2E_DB_CONNECTION="Host=localhost;…;Database=inseconds_e2e;…" npm run e2e   # Playwright (cf. e2e.md)
 ```
 
-- Node 24 (24.15 au moins, exigé par Angular CLI). Vite est forcé dans `overrides` de `package.json` (`@angular/build` en fige une version vulnérable) : à retirer quand `@angular/build` embarque Vite 8.3.5 ou plus.
+- Node 24 (24.15 au moins, exigé par Angular CLI). Vite vient de `@angular/build`, sans `overrides`.
 - Chromium installé ailleurs (environnement sans `playwright install`) : `PLAYWRIGHT_CHROMIUM_PATH=/chemin/vers/chromium npx ng test --watch=false`.
 - Angular, CDK, NgRx, ngx-translate, Tailwind, Vitest et Sheriff sont épinglés à une version exacte ; tous les `@angular/*` et `@ngrx/signals` changent ensemble (piège 15).
 
