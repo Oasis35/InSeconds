@@ -104,31 +104,35 @@ export class MyPlaylistsComponent {
     if (this.loadingCode() !== null) return;
     this.loadingCode.set(playlist.code);
     this.error.set(null);
-    const outcome = await this.api.redraw(playlist.code);
-    this.loadingCode.set(null);
-    switch (outcome.kind) {
-      case 'ok':
-        this.repairs.set(this.memory.clear(playlist.code));
-        // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu, pour éviter
-        // la frustration. Les autres avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
-        if (!(await this.confirmPlay(outcome.challenge))) break;
-        await this.router.navigate(['/p', outcome.challenge.code], { state: { autoStart: true } });
-        break;
-      case 'playlist_not_found':
-        this.repairs.set(this.memory.mark(playlist.code, 'gone'));
-        break;
-      case 'deezer_unavailable':
-      case 'spotify_unavailable':
-        this.repairs.set(this.memory.mark(playlist.code, 'down'));
-        break;
-      case 'too_many_requests':
-        this.error.set('errors.common.too_many_requests');
-        break;
-      case 'error':
-        this.error.set('playlists.create.failed');
-        break;
-      default:
-        this.error.set(`errors.playlists.${outcome.kind}`);
+    try {
+      const outcome = await this.api.redraw(playlist.code);
+      switch (outcome.kind) {
+        case 'ok':
+          this.repairs.set(this.memory.clear(playlist.code));
+          // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu, pour éviter
+          // la frustration. Les autres avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
+          if (!(await this.confirmPlay(outcome.challenge))) break;
+          await this.router.navigate(['/p', outcome.challenge.code], { state: { autoStart: true } });
+          break;
+        case 'playlist_not_found':
+          this.repairs.set(this.memory.mark(playlist.code, 'gone'));
+          break;
+        case 'deezer_unavailable':
+        case 'spotify_unavailable':
+          this.repairs.set(this.memory.mark(playlist.code, 'down'));
+          break;
+        case 'too_many_requests':
+          this.error.set('errors.common.too_many_requests');
+          break;
+        case 'error':
+          this.error.set('playlists.create.failed');
+          break;
+        default:
+          this.error.set(`errors.playlists.${outcome.kind}`);
+      }
+    } finally {
+      // Gardé jusqu'ici : le bouton reste en chargement (et un second clic sans effet) tant que la page de jeu n'est pas ouverte.
+      this.loadingCode.set(null);
     }
   }
 }

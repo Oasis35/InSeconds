@@ -204,6 +204,18 @@ export const PlaylistPlayStore = signalStore(
       begin,
 
       /**
+       * Reprend une partie déjà créée avant l'arrivée sur la page (le ▶ de « Tes playlists » : le défi et la partie sont lus par la route, qui garde
+       * l'écran du clic jusque-là) : la manche part sans passer par l'arrivée.
+       */
+      resume(challenge: PlayChallenge, play: StartedPlay): void {
+        round.reset();
+        round.unlockAudio();
+        sounds.unlock();
+        patchState(store, { ...initialState, challenge, startFailure: null });
+        applyPlay(play);
+      },
+
+      /**
        * La manche rend la réponse à envoyer : le serveur la corrige, puis la manche la révèle. Sur un échec définitif (l'adaptateur a déjà
        * réessayé), rien n'est enregistré et le joueur reste sur le morceau avec « Réessayer » (piège 32).
        */
