@@ -65,7 +65,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
           <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
         }
       </span>
-      <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
+      <span class="hidden lg:inline-flex shrink-0 w-4 xl:w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
     @if (youtube() && !open()) {
       <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-5 lg:col-span-1 justify-self-end lg:justify-self-start lg:pl-[10.5rem] max-w-full 2xl:hidden min-h-11 flex items-center justify-end lg:justify-start text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
@@ -73,7 +73,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
       </button>
     }
     @if (open() && expandable()) {
-      <div class="col-span-full lg:col-start-4 lg:col-span-3 flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-3 px-1 pb-2 pt-1" data-testid="candidate-details">
+      <div class="col-span-full lg:col-start-4 lg:col-end-[-1] flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-3 px-1 pb-2 pt-1" data-testid="candidate-details">
         @if (has('contributors')) {
           <div class="flex flex-col gap-1 p-3 rounded-xl" style="background:var(--bg-surface);border:1px solid var(--border-subtle)" data-testid="candidate-detail-contributors">
             <span class="text-xs" style="color:var(--color-sky)">{{ 'admin.candidates.dataSource.contributors' | translate }}</span>

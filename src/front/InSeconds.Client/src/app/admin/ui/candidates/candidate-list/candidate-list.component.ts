@@ -27,7 +27,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] lg:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 lg:gap-x-2 xl:gap-x-3 py-1 lg:py-2 px-1 lg:px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+        <li class="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] lg:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 lg:gap-x-2 xl:gap-x-3 py-1 lg:py-2 px-1 lg:px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-top:1px solid var(--border-subtle)">
           <label class="shrink-0 col-start-1 row-start-1 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-5 h-5 lg:w-6 lg:h-6 cursor-pointer disabled:opacity-30" [disabled]="(!addable(c) && !c.inVote && !dismissedView()) || isPressed(c)"
@@ -49,10 +49,10 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             </span>
           }
           @if (c.priority) {
-            <span class="hidden xl:block shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-6 lg:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+            <span class="hidden xl:block shrink-0 w-7 text-center text-xs py-0.5 rounded-full xl:col-start-6 xl:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
               [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
           } @else {
-            <span class="hidden xl:block shrink-0 w-7 lg:col-start-6 lg:row-start-1" aria-hidden="true"></span>
+            <span class="hidden xl:block shrink-0 w-7 xl:col-start-6 xl:row-start-1" aria-hidden="true"></span>
           }
           @if (hasIndicators(c)) {
             <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [videosUnavailable]="videosUnavailable()" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)"
