@@ -13,14 +13,16 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks> _loggerForMessage;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> _optionsMonitorOfContributionOptions;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> _optionsMonitorOfRefreshOptions;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> _optionsMonitorOfSuggestionOptions;
         private readonly System.TimeProvider _timeProvider;
 
-        public SuggestNewTracksHandler1660387398(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks> loggerForMessage, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> optionsMonitorOfRefreshOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> optionsMonitorOfSuggestionOptions, System.TimeProvider timeProvider)
+        public SuggestNewTracksHandler1660387398(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracks> loggerForMessage, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> optionsMonitorOfContributionOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> optionsMonitorOfRefreshOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SuggestionOptions> optionsMonitorOfSuggestionOptions, System.TimeProvider timeProvider)
         {
             _serviceScopeFactory = serviceScopeFactory;
             _loggerForMessage = loggerForMessage;
+            _optionsMonitorOfContributionOptions = optionsMonitorOfContributionOptions;
             _optionsMonitorOfRefreshOptions = optionsMonitorOfRefreshOptions;
             _optionsMonitorOfSuggestionOptions = optionsMonitorOfSuggestionOptions;
             _timeProvider = timeProvider;
@@ -44,7 +46,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracksHandler");
             
             // The actual message execution
-            (var outgoing1, var outgoing2) = await InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracksHandler.Handle(suggestNewTracks, efCandidateStore, efCatalogueStore, efFollowedPlaylistStore, trackListSource, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfRefreshOptions, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
+            (var outgoing1, var outgoing2) = await InSeconds.Api.Modules.Catalogue.Application.SuggestNewTracksHandler.Handle(suggestNewTracks, efCandidateStore, efCatalogueStore, efFollowedPlaylistStore, trackListSource, _optionsMonitorOfSuggestionOptions, _optionsMonitorOfContributionOptions, _optionsMonitorOfRefreshOptions, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message
