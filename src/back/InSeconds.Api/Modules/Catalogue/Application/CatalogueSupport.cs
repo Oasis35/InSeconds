@@ -361,6 +361,13 @@ public sealed class WaveformOptions
 /// <summary>Journal du module. EventId 12xx (Deezer : 1210 à 1223).</summary>
 internal static partial class CatalogueLog
 {
+    [LoggerMessage(EventId = 1250, Level = LogLevel.Information, Message = "Index des suggestions purgé : {Expired} ligne(s) trop anciennes, {Overflow} au-delà du plafond")]
+    public static partial void SuggestionIndexPurged(ILogger logger, int expired, int overflow);
+
+    // Jamais l'exception entière (une erreur SQL peut citer une valeur) ni un texte saisi (piège 36) : le nom de l'opération et le type de l'erreur.
+    [LoggerMessage(EventId = 1251, Level = LogLevel.Warning, Message = "Index des suggestions indisponible ({Operation}, {ErrorType}), la recherche continue sans lui")]
+    public static partial void SuggestionIndexUnavailable(ILogger logger, string operation, string errorType);
+
     [LoggerMessage(EventId = 1200, Level = LogLevel.Information,
         Message = "Contrôle des previews : aucun morceau à vérifier.")]
     public static partial void NothingToRefresh(ILogger logger);

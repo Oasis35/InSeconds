@@ -41,8 +41,11 @@ public static class RateLimitingServiceCollectionExtensions
             // Le navigateur envoie un rapport par violation (report-uri) ou par lot (report-to) : une page qui viole la CSP
             // à chaque visite en envoie quelques-uns, rien de plus.
             [RateLimitPolicies.CspReport] = (30, TimeSpan.FromMinutes(5), PartitionBy.Ip),
-            // L'autocomplétion envoie plusieurs requêtes par recherche, parfois derrière un NAT partagé.
-            [RateLimitPolicies.CatalogueSearch] = (60, TimeSpan.FromMinutes(5), PartitionBy.Ip),
+            // L'autocomplétion envoie une requête par frappe (après 300 ms de pause), plusieurs fois par morceau, parfois derrière un NAT
+            // partagé : 60 / 5 min coupait les suggestions d'un joueur (journal RateLimited du 12/12/2026). 600 / 5 min, c'est 2 requêtes par
+            // seconde au plus pour une IP, soit un cinquième du quota Deezer (~50 requêtes / 5 s) si aucune n'est servie par le cache ; plusieurs IP
+            // à ce maximum partageraient ce quota (et `catalogue-refresh`) : à resserrer si des 429 Deezer apparaissent.
+            [RateLimitPolicies.CatalogueSearch] = (600, TimeSpan.FromMinutes(5), PartitionBy.Ip),
             // Large : chaque jour feuilleté fait deux requêtes (les réponses de tous, la partie du joueur), parfois derrière un NAT partagé.
             [RateLimitPolicies.DailyArchive] = (300, TimeSpan.FromMinutes(5), PartitionBy.Ip),
             // Un jour feuilleté a cinq morceaux, qu'on réécoute parfois : jamais gêné, mais pas de quoi vider le quota Deezer.

@@ -7,6 +7,10 @@ import { GamePage } from '../pages/game.page';
 test.describe("Accueil : l'annonce des groupes", () => {
   test.beforeEach(async ({ page, api }) => {
     await api.reset();
+    // L'annonce a une date de fin (`GROUPS_ANNOUNCE_UNTIL`) : le navigateur vit un jour où elle court encore, puis l'horloge reprend son cours. Sans cela, ce
+    // spec rougit dès le lendemain de la fin de l'annonce.
+    await page.clock.install({ time: new Date('2026-12-10T12:00:00Z') });
+    await page.clock.resume();
     // Les autres parcours la ferment d'office (fixture, script enregistré avant celui-ci) : ici elle est remise à neuf une seule fois par onglet
     // (le `sessionStorage` survit au rechargement), pour que la croix reste fermée après `reload()`.
     await page.addInitScript(() => {

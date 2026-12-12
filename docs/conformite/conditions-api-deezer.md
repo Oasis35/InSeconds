@@ -51,7 +51,7 @@ Art. IV :
 Les URL d'extrait ne sont pas mises en cache (signées pour 15 min, piège 14), l'audio non plus. La FAQ autorise le stockage des métadonnées :
 > « Is it possible to store artist and track names locally without stocking the audio? Yes, it is possible. »
 
-C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lecture, 48 h au plus) : artistes, titres, identifiants, hachage de pochette et adresse de l'image de la playlist, jamais l'audio, une image ni une adresse d'extrait. Un défi sur playlist garde, en plus, l'adresse de l'image de sa playlist (https, `*.dzcdn.net` ou, pour Spotify, `i.scdn.co`), jamais l'image elle-même.
+C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lecture, 48 h au plus) : artistes, titres, identifiants, hachage de pochette et adresse de l'image de la playlist, jamais l'audio, une image ni une adresse d'extrait. L'index local de l'autocomplétion (`catalogue.answer_suggestions`) garde de même des noms d'artistes et de titres renvoyés par la recherche Deezer, avec le rang Deezer et la date du dernier passage, sans identifiant, pochette ni audio, et se purge chaque nuit (90 jours sans repasser chez Deezer, 200 000 lignes au plus). Un défi sur playlist garde, en plus, l'adresse de l'image de sa playlist (https, `*.dzcdn.net` ou, pour Spotify, `i.scdn.co`), jamais l'image elle-même.
 
 ### 6. Captures d'écran versionnées : aucune pochette
 

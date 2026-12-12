@@ -110,12 +110,12 @@ public class SearchTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Limitee_A60RequetesParTranche_Par_IP_429AuDela()
+    public async Task Limitee_A600RequetesParTranche_Par_IP_429AuDela()
     {
         await using var limited = CatalogueApi.Create(await postgres.CreateDatabaseAsync(), new Dictionary<string, string> { ["RateLimiting:Enabled"] = "true" });
         var client = limited.Api.CreateClient();
 
-        for (var i = 0; i < 60; i++)
+        for (var i = 0; i < 600; i++)
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/catalogue/search?q=requete{i}", Ct)).StatusCode);
 
         await AssertProblemAsync(await client.GetAsync("/api/catalogue/search?q=une-de-trop", Ct), HttpStatusCode.TooManyRequests, "common.too_many_requests");
