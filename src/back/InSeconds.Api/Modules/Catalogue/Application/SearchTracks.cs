@@ -1,9 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using InSeconds.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
@@ -27,23 +29,47 @@ public static class SearchTracksEndpoint
 
     /// <summary>
     /// <c>GET /api/catalogue/search?q=</c> : l'autocomplétion du jeu, publique.
-    /// Titres nettoyés et dédupliqués, dix au plus ; une requête trop courte (ou trop longue) donne une liste vide, Deezer indisponible aussi. Limitée par
-    /// IP (600 / 5 min) : le quota Deezer est partagé par tous les joueurs, et le cache ne protège
+    /// Titres nettoyés et dédupliqués, dix au plus ; une requête trop courte (ou trop longue) donne une liste vide, Deezer indisponible aussi (sauf si l'index
+    /// local a des morceaux à proposer). Limitée par IP (600 / 5 min) : le quota Deezer est partagé par tous les joueurs, et le cache ne protège
     /// pas d'un script qui varie sa requête à chaque appel.
+    /// L'index local (<see cref="ISuggestionIndex"/>) passe avant Deezer : assez de morceaux déjà connus (<see cref="SuggestionIndexOptions.MinLocalResults"/>),
+    /// et Deezer n'est pas appelé ; sinon Deezer répond (cache compris) et ses résultats enrichissent l'index. Le texte saisi n'est jamais gardé (piège 36),
+    /// seuls des morceaux le sont (piège 57).
     /// </summary>
     [WolverineGet("/api/catalogue/search", OperationId = "searchTracks")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [EnableRateLimiting(RateLimitPolicies.CatalogueSearch)]
-    public static async Task<IReadOnlyList<TrackSuggestion>> Get(string? q, CachedTrackSearch search, CancellationToken ct)
+    public static async Task<IReadOnlyList<TrackSuggestion>> Get(
+        string? q, CachedTrackSearch search, ISuggestionIndex index, IOptionsMonitor<SuggestionIndexOptions> options, CancellationToken ct)
     {
         if (!IsSearchable(q))
             return [];
 
-        // Deezer indisponible : l'autocomplétion se tait simplement, le joueur peut toujours taper sa réponse.
-        return await search.SearchAsync(q, FetchLimit, ct) is SearchLookup.Found found
-            ? CleanAndDeduplicate(found.Tracks)
-            : [];
+        var settings = options.CurrentValue;
+        IReadOnlyList<TrackSuggestion> local = [];
+        if (settings.Enabled)
+        {
+            local = ToSuggestions(await index.SearchAsync(q, ResultLimit, ct));
+            if (local.Count >= settings.EffectiveMinLocalResults())
+                return local;
+        }
+
+        // Deezer indisponible : l'autocomplétion se tait simplement (ou rend ce que l'index connaît), le joueur peut toujours taper sa réponse.
+        if (await search.SearchAsync(q, FetchLimit, ct) is not SearchLookup.Found found)
+            return local;
+
+        if (settings.Enabled)
+            await index.RememberAsync(ToEntries(found.Tracks), ct);
+
+        return CleanAndDeduplicate(found.Tracks);
     }
+
+    private static IReadOnlyList<TrackSuggestion> ToSuggestions(IReadOnlyList<SuggestionEntry> entries) =>
+        entries.Select(entry => new TrackSuggestion(entry.Artist, entry.Title)).ToList();
+
+    /// <summary>Les morceaux d'une réponse de Deezer tels que l'index les garde : titre nettoyé, rang de Deezer.</summary>
+    internal static IReadOnlyList<SuggestionEntry> ToEntries(IReadOnlyList<DeezerTrack> tracks) =>
+        tracks.Select(track => new SuggestionEntry(track.Artist, TrackTitles.CleanDisplayTitle(track.Title), track.Rank)).ToList();
 
     /// <summary>
     /// Nettoie le titre (<see cref="TrackTitles.CleanDisplayTitle"/>) puis déduplique sur (artiste, titre

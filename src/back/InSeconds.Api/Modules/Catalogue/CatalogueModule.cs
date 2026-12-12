@@ -26,6 +26,7 @@ public static class CatalogueModule
         services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
         services.AddOptions<VoteOptions>().BindConfiguration(VoteOptions.Section);
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
+        services.AddOptions<SuggestionIndexOptions>().BindConfiguration(SuggestionIndexOptions.Section);
         services.AddOptions<ClipSearchOptions>().BindConfiguration(ClipSearchOptions.Section);
         // La porte du quota YouTube vit en mémoire tant que l'API tourne ; le cache des vidéos (transitoire) n'est jamais injecté dans un singleton.
         services.AddSingleton<SearchQuotaGate>();
@@ -34,6 +35,8 @@ public static class CatalogueModule
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
+        // L'index local des suggestions prend sa propre portée à chaque appel : singleton, jamais dans la transaction d'une route.
+        services.AddSingleton<ISuggestionIndex, PostgresSuggestionIndex>();
         services.AddScoped<ICandidateProposalStore, EfCandidateProposalStore>();
         services.AddScoped<ICandidateVoteStore, EfCandidateVoteStore>();
         services.AddScoped<ICatalogueQueries, EfCatalogueQueries>();
@@ -61,6 +64,7 @@ public static class CatalogueModule
         services.AddScheduledJob<SuggestNewTracksJob>(SuggestNewTracksJob.Id, SuggestNewTracksJob.DefaultCron);
         services.AddScheduledJob<FindClipsJob>(FindClipsJob.Id, FindClipsJob.DefaultCron);
         services.AddScheduledJob<CheckClipsJob>(CheckClipsJob.Id, CheckClipsJob.DefaultCron);
+        services.AddScheduledJob<PurgeSuggestionIndexJob>(PurgeSuggestionIndexJob.Id, PurgeSuggestionIndexJob.DefaultCron, signalHealthchecks: false);
         services.AddHostedService<YoutubeOptionsStartupCheck>();
         services.AddScheduledJob<RereadArtistFansJob>(RereadArtistFansJob.Id, RereadArtistFansJob.DefaultCron, signalHealthchecks: false);
         services.AddExceptionHandler<TrackConflictExceptionHandler>();

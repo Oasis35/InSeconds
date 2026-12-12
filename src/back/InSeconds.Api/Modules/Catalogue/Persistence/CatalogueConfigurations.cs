@@ -174,6 +174,24 @@ internal sealed class FollowedPlaylistConfiguration : IEntityTypeConfiguration<F
     }
 }
 
+internal sealed class AnswerSuggestionConfiguration : IEntityTypeConfiguration<AnswerSuggestion>
+{
+    /// <summary>Index sur la date de dernier passage : la purge nocturne la parcourt.</summary>
+    public const string LastSeenIndex = "ix_answer_suggestions_last_seen_at";
+
+    public void Configure(EntityTypeBuilder<AnswerSuggestion> builder)
+    {
+        builder.ToTable("answer_suggestions", DbSchemas.Catalogue);
+        builder.HasKey(s => s.Key).HasName("pk_answer_suggestions");
+        builder.Property(s => s.Key).HasMaxLength(AnswerSuggestion.MaxSearchTextLength);
+        builder.Property(s => s.Artist).IsRequired().HasMaxLength(AnswerSuggestion.MaxTextLength);
+        builder.Property(s => s.Title).IsRequired().HasMaxLength(AnswerSuggestion.MaxTextLength);
+        builder.Property(s => s.SearchText).IsRequired().HasMaxLength(AnswerSuggestion.MaxSearchTextLength);
+        builder.Property(s => s.LastSeenAt).IsRequired();
+        builder.HasIndex(s => s.LastSeenAt).HasDatabaseName(LastSeenIndex);
+    }
+}
+
 internal sealed class CandidateProposalConfiguration : IEntityTypeConfiguration<CandidateProposal>
 {
     /// <summary>Index unique (joueur, morceau Deezer) : un joueur ne propose un morceau qu'une fois.</summary>

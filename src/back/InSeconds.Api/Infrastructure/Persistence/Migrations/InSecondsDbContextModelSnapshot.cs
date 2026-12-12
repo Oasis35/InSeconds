@@ -183,6 +183,48 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("settings", "infra");
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.AnswerSuggestion", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(401)
+                        .HasColumnType("character varying(401)")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Artist")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("artist");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<int?>("Rank")
+                        .HasColumnType("integer")
+                        .HasColumnName("rank");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasMaxLength(401)
+                        .HasColumnType("character varying(401)")
+                        .HasColumnName("search_text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Key")
+                        .HasName("pk_answer_suggestions");
+
+                    b.HasIndex("LastSeenAt")
+                        .HasDatabaseName("ix_answer_suggestions_last_seen_at");
+
+                    b.ToTable("answer_suggestions", "catalogue");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.Candidate", b =>
                 {
                     b.Property<int>("Id")

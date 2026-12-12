@@ -37,6 +37,8 @@ paths:
 | `Social:MaxMembersPerGroup` / `MaxGroupsPerPlayer` / `MaxNameLength` | `15` / `5` / `24` | 2 à 100 / 1 à 50 / 3 à 40 ; hors bornes : défaut |
 | `Players:ReservedContains` / `ReservedWords` / `ReservedExact` | listes de départ de `ReservedNameDefaults` | listes de termes ; une liste renseignée remplace celle de départ en entier, une liste vide la garde ; relues à chaud (voir `players-auth.md`) |
 | `Catalogue:CoverUrlTemplate` | `https://cdn-images.dzcdn.net/images/cover/{hash}/250x250-000000-80-0-0.jpg` | pochette reconstruite depuis `cover_hash` |
+| `Catalogue:SuggestionIndex:Enabled` / `MinLocalResults` | `true` / `10` | index local de l'autocomplétion (piège 57) : interrupteur (fermé, la recherche passe toujours par Deezer et rien n'est écrit) ; nombre de morceaux connus (de 1 à 10) à partir duquel Deezer n'est plus appelé |
+| `Catalogue:SuggestionIndex:RetentionDays` / `MaxEntries` | `90` / `200000` | purge nocturne de l'index : durée sans repasser chez Deezer (de 7 à 730 jours), puis plafond de lignes (de 1 000 à 2 000 000), les moins récemment revues d'abord ; hors bornes : le défaut |
 | `Catalogue:Refresh:BatchSize` / `BatchDelay` | `10` / `00:00:01.5` | cadence du contrôle nocturne et des candidats (Deezer : ~50 requêtes / 5 s) |
 | `Catalogue:Spotify:Address` / `TimeoutSeconds` | `https://open.spotify.com` / `8` | site lu pour une playlist Spotify du Blind test maison (https seulement, sans chemin ; délai de 1 à 60 s) ; une valeur invalide retombe sur le défaut ; la conversion est limitée à 2 à la fois par processus (constante `SpotifyPlaylistSource.MaxConcurrentConversions`) |
 | `Catalogue:Suggestions:Enabled` | `false` | interrupteur de la tâche `catalogue-suggest-new` (fermé : rien n'est lu chez Deezer) |
