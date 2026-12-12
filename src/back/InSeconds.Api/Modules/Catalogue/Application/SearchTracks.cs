@@ -27,23 +27,16 @@ public static class SearchTracksEndpoint
 
     /// <summary>
     /// <c>GET /api/catalogue/search?q=</c> : l'autocomplétion du jeu, publique.
-    /// Titres nettoyés et dédupliqués, dix au plus ; une requête trop courte (ou trop longue) donne une liste vide, Deezer indisponible aussi. Limitée par
-    /// IP (600 / 5 min) : le quota Deezer est partagé par tous les joueurs, et le cache ne protège
+    /// Titres nettoyés et dédupliqués, dix au plus ; une requête trop courte (ou trop longue) donne une liste vide, Deezer indisponible aussi (sauf si l'index
+    /// local a des morceaux à proposer). Limitée par IP (600 / 5 min) : le quota Deezer est partagé par tous les joueurs, et le cache ne protège
     /// pas d'un script qui varie sa requête à chaque appel.
+    /// L'index local passe avant Deezer (<see cref="SuggestionSearch"/>, piège 57).
     /// </summary>
     [WolverineGet("/api/catalogue/search", OperationId = "searchTracks")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [EnableRateLimiting(RateLimitPolicies.CatalogueSearch)]
-    public static async Task<IReadOnlyList<TrackSuggestion>> Get(string? q, CachedTrackSearch search, CancellationToken ct)
-    {
-        if (!IsSearchable(q))
-            return [];
-
-        // Deezer indisponible : l'autocomplétion se tait simplement, le joueur peut toujours taper sa réponse.
-        return await search.SearchAsync(q, FetchLimit, ct) is SearchLookup.Found found
-            ? CleanAndDeduplicate(found.Tracks)
-            : [];
-    }
+    public static async Task<IReadOnlyList<TrackSuggestion>> Get(string? q, SuggestionSearch suggestions, CancellationToken ct) =>
+        IsSearchable(q) ? await suggestions.SearchAsync(q, ct) : [];
 
     /// <summary>
     /// Nettoie le titre (<see cref="TrackTitles.CleanDisplayTitle"/>) puis déduplique sur (artiste, titre
