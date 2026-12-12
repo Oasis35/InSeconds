@@ -21,9 +21,14 @@ export const autoStartResolver: ResolveFn<AutoStartPlay | null> = async route =>
   if (!code) return null;
   const api = inject(PlaylistPlayApi);
   const sessionLoader = inject(SessionLoader);
-  const view = await api.view(code);
-  if (view.kind !== 'ok') return null;
-  await sessionLoader.ensureGuest();
-  const started = await api.start(code);
-  return started.kind === 'ok' ? { challenge: view.challenge, play: started.play } : null;
+  try {
+    const view = await api.view(code);
+    if (view.kind !== 'ok') return null;
+    await sessionLoader.ensureGuest();
+    const started = await api.start(code);
+    return started.kind === 'ok' ? { challenge: view.challenge, play: started.play } : null;
+  } catch {
+    // Pas d'identité d'invité : la page reprend la main et le dit à sa façon.
+    return null;
+  }
 };
