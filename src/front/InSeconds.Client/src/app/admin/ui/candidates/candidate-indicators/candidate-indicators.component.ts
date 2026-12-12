@@ -67,6 +67,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
       </span>
       <span class="hidden lg:inline-flex shrink-0 w-4 xl:w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
+    <!-- Seconde rangée : sur PC, `lg:pl-[10.5rem]` = largeur de l'emplacement « nos joueurs » (`lg:w-40`, 10 rem) + l'espace entre emplacements (`lg:gap-2`, 0,5 rem) : à changer avec eux. -->
     @if (youtube() && !open()) {
       <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-5 lg:col-span-1 justify-self-end lg:justify-self-start lg:pl-[10.5rem] max-w-full 2xl:hidden min-h-11 flex items-center justify-end lg:justify-start text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
