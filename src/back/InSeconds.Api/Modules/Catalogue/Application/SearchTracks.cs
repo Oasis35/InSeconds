@@ -28,7 +28,7 @@ public static class SearchTracksEndpoint
     /// <summary>
     /// <c>GET /api/catalogue/search?q=</c> : l'autocomplétion du jeu, publique.
     /// Titres nettoyés et dédupliqués, dix au plus ; une requête trop courte (ou trop longue) donne une liste vide, Deezer indisponible aussi. Limitée par
-    /// IP (60 / 5 min) : le quota Deezer est partagé par tous les joueurs, et le cache d'une heure ne protège
+    /// IP (600 / 5 min) : le quota Deezer est partagé par tous les joueurs, et le cache ne protège
     /// pas d'un script qui varie sa requête à chaque appel.
     /// </summary>
     [WolverineGet("/api/catalogue/search", OperationId = "searchTracks")]
