@@ -11,7 +11,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
  * La bande d'indicateurs d'une ligne du sas : **deux pastilles collées à leur contenu**, sans libellé (le nom de la source est en infobulle) :
  * « nos joueurs » (fond bleu glace : personnes + voix des contributeurs, micro + taux « Trouvé » de l'artiste au pool) et Deezer (fond violet léger,
  * cœur du logo officiel, rogné sans être modifié, puis le rang et les fans, sans les mots (« Rang » et « Fans » en infobulle et dans le détail) ; la pastille ne disparaît jamais quand Deezer a l'une des deux données). Une source sans donnée n'a pas d'indicateur : ni tiret ni « 0 ». Sur PC chaque pastille a
- * son emplacement de largeur fixe, donc les colonnes restent alignées d'une ligne à l'autre ; sur téléphone seule la pastille « nos joueurs » reste sur la
+ * son emplacement de largeur fixe (« nos joueurs » assez large pour le vote et le taux ensemble), donc les colonnes restent alignées d'une ligne à l'autre ; sur téléphone seule la pastille « nos joueurs » reste sur la
  * ligne (les fans de Deezer sont sous le titre, le rang dans le détail).
  *
  * Le toucher de la bande déplie un panneau de détails sous la ligne (barre et totaux du vote, proposant, réponses derrière le taux, rang Deezer, fans
@@ -26,7 +26,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
   template: `
     <button type="button" class="col-start-4 row-start-1 lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [class.max-lg:hidden]="!hasOurs()" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
 
-      <span class="lg:w-36 flex items-center justify-end lg:justify-start">
+      <span class="lg:w-44 lg:shrink-0 flex items-center justify-end lg:justify-start">
         @if (hasOurs()) {
           <span class="inline-flex items-center gap-1.5 lg:gap-3 h-8 px-1.5 lg:px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
             @if (has('contributors') && inVote()) {
@@ -45,7 +45,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
           </span>
         }
       </span>
-      <span class="hidden lg:flex lg:w-44 items-center">
+      <span class="hidden lg:flex lg:w-44 lg:shrink-0 items-center">
         @if (!open() && (candidate().artistFans !== null || candidate().rank !== null)) {
           <span class="inline-flex items-center gap-2.5 h-8 px-2.5 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer">
             <span class="block w-5 h-5 overflow-hidden shrink-0">
@@ -60,7 +60,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
           </span>
         }
       </span>
-      <span class="hidden 2xl:flex 2xl:w-52 items-center justify-end">
+      <span class="hidden 2xl:flex 2xl:w-52 2xl:shrink-0 items-center justify-start">
         @if (!open()) {
           <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
         }
@@ -68,7 +68,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
       <span class="hidden lg:inline-flex shrink-0 w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
     @if (youtube() && !open()) {
-      <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-4 lg:col-span-3 justify-self-end max-w-full 2xl:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
+      <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-5 lg:col-span-1 justify-self-end lg:justify-self-start lg:pl-[11.5rem] max-w-full 2xl:hidden min-h-11 flex items-center justify-end lg:justify-start text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>
     }

@@ -262,6 +262,18 @@ describe('CandidateIndicatorsComponent', () => {
       expect(el.querySelectorAll('button')).toHaveLength(2);
     });
 
+    it('colonnes alignées sur PC : chaque emplacement garde sa largeur (shrink-0), « nos joueurs » tient vote et taux, la seconde rangée se cale sous Deezer', () => {
+      const { q } = render(candidate({ ...withVideo, rank: 5, inVote: true, votes: { yes: 1, no: 0, unknown: 1 }, artistFoundPercent: 78 }), false, { videosConfigured: true, video: videoDetail() });
+      const slots = Array.from(q('candidate-indicators')!.querySelectorAll(':scope > span')).map(s => s.className);
+
+      expect(slots[0]).toContain('lg:w-44');
+      expect(slots[0]).toContain('lg:shrink-0');
+      expect(slots[1]).toContain('lg:shrink-0');
+      expect(slots[2]).toContain('2xl:shrink-0');
+      expect(slots[2]).toContain('justify-start');
+      expect(q('candidate-youtube-row')!.className).toContain('lg:col-start-5');
+    });
+
     it('chaque data-testid est unique dans le DOM : la copie de la seconde rangée porte le suffixe -row', () => {
       const { el, q } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail({ views: 1_000_000 }) });
       const ids = Array.from(el.querySelectorAll('[data-testid]')).map(n => n.getAttribute('data-testid'));
