@@ -1445,7 +1445,7 @@
         "summaryOff": "Contributors: {{ count }} · closed",
         "enabled": "Proposals open",
         "maxSas": "Queue cap",
-        "maxSasHelp": "Above this many tracks to review in \"To review\", proposals are no longer added to it (the contributor still sees \"Received\").",
+        "maxSasHelp": "Above this many tracks to review in \"To review\", neither automatic suggestions nor contributor proposals are added to it (the contributor still sees \"Received\").",
         "people": "Contributors",
         "peopleLink": "{{ count }} · see in Players ›",
         "week": "Proposals this week",

@@ -180,7 +180,7 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     [Fact]
     public async Task SasPlein_NeLitRienChezDeezer()
     {
-        await using var app = await CreateAsync(enabled: true, ("Catalogue:Suggestions:MaxToTreat", "1"));
+        await using var app = await CreateAsync(enabled: true, ("Catalogue:Contributions:MaxSasToTreat", "1"));
         await app.Api.ExecuteAsync(
             "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, created_at) VALUES (nextval('catalogue.candidates_hilo'), 5, 0, 0, now())");
         ServePlaylist(app, Item(101, "Art A", "Song One", 900_000));

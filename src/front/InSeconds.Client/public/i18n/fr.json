@@ -1445,7 +1445,7 @@
         "summaryOff": "Contributeurs : {{ count }} · fermé",
         "enabled": "Propositions ouvertes",
         "maxSas": "Plafond du sas",
-        "maxSasHelp": "Au-delà de ce nombre de morceaux à traiter dans « À valider », les propositions ne s'y ajoutent plus (le contributeur voit toujours « Reçu »).",
+        "maxSasHelp": "Au-delà de ce nombre de morceaux à traiter dans « À valider », ni les suggestions automatiques ni les propositions des contributeurs ne s'y ajoutent plus (le contributeur voit toujours « Reçu »).",
         "people": "Contributeurs",
         "peopleLink": "{{ count }} · voir dans Joueurs ›",
         "week": "Propositions cette semaine",

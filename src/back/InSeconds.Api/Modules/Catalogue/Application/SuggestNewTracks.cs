@@ -20,7 +20,6 @@ public sealed class SuggestionOptions
     public const string Section = "Catalogue:Suggestions";
 
     public const int DefaultPerRun = 20;
-    public const int DefaultMaxToTreat = 40;
     public const int DefaultPerListFetch = 100;
 
     /// <summary>Interrupteur : fermé, la tâche ne lit rien chez Deezer et ne dépose rien (à ouvrir quand on veut le premier lot).</summary>
@@ -28,9 +27,6 @@ public sealed class SuggestionOptions
 
     /// <summary>Candidats déposés au plus à chaque passage.</summary>
     public int PerRun { get; set; } = DefaultPerRun;
-
-    /// <summary>Le sas ne reçoit rien tant qu'il contient déjà autant de candidats à traiter (ni écartés, ni introuvables).</summary>
-    public int MaxToTreat { get; set; } = DefaultMaxToTreat;
 
     /// <summary>Rang Deezer minimal d'un morceau suggéré ; 0 : aucun seuil (à calibrer sur le taux de réussite réel du pool).</summary>
     public int MinRank { get; set; }
@@ -53,8 +49,6 @@ public sealed class SuggestionOptions
             : PoolBalance.DefaultTargets;
 
     public int EffectivePerRun => PerRun > 0 ? PerRun : DefaultPerRun;
-
-    public int EffectiveMaxToTreat => MaxToTreat > 0 ? MaxToTreat : DefaultMaxToTreat;
 
     public int EffectivePerListFetch => PerListFetch is > 0 and <= 500 ? PerListFetch : DefaultPerListFetch;
 }
@@ -139,7 +133,7 @@ public static class SuggestNewTracksHandler
     [NonTransactional]
     public static async Task<(SuggestionRunResult, OutgoingMessages)> Handle(
         SuggestNewTracks command, ICandidateStore candidates, ICatalogueStore catalogue, IFollowedPlaylistStore followed, ITrackListSource deezer,
-        IOptionsMonitor<SuggestionOptions> suggestions, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
+        IOptionsMonitor<SuggestionOptions> suggestions, IOptionsMonitor<ContributionOptions> contributions, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
         ILogger<SuggestNewTracks> logger, CancellationToken ct)
     {
         var outgoing = new OutgoingMessages();
@@ -150,10 +144,12 @@ public static class SuggestNewTracksHandler
             return (SuggestionRunResult.Disabled, outgoing);
         }
 
-        var room = options.EffectiveMaxToTreat - await candidates.CountToTreatAsync(ct);
+        // Un seul plafond du sas, celui de l'écran Sources, partagé avec les propositions des contributeurs.
+        var maxToTreat = contributions.CurrentValue.EffectiveMaxSasToTreat;
+        var room = maxToTreat - await candidates.CountToTreatAsync(ct);
         if (room <= 0)
         {
-            CatalogueLog.SuggestionsSasFull(logger, options.EffectiveMaxToTreat);
+            CatalogueLog.SuggestionsSasFull(logger, maxToTreat);
             return (SuggestionRunResult.Disabled with { Enabled = true, SasFull = true }, outgoing);
         }
 
