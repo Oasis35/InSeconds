@@ -1,6 +1,7 @@
 ---
 name: memes-instagram
 description: Créer des mèmes et des Reels mèmes Instagram pour InSeconds (compte musique et blind test) : vannes, mise en page, logo anti-recadrage, légendes. À utiliser dès que Clément demande des mèmes, un Reel mème ou une légende pour un mème.
+argument-hint: [sujet ou format] (ex. 10 vannes Top 50, Reel Buff Doge)
 ---
 
 # Mèmes Instagram
@@ -50,7 +51,7 @@ Compte de mèmes sur la musique et le blind test au sens large, signé discrète
 
 ## Interdits
 
-- Jamais d'audio ni de pochette Deezer récupérés par Claude (piège 47 du CLAUDE.md).
+- Aucun audio ni aucune pochette Deezer dans un mème, un Reel ou une couverture, quelle que soit la source ; une capture de l'app se prend pochettes masquées (piège 47 du CLAUDE.md).
 - Jamais le visage de Clément, jamais faire parler Clément.
 - Ne jamais publier à sa place.
 
