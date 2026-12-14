@@ -11,7 +11,7 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 /// <summary>Un morceau d'une playlist Spotify : seulement ce qui sert à le chercher chez Deezer.</summary>
 public sealed record SpotifyTrack(string Artist, string Title);
 
-/// <summary>Une playlist lue sur la page publique d'intégration de Spotify : son titre, ses premiers morceaux (100 au plus) et l'adresse de son image (<c>i.scdn.co</c>, jamais l'image).</summary>
+/// <summary>Une playlist lue sur la page publique d'intégration de Spotify : son titre, ses premiers morceaux (100 au plus) et l'adresse de son image (<c>i.scdn.co</c> ou <c>*.spotifycdn.com</c>, jamais l'image).</summary>
 public sealed record SpotifyPlaylist(string Id, string Title, IReadOnlyList<SpotifyTrack> Tracks, string? CoverUrl = null);
 
 /// <summary>Le résultat de la lecture d'une playlist Spotify : trouvée, introuvable (ou privée), ou pas de réponse exploitable.</summary>
@@ -162,10 +162,17 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
         }
     }
 
-    /// <summary>Le serveur d'images de Spotify dont l'adresse est reprise (celui de la pochette d'une playlist) ; toute autre origine est ignorée.</summary>
+    /// <summary>Le serveur d'images des playlists éditoriales de Spotify (<c>i.scdn.co</c>).</summary>
     public const string CoverHost = "i.scdn.co";
 
-    /// <summary>L'adresse de l'image de la playlist (<c>coverArt.sources[0].url</c>), si elle est en https sur <see cref="CoverHost"/> et tient dans 300 caractères ; sinon <c>null</c>.</summary>
+    /// <summary>Le domaine des images des playlists faites par des utilisateurs (<c>image-cdn-ak.spotifycdn.com</c>, <c>image-cdn-fa…</c>, <c>image-cdn-ig…</c> : le sous-domaine varie).</summary>
+    public const string CoverDomain = "spotifycdn.com";
+
+    /// <summary>Vrai pour <see cref="CoverHost"/> ou un sous-domaine de <see cref="CoverDomain"/> ; toute autre origine est ignorée.</summary>
+    public static bool IsCoverHost(string host) =>
+        host.Equals(CoverHost, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + CoverDomain, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>L'adresse de l'image de la playlist (<c>coverArt.sources[0].url</c>), si elle est en https sur un serveur d'images de Spotify (<see cref="IsCoverHost"/>) et tient dans 300 caractères ; sinon <c>null</c>.</summary>
     private static string? CoverOf(JsonElement entity)
     {
         if (!entity.TryGetProperty("coverArt", out var art) || art.ValueKind != JsonValueKind.Object || !art.TryGetProperty("sources", out var sources) || sources.ValueKind != JsonValueKind.Array)
@@ -173,7 +180,7 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
         foreach (var source in sources.EnumerateArray())
         {
             var url = Text(source, "url");
-            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Equals(CoverHost, StringComparison.OrdinalIgnoreCase) && uri.AbsoluteUri.Length <= 300)
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && IsCoverHost(uri.Host) && uri.AbsoluteUri.Length <= 300)
                 return uri.AbsoluteUri;
         }
 
