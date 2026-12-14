@@ -123,16 +123,27 @@ test.describe('Admin - recalcul des stats', () => {
     await expect(admin.recomputeError()).toHaveText("Ce jour n'est pas encore fini : les stats seront figées demain.");
   });
 
-  test('la veille et le jour même n\'ont pas de recalcul du jour : l\'entrée du menu est grisée, avec sa raison', async ({ page }) => {
+  test('le jour même n\'a pas de recalcul du jour : l\'entrée du menu est grisée, avec sa raison', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.openDay(daysAgo(0));
+
+    await admin.openDayMenu();
+    await expect(page.getByTestId('recompute-link')).toBeDisabled();
+    await expect(page.getByTestId('recompute-disabled-reason')).toBeVisible();
+    await expect(page.getByTestId('recompute-all-link')).toBeEnabled();
+  });
+
+  test('la veille est figée dès la clôture : son recalcul est permis', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
     await admin.openDay(daysAgo(1));
 
     await admin.openDayMenu();
-    await expect(page.getByTestId('recompute-link')).toBeDisabled();
-    await expect(page.getByTestId('recompute-disabled-reason')).toBeVisible();
-    await expect(page.getByTestId('recompute-all-link')).toBeEnabled();
+    await expect(page.getByTestId('recompute-link')).toBeEnabled();
+    await expect(page.getByTestId('recompute-disabled-reason')).toHaveCount(0);
   });
 });
 
