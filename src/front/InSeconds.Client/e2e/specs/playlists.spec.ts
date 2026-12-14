@@ -103,7 +103,6 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('play-start').click();
     const round = new BlindRoundPage(page);
     await playTracks(round, 1);
-    await round.nextButton.click();
 
     await page.getByTestId('round-abandon').click();
     await page.getByTestId('confirm-yes').click();
