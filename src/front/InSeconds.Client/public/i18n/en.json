@@ -212,7 +212,7 @@
         },
         "streak": {
           "title": "What is the streak?",
-          "body": "It is the number of days in a row you finished the challenge. If you miss a day it falls back to zero, unless you have a \"freeze\": with an account you get one when you sign up, then one every 7 days (2 at most)."
+          "body": "It is the number of days in a row you finished the challenge. If you miss a day it falls back to zero, unless you have a \"freeze\": with an account you get one when you sign up, then one every 7 days of streak (2 at most)."
         },
         "account": {
           "title": "Do I need an account?",

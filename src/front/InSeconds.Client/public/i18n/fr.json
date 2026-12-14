@@ -212,7 +212,7 @@
         },
         "streak": {
           "title": "C'est quoi la série ?",
-          "body": "C'est le nombre de jours de suite où tu as terminé le défi. Si tu rates un jour, elle retombe à zéro, sauf si tu as un « gel » : avec un compte, tu en reçois un à l'inscription, puis un tous les 7 jours (2 au maximum)."
+          "body": "C'est le nombre de jours de suite où tu as terminé le défi. Si tu rates un jour, elle retombe à zéro, sauf si tu as un « gel » : avec un compte, tu en reçois un à l'inscription, puis un tous les 7 jours de série (2 au maximum)."
         },
         "account": {
           "title": "Faut-il un compte ?",

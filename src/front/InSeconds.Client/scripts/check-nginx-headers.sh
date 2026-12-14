@@ -197,13 +197,13 @@ if grep -qE ' on(load|click|error)=' <<<"$index"; then
   fail=1
 fi
 
-# Prérendu (construction) : la racine et les pages légales arrivent déjà rendues ; toute autre adresse reçoit la coquille vide
+# Prérendu (construction) : la racine, les pages légales et « Comment ça marche » arrivent déjà rendues ; toute autre adresse reçoit la coquille vide
 # (index.csr.html), sinon le texte de l'accueil clignoterait avant la page demandée.
 if ! grep -q 'le blind test musical du jour</p>' <<<"$index"; then
   echo "FAIL /: texte prérendu de l'accueil absent"
   fail=1
 fi
-for page in /legal /privacy; do
+for page in /legal /privacy /how-it-works; do
   if ! curl -sS "$BASE$page" | grep -q 'ng-server-context="ssg"'; then
     echo "FAIL $page: page prérendue absente (coquille vide servie)"
     fail=1
