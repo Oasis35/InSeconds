@@ -91,8 +91,14 @@ export function deploymentVerdict(
   return branchCiRunning ? 'deploying' : 'pending';
 }
 
-/** Les quatre tâches de la nuit, dans l'ordre de la nuit (UTC) : contrôle des extraits, défi du jour, clôture, purge. */
-export const NIGHTLY_JOBS = ['catalogue-refresh', 'daily-generate-challenge', 'daily-close-day', 'players-purge-expired-tokens'] as const;
+/**
+ * Les tâches de la nuit, dans l'ordre de la nuit (UTC) : contrôle des extraits (23 h), défi du jour, clôture, les trois purges (index des
+ * suggestions, joueurs, playlists), puis les clips YouTube (8 h 15).
+ */
+export const NIGHTLY_JOBS = [
+  'catalogue-refresh', 'daily-generate-challenge', 'daily-close-day', 'catalogue-purge-suggestion-index', 'players-purge-expired-tokens',
+  'playlists-purge-challenges', 'catalogue-youtube-clips',
+] as const;
 
 /** Code d'erreur de la génération quand le pool n'a pas assez de morceaux avec extrait (elle réessaie toutes les 10 minutes). */
 export const POOL_INSUFFICIENT_CODE = 'admin.pool_insufficient';
@@ -108,14 +114,21 @@ export const NIGHTLY_JOB_MAX_AGE_HOURS = 26;
  * La couleur d'une tâche : réussie, à surveiller (pool insuffisant, extraits que Deezer n'a pas rendus), en échec, en cours, jamais lancée,
  * ou en retard (attendue dans cet environnement, pas relancée dans sa fenêtre).
  */
-export type JobTone = 'ok' | 'warn' | 'error' | 'running' | 'none' | 'late';
+export type JobTone = 'ok' | 'warn' | 'error' | 'running' | 'none' | 'late' | 'off';
 
 export function jobTone(run: JobLastRun | undefined): JobTone {
   if (run?.state == null || run.state === 'deleted' || run.at === null) return 'none';
   if (run.state === 'queued' || run.state === 'processing') return 'running';
   if (run.state === 'failed' || run.state === 'retry_scheduled') return run.errorCode === POOL_INSUFFICIENT_CODE ? 'warn' : 'error';
+  if (youtubeSwitchedOff(run.result)) return 'off';
   const failed = run.result?.['failed'];
   return typeof failed === 'number' && failed > 0 ? 'warn' : 'ok';
+}
+
+/** `catalogue-youtube-clips` passe sans rien faire quand les interrupteurs YouTube sont fermés : ses deux étapes rendent `enabled: 0`. */
+function youtubeSwitchedOff(result: JobLastRun['result']): boolean {
+  const enabled = (step: unknown) => (step as { enabled?: unknown } | null | undefined)?.enabled;
+  return enabled(result?.['find']) === 0 && enabled(result?.['check']) === 0;
 }
 
 /** Une tâche de la nuit, telle que le panneau l'affiche : son nom (clé i18n `admin.system.jobs.<id>`), sa couleur, l'instant du passage. */
@@ -144,10 +157,10 @@ function isLate(tone: JobTone, at: string | null, now: Date): boolean {
   return (now.getTime() - new Date(at).getTime()) / 3_600_000 > NIGHTLY_JOB_MAX_AGE_HOURS;
 }
 
-/** `catalogue-refresh` ne tourne jamais au staging (même IP, même quota Deezer : piège 16) ; rien n'est attendu en local ni en E2E. */
+/** `catalogue-refresh` et `catalogue-youtube-clips` ne tournent jamais au staging (même IP, mêmes quotas : piège 16) ; rien n'est attendu en local ni en E2E. */
 export function expectedNightlyJobs(branch: DeployedBranch | null): readonly string[] {
   if (branch === 'main') return NIGHTLY_JOBS;
-  if (branch === 'env/staging') return NIGHTLY_JOBS.filter(id => id !== 'catalogue-refresh');
+  if (branch === 'env/staging') return NIGHTLY_JOBS.filter(id => id !== 'catalogue-refresh' && id !== 'catalogue-youtube-clips');
   return [];
 }
 

@@ -36,6 +36,16 @@ public class ScheduledJobsTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task ToutesLesTachesPlanifiees_SignalentHealthchecks()
+    {
+        await using var api = new ApiFactory(await postgres.CreateDatabaseAsync());
+
+        var silent = api.Services.GetServices<ScheduledJobDefinition>().Where(definition => !definition.SignalHealthchecks).Select(definition => definition.Id);
+
+        Assert.Empty(silent);
+    }
+
+    [Fact]
     public async Task TacheDeclaree_EnregistreeEnUtc_AvecLeCronDeLaConfiguration()
     {
         await using var api = new ApiFactory(await postgres.CreateDatabaseAsync(),

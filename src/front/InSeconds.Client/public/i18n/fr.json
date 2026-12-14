@@ -1013,7 +1013,10 @@
         "catalogue-refresh": "Extraits",
         "daily-generate-challenge": "Défi du jour",
         "daily-close-day": "Clôture du jour",
-        "players-purge-expired-tokens": "Purge RGPD"
+        "players-purge-expired-tokens": "Purge RGPD",
+        "catalogue-purge-suggestion-index": "Purge des suggestions",
+        "playlists-purge-challenges": "Purge des playlists",
+        "catalogue-youtube-clips": "Clips YouTube"
       },
       "jobTone": {
         "ok": "réussie",
@@ -1021,7 +1024,8 @@
         "error": "en échec",
         "running": "en cours",
         "none": "jamais lancée",
-        "late": "en retard"
+        "late": "en retard",
+        "off": "désactivée"
       },
       "ci": "Intégration continue",
       "grafana": "Grafana",
