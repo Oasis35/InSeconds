@@ -1,15 +1,17 @@
-<div class="mt-4 space-y-1.5">
-  <div class="flex justify-between text-xs font-semibold" style="color:var(--text-faint)">
-    <span data-testid="daily-progress" [attr.data-current]="currentIndex() + 1" [attr.data-total]="trackCount()">{{ 'daily.header.track' | translate: { current: currentIndex() + 1, total: trackCount() } }}<ng-content select="[progressTotal]" /></span>
-    <button (click)="abandon.emit()"
-            class="text-xs underline transition-colors hover:text-red-400"
-            style="color:var(--text-muted)">
-      {{ 'gameplay.common.abandon' | translate }}
-    </button>
+<div class="mt-1.5 flex items-center gap-3">
+  <div class="shrink-0 flex flex-col items-center justify-center leading-none" style="width:52px;height:52px;border-radius:var(--radius-button);background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="daily-date">
+    <span class="text-[17px] font-extrabold" style="color:var(--text-hi);font-family:var(--font-display)">{{ dayOfMonth() }}</span>
+    <span class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ month() }}</span>
   </div>
-  <div class="w-full rounded-full" style="height:3px;background:var(--bg-inactive)">
-    <div class="rounded-full transition-all duration-500" style="height:3px;background:var(--fill-primary)"
-      [style.width.%]="(currentIndex() + 1) / trackCount() * 100">
+  <div class="min-w-0 flex-1 flex flex-col gap-2.5">
+    <div class="flex items-center gap-2 text-[15px] font-semibold">
+      <span class="text-base font-bold" style="color:var(--text-hi);font-family:var(--font-display)">{{ 'daily.header.title' | translate }}</span>
+      <span class="ml-auto whitespace-nowrap" style="color:var(--text-muted)" data-testid="daily-progress" [attr.data-current]="currentIndex() + 1" [attr.data-total]="trackCount()">{{ currentIndex() + 1 }} / {{ trackCount() }}<ng-content select="[progressTotal]" /></span>
+    </div>
+    <div class="flex gap-1" aria-hidden="true">
+      @for (i of segments(); track i) {
+        <div class="flex-1 rounded-full" style="height:3px" [style.background]="i <= currentIndex() ? 'var(--fill-primary)' : 'var(--bg-inactive)'"></div>
+      }
     </div>
   </div>
 </div>

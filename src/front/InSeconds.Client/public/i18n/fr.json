@@ -1573,7 +1573,7 @@
   },
   "daily": {
     "header": {
-      "track": "Piste {{ current }} / {{ total }}"
+      "title": "Défi du jour"
     },
     "home": {
       "label": "Défi du jour",
@@ -2017,7 +2017,6 @@
       "result": "{{ score }} pts sur « {{ title }} » · InSeconds"
     },
     "play": {
-      "tag": "Blind test maison",
       "loading": "Chargement du défi…",
       "label": "Blind test maison",
       "intro": "{{ n }} morceaux à reconnaître dès 0,5 s. Ton score ne compte que pour ce défi.",

@@ -73,7 +73,7 @@ test.describe('Déjà joué - état already_played', () => {
     await round.submitEmpty();
     // Ne pas aller à la piste suivante, abandonner en cours de partie
 
-    // Cliquer Abandonner (lien dans le header pendant la partie)
+    // Cliquer Abandonner (lien à côté de « Passer » pendant la partie)
     await game.abandonButton.click();
     await game.abandonConfirmButton.click();
 

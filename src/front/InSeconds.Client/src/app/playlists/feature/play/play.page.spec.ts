@@ -54,6 +54,10 @@ describe('PlayPage', () => {
 
     expect(q(el, 'play-header-count')?.textContent?.trim()).toBe('1 / 3');
     expect(q(el, 'play-arrival')).toBeNull();
+    // « Abandonner » : un lien vers l'accueil à côté de « Passer », sans confirmation (la partie se reprend par le lien).
+    const abandon = q(el, 'round-abandon');
+    expect(abandon?.tagName).toBe('A');
+    expect(abandon?.getAttribute('href')).toBe('/');
     expect(el.querySelector('app-track-round')).not.toBeNull();
   });
 

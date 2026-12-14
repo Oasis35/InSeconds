@@ -1,7 +1,7 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
-/** Bloc « en partie » sous la barre : « Morceau X / N » (suivi du total de la partie quand la page le projette dans `[progressTotal]`), lien Abandonner, barre de progression. */
+/** En-tête « en partie » du défi du jour : la tuile de la date, « Défi du jour », « 3 / 5 » au bout de la ligne et les segments de progression. */
 @Component({
   selector: 'app-daily-progress',
   imports: [TranslatePipe],
@@ -9,8 +9,21 @@ import { TranslatePipe } from '@ngx-translate/core';
   templateUrl: './daily-progress.component.html',
 })
 export class DailyProgressComponent {
+  private readonly translate = inject(TranslateService);
   /** Index 0-based du morceau en cours. */
   readonly currentIndex = input.required<number>();
   readonly trackCount = input.required<number>();
-  readonly abandon = output<void>();
+  /** Le jour UTC du défi, `aaaa-mm-jj` (donné par la page : `ui` ne lit ni l'horloge ni `core`). */
+  readonly day = input.required<string>();
+
+  private readonly date = computed(() => {
+    const [y, m, d] = this.day().split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  });
+  protected readonly dayOfMonth = computed(() => this.date().getUTCDate());
+  protected readonly month = computed(() =>
+    new Intl.DateTimeFormat(this.translate.currentLang() || 'fr', { month: 'short', timeZone: 'UTC' }).format(this.date()));
+  protected segments(): number[] {
+    return Array.from({ length: this.trackCount() }, (_, i) => i);
+  }
 }

@@ -59,6 +59,7 @@ test.describe('Blind test maison', () => {
     const header = page.getByTestId('play-header-count');
     await expect(header).toHaveAttribute('data-current', '1');
     await expect(header).toHaveAttribute('data-total', '5');
+    await expect(page.getByTestId('round-abandon')).toBeVisible();
     await playTracks(new BlindRoundPage(page), 5);
 
     // La fin : le cadre de la carte du jour, une barre par morceau, le détail ouvert d'office, jamais d'emoji affiché.

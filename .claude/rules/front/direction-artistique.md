@@ -31,7 +31,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 - **Bleu glace** (`--rgb-sky`, `--color-sky`) : dans le sas « À valider » de l'admin seulement, ce qui vient de nos joueurs et contributeurs (le violet y est réservé à Deezer : sa pastille et le filet de sa tuile dans le détail déplié).
 - **Rouge YouTube** (`--rgb-youtube`, 255 0 0) : dans le sas « À valider » de l'admin seulement, la pastille de ce qui vient de YouTube (fond à 14 %, logo blanc officiel non modifié) et le filet de la carte du clip dans le détail déplié. Jamais `--color-fail` pour cela, et jamais ce rouge pour dire « faux ».
 - **Vert / rouge** (`--color-success`, `--color-fail`) : juste ou faux, et l'état technique de l'admin (rien à signaler, ou des alertes : le point du bouton « Admin », comme dans le panneau technique).
-- Une action sans sens propre (« Connexion » de l'en-tête, « Créer un compte », « Abandonner », toasts de série) est en contour neutre (`--border-neutral`). **« Passer »** est un lien souligné discret sous « Valider » (`--text-light`, `data-testid="round-skip"`), le même dans tous les modes, porté par `TrackRoundComponent`.
+- Une action sans sens propre (« Connexion » de l'en-tête, « Créer un compte », toasts de série) est en contour neutre (`--border-neutral`). **« Passer »** est un lien souligné discret sous « Valider » (`--text-light`, `data-testid="round-skip"`), le même dans tous les modes, porté par `TrackRoundComponent` ; **« Abandonner » est le même lien souligné, à côté de « Passer »** (`[roundLinks]`).
 - Disques de niveau : `--disc-*`, seulement pour un disque.
 
 ## Boutons et formes

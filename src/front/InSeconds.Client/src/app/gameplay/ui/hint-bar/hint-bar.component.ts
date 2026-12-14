@@ -22,7 +22,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
     <div class="space-y-1.5" aria-live="polite">
       <div class="flex items-center justify-between gap-3" data-testid="hint-bar">
         @if (hint(); as taken) {
-          <div class="inline-flex items-start gap-2 px-3.5 py-2 min-h-11 min-w-0" role="status" data-testid="hint-taken"
+          <div class="inline-flex items-start gap-2 px-3.5 py-2 min-h-9 min-w-0" role="status" data-testid="hint-taken"
             style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--radius-card);color:var(--text-hi)">
             <svg class="shrink-0 mt-0.5" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" /><path d="M9.7 17h4.6" />
@@ -34,13 +34,13 @@ import { ButtonComponent } from '../../../ui/button/button.component';
             </p>
           </div>
         } @else if (remaining() <= 0) {
-          <span class="inline-flex items-center gap-2 min-h-11 px-3.5 text-[15px] min-w-0" data-testid="hint-exhausted"
+          <span class="inline-flex items-center gap-2 min-h-9 px-3.5 text-[15px] min-w-0" data-testid="hint-exhausted"
             style="border:1px solid var(--border-medium);border-radius:999px;color:var(--text-muted)">
             <ng-container *ngTemplateOutlet="bulb" />
             <span class="truncate">{{ 'gameplay.hint.none' | translate }}</span>
           </span>
         } @else if (levelOffered() === 0) {
-          <span class="inline-flex items-center gap-2 min-h-11 px-3.5 text-[15px] min-w-0" data-testid="hint-locked"
+          <span class="inline-flex items-center gap-2 min-h-9 px-3.5 text-[15px] min-w-0" data-testid="hint-locked"
             style="border:1px solid var(--border-medium);border-radius:999px;color:var(--text-muted)">
             <ng-container *ngTemplateOutlet="bulb" />
             <span class="truncate">{{ 'gameplay.hint.fromSeconds' | translate: { seconds: (firstSeconds() ?? 0 | appSeconds) } }}</span>
@@ -48,7 +48,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
         } @else {
           <!-- La pastille de la DA : un appButton, avec la forme ronde et le texte courant (pas les capitales espacées du bouton plein). -->
           <button appButton variant="secondary" size="sm" type="button"
-            class="!min-h-11 !px-3.5 !gap-2 !rounded-full !text-[15px] !font-normal !normal-case !tracking-normal min-w-0 !justify-start"
+            class="!min-h-9 !px-3.5 !gap-2 !rounded-full !text-[15px] !font-normal !normal-case !tracking-normal min-w-0 !justify-start"
             style="font-family:var(--font-body)" data-testid="hint-button" [disabled]="loading()" [attr.aria-busy]="loading()"
             [attr.aria-label]="'gameplay.hint.take' | translate: { level: ('gameplay.hint.level.' + levelOffered() | translate) }" (click)="take.emit()">
             <ng-container *ngTemplateOutlet="bulb" />

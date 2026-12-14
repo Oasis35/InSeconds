@@ -1573,7 +1573,7 @@
   },
   "daily": {
     "header": {
-      "track": "Track {{ current }} / {{ total }}"
+      "title": "Daily challenge"
     },
     "home": {
       "label": "Daily challenge",
@@ -2017,7 +2017,6 @@
       "result": "{{ score }} pts on “{{ title }}” · InSeconds"
     },
     "play": {
-      "tag": "Home blind test",
       "loading": "Loading the challenge…",
       "label": "Home blind test",
       "intro": "{{ n }} tracks to recognise from 0.5 s. Your score only counts for this challenge.",
