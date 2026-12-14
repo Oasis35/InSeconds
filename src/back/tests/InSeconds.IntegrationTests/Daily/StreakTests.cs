@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using InSeconds.IntegrationTests.Players;
@@ -128,20 +129,19 @@ public class StreakTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege18_PartieDeLaVeilleTermineeApresMinuit_ContinueLaSerie()
+    public async Task Piege18_PartieDeLaVeilleRefuseeApresMinuit_LaSerieNeBougePas()
     {
         var alice = await _game.NewPlayerAsync("Alice");
         await _game.SetStreakAsync(alice.Id, 3, Today.AddDays(-1), 0);
         var session = (await alice.StartAsync()).SessionId;
         await alice.FinishAsync(session, count: 3);
 
-        // Minuit passe en pleine partie : le défi est celui d'hier, la série se calcule sur sa date.
+        // Minuit passe en pleine partie : pas de fenêtre de grâce, la fin de la partie est refusée et la série ne bouge pas.
         _game.Time.Advance(TimeSpan.FromHours(12.25));
         Assert.Equal("no_challenge", (await alice.TodayAsync()).State);
-        var last = await alice.FinishAsync(session, fromPosition: 4);
+        await GameAsserts.ProblemAsync(await alice.AnswerAsync(session, 4, 1, "x", "y"), HttpStatusCode.Conflict, "daily.abandoned");
 
-        Assert.True(last.Completed);
-        Assert.Equal((4, Today), await StreakAsync(alice));
+        Assert.Equal((3, Today.AddDays(-1)), await StreakAsync(alice));
     }
 
     // --- la série vue d'aujourd'hui (rien n'est écrit) ---

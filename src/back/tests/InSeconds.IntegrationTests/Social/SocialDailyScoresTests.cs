@@ -135,32 +135,26 @@ public class SocialDailyScoresTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege18_PartieDeLaVeilleFinieApresMinuit_LaVeilleResteCacheeJusquALaFin_PuisCompteSurLaVeille()
+    public async Task Piege18_PartieDeLaVeilleNonFinieAvantMinuit_EstRefusee_LaVeilleResteCacheeTantQuElleEstEnCours()
     {
         var (alice, bob, _, group) = await GroupOfThreeAsync();
         await AddGameAsync(bob, 0, 800);
-        // Alice commence avant minuit, répond au premier morceau, et finit après minuit.
+        // Alice commence avant minuit, répond au premier morceau, et ne finit pas avant minuit.
         var session = (await alice.StartAsync()).SessionId;
         await alice.AnswerCorrectlyAsync(session, 1, 1);
         _game.Time.SetUtcNow(new DateTimeOffset(Today.AddDays(1).ToDateTime(new TimeOnly(0, 30)), TimeSpan.Zero));
         await _game.GenerateAsync(Today.AddDays(1));
 
-        // Partie de la veille en cours : rien de la veille ne se voit, sinon la semaine de Bob trahirait son score d'un défi qu'Alice joue encore.
+        // Sa partie de la veille est encore marquée « en cours » (la tâche de nuit ne l'a pas encore expirée) : rien de la veille ne se voit,
+        // par prudence.
         var during = await DailyOfAsync(alice, group);
         Assert.Equal(Today.AddDays(1), during.Day);
         Assert.False(during.TodayRevealed);
         Assert.All(during.Week, e => Assert.Null(e.Points));
         Assert.All(during.Week, e => Assert.Empty(e.PlayedDays));
 
-        await alice.FinishAsync(session, fromPosition: 2, day: Today);
-        var after = await DailyOfAsync(alice, group);
-
-        // Finie après minuit, elle compte pour la veille (date du défi), pas pour le jour en cours.
-        Assert.All(after.Today, e => Assert.False(e.Played));
-        var aliceWeek = after.Week.Single(e => e.IsMe);
-        Assert.Single(aliceWeek.PlayedDays);
-        Assert.Equal([Today], aliceWeek.PlayedDays);
-        Assert.Equal(800, after.Week.Single(e => e.Pseudo == "Bob").Points);
+        // Pas de fenêtre de grâce : après minuit elle ne peut plus finir, la veille ne se joue plus.
+        await GameAsserts.ProblemAsync(await alice.AnswerAsync(session, 2, 1, "x", "y"), HttpStatusCode.Conflict, "daily.abandoned");
     }
 
     [Fact]
@@ -215,7 +209,7 @@ public class SocialDailyScoresTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var (alice, bob, _, group) = await GroupOfThreeAsync();
         await AddGameAsync(bob, 1, 900);
-        // Alice a commencé la veille sans la finir : elle peut encore la jouer après minuit.
+        // Alice a commencé la veille sans la finir : la ligne reste « en cours » jusqu'à ce que la tâche de nuit l'expire.
         await AddGameAsync(alice, 1, 100, status: 0);
 
         var day = await DayOfAsync(alice, group, Today.AddDays(-1));

@@ -33,8 +33,12 @@ internal static class SessionAccess
         return challenge is null ? null : new PlayableSession(session, challenge);
     }
 
-    /// <summary>Le plus ancien défi qu'une partie en cours peut encore jouer : la veille, qu'on peut finir après minuit (piège 18).</summary>
-    public static DateOnly OldestPlayableDay(DateOnly today) => today.AddDays(-1);
+    /// <summary>
+    /// Le plus ancien défi qu'une partie en cours peut encore jouer : celui du jour, **pas de fenêtre de grâce** (piège 18). À minuit UTC une
+    /// partie restée en cours est refusée comme expirée : les réponses de la veille sont publiées à ce moment-là, et personne ne doit pouvoir
+    /// les lire puis les saisir.
+    /// </summary>
+    public static DateOnly OldestPlayableDay(DateOnly today) => today;
 
     /// <summary>
     /// La partie est inconnue, n'est plus en cours, ou ce morceau n'est pas celui qu'on peut jouer maintenant (piège 35). <paramref name="position"/>

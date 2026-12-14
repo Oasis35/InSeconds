@@ -23,8 +23,8 @@ public static class DayStatsJson
 }
 
 /// <summary>
-/// Fige les statistiques d'un jour **terminé pour de bon** : J-2 et avant. Une partie de la veille peut encore se finir après
-/// minuit (piège 18), donc la veille et le jour même restent calculés en direct. Idempotent : refait la photo si elle existe déjà.
+/// Fige les statistiques d'un jour **terminé pour de bon** : J-2 et avant : la veille et le jour même restent
+/// calculés en direct (piège 18). Idempotent : refait la photo si elle existe déjà.
 /// </summary>
 public sealed record CloseChallengeDay(DateOnly Day);
 

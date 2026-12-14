@@ -273,7 +273,7 @@ public class StartSessionTests(PostgresFixture postgres) : IAsyncLifetime
     // --- Minuit UTC : la frontière entre deux jours de jeu ---
 
     [Fact]
-    public async Task Piege18_Minuit_UneSecondeAvantLeDefiDuJour_UneSecondeApresCeluiDuLendemain_EtLaVeilleSeTermine()
+    public async Task Piege18_Minuit_UneSecondeAvantLeDefiDuJour_UneSecondeApresCeluiDuLendemain_EtLaVeilleNeSeTermineePlus()
     {
         var alice = await _game.NewPlayerAsync();
         var bob = await _game.NewPlayerAsync();
@@ -290,10 +290,10 @@ public class StartSessionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("no_challenge", (await bob.TodayAsync()).State);
         Assert.Equal(1L, await _game.App.ChallengeCountAsync());
 
-        // La partie commencée avant minuit reste jouable et se termine sur le défi de la veille (piège 18).
-        var finished = await alice.FinishAsync(session, fromPosition: 2);
-        Assert.NotNull(finished);
-        Assert.Equal((short)1, await _game.Api.ScalarAsync<short>($"SELECT status FROM daily.sessions WHERE id = {session}"));
+        // Pas de fenêtre de grâce (piège 18) : la partie commencée avant minuit est refusée, elle ne se termine pas sur la veille. Sinon on
+        // pourrait lire les réponses de la veille, publiées à minuit, puis les saisir.
+        await GameAsserts.ProblemAsync(await alice.AnswerAsync(session, 2, 1, "x", "y"), HttpStatusCode.Conflict, "daily.abandoned");
+        Assert.Equal((short)0, await _game.Api.ScalarAsync<short>($"SELECT status FROM daily.sessions WHERE id = {session}"));
 
         // Le premier départ après minuit prend le défi du nouveau jour (généré à la volée), pas celui de la veille.
         var started = await bob.StartAsync();

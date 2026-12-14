@@ -1755,7 +1755,6 @@
         "today": "{{ day }} : le défi du jour",
         "legendLess": "Moins de points",
         "legendMore": "Plus",
-        "legendResumable": "À finir",
         "legendUnfinished": "Pas fini",
         "legendMissed": "Pas joué"
       },

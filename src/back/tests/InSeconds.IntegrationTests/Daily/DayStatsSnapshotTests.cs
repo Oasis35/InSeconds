@@ -169,7 +169,7 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
         await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
         await _game.App.AddChallengeAsync(Today, 6, 7, 8, 9, 10);
 
-        // Une partie de la veille peut encore se finir après minuit (piège 18) : on ne la fige pas.
+        // La photo ne se fige qu'à J-2 : la veille reste calculée en direct (piège 18).
         await GameAsserts.ProblemAsync(
             await _game.App.Admin().PostAsync($"/api/admin/daily/challenges/{Today.AddDays(-1):yyyy-MM-dd}/stats/recompute", null, Ct),
             HttpStatusCode.Conflict, "admin.day_not_over");
@@ -240,9 +240,9 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Tache_ExpireLesPartiesEnCoursDesDefisPlusVieuxQueLaVeille_PasCellesDeLaVeille()
+    public async Task Tache_ExpireLesPartiesEnCoursDesDefisPasses_PasCelleDuJour()
     {
-        // Carol est restée en cours sur l'avant-veille ; Dan est en cours sur la veille, qu'il peut encore finir (piège 18).
+        // Carol est restée en cours sur l'avant-veille, Dan sur la veille : pas de fenêtre de grâce (piège 18), les deux expirent.
         var (alice, _, carol) = await SeedClosedDayAsync(Closable);
         await _game.App.AddChallengeAsync(Today.AddDays(-1), 6, 7, 8, 9, 10);
         var dan = await _game.NewPlayerAsync();
@@ -250,9 +250,9 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
 
         var report = await RunJobAsync();
 
-        Assert.Equal(1, report["expired"]);
+        Assert.Equal(2, report["expired"]);
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{carol}' AND status = 3 AND ended_at IS NOT NULL"));
-        Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{dan.Id}' AND status = 0 AND ended_at IS NULL"));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{dan.Id}' AND status = 3 AND ended_at IS NOT NULL"));
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{alice}' AND status = 1"));
         // La photo, faite après, compte Carol en « expirée » comme avant.
         var stored = DayStatsJson.Read((await _game.Api.ScalarAsync<string>("SELECT payload::text FROM daily.challenge_day_stats"))!)!;

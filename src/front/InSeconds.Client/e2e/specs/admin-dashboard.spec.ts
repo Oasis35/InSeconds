@@ -91,7 +91,7 @@ test.describe('Admin - recalcul des stats', () => {
   test('refuse le recalcul d\'un jour encore ouvert (admin.day_not_over)', async ({ page }) => {
     const admin = new AdminPage(page);
     const yesterday = daysAgo(1);
-    // La veille n'a pas le bouton (une partie peut encore s'y finir) : on le fait apparaître en retouchant la liste
+    // La veille n'a pas le bouton (la photo ne se fige qu'à J-2) : on le fait apparaître en retouchant la liste
     // reçue, pour vérifier que l'API refuse quand même et que l'écran le dit.
     await page.route(/\/api\/admin\/daily\/challenges\/stats(\?|$)/, async route => {
       const response = await route.fetch();

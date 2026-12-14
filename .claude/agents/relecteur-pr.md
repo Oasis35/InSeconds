@@ -13,7 +13,7 @@ Tu relis une PR du dépôt InSeconds (blind test musical quotidien, .NET 10 + An
 
 ## Ce que tu vérifies, dans cet ordre
 
-1. **Bugs** : logique fausse, cas limites (jour UTC, veille jouable après minuit, partie expirée ou abandonnée, invité sans compte), concurrence, null, erreurs avalées.
+1. **Bugs** : logique fausse, cas limites (jour UTC, minuit UTC (aucune fenêtre de grâce), partie expirée ou abandonnée, invité sans compte), concurrence, null, erreurs avalées.
 2. **Règles dures du back** : `Contracts/` seulement entre modules, jamais `DateTime.UtcNow` (`TimeProvider`, `IGameCalendar`), jamais de `SaveChangesAsync` dans un handler, jamais d'`IResult`, ProblemDetails avec un `code` stable (un code publié n'est jamais renommé), rien dans le schéma `public`, snake_case.
 3. **Fichiers générés à jour** : migration EF après un changement d'entité, `Internal/Generated` régénéré après un changement de handler, document OpenAPI et clients NSwag (`api.generated.ts`) après un changement d'endpoint.
 4. **Tests** : chaque comportement nouveau ou changé a son test au bon niveau (unitaire, intégration Testcontainers, Vitest, E2E Playwright). xUnit `Assert`, pas de FluentAssertions. Un test retiré, désactivé ou affaibli est un constat bloquant. Une nouvelle spec E2E part à 10 s (poids par défaut de `scripts/e2e-shard.mjs`) ; son poids mesuré entre dans `scripts/e2e-weights.json` par `scripts/e2e-weights.mjs` après un run, jamais estimé à la main.

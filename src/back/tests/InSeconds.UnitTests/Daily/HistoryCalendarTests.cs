@@ -23,8 +23,8 @@ public class HistoryCalendarTests
         Assert.Equal(HistoryDayKind.Missed, HistoryCalendar.StateOf(Day(18), Today));
 
     [Fact]
-    public void Piege18_LaVeilleEncoreEnCours_SeReprend() =>
-        Assert.Equal(HistoryDayKind.Resumable, HistoryCalendar.StateOf(Day(19, SessionStatus.Pending, answers: 2), Today));
+    public void Piege18_PartieEnCoursSurUnJourPasse_EstDejaPerdue_PasDeFenetreDeGrace() =>
+        Assert.Equal(HistoryDayKind.Unfinished, HistoryCalendar.StateOf(Day(19, SessionStatus.Pending, answers: 2), Today));
 
     [Fact]
     public void Aujourdhui_ResteAJouerTantQuIlNEstPasTermine()
