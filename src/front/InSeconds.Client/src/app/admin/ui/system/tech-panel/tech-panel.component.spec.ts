@@ -145,6 +145,30 @@ describe('TechPanelComponent', () => {
     expect(byTestId('missing-previews')?.parentElement?.querySelector('[data-testid="tech-icon"]')?.textContent).toBe('!');
   });
 
+  it('le catalogue : la file des clips YouTube, le quota épuisé et la dernière suggestion, seulement quand ils existent', () => {
+    const base = { missingPreviewCount: 0, missingWaveformCount: 0 };
+    const none = render({ catalogue: base });
+    expect(none.byTestId('youtube-pending')).toBeNull();
+    expect(none.byTestId('youtube-quota')).toBeNull();
+    expect(none.byTestId('last-suggestion')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const open = render({ catalogue: { ...base, youtubePendingCount: 12 } });
+    expect(open.byTestId('youtube-pending')?.textContent).toContain('12');
+    expect(open.byTestId('youtube-quota')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const full = render({
+      catalogue: {
+        ...base, youtubePendingCount: 12, youtubeQuotaResumesAt: '2026-12-15T08:00:00Z',
+        lastSuggestion: { at: '2026-12-14T10:30:00Z', added: 7, seen: 80, sasFull: true },
+      },
+    });
+    expect(full.byTestId('youtube-quota')?.textContent).toContain('admin.system.youtubeQuota');
+    expect(full.byTestId('last-suggestion')?.textContent).toContain('admin.system.lastSuggestionValue');
+    expect(full.byTestId('last-suggestion')?.textContent).toContain('admin.system.lastSuggestionFull');
+  });
+
   it('rien du catalogue tant qu\'il n\'est pas lu ; aucun morceau sans extrait : pas de lien', () => {
     expect(render().byTestId('tech-catalogue')).toBeNull();
     TestBed.resetTestingModule();

@@ -18,7 +18,7 @@ import { CandidateVideoDialogComponent, CandidateVideoDialogData } from './candi
  * `/admin/a-valider` (onglet « Contenu », page « À valider ») : le sas des morceaux candidats. Les candidats sont lus chez Deezer en
  * arrière-plan et par lots espacés (la liste se rafraîchit seule) ; l'admin écoute chaque extrait (▶ à côté), puis ajoute ou écarte **depuis la ligne** (« Ajouter », « Écarter » toujours là), ou coche
  * ce qu'il garde et clique « Ajouter la sélection » : rien n'entre dans le pool sans un clic. Ce qu'il ne veut pas est écarté, et peut être remis. Plus aucun écran
- * n'y dépose de morceaux : le sas se remplit par la tâche de suggestion (`catalogue-suggest-new`). Les filtres (origine, priorité) sont repliés derrière un bouton.
+ * n'y dépose de morceaux : le sas se remplit par le passage de suggestion (bouton « Lancer maintenant » de Sources). Les filtres (origine, priorité) sont repliés derrière un bouton.
  */
 @Component({
   selector: 'app-candidates-page',

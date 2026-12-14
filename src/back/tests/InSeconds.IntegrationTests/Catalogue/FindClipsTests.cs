@@ -14,7 +14,7 @@ using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 namespace InSeconds.IntegrationTests.Catalogue;
 
 /// <summary>
-/// La recherche des clips YouTube (tâche <c>catalogue-find-clips</c> et message de lecture d'un candidat) sur le faux YouTube : les interrupteurs et la clé,
+/// La recherche des clips YouTube (tâche <c>catalogue-youtube-clips</c> et message de lecture d'un candidat) sur le faux YouTube : les interrupteurs et la clé,
 /// ce qu'une passe enregistre, le quota épuisé, la panne, et ce qu'aucun journal ne doit contenir (pièges 36 et 56).
 /// </summary>
 public partial class FindClipsTests(PostgresFixture postgres)
@@ -87,7 +87,7 @@ public partial class FindClipsTests(PostgresFixture postgres)
     private static async Task<Dictionary<string, int>> RunJobAsync(CatalogueApi app)
     {
         await using var scope = app.Api.Services.CreateAsyncScope();
-        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<FindClipsJob>().RunAsync(Ct));
+        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<FindClipsRunner>().RunAsync(Ct));
     }
 
     private static async Task<FindClipsReport> InvokeAsync(CatalogueApi app, FindClips command)
@@ -260,6 +260,31 @@ public partial class FindClipsTests(PostgresFixture postgres)
         Assert.Equal(0, again["searched"]);
         Assert.Equal(searchesBefore, Searches(app));
         Assert.Null(await StateAsync(app, third));
+    }
+
+    [Fact]
+    public async Task EtatDuCatalogue_DitLaFileDesClipsEtLeQuotaEpuise_ReservePasQuandLaFonctionEstFermee()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        await InsertAsync(app, 1, rank: 900);
+        await InsertAsync(app, 2, artist: "Artiste quota", rank: 500);
+        await InsertAsync(app, 3, rank: 100);
+
+        var before = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Equal(3, before!.YoutubePendingCount);
+        Assert.Null(before.YoutubeQuotaResumesAt);
+
+        await RunJobAsync(app);
+
+        var after = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Equal(2, after!.YoutubePendingCount);
+        Assert.NotNull(after.YoutubeQuotaResumesAt);
+        Assert.Equal(app.Api.Services.GetRequiredService<SearchQuotaGate>().ResumesAt, after.YoutubeQuotaResumesAt);
+        await using var closed = await CreateAsync();
+        var off = await closed.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Null(off!.YoutubePendingCount);
+        Assert.Null(off.YoutubeQuotaResumesAt);
     }
 
     [Fact]

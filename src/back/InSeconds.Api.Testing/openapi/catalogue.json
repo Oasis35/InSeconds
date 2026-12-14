@@ -2856,6 +2856,30 @@
           "missingWaveformCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "youtubeQuotaResumesAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "youtubePendingCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lastSuggestion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastSuggestionResponse"
+              }
+            ]
           }
         }
       },
@@ -4295,6 +4319,32 @@
             "type": "boolean"
           },
           "findClipsEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LastSuggestionResponse": {
+        "required": [
+          "at",
+          "added",
+          "seen",
+          "sasFull"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sasFull": {
             "type": "boolean"
           }
         }

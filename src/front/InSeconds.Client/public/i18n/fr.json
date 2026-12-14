@@ -1013,7 +1013,10 @@
         "catalogue-refresh": "Extraits",
         "daily-generate-challenge": "Défi du jour",
         "daily-close-day": "Clôture du jour",
-        "players-purge-expired-tokens": "Purge RGPD"
+        "players-purge-expired-tokens": "Purge RGPD",
+        "catalogue-purge-suggestion-index": "Purge des suggestions",
+        "playlists-purge-challenges": "Purge des playlists",
+        "catalogue-youtube-clips": "Clips YouTube"
       },
       "jobTone": {
         "ok": "réussie",
@@ -1021,7 +1024,8 @@
         "error": "en échec",
         "running": "en cours",
         "none": "jamais lancée",
-        "late": "en retard"
+        "late": "en retard",
+        "off": "désactivée"
       },
       "ci": "Intégration continue",
       "grafana": "Grafana",
@@ -1043,6 +1047,11 @@
       "trackCount": "{{ count }} morceau",
       "tracksCount": "{{ count }} morceaux",
       "missingWaveforms": "Sans forme d'onde",
+      "youtubePending": "Clips YouTube en attente",
+      "youtubeQuota": "Quota YouTube épuisé, la recherche reprend à {{ at }}",
+      "lastSuggestion": "Dernière suggestion",
+      "lastSuggestionValue": "{{ at }} : {{ added }} déposé(s) sur {{ seen }} vu(s)",
+      "lastSuggestionFull": "sas plein",
       "nextChallenge": "Demain",
       "nextChallengeReady": "prêt · {{ count }} tirables",
       "nextChallengeGenerated": "déjà tiré",
@@ -1445,7 +1454,7 @@
         "summaryOff": "Contributeurs : {{ count }} · fermé",
         "enabled": "Propositions ouvertes",
         "maxSas": "Plafond du sas",
-        "maxSasHelp": "Au-delà de ce nombre de morceaux à traiter dans « À valider », les propositions ne s'y ajoutent plus (le contributeur voit toujours « Reçu »).",
+        "maxSasHelp": "Au-delà de ce nombre de morceaux à traiter dans « À valider », ni les suggestions automatiques ni les propositions des contributeurs ne s'y ajoutent plus (le contributeur voit toujours « Reçu »).",
         "people": "Contributeurs",
         "peopleLink": "{{ count }} · voir dans Joueurs ›",
         "week": "Propositions cette semaine",

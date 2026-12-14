@@ -106,56 +106,19 @@ public class RefreshPreviewsHandlerTests
         Assert.Equal(Now, track.RankUpdatedAt);
     }
 
-    // ---------- Revérifier les manquants (tâche manuelle et bouton de l'admin) ----------
+    // ---------- Revérifier les manquants (bouton de l'admin) ----------
 
-    private Task<MissingPreviewsRecheckResult> RecheckMissingAsync() =>
-        RecheckMissingPreviewsHandler.Handle(
-            new RecheckMissingPreviews(), _store, _deezer, _time, new MutableMonitor(new RefreshOptions { BatchDelay = TimeSpan.Zero }),
-            NullLogger<RecheckMissingPreviews>.Instance, Ct);
+    private async Task RecheckMissingAsync()
+    {
+        var missing = (await _store.ListRefreshCandidatesAsync(Ct)).Where(t => t.PreviewStatus == PreviewStatus.Missing).ToList();
+        await PreviewRechecker.RecheckAsync(missing, _store, _deezer, _time, new RefreshOptions { BatchDelay = TimeSpan.Zero }, Ct);
+    }
 
     private static TrackMetadataLookup.Found WithPreview(long id) =>
         new(new DeezerTrack(id, "A", "T", "https://p.mp3", null, 2000, 100, null));
 
     private static TrackMetadataLookup.Found WithoutPreview(long id) =>
         new(new DeezerTrack(id, "A", "T", null, null, 2000, 100, null));
-
-    [Fact]
-    public async Task RecheckMissing_NeRegardeQueLesManquantsActifs()
-    {
-        _store.Add(1, PreviewStatus.Missing);
-        _store.Add(2, PreviewStatus.Available);
-        _store.Add(3, PreviewStatus.Missing).Disable(Now);
-        _deezer.Reply(1, WithPreview(1));
-
-        var result = await RecheckMissingAsync();
-
-        Assert.Equal([1L], _deezer.Requested);
-        Assert.Equal(new MissingPreviewsRecheckResult(1, 1, 0, 0), result);
-    }
-
-    [Fact]
-    public async Task RecheckMissing_CompteLesRetrouvesLesToujoursManquantsEtLesSansReponse()
-    {
-        var recovered = _store.Add(1, PreviewStatus.Missing);
-        var still = _store.Add(2, PreviewStatus.Missing);
-        var silent = _store.Add(3, PreviewStatus.Missing);
-        var gone = _store.Add(4, PreviewStatus.Missing);
-        _deezer.Reply(1, WithPreview(1));
-        _deezer.Reply(2, WithoutPreview(2));
-        _deezer.Reply(3, new TrackMetadataLookup.Unavailable());
-        _deezer.Reply(4, new TrackMetadataLookup.NotFound());
-        _store.Vanished.Add(4);
-
-        var result = await RecheckMissingAsync();
-
-        // Le morceau supprimé pendant le contrôle ne compte ni retrouvé ni manquant ; la réponse manquante laisse l'état tel quel.
-        Assert.Equal(new MissingPreviewsRecheckResult(4, 1, 1, 1), result);
-        Assert.Equal(PreviewStatus.Available, recovered.PreviewStatus);
-        Assert.Equal(PreviewStatus.Missing, still.PreviewStatus);
-        Assert.Equal(PreviewStatus.Missing, silent.PreviewStatus);
-        Assert.Equal(PreviewStatus.Missing, gone.PreviewStatus);
-        Assert.Equal(new Dictionary<string, int> { ["checked"] = 4, ["recovered"] = 1, ["stillMissing"] = 1, ["failed"] = 1 }, result.ToReport());
-    }
 
     [Fact]
     public async Task RecheckMissing_UnExtraitRetrouve_EfaceLaDateManquantDepuis()
@@ -667,9 +630,6 @@ public class RefreshPreviewsHandlerTests
 
         public Task<IReadOnlyList<Track>> ListByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Track>>([.. _tracks.Where(t => ids.Contains(t.Id))]);
-
-        public Task<IReadOnlyList<Track>> ListMissingPreviewTracksAsync(CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<Track>>([.. _tracks.Where(t => !t.IsDisabled && t.PreviewStatus == PreviewStatus.Missing)]);
 
         public Task<Genre> FindOrAddGenreByNameAsync(string name, CancellationToken ct) => throw new NotSupportedException();
 

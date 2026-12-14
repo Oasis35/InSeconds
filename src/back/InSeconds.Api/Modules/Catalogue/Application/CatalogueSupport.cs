@@ -424,10 +424,6 @@ internal static partial class CatalogueLog
         Message = "Relire les fans : {Queued} candidat(s) mis en file.")]
     public static partial void ArtistFansRereadQueued(ILogger logger, int queued);
 
-    [LoggerMessage(EventId = 1230, Level = LogLevel.Information,
-        Message = "Revérification des extraits manquants : {CheckedCount} contrôlé(s), {Recovered} redevenu(s) disponible(s), {StillMissing} toujours manquant(s), {Failed} sans réponse de Deezer.")]
-    public static partial void MissingPreviewsRechecked(ILogger logger, int checkedCount, int recovered, int stillMissing, int failed);
-
     [LoggerMessage(EventId = 1231, Level = LogLevel.Information,
         Message = "Suggestions : interrupteur fermé, rien n'est lu.")]
     public static partial void SuggestionsDisabled(ILogger logger);

@@ -16,6 +16,7 @@ import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.c
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
+import { AutoStartPlay } from '../../data-access/auto-start.resolver';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { PlaylistPlayStore } from '../../data-access/playlist-play.store';
 import { PlayEndComponent } from '../../ui/play-end/play-end.component';
@@ -50,6 +51,8 @@ export class PlayPage {
   private readonly chrome = inject(ShellChromeStore);
   /** Arrivée par le ▶ de « Tes playlists » : le jeu part tout de suite sur le premier morceau, sans l'écran d'arrivée. */
   private autoStart = inject(Router).getCurrentNavigation()?.extras.state?.['autoStart'] === true;
+  /** Le défi et la partie déjà lus par la route (`autoStartResolver`) : la manche part sans écran d'arrivée ni de chargement. */
+  private readonly preloaded: AutoStartPlay | null = inject(ActivatedRoute).snapshot?.data?.['autoStart'] ?? null;
 
   /** Le message sous « Jouer » quand la partie n'a pas pu se créer. */
   protected readonly startFailureKey = computed(() => {
@@ -65,6 +68,10 @@ export class PlayPage {
   protected readonly endRows = computed(() => rowsOfAnswers(this.store.answers()));
 
   constructor() {
+    if (this.preloaded) {
+      this.autoStart = false;
+      this.store.resume(this.preloaded.challenge, this.preloaded.play);
+    }
     effect(() => {
       const code = this.code();
       // Le défi tiré par « Tirer 5 autres » est déjà lu : l'adresse change, la page ne recharge rien.

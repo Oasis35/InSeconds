@@ -7,9 +7,12 @@ import { fakeJobsApi, provideJobsApiFake } from './testing/fake-jobs-api';
 import { FAKE_SYSTEM_INFO, FakeGithubCiApi, FakeSystemApi, fakeGithubCiApi, fakeSystemApi, provideSystemApisFake } from './testing/fake-system-apis';
 
 const COMMIT = FAKE_SYSTEM_INFO.commit as string;
-const NIGHT_JOBS = ['catalogue-refresh', 'daily-generate-challenge', 'daily-close-day', 'players-purge-expired-tokens'];
+const NIGHT_JOBS = [
+  'catalogue-refresh', 'daily-generate-challenge', 'daily-close-day', 'catalogue-purge-suggestion-index', 'players-purge-expired-tokens',
+  'playlists-purge-challenges', 'catalogue-youtube-clips',
+];
 
-/** Les quatre tâches de la nuit, réussies cette nuit (avant la lecture figée à 09 h 30) ; `skip` en retire. */
+/** Les tâches de la nuit, réussies cette nuit (avant la lecture figée à 09 h 30) ; `skip` en retire. */
 function freshRuns(...skip: string[]): JobLastRun[] {
   return NIGHT_JOBS.filter(id => !skip.includes(id))
     .map(id => ({ id, state: 'succeeded' as const, at: '2026-11-04T00:05:00Z', result: null, errorCode: null, retryAt: null, nextRunAt: null }));
@@ -51,7 +54,7 @@ describe('SystemStore', () => {
     expect(github.latestRun.mock.calls.map(c => c[0])).toEqual(['main', 'env/staging']);
     expect(store.branchHead()).toBe(COMMIT);
     expect(store.verdict()).toBe('aligned');
-    expect(store.jobs()?.map(j => j.id)).toHaveLength(4);
+    expect(store.jobs()?.map(j => j.id)).toHaveLength(7);
     expect(store.catalogue()).toEqual({ missingPreviewCount: 0, missingWaveformCount: 0 });
     expect(store.nextChallengeState()).toEqual({ kind: 'ready', eligibleCount: 212, generated: false });
     expect(store.alerts()).toBe(0);
@@ -137,7 +140,7 @@ describe('SystemStore', () => {
     const staging = await create({
       build: { branch: 'env/staging' }, system: { getInfo: vi.fn(() => Promise.resolve(never)) },
       github: { latestRun: vi.fn(branch => Promise.resolve({ branch, headSha: COMMIT, state: 'success' as const, url: '' })) },
-      runs: freshRuns('catalogue-refresh'),
+      runs: freshRuns('catalogue-refresh', 'catalogue-youtube-clips'),
     });
     expect(staging.backupExpected()).toBe(false);
     expect(staging.alerts()).toBe(0);
@@ -157,9 +160,9 @@ describe('SystemStore', () => {
     expect(store.alertList()).toEqual([{ key: 'jobLate', subject: 'daily-close-day' }]);
   });
 
-  it('au staging, catalogue-refresh ne tourne pas : son absence n\'alerte pas', async () => {
+  it('au staging, catalogue-refresh et catalogue-youtube-clips ne tournent pas : son absence n\'alerte pas', async () => {
     const store = await create({
-      build: { branch: 'env/staging' }, runs: freshRuns('catalogue-refresh'),
+      build: { branch: 'env/staging' }, runs: freshRuns('catalogue-refresh', 'catalogue-youtube-clips'),
       github: { latestRun: vi.fn(branch => Promise.resolve({ branch, headSha: COMMIT, state: 'success' as const, url: '' })) },
     });
 

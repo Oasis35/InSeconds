@@ -36,13 +36,13 @@ public sealed class ClipSearchOptions
     public int EffectiveMaxSearchesPerRun => MaxSearchesPerRun > 0 ? MaxSearchesPerRun : DefaultMaxSearchesPerRun;
 
     /// <summary>
-    /// Un intervalle de 1 à <see cref="MaxCheckIntervalDays"/> jours : une valeur hors limites (jamais au démarrage, qui la refuse) retombe sur 7 jours. La tâche ne
-    /// passe qu'une fois par semaine : un clip n'est relu qu'au premier mardi après l'intervalle, soit au pire intervalle + 7 jours, et la promesse est de 30 jours.
+    /// Un intervalle de 1 à <see cref="MaxCheckIntervalDays"/> jours : une valeur hors limites (jamais au démarrage, qui la refuse) retombe sur 7 jours. La tâche
+    /// passe chaque nuit : un clip est relu au premier passage après l'intervalle, soit au pire intervalle + 1 jour, et la promesse est de 30 jours.
     /// </summary>
     public int EffectiveCheckIntervalDays => IsValidCheckIntervalDays(CheckIntervalDays) ? CheckIntervalDays : DefaultCheckIntervalDays;
 
-    /// <summary>30 jours de promesse, moins une semaine de cadence de la tâche, moins un jour de marge.</summary>
-    public const int MaxCheckIntervalDays = 22;
+    /// <summary>30 jours de promesse, moins un jour de cadence de la tâche, moins un jour de marge.</summary>
+    public const int MaxCheckIntervalDays = 28;
 
     public static bool IsValidCheckIntervalDays(int days) => days is >= 1 and <= MaxCheckIntervalDays;
 }
@@ -95,6 +95,22 @@ public sealed class SearchQuotaGate(TimeProvider time)
             {
                 Roll();
                 return _exhausted;
+            }
+        }
+    }
+
+    /// <summary>Quand la porte rouvre (le prochain minuit heure du Pacifique, en UTC) ; <c>null</c> quand elle est ouverte.</summary>
+    public DateTimeOffset? ResumesAt
+    {
+        get
+        {
+            lock (_lock)
+            {
+                Roll();
+                if (!_exhausted)
+                    return null;
+                var midnight = _day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+                return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(midnight, Pacific), TimeSpan.Zero);
             }
         }
     }
@@ -170,7 +186,7 @@ public sealed class SearchQuotaGate(TimeProvider time)
 public sealed record LookupCandidateVideos(IReadOnlyList<int> CandidateIds);
 
 /// <summary>
-/// Lance un passage de recherche des clips (tâche <c>catalogue-find-clips</c>, bouton de Sources, <c>/jobs</c>). <paramref name="Manual"/> :
+/// Lance un passage de recherche des clips (tâche <c>catalogue-youtube-clips</c>, bouton de Sources). <paramref name="Manual"/> :
 /// le bouton de Sources ignore <c>FindClipsEnabled</c> (la tâche et la recherche à la lecture le respectent) ; tous exigent <c>Enabled</c> et une clé.
 /// </summary>
 public sealed record FindClips(bool Manual = false);
@@ -411,18 +427,12 @@ public static class FindClipsHandler
 }
 
 /// <summary>
-/// Tâche <c>catalogue-find-clips</c> : tous les jours à 6 h 30 UTC (30 minutes à 1 h 30 avant la remise à zéro du quota YouTube, à minuit heure du
-/// Pacifique), jamais au staging. Se lance aussi à la main depuis <c>/jobs</c> (elle respecte alors <c>FindClipsEnabled</c> : le bouton de Sources, lui,
-/// l'ignore). Interrupteur fermé ou clé absente : rapport <c>enabled: 0</c>, sans échec.
+/// La recherche de clips de <see cref="YoutubeClipsJob"/>. Elle respecte <c>FindClipsEnabled</c> (le bouton de Sources, lui, l'ignore). Interrupteur fermé
+/// ou clé absente : rapport <c>enabled: 0</c>, sans échec.
 /// </summary>
-public sealed class FindClipsJob(IMessageBus bus) : IScheduledJob
+public sealed class FindClipsRunner(IMessageBus bus)
 {
-    public const string Id = "catalogue-find-clips";
-    public const string DefaultCron = "30 6 * * *";
-
-    [DisableConcurrentExecution(timeoutInSeconds: 600)]
-    [AutomaticRetry(Attempts = 0)]
-    public async Task<object?> RunAsync(CancellationToken cancellationToken)
+    public async Task<Dictionary<string, int>> RunAsync(CancellationToken cancellationToken)
     {
         var result = await bus.InvokeAsync<FindClipsReport>(new FindClips(), cancellationToken);
         return result.ToReport();

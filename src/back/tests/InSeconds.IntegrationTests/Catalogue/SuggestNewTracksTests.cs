@@ -1,12 +1,14 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using InSeconds.Api.Modules.Catalogue.Application;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
 
 namespace InSeconds.IntegrationTests.Catalogue;
 
 /// <summary>
-/// La tâche <c>catalogue-suggest-new</c> : elle lit des playlists Deezer et dépose dans le sas les morceaux qui ne sont pas déjà connus, dans la
+/// Le passage de suggestion (<c>SuggestNewTracks</c>) : elle lit des playlists Deezer et dépose dans le sas les morceaux qui ne sont pas déjà connus, dans la
 /// limite des plafonds. Le faux Deezer répond à <c>/playlist/777/tracks</c> par la liste que chaque test pose.
 /// </summary>
 public class SuggestNewTracksTests(PostgresFixture postgres)
@@ -46,7 +48,8 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     private static async Task<Dictionary<string, int>> RunAsync(CatalogueApi app)
     {
         await using var scope = app.Api.Services.CreateAsyncScope();
-        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<SuggestNewTracksJob>().RunAsync(Ct));
+        var result = await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<SuggestionRunResult>(new SuggestNewTracks(), Ct);
+        return result.ToReport();
     }
 
     private static Task<long> SuggestedAsync(CatalogueApi app) =>
@@ -63,6 +66,24 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
         Assert.Equal(0, report["enabled"]);
         Assert.Equal(0, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
         Assert.DoesNotContain(app.Deezer.Requests, r => r.StartsWith("/playlist/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task EtatDuCatalogue_GardeLeDernierPassage_EtRienAvantLePremier()
+    {
+        await using var app = await CreateAsync(enabled: true);
+        ServePlaylist(app, Item(101, "Art A", "Song One", 900_000), Item(102, "Art B", "Song Two", 800_000));
+
+        var before = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Null(before!.LastSuggestion);
+
+        var report = await RunAsync(app);
+
+        var after = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.NotNull(after!.LastSuggestion);
+        Assert.Equal(report["added"], after.LastSuggestion.Added);
+        Assert.Equal(report["seen"], after.LastSuggestion.Seen);
+        Assert.False(after.LastSuggestion.SasFull);
     }
 
     [Fact]
@@ -180,7 +201,7 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     [Fact]
     public async Task SasPlein_NeLitRienChezDeezer()
     {
-        await using var app = await CreateAsync(enabled: true, ("Catalogue:Suggestions:MaxToTreat", "1"));
+        await using var app = await CreateAsync(enabled: true, ("Catalogue:Contributions:MaxSasToTreat", "1"));
         await app.Api.ExecuteAsync(
             "INSERT INTO catalogue.candidates (id, deezer_track_id, status, preview_status, created_at) VALUES (nextval('catalogue.candidates_hilo'), 5, 0, 0, now())");
         ServePlaylist(app, Item(101, "Art A", "Song One", 900_000));
@@ -193,7 +214,7 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Piege16_DeezerIndisponible_LaTacheEchoueSansRienDeposer()
+    public async Task Piege16_DeezerIndisponible_RienDeposeEtAucuneListeLue()
     {
         await using var app = await CreateAsync(enabled: true);
         app.Deezer.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
@@ -204,7 +225,9 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
                 }
                 : null);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(app));
+        var report = await RunAsync(app);
+
+        Assert.Equal(0, report["listsRead"]);
 
         Assert.Equal(0L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
     }

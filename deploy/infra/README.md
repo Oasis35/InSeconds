@@ -190,13 +190,14 @@ d'échec (alerte immédiate). Le contrôle est créé au premier signal (`?creat
 | `daily-generate-challenge` | API, tâche Hangfire | 0 h 00 (un nouvel essai toutes les 10 min si le pool manque : chaque essai raté envoie `/fail`) |
 | `daily-close-day` | API, tâche Hangfire | 0 h 05 |
 | `catalogue-refresh` | API, tâche Hangfire | 23 h 00 |
-| `catalogue-suggest-new` | API, tâche Hangfire (hebdomadaire : le contrôle attend un signal par semaine) | lundi 9 h 00 |
-| `players-purge-expired-tokens` | API, tâche Hangfire (jetons, appareils, comptes inactifs) | 3 h 30 |
-| `playlists-purge-challenges` | API, tâche Hangfire (défis sur playlist sans partie depuis 90 jours) | 3 h 45 |
+| `catalogue-youtube-clips` | API, tâche Hangfire (recherche et vérification des clips) | 8 h 15 |
+| `catalogue-purge-suggestion-index` | API, tâche Hangfire (index local des suggestions) | 3 h 30 |
+| `players-purge-expired-tokens` | API, tâche Hangfire (jetons, appareils, comptes inactifs) | 3 h 35 |
+| `playlists-purge-challenges` | API, tâche Hangfire (défis sur playlist sans partie depuis 90 jours) | 3 h 40 |
 | `inseconds-backup` | `backup.sh` (timer systemd) | 3 h 00 |
 | `inseconds-backup-restore` | `backup-verify.sh` (timer systemd), contrôle de restauration | 4 h 00 |
 
-Un lancement depuis `/jobs` (« Déclencher maintenant ») envoie aussi son signal, sauf pour `catalogue-recheck-missing-previews` et `catalogue-reread-artist-fans` (jamais planifiées, lancées à la main : aucun contrôle ici) et `catalogue-purge-suggestion-index` (planifiée, mais sans contrôle : une nuit sans purge ne casse rien).
+Un lancement depuis `/jobs` (« Déclencher maintenant ») envoie aussi son signal.
 
 **Staging.** Il a son propre projet healthchecks.io, « [Dev]InSeconds », avec sa propre clé de ping dans
 `~/apps/InSeconds-staging/.env.staging` (`HEALTHCHECKS_PING_KEY`, cf. `.env.staging.example`). Les contrôles y portent

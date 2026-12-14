@@ -69,4 +69,4 @@ Le dépôt est public : une capture de l'app qui montrerait une pochette y stock
 ## Rappels
 
 - Deezer peut couper l'accès à tout moment, sans préavis (art. II c). Il n'existe ni API payante ni certification.
-- Quota d'environ 50 requêtes par 5 s : respecté par `catalogue-refresh` (lots de 10 toutes les 1,5 s, piège 16) ; `catalogue-suggest-new` fait une requête par liste suivie, puis la lecture des candidats déposés passe par les mêmes lots espacés ; elle lit aussi les fans de l'artiste, **un appel `/artist/{id}` par artiste distinct** après une pause d'un lot (`Refresh:BatchDelay`), jamais deux lots à la fois (file locale `Sequential`).
+- Quota d'environ 50 requêtes par 5 s : respecté par `catalogue-refresh` (lots de 10 toutes les 1,5 s, piège 16) ; le passage de suggestion (bouton « Lancer maintenant » de Sources) fait une requête par liste suivie, puis la lecture des candidats déposés passe par les mêmes lots espacés ; elle lit aussi les fans de l'artiste, **un appel `/artist/{id}` par artiste distinct** après une pause d'un lot (`Refresh:BatchDelay`), jamais deux lots à la fois (file locale `Sequential`).

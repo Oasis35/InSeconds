@@ -3535,6 +3535,9 @@ export interface CastVote {
 export interface CatalogueHealthResponse {
     missingPreviewCount: number;
     missingWaveformCount: number;
+    youtubeQuotaResumesAt?: Date | undefined;
+    youtubePendingCount?: number | undefined;
+    lastSuggestion?: LastSuggestionResponse | undefined;
 
     [key: string]: any;
 }
@@ -4019,6 +4022,15 @@ export interface UpdateYoutubeSettings {
 export interface YoutubeSettingsResponse {
     enabled: boolean;
     findClipsEnabled: boolean;
+
+    [key: string]: any;
+}
+
+export interface LastSuggestionResponse {
+    at: Date;
+    added: number;
+    seen: number;
+    sasFull: boolean;
 
     [key: string]: any;
 }

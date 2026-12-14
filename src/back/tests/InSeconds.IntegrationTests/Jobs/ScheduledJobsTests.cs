@@ -15,16 +15,12 @@ public class ScheduledJobsTests(PostgresFixture postgres)
     private static readonly Dictionary<string, string> ExpectedJobs = new()
     {
         ["catalogue-refresh"] = "0 23 * * *",
-        ["catalogue-purge-suggestion-index"] = "15 3 * * *",
-        ["catalogue-find-clips"] = "30 6 * * *",
-        ["catalogue-check-clips"] = "0 5 * * 2",
-        ["catalogue-recheck-missing-previews"] = Cron.Never(),
-        ["catalogue-reread-artist-fans"] = Cron.Never(),
-        ["catalogue-suggest-new"] = "0 9 * * 1",
+        ["catalogue-purge-suggestion-index"] = "30 3 * * *",
+        ["catalogue-youtube-clips"] = "15 8 * * *",
         ["daily-close-day"] = "5 0 * * *",
         ["daily-generate-challenge"] = "0 0 * * *",
-        ["players-purge-expired-tokens"] = "30 3 * * *",
-        ["playlists-purge-challenges"] = "45 3 * * *",
+        ["players-purge-expired-tokens"] = "35 3 * * *",
+        ["playlists-purge-challenges"] = "40 3 * * *",
     };
 
     [Fact]
@@ -37,6 +33,16 @@ public class ScheduledJobsTests(PostgresFixture postgres)
 
         Assert.Equal(ExpectedJobs.OrderBy(j => j.Key), declared.OrderBy(j => j.Key));
         Assert.Equal(ExpectedJobs.Keys.Order(), RecurringJobs(api).Select(job => job.Id).Order());
+    }
+
+    [Fact]
+    public async Task ToutesLesTachesPlanifiees_SignalentHealthchecks()
+    {
+        await using var api = new ApiFactory(await postgres.CreateDatabaseAsync());
+
+        var silent = api.Services.GetServices<ScheduledJobDefinition>().Where(definition => !definition.SignalHealthchecks).Select(definition => definition.Id);
+
+        Assert.Empty(silent);
     }
 
     [Fact]
@@ -81,8 +87,10 @@ public class ScheduledJobsTests(PostgresFixture postgres)
         var jobs = RecurringJobs(staging).ToDictionary(job => job.Id);
 
         Assert.Equal(Cron.Never(), jobs["catalogue-refresh"].Cron);
-        Assert.Equal(Cron.Never(), jobs["catalogue-suggest-new"].Cron);
-        Assert.Equal("0 4 * * *", jobs["players-purge-expired-tokens"].Cron);
+        Assert.Equal(Cron.Never(), jobs["catalogue-youtube-clips"].Cron);
+        Assert.Equal("0 4 * * *", jobs["catalogue-purge-suggestion-index"].Cron);
+        Assert.Equal("5 4 * * *", jobs["players-purge-expired-tokens"].Cron);
+        Assert.Equal("10 4 * * *", jobs["playlists-purge-challenges"].Cron);
         // La génération du défi n'appelle pas Deezer : elle tourne aussi sur le staging. Entre minuit et 0 h 30, le premier
         // « Commencer » génère le défi à la volée.
         Assert.Equal("30 0 * * *", jobs["daily-generate-challenge"].Cron);

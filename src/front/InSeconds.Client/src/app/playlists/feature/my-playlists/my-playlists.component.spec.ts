@@ -62,6 +62,20 @@ describe('MyPlaylistsComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/p', 'ABCD2345'], { state: { autoStart: true } });
   });
 
+  it('▶ reste en chargement jusqu\'à l\'ouverture du jeu : un second ▶ ne tire rien de plus', async () => {
+    const { fixture, play, navigate } = render(many(2));
+    let opened!: () => void;
+    navigate.mockImplementation(() => new Promise<boolean>(resolve => { opened = () => resolve(true); }));
+
+    await play(0);
+    await play(1);
+
+    expect(api.calls).toEqual(['redraw:C1']);
+    opened();
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it('▶ prévient avant de jouer quand la playlist relue dépasse le plafond, et « Autre playlist » ne lance rien', async () => {
     const { play, navigate } = render(many(1));
     api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 600, truncatedFrom: 1500, truncatedAt: 1200 } }];

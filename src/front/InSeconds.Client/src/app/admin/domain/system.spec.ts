@@ -55,12 +55,24 @@ describe('système (domaine)', () => {
     expect(jobTone(undefined)).toBe('none');
   });
 
-  it('les quatre tâches de la nuit, dans l\'ordre de la nuit, même celles que l\'API ne rend pas', () => {
+  it('les tâches de la nuit, dans l\'ordre de la nuit, même celles que l\'API ne rend pas', () => {
     const jobs = nightlyJobs([run('daily-close-day', 'failed'), run('catalogue-refresh', 'succeeded'), run('autre', 'failed')]);
 
     expect(jobs.map(j => [j.id, j.tone])).toEqual([
-      ['catalogue-refresh', 'ok'], ['daily-generate-challenge', 'none'], ['daily-close-day', 'error'], ['players-purge-expired-tokens', 'none'],
+      ['catalogue-refresh', 'ok'], ['daily-generate-challenge', 'none'], ['daily-close-day', 'error'], ['catalogue-purge-suggestion-index', 'none'],
+      ['players-purge-expired-tokens', 'none'], ['playlists-purge-challenges', 'none'], ['catalogue-youtube-clips', 'none'],
     ]);
+  });
+
+  it('clips YouTube : interrupteurs fermés (enabled: 0 aux deux étapes), la tâche est désactivée et jamais en retard', () => {
+    const off = { ...run('catalogue-youtube-clips', 'succeeded'), result: { find: { enabled: 0 }, check: { enabled: 0 } } };
+    const on = { ...run('catalogue-youtube-clips', 'succeeded'), result: { find: { enabled: 1 }, check: { enabled: 0 } } };
+
+    expect(jobTone(off)).toBe('off');
+    expect(jobTone(on)).toBe('ok');
+    const now = new Date('2026-11-04T09:00:00Z');
+    const old = { ...off, at: '2026-11-01T08:15:00Z' };
+    expect(nightlyJobs([old], now, NIGHTLY_JOBS).find(j => j.id === 'catalogue-youtube-clips')?.tone).toBe('off');
   });
 
   it('sauvegarde : à jour jusqu\'à 26 heures, manquée au-delà, aucune au staging', () => {
@@ -112,10 +124,11 @@ describe('système (domaine)', () => {
     expect(tone([{ ...run('catalogue-refresh', 'processing'), at: at(40).at }])).toBe('running');
   });
 
-  it('les tâches attendues : les quatre en prod, trois au staging (pas catalogue-refresh), aucune en local', () => {
+  it('les tâches attendues : toutes en prod, cinq au staging (ni catalogue-refresh ni les clips YouTube), aucune en local', () => {
     expect(expectedNightlyJobs('main')).toEqual(NIGHTLY_JOBS);
     expect(expectedNightlyJobs('env/staging')).not.toContain('catalogue-refresh');
-    expect(expectedNightlyJobs('env/staging')).toHaveLength(3);
+    expect(expectedNightlyJobs('env/staging')).not.toContain('catalogue-youtube-clips');
+    expect(expectedNightlyJobs('env/staging')).toHaveLength(5);
     expect(expectedNightlyJobs(null)).toEqual([]);
   });
 

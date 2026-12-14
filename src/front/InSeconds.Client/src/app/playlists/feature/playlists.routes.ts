@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { providePlaylistsApi } from '../data-access/playlists.providers';
 import { provideGameplay } from '../../gameplay/feature/provide-gameplay';
+import { autoStartResolver } from '../data-access/auto-start.resolver';
 import { NewChallengePage } from './new-challenge/new-challenge.page';
 import { PlayPage } from './play/play.page';
 
@@ -24,6 +25,6 @@ export const PLAYLIST_PLAY_ROUTES: Routes = [
   {
     path: '',
     providers: [providePlaylistsApi(), provideGameplay()],
-    children: [{ path: ':code', component: PlayPage }],
+    children: [{ path: ':code', component: PlayPage, resolve: { autoStart: autoStartResolver } }],
   },
 ];

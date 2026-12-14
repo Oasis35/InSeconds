@@ -13,6 +13,7 @@ const JOB_ICON: Record<JobTone, { icon: string; color: string }> = {
   running: { icon: '…', color: 'var(--text-body)' },
   none: { icon: '·', color: 'var(--text-faint)' },
   late: { icon: '✗', color: 'var(--text-error)' },
+  off: { icon: '·', color: 'var(--text-faint)' },
 };
 
 const VERDICT_COLOR: Record<DeploymentVerdict, string> = {
@@ -168,6 +169,23 @@ export interface CiLine {
             <span class="tech-label">{{ 'admin.system.missingWaveforms' | translate }}</span>
             <span class="tech-value" data-testid="missing-waveforms" [style.color]="pool.missingWaveformCount > 0 ? 'var(--color-warn)' : null">{{ pool.missingWaveformCount }}</span>
           </p>
+          @if (pool.youtubePendingCount != null) {
+            <p class="tech-row">
+              <span class="tech-icon" aria-hidden="true" [style.color]="pool.youtubeQuotaResumesAt ? 'var(--color-warn)' : 'var(--text-faint)'">{{ pool.youtubeQuotaResumesAt ? '!' : '·' }}</span>
+              <span class="tech-label">{{ 'admin.system.youtubePending' | translate }}</span>
+              <span class="tech-value" data-testid="youtube-pending">{{ pool.youtubePendingCount }}</span>
+            </p>
+          }
+          @if (pool.youtubeQuotaResumesAt; as resumes) {
+            <p class="pl-4.5" style="color:var(--color-warn)" data-testid="youtube-quota">{{ 'admin.system.youtubeQuota' | translate: { at: (resumes | date: 'HH:mm') } }}</p>
+          }
+          @if (pool.lastSuggestion; as last) {
+            <p class="tech-row">
+              <span class="tech-icon" aria-hidden="true" style="color:var(--text-faint)">·</span>
+              <span class="tech-label">{{ 'admin.system.lastSuggestion' | translate }}</span>
+              <span class="tech-value" data-testid="last-suggestion">{{ 'admin.system.lastSuggestionValue' | translate: { at: (last.at | date: 'dd/MM HH:mm'), added: last.added, seen: last.seen } }}{{ last.sasFull ? (' · ' + ('admin.system.lastSuggestionFull' | translate)) : '' }}</span>
+            </p>
+          }
         </section>
       }
 

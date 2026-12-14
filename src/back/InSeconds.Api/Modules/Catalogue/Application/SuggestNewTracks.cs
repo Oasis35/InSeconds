@@ -11,7 +11,7 @@ using Wolverine.Attributes;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
-// Les suggestions du sas « À valider » : une tâche hebdomadaire lit des playlists éditoriales (et le palmarès) de Deezer et dépose dans le sas ceux
+// Les suggestions du sas « À valider » : un passage lancé depuis Sources lit des playlists éditoriales (et le palmarès) de Deezer et dépose dans le sas ceux
 // qui ne sont pas déjà connus. Le sas reste la seule porte du pool : rien n'y entre sans le clic de l'admin.
 
 /// <summary>Réglages des suggestions, relus à chaud (<c>Catalogue:Suggestions:*</c>).</summary>
@@ -20,7 +20,6 @@ public sealed class SuggestionOptions
     public const string Section = "Catalogue:Suggestions";
 
     public const int DefaultPerRun = 20;
-    public const int DefaultMaxToTreat = 40;
     public const int DefaultPerListFetch = 100;
 
     /// <summary>Interrupteur : fermé, la tâche ne lit rien chez Deezer et ne dépose rien (à ouvrir quand on veut le premier lot).</summary>
@@ -28,9 +27,6 @@ public sealed class SuggestionOptions
 
     /// <summary>Candidats déposés au plus à chaque passage.</summary>
     public int PerRun { get; set; } = DefaultPerRun;
-
-    /// <summary>Le sas ne reçoit rien tant qu'il contient déjà autant de candidats à traiter (ni écartés, ni introuvables).</summary>
-    public int MaxToTreat { get; set; } = DefaultMaxToTreat;
 
     /// <summary>Rang Deezer minimal d'un morceau suggéré ; 0 : aucun seuil (à calibrer sur le taux de réussite réel du pool).</summary>
     public int MinRank { get; set; }
@@ -54,12 +50,10 @@ public sealed class SuggestionOptions
 
     public int EffectivePerRun => PerRun > 0 ? PerRun : DefaultPerRun;
 
-    public int EffectiveMaxToTreat => MaxToTreat > 0 ? MaxToTreat : DefaultMaxToTreat;
-
     public int EffectivePerListFetch => PerListFetch is > 0 and <= 500 ? PerListFetch : DefaultPerListFetch;
 }
 
-/// <summary>Lance un passage de suggestion (tâche <c>catalogue-suggest-new</c>).</summary>
+/// <summary>Lance un passage de suggestion (bouton « Lancer maintenant » de Sources).</summary>
 public sealed record SuggestNewTracks;
 
 /// <summary>Compte rendu du passage, lu par <c>/jobs</c>.</summary>
@@ -139,8 +133,8 @@ public static class SuggestNewTracksHandler
     [NonTransactional]
     public static async Task<(SuggestionRunResult, OutgoingMessages)> Handle(
         SuggestNewTracks command, ICandidateStore candidates, ICatalogueStore catalogue, IFollowedPlaylistStore followed, ITrackListSource deezer,
-        IOptionsMonitor<SuggestionOptions> suggestions, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
-        ILogger<SuggestNewTracks> logger, CancellationToken ct)
+        IOptionsMonitor<SuggestionOptions> suggestions, IOptionsMonitor<ContributionOptions> contributions, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
+        LastSuggestionRun lastRun, ILogger<SuggestNewTracks> logger, CancellationToken ct)
     {
         var outgoing = new OutgoingMessages();
         var options = suggestions.CurrentValue;
@@ -150,11 +144,15 @@ public static class SuggestNewTracksHandler
             return (SuggestionRunResult.Disabled, outgoing);
         }
 
-        var room = options.EffectiveMaxToTreat - await candidates.CountToTreatAsync(ct);
+        // Un seul plafond du sas, celui de l'écran Sources, partagé avec les propositions des contributeurs.
+        var maxToTreat = contributions.CurrentValue.EffectiveMaxSasToTreat;
+        var room = maxToTreat - await candidates.CountToTreatAsync(ct);
         if (room <= 0)
         {
-            CatalogueLog.SuggestionsSasFull(logger, options.EffectiveMaxToTreat);
-            return (SuggestionRunResult.Disabled with { Enabled = true, SasFull = true }, outgoing);
+            CatalogueLog.SuggestionsSasFull(logger, maxToTreat);
+            var full = SuggestionRunResult.Disabled with { Enabled = true, SasFull = true };
+            lastRun.Record(time.GetUtcNow(), full);
+            return (full, outgoing);
         }
 
         var limit = options.EffectivePerListFetch;
@@ -236,26 +234,7 @@ public static class SuggestNewTracksHandler
         var result = new SuggestionRunResult(
             true, listsRead, lookups.Count - listsRead, tracks.Count, created.Count, skippedKnown, noPreview, belowRank, otherVersion, false);
         CatalogueLog.SuggestionsRun(logger, result.ListsRead, result.ListsFailed, result.Seen, result.Added, result.Known);
+        lastRun.Record(time.GetUtcNow(), result);
         return (result, outgoing);
-    }
-}
-
-/// <summary>
-/// Tâche <c>catalogue-suggest-new</c> : le lundi à 9 h UTC, jamais au staging (même IP, même quota Deezer, piège 16). Se lance aussi à la main depuis
-/// <c>/jobs</c>. Interrupteur <c>Catalogue:Suggestions:Enabled</c> fermé par défaut. Échoue (visible dans <c>/jobs</c>) si aucune liste n'a répondu.
-/// </summary>
-public sealed class SuggestNewTracksJob(IMessageBus bus) : IScheduledJob
-{
-    public const string Id = "catalogue-suggest-new";
-    public const string DefaultCron = "0 9 * * 1";
-
-    [DisableConcurrentExecution(timeoutInSeconds: 600)]
-    [AutomaticRetry(Attempts = 0)]
-    public async Task<object?> RunAsync(CancellationToken cancellationToken)
-    {
-        var result = await bus.InvokeAsync<SuggestionRunResult>(new SuggestNewTracks(), cancellationToken);
-        if (result is { Enabled: true, SasFull: false, ListsRead: 0 })
-            throw new InvalidOperationException("Aucune liste Deezer n'a pu être lue (sans réponse ou supprimée) : rien n'a été suggéré.");
-        return result.ToReport();
     }
 }

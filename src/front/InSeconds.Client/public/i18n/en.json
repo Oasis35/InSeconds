@@ -1013,7 +1013,10 @@
         "catalogue-refresh": "Previews",
         "daily-generate-challenge": "Daily challenge",
         "daily-close-day": "Day closing",
-        "players-purge-expired-tokens": "GDPR purge"
+        "players-purge-expired-tokens": "GDPR purge",
+        "catalogue-purge-suggestion-index": "Suggestions purge",
+        "playlists-purge-challenges": "Playlists purge",
+        "catalogue-youtube-clips": "YouTube clips"
       },
       "jobTone": {
         "ok": "succeeded",
@@ -1021,7 +1024,8 @@
         "error": "failed",
         "running": "running",
         "none": "never run",
-        "late": "late"
+        "late": "late",
+        "off": "switched off"
       },
       "ci": "Continuous integration",
       "grafana": "Grafana",
@@ -1043,6 +1047,11 @@
       "trackCount": "{{ count }} track",
       "tracksCount": "{{ count }} tracks",
       "missingWaveforms": "No waveform",
+      "youtubePending": "YouTube clips waiting",
+      "youtubeQuota": "YouTube quota used up, searching resumes at {{ at }}",
+      "lastSuggestion": "Last suggestion",
+      "lastSuggestionValue": "{{ at }}: {{ added }} added out of {{ seen }} seen",
+      "lastSuggestionFull": "sas full",
       "nextChallenge": "Tomorrow",
       "nextChallengeReady": "ready · {{ count }} eligible",
       "nextChallengeGenerated": "already drawn",
@@ -1445,7 +1454,7 @@
         "summaryOff": "Contributors: {{ count }} · closed",
         "enabled": "Proposals open",
         "maxSas": "Queue cap",
-        "maxSasHelp": "Above this many tracks to review in \"To review\", proposals are no longer added to it (the contributor still sees \"Received\").",
+        "maxSasHelp": "Above this many tracks to review in \"To review\", neither automatic suggestions nor contributor proposals are added to it (the contributor still sees \"Received\").",
         "people": "Contributors",
         "peopleLink": "{{ count }} · see in Players ›",
         "week": "Proposals this week",

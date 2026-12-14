@@ -47,6 +47,21 @@ describe('PlaylistPlayStore', () => {
     expect(guests).toBe(0);
   });
 
+  it('reprendre une partie déjà créée ouvre la manche sans appeler l\'API ni passer par l\'arrivée', async () => {
+    store.resume(PLAY_CHALLENGE, PLAY_STARTED);
+
+    expect(store.phase()).toBe('playing');
+    expect(store.position()).toBe(1);
+    expect(store.sessionId()).toBe(7);
+    expect(api.calls.filter(c => c.startsWith('view:') || c.startsWith('start:'))).toEqual([]);
+  });
+
+  it('reprendre une partie déjà finie rend la fin', () => {
+    store.resume(PLAY_CHALLENGE, { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)] });
+
+    expect(store.phase()).toBe('ended');
+  });
+
   it('un lien inconnu ou une lecture en échec ont chacun leur état', async () => {
     api.view = { kind: 'not_found' };
     await store.load('ZZZZ');

@@ -136,7 +136,7 @@ describe('CandidateIndicatorsComponent', () => {
   it('la pastille Deezer garde sa colonne de PC, à côté de celle de nos joueurs, même seule', () => {
     const { q } = render(candidate({ rank: 10, artistFans: 5, artistFoundPercent: null }));
 
-    expect(q('candidate-data-deezer')!.parentElement!.className).toContain('lg:w-44');
+    expect(q('candidate-data-deezer')!.parentElement!.className).toContain('lg:w-40');
   });
 
   it('la pastille Deezer est un bloc à fond violet léger, même seule, sur téléphone et sur PC', () => {
@@ -260,6 +260,18 @@ describe('CandidateIndicatorsComponent', () => {
       expect(q('candidate-youtube-row')!.className).toContain('2xl:hidden');
       expect(q('candidate-indicators')!.querySelector('.\\32 xl\\:w-52')).not.toBeNull();
       expect(el.querySelectorAll('button')).toHaveLength(2);
+    });
+
+    it('colonnes alignées sur PC : chaque emplacement garde sa largeur (shrink-0), « nos joueurs » tient vote et taux, la seconde rangée se cale sous Deezer', () => {
+      const { q } = render(candidate({ ...withVideo, rank: 5, inVote: true, votes: { yes: 1, no: 0, unknown: 1 }, artistFoundPercent: 78 }), false, { videosConfigured: true, video: videoDetail() });
+      const slots = Array.from(q('candidate-indicators')!.querySelectorAll(':scope > span')).map(s => s.className);
+
+      expect(slots[0]).toContain('lg:w-40');
+      expect(slots[0]).toContain('lg:shrink-0');
+      expect(slots[1]).toContain('lg:shrink-0');
+      expect(slots[2]).toContain('2xl:shrink-0');
+      expect(slots[2]).toContain('justify-start');
+      expect(q('candidate-youtube-row')!.className).toContain('lg:col-start-5');
     });
 
     it('chaque data-testid est unique dans le DOM : la copie de la seconde rangée porte le suffixe -row', () => {

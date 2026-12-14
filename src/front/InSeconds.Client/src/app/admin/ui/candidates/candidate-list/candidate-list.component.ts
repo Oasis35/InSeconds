@@ -27,7 +27,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
   template: `
     <ul class="flex flex-col" data-testid="candidates-list">
       @for (c of candidates(); track c.id) {
-        <li class="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] lg:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 lg:gap-x-3 py-1 lg:py-2 px-1 lg:px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
+        <li class="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] lg:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 lg:gap-x-2 xl:gap-x-3 py-1 lg:py-2 px-1 lg:px-2" data-testid="candidate" [attr.data-active]="c.id === activeId() ? 'true' : null"
           style="border-top:1px solid var(--border-subtle)">
           <label class="shrink-0 col-start-1 row-start-1 min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
             <input type="checkbox" class="w-5 h-5 lg:w-6 lg:h-6 cursor-pointer disabled:opacity-30" [disabled]="(!addable(c) && !c.inVote && !dismissedView()) || isPressed(c)"
@@ -49,10 +49,10 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
             </span>
           }
           @if (c.priority) {
-            <span class="hidden lg:block shrink-0 w-7 text-center text-xs py-0.5 rounded-full lg:col-start-6 lg:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
+            <span class="hidden xl:block shrink-0 w-7 text-center text-xs py-0.5 rounded-full xl:col-start-6 xl:row-start-1" style="color:var(--text-muted);border:1px solid var(--border-neutral)" data-testid="candidate-priority"
               [attr.aria-label]="'admin.candidates.priorityLabel' | translate: { priority: c.priority }">{{ c.priority }}</span>
           } @else {
-            <span class="hidden lg:block shrink-0 w-7 lg:col-start-6 lg:row-start-1" aria-hidden="true"></span>
+            <span class="hidden xl:block shrink-0 w-7 xl:col-start-6 xl:row-start-1" aria-hidden="true"></span>
           }
           @if (hasIndicators(c)) {
             <app-candidate-indicators [candidate]="c" [video]="videos().get(c.id) ?? null" [videosConfigured]="videosConfigured()" [videosLoading]="videosLoading()" [videosUnavailable]="videosUnavailable()" [open]="isOpen(c.id)" (toggled)="toggleOpen(c.id)"
@@ -70,7 +70,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
               <button type="button" appButton variant="accent" size="sm" class="shrink-0 gap-1.5 lg:px-3" style="min-height:2.75rem;min-width:2.75rem;padding:0 0.625rem" [disabled]="busy() || !addable(c)" (click)="press(c.id, 'add')"
                 [title]="(isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate" [attr.aria-label]="(isPressed(c, 'add') ? 'admin.candidates.working' : 'admin.candidates.addOne') | translate" data-testid="candidate-add">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                <span class="hidden lg:inline text-sm">{{ 'admin.candidates.addOne' | translate }}</span>
+                <span class="hidden xl:inline text-sm">{{ 'admin.candidates.addOne' | translate }}</span>
               </button>
               <span class="hidden lg:contents">
               @if (c.inVote) {
@@ -99,7 +99,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
     <ng-template #titleBlock let-c="c">
             @if (c.status === 'ready') {
               <span class="text-sm line-clamp-2 lg:line-clamp-1" style="color:var(--text-hi)">{{ c.title }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="lg:hidden"> · {{ c.priority }}</span> }@if (c.artistFans !== null) { <span class="lg:hidden" data-testid="candidate-fans-line"> · <span class="inline-block w-3.5 h-3.5 overflow-hidden align-[-2px]"><img src="logos/deezer.svg" alt="Deezer" class="block h-3.5 w-auto max-w-none" /></span> {{ c.artistFans | appCompact }}</span> }</span>
+              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="xl:hidden"> · {{ c.priority }}</span> }@if (c.artistFans !== null) { <span class="lg:hidden" data-testid="candidate-fans-line"> · <span class="inline-block w-3.5 h-3.5 overflow-hidden align-[-2px]"><img src="logos/deezer.svg" alt="Deezer" class="block h-3.5 w-auto max-w-none" /></span> {{ c.artistFans | appCompact }}</span> }</span>
             } @else {
               <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
               <span class="truncate text-xs" style="color:var(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>

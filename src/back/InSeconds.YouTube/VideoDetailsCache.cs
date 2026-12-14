@@ -87,7 +87,7 @@ public sealed class VideoDetailsCache(VideoDetailsStore store, IVideoDetailsSour
     }
 
     /// <summary>
-    /// Relit ces vidéos chez YouTube sans regarder le cache (la recherche et la revérification hebdomadaire) : les présentes sont gardées, fraîches, les absentes
+    /// Relit ces vidéos chez YouTube sans regarder le cache (la recherche et la revérification nocturne) : les présentes sont gardées, fraîches, les absentes
     /// (supprimées, privées) sont retirées du cache, pour que l'aperçu et la pose ne les acceptent plus. Une panne ou un quota épuisé ne change rien au cache
     /// et ne sert aucune valeur gardée : le résultat est vide avec son motif.
     /// </summary>

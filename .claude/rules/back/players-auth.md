@@ -55,7 +55,7 @@ Identité, compte, appareils, rôle admin, droits RGPD. Point d'entrée `Players
 
 ## Purge nocturne
 
-`PlayersPurgeJob` (`players-purge-expired-tokens`, identifiant gardé pour healthchecks.io) : quatre étapes, chacune par `bus.InvokeAsync` donc dans sa propre transaction, une étape en échec n'arrêtant pas les suivantes (`players.purge_failed` à la fin, EventId 1009 par étape) : jetons expirés, appareils sans visite depuis 91 jours (`PlayerRetention.StaleDevice`), pseudos d'invité de même âge, comptes inactifs depuis 3 ans (jamais un admin ; `EraseInactiveAccount` revérifie l'inactivité). Compte rendu `{ tokens, devices, guestPseudos, accounts }`. Les durées sont annoncées par `/privacy` : les changer change ce texte.
+`PlayersPurgeJob` (`players-purge-expired-tokens`, `35 3 * * *`, identifiant gardé pour healthchecks.io) : quatre étapes, chacune par `bus.InvokeAsync` donc dans sa propre transaction, une étape en échec n'arrêtant pas les suivantes (`players.purge_failed` à la fin, EventId 1009 par étape) : jetons expirés, appareils sans visite depuis 91 jours (`PlayerRetention.StaleDevice`), pseudos d'invité de même âge, comptes inactifs depuis 3 ans (jamais un admin ; `EraseInactiveAccount` revérifie l'inactivité). Compte rendu `{ tokens, devices, guestPseudos, accounts }`. Les durées sont annoncées par `/privacy` : les changer change ce texte.
 
 ## Divers
 
