@@ -123,7 +123,7 @@ public sealed record PlaylistAdditionExport(string Artist, string Title, DateTim
 
 /// <summary>Une partie jouée par le joueur : le défi (son lien), l'état, le score et le verdict de chaque morceau ; jamais le texte tapé.</summary>
 public sealed record PlaySessionExport(
-    string ChallengeCode, bool Completed, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int TotalScore, IReadOnlyList<PlayAnswerExport> Answers);
+    string ChallengeCode, bool Completed, bool Abandoned, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int TotalScore, IReadOnlyList<PlayAnswerExport> Answers);
 
 public sealed record PlayAnswerExport(
     int Position, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, int HintLevel, DateTimeOffset AnsweredAt);

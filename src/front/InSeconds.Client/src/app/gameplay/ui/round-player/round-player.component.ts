@@ -113,7 +113,7 @@ interface StepMark {
                 }
               </div>
 
-              <div class="grid items-center pt-1" style="grid-template-columns:1fr auto 1fr">
+              <div class="grid items-center" style="grid-template-columns:1fr auto 1fr">
                 <div class="flex justify-center">
                   @let points = stake();
                   @if (points !== null) {
@@ -121,7 +121,7 @@ interface StepMark {
                   }
                 </div>
 
-                <div class="relative grid place-items-center" style="width:96px;height:96px">
+                <div class="relative grid place-items-center" style="width:72px;height:72px">
                   <ng-container *ngTemplateOutlet="replayButton; context: { size: 72, icon: 26 }" />
                 </div>
 

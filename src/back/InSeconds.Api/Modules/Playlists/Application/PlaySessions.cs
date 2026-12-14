@@ -50,7 +50,7 @@ public sealed record PlaylistHintResponse(int Level, IReadOnlyList<PlaylistHintF
 }
 
 /// <param name="Tracks">Les extraits frais de chaque morceau (vide si la partie est terminée) ; une adresse vide : Deezer n'en a pas, le joueur passe.</param>
-/// <param name="IsCompleted">La partie est terminée : tous les morceaux sont répondus et révélés.</param>
+/// <param name="IsCompleted">La partie est terminée (tous les morceaux répondus et révélés, ou abandonnée : seuls les morceaux répondus sont révélés).</param>
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
 /// <param name="HintsRemaining">Les indices qu'il reste au joueur pour ce défi.</param>
 /// <param name="CanRedraw">Le joueur est le créateur du défi : « Tirer 5 autres » lui est ouvert (<c>POST /api/playlists/{code}/redraw</c>).</param>
@@ -96,7 +96,7 @@ internal static class PlaySessionAccess
     {
         if (loaded is null)
             return PlaylistsProblems.SessionNotFound();
-        if (loaded.Session.Status != PlayStatus.Pending)
+        if (loaded.Session.IsOver)
             return PlaylistsProblems.AlreadyPlayed();
         return PlaylistsProblems.ForTurn(loaded.Session.TurnOf(position, loaded.Challenge.Tracks.Count)) ?? WolverineContinue.NoProblems;
     }
@@ -120,7 +120,7 @@ public static class StartPlaylistSessionEndpoint
             return new StartPlayContext(playerId, null, null, null);
 
         var session = await sessions.FindAsync(playerId, challenge.Id, ct);
-        var previews = session is { Status: PlayStatus.Completed }
+        var previews = session is { IsOver: true }
             ? null
             : await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
 
@@ -170,14 +170,14 @@ public static class StartPlaylistSessionEndpoint
         }).ToList();
 
         return new StartPlaylistSessionResponse(
-            session.Id, slots, resuming, session.Status == PlayStatus.Completed, session.NextPosition, session.TotalScore, completed,
+            session.Id, slots, resuming, session.IsOver, session.NextPosition, session.TotalScore, completed,
             CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
             challenge.CreatorId == context.PlayerId);
     }
 
     private static CurrentPlaylistTrack? CurrentTrackOf(PlaySession session, IReadOnlyList<ChallengeTrack> tracks, PlaylistsRules rules)
     {
-        if (session.Status != PlayStatus.Pending || session.CurrentPosition != session.NextPosition)
+        if (session.IsOver || session.CurrentPosition != session.NextPosition)
             return null;
 
         var retry = session.FailedAttemptsOfCurrentTrack > 0;
@@ -231,6 +231,32 @@ public static class UpdatePlaylistListeningEndpoint
         var session = loaded.Session;
         session.KeepRound(session.RoundOfCurrentTrack().Listen(request.ListenedSeconds));
     }
+}
+
+public static class AbandonPlaylistSessionEndpoint
+{
+    public static Task<PlayableSession?> LoadAsync(int id, ICurrentPlayer current, IPlaySessionStore sessions, IChallengeStore challenges, CancellationToken ct) =>
+        PlaySessionAccess.LoadAsync(id, current, sessions, challenges, ct);
+
+    /// <summary>Inconnue (ou d'un autre joueur) : 404 ; déjà terminée ou abandonnée : 409 <c>playlists.already_played</c>.</summary>
+    public static ProblemDetails Validate(PlayableSession? loaded) =>
+        loaded is null ? PlaylistsProblems.SessionNotFound()
+        : loaded.Session.IsOver ? PlaylistsProblems.AlreadyPlayed()
+        : WolverineContinue.NoProblems;
+
+    /// <summary>
+    /// <c>POST /api/playlists/sessions/{id}/abandon</c> : le clic explicite sur « Abandonner », comme au défi du jour. La partie est close avec le score des
+    /// morceaux répondus et ne se reprend plus par le lien (« Tirer 5 autres » en lance une autre).
+    /// </summary>
+    [Authorize]
+    [WolverinePost("/api/playlists/sessions/{id}/abandon", OperationId = "abandonPlaylistSession")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [EmptyResponse]
+    public static void Post([NotBody] PlayableSession loaded, TimeProvider time) => loaded.Session.Abandon(time.GetUtcNow());
 }
 
 /// <summary>Le joueur prend l'indice du morceau en cours. Aucun niveau dans la requête : le serveur le déduit de l'écoute qu'il a vue (piège 35).</summary>

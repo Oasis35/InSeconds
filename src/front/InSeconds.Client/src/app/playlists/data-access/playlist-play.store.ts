@@ -57,7 +57,7 @@ const initialState: PlayState = {
 
 /**
  * La partie d'un défi sur playlist, sur `/p/<code>` : la lecture du défi, la création (ou la reprise) de la partie, le morceau en cours, les
- * réponses, la fin. Même manche, mêmes règles et mêmes contrôles que le défi du jour (le serveur applique les mêmes `IRoundRules`), sans abandon, sans
+ * réponses, la fin, l'abandon. Même manche, mêmes règles et mêmes contrôles que le défi du jour (le serveur applique les mêmes `IRoundRules`), sans
  * série ni classement. À fournir à la page (avec `TrackRoundStore`, qu'il pilote) ; la route fournit le lecteur (`provideGameplay()`).
  *
  * **Le son ne démarre que sur un clic** : « Jouer » déverrouille l'élément audio avant de créer la partie, `nextTrack()` déverrouille dans le sien.
@@ -222,6 +222,8 @@ export const PlaylistPlayStore = signalStore(
       async submit(submission: RoundSubmission): Promise<void> {
         try {
           const outcome = await api.submitAnswer(store.sessionId(), submission);
+          // La partie a été close (« Abandonner ») pendant l'envoi : plus de manche à révéler.
+          if (store.phase() !== 'playing') return;
           // Une seconde tentative : rien n'est compté ni révélé, la manche rend la saisie avec ce qui était juste (piège 51).
           if (outcome.kind === 'retry') {
             round.retryOffered({ artistFound: outcome.artistFound, titleFound: outcome.titleFound });
@@ -233,8 +235,30 @@ export const PlaylistPlayStore = signalStore(
           round.reveal();
           sounds.play(answerSound(answered.artistCorrect, answered.titleCorrect));
         } catch {
-          round.submissionFailed();
+          if (store.phase() === 'playing') round.submissionFailed();
         }
+      },
+
+      /**
+       * « Abandonner » (après la confirmation de la page) : le serveur close la partie, la fin se lit avec les morceaux répondus. `false` : rien n'a
+       * changé (refusé ou en échec), le joueur reste sur son morceau.
+       */
+      async abandon(): Promise<boolean> {
+        if (store.phase() !== 'playing') return false;
+        const closed = await api.abandon(store.sessionId());
+        if (disposed) return false;
+        if (!closed) {
+          // Refusé : la partie est peut-être déjà close ailleurs (autre onglet). On relit l'état réel du serveur ; sinon la manche continue.
+          const challenge = store.challenge();
+          const outcome = challenge ? await api.start(challenge.code) : null;
+          if (disposed || outcome?.kind !== 'ok' || !outcome.play.isCompleted) return false;
+          round.reset();
+          patchState(store, { results: outcome.play.answers, phase: 'ended', position: store.trackCount() });
+          return true;
+        }
+        round.reset();
+        patchState(store, { phase: 'ended', position: store.trackCount() });
+        return true;
       },
 
       /** « Morceau suivant » (un clic) : le morceau suivant, ou la fin de partie après le dernier. */

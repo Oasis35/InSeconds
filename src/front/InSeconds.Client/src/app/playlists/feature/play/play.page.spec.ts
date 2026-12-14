@@ -9,6 +9,7 @@ import { FakeAudioPort, provideFakeAudio } from '../../../gameplay/data-access/t
 import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-access/testing/fake-waveform.port';
 import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_CHALLENGE, PLAY_STARTED, provideFakePlaylistPlayApi } from '../../data-access/testing/fake-playlist-play-api';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { PlayPage } from './play.page';
 
 describe('PlayPage', () => {
@@ -54,7 +55,28 @@ describe('PlayPage', () => {
 
     expect(q(el, 'play-header-count')?.textContent?.trim()).toBe('1 / 3');
     expect(q(el, 'play-arrival')).toBeNull();
+    // « Abandonner » : à côté de « Passer », avec une confirmation avant de clore la partie.
+    expect(q(el, 'round-abandon')?.tagName).toBe('BUTTON');
     expect(el.querySelector('app-track-round')).not.toBeNull();
+  });
+
+  it('« Abandonner » confirmé clôt la partie et montre la fin ; refusé, la manche continue', async () => {
+    const { el, api, settle } = await render();
+    q(el, 'play-start')!.click();
+    await settle();
+
+    const modal = TestBed.inject(ModalService);
+    const confirm = vi.spyOn(modal, 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    q(el, 'round-abandon')!.click();
+    await settle();
+    expect(api.calls.some(c => c.startsWith('abandon:'))).toBe(false);
+    expect(el.querySelector('app-track-round')).not.toBeNull();
+
+    q(el, 'round-abandon')!.click();
+    await settle();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(api.calls.some(c => c.startsWith('abandon:'))).toBe(true);
+    expect(q(el, 'play-ended')).not.toBeNull();
   });
 
   it('arrivé par le ▶ de « Tes playlists », le jeu part sans cliquer sur « Jouer »', async () => {

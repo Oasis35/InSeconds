@@ -1451,7 +1451,7 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("play_sessions", "playlists", t =>
                         {
-                            t.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1)");
+                            t.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1, 2)");
                         });
                 });
 
