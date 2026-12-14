@@ -20,7 +20,7 @@ public sealed record AdminChallengeTrackStats(
 /// <param name="PendingCount">En cours : 0 pour un jour passé, replié sur <paramref name="ExpiredCount"/>.</param>
 /// <param name="AbandonedCount">Clic explicite sur « Abandonner ».</param>
 /// <param name="ComputedAt">Date du calcul de la photo figée ; vide quand les chiffres sont calculés en direct (la veille et le jour même).</param>
-/// <param name="CanRecompute">La photo peut être refaite (J-2 et avant) : le bouton « recalculer » de l'admin.</param>
+/// <param name="CanRecompute">La photo peut être refaite (la veille et avant) : le bouton « recalculer » de l'admin.</param>
 /// <param name="MaxPossibleScore">Nombre de morceaux × meilleur palier ce jour-là : la borne haute de l'égaliseur.</param>
 /// <param name="ScoreDistribution">L'égaliseur des scores des parties terminées (le même que celui du joueur), en nombres de joueurs.</param>
 public sealed record AdminChallengeStats(
@@ -48,8 +48,8 @@ public static class GetChallengeStatsEndpoint
     /// <summary>
     /// <c>GET /api/admin/daily/challenges/stats?month=aaaa-mm</c> : les défis du mois demandé, sinon les 30 derniers, avec la liste de
     /// tous les mois qui ont un défi (l'admin charge un mois quand on y navigue). **Un jour terminé pour de
-    /// bon (J-2 et avant) est lu dans sa photo figée**, la veille et le jour même sont calculés en direct (une partie peut encore s'y
-    /// finir, piège 18) par la même règle. **Le pseudo et le titre ne sont jamais figés** : ils sont joints ici, un renommage ou un changement de
+    /// bon (la veille et avant) est lu dans sa photo figée** (la veille ne l'a qu'à partir de 0 h 05 UTC, avant elle est calculée en direct),
+    /// le jour même est calculé en direct (piège 18) par la même règle. **Le pseudo et le titre ne sont jamais figés** : ils sont joints ici, un renommage ou un changement de
     /// pseudo se voit donc sans recalcul ; la ligne d'un joueur supprimé après la photo y reste, anonyme (sans identifiant ni pseudo) et
     /// comptée, jusqu'au prochain recalcul.
     /// </summary>

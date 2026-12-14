@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace InSeconds.Api.Modules.Daily.Application;
 
 /// <summary>
-/// <c>dotnet InSeconds.Api.dll --freeze-day-stats</c> : fige les statistiques de tous les jours terminés (J-2 et avant) qui n'ont pas
+/// <c>dotnet InSeconds.Api.dll --freeze-day-stats</c> : fige les statistiques de tous les jours terminés (la veille et avant) qui n'ont pas
 /// encore leur photo, puis s'arrête. Rien d'autre ne démarre (comme <c>--migrate-only</c>).
 ///
 /// À lancer quand des jours terminés n'ont pas leur photo (historique chargé sans elle) : la tâche <c>daily-close-day</c>

@@ -746,7 +746,7 @@
       },
       "actions": {
         "menu": "Day actions",
-        "liveDay": "Available from D-2: yesterday and today are computed live."
+        "liveDay": "Available from tomorrow: today is computed live."
       },
       "tomorrow": {
         "title": "Tomorrow",

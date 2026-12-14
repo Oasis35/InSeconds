@@ -746,7 +746,7 @@
       },
       "actions": {
         "menu": "Actions du jour",
-        "liveDay": "Disponible à partir de J-2 : la veille et le jour même se calculent en direct."
+        "liveDay": "Disponible dès demain : le jour même se calcule en direct."
       },
       "tomorrow": {
         "title": "Demain",

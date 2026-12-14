@@ -112,7 +112,7 @@ type Confirming = 'day' | 'all' | 'replace' | null;
   `,
 })
 export class DayActionsMenuComponent {
-  /** Le jour affiché est figé en base (J-2 et avant) : son recalcul est permis. */
+  /** Le jour affiché est figé en base (la veille et avant) : son recalcul est permis. */
   readonly canRecompute = input(false);
   readonly recomputing = input(false);
   readonly recomputingAll = input(false);

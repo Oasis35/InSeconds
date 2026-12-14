@@ -23,8 +23,8 @@ public static class DayStatsJson
 }
 
 /// <summary>
-/// Fige les statistiques d'un jour **terminé pour de bon** : J-2 et avant : la veille et le jour même restent
-/// calculés en direct (piège 18). Idempotent : refait la photo si elle existe déjà.
+/// Fige les statistiques d'un jour **terminé pour de bon** : la veille et avant (aucune fenêtre de grâce, piège 18) ; seul le jour
+/// même reste calculé en direct. Idempotent : refait la photo si elle existe déjà.
 /// </summary>
 public sealed record CloseChallengeDay(DateOnly Day);
 
@@ -36,7 +36,7 @@ public enum CloseOutcome
     /// <summary>Pas de défi ce jour-là.</summary>
     NoChallenge,
 
-    /// <summary>Le jour n'est pas terminé pour de bon : une partie peut encore s'y finir.</summary>
+    /// <summary>Le jour n'est pas terminé : c'est le jour même, une partie peut encore s'y jouer.</summary>
     NotOver,
 }
 
@@ -45,8 +45,11 @@ public sealed record CloseDayResult(CloseOutcome Outcome, DateOnly Day, DayStats
 
 public static class CloseChallengeDayHandler
 {
-    /// <summary>Le dernier jour qu'on peut figer : l'avant-veille.</summary>
-    public static DateOnly LastClosableDay(IGameCalendar calendar) => calendar.Today.AddDays(-2);
+    /// <summary>
+    /// Le dernier jour qu'on peut figer : la veille. À minuit UTC une partie en cours est refusée (pas de fenêtre de grâce, piège 18) et la
+    /// tâche de nuit l'expire avant de figer, donc la veille ne bouge plus.
+    /// </summary>
+    public static DateOnly LastClosableDay(IGameCalendar calendar) => calendar.Today.AddDays(-1);
 
     public static async Task<CloseDayResult> Handle(
         CloseChallengeDay command, IDailyStore store, IDailyStatsQueries stats, DailyRules rules, IGameCalendar calendar,
@@ -173,13 +176,13 @@ public static class RecomputeDayStatsEndpoint
         if (challenge is null)
             return ApiProblem.Of(StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Aucun défi ce jour-là.");
         return day > CloseChallengeDayHandler.LastClosableDay(calendar)
-            ? ApiProblem.Of(StatusCodes.Status409Conflict, DailyAdminErrorCodes.DayNotOver, "Ce jour n'est pas terminé : une partie peut encore s'y finir.")
+            ? ApiProblem.Of(StatusCodes.Status409Conflict, DailyAdminErrorCodes.DayNotOver, "Ce jour n'est pas terminé : une partie peut encore s'y jouer.")
             : WolverineContinue.NoProblems;
     }
 
     /// <summary>
-    /// <c>POST /api/admin/daily/challenges/{date}/stats/recompute</c> : refait la photo figée d'un jour terminé (J-2 et avant), par exemple après la
-    /// correction d'une donnée. 400 date invalide, 404 pas de défi ce jour-là, 409 <c>admin.day_not_over</c> pour la veille et le jour même.
+    /// <c>POST /api/admin/daily/challenges/{date}/stats/recompute</c> : refait la photo figée d'un jour terminé (la veille et avant), par exemple après la
+    /// correction d'une donnée. 400 date invalide, 404 pas de défi ce jour-là, 409 <c>admin.day_not_over</c> pour le jour même.
     /// Rend la carte du défi sous la même forme que <c>GET /api/admin/daily/challenges/stats</c> (artiste, titre et pseudo joints) : l'écran
     /// remplace la carte recalculée sans recharger la liste.
     /// </summary>
