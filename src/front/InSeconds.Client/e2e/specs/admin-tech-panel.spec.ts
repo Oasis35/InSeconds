@@ -20,7 +20,7 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await panel.getByTestId('deployment-verdict').click();
     await expect(panel.getByTestId('deployment-commits')).toContainText('Front');
     // Les tâches sont en pause dans l'hôte de test : aucune n'a tourné.
-    await expect(panel.getByTestId('nightly-job')).toHaveCount(4);
+    await expect(panel.getByTestId('nightly-job')).toHaveCount(7);
     await expect(panel.getByTestId('nightly-job').first()).toContainText('Extraits');
     await expect(panel.getByRole('link', { name: 'Hangfire' })).toHaveAttribute('href', /\/jobs$/);
     await expect(panel.getByTestId('ci-line')).toHaveCount(2);
