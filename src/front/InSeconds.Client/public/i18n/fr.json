@@ -1751,7 +1751,6 @@
         "played": "{{ day }} : {{ score }} points",
         "missed": "{{ day }} : pas joué, voir les réponses",
         "unfinished": "{{ day }} : pas fini, voir les réponses",
-        "resumable": "{{ day }} : en cours, à finir sur le défi",
         "today": "{{ day }} : le défi du jour",
         "legendLess": "Moins de points",
         "legendMore": "Plus",

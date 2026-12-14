@@ -27,6 +27,10 @@ public class HistoryCalendarTests
         Assert.Equal(HistoryDayKind.Unfinished, HistoryCalendar.StateOf(Day(19, SessionStatus.Pending, answers: 2), Today));
 
     [Fact]
+    public void Piege18_PartieEnCoursSansReponseSurUnJourPasse_EstUnJourManque() =>
+        Assert.Equal(HistoryDayKind.Missed, HistoryCalendar.StateOf(Day(19, SessionStatus.Pending), Today));
+
+    [Fact]
     public void Aujourdhui_ResteAJouerTantQuIlNEstPasTermine()
     {
         Assert.Equal(HistoryDayKind.Today, HistoryCalendar.StateOf(Day(20), Today));

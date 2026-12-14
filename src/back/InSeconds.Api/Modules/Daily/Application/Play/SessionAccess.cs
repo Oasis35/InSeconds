@@ -42,8 +42,8 @@ internal static class SessionAccess
 
     /// <summary>
     /// La partie est inconnue, n'est plus en cours, ou ce morceau n'est pas celui qu'on peut jouer maintenant (piège 35). <paramref name="position"/>
-    /// vide : on ne vise aucun morceau (abandon). Une partie restée en cours sur un défi plus ancien que la veille est **expirée** : la photo figée de
-    /// ce jour (J-2) ne doit plus bouger. Elle répond comme une partie expirée (<c>daily.abandoned</c>), l'expiration paresseuse la marquera au
+    /// vide : on ne vise aucun morceau (abandon). Une partie restée en cours sur le défi d'un jour passé est **expirée** (pas de fenêtre de grâce) : ses
+    /// réponses sont publiées et la photo figée du jour ne doit pas bouger. Elle répond comme une partie expirée (<c>daily.abandoned</c>), l'expiration paresseuse la marquera au
     /// prochain démarrage.
     /// </summary>
     public static ProblemDetails Check(PlayableSession? loaded, int? position, DateOnly today)

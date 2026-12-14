@@ -12,6 +12,7 @@ import { RoundHint, HintError, firstHintSeconds, hintLevelAt } from '../../gamep
 import { DailyApi } from './daily.api';
 import { HomeStore } from './home.store';
 import { SoundService } from '../../core/sound/sound.service';
+import { toAppError } from '../../core/errors/app-error';
 import { answerSound } from '../../gameplay/domain/answer-sound';
 
 /** Où mène la fin d'une étape de la manche : la partie continue ici, ou on rend la main à l'accueil. */
@@ -161,6 +162,20 @@ export const DailyRoundStore = signalStore(
       patchState(store, { phase: 'ended' });
     };
 
+    /** Le serveur refuse la partie parce que le jour a changé : pas de fenêtre de grâce après minuit UTC (piège 18). */
+    const isDayOver = async (error: unknown): Promise<boolean> => (await toAppError(error)).code === 'daily.abandoned';
+
+    /** Minuit est passé en pleine manche : elle s'arrête, l'accueil montre où en est le nouveau jour (rien n'est dit « abandonné »). */
+    const leaveDayOver = async (): Promise<RoundExit> => {
+      end();
+      try {
+        home.setToday(await api.today());
+      } catch {
+        home.fail('error');
+      }
+      return 'home';
+    };
+
     /** La page est détruite (retour pendant l'ouverture) : plus rien ne doit démarrer ni sonner. */
     let disposed = false;
 
@@ -232,6 +247,12 @@ export const DailyRoundStore = signalStore(
           home.setToday(today);
           return 'playing';
         }
+        // Une partie en cours se relit « resumable » : tout autre état veut dire que le jour a changé sous elle (pas de fenêtre de grâce).
+        if (today.state === 'can_start' || today.state === 'no_challenge') {
+          end();
+          home.setToday(today);
+          return 'home';
+        }
         if (today.state !== 'already_played' && today.state !== 'abandoned') {
           home.setToday(today);
           return 'playing';
@@ -250,8 +271,12 @@ export const DailyRoundStore = signalStore(
           end();
           home.enterAlreadyPlayed(true);
           return true;
-        } catch {
-          // la partie reste en cours : le joueur peut réessayer
+        } catch (error) {
+          // Minuit est passé : la partie ne se joue plus, la page retourne à l'accueil. Sinon elle reste en cours et le joueur peut réessayer.
+          if (await isDayOver(error)) {
+            await leaveDayOver();
+            return true;
+          }
           return false;
         } finally {
           patchState(store, { abandonLoading: false });
@@ -262,7 +287,7 @@ export const DailyRoundStore = signalStore(
        * La manche rend la réponse à envoyer : le serveur la corrige, puis la manche la révèle. Sur un échec définitif (l'adaptateur a déjà
        * réessayé), rien n'est enregistré et le joueur reste sur le morceau avec « Réessayer » (piège 32).
        */
-      async submit(submission: RoundSubmission): Promise<void> {
+      async submit(submission: RoundSubmission): Promise<RoundExit> {
         try {
           const outcome = await api.submitAnswer(store.sessionId(), {
             position: submission.trackId,
@@ -275,14 +300,18 @@ export const DailyRoundStore = signalStore(
           if (outcome.kind === 'retry') {
             round.retryOffered({ artistFound: outcome.artistFound, titleFound: outcome.titleFound });
             sounds.play(answerSound(outcome.artistFound, outcome.titleFound));
-            return;
+            return 'playing';
           }
           const answered = outcome.answered;
           patchState(store, { results: [...store.results().filter(r => r.position !== answered.position), answered] });
           round.reveal();
           sounds.play(answerSound(answered.artistCorrect === true, answered.titleCorrect === true));
-        } catch {
+          return 'playing';
+        } catch (error) {
+          // Minuit est passé en pleine manche : « Réessayer » referait le même refus sans fin, la manche s'arrête.
+          if (await isDayOver(error)) return leaveDayOver();
           round.submissionFailed();
+          return 'playing';
         }
       },
 

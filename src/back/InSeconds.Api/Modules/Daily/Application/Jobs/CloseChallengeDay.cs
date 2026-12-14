@@ -114,8 +114,8 @@ public static class CloseChallengeDayHandler
 }
 
 /// <summary>
-/// Tâche <c>daily-close-day</c> (`5 0 * * *`) : expire d'abord les parties restées en cours sur un défi plus vieux que la
-/// veille (<see cref="ExpireStaleSessions"/>), puis fige les statistiques de l'avant-veille, et de **tout jour plus ancien resté sans
+/// Tâche <c>daily-close-day</c> (`5 0 * * *`) : expire d'abord les parties restées en cours sur un défi d'un jour
+/// passé (<see cref="ExpireStaleSessions"/>), puis fige les statistiques de l'avant-veille, et de **tout jour plus ancien resté sans
 /// photo** (la tâche n'a pas tourné un soir, ou le jour est plus ancien que la tâche). Une étape ou un jour qui échoue n'empêche pas la suite :
 /// la tâche échoue à la fin (`admin.close_day_failed`), le reste est fait.
 /// </summary>
