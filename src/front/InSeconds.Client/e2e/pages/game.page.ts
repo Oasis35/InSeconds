@@ -45,7 +45,7 @@ export class GamePage {
     this.progress              = page.getByTestId('daily-progress');
     this.resumePromptHeading   = page.getByRole('heading', { name: 'Partie en pause' });
     this.resumeButton          = page.getByRole('button', { name: 'Reprendre' });
-    this.abandonButton         = page.getByTestId('round-abandon');
+    this.abandonButton         = page.getByRole('button', { name: 'Abandonner', exact: true }).first();
     // Même libellé que le bouton d'ouverture (header en partie) : on cible la confirmation dans son
     // conteneur - panneau de confirmation (CDK) en cours de partie, encart de l'écran de reprise sinon.
     this.abandonConfirmButton  = page.locator('app-confirm-dialog, app-resume-screen')
