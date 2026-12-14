@@ -27,7 +27,7 @@ Paliers configurables (`Daily:AllowedDurationsSeconds`), score par palier (`Dail
 | 5 s | 250 |
 | 10 s | 100 |
 
-Moins on écoute, plus on marque. Le score de base est un **lookup exact** du palier réellement écouté - pas d'interpolation entre paliers. **[Back]**, calcul dans `DurationScoringPolicy` (`Modules/Gameplay/Contracts/Scoring.cs`, partagé par les modes, barème inchangé, arrondis compris).
+Moins on écoute, plus on marque. La page « Comment ça marche » (`/how-it-works`) en montre le barème par défaut en exemple, **recopié** dans `core/shell/how-it-works/how-it-works.page.ts` (`EXAMPLE_SCALE`) : un barème modifié dans les réglages s'y reporte à la main, comme les trois chiffres écrits dans ses textes (5 extraits, premier palier de 0,5 s, 2 indices : clés `shell.howItWorks.*`). Le score de base est un **lookup exact** du palier réellement écouté - pas d'interpolation entre paliers. **[Back]**, calcul dans `DurationScoringPolicy` (`Modules/Gameplay/Contracts/Scoring.cs`, partagé par les modes, barème inchangé, arrondis compris).
 
 ## Prolongation « écouter plus »
 

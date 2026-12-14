@@ -180,6 +180,41 @@
       "login": "Connexion",
       "history": "Historique",
       "ranking": "Groupes"
+    },
+    "howItWorks": {
+      "back": "Retour",
+      "title": "Comment ça marche",
+      "intro": "Chaque jour, 5 extraits de musique. Tu entends d'abord 0,5 s, puis tu écris l'artiste et le titre, ou tu écoutes plus longtemps.",
+      "scaleItem": "{{seconds}} : {{points}} points",
+      "exampleBefore": "Plus l'écoute est courte, plus l'extrait rapporte. Trouvé à ",
+      "exampleMid": ", il vaut ",
+      "exampleHalf": ", ou ",
+      "exampleAfter": " si tu n'as trouvé que l'artiste ou que le titre.",
+      "points": "{{count}} pts",
+      "facts": {
+        "daily": {
+          "title": "Une partie par jour",
+          "body": "le défi est le même pour tout le monde et change chaque nuit."
+        },
+        "mistake": {
+          "title": "Se tromper",
+          "body": "tu as un deuxième essai sur chaque morceau, pour un peu moins de points, et 2 indices pour toute la partie."
+        },
+        "streak": {
+          "title": "La série",
+          "body": "elle compte les jours de suite où tu finis le défi. Avec un compte, un gel la protège si tu en rates un."
+        },
+        "friends": {
+          "title": "Les amis",
+          "body": "avec un compte, tu crées un groupe et vous comparez vos scores du jour et de la semaine."
+        },
+        "guest": {
+          "title": "Sans compte",
+          "body": "tu joues en invité. Le compte garde tes parties."
+        }
+      },
+      "play": "Jouer le défi",
+      "tile": "Comment ça marche ?"
     }
   },
   "ui": {
@@ -210,6 +245,7 @@
       "ariaLabel": "Répartition des scores du jour : plus bas {{ lowest }}, médiane {{ median }}, plus haut {{ highest }}"
     },
     "legalLine": {
+      "rules": "Règles",
       "legal": "Mentions légales",
       "privacy": "Confidentialité",
       "contact": "Contact"

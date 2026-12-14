@@ -44,6 +44,7 @@ export const routes: Routes = [
   { path: 'admin', loadChildren: () => import('./admin/feature/admin.routes').then(m => m.ADMIN_ROUTES) },
   { path: 'legal', loadComponent: () => import('./core/shell/legal/legal.page').then(m => m.LegalPage) },
   { path: 'privacy', loadComponent: () => import('./core/shell/privacy/privacy.page').then(m => m.PrivacyPage) },
+  { path: 'how-it-works', loadComponent: () => import('./core/shell/how-it-works/how-it-works.page').then(m => m.HowItWorksPage) },
   // La racine (l'accueil) et `/daily` (la manche) vont au même domaine, sous une coquille commune. Cette route vide vient après toutes les
   // autres : le routeur charge ses enfants pour essayer de la faire correspondre, et `/legal`, `/history`... ne doivent pas payer ce chargement.
   { path: '', loadChildren: () => import('./daily/feature/daily.routes').then(m => m.DAILY_ROUTES) },
