@@ -53,7 +53,7 @@ public sealed class SuggestionOptions
     public int EffectivePerListFetch => PerListFetch is > 0 and <= 500 ? PerListFetch : DefaultPerListFetch;
 }
 
-/// <summary>Lance un passage de suggestion (tâche <c>catalogue-suggest-new</c>).</summary>
+/// <summary>Lance un passage de suggestion (bouton « Lancer maintenant » de Sources).</summary>
 public sealed record SuggestNewTracks;
 
 /// <summary>Compte rendu du passage, lu par <c>/jobs</c>.</summary>
@@ -233,25 +233,5 @@ public static class SuggestNewTracksHandler
             true, listsRead, lookups.Count - listsRead, tracks.Count, created.Count, skippedKnown, noPreview, belowRank, otherVersion, false);
         CatalogueLog.SuggestionsRun(logger, result.ListsRead, result.ListsFailed, result.Seen, result.Added, result.Known);
         return (result, outgoing);
-    }
-}
-
-/// <summary>
-/// Tâche <c>catalogue-suggest-new</c> : le lundi à 9 h UTC, jamais au staging (même IP, même quota Deezer, piège 16). Se lance aussi à la main depuis
-/// <c>/jobs</c>. Interrupteur <c>Catalogue:Suggestions:Enabled</c> fermé par défaut. Échoue (visible dans <c>/jobs</c>) si aucune liste n'a répondu.
-/// </summary>
-public sealed class SuggestNewTracksJob(IMessageBus bus) : IScheduledJob
-{
-    public const string Id = "catalogue-suggest-new";
-    public const string DefaultCron = "0 9 * * 1";
-
-    [DisableConcurrentExecution(timeoutInSeconds: 600)]
-    [AutomaticRetry(Attempts = 0)]
-    public async Task<object?> RunAsync(CancellationToken cancellationToken)
-    {
-        var result = await bus.InvokeAsync<SuggestionRunResult>(new SuggestNewTracks(), cancellationToken);
-        if (result is { Enabled: true, SasFull: false, ListsRead: 0 })
-            throw new InvalidOperationException("Aucune liste Deezer n'a pu être lue (sans réponse ou supprimée) : rien n'a été suggéré.");
-        return result.ToReport();
     }
 }

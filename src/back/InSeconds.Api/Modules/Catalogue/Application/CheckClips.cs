@@ -9,13 +9,13 @@ using Wolverine.Attributes;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
-// La vérification hebdomadaire des identifiants de clips : un clip noté peut être retiré ou rendu privé chez YouTube. Un seul videos.list (le client coupe
+// La vérification des identifiants de clips (chaque nuit) : un clip noté peut être retiré ou rendu privé chez YouTube. Un seul videos.list (le client coupe
 // lui-même par 50, tout ou rien) lit les clips pas vérifiés depuis CheckIntervalDays : ceux qui reviennent gardent leur identifiant et une date de
 // vérification neuve, ceux qui manquent à la réponse sont effacés (le candidat est de nouveau cherché). Une panne ou un quota épuisé ne change rien
 // (piège 16). La porte du quota de recherche n'est pas touchée : videos.list est un autre appel, et rien ne dit que le seau est le même.
 // Jamais l'identifiant d'une vidéo dans un journal (piège 56).
 
-/// <summary>Lance une vérification des clips notés (tâche <c>catalogue-check-clips</c>, <c>/jobs</c>).</summary>
+/// <summary>Lance une vérification des clips notés (tâche <c>catalogue-youtube-clips</c>).</summary>
 public sealed record CheckClips;
 
 /// <summary>Compte rendu d'une vérification, lu par <c>/jobs</c>.</summary>
@@ -61,7 +61,7 @@ public static class CheckClipsHandler
         }
 
         var now = time.GetUtcNow();
-        // Une heure de marge : un passage du mardi parti quelques secondes avant l'heure relit aussi les clips vérifiés il y a tout juste un intervalle.
+        // Une heure de marge : un passage parti quelques secondes avant l'heure relit aussi les clips vérifiés il y a tout juste un intervalle.
         var toCheck = await candidates.ListClipsToCheckAsync(now.AddDays(-settings.EffectiveCheckIntervalDays).AddHours(1), ct);
         if (toCheck.Count == 0)
         {
@@ -90,17 +90,11 @@ public static class CheckClipsHandler
 }
 
 /// <summary>
-/// Tâche <c>catalogue-check-clips</c> : le mardi à 5 h UTC, en pause au staging (la copie de la prod lui apporte des identifiants qu'elle ne doit pas
-/// relire avec le quota de la prod). Interrupteur fermé ou clé absente : rapport <c>enabled: 0</c>, sans échec.
+/// La vérification des clips de <see cref="YoutubeClipsJob"/>, après la recherche. Interrupteur fermé ou clé absente : rapport <c>enabled: 0</c>, sans échec.
 /// </summary>
-public sealed class CheckClipsJob(IMessageBus bus) : IScheduledJob
+public sealed class CheckClipsRunner(IMessageBus bus)
 {
-    public const string Id = "catalogue-check-clips";
-    public const string DefaultCron = "0 5 * * 2";
-
-    [DisableConcurrentExecution(timeoutInSeconds: 600)]
-    [AutomaticRetry(Attempts = 0)]
-    public async Task<object?> RunAsync(CancellationToken cancellationToken)
+    public async Task<Dictionary<string, int>> RunAsync(CancellationToken cancellationToken)
     {
         var result = await bus.InvokeAsync<CheckClipsReport>(new CheckClips(), cancellationToken);
         return result.ToReport();
@@ -108,7 +102,7 @@ public sealed class CheckClipsJob(IMessageBus bus) : IScheduledJob
 }
 
 /// <summary>
-/// Refuse de démarrer avec <c>Catalogue:Youtube:CheckIntervalDays</c> hors de 1 à 22 jours (30 jours de promesse moins la cadence hebdomadaire). Au démarrage seulement : relu à chaud, une valeur
+/// Refuse de démarrer avec <c>Catalogue:Youtube:CheckIntervalDays</c> hors de 1 à 28 jours (30 jours de promesse moins la cadence quotidienne et un jour de marge). Au démarrage seulement : relu à chaud, une valeur
 /// invalide retombe sur le défaut (<see cref="ClipSearchOptions.EffectiveCheckIntervalDays"/>). Lancé après le rechargement des réglages.
 /// </summary>
 public sealed class YoutubeOptionsStartupCheck(IOptionsMonitor<ClipSearchOptions> options) : IHostedService

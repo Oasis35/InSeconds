@@ -22,14 +22,14 @@ public static class PurgeSuggestionIndexHandler
 }
 
 /// <summary>
-/// Tâche <c>catalogue-purge-suggestion-index</c>, chaque nuit à 3 h 15 UTC : la purge de l'index local des suggestions, par la durée puis par le
+/// Tâche <c>catalogue-purge-suggestion-index</c>, chaque nuit à 3 h 30 UTC : la purge de l'index local des suggestions, par la durée puis par le
 /// plafond. Une seule étape ; en échec, la tâche échoue et se retente (Hangfire, puis le soir suivant). Pas de signal healthchecks.io : un index
 /// qui n'est pas purgé une nuit ne casse rien.
 /// </summary>
 public sealed class PurgeSuggestionIndexJob(IMessageBus bus) : IScheduledJob
 {
     public const string Id = "catalogue-purge-suggestion-index";
-    public const string DefaultCron = "15 3 * * *";
+    public const string DefaultCron = "30 3 * * *";
 
     [DisableConcurrentExecution(timeoutInSeconds: 600)]
     [AutomaticRetry(Attempts = 3)]

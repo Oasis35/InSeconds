@@ -19,7 +19,7 @@ public enum CandidateSource : short
     /// <summary>Importé ou posé à la main par l'admin.</summary>
     Manual = 0,
 
-    /// <summary>Suggéré par la tâche <c>catalogue-suggest-new</c> (playlists éditoriales et palmarès Deezer).</summary>
+    /// <summary>Suggéré par le passage de suggestion (playlists éditoriales et palmarès Deezer).</summary>
     Suggestion = 1,
 
     /// <summary>Proposé par un contributeur (<c>POST /api/catalogue/contrib/proposals</c>).</summary>

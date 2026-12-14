@@ -1,7 +1,7 @@
 namespace InSeconds.Api.Modules.Catalogue.Domain;
 
 /// <summary>
-/// Une playlist Deezer suivie : la tâche <c>catalogue-suggest-new</c> la lit à chaque passage et dépose dans le sas « À valider » ses morceaux neufs.
+/// Une playlist Deezer suivie : le passage de suggestion la lit à chaque lancement et dépose dans le sas « À valider » ses morceaux neufs.
 /// Le titre et la taille sont ceux que Deezer annonçait quand l'admin l'a suivie (affichage seulement).
 /// </summary>
 public sealed class FollowedPlaylist

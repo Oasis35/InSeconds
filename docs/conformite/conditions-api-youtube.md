@@ -17,8 +17,8 @@ Politique développeur, section III.E.4 : les données d'API non autorisées ne 
 
 - En base (`catalogue.candidates`) : seulement `youtube_video_id`, `youtube_state`, `youtube_checked_at` et `youtube_search_attempts` (piège 56). Jamais les vues, le titre, la chaîne ni la durée de la vidéo. Test : `CandidateClipsTests.Piege56_AucuneDonneeYouTubeEnBaseHorsIdentifiant`.
 - Titre, chaîne, durée, vues : cache en mémoire dédié (`VideoDetailsStore`), frais 24 h ; une valeur périmée n'est servie, marquée « valeur de la veille » à l'écran, que si YouTube ne répond pas (quota ou panne), 7 jours au plus. Test : `VideoDetailsCacheTests`.
-- Revérification : la tâche `catalogue-check-clips` (mardi, 5 h UTC) relit les clips notés pas vérifiés depuis `CheckIntervalDays` (réglage de 1 à 22 jours, l'API refuse de démarrer sinon : `YoutubeOptionsStartupCheck`). Un clip est relu au pire à l'intervalle plus 7 jours, donc avant 30 jours. Un clip disparu perd son identifiant. Tests : `CheckClipsTests`, `ScheduledJobsTests`.
-- Limite assumée : la promesse ne tient que fonction ouverte, avec une clé, et YouTube répondant. Après une longue coupure ou une clé retirée, lancer `catalogue-check-clips` à la main depuis `/jobs`. Au staging, les identifiants copiés de la prod ne sont jamais revérifiés (tâche en pause) : un identifiant est une donnée publique.
+- Revérification : la tâche `catalogue-youtube-clips` (chaque nuit, 8 h 15 UTC, après la recherche) relit les clips notés pas vérifiés depuis `CheckIntervalDays` (réglage de 1 à 28 jours, l'API refuse de démarrer sinon : `YoutubeOptionsStartupCheck`). Un clip est relu au pire à l'intervalle plus 1 jour, donc avant 30 jours. Un clip disparu perd son identifiant. Tests : `CheckClipsTests`, `ScheduledJobsTests`.
+- Limite assumée : la promesse ne tient que fonction ouverte, avec une clé, et YouTube répondant. Après une longue coupure ou une clé retirée, lancer `catalogue-youtube-clips` à la main depuis `/jobs`. Au staging, les identifiants copiés de la prod ne sont jamais revérifiés (tâche en pause) : un identifiant est une donnée publique.
 
 ### 2. Aucun score, tri ni historique tiré des vues
 
@@ -53,14 +53,14 @@ Reprise des règles de la page Player Parameters et des règles du lecteur inté
 
 ### 6. Quota et clé
 
-- Quota par défaut de 10 000 unités par jour : la recherche en coûte 100, soit au plus 100 recherches par jour. Un compteur du jour est affiché dans Sources, et l'état « quota épuisé » ferme la porte : le passage `catalogue-find-clips` s'arrête, le bouton répond 503 `catalogue.youtube_quota_exceeded`. Aucun rejeu automatique d'une recherche. Tests : `FindClipsTests`, `YouTubeClientTests`.
+- Quota par défaut de 10 000 unités par jour : la recherche en coûte 100, soit au plus 100 recherches par jour. Un compteur du jour est affiché dans Sources, et l'état « quota épuisé » ferme la porte : le passage `catalogue-youtube-clips` s'arrête, le bouton répond 503 `catalogue.youtube_quota_exceeded`. Aucun rejeu automatique d'une recherche. Tests : `FindClipsTests`, `YouTubeClientTests`.
 - Clé : `YouTube:ApiKey` (variable `YouTube__ApiKey`), jamais dans `infra.settings`, un journal ni le dépôt ; jamais d'artiste, de titre, de texte de recherche, d'adresse de vidéo ni de clé dans la télémétrie (piège 36). Sans clé (ou interrupteur `Catalogue:Youtube:Enabled` fermé), rien de YouTube n'apparaît nulle part. Au staging, les tâches sont en pause : aucun quota dépensé.
 
 ## Limites de ce qui a été vérifié
 
 - Documentation lue par résumés (voir en tête), pas dans le texte intégral.
 - Le comportement exact des cookies du mode `youtube-nocookie.com` n'est pas confirmé par la documentation officielle lue.
-- La lecture « un identifiant avec notre état est hors de la règle des 30 jours » est une interprétation ; la revérification hebdomadaire la rend sans objet tant que la fonction est ouverte.
+- La lecture « un identifiant avec notre état est hors de la règle des 30 jours » est une interprétation ; la revérification nocturne la rend sans objet tant que la fonction est ouverte.
 - Les logos YouTube viennent du kit de marque fourni par le propriétaire (les versions numériques blanches officielles) ; ils n'ont pas été comparés aux règles de marque au-delà de cela.
 - Aucune demande d'audit de conformité n'a été faite auprès de YouTube.
 

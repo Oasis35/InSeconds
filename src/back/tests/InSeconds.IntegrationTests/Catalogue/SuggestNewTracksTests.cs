@@ -2,11 +2,12 @@ using System.Net;
 using System.Text;
 using InSeconds.Api.Modules.Catalogue.Application;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
 
 namespace InSeconds.IntegrationTests.Catalogue;
 
 /// <summary>
-/// La tâche <c>catalogue-suggest-new</c> : elle lit des playlists Deezer et dépose dans le sas les morceaux qui ne sont pas déjà connus, dans la
+/// Le passage de suggestion (<c>SuggestNewTracks</c>) : elle lit des playlists Deezer et dépose dans le sas les morceaux qui ne sont pas déjà connus, dans la
 /// limite des plafonds. Le faux Deezer répond à <c>/playlist/777/tracks</c> par la liste que chaque test pose.
 /// </summary>
 public class SuggestNewTracksTests(PostgresFixture postgres)
@@ -46,7 +47,8 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     private static async Task<Dictionary<string, int>> RunAsync(CatalogueApi app)
     {
         await using var scope = app.Api.Services.CreateAsyncScope();
-        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<SuggestNewTracksJob>().RunAsync(Ct));
+        var result = await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeAsync<SuggestionRunResult>(new SuggestNewTracks(), Ct);
+        return result.ToReport();
     }
 
     private static Task<long> SuggestedAsync(CatalogueApi app) =>
@@ -193,7 +195,7 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Piege16_DeezerIndisponible_LaTacheEchoueSansRienDeposer()
+    public async Task Piege16_DeezerIndisponible_RienDeposeEtAucuneListeLue()
     {
         await using var app = await CreateAsync(enabled: true);
         app.Deezer.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
@@ -204,7 +206,9 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
                 }
                 : null);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync(app));
+        var report = await RunAsync(app);
+
+        Assert.Equal(0, report["listsRead"]);
 
         Assert.Equal(0L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
     }

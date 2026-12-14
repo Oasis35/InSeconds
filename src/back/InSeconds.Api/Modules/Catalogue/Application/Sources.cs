@@ -300,8 +300,8 @@ public sealed record RunSuggestionsResponse(bool Started);
 public static class RunSuggestionsEndpoint
 {
     /// <summary>
-    /// <c>POST /api/admin/catalogue/sources/run</c> : lance un passage tout de suite, en arrière-plan (le résultat se lit dans le sas, et dans
-    /// <c>/jobs</c> pour les passages planifiés). Fermé par l'interrupteur : rien ne part.
+    /// <c>POST /api/admin/catalogue/sources/run</c> : lance un passage tout de suite, en arrière-plan (le résultat se lit dans le sas ; aucune tâche
+    /// planifiée ne le lance). Fermé par l'interrupteur : rien ne part.
     /// </summary>
     [WolverinePost("/api/admin/catalogue/sources/run", OperationId = "runSuggestions")]
     public static (RunSuggestionsResponse, OutgoingMessages) Post(IOptionsMonitor<SuggestionOptions> options)
