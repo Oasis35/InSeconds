@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { SoundService } from '../../../core/sound/sound.service';
@@ -15,6 +15,7 @@ import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-scor
 import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { AutoStartPlay } from '../../data-access/auto-start.resolver';
 import { ChallengeShare } from '../../data-access/challenge-share';
@@ -48,6 +49,8 @@ export class PlayPage {
   protected readonly share = inject(ChallengeShare);
   protected readonly sounds = inject(SoundService);
   private readonly router = inject(Router);
+  private readonly modal = inject(ModalService);
+  private readonly translate = inject(TranslateService);
   private readonly chrome = inject(ShellChromeStore);
   /** Arrivée par le ▶ de « Tes playlists » : le jeu part tout de suite sur le premier morceau, sans l'écran d'arrivée. */
   private autoStart = inject(Router).getCurrentNavigation()?.extras.state?.['autoStart'] === true;
@@ -98,6 +101,18 @@ export class PlayPage {
 
   protected play(): void {
     void this.store.begin();
+  }
+
+  /** « Abandonner » : une confirmation d'abord (un toucher par erreur à côté de « Passer »), puis l'accueil ; la partie se reprend par le lien. */
+  protected async confirmAbandon(): Promise<void> {
+    const confirmed = await this.modal.confirm({
+      title: this.translate.instant('playlists.play.abandonSheet.title'),
+      body: this.translate.instant('playlists.play.abandonSheet.body'),
+      confirmLabel: this.translate.instant('playlists.play.abandonSheet.confirm'),
+      cancelLabel: this.translate.instant('playlists.play.abandonSheet.cancel'),
+      tone: 'danger',
+    });
+    if (confirmed) await this.router.navigate(['/']);
   }
 
   protected onAnswered(submission: RoundSubmission): void {

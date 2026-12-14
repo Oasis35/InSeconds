@@ -2017,6 +2017,12 @@
       "result": "{{ score }} pts sur « {{ title }} » · InSeconds"
     },
     "play": {
+      "abandonSheet": {
+        "title": "Abandonner la partie ?",
+        "body": "Tu pourras la reprendre plus tard avec le même lien.",
+        "confirm": "Abandonner",
+        "cancel": "Annuler"
+      },
       "loading": "Chargement du défi…",
       "label": "Blind test maison",
       "intro": "{{ n }} morceaux à reconnaître dès 0,5 s. Ton score ne compte que pour ce défi.",

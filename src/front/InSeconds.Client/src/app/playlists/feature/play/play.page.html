@@ -40,7 +40,7 @@
                 [loading]="store.hintLoading()" [error]="store.hintError()" (take)="store.takeHint()" />
             }
             <app-round-score roundScore [score]="store.roundScore()" [breakdown]="store.roundBreakdown()" [deezerTrackId]="store.roundDeezerTrackId()" [lang]="language.current()" />
-            <a roundLinks routerLink="/" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation" style="color:var(--text-light)" data-testid="round-abandon">{{ 'gameplay.common.abandon' | translate }}</a>
+            <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation" style="color:var(--text-light)" (click)="confirmAbandon()" data-testid="round-abandon">{{ 'gameplay.common.abandon' | translate }}</button>
             <app-round-next roundNext [last]="store.isLastTrack()" (next)="nextTrack()" />
           </app-track-round>
         </div>

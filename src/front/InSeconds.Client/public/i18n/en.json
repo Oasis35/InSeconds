@@ -2017,6 +2017,12 @@
       "result": "{{ score }} pts on “{{ title }}” · InSeconds"
     },
     "play": {
+      "abandonSheet": {
+        "title": "Give up this game?",
+        "body": "You can pick it up again later with the same link.",
+        "confirm": "Give up",
+        "cancel": "Cancel"
+      },
       "loading": "Loading the challenge…",
       "label": "Home blind test",
       "intro": "{{ n }} tracks to recognise from 0.5 s. Your score only counts for this challenge.",
