@@ -261,7 +261,7 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         var kept = Assert.Single(reopened.CompletedAnswers);
         Assert.Equal((1, answered.Score), (kept.Position, kept.Score));
         Assert.Equal(answered.Score, reopened.TotalScore);
-        Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT status FROM playlists.play_sessions"));
+        Assert.Equal((short)2, await _game.Api.ScalarAsync<short>("SELECT status FROM playlists.play_sessions"));
     }
 
     [Fact]
@@ -287,7 +287,7 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
 
         Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
         Assert.Equal(PlaylistsErrorCodes.SessionNotFound, await CodeOfAsync(refused));
-        Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT status FROM playlists.play_sessions"));
+        Assert.Equal((short)0, await _game.Api.ScalarAsync<short>("SELECT status FROM playlists.play_sessions"));
     }
 
     [Fact]
