@@ -2,7 +2,7 @@ using InSeconds.Api.Modules.Gameplay.Contracts;
 
 namespace InSeconds.Api.Modules.Playlists.Domain;
 
-/// <summary>État d'une partie (colonne <c>status</c>) : une partie de défi playlist ne s'expire pas, le défi n'a pas de jour.</summary>
+/// <summary>État d'une partie (colonne <c>status</c>) : une partie de défi playlist ne s'expire pas, le défi n'a pas de jour ; elle ne se termine que par sa dernière réponse ou par « Abandonner ».</summary>
 public enum PlayStatus : short
 {
     /// <summary>En cours : le joueur peut la reprendre.</summary>
@@ -10,6 +10,9 @@ public enum PlayStatus : short
 
     /// <summary>Tous les morceaux du défi ont reçu une réponse.</summary>
     Completed = 1,
+
+    /// <summary>Le joueur a cliqué sur « Abandonner » : la partie est close avec le score des morceaux répondus, et ne se reprend plus.</summary>
+    Abandoned = 2,
 }
 
 /// <summary>Pourquoi une action sur un morceau est refusée (piège 35, comme au défi du jour).</summary>
@@ -77,9 +80,28 @@ public sealed class PlaySession
     /// <summary>Le niveau de l'indice pris sur le morceau verrouillé (0 : aucun), figé à la prise ; jamais envoyé par le client.</summary>
     public short CurrentHintLevel { get; private set; }
 
+    /// <summary>La partie n'est plus à jouer : terminée par sa dernière réponse, ou abandonnée.</summary>
+    public bool IsOver => Status != PlayStatus.Pending;
+
     public IReadOnlyList<PlayAnswer> Answers => _answers;
 
     public int AnsweredCount => _answers.Count;
+
+    /// <summary>La partie en cours est close par le clic « Abandonner » : les réponses données et leur score restent, le verrou du morceau en cours est levé.</summary>
+    public void Abandon(DateTimeOffset now)
+    {
+        if (Status != PlayStatus.Pending)
+            throw new InvalidOperationException("Seule une partie en cours peut être abandonnée.");
+
+        Status = PlayStatus.Abandoned;
+        EndedAt = now;
+        CurrentPosition = null;
+        CurrentListenedSeconds = null;
+        CurrentFailedAttempts = 0;
+        CurrentHintLevel = 0;
+        CurrentArtistFound = false;
+        CurrentTitleFound = false;
+    }
 
     /// <summary>La position du morceau en cours : le premier sans réponse (N + 1 une fois tous répondus).</summary>
     public int NextPosition => _answers.Count + 1;

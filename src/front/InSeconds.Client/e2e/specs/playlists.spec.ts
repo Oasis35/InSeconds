@@ -96,6 +96,25 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('play-arrival')).toHaveCount(0);
   });
 
+  test('« Abandonner » demande une confirmation, close la partie et le lien rouvert rend la fin', async ({ page, api }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    await playAnyway(page);
+    await page.getByTestId('play-start').click();
+    const round = new BlindRoundPage(page);
+    await playTracks(round, 1);
+    await round.nextButton.click();
+
+    await page.getByTestId('round-abandon').click();
+    await page.getByTestId('confirm-yes').click();
+
+    await expect(page.getByTestId('play-ended')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('play-title')).toBeVisible();
+    await page.getByTestId('play-start').click();
+    await expect(page.getByTestId('play-ended')).toBeVisible();
+  });
+
   test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
     await createChallenge(page, api);
     await playAnyway(page);

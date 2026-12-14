@@ -103,7 +103,7 @@ export class PlayPage {
     void this.store.begin();
   }
 
-  /** « Abandonner » : une confirmation d'abord (un toucher par erreur à côté de « Passer »), puis l'accueil ; la partie se reprend par le lien. */
+  /** « Abandonner » : une confirmation d'abord (un toucher par erreur à côté de « Passer »), puis la partie est close et la fin montre les morceaux répondus. */
   protected async confirmAbandon(): Promise<void> {
     const confirmed = await this.modal.confirm({
       title: this.translate.instant('playlists.play.abandonSheet.title'),
@@ -112,7 +112,7 @@ export class PlayPage {
       cancelLabel: this.translate.instant('playlists.play.abandonSheet.cancel'),
       tone: 'danger',
     });
-    if (confirmed) await this.router.navigate(['/']);
+    if (confirmed) await this.store.abandon();
   }
 
   protected onAnswered(submission: RoundSubmission): void {

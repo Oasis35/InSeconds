@@ -83,6 +83,19 @@ describe('PlaylistPlayStore', () => {
     expect(round.trackId()).toBe(1);
   });
 
+  it('« Abandonner » close la partie côté serveur et rend la fin avec ce qui était répondu ; un refus du serveur laisse la manche', async () => {
+    await store.load('ABCD2345');
+    await store.begin();
+    api.abandon = false;
+    expect(await store.abandon()).toBe(false);
+    expect(store.phase()).toBe('playing');
+
+    api.abandon = true;
+    expect(await store.abandon()).toBe(true);
+    expect(store.phase()).toBe('ended');
+    expect(api.calls).toContain(`abandon:${PLAY_STARTED.sessionId}`);
+  });
+
   it('un refus de Deezer ou du débit se dit sous « Jouer » : la page reste sur l\'arrivée', async () => {
     await store.load('ABCD2345');
     api.start = { kind: 'deezer_unavailable' };

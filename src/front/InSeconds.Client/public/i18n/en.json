@@ -2019,7 +2019,7 @@
     "play": {
       "abandonSheet": {
         "title": "Give up this game?",
-        "body": "You can pick it up again later with the same link.",
+        "body": "Your game will end with the score of the tracks you have already answered.",
         "confirm": "Give up",
         "cancel": "Cancel"
       },

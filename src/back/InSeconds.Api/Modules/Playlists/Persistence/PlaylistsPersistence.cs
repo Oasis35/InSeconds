@@ -92,11 +92,11 @@ internal sealed class PlaySessionConfiguration : IEntityTypeConfiguration<PlaySe
 
     public void Configure(EntityTypeBuilder<PlaySession> builder)
     {
-        builder.ToTable("play_sessions", DbSchemas.Playlists, table => table.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1)"));
+        builder.ToTable("play_sessions", DbSchemas.Playlists, table => table.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1, 2)"));
         builder.HasKey(s => s.Id);
         // Identifiant tiré d'une séquence dès l'ajout : la réponse de démarrage le porte avant l'enregistrement par Wolverine.
         builder.Property(s => s.Id).UseHiLo("play_sessions_hilo", DbSchemas.Playlists);
-        // status : 0 en cours, 1 terminée.
+        // status : 0 en cours, 1 terminée, 2 abandonnée.
         builder.Property(s => s.Status).HasConversion<short>();
         builder.Property(s => s.TotalListenedSeconds).HasPrecision(6, 2);
         builder.Property(s => s.CurrentListenedSeconds).HasPrecision(4, 2);
@@ -332,7 +332,7 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
                 c.Code, c.PlaylistTitle, c.CreatedAt, c.LastPlayedAt,
                 [.. c.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackExport(t.Position, t.Artist, t.Title))]))],
             [.. sessions.Select(x => new PlaySessionExport(
-                x.Code, x.Session.Status == PlayStatus.Completed, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
+                x.Code, x.Session.Status == PlayStatus.Completed, x.Session.Status == PlayStatus.Abandoned, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
                 [.. x.Session.Answers.OrderBy(a => a.Position).Select(a => new PlayAnswerExport(
                     a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))],
             [.. additions.Select(a => new PlaylistAdditionExport(a.Artist, a.Title, a.AddedAt))]);

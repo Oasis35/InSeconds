@@ -2019,7 +2019,7 @@
     "play": {
       "abandonSheet": {
         "title": "Abandonner la partie ?",
-        "body": "Tu pourras la reprendre plus tard avec le même lien.",
+        "body": "Ta partie sera close avec le score des morceaux déjà trouvés.",
         "confirm": "Abandonner",
         "cancel": "Annuler"
       },
