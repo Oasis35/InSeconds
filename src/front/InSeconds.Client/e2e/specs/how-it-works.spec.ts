@@ -36,10 +36,8 @@ test.describe('Page « Comment ça marche »', () => {
   test('une fois une partie terminée, la tuile n\'est plus proposée', async ({ page }) => {
     const game = new GamePage(page);
     const round = new BlindRoundPage(page);
-    await game.playFullGame(round);
-
-    await game.goto();
-    await game.waitForDone();
+    await game.completeGameThenReload(round);
+    await expect(game.alreadyPlayedScreen).toBeVisible();
 
     await expect(page.getByTestId('how-it-works-tile')).toHaveCount(0);
   });
