@@ -13,7 +13,7 @@ export class GamePage {
   readonly shareButton: Locator;
   readonly shareCopiedButton: Locator;
   readonly retryButton: Locator;
-  /** « Piste 1 / 5 » : le rang du morceau en cours, lu dans ses attributs (jamais dans le texte français). */
+  /** « 1 / 5 » : le rang du morceau en cours, lu dans ses attributs (jamais dans le texte français). */
   readonly progress: Locator;
   // Reprise
   readonly resumePromptHeading: Locator;
@@ -119,7 +119,7 @@ export class GamePage {
     await this.waitForWelcome();
   }
 
-  /** Le morceau en cours est le n-ième de la partie (« Piste n / 5 »). */
+  /** Le morceau en cours est le n-ième de la partie (« n / 5 »). */
   async expectTrack(position: number): Promise<void> {
     await expect(this.progress).toHaveAttribute('data-current', String(position));
   }
