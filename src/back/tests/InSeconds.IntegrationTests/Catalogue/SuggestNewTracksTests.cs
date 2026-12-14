@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using InSeconds.Api.Modules.Catalogue.Application;
 using Microsoft.Extensions.DependencyInjection;
@@ -65,6 +66,24 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
         Assert.Equal(0, report["enabled"]);
         Assert.Equal(0, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
         Assert.DoesNotContain(app.Deezer.Requests, r => r.StartsWith("/playlist/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task EtatDuCatalogue_GardeLeDernierPassage_EtRienAvantLePremier()
+    {
+        await using var app = await CreateAsync(enabled: true);
+        ServePlaylist(app, Item(101, "Art A", "Song One", 900_000), Item(102, "Art B", "Song Two", 800_000));
+
+        var before = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Null(before!.LastSuggestion);
+
+        var report = await RunAsync(app);
+
+        var after = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.NotNull(after!.LastSuggestion);
+        Assert.Equal(report["added"], after.LastSuggestion.Added);
+        Assert.Equal(report["seen"], after.LastSuggestion.Seen);
+        Assert.False(after.LastSuggestion.SasFull);
     }
 
     [Fact]

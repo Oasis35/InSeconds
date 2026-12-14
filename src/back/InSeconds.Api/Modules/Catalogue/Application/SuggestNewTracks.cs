@@ -134,7 +134,7 @@ public static class SuggestNewTracksHandler
     public static async Task<(SuggestionRunResult, OutgoingMessages)> Handle(
         SuggestNewTracks command, ICandidateStore candidates, ICatalogueStore catalogue, IFollowedPlaylistStore followed, ITrackListSource deezer,
         IOptionsMonitor<SuggestionOptions> suggestions, IOptionsMonitor<ContributionOptions> contributions, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
-        ILogger<SuggestNewTracks> logger, CancellationToken ct)
+        LastSuggestionRun lastRun, ILogger<SuggestNewTracks> logger, CancellationToken ct)
     {
         var outgoing = new OutgoingMessages();
         var options = suggestions.CurrentValue;
@@ -150,7 +150,9 @@ public static class SuggestNewTracksHandler
         if (room <= 0)
         {
             CatalogueLog.SuggestionsSasFull(logger, maxToTreat);
-            return (SuggestionRunResult.Disabled with { Enabled = true, SasFull = true }, outgoing);
+            var full = SuggestionRunResult.Disabled with { Enabled = true, SasFull = true };
+            lastRun.Record(time.GetUtcNow(), full);
+            return (full, outgoing);
         }
 
         var limit = options.EffectivePerListFetch;
@@ -232,6 +234,7 @@ public static class SuggestNewTracksHandler
         var result = new SuggestionRunResult(
             true, listsRead, lookups.Count - listsRead, tracks.Count, created.Count, skippedKnown, noPreview, belowRank, otherVersion, false);
         CatalogueLog.SuggestionsRun(logger, result.ListsRead, result.ListsFailed, result.Seen, result.Added, result.Known);
+        lastRun.Record(time.GetUtcNow(), result);
         return (result, outgoing);
     }
 }

@@ -117,4 +117,27 @@ public class QuotaGateTests
         gate.RecordSearch();
         Assert.Equal(1, gate.SearchesToday);
     }
+
+    [Fact]
+    public void ResumesAt_PorteLibre_Aucun_EnHiver_ProchainMinuitDuPacifiqueEn0800Utc()
+    {
+        var (gate, _) = Create(Utc(2026, 12, 6, 20, 0));
+        Assert.Null(gate.ResumesAt);
+
+        gate.MarkExhausted();
+
+        Assert.Equal(Utc(2026, 12, 7, 8, 0), gate.ResumesAt);
+    }
+
+    [Fact]
+    public void ResumesAt_EnEte_ProchainMinuitDuPacifiqueEn0700Utc_EtRedevientNulUneFoisRouverte()
+    {
+        var (gate, time) = Create(Utc(2026, 7, 6, 12, 0));
+        gate.MarkExhausted();
+
+        Assert.Equal(Utc(2026, 7, 7, 7, 0), gate.ResumesAt);
+
+        time.SetUtcNow(Utc(2026, 7, 7, 7, 0));
+        Assert.Null(gate.ResumesAt);
+    }
 }

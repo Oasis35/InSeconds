@@ -30,6 +30,7 @@ public static class CatalogueModule
         services.AddOptions<ClipSearchOptions>().BindConfiguration(ClipSearchOptions.Section);
         // La porte du quota YouTube vit en mémoire tant que l'API tourne ; le cache des vidéos (transitoire) n'est jamais injecté dans un singleton.
         services.AddSingleton<SearchQuotaGate>();
+        services.AddSingleton<LastSuggestionRun>();
         services.AddScoped<ClipFinder>();
         services.AddSingleton<IPermissionDeclaration, CataloguePermissionDeclaration>();
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();

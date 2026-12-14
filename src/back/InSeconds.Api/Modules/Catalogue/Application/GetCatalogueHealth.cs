@@ -1,3 +1,5 @@
+using InSeconds.Api.Modules.Catalogue.Domain;
+using Microsoft.Extensions.Options;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
@@ -8,11 +10,50 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 /// Morceaux actifs avec un extrait mais sans forme d'onde : le lecteur la calcule alors dans le navigateur, et le prochain passage
 /// (<c>catalogue-refresh</c>, ou 15 min après un ajout) la rattrape (piège 50).
 /// </param>
-public sealed record CatalogueHealthResponse(int MissingPreviewCount, int MissingWaveformCount);
+/// <param name="YoutubeQuotaResumesAt">
+/// Quand la recherche des clips reprend, si YouTube a répondu « quota épuisé » (le prochain minuit heure du Pacifique) ; vide quand la porte est
+/// ouverte. La porte vit en mémoire : un redémarrage de l'API la rouvre.
+/// </param>
+/// <param name="YoutubePendingCount">Candidats lus qui attendent la recherche de leur clip ; vide quand la fonction YouTube est fermée (piège 56).</param>
+/// <param name="LastSuggestion">Le dernier passage de suggestion (bouton « Lancer maintenant » de Sources) depuis le démarrage de l'API ; vide s'il n'y en a pas eu.</param>
+public sealed record CatalogueHealthResponse(
+    int MissingPreviewCount, int MissingWaveformCount,
+    DateTimeOffset? YoutubeQuotaResumesAt = null, int? YoutubePendingCount = null, LastSuggestionResponse? LastSuggestion = null);
+
+/// <summary>Le dernier passage de suggestion : quand, combien de candidats déposés sur combien de morceaux vus, et si le sas plein l'a arrêté.</summary>
+public sealed record LastSuggestionResponse(DateTimeOffset At, int Added, int Seen, bool SasFull);
+
+/// <summary>
+/// Le dernier passage de suggestion, gardé en mémoire (singleton) : le bouton de Sources n'est plus une tâche Hangfire, donc rien d'autre ne s'en
+/// souvient. Un redémarrage de l'API l'efface ; aucune donnée de joueur.
+/// </summary>
+public sealed class LastSuggestionRun
+{
+    private volatile LastSuggestionResponse? _last;
+
+    public LastSuggestionResponse? Last => _last;
+
+    public void Record(DateTimeOffset at, SuggestionRunResult result) => _last = new LastSuggestionResponse(at, result.Added, result.Seen, result.SasFull);
+}
 
 public static class GetCatalogueHealthEndpoint
 {
-    /// <summary><c>GET /api/admin/catalogue/health</c> : les morceaux sans extrait et ceux sans forme d'onde, lus en base.</summary>
+    /// <summary>
+    /// <c>GET /api/admin/catalogue/health</c> : les morceaux sans extrait et ceux sans forme d'onde, lus en base, puis la file des clips YouTube
+    /// (porte du quota, candidats en attente) et le dernier passage de suggestion.
+    /// </summary>
     [WolverineGet("/api/admin/catalogue/health", OperationId = "getCatalogueHealth")]
-    public static Task<CatalogueHealthResponse> Get(ICatalogueQueries queries, CancellationToken ct) => queries.GetHealthAsync(ct);
+    public static async Task<CatalogueHealthResponse> Get(
+        ICatalogueQueries queries, ICandidateStore candidates, SearchQuotaGate gate, LastSuggestionRun lastSuggestion,
+        IOptionsMonitor<ClipSearchOptions> youtube, CancellationToken ct)
+    {
+        var health = await queries.GetHealthAsync(ct);
+        var enabled = youtube.CurrentValue.Enabled;
+        return health with
+        {
+            YoutubeQuotaResumesAt = enabled ? gate.ResumesAt : null,
+            YoutubePendingCount = enabled ? await candidates.CountClipTargetsAsync(ct) : null,
+            LastSuggestion = lastSuggestion.Last,
+        };
+    }
 }

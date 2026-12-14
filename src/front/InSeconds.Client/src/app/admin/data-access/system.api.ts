@@ -28,10 +28,17 @@ export class SystemApi {
     };
   }
 
-  /** Les morceaux actifs sans extrait, et sans forme d'onde. */
+  /** Les morceaux actifs sans extrait, et sans forme d'onde, puis la file des clips YouTube et la dernière suggestion. */
   async getCatalogueHealth(): Promise<CatalogueHealth> {
     const response = await firstValueFrom(this.catalogue.getCatalogueHealth());
-    return { missingPreviewCount: response.missingPreviewCount, missingWaveformCount: response.missingWaveformCount };
+    const last = response.lastSuggestion;
+    return {
+      missingPreviewCount: response.missingPreviewCount,
+      missingWaveformCount: response.missingWaveformCount,
+      youtubeQuotaResumesAt: toInstant(response.youtubeQuotaResumesAt),
+      youtubePendingCount: response.youtubePendingCount ?? null,
+      lastSuggestion: last ? { at: toInstant(last.at) ?? '', added: last.added, seen: last.seen, sasFull: last.sasFull } : null,
+    };
   }
 
   /** Ce que le tirage du défi de demain trouverait maintenant. */
