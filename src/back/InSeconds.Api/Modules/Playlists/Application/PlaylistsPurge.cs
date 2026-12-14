@@ -28,13 +28,13 @@ public static class PurgeUnplayedChallengesHandler
 }
 
 /// <summary>
-/// Tâche <c>playlists-purge-challenges</c>, chaque nuit à 3 h 45 UTC : applique la durée de conservation des défis sur playlist (RGPD art. 5.1.e).
+/// Tâche <c>playlists-purge-challenges</c>, chaque nuit à 3 h 40 UTC : applique la durée de conservation des défis sur playlist (RGPD art. 5.1.e).
 /// Une seule étape ; en échec, la tâche échoue et se retente (Hangfire, puis le soir suivant).
 /// </summary>
 public sealed class PlaylistsPurgeJob(IMessageBus bus) : IScheduledJob
 {
     public const string Id = "playlists-purge-challenges";
-    public const string DefaultCron = "45 3 * * *";
+    public const string DefaultCron = "40 3 * * *";
 
     [DisableConcurrentExecution(timeoutInSeconds: 600)]
     [AutomaticRetry(Attempts = 3)]

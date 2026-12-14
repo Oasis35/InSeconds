@@ -70,7 +70,7 @@ Appliquées chaque nuit par `players-purge-expired-tokens` :
 | Appareil (même déconnecté) | 91 jours après sa dernière visite (un jour après l'expiration du cookie) |
 | Compte sans visite | 3 ans, puis effacé avec son historique (jamais un admin, sans email de prévenance) |
 | Invité | jamais effacé ; il est anonyme une fois ses appareils supprimés (91 jours après sa dernière visite) |
-| Défi sur playlist (et ses parties) | 90 jours après sa dernière partie, sinon après sa création (`Playlists:PurgeAfterDays`, tâche `playlists-purge-challenges`, 3 h 45 UTC) ; avant, jusqu'à l'effacement du compte du créateur ou du joueur |
+| Défi sur playlist (et ses parties) | 90 jours après sa dernière partie, sinon après sa création (`Playlists:PurgeAfterDays`, tâche `playlists-purge-challenges`, 3 h 40 UTC) ; avant, jusqu'à l'effacement du compte du créateur ou du joueur |
 | Texte tapé par le joueur | jamais stocké (seule la correction est gardée) ; l'index des suggestions ne garde que des résultats de Deezer, jamais la saisie |
 
 ## Staging

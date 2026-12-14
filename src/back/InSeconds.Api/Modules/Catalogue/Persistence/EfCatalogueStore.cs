@@ -73,13 +73,6 @@ public sealed class EfCatalogueStore(InSecondsDbContext db) : ICatalogueStore
     public async Task<IReadOnlyList<Track>> ListByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
         await db.Set<Track>().Where(t => ids.Contains(t.Id)).OrderBy(t => t.Id).AsNoTracking().ToListAsync(ct);
 
-    public async Task<IReadOnlyList<Track>> ListMissingPreviewTracksAsync(CancellationToken ct) =>
-        await db.Set<Track>()
-            .Where(t => t.DisabledAt == null && t.PreviewStatus == PreviewStatus.Missing)
-            .OrderBy(t => t.Id)
-            .AsNoTracking()
-            .ToListAsync(ct);
-
     // Un genre déjà là est repris (son nom suit Deezer), les autres sont ajoutés : enregistrés avec le morceau, par la transaction du handler.
     // Deux ajouts simultanés qui partagent un genre neuf se heurtent sur sa clé : le second est refusé à l'enregistrement
     // (TrackConflictExceptionHandler, 409) ; la transaction de Wolverine est alors annulée, une nouvelle tentative n'y serait pas possible.

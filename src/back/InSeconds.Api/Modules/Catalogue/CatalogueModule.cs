@@ -61,13 +61,11 @@ public static class CatalogueModule
         // L'usage des morceaux est fourni par chaque mode (ITrackUsage, ajouté, jamais remplacé) ; Catalogue les réunit.
         services.AddScoped<ITrackPoolUsage, TrackPoolUsage>();
         services.AddScheduledJob<RefreshPreviewsJob>(RefreshPreviewsJob.Id, RefreshPreviewsJob.DefaultCron);
-        services.AddScheduledJob<RecheckMissingPreviewsJob>(RecheckMissingPreviewsJob.Id, RecheckMissingPreviewsJob.DefaultCron, signalHealthchecks: false);
-        services.AddScheduledJob<SuggestNewTracksJob>(SuggestNewTracksJob.Id, SuggestNewTracksJob.DefaultCron);
-        services.AddScheduledJob<FindClipsJob>(FindClipsJob.Id, FindClipsJob.DefaultCron);
-        services.AddScheduledJob<CheckClipsJob>(CheckClipsJob.Id, CheckClipsJob.DefaultCron);
+        services.AddScoped<FindClipsRunner>();
+        services.AddScoped<CheckClipsRunner>();
+        services.AddScheduledJob<YoutubeClipsJob>(YoutubeClipsJob.Id, YoutubeClipsJob.DefaultCron);
         services.AddScheduledJob<PurgeSuggestionIndexJob>(PurgeSuggestionIndexJob.Id, PurgeSuggestionIndexJob.DefaultCron, signalHealthchecks: false);
         services.AddHostedService<YoutubeOptionsStartupCheck>();
-        services.AddScheduledJob<RereadArtistFansJob>(RereadArtistFansJob.Id, RereadArtistFansJob.DefaultCron, signalHealthchecks: false);
         services.AddExceptionHandler<TrackConflictExceptionHandler>();
         return services;
     }

@@ -243,7 +243,7 @@ public static class RereadFansEndpoint
     }
 }
 
-/// <summary>Lance « Relire les fans » (tâche <c>catalogue-reread-artist-fans</c>, lancée à la main depuis <c>/jobs</c>).</summary>
+/// <summary>Lance « Relire les fans » (bouton « Relire les fans » de Sources).</summary>
 public sealed record RereadArtistFans;
 
 public static class RereadArtistFansHandler
@@ -257,22 +257,6 @@ public static class RereadArtistFansHandler
         CatalogueLog.ArtistFansRereadQueued(logger, missing.Count);
         return (new RereadFansResult(missing.Count), messages);
     }
-}
-
-/// <summary>
-/// Tâche <c>catalogue-reread-artist-fans</c> : **jamais planifiée** (le cron est « jamais »), elle se lance à la main depuis <c>/jobs</c>, comme le bouton
-/// « Relire les fans » de l'écran Sources : même message, mêmes lots espacés. La lecture se fait ensuite en arrière-plan. Compte rendu : <c>queued</c>.
-/// </summary>
-public sealed class RereadArtistFansJob(IMessageBus bus) : IScheduledJob
-{
-    public const string Id = "catalogue-reread-artist-fans";
-
-    public static string DefaultCron => Cron.Never();
-
-    [DisableConcurrentExecution(timeoutInSeconds: 600)]
-    [AutomaticRetry(Attempts = 0)]
-    public async Task<object?> RunAsync(CancellationToken cancellationToken) =>
-        new Dictionary<string, int> { ["queued"] = (await bus.InvokeAsync<RereadFansResult>(new RereadArtistFans(), cancellationToken)).Count };
 }
 
 /// <param name="Dismissed">Vrai : les écarter ; faux : les remettre dans le sas.</param>

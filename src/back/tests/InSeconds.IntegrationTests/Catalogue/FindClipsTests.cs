@@ -14,7 +14,7 @@ using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 namespace InSeconds.IntegrationTests.Catalogue;
 
 /// <summary>
-/// La recherche des clips YouTube (tâche <c>catalogue-find-clips</c> et message de lecture d'un candidat) sur le faux YouTube : les interrupteurs et la clé,
+/// La recherche des clips YouTube (tâche <c>catalogue-youtube-clips</c> et message de lecture d'un candidat) sur le faux YouTube : les interrupteurs et la clé,
 /// ce qu'une passe enregistre, le quota épuisé, la panne, et ce qu'aucun journal ne doit contenir (pièges 36 et 56).
 /// </summary>
 public partial class FindClipsTests(PostgresFixture postgres)
@@ -87,7 +87,7 @@ public partial class FindClipsTests(PostgresFixture postgres)
     private static async Task<Dictionary<string, int>> RunJobAsync(CatalogueApi app)
     {
         await using var scope = app.Api.Services.CreateAsyncScope();
-        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<FindClipsJob>().RunAsync(Ct));
+        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<FindClipsRunner>().RunAsync(Ct));
     }
 
     private static async Task<FindClipsReport> InvokeAsync(CatalogueApi app, FindClips command)

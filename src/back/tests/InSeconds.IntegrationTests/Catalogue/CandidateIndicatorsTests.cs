@@ -197,16 +197,12 @@ public class CandidateIndicatorsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RelireLesFans_TacheManuelle_MetLesMemesCandidatsEnFile_EtRendLeCompte()
+    public async Task RelireLesFans_MetLesCandidatsSansFansEnFile_EtRendLeCompte()
     {
         await InsertReadAsync(1001, "E2E Artist");
         await InsertReadAsync(1002, "Autre");
 
-        Dictionary<string, int> report;
-        await using (var scope = _app.Api.Services.CreateAsyncScope())
-            report = Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<RereadArtistFansJob>().RunAsync(Ct));
-
-        Assert.Equal(2, report["queued"]);
+        Assert.Equal(2, await RereadFansAsync());
         await ListUntilAsync(l => l.All(c => c.ArtistFans is not null));
     }
 

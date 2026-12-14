@@ -63,7 +63,7 @@ public static class PlayersPurgeHandler
 }
 
 /// <summary>
-/// Tâche <c>players-purge-expired-tokens</c>, chaque nuit à 3 h 30 UTC : les durées de conservation des données des
+/// Tâche <c>players-purge-expired-tokens</c>, chaque nuit à 3 h 35 UTC : les durées de conservation des données des
 /// joueurs. Quatre étapes, chacune dans sa propre transaction (un compte effacé = une transaction) : jetons expirés, appareils qui ne
 /// peuvent plus servir, pseudos des invités qui ne reviennent plus, comptes inactifs depuis 3 ans. Une étape en échec n'empêche pas les suivantes ; la tâche échoue à la fin. Son
 /// identifiant n'a pas changé quand elle a reçu les deux dernières (contrôle healthchecks.io et historique de <c>/jobs</c> gardés).
@@ -71,7 +71,7 @@ public static class PlayersPurgeHandler
 public sealed class PlayersPurgeJob(IMessageBus bus, ILogger<PlayersPurgeJob> logger) : IScheduledJob
 {
     public const string Id = "players-purge-expired-tokens";
-    public const string DefaultCron = "30 3 * * *";
+    public const string DefaultCron = "35 3 * * *";
     public const string FailedCode = "players.purge_failed";
 
     [DisableConcurrentExecution(timeoutInSeconds: 600)]

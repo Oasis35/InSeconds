@@ -11,7 +11,7 @@ using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 namespace InSeconds.IntegrationTests.Catalogue;
 
 /// <summary>
-/// La vérification hebdomadaire des identifiants de clips (tâche <c>catalogue-check-clips</c>) sur le faux YouTube : ce qui est relu, ce qui est
+/// La vérification des identifiants de clips (tâche <c>catalogue-youtube-clips</c>) sur le faux YouTube : ce qui est relu, ce qui est
 /// effacé, ce qu'une panne ou un quota ne change jamais (piège 16), et le contrôle de <c>CheckIntervalDays</c> au démarrage.
 /// </summary>
 public class CheckClipsTests(PostgresFixture postgres)
@@ -46,7 +46,7 @@ public class CheckClipsTests(PostgresFixture postgres)
     private static async Task<Dictionary<string, int>> RunJobAsync(CatalogueApi app)
     {
         await using var scope = app.Api.Services.CreateAsyncScope();
-        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<CheckClipsJob>().RunAsync(Ct));
+        return Assert.IsType<Dictionary<string, int>>(await scope.ServiceProvider.GetRequiredService<CheckClipsRunner>().RunAsync(Ct));
     }
 
     private static int VideoRequests(CatalogueApi app) => app.Api.FakeYouTube.Requests.Count(r => r.Contains("/videos", StringComparison.Ordinal));
@@ -59,6 +59,21 @@ public class CheckClipsTests(PostgresFixture postgres)
 
     private static Task<DateTime> CheckedAtAsync(CatalogueApi app, int id) =>
         app.Api.ScalarAsync<DateTime>($"SELECT youtube_checked_at FROM catalogue.candidates WHERE id = {id}");
+
+    [Fact]
+    public async Task TacheNocturne_CherchePuisVerifie_ChaqueNuit()
+    {
+        await using var app = await CreateAsync(On);
+        var id = await InsertAsync(app, "found000001");
+
+        await using var scope = app.Api.Services.CreateAsyncScope();
+        var report = Assert.IsType<Dictionary<string, object?>>(await scope.ServiceProvider.GetRequiredService<YoutubeClipsJob>().RunAsync(Ct));
+
+        Assert.IsType<Dictionary<string, int>>(report["find"]);
+        var check = Assert.IsType<Dictionary<string, int>>(report["check"]);
+        Assert.Equal(1, check["checked"]);
+        Assert.Equal("found000001", await VideoIdAsync(app, id));
+    }
 
     [Fact]
     public async Task IdentifiantToujoursEnLigne_LaDateDeVerificationAvance()
@@ -284,7 +299,7 @@ public class CheckClipsTests(PostgresFixture postgres)
     }
 
     [Theory]
-    [InlineData("23")]
+    [InlineData("29")]
     [InlineData("30")]
     [InlineData("0")]
     [InlineData("100")]
@@ -302,15 +317,15 @@ public class CheckClipsTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Demarrage_VingtDeuxJours_Demarre()
+    public async Task Demarrage_VingtHuitJours_Demarre()
     {
         await using var api = new ApiFactory(await postgres.CreateDatabaseAsync(), settings: new Dictionary<string, string>
         {
-            ["Catalogue:Youtube:CheckIntervalDays"] = "22",
+            ["Catalogue:Youtube:CheckIntervalDays"] = "28",
         });
 
         Assert.NotNull(api.Server);
-        Assert.Equal(22, api.Services.GetRequiredService<IOptionsMonitor<ClipSearchOptions>>().CurrentValue.EffectiveCheckIntervalDays);
+        Assert.Equal(28, api.Services.GetRequiredService<IOptionsMonitor<ClipSearchOptions>>().CurrentValue.EffectiveCheckIntervalDays);
     }
 
     [Fact]
