@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from 
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
 import { HomeAnnounceSlotComponent } from '../../../core/shell/home-announce-slot/home-announce-slot.component';
 import { HomeModeEntriesComponent } from '../../../core/shell/home-mode-entries/home-mode-entries.component';
+import { HowItWorksTileComponent } from '../../../core/shell/how-it-works-tile/how-it-works-tile.component';
 import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { InstallLineComponent } from '../../../core/shell/install-line/install-line.component';
 import { SoundLinkComponent } from '../../../core/shell/sound-link/sound-link.component';
@@ -22,7 +23,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
   selector: 'app-home-page',
   imports: [
     NgComponentOutlet, BrandComponent, DecorBackgroundComponent, InstagramLinkComponent, SoundLinkComponent, AccountLinkComponent,
-    HomeAnnounceSlotComponent, HomeModeEntriesComponent, InstallLineComponent, HomeLegalLineComponent,
+    HomeAnnounceSlotComponent, HomeModeEntriesComponent, InstallLineComponent, HomeLegalLineComponent, HowItWorksTileComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -55,6 +56,9 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
         <ng-container *ngComponentOutlet="challenge.card; inputs: { leading: leading() }" />
         @switch (phase()) {
           @case ('play') {
+            @if (newcomer()) {
+              <app-how-it-works-tile class="mt-3" />
+            }
             <app-home-mode-entries />
           }
           @case ('done') {
@@ -71,6 +75,8 @@ export class HomePage {
   protected readonly challenge = inject(HOME_CHALLENGE);
   protected readonly sounds = inject(SoundService);
   protected readonly phase = this.challenge.phase;
+  /** Aucune partie terminée (invité compris) : la tuile « Comment ça marche ? » est proposée ; `null` tant que l'état du joueur n'est pas lu. */
+  protected readonly newcomer = computed(() => this.challenge.gamesPlayed() === 0);
   private readonly lead = viewChild<HomeModeEntriesComponent>('lead');
   /** Une carte de tête d'un autre mode est posée : le résultat du défi n'est plus la tuile du moment. */
   protected readonly leading = computed(() => this.lead()?.hasLeadingEntry() ?? false);

@@ -1,0 +1,57 @@
+<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+  <app-decor-background />
+
+  <main class="relative flex-1 flex flex-col gap-3 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip screen-enter" data-testid="how-it-works">
+    <header class="flex flex-col gap-2">
+      <app-brand [homeLink]="true">
+        <app-account-link brandRight />
+      </app-brand>
+      <a routerLink="/" data-testid="how-it-works-back"
+         class="self-start inline-flex items-center gap-1.5 min-h-11 pr-2 text-sm touch-manipulation" style="color:var(--text-light)">
+        <span aria-hidden="true" class="text-xl">‹</span> {{ 'shell.howItWorks.back' | translate }}
+      </a>
+      <h1 class="text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'shell.howItWorks.title' | translate }}</h1>
+    </header>
+
+    <section class="rounded-(--radius-card) p-4" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="how-it-works-example">
+      <p class="text-[15px] leading-snug" style="color:var(--text-hi)">{{ 'shell.howItWorks.intro' | translate }}</p>
+
+      <div class="flex items-end gap-1.5 mt-4" style="height:96px" aria-hidden="true" data-testid="how-it-works-scale">
+        @for (step of steps; track step.seconds) {
+          <div class="flex-1 flex flex-col items-center justify-end h-full">
+            <span class="mb-0.5 text-[11px]" style="font-family:var(--font-clock);color:var(--text-light)">{{ step.points }}</span>
+            <div class="w-full rounded-[3px]" [style.height.px]="step.barHeight"
+                 [style.background]="'rgb(var(--rgb-accent-2) / ' + (step.example ? '0.9' : '0.35') + ')'"
+                 [attr.data-example]="step.example ? '' : null"></div>
+          </div>
+        }
+      </div>
+      <div class="flex gap-1.5 mt-1" aria-hidden="true">
+        @for (step of steps; track step.seconds) {
+          <span class="flex-1 text-center text-[11px]" style="font-family:var(--font-clock);color:var(--text-light)">{{ step.seconds | appSeconds }}</span>
+        }
+      </div>
+      <ul class="sr-only">
+        @for (step of steps; track step.seconds) {
+          <li>{{ 'shell.howItWorks.scaleItem' | translate: { seconds: (step.seconds | appSeconds), points: step.points } }}</li>
+        }
+      </ul>
+
+      <p class="mt-3.5 text-[15px] leading-relaxed" style="color:var(--text-light)">
+        {{ 'shell.howItWorks.exampleBefore' | translate }}<strong style="color:var(--text-hi)">{{ exampleSeconds | appSeconds }}</strong>{{ 'shell.howItWorks.exampleMid' | translate }}<strong class="text-xl" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ 'shell.howItWorks.points' | translate: { count: exampleFull } }}</strong>{{ 'shell.howItWorks.exampleHalf' | translate }}<strong class="text-xl" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ 'shell.howItWorks.points' | translate: { count: exampleHalf } }}</strong>{{ 'shell.howItWorks.exampleAfter' | translate }}
+      </p>
+    </section>
+
+    <ul class="rounded-(--radius-card) px-4 py-1 m-0 list-none" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="how-it-works-facts">
+      @for (fact of facts; track fact; let first = $first) {
+        <li class="py-3 text-[15px] leading-snug" style="color:var(--text-light)" [style.border-top]="first ? null : '1px solid var(--border-medium)'">
+          <strong style="color:var(--text-hi)">{{ 'shell.howItWorks.facts.' + fact + '.title' | translate }}</strong> : {{ 'shell.howItWorks.facts.' + fact + '.body' | translate }}
+        </li>
+      }
+    </ul>
+
+    <a appButton size="lg" [block]="true" routerLink="/" class="mt-2" data-testid="how-it-works-play">{{ 'shell.howItWorks.play' | translate }}</a>
+  </main>
+
+  <app-home-legal-line class="mt-auto" />
+</div>

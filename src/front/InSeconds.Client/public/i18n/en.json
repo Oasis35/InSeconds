@@ -180,6 +180,41 @@
       "login": "Log in",
       "history": "History",
       "ranking": "Groups"
+    },
+    "howItWorks": {
+      "back": "Back",
+      "title": "How it works",
+      "intro": "Every day, 5 music clips. You first hear 0.5 s, then you type the artist and the title, or you listen longer.",
+      "scaleItem": "{{seconds}}: {{points}} points",
+      "exampleBefore": "The shorter you listen, the more a clip is worth. Found at ",
+      "exampleMid": ", it is worth ",
+      "exampleHalf": ", or ",
+      "exampleAfter": " if you only found the artist or only the title.",
+      "points": "{{count}} pts",
+      "facts": {
+        "daily": {
+          "title": "One game a day",
+          "body": "the challenge is the same for everyone and changes every night."
+        },
+        "mistake": {
+          "title": "Getting it wrong",
+          "body": "you get a second try on each track, for a bit fewer points, and 2 hints for the whole game."
+        },
+        "streak": {
+          "title": "The streak",
+          "body": "it counts the days in a row you finish the challenge. With an account, a freeze protects it if you miss one."
+        },
+        "friends": {
+          "title": "Friends",
+          "body": "with an account, you create a group and you compare your daily and weekly scores."
+        },
+        "guest": {
+          "title": "No account",
+          "body": "you play as a guest. An account keeps your games."
+        }
+      },
+      "play": "Play the challenge",
+      "tile": "How does it work?"
     }
   },
   "ui": {
@@ -210,6 +245,7 @@
       "ariaLabel": "Today's score distribution: lowest {{ lowest }}, median {{ median }}, highest {{ highest }}"
     },
     "legalLine": {
+      "rules": "Rules",
       "legal": "Legal notice",
       "privacy": "Privacy",
       "contact": "Contact"

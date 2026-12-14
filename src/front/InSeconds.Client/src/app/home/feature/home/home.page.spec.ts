@@ -41,19 +41,23 @@ class FakeEntries {
 }
 
 const phase = signal<HomePhase>('loading');
+const gamesPlayed = signal<number | null>(3);
+@Component({ selector: 'app-how-it-works-tile', template: '<i data-testid="tile"></i>' })
+class FakeTile {}
 
 function render(initial: HomePhase) {
   hasLeadingEntry.set(false);
   FakeChallengeCard.created = 0;
   phase.set(initial);
+  gamesPlayed.set(3);
   TestBed.configureTestingModule({
     providers: [
-      { provide: HOME_CHALLENGE, useValue: { card: FakeChallengeCard, phase, gamesPlayed: signal(3) } },
+      { provide: HOME_CHALLENGE, useValue: { card: FakeChallengeCard, phase, gamesPlayed } },
       { provide: SoundService, useValue: { available: false } },
     ],
   });
   TestBed.overrideComponent(HomePage, {
-    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeInstall, FakeEntries] },
+    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeInstall, FakeEntries, FakeTile] },
   });
   const fixture = TestBed.createComponent(HomePage);
   fixture.detectChanges();
@@ -94,5 +98,27 @@ describe('HomePage', () => {
     hasLeadingEntry.set(true);
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="fake-card"]')?.textContent).toBe('leading');
+  });
+
+  it('aucune partie terminée : la petite tuile « Comment ça marche ? » suit la carte du défi', () => {
+    const { fixture, el } = render('play');
+    gamesPlayed.set(0);
+    fixture.detectChanges();
+    expect(ids(el)).toEqual(['home', 'account-link', 'announce', 'fake-card', 'tile', 'entries-all', 'legal']);
+  });
+
+  it('une partie terminée, ou l\'état du joueur pas encore lu : pas de tuile', () => {
+    const { fixture, el } = render('play');
+    expect(el.querySelector('[data-testid="tile"]')).toBeNull();
+    gamesPlayed.set(null);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="tile"]')).toBeNull();
+  });
+
+  it('défi fait : jamais de tuile, même à zéro partie terminée', () => {
+    const { fixture, el } = render('done');
+    gamesPlayed.set(0);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="tile"]')).toBeNull();
   });
 });
