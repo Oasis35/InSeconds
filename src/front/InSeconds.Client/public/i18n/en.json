@@ -184,7 +184,7 @@
     "howItWorks": {
       "back": "Back",
       "title": "How it works",
-      "intro": "Every day, 5 music clips. You first hear 0.5 s, then you type the artist and the title, or you listen longer.",
+      "intro": "Every day, 5 music clips. You first hear 0.5 s, then you type the artist and the title, or you listen longer.",
       "scaleItem": "{{seconds}}: {{points}} points",
       "exampleBefore": "The shorter you listen, the more a clip is worth. Found at ",
       "exampleMid": ", it is worth ",

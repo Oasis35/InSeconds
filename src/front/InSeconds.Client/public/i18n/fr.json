@@ -184,7 +184,7 @@
     "howItWorks": {
       "back": "Retour",
       "title": "Comment ça marche",
-      "intro": "Chaque jour, 5 extraits de musique. Tu entends d'abord 0,5 s, puis tu écris l'artiste et le titre, ou tu écoutes plus longtemps.",
+      "intro": "Chaque jour, 5 extraits de musique. Tu entends d'abord 0,5 s, puis tu écris l'artiste et le titre, ou tu écoutes plus longtemps.",
       "scaleItem": "{{seconds}} : {{points}} points",
       "exampleBefore": "Plus l'écoute est courte, plus l'extrait rapporte. Trouvé à ",
       "exampleMid": ", il vaut ",

@@ -8,6 +8,7 @@ import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { VersionService } from '../../version/version.service';
 import { AccountLinkComponent } from '../account-link/account-link.component';
+import { InstagramLinkComponent } from '../instagram-link/instagram-link.component';
 
 /** Un palier d'écoute du barème montré en exemple : la durée en secondes et les points qu'il rapporte. */
 export interface ScaleStep {
@@ -17,7 +18,8 @@ export interface ScaleStep {
 
 /**
  * Le barème par défaut du défi (`Daily:DurationScores`), recopié ici pour l'exemple de la page : cette page de `core` ne connaît aucun mode. Si le
- * barème des réglages change, cet exemple se met à jour à la main (`docs/regles-du-jeu.md` garde le barème de référence).
+ * barème des réglages change, cet exemple se met à jour à la main (`docs/regles-du-jeu.md` garde le barème de référence). Même chose pour les trois
+ * chiffres écrits dans les textes : 5 extraits (`Daily:TracksPerChallenge`), 0,5 s (premier palier) et 2 indices (`Daily:HintsPerChallenge`).
  */
 export const EXAMPLE_SCALE: readonly ScaleStep[] = [
   { seconds: 0.5, points: 1000 },
@@ -45,7 +47,7 @@ export const FACT_KEYS = ['daily', 'mistake', 'streak', 'friends', 'guest'] as c
  */
 @Component({
   selector: 'app-how-it-works-page',
-  imports: [RouterLink, TranslatePipe, SecondsPipe, BrandComponent, AccountLinkComponent, ButtonComponent, DecorBackgroundComponent, HomeLegalLineComponent],
+  imports: [RouterLink, TranslatePipe, SecondsPipe, BrandComponent, AccountLinkComponent, InstagramLinkComponent, ButtonComponent, DecorBackgroundComponent, HomeLegalLineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './how-it-works.page.html',
 })
