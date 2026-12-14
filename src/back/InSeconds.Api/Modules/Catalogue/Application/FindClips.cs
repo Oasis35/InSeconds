@@ -99,6 +99,22 @@ public sealed class SearchQuotaGate(TimeProvider time)
         }
     }
 
+    /// <summary>Quand la porte rouvre (le prochain minuit heure du Pacifique, en UTC) ; <c>null</c> quand elle est ouverte.</summary>
+    public DateTimeOffset? ResumesAt
+    {
+        get
+        {
+            lock (_lock)
+            {
+                Roll();
+                if (!_exhausted)
+                    return null;
+                var midnight = _day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+                return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(midnight, Pacific), TimeSpan.Zero);
+            }
+        }
+    }
+
     /// <summary>Recherches faites aujourd'hui (jour du Pacifique), remis à zéro à son minuit et au redémarrage.</summary>
     public int SearchesToday
     {

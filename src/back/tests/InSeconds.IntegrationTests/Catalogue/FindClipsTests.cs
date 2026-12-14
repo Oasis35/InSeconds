@@ -263,6 +263,31 @@ public partial class FindClipsTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task EtatDuCatalogue_DitLaFileDesClipsEtLeQuotaEpuise_ReservePasQuandLaFonctionEstFermee()
+    {
+        await using var app = await CreateAsync(On);
+        ServeMatching(app);
+        await InsertAsync(app, 1, rank: 900);
+        await InsertAsync(app, 2, artist: "Artiste quota", rank: 500);
+        await InsertAsync(app, 3, rank: 100);
+
+        var before = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Equal(3, before!.YoutubePendingCount);
+        Assert.Null(before.YoutubeQuotaResumesAt);
+
+        await RunJobAsync(app);
+
+        var after = await app.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Equal(2, after!.YoutubePendingCount);
+        Assert.NotNull(after.YoutubeQuotaResumesAt);
+        Assert.Equal(app.Api.Services.GetRequiredService<SearchQuotaGate>().ResumesAt, after.YoutubeQuotaResumesAt);
+        await using var closed = await CreateAsync();
+        var off = await closed.Admin().GetFromJsonAsync<CatalogueHealthResponse>("/api/admin/catalogue/health", Ct);
+        Assert.Null(off!.YoutubePendingCount);
+        Assert.Null(off.YoutubeQuotaResumesAt);
+    }
+
+    [Fact]
     public async Task QuotaEpuiseALaLectureDesVideos_RienNEstEnregistre_LaPorteSeFerme()
     {
         await using var app = await CreateAsync(On);

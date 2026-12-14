@@ -200,6 +200,20 @@ export function backupAlert(tone: BackupTone, expected = false): boolean {
 export interface CatalogueHealth {
   readonly missingPreviewCount: number;
   readonly missingWaveformCount: number;
+  /** YouTube a répondu « quota épuisé » : l'instant où la recherche des clips reprend (la porte vit en mémoire de l'API). Absent : quota ouvert. */
+  readonly youtubeQuotaResumesAt?: string | null;
+  /** Candidats lus qui attendent leur clip ; absent quand la fonction YouTube est fermée. */
+  readonly youtubePendingCount?: number | null;
+  /** Le dernier passage de suggestion depuis le démarrage de l'API ; absent s'il n'y en a pas eu. */
+  readonly lastSuggestion?: LastSuggestion | null;
+}
+
+/** Le dernier passage de suggestion (« Lancer maintenant » de Sources) : quand, candidats déposés sur morceaux vus, sas plein ou non. */
+export interface LastSuggestion {
+  readonly at: string;
+  readonly added: number;
+  readonly seen: number;
+  readonly sasFull: boolean;
 }
 
 /** Ce que le tirage du défi de demain trouverait maintenant (`GET /api/admin/daily/next-challenge`). */

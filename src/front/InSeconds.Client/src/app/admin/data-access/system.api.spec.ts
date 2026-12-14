@@ -48,7 +48,21 @@ describe('SystemApi', () => {
   it('rend l\'état du pool', async () => {
     catalogue.getCatalogueHealth.mockReturnValue(of({ missingPreviewCount: 3, missingWaveformCount: 0 }));
 
-    expect(await api.getCatalogueHealth()).toEqual({ missingPreviewCount: 3, missingWaveformCount: 0 });
+    expect(await api.getCatalogueHealth()).toEqual({
+      missingPreviewCount: 3, missingWaveformCount: 0, youtubeQuotaResumesAt: null, youtubePendingCount: null, lastSuggestion: null,
+    });
+  });
+
+  it('rend la file des clips YouTube et la dernière suggestion', async () => {
+    catalogue.getCatalogueHealth.mockReturnValue(of({
+      missingPreviewCount: 0, missingWaveformCount: 0, youtubeQuotaResumesAt: new Date('2026-12-15T08:00:00Z'), youtubePendingCount: 12,
+      lastSuggestion: { at: new Date('2026-12-14T10:30:00Z'), added: 7, seen: 80, sasFull: false },
+    }));
+
+    expect(await api.getCatalogueHealth()).toEqual({
+      missingPreviewCount: 0, missingWaveformCount: 0, youtubeQuotaResumesAt: '2026-12-15T08:00:00.000Z', youtubePendingCount: 12,
+      lastSuggestion: { at: '2026-12-14T10:30:00.000Z', added: 7, seen: 80, sasFull: false },
+    });
   });
 
   it('rend le défi de demain, jour en texte', async () => {
