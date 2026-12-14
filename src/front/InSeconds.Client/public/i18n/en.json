@@ -184,36 +184,45 @@
     "howItWorks": {
       "back": "Back",
       "title": "How it works",
-      "intro": "Every day, 5 music clips. You first hear 0.5 s, then you type the artist and the title, or you listen longer.",
+      "metaDescription": "How to play InSeconds: every day, 5 tracks to guess in a few seconds, a points scale, hints, the streak and groups.",
+      "intro": "InSeconds is a daily music blind test: every day, you guess 5 tracks while hearing only a few seconds of each.",
+      "steps": {
+        "listen": "You hear 0.5 seconds of a track.",
+        "answer": "You type the artist and the title. If you hesitate, you can listen longer.",
+        "score": "The less you listened, the more points you get."
+      },
       "scaleItem": "{{seconds}}: {{points}} points",
-      "exampleBefore": "The shorter you listen, the more a clip is worth. Found at ",
-      "exampleMid": ", it is worth ",
-      "exampleHalf": ", or ",
-      "exampleAfter": " if you only found the artist or only the title.",
+      "exampleBefore": "Found at ",
+      "exampleAfter": ": ",
       "points": "{{count}} pts",
-      "facts": {
-        "daily": {
-          "title": "One game a day",
-          "body": "the challenge is the same for everyone and changes every night."
-        },
+      "daily": "One game a day: the challenge changes every night.",
+      "questionsTitle": "Any question?",
+      "questions": {
         "mistake": {
-          "title": "Getting it wrong",
-          "body": "you get a second try on each track, for a bit fewer points, and 2 hints for the whole game."
+          "title": "What if I get it wrong?",
+          "body": "If your artist or title is wrong, you get a second chance on that track: you correct your answer once. The game only tells you what is right, never the answer, and the track is worth a bit fewer points."
+        },
+        "hints": {
+          "title": "What are hints for?",
+          "body": "You have 2 hints for the whole game, to use whenever you want, from 1 second of listening. They give the decade of the track, then the initials of the artist and of the title."
+        },
+        "replay": {
+          "title": "Can I play again?",
+          "body": "One game a day. A new challenge arrives every night, the same for everyone."
         },
         "streak": {
-          "title": "The streak",
-          "body": "it counts the days in a row you finish the challenge. With an account, a freeze protects it if you miss one."
+          "title": "What is the streak?",
+          "body": "It is the number of days in a row you finished the challenge. If you miss a day it falls back to zero, unless you have a \"freeze\": with an account you get one when you sign up, then one every 7 days (2 at most)."
+        },
+        "account": {
+          "title": "Do I need an account?",
+          "body": "No, you can play right away as a guest. An account (just your email, no password) keeps your games and your streak if you change phone."
         },
         "friends": {
-          "title": "Friends",
-          "body": "with an account, you create a group and you compare your daily and weekly scores."
-        },
-        "guest": {
-          "title": "No account",
-          "body": "you play as a guest. An account keeps your games."
+          "title": "How do I play with friends?",
+          "body": "With an account, you create a group and invite your friends with a link. The group shows the ranking of the day and of the week."
         }
       },
-      "play": "Play the challenge",
       "tile": "How does it work?"
     }
   },

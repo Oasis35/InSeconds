@@ -5,7 +5,7 @@ import fr from '../../../../../public/i18n/fr.json';
 import { fakePlayersApi, providePlayersApiFake } from '../../../account/data-access/testing/fake-players-api';
 import { settle } from '../../../account/feature/testing/dom';
 import { VersionService } from '../../version/version.service';
-import { EXAMPLE_SCALE, FACT_KEYS, HowItWorksPage } from './how-it-works.page';
+import { EXAMPLE_SCALE, HowItWorksPage, QUESTION_KEYS, STEP_KEYS } from './how-it-works.page';
 
 describe('HowItWorksPage', () => {
   async function render() {
@@ -49,27 +49,34 @@ describe('HowItWorksPage', () => {
     expect(element.querySelector('ul.sr-only li')!.textContent).toContain('1000');
   });
 
-  it('l\'exemple chiffré donne le palier à 1 s : 850 pts, et 425 pts pour un seul des deux', async () => {
+  it('l\'exemple chiffré donne le palier à 1 s : 850 pts', async () => {
     const { element } = await render();
-    const example = element.querySelector('[data-testid="how-it-works-example"]')!.textContent!;
 
-    expect(example).toContain('850 pts');
-    expect(example).toContain('425 pts');
+    expect(element.querySelector('[data-testid="how-it-works-example"]')!.textContent).toContain('850 pts');
   });
 
-  it('une ligne par règle, avec son titre en gras', async () => {
+  it('trois étapes numérotées', async () => {
     const { element } = await render();
-    const rows = element.querySelectorAll('[data-testid="how-it-works-facts"] li');
+    const steps = element.querySelectorAll('[data-testid="how-it-works-steps"] li');
 
-    expect(rows).toHaveLength(FACT_KEYS.length);
-    expect(rows[0].querySelector('strong')!.textContent).toBe(fr.shell.howItWorks.facts.daily.title);
+    expect(steps).toHaveLength(STEP_KEYS.length);
+    expect(steps[0].textContent).toContain(fr.shell.howItWorks.steps.listen);
   });
 
-  it('renvoie au jeu (retour et bouton) et porte la ligne des liens du bas', async () => {
+  it('une question repliée par clé, titre visible et réponse dans le même bloc', async () => {
+    const { element } = await render();
+    const questions = element.querySelectorAll<HTMLDetailsElement>('[data-testid="how-it-works-question"]');
+
+    expect(questions).toHaveLength(QUESTION_KEYS.length);
+    expect([...questions].every(q => !q.open)).toBe(true);
+    expect(questions[0].querySelector('summary h3')!.textContent).toBe(fr.shell.howItWorks.questions.mistake.title);
+    expect(questions[0].querySelector('p')!.textContent).toBe(fr.shell.howItWorks.questions.mistake.body);
+  });
+
+  it('renvoie à l\'accueil (retour) et porte la ligne des liens du bas', async () => {
     const { element } = await render();
 
     expect(element.querySelector('[data-testid="how-it-works-back"]')!.getAttribute('href')).toBe('/');
-    expect(element.querySelector('[data-testid="how-it-works-play"]')!.getAttribute('href')).toBe('/');
     expect(element.querySelector('[data-testid="home-legal-line"]')).not.toBeNull();
   });
 

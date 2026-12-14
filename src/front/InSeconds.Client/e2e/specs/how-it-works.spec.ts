@@ -16,9 +16,12 @@ test.describe('Page « Comment ça marche »', () => {
 
     await expect(page).toHaveURL(/\/how-it-works$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByTestId('how-it-works-facts').locator('li')).toHaveCount(5);
+    const question = page.getByTestId('how-it-works-question').first();
+    await question.locator('summary').click();
+    await expect(question.locator('p')).toBeVisible();
+    await expect(page.getByTestId('how-it-works-question')).toHaveCount(6);
 
-    await page.getByTestId('how-it-works-play').click();
+    await page.getByTestId('how-it-works-back').click();
     await expect(page).toHaveURL(/\/$/);
     await game.waitForWelcome();
   });

@@ -15,7 +15,7 @@ public static class SitemapEndpoint
     private static readonly XNamespace Ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
 
     /// <summary>Les pages fixes du front, toujours en tête du plan.</summary>
-    private static readonly string[] FixedPages = ["/", "/legal", "/privacy"];
+    private static readonly string[] FixedPages = ["/", "/legal", "/privacy", "/how-it-works"];
 
     /// <summary>L'accueil change chaque jour : lui seul, parmi les pages fixes, porte une date de modification.</summary>
     private const string HomePage = "/";
