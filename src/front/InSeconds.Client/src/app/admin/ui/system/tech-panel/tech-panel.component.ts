@@ -13,6 +13,7 @@ const JOB_ICON: Record<JobTone, { icon: string; color: string }> = {
   running: { icon: '…', color: 'var(--text-body)' },
   none: { icon: '·', color: 'var(--text-faint)' },
   late: { icon: '✗', color: 'var(--text-error)' },
+  off: { icon: '·', color: 'var(--text-faint)' },
 };
 
 const VERDICT_COLOR: Record<DeploymentVerdict, string> = {

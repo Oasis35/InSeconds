@@ -64,7 +64,7 @@ public static class CatalogueModule
         services.AddScoped<FindClipsRunner>();
         services.AddScoped<CheckClipsRunner>();
         services.AddScheduledJob<YoutubeClipsJob>(YoutubeClipsJob.Id, YoutubeClipsJob.DefaultCron);
-        services.AddScheduledJob<PurgeSuggestionIndexJob>(PurgeSuggestionIndexJob.Id, PurgeSuggestionIndexJob.DefaultCron, signalHealthchecks: false);
+        services.AddScheduledJob<PurgeSuggestionIndexJob>(PurgeSuggestionIndexJob.Id, PurgeSuggestionIndexJob.DefaultCron);
         services.AddHostedService<YoutubeOptionsStartupCheck>();
         services.AddExceptionHandler<TrackConflictExceptionHandler>();
         return services;
