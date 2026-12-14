@@ -11,7 +11,7 @@ using Wolverine.Attributes;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
-// Les suggestions du sas « À valider » : une tâche hebdomadaire lit des playlists éditoriales (et le palmarès) de Deezer et dépose dans le sas ceux
+// Les suggestions du sas « À valider » : un passage lancé depuis Sources lit des playlists éditoriales (et le palmarès) de Deezer et dépose dans le sas ceux
 // qui ne sont pas déjà connus. Le sas reste la seule porte du pool : rien n'y entre sans le clic de l'admin.
 
 /// <summary>Réglages des suggestions, relus à chaud (<c>Catalogue:Suggestions:*</c>).</summary>

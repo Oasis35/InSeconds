@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Hangfire;
 using InSeconds.Api.Infrastructure.Jobs;
 
@@ -16,10 +17,22 @@ public sealed class YoutubeClipsJob(FindClipsRunner find, CheckClipsRunner check
 
     [DisableConcurrentExecution(timeoutInSeconds: 600)]
     [AutomaticRetry(Attempts = 0)]
-    public async Task<object?> RunAsync(CancellationToken cancellationToken) =>
-        new Dictionary<string, object?>
+    public async Task<object?> RunAsync(CancellationToken cancellationToken)
+    {
+        // Une recherche en échec n'empêche pas la vérification (aucun nouvel essai avant la nuit suivante) : l'erreur est relancée à la fin.
+        ExceptionDispatchInfo? findError = null;
+        Dictionary<string, int>? findReport = null;
+        try
         {
-            ["find"] = await find.RunAsync(cancellationToken),
-            ["check"] = await check.RunAsync(cancellationToken),
-        };
+            findReport = await find.RunAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            findError = ExceptionDispatchInfo.Capture(ex);
+        }
+
+        var checkReport = await check.RunAsync(cancellationToken);
+        findError?.Throw();
+        return new Dictionary<string, object?> { ["find"] = findReport, ["check"] = checkReport };
+    }
 }
