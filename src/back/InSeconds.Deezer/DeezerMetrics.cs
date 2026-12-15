@@ -48,6 +48,13 @@ public sealed class DeezerMetrics
         _budgetWait = meter.CreateHistogram<double>(BudgetWaitName, unit: "s", description: "Attente dans la file du budget d'appels, pour les appels qui ont attendu.",
             advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = WaitBuckets });
         _previewCache = meter.CreateCounter<long>(PreviewCacheName, description: "Demandes d'adresse d'extrait : hit, joined, miss, puis stored ou not_kept après un miss.");
+
+        // Chaque série existe à zéro dès le démarrage : sans cela, `increase()` de Prometheus ne compte pas la première valeur de chaque démarrage
+        // (un premier refus passerait inaperçu dans le tableau Grafana).
+        foreach (var outcome in new[] { Passed, Queued, Refused })
+            _requests.Add(0, new KeyValuePair<string, object?>("outcome", outcome));
+        foreach (var result in new[] { Hit, Joined, Miss, Stored, NotKept })
+            _previewCache.Add(0, new KeyValuePair<string, object?>("result", result));
     }
 
     public void Request(string outcome) => _requests.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
