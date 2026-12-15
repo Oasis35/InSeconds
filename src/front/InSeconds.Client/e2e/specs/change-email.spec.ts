@@ -31,7 +31,7 @@ test.describe('Changement d\'email', () => {
     await expect(page.getByPlaceholder('ton@email.com')).toHaveValue(NEW_EMAIL);
   });
 
-  test('refuse une adresse déjà prise par un autre compte', async ({ page, api }) => {
+  test('une adresse déjà prise donne la même réponse qu\'une adresse libre, sans rien révéler', async ({ page, api }) => {
     await linkAccount(page, api, EMAIL_A, 'ChangeEmailUserAE2E');
 
     const contextB = await page.context().browser()!.newContext();
@@ -48,7 +48,8 @@ test.describe('Changement d\'email', () => {
     await page.getByPlaceholder('ton@email.com').fill(EMAIL_B);
     await page.getByRole('button', { name: 'Envoyer' }).click();
 
-    await expect(page.getByTestId('profile-email-help')).toHaveAttribute('data-message', 'errors.players.email_taken');
+    // Même écran qu'une adresse libre : la route ne dit pas qui est inscrit (aucun email ne part pour l'adresse prise).
+    await expect(page.getByTestId('profile-email-help')).toHaveAttribute('data-message', 'account.profile.email.sentHint');
   });
 
   test('lien invalide affiche une erreur avec un retour vers /profile', async ({ page }) => {

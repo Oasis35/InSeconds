@@ -92,6 +92,36 @@ public class ReportClientErrorTests
         Assert.Equal("at a|at b", Property(entry, "ClientStack"));
     }
 
+    [Fact]
+    public void Remontee_AutresCaracteresDeControle_NeutralisesAussi_PasDeSequenceDeTerminal()
+    {
+        ReportClientErrorEndpoint.Post(Report() with
+        {
+            Message = "avant\u001b[31mrouge\u2028FAUX\u2029journal\u0085encore\0fin",
+            Stack = "at a\u2028at b",
+        }, Request(), _logger);
+
+        var entry = Assert.Single(_logger.Entries);
+        Assert.All(entry.Message, c => Assert.False(char.IsControl(c) || c is '\u2028' or '\u2029'));
+        Assert.Equal("at a|at b", Property(entry, "ClientStack"));
+    }
+
+    [Fact]
+    public void Remontee_CodeDeLienDansLeMessageOuLaPile_Masque()
+    {
+        ReportClientErrorEndpoint.Post(Report() with
+        {
+            Message = "Cannot match any routes. URL Segment: '/ranking/join/ABCD2345'",
+            Stack = "at nav (https://inseconds.cc/p/WXYZ6789:1:2)\nat run",
+        }, Request(), _logger);
+
+        var entry = Assert.Single(_logger.Entries);
+        Assert.DoesNotContain("ABCD2345", entry.Message);
+        Assert.DoesNotContain("WXYZ6789", entry.Message);
+        Assert.Contains("/ranking/join/{code}", entry.Message);
+        Assert.Contains("/p/{code}", entry.Message);
+    }
+
     [Theory]
     [InlineData("/account/login/verify?token=secret", "/account/login/verify")]
     [InlineData("/daily#reponse", "/daily")]

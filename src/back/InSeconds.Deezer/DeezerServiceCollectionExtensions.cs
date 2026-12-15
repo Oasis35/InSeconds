@@ -102,7 +102,13 @@ public static class DeezerServiceCollectionExtensions
         services.AddSingleton<DeezerRequestBudget>();
         services.AddSingleton<PreviewUrlCache>();
         services.AddTransient<DeezerRequestBudgetHandler>();
-        var http = services.AddHttpClient<DeezerClient>(client => client.BaseAddress = new Uri(options.BaseUrl));
+        var http = services.AddHttpClient<DeezerClient>(client => client.BaseAddress = new Uri(options.BaseUrl))
+            // Jamais de redirection suivie : le téléchargement d'un extrait contrôle l'hôte de l'adresse demandée, une redirection l'aurait contourné avant
+            // le contrôle de l'adresse finale. Le CDN et l'API n'en font pas (une réponse 3xx est un « indisponible »).
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(2) })
+            // Le journal HTTP de la plateforme écrit l'adresse complète de chaque appel, avec le texte d'une recherche (piège 36) : retiré, quel que soit le
+            // niveau de journalisation de l'environnement (comme YouTube).
+            .RemoveAllLoggers();
         if (options.ResilienceEnabled)
         {
             // Timeout court par tentative, nouvelles tentatives exponentielles (429, 5xx) et coupe-circuit :

@@ -70,19 +70,33 @@ public static class ReportClientErrorEndpoint
         // fragment (jeton de lien magique, recherche tapée), même si un client en envoie une.
         var source = ToSingleLine(report.Source, ' ')!;
         var url = ToSingleLine(LinkSecrets.Paths.Mask(WithoutQuery(report.Url)), ' ');
-        var message = ToSingleLine(report.Message, ' ')!;
+        // Un message ou une pile peut citer une adresse entière (erreur du routeur) : les codes de lien y sont masqués aussi.
+        var message = ToSingleLine(LinkSecrets.Paths.MaskText(report.Message), ' ')!;
         var traceId = ToSingleLine(report.RelatedTraceId, ' ');
         var appVersion = ToSingleLine(report.AppVersion, ' ');
         var device = DeviceLabel.From(request.Headers.UserAgent);
-        var stack = ToSingleLine(report.Stack, StackLineSeparator);
+        var stack = ToSingleLine(LinkSecrets.Paths.MaskText(report.Stack), StackLineSeparator);
         if (report.Level == "warning")
             ClientErrorLog.ClientWarning(logger, source, url, message, report.HttpStatus, traceId, appVersion, report.Online, device, stack);
         else
             ClientErrorLog.ClientError(logger, source, url, message, report.HttpStatus, traceId, appVersion, report.Online, device, stack);
     }
 
+    /// <summary>
+    /// Une seule ligne : les fins de ligne (dont U+2028, U+2029 et U+0085) deviennent <paramref name="separator"/>, tout autre caractère de contrôle
+    /// (échappement ESC, NUL...) une espace : un client ne peut ni forger de fausses lignes ni glisser une séquence de terminal dans les journaux.
+    /// </summary>
     internal static string? ToSingleLine(string? value, char separator) =>
-        value?.Replace('\r', separator).Replace('\n', separator);
+        value is null
+            ? null
+            : string.Create(value.Length, (value, separator), static (span, state) =>
+            {
+                for (var i = 0; i < span.Length; i++)
+                {
+                    var c = state.value[i];
+                    span[i] = c is '\r' or '\n' or '\u2028' or '\u2029' or '\u0085' ? state.separator : char.IsControl(c) ? ' ' : c;
+                }
+            });
 
     internal static string? WithoutQuery(string? url)
     {

@@ -458,7 +458,7 @@
         "sending": "…",
         "sent": "OK",
         "hint": "Confirm the change via the email sent to the new address.",
-        "sentHint": "Check your inbox at {{ email }} to confirm.",
+        "sentHint": "If {{ email }} is free, a confirmation link has just been sent there. Check your inbox.",
         "invalid": "Invalid email address."
       },
       "logout": {

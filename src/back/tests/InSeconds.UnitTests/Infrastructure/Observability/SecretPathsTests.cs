@@ -30,6 +30,22 @@ public class SecretPathsTests
     [InlineData(null)]
     public void Mask_LaisseLesAutresChemins(string? path) => Assert.Equal(path, LinkSecrets.Paths.Mask(path));
 
+    [Theory]
+    [InlineData("Cannot match any routes. URL Segment: '/ranking/join/ABCD2345'", "Cannot match any routes. URL Segment: '/ranking/join/{code}'")]
+    [InlineData("at load (https://inseconds.cc/p/ABCD2345:12:3)|at run (https://inseconds.cc/p/ABCD2345:9:1)", "at load (https://inseconds.cc/p/{code}:12:3)|at run (https://inseconds.cc/p/{code}:9:1)")]
+    [InlineData("POST /api/social/invitations/ABCD2345/join failed", "POST /api/social/invitations/{code}/join failed")]
+    [InlineData("GET /API/PLAYLISTS/ABCD2345 failed", "GET /API/PLAYLISTS/{code} failed")]
+    public void MaskText_RemplaceLeCodeDansUnTexteLibre(string text, string expected) => Assert.Equal(expected, LinkSecrets.Paths.MaskText(text));
+
+    [Theory]
+    [InlineData("TypeError: x is undefined")]
+    [InlineData("Failed on /api/playlists/sessions/12/answers")]
+    [InlineData("Visit /privacy or /daily")]
+    [InlineData("Lu depuis /app/p/fichier.txt et /var/ranking/join/x")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void MaskText_LaisseLesAutresTextes(string? text) => Assert.Equal(text, LinkSecrets.Paths.MaskText(text));
+
     [Fact]
     public void LesScopesDesLogs_MasquentLeCheminDeLaRequete()
     {
