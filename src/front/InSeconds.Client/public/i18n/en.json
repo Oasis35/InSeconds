@@ -2018,11 +2018,13 @@
     },
     "tile": {
       "label": "Home blind test",
-      "badge": "New",
+      "titleMine": "Your playlists",
+      "add": "Add a playlist",
+      "addHint": "Paste its Deezer or Spotify link",
+      "cancel": "Cancel",
       "title": "Your playlist, as a challenge",
       "bodyBefore": "5 of its tracks, to recognise from",
       "bodyAfter": ". Like the daily challenge, but whenever you want.",
-      "replay": "Play again",
     "all": "All my playlists ({{count}})"
     },
     "create": {

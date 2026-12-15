@@ -93,4 +93,19 @@ describe('PlaylistRowComponent', () => {
     TestBed.resetTestingModule();
     expect(render({ state: 'down' }).button.disabled).toBe(false);
   });
+
+  it('le ▶ est neutre par défaut', () => {
+    expect(render({}).button.style.border).toContain('var(--border-neutral)');
+  });
+
+  it('avec `outline`, le ▶ est en contour ambre, sans fond', () => {
+    const { button } = render({ outline: true });
+
+    expect(button.style.border).toContain('var(--color-accent-3)');
+    expect(button.style.background).not.toContain('var(--color-accent-3)');
+  });
+
+  it('avec `accent`, le ▶ est plein, même si `outline` est aussi donné', () => {
+    expect(render({ accent: true, outline: true }).button.style.background).toContain('var(--color-accent-3)');
+  });
 });

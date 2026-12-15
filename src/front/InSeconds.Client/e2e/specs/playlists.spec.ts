@@ -126,6 +126,25 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
   });
 
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par la ligne « Ajouter une playlist », qui ouvre le champ sur place', async ({ page, api }) => {
+    await createChallenge(page, api);
+    await page.goto('/');
+
+    const tile = page.getByTestId('playlists-tile');
+    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
+    await tile.getByTestId('playlists-tile-add').click();
+    await expect(tile.getByTestId('playlists-tile-input')).toBeVisible();
+
+    await tile.getByTestId('playlists-tile-cancel').click();
+    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
+    await tile.getByTestId('playlists-tile-add').click();
+    await tile.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
+    await tile.getByTestId('playlists-tile-submit').click();
+
+    await expect(page).toHaveURL(/\/playlists\/new$/);
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+  });
+
   test('« Abandonner » demande une confirmation, close la partie et le lien rouvert rend la fin', async ({ page, api }) => {
     await page.clock.install({ time: Date.now() });
     await createChallenge(page, api);

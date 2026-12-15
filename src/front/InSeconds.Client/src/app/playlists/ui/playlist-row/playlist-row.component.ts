@@ -8,7 +8,7 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
 
 /**
  * Une playlist de « Tes playlists » : pastille (image ou initiale), titre, une ligne de détail et le rond ▶ qui lance un nouveau tirage. Présentation
- * seulement : l'écran décide de ce que le rond fait. Le ▶ est orange sur la ligne mise en avant (la plus récente), neutre sur les autres.
+ * seulement : l'écran décide de ce que le rond fait. Le ▶ est plein sur la ligne mise en avant, en contour ambre (`outline`) ou neutre sur les autres.
  */
 @Component({
   selector: 'app-playlist-row',
@@ -57,8 +57,8 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
     </span>
     <button type="button" class="flex shrink-0 items-center justify-center rounded-full disabled:opacity-40" style="width:48px;height:48px"
             [style.background]="accent() && state() === 'ready' ? 'var(--color-accent-3)' : 'transparent'"
-            [style.color]="accent() && state() === 'ready' ? 'var(--text-on-orange)' : 'var(--text-light)'"
-            [style.border]="accent() && state() === 'ready' ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
+            [style.color]="accent() && state() === 'ready' ? 'var(--text-on-orange)' : outline() && state() === 'ready' ? 'var(--color-accent-3)' : 'var(--text-light)'"
+            [style.border]="accent() && state() === 'ready' ? '1px solid var(--color-accent-3)' : outline() && state() === 'ready' ? '1.5px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
             [disabled]="state() === 'loading' || state() === 'gone'" [attr.aria-label]="'playlists.mine.play' | translate: { title: title() }"
             data-testid="row-play" (click)="played.emit()">
       @if (state() === 'down') {
@@ -76,8 +76,10 @@ export class PlaylistRowComponent {
   /** L'ancienneté de la dernière activité, déjà dite (« il y a 3 jours »). */
   readonly ago = input('');
   readonly state = input<PlaylistRowState>('ready');
-  /** Le ▶ orange : la playlist mise en avant. */
+  /** Le ▶ orange plein : la playlist mise en avant. */
   readonly accent = input(false);
+  /** Le ▶ en contour ambre (une action du joueur qui n'est pas la tuile du moment) ; sans effet si `accent`. */
+  readonly outline = input(false);
   /** Les titres que la playlist annonce (`null` : inconnu, rien n'est dit). */
   readonly announced = input<number | null>(null);
   /** Le plafond de lecture quand la playlist le dépasse : la pastille ⚠ remplace alors le nombre dans la ligne de détail. */

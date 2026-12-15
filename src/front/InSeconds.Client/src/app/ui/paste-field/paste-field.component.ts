@@ -41,10 +41,18 @@ export class PasteFieldComponent {
       this.field().nativeElement.focus();
       return;
     }
+    await this.paste();
+  }
+
+  /**
+   * Met le texte du presse-papiers dans le champ (rien s'il est vide ; avec `onlyLinks`, seulement un lien `http(s)`), sinon donne le focus au champ.
+   * Public pour un champ qui s'ouvre d'un toucher et se remplit tout seul.
+   */
+  async paste(onlyLinks = false): Promise<void> {
     const clipboard = this.document.defaultView?.navigator.clipboard;
     try {
       const text = clipboard?.readText ? (await clipboard.readText()).trim() : '';
-      if (text !== '') {
+      if (text !== '' && (!onlyLinks || /^https?:\/\//i.test(text))) {
         this.value.set(text);
         return;
       }
