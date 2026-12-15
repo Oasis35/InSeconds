@@ -133,11 +133,12 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('confirm-yes').click();
 
     await expect(page.getByTestId('play-ended')).toBeVisible();
-    // Une navigation neuve, pas un rechargement : celui-ci garde l'état d'historique `autoStart` et rouvrirait la partie sans passer par l'arrivée.
-    await page.goto(page.url());
-    await expect(page.getByTestId('play-title')).toBeVisible();
-    await page.getByTestId('play-start').click();
-    await expect(page.getByTestId('play-ended')).toBeVisible();
+    // Un nouvel onglet, pas un rechargement : celui-ci garde l'état d'historique `autoStart` (même pour un `goto` de la même adresse) et rouvrirait la partie sans passer par l'arrivée.
+    const reopened = await page.context().newPage();
+    await reopened.goto(page.url());
+    await expect(reopened.getByTestId('play-title')).toBeVisible();
+    await reopened.getByTestId('play-start').click();
+    await expect(reopened.getByTestId('play-ended')).toBeVisible();
   });
 
   test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
