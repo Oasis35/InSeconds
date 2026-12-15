@@ -258,6 +258,98 @@ describe('TrackRoundStore', () => {
       await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
     });
 
+    describe('adresse signée par Deezer (piège 14)', () => {
+      const signed = (id: string, secondsFromNow: number) =>
+        `https://cdn.example/${id}.mp3?hdnea=exp=${Math.floor(Date.now() / 1000) + secondsFromNow}~acl=x~hmac=y`;
+      const FRESH = 'https://cdn.example/frais.mp3';
+
+      it('une adresse qui expire dans la minute est renouvelée avant d\'être jouée, sans rien montrer', async () => {
+        const soon = signed('bientot', 30);
+        const refresh = vi.fn(() => Promise.resolve(FRESH));
+
+        store.start({ ...CONFIG, previewUrl: soon, refreshPreviewUrl: refresh });
+
+        expect(audio.calls).not.toContain(`load ${soon}`);
+        expect(store.phase()).toBe('loading');
+        await vi.waitFor(() => expect(audio.calls).toContain(`load ${FRESH}`));
+        expect(audio.calls).not.toContain(`load ${soon}`);
+        expect(refresh).toHaveBeenCalledTimes(1);
+      });
+
+      it('une adresse encore longue est jouée telle quelle, sans rien redemander', () => {
+        const longLived = signed('longue', 600);
+        const refresh = vi.fn(() => Promise.resolve(FRESH));
+
+        store.start({ ...CONFIG, previewUrl: longLived, refreshPreviewUrl: refresh });
+
+        expect(audio.calls).toContain(`load ${longLived}`);
+        expect(refresh).not.toHaveBeenCalled();
+      });
+
+      it('sans moyen de redemander une adresse, celle qui expire bientôt est jouée telle quelle', () => {
+        const soon = signed('bientot', 30);
+
+        store.start({ ...CONFIG, previewUrl: soon });
+
+        expect(audio.calls).toContain(`load ${soon}`);
+      });
+
+      it('le renouvellement qui échoue garde l\'adresse et joue quand même', async () => {
+        const soon = signed('bientot', 30);
+
+        store.start({ ...CONFIG, previewUrl: soon, refreshPreviewUrl: () => Promise.reject(new Error('réseau')) });
+
+        await vi.waitFor(() => expect(audio.calls).toContain(`load ${soon}`));
+      });
+
+      it('un morceau passé entre-temps n\'est pas lancé par un renouvellement tardif', async () => {
+        let resolve!: (url: string) => void;
+        store.start({ ...CONFIG, previewUrl: signed('bientot', 30), refreshPreviewUrl: () => new Promise<string>(r => (resolve = r)) });
+        store.reset();
+        audio.calls.length = 0;
+
+        resolve(FRESH);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(audio.calls).toEqual([]);
+      });
+
+      it('un échec sur une adresse périmée se relance seul jusqu\'à trois fois, puis affiche « Réessayer »', async () => {
+        const expired = (n: number) => signed(`perimee${n}`, -60);
+        let issued = 0;
+        const refresh = vi.fn(() => Promise.resolve(expired(++issued)));
+        const loads = () => audio.calls.filter(c => c.startsWith('load ')).length;
+
+        store.start({ ...CONFIG, previewUrl: expired(0), refreshPreviewUrl: refresh });
+        // la première redemande est celle d'avant le lancement : elle ne compte pas parmi les relances après échec
+        await vi.waitFor(() => expect(loads()).toBe(1));
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          emit('error');
+          expect(store.phase()).toBe('loading');
+          await vi.waitFor(() => expect(loads()).toBe(attempt + 1));
+        }
+
+        emit('error');
+
+        expect(store.phase()).toBe('audio-error');
+        expect(refresh).toHaveBeenCalledTimes(4);
+      });
+
+      it('un échec sur une adresse encore valable ne se relance qu\'une fois, la cause est inconnue (piège 33)', async () => {
+        const refresh = vi.fn(() => Promise.resolve(signed('valable', 600)));
+        store.start({ ...CONFIG, previewUrl: signed('valable', 600), refreshPreviewUrl: refresh });
+        const loads = () => audio.calls.filter(c => c.startsWith('load ')).length;
+
+        emit('error');
+        await vi.waitFor(() => expect(loads()).toBe(2));
+        emit('error');
+
+        expect(store.phase()).toBe('audio-error');
+        expect(refresh).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('« Réessayer » recharge depuis une adresse fraîche quand le mode sait la redemander (piège 14)', async () => {
       const refresh = vi.fn(() => Promise.resolve('https://cdn.example/frais.mp3'));
       store.start({ ...CONFIG, refreshPreviewUrl: refresh });

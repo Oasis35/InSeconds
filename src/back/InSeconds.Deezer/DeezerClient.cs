@@ -9,7 +9,7 @@ namespace InSeconds.Deezer;
 /// <summary>
 /// Client HTTP de l'API Deezer, qui implémente les sept ports. C'est l'état réel chez Deezer : le cache
 /// des recherches publiques (<see cref="CachedTrackSearch"/>) est un décorateur, utilisé là où l'état exact
-/// n'est pas nécessaire. Les extraits n'ont pas de cache : leurs adresses sont signées pour 15 min (piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
+/// n'est pas nécessaire. Les adresses d'extrait ont leur mémoire (<see cref="CachedPreviewProvider"/>, piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
 /// résilience), cf. <see cref="DeezerServiceCollectionExtensions"/>.
 /// </summary>
 /// <remarks>
@@ -161,6 +161,11 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         {
             throw;
         }
+        // Le budget d'appels épuisé (piège 16) : « indisponible » sans journal par appel, le 1228 le dit une fois toutes les 10 s.
+        catch (DeezerBudgetExhaustedException)
+        {
+            return new AlbumLookup.Unavailable();
+        }
         catch (Exception ex)
         {
             DeezerLog.AlbumRequestFailed(logger, ex, albumId);
@@ -195,6 +200,11 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         {
             throw;
         }
+        // Le budget d'appels épuisé (piège 16) : « indisponible » sans journal par appel, le 1228 le dit une fois toutes les 10 s.
+        catch (DeezerBudgetExhaustedException)
+        {
+            return new ArtistLookup.Unavailable();
+        }
         catch (Exception ex)
         {
             DeezerLog.ArtistRequestFailed(logger, ex, artistId);
@@ -227,6 +237,11 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
+        }
+        // Le budget d'appels épuisé (piège 16) : « indisponible » sans journal par appel, le 1228 le dit une fois toutes les 10 s.
+        catch (DeezerBudgetExhaustedException)
+        {
+            return new SearchLookup.Unavailable();
         }
         catch (Exception ex)
         {
@@ -290,6 +305,11 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         {
             throw;
         }
+        // Le budget d'appels épuisé (piège 16) : « indisponible » sans journal par appel, le 1228 le dit une fois toutes les 10 s.
+        catch (DeezerBudgetExhaustedException)
+        {
+            return new PlaylistInfoLookup.Unavailable();
+        }
         catch (Exception ex)
         {
             DeezerLog.TrackListRequestFailed(logger, ex, playlistId);
@@ -331,6 +351,11 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         {
             throw;
         }
+        // Le budget d'appels épuisé (piège 16) : « indisponible » sans journal par appel, le 1228 le dit une fois toutes les 10 s.
+        catch (DeezerBudgetExhaustedException)
+        {
+            return (new TrackListLookup.Unavailable(), 0);
+        }
         catch (Exception ex)
         {
             DeezerLog.TrackListRequestFailed(logger, ex, listId);
@@ -359,6 +384,11 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
+        }
+        // Le budget d'appels épuisé (piège 16) : « indisponible » sans journal par appel, le 1228 le dit une fois toutes les 10 s.
+        catch (DeezerBudgetExhaustedException)
+        {
+            return new TrackFetch(FetchOutcome.Unavailable, null);
         }
         catch (Exception ex)
         {

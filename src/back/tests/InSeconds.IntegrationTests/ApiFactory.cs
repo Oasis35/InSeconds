@@ -46,6 +46,9 @@ public sealed class ApiFactory(
         builder.UseSetting("Auth:TrustedOrigins:0", FrontOrigin);
         // Jamais le vrai Deezer : le faux, sans la résilience HTTP (ses nouvelles tentatives ralentiraient les tests d'erreur).
         builder.UseSetting("Deezer:ResilienceEnabled", "false");
+        // Le budget d'appels et la mémoire des adresses ont leurs tests : les autres tests ne doivent ni attendre ni garder une adresse.
+        builder.UseSetting("Deezer:RequestBudgetEnabled", "false");
+        builder.UseSetting("Deezer:PreviewCacheEnabled", "false");
         // Le faux Deezer sert l'extrait synthétique depuis localhost : seul hôte joint par le téléchargement des extraits.
         builder.UseSetting("Deezer:PreviewHostSuffix", "localhost");
         // Jamais le vrai YouTube : le faux, sans la résilience HTTP, avec une clé factice (sans clé, le client ne fait aucun appel).

@@ -145,6 +145,7 @@ public static class StartPlaylistSessionEndpoint
     [Authorize]
     [WolverinePost("/api/playlists/{code}/sessions", OperationId = "startPlaylistSession")]
     [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [IpCap(IpCaps.Start)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
