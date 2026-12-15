@@ -88,7 +88,6 @@ public class DailyScoringAndRulesTests
         Assert.Equal(7, Defaults.StreakRules.FreezeEveryDays);
         Assert.Equal(2, Defaults.StreakRules.FreezeMax);
         Assert.Equal(2, Defaults.StreakRules.LostNudgeMinDays);
-        Assert.Equal(20, Defaults.GuessTimerSeconds);
         Assert.Equal(70, Defaults.RetryScorePercent);
     }
 

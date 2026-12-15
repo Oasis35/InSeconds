@@ -120,9 +120,9 @@ Seuls les morceaux dont l'extrait est **disponible** (`preview_status` = 1, jama
 - **Plancher d'écoute** : `PATCH /api/daily/sessions/{id}/listening` enregistre, dès que le palier écouté change (démarrage et chaque « écouter plus »), la durée maximale déjà écoutée (`daily.sessions.current_listened_seconds`, jamais réduite). Une réponse qui annonce un palier plus court est **refusée** (400 `daily.listened_duration_below_verified_minimum`), et à la reprise après un rechargement les paliers plus courts ne sont pas proposés. **[Back + Front]**
 - **Durée validée serveur** : un palier qui n'est pas dans `Daily:AllowedDurationsSeconds` (sauf `0` pour un morceau sans extrait) est refusé par la validation de la réponse (400). **[Back]**
 
-## Timer de saisie
+## Saisie
 
-⚠️ **`Daily:GuessTimerSeconds` (défaut 20 s) est exposé par `GET /api/daily/settings` et lu par le front, mais n'est appliqué nulle part** - aucun compte à rebours n'interrompt la saisie ni ne force une soumission automatique après ce délai. Le joueur peut prendre le temps qu'il veut pour répondre après avoir écouté. À implémenter si le produit veut vraiment un timer de saisie contraignant.
+Il n'y a pas de chrono de saisie : après l'écoute, le joueur répond quand il veut. (Un ancien réglage `Daily:GuessTimerSeconds` n'était appliqué nulle part ; il a été retiré.)
 
 ## Série (streak)
 
@@ -173,7 +173,6 @@ Tous relus à chaud (`IOptionsMonitor`), sans redémarrage. L'API refuse de dém
 | `Daily:TrackCooldownPoolPercent` | `75` (de 10 à 90) | ✅ Back (part du pool jouable en cooldown, modifiable en haut de l'onglet Morceaux de l'admin ; le délai avant qu'un morceau déjà joué redevienne tirable s'en déduit : ⌊ jouables × part ÷ morceaux par défi ⌋ jours, recalculé à chaque tirage) |
 | `Daily:StreakFreezeEveryDays` / `StreakFreezeMax` / `StreakLostNudgeMinDays` | `7` / `2` / `2` | ✅ Back (gel de série, cf. § Série) |
 | `Catalogue:CoverUrlTemplate` | URL Deezer | ✅ Back (reconstruction des pochettes depuis leur hash) |
-| `Daily:GuessTimerSeconds` | `20` | ❌ Non appliqué : aucun chrono réel au défi du jour |
 | `Daily:RetryScorePercent` | `70` (de 0 à 100) | ✅ Back (score de la seconde tentative ; 0 = pas de seconde tentative), exposé aux réglages publics |
 | `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics, modifiable depuis l'écran Système de l'admin |
 | `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics, modifiable depuis l'écran Système de l'admin par quatre champs en secondes entières (« Indice niveau 1 dès » à « niveau 4 dès », de 1 à 99 ; la liste doit croître, on règle le plus haut d'abord) |

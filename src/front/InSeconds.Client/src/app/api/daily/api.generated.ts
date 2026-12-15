@@ -2409,7 +2409,6 @@ export interface DailyActivityResponse {
 }
 
 export interface DailySettingsResponse {
-    guessTimerSeconds: number;
     tracksPerChallenge: number;
     allowedDurationsSeconds: number[];
     durationScores: DurationScoreResponse[];
