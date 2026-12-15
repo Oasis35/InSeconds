@@ -3,6 +3,9 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { PasteFieldComponent } from './paste-field.component';
 
 describe('PasteFieldComponent', () => {
+  // Le presse-papiers simulé par un test ne doit pas gêner les specs suivants du même processus (le service de copie en a besoin).
+  afterEach(() => Reflect.deleteProperty(window.navigator, 'clipboard'));
+
   function render(readText?: () => Promise<string>) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const clipboard = readText ? { readText } : undefined;
