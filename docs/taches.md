@@ -39,9 +39,10 @@
 - [ ] Audit accessibilité WCAG 2.1 AA
 - [ ] CGU minimales (les mentions légales sont sur `/legal`)
 
-## Décisions définitives (ne pas réimplémenter)
+## Dette connue
 
-Cf. [`architecture/decisions.md`](architecture/decisions.md).
+Les décisions déjà prises vivent dans [`architecture/decisions.md`](architecture/decisions.md).
+
 - Playlists : l'écran Système de l'admin (`NIGHTLY_JOBS`) ne surveille pas `playlists-purge-challenges` (seul healthchecks.io la suit). Le test de création simultanée ne prouve pas le verrou d'attribution des codes (le tirage est aléatoire) : un générateur de code injectable le permettrait.
 - Playlists : « Tes playlists » liste déjà les playlists (une ligne par playlist), mais aucun moyen de supprimer un défi ou de retirer une playlist de la liste, et l'état « à réparer » ne vit que sur l'appareil : seule la purge à 90 jours libère la limite de 100. `LastDrawnByCreatorAsync` relit tous les défis du créateur sur la playlist (pas de table des morceaux vus).
 - Playlists : `ForTurn` (le refus d'un tour en `ProblemDetails`) est écrit dans `DailyErrors` et dans `PlaylistsSupport`, avec chacun ses codes. Pas de test de concurrence sur les routes de partie (deux démarrages, deux réponses). `MarkPlayed` écrit sur le défi à chaque réponse.

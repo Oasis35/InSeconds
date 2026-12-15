@@ -24,7 +24,6 @@ export interface DailyToday {
 
 /** Les réglages publics du défi du jour : paliers d'écoute, barème. */
 export interface DailySettings {
-  readonly guessTimerSeconds: number;
   readonly tracksPerChallenge: number;
   readonly allowedDurationsSeconds: readonly number[];
   /** Ce que rapporte chaque palier, artiste et titre trouvés : les points en jeu du lecteur. */

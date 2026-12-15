@@ -13,7 +13,6 @@ public sealed record DurationScoreResponse(decimal Seconds, int Score);
 /// (0 : pas de seconde tentative).
 /// </summary>
 public sealed record DailySettingsResponse(
-    int GuessTimerSeconds,
     int TracksPerChallenge,
     IReadOnlyList<decimal> AllowedDurationsSeconds,
     IReadOnlyList<DurationScoreResponse> DurationScores,
@@ -31,7 +30,6 @@ public static class GetDailySettingsEndpoint
     {
         var options = rules.Options;
         return new DailySettingsResponse(
-            options.GuessTimerSeconds,
             options.EffectiveTracksPerChallenge,
             rules.AllowedDurations,
             options.EffectiveDurationScores.Select(d => new DurationScoreResponse(d.Seconds, d.Score)).ToList(),
