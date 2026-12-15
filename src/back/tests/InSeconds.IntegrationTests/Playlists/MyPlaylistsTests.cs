@@ -66,6 +66,49 @@ public class MyPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UneLigne_DitLesMorceauxVus_LeSurN_LesNouveauxTitres_EtLeRecord()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        var alice = await NewTesterAsync("Alice");
+        var first = await CreateAsync(alice);
+
+        var line = Assert.Single((await MineAsync(alice)).Playlists);
+        Assert.Equal((5, 20, (int?)null, (int?)null), (line.SeenTracks, line.PlayableTracks, line.NewTracks, line.BestScore));
+
+        // Un nouveau tirage préfère les jamais vus : dix morceaux distincts.
+        var second = (await (await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        Assert.Equal(10, Assert.Single((await MineAsync(alice)).Playlists).SeenTracks);
+
+        // La vérification silencieuse a vu Deezer passer à 32 titres : douze nouveaux depuis le dernier tirage.
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 32");
+        Assert.Equal(12, Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+
+        // Le record : le meilleur score de ses parties terminées sur la playlist (les parties en cours et abandonnées n'y comptent pas).
+        var session = await (await alice.Client.PostAsync($"/api/playlists/{second.Code}/sessions", null, Ct)).Content.ReadFromJsonAsync<StartPlaylistSessionResponse>(Ct);
+        Assert.Null(Assert.Single((await MineAsync(alice)).Playlists).BestScore);
+        await _game.Api.ExecuteAsync($"UPDATE playlists.play_sessions SET status = 1, total_score = 3850 WHERE id = {session!.SessionId}");
+        Assert.Equal(3850, Assert.Single((await MineAsync(alice)).Playlists).BestScore);
+
+        // Un nouveau tirage relit la playlist : plus rien de nouveau tant que Deezer ne bouge plus.
+        await alice.Client.PostAsync($"/api/playlists/{second.Code}/redraw", null, Ct);
+        Assert.Null(Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+    }
+
+    [Fact]
+    public async Task LeRecordEtLesMorceauxVus_SontCeuxDuCreateurSeulement()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        var alice = await NewTesterAsync("Alice");
+        var bob = await NewTesterAsync("Bob");
+        var challenge = await CreateAsync(alice);
+        var played = await (await bob.Client.PostAsync($"/api/playlists/{challenge.Code}/sessions", null, Ct)).Content.ReadFromJsonAsync<StartPlaylistSessionResponse>(Ct);
+        await _game.Api.ExecuteAsync($"UPDATE playlists.play_sessions SET status = 1, total_score = 4999 WHERE id = {played!.SessionId}");
+
+        Assert.Null(Assert.Single((await MineAsync(alice)).Playlists).BestScore);
+        Assert.Empty((await MineAsync(bob)).Playlists);
+    }
+
+    [Fact]
     public async Task LesPlaylistsDeLOrigineDifferente_ONtLeurGenre_EtLaPlusRecenteVientEnPremier()
     {
         var alice = await NewTesterAsync("Alice");

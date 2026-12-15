@@ -2010,6 +2010,9 @@
       "gone": "Not found (deleted or private)",
       "down": "Not responding",
       "play": "Play {{title}}",
+      "seen": "{{ seen }} / {{ total }} heard",
+      "allSeen": "All heard",
+      "fresh": { "one": "+1 new track", "other": "+{{ count }} new tracks" },
       "count": "{{ count }} tracks",
       "cappedHelp": "{{ count }} tracks: only the first {{ limit }} are read. Why?"
     },
@@ -2098,7 +2101,10 @@
       "send": "Send my result",
       "copied": "Result copied",
       "failed": "The result couldn't be copied.",
-      "redrawFailed": "The new draw failed. Try again in a moment."
+      "redrawFailed": "The new draw failed. Try again in a moment.",
+      "seen": "tracks heard",
+      "record": "your best",
+      "again": "5 more tracks"
     },
     "source": {
       "found": "{{ found }} / {{ read }} found",

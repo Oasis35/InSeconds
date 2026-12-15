@@ -1350,6 +1350,32 @@
           "gone": {
             "type": "boolean",
             "default": false
+          },
+          "seenTracks": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "playableTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "newTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "bestScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -1630,6 +1656,34 @@
           }
         }
       },
+      "PlaylistProgressResponse": {
+        "required": [
+          "seenTracks",
+          "playableTracks",
+          "previousBest"
+        ],
+        "type": "object",
+        "properties": {
+          "seenTracks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playableTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "previousBest": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PlaylistSearchHitResponse": {
         "required": [
           "deezerTrackId",
@@ -1840,6 +1894,16 @@
           },
           "canRedraw": {
             "type": "boolean"
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlaylistProgressResponse"
+              }
+            ]
           }
         }
       },

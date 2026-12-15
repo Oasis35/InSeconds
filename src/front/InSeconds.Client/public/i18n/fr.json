@@ -2010,6 +2010,9 @@
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
       "play": "Jouer {{title}}",
+      "seen": "{{ seen }} / {{ total }} vus",
+      "allSeen": "Tout vu",
+      "fresh": { "one": "+1 nouveau titre", "other": "+{{ count }} nouveaux titres" },
       "count": "{{ count }} titres",
       "cappedHelp": "{{ count }} titres : seuls les {{ limit }} premiers sont lus. Pourquoi ?"
     },
@@ -2098,7 +2101,10 @@
       "send": "Envoyer mon résultat",
       "copied": "Résultat copié",
       "failed": "Le résultat n'a pas pu être copié.",
-      "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant."
+      "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant.",
+      "seen": "titres vus",
+      "record": "ton record",
+      "again": "Encore 5 morceaux"
     },
     "source": {
       "found": "{{ found }} / {{ read }} retrouvés",

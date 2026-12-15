@@ -27,6 +27,9 @@ internal sealed class ChallengeConfiguration : IEntityTypeConfiguration<Challeng
         builder.Property(c => c.PlaylistCoverUrl).HasMaxLength(Challenge.PlaylistCoverUrlLength);
         builder.Property(c => c.OriginReference).HasMaxLength(Challenge.OriginReferenceLength);
         builder.Property(c => c.HandMade).HasDefaultValue(false);
+        // Deux nombres du tirage (jamais un morceau) : le « sur N » des morceaux vus et la taille annoncée, pour dire les nouveaux titres.
+        builder.Property(c => c.PlayableTracks);
+        builder.Property(c => c.AnnouncedTracks);
         // Pour compter les défis d'un joueur, retrouver ceux à effacer avec lui et ce qu'il a déjà tiré sur une playlist.
         builder.HasIndex(c => new { c.CreatorId, c.PlaylistId });
         // Pour la purge des défis sans partie.
@@ -168,16 +171,39 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
     public async Task<IReadOnlyList<MyPlaylistRow>> PlaylistsOfCreatorAsync(Guid creatorId, CancellationToken ct)
     {
         var challenges = await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId)
-            .Select(c => new { c.Code, c.PlaylistId, c.PlaylistTitle, c.PlaylistCoverUrl, c.HandMade, c.OriginReference, c.CreatedAt, c.LastPlayedAt })
+            .Select(c => new { c.Id, c.Code, c.PlaylistId, c.PlaylistTitle, c.PlaylistCoverUrl, c.HandMade, c.OriginReference, c.CreatedAt, c.LastPlayedAt, c.PlayableTracks, c.AnnouncedTracks })
             .ToListAsync(ct);
+        // Les morceaux distincts déjà tirés par playlist, et le meilleur score des parties terminées : deux requêtes groupées sur au plus MaxChallengesPerPlayer défis.
+        var seen = (await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId)
+            .SelectMany(c => c.Tracks.Select(t => new { c.PlaylistId, t.DeezerTrackId }))
+            .Distinct().ToListAsync(ct))
+            .GroupBy(x => x.PlaylistId).ToDictionary(g => g.Key, g => g.Count());
+        var scores = await (from s in db.Set<PlaySession>().AsNoTracking()
+                            join c in db.Set<Challenge>().AsNoTracking() on s.ChallengeId equals c.Id
+                            where c.CreatorId == creatorId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed
+                            select new { c.PlaylistId, s.TotalScore }).ToListAsync(ct);
+        var best = scores.GroupBy(x => x.PlaylistId).ToDictionary(g => g.Key, g => g.Max(x => x.TotalScore));
         return [.. challenges.GroupBy(c => c.PlaylistId)
             .Select(g =>
             {
                 var latest = g.MaxBy(c => c.CreatedAt)!;
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
-                return new MyPlaylistRow(g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity);
+                return new MyPlaylistRow(
+                    g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity,
+                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks, best.TryGetValue(g.Key, out var score) ? score : null);
             })
             .OrderByDescending(r => r.LastActivityAt)];
+    }
+
+    public async Task<PlaylistProgress> ProgressOfCreatorAsync(Guid creatorId, long playlistId, int excludedChallengeId, CancellationToken ct)
+    {
+        var seen = await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId)
+            .SelectMany(c => c.Tracks.Select(t => t.DeezerTrackId)).Distinct().CountAsync(ct);
+        var scores = await (from s in db.Set<PlaySession>().AsNoTracking()
+                            join c in db.Set<Challenge>().AsNoTracking() on s.ChallengeId equals c.Id
+                            where c.CreatorId == creatorId && c.PlaylistId == playlistId && c.Id != excludedChallengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed
+                            select s.TotalScore).ToListAsync(ct);
+        return new PlaylistProgress(seen, scores.Count == 0 ? null : scores.Max());
     }
 
     public Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct) => db.Set<Challenge>().CountAsync(c => c.CreatorId == creatorId, ct);

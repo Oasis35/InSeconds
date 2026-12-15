@@ -59,7 +59,8 @@ export const HOME_RECENT_COUNT = 2;
             <span class="block text-[13px] text-(--text-muted)">{{ 'playlists.tile.replay' | translate }}</span>
             @for (playlist of recent(); track playlist.code) {
               <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)"
-                                [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [locale]="locale()" (played)="replay(playlist)" />
+                                [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt"
+                                [seen]="playlist.seenTracks ?? 0" [playable]="playlist.playableTracks ?? null" [fresh]="playlist.newTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
             }
             @if (all().length > recent().length) {
               <a routerLink="/playlists/new" class="flex min-h-11 items-center justify-center text-sm text-(--text-light) underline" data-testid="playlists-tile-all">

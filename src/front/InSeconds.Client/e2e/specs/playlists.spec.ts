@@ -70,6 +70,9 @@ test.describe('Blind test maison', () => {
     await expect(end.getByTestId('play-bar')).toHaveCount(5);
     await expect(end.getByTestId('play-detail')).toBeVisible();
     await expect(end.getByTestId('play-home')).toBeVisible();
+    // Le créateur lit où il en est sur la playlist (morceaux vus, record) ; un ami n'en voit rien (testé plus bas).
+    await expect(end.getByTestId('play-progress')).toBeVisible();
+    await expect(end.getByTestId('play-record')).toBeVisible();
     await expect(end).not.toContainText(/[✅❌]/u);
 
     // « Tirer 5 autres » : un nouveau lien, et la partie suivante démarre tout de suite sur le premier morceau.
@@ -88,6 +91,8 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('new-challenge')).toBeVisible();
     await expect(page.getByTestId('mine-row')).toHaveCount(1);
     await expect(page.getByTestId('row-title')).toHaveText('Road trip E2E');
+    // Cinq morceaux déjà tirés sur la playlist : « N / M vus » et sa barre.
+    await expect(page.getByTestId('row-bar')).toBeVisible();
 
     await page.getByTestId('row-play').click();
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
@@ -182,6 +187,7 @@ test.describe('Blind test maison', () => {
     await guest.getByTestId('play-start').click();
     await expect(guest.getByTestId('play-ended')).toBeVisible();
     await expect(guest.getByTestId('play-redraw')).toHaveCount(0);
+    await expect(guest.getByTestId('play-progress')).toHaveCount(0);
     await guest.context().close();
   });
 

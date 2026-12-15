@@ -10,7 +10,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
-import { FastestFind } from '../../domain/play';
+import { FastestFind, PlaylistProgress } from '../../domain/play';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /**
@@ -62,8 +62,20 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
       <div class="flex flex-col gap-2.5">
         <app-share-button [copied]="shareCopied()" [failed]="shareFailed()" labelKey="playlists.end.send" copiedKey="playlists.end.copied" failedKey="playlists.end.failed" (share)="share.emit()" />
         @if (canRedraw()) {
+          @if (progress(); as p) {
+            <div class="flex flex-col gap-2 text-center" data-testid="play-progress">
+              <p class="text-sm leading-snug" style="color:var(--text-light)">
+                {{ title() }} : <b style="color:var(--text-hi)">{{ seenText() }}</b> {{ 'playlists.end.seen' | translate }}@if (recordText(); as record) { · {{ 'playlists.end.record' | translate }} <b style="color:var(--text-hi)" data-testid="play-record">{{ record }}</b> }
+              </p>
+              @if (seenPercent(); as percent) {
+                <span class="block h-1 w-full overflow-hidden rounded-full" style="background:var(--border-medium)" aria-hidden="true">
+                  <span class="block h-full rounded-full" style="background:var(--color-accent-3)" [style.width.%]="percent"></span>
+                </span>
+              }
+            </div>
+          }
           <button appButton type="button" variant="neutral" [block]="true" [disabled]="redrawing()" (click)="redraw.emit()" data-testid="play-redraw">
-            {{ (redrawing() ? 'playlists.ready.redrawing' : 'playlists.ready.redraw') | translate }}
+            {{ (redrawing() ? 'playlists.ready.redrawing' : progress() ? 'playlists.end.again' : 'playlists.ready.redraw') | translate }}
           </button>
           @if (redrawFailed()) {
             <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="play-redraw-error">{{ 'playlists.end.redrawFailed' | translate }}</p>
@@ -102,6 +114,8 @@ export class PlayEndComponent {
   readonly canRedraw = input(false);
   /** Un invité qui finit un défi qui n'est pas le sien : « Créer un compte pour garder tes parties » sous « Jouer le défi du jour ». */
   readonly accountNudge = input(false);
+  /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami ou sans donnée. */
+  readonly progress = input<PlaylistProgress | null>(null);
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);
@@ -113,6 +127,24 @@ export class PlayEndComponent {
   readonly redraw = output<void>();
 
   protected readonly bar = trackBar;
+  private readonly numbers = computed(() => new Intl.NumberFormat(this.lang() === 'en' ? 'en-GB' : 'fr-FR'));
+  /** « 50 / 87 » quand la taille de la playlist est connue, sinon « 50 ». */
+  protected readonly seenText = computed(() => {
+    const p = this.progress();
+    if (!p) return '';
+    return p.playableTracks && p.playableTracks > 0
+      ? `${this.numbers().format(Math.min(p.seenTracks, p.playableTracks))} / ${this.numbers().format(p.playableTracks)}`
+      : this.numbers().format(p.seenTracks);
+  });
+  protected readonly seenPercent = computed(() => {
+    const p = this.progress();
+    return p?.playableTracks && p.playableTracks > 0 && p.seenTracks > 0 ? Math.min(100, Math.round((p.seenTracks / p.playableTracks) * 100)) : null;
+  });
+  /** Le record du créateur sur cette playlist : le plus grand de ses parties d'avant et de celle qu'il vient de faire ; vide tant qu'il n'a rien marqué. */
+  protected readonly recordText = computed(() => {
+    const best = Math.max(this.progress()?.previousBest ?? 0, this.score());
+    return best > 0 ? this.numbers().format(best) : null;
+  });
   /** Le score en train de monter ; `null` tant que rien ne compte (la valeur finale, ou 0 juste avant l'animation). */
   private readonly shown = signal<number | null>(null);
   protected readonly display = computed(() => this.shown() ?? (this.animate() ? 0 : this.score()));

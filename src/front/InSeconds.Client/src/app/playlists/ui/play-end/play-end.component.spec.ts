@@ -42,6 +42,31 @@ describe('PlayEndComponent', () => {
     expect(q('play-detail')?.querySelectorAll('app-track-results-list')).toHaveLength(1);
   });
 
+  it('le créateur lit « 50 / 87 titres vus · ton record » : le record est le plus grand du précédent et de cette partie', () => {
+    const { fixture, q } = render({ canRedraw: true, progress: { seenTracks: 50, playableTracks: 87, previousBest: 3850 } });
+
+    expect(q('play-progress')?.textContent?.replace(/\s+/g, ' ')).toContain('50 / 87');
+    expect(q('play-record')?.textContent?.replace(/\D/g, '')).toBe('3850');
+    fixture.componentRef.setInput('score', 4200);
+    fixture.detectChanges();
+    expect(q('play-record')?.textContent?.replace(/\D/g, '')).toBe('4200');
+    expect(q('play-redraw')?.textContent?.trim()).toBe('playlists.end.again');
+  });
+
+  it('sans taille connue, le créateur lit seulement le nombre de titres vus', () => {
+    const { q } = render({ canRedraw: true, progress: { seenTracks: 12, playableTracks: null, previousBest: null } });
+
+    expect(q('play-progress')?.textContent?.replace(/\s+/g, ' ')).toContain('12');
+    expect(q('play-progress')?.textContent).not.toContain('/');
+  });
+
+  it('sans progression, le bouton du créateur garde son nom d\'avant', () => {
+    const { q } = render({ canRedraw: true });
+
+    expect(q('play-progress')).toBeNull();
+    expect(q('play-redraw')?.textContent?.trim()).toBe('playlists.ready.redraw');
+  });
+
   it('un ami (qui n\'est pas le créateur) a « Jouer le défi du jour » vers l\'accueil, et rien d\'autre qu\'un lien discret pour un invité', () => {
     const { q } = render({ canRedraw: false, accountNudge: true });
 

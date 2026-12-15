@@ -10,7 +10,7 @@ import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
 import { answerSound } from '../../gameplay/domain/answer-sound';
-import { PlayAnswer, PlayChallenge, PlayTrackSlot, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
+import { PlayAnswer, PlayChallenge, PlayTrackSlot, PlaylistProgress, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
 import { PlaylistPlayApi } from './playlist-play.api';
 import { PlaylistsApi } from './playlists.api';
 
@@ -41,6 +41,8 @@ interface PlayState {
   hintError: HintError | null;
   /** Le joueur est le créateur du défi (« Tirer 5 autres » lui est ouvert) ; connu une fois la partie créée ou reprise. */
   canRedraw: boolean;
+  /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami. */
+  progress: PlaylistProgress | null;
   /** La partie vient de se finir dans cette page (et non rouverte déjà finie) : la fin joue son entrée animée. */
   justFinished: boolean;
   /** Un nouveau tirage se prépare (la lecture de la playlist, puis le premier morceau). */
@@ -52,7 +54,7 @@ interface PlayState {
 
 const initialState: PlayState = {
   phase: 'loading', challenge: null, startFailure: null, sessionId: 0, tracks: [], results: [], position: 0, hintsRemaining: 0, hint: null,
-  hintLoading: false, hintError: null, canRedraw: false, justFinished: false, redrawing: false, redrawFailed: false, drawnCode: null,
+  hintLoading: false, hintError: null, canRedraw: false, progress: null, justFinished: false, redrawing: false, redrawFailed: false, drawnCode: null,
 };
 
 /**
@@ -147,7 +149,7 @@ export const PlaylistPlayStore = signalStore(
     };
 
     const applyPlay = (play: StartedPlay) => {
-      patchState(store, { sessionId: play.sessionId, tracks: play.tracks, results: play.answers, hintsRemaining: play.hintsRemaining, canRedraw: play.canRedraw });
+      patchState(store, { sessionId: play.sessionId, tracks: play.tracks, results: play.answers, hintsRemaining: play.hintsRemaining, canRedraw: play.canRedraw, progress: play.progress });
       if (play.isCompleted) {
         // Une partie déjà finie : pas de manche, la fin se lit avec ses réponses.
         round.reset();
