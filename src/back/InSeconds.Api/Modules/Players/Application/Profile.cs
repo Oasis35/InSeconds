@@ -84,22 +84,24 @@ public static class RequestEmailChangeEndpoint
     public static Task<Account?> LoadAsync(ICurrentPlayer current, IPlayerStore store, CancellationToken ct) =>
         CurrentAccount.LoadAsync(current, store, ct);
 
-    public static async Task<ProblemDetails> ValidateAsync(RequestEmailChange request, Account? account, IPlayerStore store, CancellationToken ct)
+    /// <summary>
+    /// Jamais de refus parce qu'une adresse est prise : la réponse serait un moyen de savoir qui est inscrit. L'unicité est vérifiée par le handler du
+    /// message (aucun email ne part pour une adresse prise) et à la confirmation.
+    /// </summary>
+    public static ProblemDetails Validate(RequestEmailChange request, Account? account)
     {
         if (account is null)
             return PlayersProblems.GuestForbidden();
 
         var newEmail = RequestMagicLinkEndpoint.NormalizeEmail(request.NewEmail);
-        if (string.Equals(newEmail, account.Email, StringComparison.OrdinalIgnoreCase))
-            return PlayersProblems.SameEmail();
-        return await store.FindAccountByEmailAsync(newEmail, ct) is { } owner && owner.PlayerId != account.PlayerId
-            ? PlayersProblems.EmailTaken()
+        return string.Equals(newEmail, account.Email, StringComparison.OrdinalIgnoreCase)
+            ? PlayersProblems.SameEmail()
             : WolverineContinue.NoProblems;
     }
 
     /// <summary>
-    /// <c>POST /api/players/me/email-change</c> : comptes seulement, 204. Le lien part à la nouvelle
-    /// adresse seulement. Limité par joueur (S11), et un lien par minute.
+    /// <c>POST /api/players/me/email-change</c> : comptes seulement, 204 **que l'adresse soit libre ou prise** (aucun moyen de savoir qui est inscrit).
+    /// Le lien part à la nouvelle adresse seulement, si elle est libre. Limité par joueur (S11), et un lien par minute.
     /// </summary>
     [Authorize]
     [WolverinePost("/api/players/me/email-change", OperationId = "requestEmailChange")]
@@ -125,6 +127,10 @@ public static class SendEmailChangeConfirmationHandler
         TimeProvider time,
         CancellationToken ct)
     {
+        // Adresse déjà prise par un autre compte : rien ne part et rien ne se voit (la réponse de la route est la même qu'une adresse libre).
+        if (await store.FindAccountByEmailAsync(message.NewEmail, ct) is { } owner && owner.PlayerId != message.PlayerId)
+            return;
+
         var now = time.GetUtcNow();
         if (await store.HasTokenIssuedForPlayerSinceAsync(AuthTokenPurpose.EmailChange, message.PlayerId, now - SendMagicLinkEmailHandler.Throttle, ct))
             return;

@@ -73,7 +73,7 @@ namespace Internal.Generated.WolverineHandlers
             try
             {
                 var account = await InSeconds.Api.Modules.Players.Application.RequestEmailChangeEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerStore, httpContext.RequestAborted).ConfigureAwait(false);
-                var problemDetails2 = await InSeconds.Api.Modules.Players.Application.RequestEmailChangeEndpoint.ValidateAsync(request, account, efPlayerStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var problemDetails2 = InSeconds.Api.Modules.Players.Application.RequestEmailChangeEndpoint.Validate(request, account);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))
                 {

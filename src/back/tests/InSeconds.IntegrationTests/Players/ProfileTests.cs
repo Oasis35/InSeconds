@@ -128,14 +128,21 @@ public partial class ProfileTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ChangementDEmail_AdresseDUnAutreCompte_409()
+    public async Task ChangementDEmail_AdresseDUnAutreCompte_204_SansEmail()
     {
         await _app.SignInDeviceAsync("occupee@example.com", "Occupant");
         var device = await _app.SignInDeviceAsync("demandeur@example.com", "Demandeur");
+        var sentBefore = _app.Emails.Sent.Count(e => e.To == "occupee@example.com");
 
         var response = await device.Client.PostAsJsonAsync("/api/players/me/email-change", new RequestEmailChange("occupee@example.com"), Ct);
+        // Une autre demande, ensuite, prouve que la file a avancé.
+        await _app.RequestTokenAsync("temoin2@example.com");
+        await Waiting.MessagesHandledAsync(_app.Api, Ct);
 
-        await AssertProblemAsync(response, HttpStatusCode.Conflict, PlayersErrorCodes.EmailTaken);
+        // Même réponse qu'une adresse libre : la route ne dit pas qui est inscrit.
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(sentBefore, _app.Emails.Sent.Count(e => e.To == "occupee@example.com"));
+        Assert.Equal(0L, await _app.Api.ScalarAsync<long>($"SELECT count(*) FROM players.auth_tokens WHERE purpose = 2 AND player_id = '{device.PlayerId}'"));
     }
 
     [Fact]
