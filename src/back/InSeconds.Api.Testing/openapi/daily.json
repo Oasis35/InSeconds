@@ -2223,7 +2223,6 @@
       },
       "DailySettingsResponse": {
         "required": [
-          "guessTimerSeconds",
           "tracksPerChallenge",
           "allowedDurationsSeconds",
           "durationScores",
@@ -2235,10 +2234,6 @@
         ],
         "type": "object",
         "properties": {
-          "guessTimerSeconds": {
-            "type": "integer",
-            "format": "int32"
-          },
           "tracksPerChallenge": {
             "type": "integer",
             "format": "int32"

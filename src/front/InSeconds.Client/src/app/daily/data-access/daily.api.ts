@@ -229,7 +229,6 @@ function toHint(hint: HintResponse): RoundHint {
 
 function toSettings(settings: DailySettingsResponse): DailySettings {
   return {
-    guessTimerSeconds: settings.guessTimerSeconds,
     tracksPerChallenge: settings.tracksPerChallenge,
     allowedDurationsSeconds: settings.allowedDurationsSeconds,
     durationScores: settings.durationScores.map(d => ({ seconds: d.seconds, score: d.score })),

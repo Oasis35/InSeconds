@@ -11,7 +11,7 @@ paths:
 
 ## Mécanisme (`InSeconds.Api/Infrastructure/Settings`)
 
-- Table `infra.settings` : `key` = chemin de configuration complet (`Daily:GuessTimerSeconds`), `value` en `jsonb`. `DatabaseSettingsConfigurationProvider` l'aplatit dans `IConfiguration` (`SettingsJsonFlattener` : objet → `clé:propriété`, tableau → `clé:0`, `clé:1`…). Il n'ignore que « base, schéma ou table absents » ; toute autre erreur SQL empêche le démarrage (piège 8).
+- Table `infra.settings` : `key` = chemin de configuration complet (`Daily:RetryScorePercent`), `value` en `jsonb`. `DatabaseSettingsConfigurationProvider` l'aplatit dans `IConfiguration` (`SettingsJsonFlattener` : objet → `clé:propriété`, tableau → `clé:0`, `clé:1`…). Il n'ignore que « base, schéma ou table absents » ; toute autre erreur SQL empêche le démarrage (piège 8).
 - Lecture par `IOptionsMonitor<T>` : **tout est relu à chaud**. Écrire : `SettingsStore.SetAsync(key, value)` (upsert puis rechargement ; appelant `[NonTransactional]`). Après une écriture SQL directe : `ISettingsReloader.Reload()`.
 - Ajouter un réglage = une propriété avec sa valeur par défaut, aucune ligne en base. **Pas de valeur initiale sur une liste ou un dictionnaire** (le binder ajoute les éléments lus à ceux de la valeur initiale : défaut dans une propriété `Effective…`, seule lue par le code). **Pas de clé de dictionnaire décimale** (le binder laisse le dictionnaire vide sans erreur : liste d'objets, comme `DurationScores`) ; clés `string`, entières ou `enum` permises.
 - Contrôle : `DailyOptionsStartupCheck` (`DailyOptionsChecks.Problems`) refusent le démarrage sur une valeur incohérente ; à chaud, la valeur fautive retombe sur le défaut (`DailyRules`, `SocialRules`), erreur journalisée une fois par valeur. Un réglage du jeu changé ne fait jamais tomber une partie en cours.
@@ -24,7 +24,6 @@ paths:
 |---|---|---|
 | `Daily:TracksPerChallenge` | `5` | au moins 1 ; ne change que les défis à venir (piège 38) |
 | `Daily:TrackCooldownPoolPercent` | `75` | 10 à 90 ; cooldown en jours = ⌊ jouables × part ÷ `TracksPerChallenge` ⌋, recalculé à chaque tirage ; modifiable depuis l'admin |
-| `Daily:GuessTimerSeconds` | `20` | exposé au front, appliqué nulle part |
 | `Daily:AllowedDurationsSeconds` | `[0.5,1,1.5,2,3,5,10]` | positifs, moins de 100 s, deux décimales au plus (`numeric(4,2)`) |
 | `Daily:DurationScores` | `[{"seconds":0.5,"score":1000},{"seconds":1,"score":850},{"seconds":1.5,"score":700},{"seconds":2,"score":550},{"seconds":3,"score":400},{"seconds":5,"score":250},{"seconds":10,"score":100}]` | liste d'objets ; secondes positives, points non négatifs |
 | `Daily:RetryScorePercent` | `70` | 0 à 100 ; part du score de la seconde tentative, 0 la désactive (piège 51) |

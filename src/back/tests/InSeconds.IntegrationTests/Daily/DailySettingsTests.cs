@@ -26,7 +26,7 @@ public class DailySettingsTests(PostgresFixture postgres) : IAsyncLifetime
         var settings = await ReadAsync(game);
 
         Assert.Equal(70, settings.RetryScorePercent);
-        Assert.Equal((20, 5, 7, 2), (settings.GuessTimerSeconds, settings.TracksPerChallenge, settings.StreakFreezeEveryDays, settings.StreakFreezeMax));
+        Assert.Equal((5, 7, 2), (settings.TracksPerChallenge, settings.StreakFreezeEveryDays, settings.StreakFreezeMax));
         Assert.Equal([0.5m, 1m, 1.5m, 2m, 3m, 5m, 10m], settings.AllowedDurationsSeconds);
         Assert.Equal(
             [(0.5m, 1000), (1m, 850), (1.5m, 700), (2m, 550), (3m, 400), (5m, 250), (10m, 100)],
@@ -49,13 +49,11 @@ public class DailySettingsTests(PostgresFixture postgres) : IAsyncLifetime
         await using var game = await GameApi.CreateAsync(_connectionString, tracks: 0);
         await game.SetSettingAsync("Daily:AllowedDurationsSeconds", "[1,2]");
         await game.SetSettingAsync("Daily:DurationScores", """[{"seconds":1,"score":500},{"seconds":2,"score":200}]""");
-        await game.SetSettingAsync("Daily:GuessTimerSeconds", "30");
 
         var settings = await ReadAsync(game);
 
         Assert.Equal([1m, 2m], settings.AllowedDurationsSeconds);
         Assert.Equal([(1m, 500), (2m, 200)], settings.DurationScores.Select(d => (d.Seconds, d.Score)));
-        Assert.Equal(30, settings.GuessTimerSeconds);
     }
 
     [Fact]
