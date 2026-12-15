@@ -18,6 +18,7 @@
 
 ## Infra & exploitation
 
+- [ ] **Secrets du VPS dans l'Environment `vps`** - l'Environment existe (branches `main` et `env/staging`) et les jobs de déploiement et de copie de base le déclarent (`environment: vps`), mais **les quatre secrets `VPS_*` sont encore des secrets du dépôt, lisibles par toute branche : la protection n'est pas active tant qu'ils n'y sont pas**. À faire : les ajouter à l'Environment (Settings > Environments > `vps`), vérifier un déploiement du staging, puis supprimer ceux du dépôt ([`secrets.md`](exploitation/secrets.md)).
 - [ ] **Grafana Cloud : alertes** - l'export OpenTelemetry (prod seulement) et les trois tableaux de [`deploy/grafana/`](../deploy/grafana/README.md) sont en place ; reste à configurer côté Grafana : alerte mail sur les logs `Error` (API + erreurs front), sonde externe de `https://api.inseconds.cc/health` (Synthetic Monitoring, prévient même si le VPS est à terre)
 - [ ] **Bruit des erreurs de validation** - Wolverine peut loguer en `Error` (avec stack) chaque échec FluentValidation alors que l'API répond un 400 normal : à vérifier (validation par Wolverine.Http) avant de créer les alertes « erreurs »
 - [ ] (optionnel) Collecteur Grafana Alloy sur le VPS pour remonter aussi les logs Caddy/nginx
