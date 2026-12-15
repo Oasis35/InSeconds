@@ -310,7 +310,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     /// autre). Le budget d'appels épuisé répond « indisponible » sans journal par appel : le 1228 le dit une fois toutes les 10 s. Tout autre échec
     /// est journalisé par <paramref name="logFailure"/> (jamais le texte d'une recherche ni une adresse signée, pièges 36 et 50).
     /// </summary>
-    private static async Task<T> GuardedAsync<T>(Func<Task<T>> call, T unavailable, Action<Exception> logFailure, CancellationToken ct)
+    internal static async Task<T> GuardedAsync<T>(Func<Task<T>> call, T unavailable, Action<Exception> logFailure, CancellationToken ct)
     {
         try
         {
