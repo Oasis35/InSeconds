@@ -73,20 +73,68 @@ jobs:
         id: playwright
         run: echo "version=$(node -p "require('./src/front/InSeconds.Client/package-lock.json').packages['node_modules/playwright'].version")" | tee -a "$GITHUB_OUTPUT"
 
+  # Copie de l'image Playwright de Microsoft sur le registre de GitHub (ghcr.io), une seule fois par version : sur les runners GitHub, le
+  # téléchargement de cette image de 2 Go depuis mcr.microsoft.com restait parfois bloqué 10 à 19 minutes sur deux jobs E2E sur six, alors que
+  # les tests durent 3 minutes. Les jobs `front` et `e2e` la tirent d'ici. L'image copiée n'ajoute qu'une étiquette (lien avec le dépôt, pour que
+  # le jeton du dépôt puisse la lire). Un bump de Playwright (Dependabot compris) crée la copie au premier run : un run de Dependabot n'a pas le droit
+  # d'écrire un paquet, il échoue avec un message qui le dit ; il suffit alors de pousser un commit sur la branche.
+  playwright-image:
+    name: Playwright image (ghcr.io)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 30
+    concurrency:
+      group: playwright-image-${{ needs.changes.outputs.playwright }}
+      cancel-in-progress: false
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+    steps:
+      - name: Image name
+        id: image
+        env:
+          VERSION: ${{ needs.changes.outputs.playwright }}
+          OWNER: ${{ github.repository_owner }}
+        run: echo "name=ghcr.io/${OWNER,,}/playwright:v${VERSION}-noble" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Copy the image if it is missing
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ needs.changes.outputs.playwright }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "Image déjà copiée : $IMAGE"
+            exit 0
+          fi
+          echo "::notice::Copie de l'image Playwright v$VERSION sur ghcr.io (une fois par version)."
+          printf 'FROM mcr.microsoft.com/playwright:v%s-noble\nLABEL org.opencontainers.image.source=%s\n' "$VERSION" "$SOURCE_URL" | docker build -t "$IMAGE" -
+          docker push "$IMAGE" || { echo "::error::Publication de $IMAGE impossible (un run de Dependabot n'a pas le droit d'écrire un paquet) : pousser un commit sur la branche pour relancer le run avec les droits d'un humain."; exit 1; }
+
   front:
     name: Frontend (build, Vitest, Sheriff)
     runs-on: ubuntu-latest
-    needs: changes
+    needs: [changes, playwright-image]
     if: needs.changes.outputs.front == 'true'
-    # actions: write : arrêt du run au premier échec (.github/actions/stop-run).
+    # actions: write : arrêt du run au premier échec (.github/actions/stop-run). packages: read : l'image Playwright copiée sur ghcr.io.
     permissions:
       contents: read
       actions: write
+      packages: read
     timeout-minutes: 15
-    # Image officielle de Playwright (MCR, pas Docker Hub) : Chromium, ses bibliothèques et les polices déjà installés,
-    # plus aucun apt ni téléchargement de navigateur (cf. job e2e).
+    # Image officielle de Playwright (copiée sur ghcr.io par le job playwright-image) : Chromium, ses bibliothèques et les polices déjà
+    # installés, plus aucun apt ni téléchargement de navigateur (cf. job e2e).
     container:
-      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-noble
+      image: ${{ needs.playwright-image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     defaults:
       run:
         working-directory: src/front/InSeconds.Client
@@ -221,24 +269,28 @@ jobs:
   e2e:
     name: E2E (Playwright ${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
-    needs: changes
+    needs: [changes, playwright-image]
     if: needs.changes.outputs.e2e == 'true'
-    # actions: write : arrêt du run au premier échec (.github/actions/stop-run).
+    # actions: write : arrêt du run au premier échec (.github/actions/stop-run). packages: read : l'image Playwright copiée sur ghcr.io.
     permissions:
       contents: read
       actions: write
+      packages: read
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
 
-    # Image officielle de Playwright (MCR), à la version du lockfile : Chromium, ses bibliothèques système et les
-    # polices y sont déjà. Remplace le cache des navigateurs et `playwright install-deps`, qui passait par le miroir apt
+    # Image officielle de Playwright (copiée de MCR sur ghcr.io par le job playwright-image), à la version du lockfile : Chromium, ses
+    # bibliothèques système et les polices y sont déjà. Remplace le cache des navigateurs et `playwright install-deps`, qui passait par le miroir apt
     # d'Azure et y restait parfois bloqué plusieurs minutes. L'image a Node 24, git, curl et les bibliothèques de .NET
     # (libicu) ; setup-dotnet y installe le SDK. On y tourne en root : Playwright lance Chromium sans bac à sable.
     container:
-      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-noble
+      image: ${{ needs.playwright-image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
 
     # Depuis un job en conteneur, le service se joint par son nom (postgres:5432), pas par localhost.
     services:
@@ -526,6 +578,7 @@ jobs:
     timeout-minutes: 5
     needs:
       - changes
+      - playwright-image
       - front
       - nginx-headers
       - api-clients
