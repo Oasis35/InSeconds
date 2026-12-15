@@ -1,19 +1,19 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SessionLoader } from '../../account/data-access/session-loader';
+import { roundConfigOf } from '../../gameplay/domain/round-config';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
+import { applyAnswerOutcome } from '../../gameplay/data-access/round-answer';
 import { createRoundSync, followChosenListening } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { AnsweredTrack, DailySettings, ResumedTrack, StartedSession, TrackSlot } from '../domain/daily';
 import { toRoundResult } from '../domain/round-result';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
-import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundHint, HintError, firstHintSeconds, hintLevelAt } from '../../gameplay/domain/hint';
 import { DailyApi } from './daily.api';
 import { HomeStore } from './home.store';
 import { SoundService } from '../../core/sound/sound.service';
 import { toAppError } from '../../core/errors/app-error';
-import { answerSound } from '../../gameplay/domain/answer-sound';
 
 /** Où mène la fin d'une étape de la manche : la partie continue ici, ou on rend la main à l'accueil. */
 export type RoundExit = 'playing' | 'home';
@@ -111,17 +111,11 @@ export const DailyRoundStore = signalStore(
       return outcome.session.tracks.find(t => t.position === position)?.previewUrl || null;
     };
 
-    const configOf = (position: number, settings: DailySettings, resumed: ResumedTrack | null): RoundConfig => ({
-      trackId: position,
-      previewUrl: store.tracks().find(t => t.position === position)?.previewUrl || null,
-      waveform: store.tracks().find(t => t.position === position)?.waveform ?? null,
-      listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => stakeAt(settings, seconds, isRetry) },
-      // Reprise : le plancher d'écoute du morceau en cours.
-      listenedFloor: resumed && resumed.listenedSeconds > 0 ? resumed.listenedSeconds : null,
-      failedAttempts: resumed?.failedAttempts ?? 0,
-      retryVerdict: resumed && resumed.failedAttempts > 0 ? { artistFound: resumed.artistFound, titleFound: resumed.titleFound } : null,
-      refreshPreviewUrl: () => refreshPreview(position),
-    });
+    // Les règles de la manche (paliers, points en jeu, reprise, seconde tentative) sont celles de tous les modes : `roundConfigOf`.
+    const configOf = (position: number, settings: DailySettings, resumed: ResumedTrack | null): RoundConfig => {
+      const slot = store.tracks().find(t => t.position === position);
+      return roundConfigOf({ position, previewUrl: slot?.previewUrl, waveform: { waveform: slot?.waveform ?? null }, settings, resumed, refreshPreviewUrl: () => refreshPreview(position) });
+    };
 
     /** Lance la manche d'un morceau. Appelé après un clic du joueur, jamais autrement. */
     const startTrack = (position: number, resumed: ResumedTrack | null) => {
@@ -296,16 +290,7 @@ export const DailyRoundStore = signalStore(
             artist: submission.artist,
             title: submission.title,
           });
-          // Une seconde tentative : rien n'est compté ni révélé, la manche rend la saisie avec ce qui était juste (piège 51).
-          if (outcome.kind === 'retry') {
-            round.retryOffered({ artistFound: outcome.artistFound, titleFound: outcome.titleFound });
-            sounds.play(answerSound(outcome.artistFound, outcome.titleFound));
-            return 'playing';
-          }
-          const answered = outcome.answered;
-          patchState(store, { results: [...store.results().filter(r => r.position !== answered.position), answered] });
-          round.reveal();
-          sounds.play(answerSound(answered.artistCorrect === true, answered.titleCorrect === true));
+          applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);
           return 'playing';
         } catch (error) {
           // Minuit est passé en pleine manche : « Réessayer » referait le même refus sans fin, la manche s'arrête.
