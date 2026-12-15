@@ -32,7 +32,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
     </button>
     <!-- Téléphone : la pastille YouTube sur une seconde rangée. -->
     @if (youtube() && !open()) {
-      <button type="button" class="col-start-2 col-span-4 row-start-2 justify-self-end max-w-full lg:hidden min-h-11 flex items-center justify-end lg:justify-start text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
+      <button type="button" class="col-start-2 col-span-4 row-start-2 justify-self-end max-w-full lg:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>
     }

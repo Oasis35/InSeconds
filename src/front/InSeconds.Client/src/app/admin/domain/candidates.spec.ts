@@ -110,15 +110,21 @@ describe('candidats', () => {
 
   describe('togglesFromTitle', () => {
     const none = { rank: null, youtubeVideoId: null, youtubeState: null } as const;
-    it('le titre déplie une carte lue sans vote ni taux ni vidéo retenue, quand YouTube est branché', () => {
+    it('le titre déplie une carte lue sans vidéo retenue, quand YouTube est branché', () => {
       expect(togglesFromTitle(candidate(none), true)).toBe(true);
       expect(togglesFromTitle(candidate({ ...none, youtubeState: 'cleared' }), true)).toBe(true);
     });
 
-    it('jamais quand la bande existe déjà (vote, taux, pastille YouTube), ni sans YouTube, ni sur un morceau pas lu', () => {
-      expect(togglesFromTitle(candidate(none), false)).toBe(false);
-      expect(togglesFromTitle(candidate({ ...none, artistFoundPercent: 40 }), true)).toBe(false);
-      expect(togglesFromTitle(candidate({ ...none, inVote: true }), true)).toBe(false);
+    it('aussi pour une carte au vote ou avec un taux, sans pastille YouTube (YouTube fermé ou aucune vidéo) : plus rien d\'autre à toucher', () => {
+      expect(togglesFromTitle(candidate({ ...none, inVote: true }), false)).toBe(true);
+      expect(togglesFromTitle(candidate({ ...none, artistFoundPercent: 40 }), false)).toBe(true);
+      expect(togglesFromTitle(candidate({ ...none, inVote: true }), true)).toBe(true);
+      expect(togglesFromTitle(candidate({ ...none, artistFoundPercent: 40 }), true)).toBe(true);
+    });
+
+    it('jamais quand la pastille YouTube est là, ni sans détail à déplier, ni sur un morceau pas lu', () => {
+      expect(togglesFromTitle(candidate({ ...none, artistFans: 5, playlistCount: null, proposalCount: 0, inVote: false }), false)).toBe(false);
+      expect(togglesFromTitle(candidate({ ...none, inVote: true, youtubeState: 'missing' }), true)).toBe(false);
       expect(togglesFromTitle(candidate({ ...none, youtubeState: 'missing' }), true)).toBe(false);
       expect(togglesFromTitle(candidate({ ...none, youtubeVideoId: 'abc', youtubeState: 'found' }), true)).toBe(false);
       expect(togglesFromTitle(candidate({ ...none, status: 'pending' }), true)).toBe(false);

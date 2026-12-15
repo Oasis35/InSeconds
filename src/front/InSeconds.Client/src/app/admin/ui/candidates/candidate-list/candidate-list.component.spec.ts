@@ -388,12 +388,16 @@ describe('CandidateListComponent', () => {
     expect(el.querySelector('[data-testid="candidate-youtube-panel"]')).not.toBeNull();
   });
 
-  it('le titre n\'est pas un bouton quand la bande existe déjà, ni sans YouTube branché', () => {
-    const withBand = render([candidate({ id: 7, artistFoundPercent: 30 })], [], false, { videosConfigured: true });
+  it('le titre n\'est pas un bouton quand la pastille YouTube existe déjà, ni sans détail à déplier', () => {
+    const withBand = render([candidate({ id: 7, artistFoundPercent: 30, youtubeVideoId: 'abc', youtubeState: 'found' })], [], false, { videosConfigured: true });
     expect(withBand.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
 
     TestBed.resetTestingModule();
-    const off = render([candidate({ id: 7, rank: null, artistFans: null })], [], false, { videosConfigured: false });
+    const noPill = render([candidate({ id: 7, artistFoundPercent: 30, youtubeVideoId: null, youtubeState: null })], [], false, { videosConfigured: false });
+    expect(noPill.el.querySelector('[data-testid="candidate-title-toggle"]')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    const off = render([candidate({ id: 7, rank: null, artistFans: null, artistFoundPercent: null, playlistCount: null, proposalCount: 0 })], [], false, { videosConfigured: false });
     expect(off.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
   });
 });
