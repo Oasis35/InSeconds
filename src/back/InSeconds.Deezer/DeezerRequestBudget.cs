@@ -21,9 +21,12 @@ public sealed class DeezerRequestBudget : IDisposable
     private bool _disposed;
     private (bool Enabled, int Permits, int WindowSeconds, int Queue)? _applied;
 
-    public DeezerRequestBudget(IOptionsMonitor<DeezerOptions> options)
+    private readonly DeezerMetrics? _metrics;
+
+    public DeezerRequestBudget(IOptionsMonitor<DeezerOptions> options, DeezerMetrics? metrics = null)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _metrics = metrics;
         Apply(options.CurrentValue);
         _subscription = options.OnChange(Apply);
     }
@@ -70,7 +73,28 @@ public sealed class DeezerRequestBudget : IDisposable
 
             try
             {
+                // D'abord sans file : un appel qui passe tout de suite ne coûte rien. Sinon il attend son tour, ou il est refusé.
+                using (var immediate = limiter.AttemptAcquire(1))
+                {
+                    if (immediate.IsAcquired)
+                    {
+                        _metrics?.Request(DeezerMetrics.Passed);
+                        return true;
+                    }
+                }
+
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
                 using var lease = await limiter.AcquireAsync(1, ct);
+                if (lease.IsAcquired)
+                {
+                    _metrics?.Request(DeezerMetrics.Queued);
+                    _metrics?.BudgetWait(System.Diagnostics.Stopwatch.GetElapsedTime(started));
+                }
+                else
+                {
+                    _metrics?.Request(DeezerMetrics.Refused);
+                }
+
                 return lease.IsAcquired;
             }
             catch (ObjectDisposedException)
@@ -136,6 +160,6 @@ internal sealed class DeezerRequestBudgetHandler(
         var now = Environment.TickCount64 * TimeSpan.TicksPerMillisecond;
         var last = Interlocked.Read(ref _lastLogTicks);
         if (now - last >= LogEveryTicks && Interlocked.CompareExchange(ref _lastLogTicks, now, last) == last)
-            DeezerLog.BudgetExhausted(logger);
+            DeezerLog.BudgetExhausted(logger, options.CurrentValue.EffectiveRequestsPerWindow, options.CurrentValue.EffectiveRequestWindowSeconds);
     }
 }

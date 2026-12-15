@@ -96,6 +96,8 @@ public static class DeezerServiceCollectionExtensions
 
         services.Configure<DeezerOptions>(configuration.GetSection(DeezerOptions.Section));
         services.TryAddSingleton(TimeProvider.System);
+        services.AddMetrics();
+        services.AddSingleton<DeezerMetrics>();
         services.AddSingleton<DeezerCache>();
         services.AddSingleton<DeezerRequestBudget>();
         services.AddSingleton<PreviewUrlCache>();

@@ -82,6 +82,10 @@ internal static partial class DeezerLog
     public static partial void ArtistWithoutFans(ILogger logger, long artistId);
 
     [LoggerMessage(EventId = 1228, Level = LogLevel.Warning,
-        Message = "Budget d'appels à l'API Deezer épuisé : des appels sont refusés (au plus un message toutes les 10 s).")]
-    public static partial void BudgetExhausted(ILogger logger);
+        Message = "Budget d'appels à l'API Deezer épuisé ({Permits} appels par {WindowSeconds} s) : des appels sont refusés (au plus un message toutes les 10 s).")]
+    public static partial void BudgetExhausted(ILogger logger, int permits, int windowSeconds);
+
+    [LoggerMessage(EventId = 1229, Level = LogLevel.Warning,
+        Message = "Une adresse d'extrait Deezer n'a pas de date d'expiration lisible : elle n'est pas gardée en mémoire. Le format des adresses a peut-être changé (un seul message par démarrage).")]
+    public static partial void PreviewWithoutExpiry(ILogger logger);
 }

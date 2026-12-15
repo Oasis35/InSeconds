@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.Deezer;
@@ -18,7 +19,8 @@ namespace InSeconds.Deezer;
 /// trouvées sont gardées, jamais un « sans extrait » ni un échec.
 /// </para>
 /// </summary>
-public sealed partial class PreviewUrlCache(DeezerCache cache, IOptionsMonitor<DeezerOptions> options, TimeProvider time)
+public sealed partial class PreviewUrlCache(
+    DeezerCache cache, IOptionsMonitor<DeezerOptions> options, TimeProvider time, DeezerMetrics? metrics = null, ILogger<PreviewUrlCache>? logger = null)
 {
     /// <summary>Plafond de la durée de garde, quelle que soit la date lue : une adresse d'une durée insolite ne reste pas des heures.</summary>
     public const int MaxCacheMinutes = 5;
@@ -26,6 +28,7 @@ public sealed partial class PreviewUrlCache(DeezerCache cache, IOptionsMonitor<D
     private const string KeyPrefix = "preview-url:";
 
     private readonly ConcurrentDictionary<long, Lazy<Task<PreviewLookup>>> _flights = new();
+    private int _warnedWithoutExpiry;
 
     /// <summary>L'adresse du morceau : celle en mémoire si elle est encore assez valable, sinon <paramref name="fetch"/> (une seule demande à la fois par morceau).</summary>
     public async Task<PreviewLookup> GetAsync(long deezerTrackId, Func<CancellationToken, Task<PreviewLookup>> fetch, CancellationToken ct)
@@ -37,10 +40,19 @@ public sealed partial class PreviewUrlCache(DeezerCache cache, IOptionsMonitor<D
 
         var key = KeyPrefix + deezerTrackId.ToString(CultureInfo.InvariantCulture);
         if (cache.Memory.TryGetValue(key, out PreviewLookup.Found? hit) && hit is not null)
+        {
+            metrics?.PreviewCache(DeezerMetrics.Hit);
             return hit;
+        }
 
         // La demande partagée ne dépend pas de l'annulation du premier appelant : le délai du client HTTP la borne, chacun attend avec son propre jeton.
-        var flight = _flights.GetOrAdd(deezerTrackId, id => new Lazy<Task<PreviewLookup>>(() => LoadAsync(id, key, fetch, current)));
+        var created = false;
+        var flight = _flights.GetOrAdd(deezerTrackId, id =>
+        {
+            created = true;
+            return new Lazy<Task<PreviewLookup>>(() => LoadAsync(id, key, fetch, current));
+        });
+        metrics?.PreviewCache(created ? DeezerMetrics.Miss : DeezerMetrics.Joined);
         return await flight.Value.WaitAsync(ct);
     }
 
@@ -50,14 +62,33 @@ public sealed partial class PreviewUrlCache(DeezerCache cache, IOptionsMonitor<D
         {
             var lookup = await fetch(CancellationToken.None);
             // Une durée relative, pas une date : le cache la compte avec sa propre horloge, la même que celle qui a servi à la calculer.
-            if (lookup is PreviewLookup.Found found && KeepUntil(found.Url, current) is { } until && until - time.GetUtcNow() is { Ticks: > 0 } keep)
-                cache.Memory.Set(key, found, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = keep });
+            if (lookup is PreviewLookup.Found found)
+            {
+                if (KeepUntil(found.Url, current) is { } until && until - time.GetUtcNow() is { Ticks: > 0 } keep)
+                {
+                    cache.Memory.Set(key, found, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = keep });
+                    metrics?.PreviewCache(DeezerMetrics.Stored);
+                }
+                else
+                {
+                    metrics?.PreviewCache(DeezerMetrics.NotKept);
+                    WarnOnceWithoutExpiry(found.Url);
+                }
+            }
+
             return lookup;
         }
         finally
         {
             _flights.TryRemove(deezerTrackId, out _);
         }
+    }
+
+    /// <summary>Un signal, une seule fois par démarrage : Deezer a peut-être changé le format de ses adresses, la mémoire ne garderait plus rien.</summary>
+    private void WarnOnceWithoutExpiry(string url)
+    {
+        if (ExpiryOf(url) is null && logger is not null && Interlocked.Exchange(ref _warnedWithoutExpiry, 1) == 0)
+            DeezerLog.PreviewWithoutExpiry(logger);
     }
 
     /// <summary>Jusqu'à quand garder cette adresse, ou <c>null</c> si elle n'a pas assez de validité (ou pas de date lisible).</summary>
