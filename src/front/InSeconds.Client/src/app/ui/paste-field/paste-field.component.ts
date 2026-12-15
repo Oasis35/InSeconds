@@ -16,7 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     <input #field type="text" class="app-input w-full" style="padding-right:104px" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
            [attr.aria-label]="label()" [attr.maxlength]="maxLength()" [attr.data-testid]="testId()" [placeholder]="placeholder()" [disabled]="disabled()"
            [attr.aria-invalid]="invalid() ? 'true' : null" [value]="value()" (input)="value.set($any($event.target).value)" />
-    <button type="button" class="absolute right-1.5 top-1/2 inline-flex min-h-10 -translate-y-1/2 items-center rounded-[10px] px-3.5 text-[13px] font-bold uppercase tracking-wider disabled:opacity-40"
+    <button type="button" class="absolute right-1.5 top-1/2 inline-flex min-h-11 -translate-y-1/2 items-center rounded-(--radius-button) px-3.5 text-[13px] font-bold uppercase tracking-wider disabled:opacity-40"
             style="color:var(--text-light);border:1px solid var(--border-neutral);background:transparent"
             [disabled]="disabled()" [attr.aria-label]="(value() === '' ? 'ui.pasteField.paste' : 'ui.pasteField.clear') | translate" data-testid="paste-field-button" (click)="onButton()">
       {{ (value() === '' ? 'ui.pasteField.paste' : 'ui.pasteField.clearShort') | translate }}

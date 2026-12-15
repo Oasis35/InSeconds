@@ -135,6 +135,7 @@ export class PlaylistsHomeEntryComponent {
       switch (result.kind) {
         case 'started':
         case 'cancelled':
+          this.broken.update(({ [playlist.code]: _, ...rest }) => rest);
           break;
         case 'playlist_not_found':
           this.broken.update(b => ({ ...b, [playlist.code]: 'gone' }));

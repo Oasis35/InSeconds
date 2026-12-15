@@ -2020,7 +2020,7 @@
       "bodyBefore": "5 de ses morceaux, à reconnaître dès",
       "bodyAfter": ". Comme le défi du jour, mais quand on veut.",
       "replay": "Rejouer",
-    "all": "Toutes mes playlists ({{count}})"
+      "all": "Toutes mes playlists ({{count}})"
     },
     "create": {
       "title": "Ta playlist en défi",
