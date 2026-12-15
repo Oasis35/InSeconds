@@ -2077,17 +2077,20 @@
         "cancel": "Annuler"
       },
       "loading": "Chargement du défi…",
-      "label": "Blind test maison",
-      "intro": "{{ n }} morceaux à reconnaître dès 0,5 s. Ton score ne compte que pour ce défi.",
+      "label": "Un ami te défie",
+      "intro": "{{ n }} morceaux à reconnaître. Moins tu écoutes, plus tu marques : dès 0,5 s.",
       "start": "Jouer",
       "starting": "On prépare la partie…",
       "startFailed": "La partie n'a pas pu démarrer. Réessaie dans un instant.",
       "notFoundTitle": "Défi introuvable",
       "home": "Retour à l'accueil",
       "loadFailed": "Le défi n'a pas pu être lu. Vérifie ta connexion.",
+      "how": "Comment ça marche ?",
       "retry": "Réessayer"
     },
     "end": {
+      "daily": "Jouer le défi du jour",
+      "account": "Créer un compte pour garder tes parties",
       "yourScore": "Ton score",
       "tracks": "Tes {{ count }} morceaux",
       "foundIn": " reconnu en ",

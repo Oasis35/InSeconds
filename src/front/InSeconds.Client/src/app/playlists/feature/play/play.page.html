@@ -49,7 +49,7 @@
       @case ('ended') {
         <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
           [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()"
-          [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
+          [accountNudge]="!session.isLinked()" [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
           [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
       }
 
@@ -63,6 +63,7 @@
           <button appButton type="button" size="lg" [block]="true" [disabled]="store.phase() === 'starting'" (click)="play()" data-testid="play-start">
             {{ (store.phase() === 'starting' ? 'playlists.play.starting' : 'playlists.play.start') | translate }}
           </button>
+          <a routerLink="/how-it-works" class="inline-flex min-h-11 items-center justify-center text-sm underline" style="color:var(--text-muted)" data-testid="play-how">{{ 'playlists.play.how' | translate }}</a>
           @if (startFailureKey(); as key) {
             <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="play-start-error">{{ key | translate }}</p>
           }

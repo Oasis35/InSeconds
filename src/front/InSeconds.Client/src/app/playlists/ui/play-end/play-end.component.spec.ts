@@ -42,6 +42,29 @@ describe('PlayEndComponent', () => {
     expect(q('play-detail')?.querySelectorAll('app-track-results-list')).toHaveLength(1);
   });
 
+  it('un ami (qui n\'est pas le créateur) a « Jouer le défi du jour » vers l\'accueil, et rien d\'autre qu\'un lien discret pour un invité', () => {
+    const { q } = render({ canRedraw: false, accountNudge: true });
+
+    expect(q('play-daily')?.getAttribute('href')).toBe('/');
+    expect(q('play-account')?.getAttribute('href')).toBe('/account/login');
+    expect(q('play-redraw')).toBeNull();
+  });
+
+  it('un ami avec un compte n\'a pas le lien « Créer un compte »', () => {
+    const { q } = render({ canRedraw: false, accountNudge: false });
+
+    expect(q('play-daily')).not.toBeNull();
+    expect(q('play-account')).toBeNull();
+  });
+
+  it('le créateur a « Tirer 5 autres » et ni « Jouer le défi du jour » ni lien de compte', () => {
+    const { q } = render({ canRedraw: true, accountNudge: true });
+
+    expect(q('play-redraw')).not.toBeNull();
+    expect(q('play-daily')).toBeNull();
+    expect(q('play-account')).toBeNull();
+  });
+
   it('ne montre ni emoji, ni compte à rebours, ni série', () => {
     const { el } = render();
 

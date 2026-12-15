@@ -171,6 +171,9 @@ test.describe('Blind test maison', () => {
     await expect(end).toBeVisible();
     await expect(end.getByTestId('play-bar')).toHaveCount(5);
     await expect(end.getByTestId('play-redraw')).toHaveCount(0);
+    // L'ami a une suite : le défi du jour, et un lien discret pour garder ses parties (il est invité).
+    await expect(end.getByTestId('play-daily')).toBeVisible();
+    await expect(end.getByTestId('play-account')).toBeVisible();
 
     // Une partie finie se relit : le lien rouvert rend la fin, sans manche.
     await guest.reload();

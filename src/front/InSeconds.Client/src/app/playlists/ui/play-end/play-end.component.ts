@@ -16,7 +16,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
 /**
  * La fin d'une partie sur playlist : le cadre de la carte du résultat du Daily (tube ambre, « Ton score », gros score, mot du résultat, « sur 5 000 »),
  * la pochette et le nom de la playlist à droite, une barre par morceau (verte, rouge, moitié-moitié), la phrase du moment fort, puis « Envoyer mon
- * résultat », « Tirer 5 autres » (le créateur seulement) et « Retour à l'accueil ». Le détail des morceaux est ouvert d'office, sous les boutons. Ni
+ * résultat », « Tirer 5 autres » (le créateur seulement) ou, pour un ami qui joue par le lien, « Jouer le défi du jour » (et, pour un invité, « Créer un compte pour garder tes parties »), puis « Retour à l'accueil ». Le détail des morceaux est ouvert d'office, sous les boutons. Ni
  * compte à rebours, ni série, ni statistiques des autres joueurs : ce défi ne compte pour rien d'autre. Les emojis ne servent qu'au texte partagé.
  *
  * L'entrée dure environ 1,6 s : la carte monte, le score compte, les barres se remplissent l'une après l'autre. Rien en mouvement réduit.
@@ -70,6 +70,14 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           }
         }
       </div>
+      @if (!canRedraw()) {
+        <div class="flex flex-col gap-1">
+          <a appButton variant="neutral" [block]="true" routerLink="/" data-testid="play-daily">{{ 'playlists.end.daily' | translate }}</a>
+          @if (accountNudge()) {
+            <a routerLink="/account/login" class="inline-flex min-h-11 items-center justify-center text-sm underline" style="color:var(--text-light)" data-testid="play-account">{{ 'playlists.end.account' | translate }}</a>
+          }
+        </div>
+      }
       <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1" style="color:var(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
       <div class="-mx-5" style="border-top:1px solid var(--border-medium)" data-testid="play-detail">
         <app-track-results-list [rows]="rows()" [lang]="lang()" />
@@ -90,6 +98,8 @@ export class PlayEndComponent {
   readonly fastest = input<FastestFind | null>(null);
   /** Le joueur est le créateur : « Tirer 5 autres » lui est ouvert. */
   readonly canRedraw = input(false);
+  /** Un invité qui finit un défi qui n'est pas le sien : « Créer un compte pour garder tes parties » sous « Jouer le défi du jour ». */
+  readonly accountNudge = input(false);
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);

@@ -2077,17 +2077,20 @@
         "cancel": "Cancel"
       },
       "loading": "Loading the challenge…",
-      "label": "Home blind test",
-      "intro": "{{ n }} tracks to recognise from 0.5 s. Your score only counts for this challenge.",
+      "label": "A friend challenges you",
+      "intro": "{{ n }} tracks to recognise. The less you listen, the more you score: from 0.5 s.",
       "start": "Play",
       "starting": "Getting the game ready…",
       "startFailed": "The game could not start. Try again in a moment.",
       "notFoundTitle": "Challenge not found",
       "home": "Back to home",
       "loadFailed": "The challenge could not be loaded. Check your connection.",
+      "how": "How does it work?",
       "retry": "Retry"
     },
     "end": {
+      "daily": "Play today's challenge",
+      "account": "Create an account to keep your games",
       "yourScore": "Your score",
       "tracks": "Your {{ count }} tracks",
       "foundIn": " recognised in ",
