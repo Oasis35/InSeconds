@@ -32,16 +32,9 @@ public sealed record HintResponse(int Level, IReadOnlyList<HintFactResponse> Fac
         new(
             level,
             TrackHints.Reveal(level, new HintSubject(track.Artist, track.DisplayTitle, track.ReleaseYear))
-                .Select(f => new HintFactResponse(KindName(f.Kind), f.Value))
+                .Select(f => new HintFactResponse(f.Kind.WireName(), f.Value))
                 .ToList(),
             Math.Max(0, hintsRemaining));
-
-    private static string KindName(HintKind kind) => kind switch
-    {
-        HintKind.Decade => "decade",
-        HintKind.ArtistInitials => "artist_initials",
-        _ => "title_initials",
-    };
 }
 
 /// <summary>La partie et le morceau dont le joueur demande l'indice (le morceau pour en tirer le contenu, jamais envoyé avant le clic, piège 31).</summary>

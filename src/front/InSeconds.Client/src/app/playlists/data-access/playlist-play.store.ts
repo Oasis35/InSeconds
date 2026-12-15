@@ -2,14 +2,14 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { SessionLoader } from '../../account/data-access/session-loader';
 import { SoundService } from '../../core/sound/sound.service';
+import { applyAnswerOutcome } from '../../gameplay/data-access/round-answer';
 import { createRoundSync, followChosenListening } from '../../gameplay/data-access/round-listening';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { HintError, RoundHint, firstHintSeconds, hintLevelAt } from '../../gameplay/domain/hint';
 import { maxDayScore, scoreVerdict } from '../../gameplay/domain/verdict';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
-import { stakeAt } from '../../gameplay/domain/stake';
+import { roundConfigOf } from '../../gameplay/domain/round-config';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
-import { answerSound } from '../../gameplay/domain/answer-sound';
 import { PlayAnswer, PlayChallenge, PlayTrackSlot, PlaylistProgress, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
 import { PlaylistPlayApi } from './playlist-play.api';
 import { PlaylistsApi } from './playlists.api';
@@ -125,18 +125,17 @@ export const PlaylistPlayStore = signalStore(
       return outcome.play.tracks.find(t => t.position === position)?.previewUrl || null;
     };
 
-    const configOf = (position: number, challenge: PlayChallenge, resumed: ResumedPlayTrack | null): RoundConfig => ({
-      trackId: position,
-      previewUrl: store.tracks().find(t => t.position === position)?.previewUrl || null,
-      // Les extraits viennent de playlists Deezer, hors catalogue : aucune forme d'onde côté serveur, le navigateur la calcule.
-      waveformInBrowser: true,
-      listen: { steps: challenge.settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => stakeAt(challenge.settings, seconds, isRetry) },
-      // Reprise : le plancher d'écoute du morceau en cours.
-      listenedFloor: resumed && resumed.listenedSeconds > 0 ? resumed.listenedSeconds : null,
-      failedAttempts: resumed?.failedAttempts ?? 0,
-      retryVerdict: resumed && resumed.failedAttempts > 0 ? { artistFound: resumed.artistFound, titleFound: resumed.titleFound } : null,
-      refreshPreviewUrl: () => refreshPreview(position),
-    });
+    // Les règles de la manche (paliers, points en jeu, reprise, seconde tentative) sont celles de tous les modes : `roundConfigOf`. Les extraits viennent de
+    // playlists Deezer, hors catalogue : aucune forme d'onde côté serveur, le navigateur la calcule.
+    const configOf = (position: number, challenge: PlayChallenge, resumed: ResumedPlayTrack | null): RoundConfig =>
+      roundConfigOf({
+        position,
+        previewUrl: store.tracks().find(t => t.position === position)?.previewUrl,
+        waveform: { waveformInBrowser: true },
+        settings: challenge.settings,
+        resumed,
+        refreshPreviewUrl: () => refreshPreview(position),
+      });
 
     /** Lance la manche d'un morceau. Appelé après un clic du joueur, jamais autrement. */
     const startTrack = (position: number, resumed: ResumedPlayTrack | null) => {
@@ -226,16 +225,7 @@ export const PlaylistPlayStore = signalStore(
           const outcome = await api.submitAnswer(store.sessionId(), submission);
           // La partie a été close (« Abandonner ») pendant l'envoi : plus de manche à révéler.
           if (store.phase() !== 'playing') return;
-          // Une seconde tentative : rien n'est compté ni révélé, la manche rend la saisie avec ce qui était juste (piège 51).
-          if (outcome.kind === 'retry') {
-            round.retryOffered({ artistFound: outcome.artistFound, titleFound: outcome.titleFound });
-            sounds.play(answerSound(outcome.artistFound, outcome.titleFound));
-            return;
-          }
-          const answered = outcome.answered;
-          patchState(store, { results: [...store.results().filter(r => r.position !== answered.position), answered] });
-          round.reveal();
-          sounds.play(answerSound(answered.artistCorrect, answered.titleCorrect));
+          applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);
         } catch {
           if (store.phase() === 'playing') round.submissionFailed();
         }
