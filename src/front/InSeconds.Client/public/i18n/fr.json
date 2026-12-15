@@ -227,6 +227,11 @@
     }
   },
   "ui": {
+    "pasteField": {
+      "paste": "Coller",
+      "clearShort": "✕",
+      "clear": "Vider le champ"
+    },
     "sound": {
       "label": "Bruitages",
       "hintTitle": "Bruitages",
@@ -1948,7 +1953,7 @@
     "guestTile": {
       "returning": {
         "title": "Garde tes parties et ta série",
-        "body": "Sans compte, tout reste sur ce téléphone. Avec un compte, tu les retrouves partout et tu joues avec tes amis."
+        "body": "Sans compte, tout reste sur ce téléphone. Avec un compte, tu retrouves tes parties partout, tu joues avec tes amis et tu lances tes propres playlists."
       },
       "afterGame": {
         "title": "Ta partie est sur ce téléphone",
@@ -1993,8 +1998,7 @@
   },
   "playlists": {
     "mine": {
-      "title": "Tes playlists",
-      "add": "+ Ajouter une playlist",
+      "title": "Rejouer",
       "all": "Toutes",
       "issues": "À réparer ({{count}})",
       "hideIssues": "Masquer celles à réparer",
@@ -2006,6 +2010,9 @@
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
       "play": "Jouer {{title}}",
+      "seen": "{{ seen }} / {{ total }} vus",
+      "allSeen": "Tout vu",
+      "fresh": { "one": "+1 nouveau titre", "other": "+{{ count }} nouveaux titres" },
       "count": "{{ count }} titres",
       "cappedHelp": "{{ count }} titres : seuls les {{ limit }} premiers sont lus. Pourquoi ?"
     },
@@ -2015,13 +2022,14 @@
       "title": "Ta playlist en défi",
       "bodyBefore": "5 de ses morceaux, à reconnaître dès",
       "bodyAfter": ". Comme le défi du jour, mais quand on veut.",
-      "cta": "Coller ma playlist"
+      "replay": "Rejouer",
+      "all": "Toutes mes playlists ({{count}})"
     },
     "create": {
       "title": "Ta playlist en défi",
       "label": "Lien de la playlist",
       "placeholder": "Lien Deezer ou Spotify",
-      "submit": "Créer le défi",
+      "submit": "Jouer",
       "submitting": "Lecture…",
       "failed": "Le défi n'a pas pu être créé. Réessaie dans un instant.",
       "compose": "Ou compose-la à la main",
@@ -2072,17 +2080,20 @@
         "cancel": "Annuler"
       },
       "loading": "Chargement du défi…",
-      "label": "Blind test maison",
-      "intro": "{{ n }} morceaux à reconnaître dès 0,5 s. Ton score ne compte que pour ce défi.",
+      "label": "Un ami te défie",
+      "intro": "{{ n }} morceaux à reconnaître. Moins tu écoutes, plus tu marques : dès 0,5 s.",
       "start": "Jouer",
       "starting": "On prépare la partie…",
       "startFailed": "La partie n'a pas pu démarrer. Réessaie dans un instant.",
       "notFoundTitle": "Défi introuvable",
       "home": "Retour à l'accueil",
       "loadFailed": "Le défi n'a pas pu être lu. Vérifie ta connexion.",
+      "how": "Comment ça marche ?",
       "retry": "Réessayer"
     },
     "end": {
+      "daily": "Jouer le défi du jour",
+      "account": "Créer un compte pour garder tes parties",
       "yourScore": "Ton score",
       "tracks": "Tes {{ count }} morceaux",
       "foundIn": " reconnu en ",
@@ -2090,7 +2101,10 @@
       "send": "Envoyer mon résultat",
       "copied": "Résultat copié",
       "failed": "Le résultat n'a pas pu être copié.",
-      "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant."
+      "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant.",
+      "seen": "titres vus",
+      "record": "ton record",
+      "again": "Encore 5 morceaux"
     },
     "source": {
       "found": "{{ found }} / {{ read }} retrouvés",

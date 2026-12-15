@@ -6,26 +6,19 @@ import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { PasteFieldComponent } from '../../../ui/paste-field/paste-field.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
-import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, isPlaylistInputValid, playWarning, withFound } from '../../domain/challenge';
+import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, playWarning, withFound } from '../../domain/challenge';
+import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
 import { LostTracksData, LostTracksSheetComponent } from '../lost-tracks/lost-tracks-sheet.component';
 import { ComposePlaylistComponent } from '../compose-playlist/compose-playlist.component';
 import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
 import { SourceCountComponent } from '../../ui/source-count/source-count.component';
-
-/** Le message de chaque issue qui n'est pas une réussite (« error » : une erreur à réessayer). */
-function messageKey(outcome: Exclude<CreateOutcome, { kind: 'ok' }>): string {
-  switch (outcome.kind) {
-    case 'error': return 'playlists.create.failed';
-    case 'too_many_requests': return 'errors.common.too_many_requests';
-    default: return `errors.playlists.${outcome.kind}`;
-  }
-}
 
 /**
  * La création d'un défi sur playlist (`/playlists/new`) : on colle le lien d'une playlist Deezer publique, le serveur en tire 5 morceaux et rend le
@@ -37,8 +30,8 @@ const REFRESH_RELOAD_MS = 4000;
 
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, SourceCountComponent, ComposePlaylistComponent, MyPlaylistsComponent],
-  providers: [ChallengeShare],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PasteFieldComponent, PlaylistCoverComponent, SourceCountComponent, ComposePlaylistComponent, MyPlaylistsComponent],
+  providers: [ChallengeShare, PlaylistLauncher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge.page.html',
 })
@@ -46,6 +39,7 @@ export class NewChallengePage {
   protected readonly session = inject(SessionStore);
   protected readonly share = inject(ChallengeShare);
   private readonly api = inject(PlaylistsApi);
+  private readonly launcher = inject(PlaylistLauncher);
   private readonly router = inject(Router);
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
@@ -62,16 +56,12 @@ export class NewChallengePage {
   /** La clé de traduction du refus de la dernière demande, `null` sans refus. */
   protected readonly error = signal<string | null>(null);
   /** Le défi prêt ; `null` tant que le formulaire est affiché. */
-  protected readonly challenge = signal<CreatedChallenge | null>(null);
+  protected readonly challenge = signal<CreatedChallenge | null>(this.router.getCurrentNavigation()?.extras.state?.['challenge'] ?? null);
   /** « Compose-la à la main » : l'écran de composition remplace le champ du lien. */
   protected readonly composing = signal(false);
   /** Les playlists déjà collées : `'loading'` pendant la lecture, vide si le compte n'en a pas (ou si la lecture échoue : le formulaire suffit). */
   protected readonly hub = signal<readonly MyPlaylist[] | 'loading'>('loading');
   protected readonly hubPlaylists = computed(() => { const hub = this.hub(); return hub === 'loading' ? [] : hub; });
-  /** « + Ajouter une playlist » : le formulaire se déplie au-dessus de la liste. */
-  protected readonly adding = signal(false);
-  /** Le formulaire est déplié d'office tant que le compte n'a aucune playlist. */
-  protected readonly showForm = computed(() => this.hubPlaylists().length === 0 || this.adding());
   protected readonly looping = computed(() => {
     const current = this.challenge();
     return current !== null && isLooping(current);
@@ -85,11 +75,22 @@ export class NewChallengePage {
 
   protected async create(): Promise<void> {
     if (this.busy()) return;
-    if (!isPlaylistInputValid(this.text())) {
-      this.error.set('errors.playlists.invalid_playlist');
-      return;
+    this.busy.set(true);
+    this.error.set(null);
+    const result = await this.launcher.create(this.text());
+    this.busy.set(false);
+    switch (result.kind) {
+      case 'started':
+      case 'cancelled':
+        break;
+      case 'ready':
+        // Un défi qui demande un choix (petite playlist, peu de morceaux retrouvés, très longue) passe par « Défi prêt », où l'avertissement a sa place.
+        this.share.reset();
+        this.challenge.set(result.challenge);
+        break;
+      default:
+        this.error.set(launchMessageKey(result.kind));
     }
-    await this.run(() => this.api.create(this.text()));
   }
 
   /** Une playlist composée à la main a donné son défi : on arrive sur le défi prêt, comme après un lien collé. */
@@ -110,7 +111,6 @@ export class NewChallengePage {
   /** « Ajoute une autre playlist pour varier » : retour au formulaire, avec un champ vide. */
   protected another(): void {
     void this.loadHub();
-    this.adding.set(true);
     this.challenge.set(null);
     this.text.set('');
     this.error.set(null);
@@ -136,7 +136,7 @@ export class NewChallengePage {
       }
       if (play !== true) return;
     }
-    await this.router.navigate(['/p', current.code]);
+    await this.launcher.open(current.code);
   }
 
   /** « Voir les N introuvables » : la liste des morceaux perdus, d'où l'on cherche chacun chez Deezer ; un morceau retrouvé rejoint les prochains tirages. */
@@ -177,7 +177,7 @@ export class NewChallengePage {
       this.share.reset();
       this.challenge.set(outcome.challenge);
     } else {
-      this.error.set(messageKey(outcome));
+      this.error.set(launchMessageKey(outcome.kind));
     }
   }
 }

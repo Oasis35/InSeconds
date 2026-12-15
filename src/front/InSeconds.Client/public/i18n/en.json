@@ -227,6 +227,11 @@
     }
   },
   "ui": {
+    "pasteField": {
+      "paste": "Paste",
+      "clearShort": "✕",
+      "clear": "Clear the field"
+    },
     "sound": {
       "label": "Sounds",
       "hintTitle": "Sounds",
@@ -1948,7 +1953,7 @@
     "guestTile": {
       "returning": {
         "title": "Keep your games and your streak",
-        "body": "Without an account, everything stays on this phone. With one, you find them everywhere and play with your friends."
+        "body": "Without an account, everything stays on this phone. With one, you find your games everywhere, play with your friends and start your own playlists."
       },
       "afterGame": {
         "title": "Your game is on this phone",
@@ -1993,8 +1998,7 @@
   },
   "playlists": {
     "mine": {
-      "title": "Your playlists",
-      "add": "+ Add a playlist",
+      "title": "Play again",
       "all": "All",
       "issues": "To fix ({{count}})",
       "hideIssues": "Hide the ones to fix",
@@ -2006,6 +2010,9 @@
       "gone": "Not found (deleted or private)",
       "down": "Not responding",
       "play": "Play {{title}}",
+      "seen": "{{ seen }} / {{ total }} heard",
+      "allSeen": "All heard",
+      "fresh": { "one": "+1 new track", "other": "+{{ count }} new tracks" },
       "count": "{{ count }} tracks",
       "cappedHelp": "{{ count }} tracks: only the first {{ limit }} are read. Why?"
     },
@@ -2015,13 +2022,14 @@
       "title": "Your playlist, as a challenge",
       "bodyBefore": "5 of its tracks, to recognise from",
       "bodyAfter": ". Like the daily challenge, but whenever you want.",
-      "cta": "Paste my playlist"
+      "replay": "Play again",
+    "all": "All my playlists ({{count}})"
     },
     "create": {
       "title": "Your playlist as a challenge",
       "label": "Playlist link",
       "placeholder": "Deezer or Spotify link",
-      "submit": "Create the challenge",
+      "submit": "Play",
       "submitting": "Reading…",
       "failed": "The challenge couldn't be created. Try again in a moment.",
       "compose": "Or build it by hand",
@@ -2072,17 +2080,20 @@
         "cancel": "Cancel"
       },
       "loading": "Loading the challenge…",
-      "label": "Home blind test",
-      "intro": "{{ n }} tracks to recognise from 0.5 s. Your score only counts for this challenge.",
+      "label": "A friend challenges you",
+      "intro": "{{ n }} tracks to recognise. The less you listen, the more you score: from 0.5 s.",
       "start": "Play",
       "starting": "Getting the game ready…",
       "startFailed": "The game could not start. Try again in a moment.",
       "notFoundTitle": "Challenge not found",
       "home": "Back to home",
       "loadFailed": "The challenge could not be loaded. Check your connection.",
+      "how": "How does it work?",
       "retry": "Retry"
     },
     "end": {
+      "daily": "Play today's challenge",
+      "account": "Create an account to keep your games",
       "yourScore": "Your score",
       "tracks": "Your {{ count }} tracks",
       "foundIn": " recognised in ",
@@ -2090,7 +2101,10 @@
       "send": "Send my result",
       "copied": "Result copied",
       "failed": "The result couldn't be copied.",
-      "redrawFailed": "The new draw failed. Try again in a moment."
+      "redrawFailed": "The new draw failed. Try again in a moment.",
+      "seen": "tracks heard",
+      "record": "your best",
+      "again": "5 more tracks"
     },
     "source": {
       "found": "{{ found }} / {{ read }} found",

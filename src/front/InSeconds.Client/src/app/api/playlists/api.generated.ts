@@ -1281,6 +1281,9 @@ export interface MyPlaylistResponse {
     announcedTracks?: number | undefined;
     truncatedAt?: number | undefined;
     gone?: boolean;
+    seenTracks?: number;
+    playableTracks?: number | undefined;
+    newTracks?: number | undefined;
 
     [key: string]: any;
 }
@@ -1366,6 +1369,14 @@ export interface PlaylistPreviewsResponse {
     [key: string]: any;
 }
 
+export interface PlaylistProgressResponse {
+    seenTracks: number;
+    playableTracks: number | undefined;
+    previousBest: number | undefined;
+
+    [key: string]: any;
+}
+
 export interface PlaylistSearchHitResponse {
     deezerTrackId: number;
     artist: string;
@@ -1429,6 +1440,7 @@ export interface StartPlaylistSessionResponse {
     currentTrack: CurrentPlaylistTrack | undefined;
     hintsRemaining: number;
     canRedraw: boolean;
+    progress?: PlaylistProgressResponse | undefined;
 
     [key: string]: any;
 }

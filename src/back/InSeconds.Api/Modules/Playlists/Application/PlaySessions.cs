@@ -47,6 +47,7 @@ public sealed record PlaylistHintResponse(int Level, IReadOnlyList<PlaylistHintF
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
 /// <param name="HintsRemaining">Les indices qu'il reste au joueur pour ce défi.</param>
 /// <param name="CanRedraw">Le joueur est le créateur du défi : « Tirer 5 autres » lui est ouvert (<c>POST /api/playlists/{code}/redraw</c>).</param>
+/// <param name="Progress">Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; <c>null</c> pour un ami, qui n'en a pas.</param>
 public sealed record StartPlaylistSessionResponse(
     int SessionId,
     IReadOnlyList<PlaylistTrackSlot> Tracks,
@@ -57,7 +58,16 @@ public sealed record StartPlaylistSessionResponse(
     IReadOnlyList<ResumedPlaylistAnswer> CompletedAnswers,
     CurrentPlaylistTrack? CurrentTrack,
     int HintsRemaining,
-    bool CanRedraw);
+    bool CanRedraw,
+    PlaylistProgressResponse? Progress = null);
+
+/// <summary>
+/// La suite proposée au créateur en fin de partie : « 50 / 87 titres vus · ton record 3 850 ». Des nombres seulement (piège 31), à lui seul.
+/// </summary>
+/// <param name="SeenTracks">Les morceaux distincts qu'il a déjà tirés sur la playlist, ce défi compris.</param>
+/// <param name="PlayableTracks">Les morceaux jouables de la playlist à ce tirage ; <c>null</c> si ce défi ne l'a pas gardé.</param>
+/// <param name="PreviousBest">Son meilleur score sur les autres parties terminées de cette playlist ; <c>null</c> s'il n'en a pas (le front prend le plus grand de ce score et de celui qu'il vient de faire).</param>
+public sealed record PlaylistProgressResponse(int SeenTracks, int? PlayableTracks, int? PreviousBest);
 
 /// <summary>La partie et le défi qu'elle joue.</summary>
 public sealed record PlayableSession(PlaySession Session, Challenge Challenge)
@@ -96,7 +106,7 @@ internal static class PlaySessionAccess
 }
 
 /// <summary>Ce que le démarrage a trouvé : le défi, la partie du joueur s'il en a une, et ce que Deezer a répondu pour les extraits.</summary>
-public sealed record StartPlayContext(Guid PlayerId, Challenge? Challenge, PlaySession? Session, PlaylistPreviews? Previews);
+public sealed record StartPlayContext(Guid PlayerId, Challenge? Challenge, PlaySession? Session, PlaylistPreviews? Previews, PlaylistProgress? Progress = null);
 
 public static class StartPlaylistSessionEndpoint
 {
@@ -119,7 +129,9 @@ public static class StartPlaylistSessionEndpoint
 
         await sessions.LockPlayerStartAsync(playerId, ct);
         session = await sessions.FindAsync(playerId, challenge.Id, ct);
-        return new StartPlayContext(playerId, challenge, session, previews);
+        // Seul le créateur a une suite à voir (ses morceaux vus, son record) ; un ami n'en reçoit rien.
+        var progress = challenge.CreatorId == playerId ? await challenges.ProgressOfCreatorAsync(playerId, challenge.PlaylistId, challenge.Id, ct) : null;
+        return new StartPlayContext(playerId, challenge, session, previews, progress);
     }
 
     /// <summary>Un morceau sur lequel Deezer n'a pas répondu n'est pas « sans extrait » (piège 16) : 503, le front redemande.</summary>
@@ -166,7 +178,8 @@ public static class StartPlaylistSessionEndpoint
         return new StartPlaylistSessionResponse(
             session.Id, slots, resuming, session.IsOver, session.NextPosition, session.TotalScore, completed,
             CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
-            challenge.CreatorId == context.PlayerId);
+            challenge.CreatorId == context.PlayerId,
+            context.Progress is { } progress ? new PlaylistProgressResponse(progress.SeenTracks, challenge.PlayableTracks, progress.PreviousBest) : null);
     }
 
     private static CurrentPlaylistTrack? CurrentTrackOf(PlaySession session, IReadOnlyList<ChallengeTrack> tracks, PlaylistsRules rules)

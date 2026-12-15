@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { SessionStore } from '../../../core/session/session.store';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { SoundService } from '../../../core/sound/sound.service';
 import { TrackRoundStore } from '../../../gameplay/data-access/track-round.store';
@@ -45,6 +46,7 @@ export class PlayPage {
   protected readonly code = toSignal(inject(ActivatedRoute).paramMap.pipe(map(params => params.get('code') ?? '')), { initialValue: '' });
 
   protected readonly store = inject(PlaylistPlayStore);
+  protected readonly session = inject(SessionStore);
   protected readonly language = inject(LanguageService);
   protected readonly share = inject(ChallengeShare);
   protected readonly sounds = inject(SoundService);

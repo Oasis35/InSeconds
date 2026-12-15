@@ -318,6 +318,31 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.True((await StartAsync(_creator.Client)).CanRedraw);
     }
 
+    [Fact]
+    public async Task Demarrage_LeCreateurVoitOuEnEstSurLaPlaylist_UnAmiNenVoitRien()
+    {
+        var mine = await StartAsync(_creator.Client);
+
+        Assert.Equal((5, (int?)null, (int?)null), (mine.Progress!.SeenTracks, mine.Progress.PlayableTracks, mine.Progress.PreviousBest));
+        Assert.Null((await StartAsync()).Progress);
+    }
+
+    [Fact]
+    public async Task Demarrage_LeRecordDuCreateur_ExclutLaPartieDuDefiCourant_EtVientDesAutresParties()
+    {
+        var first = await StartAsync(_creator.Client);
+        for (var position = 1; position <= 5; position++)
+            Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(first.SessionId, position, 1m, $"Artiste {position}", $"Titre {position}", _creator.Client)).StatusCode);
+        var other = await AddChallengeAsync(_creator.Id);
+
+        var again = await (await StartRawAsync(_creator.Client, other)).Content.ReadFromJsonAsync<StartPlaylistSessionResponse>(Ct);
+
+        Assert.Equal(850 * 5, again!.Progress!.PreviousBest);
+        // Les mêmes cinq morceaux sur la même playlist : toujours cinq morceaux vus, et la partie du défi qu'on rouvre ne compte pas dans son propre « avant ».
+        Assert.Equal(5, again.Progress.SeenTracks);
+        Assert.Null((await StartAsync(_creator.Client)).Progress!.PreviousBest);
+    }
+
     // --- répondre ---
 
     [Fact]

@@ -154,6 +154,7 @@ function toStarted(response: StartPlaylistSessionResponse): StartedPlay {
       : null,
     hintsRemaining: response.hintsRemaining,
     canRedraw: response.canRedraw,
+    progress: response.progress ? { seenTracks: response.progress.seenTracks, playableTracks: response.progress.playableTracks ?? null, previousBest: response.progress.previousBest ?? null } : null,
   };
 }
 

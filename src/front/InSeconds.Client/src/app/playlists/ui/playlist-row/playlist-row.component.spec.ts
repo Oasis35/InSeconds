@@ -40,6 +40,36 @@ describe('PlaylistRowComponent', () => {
     expect(explained).toHaveBeenCalledOnce();
   });
 
+  it('dit « 45 / 87 vus » avec une barre, et « tout vu » quand tout a été tiré', () => {
+    const { fixture, el } = render({ ago: 'hier', seen: 45, playable: 87 });
+
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('playlists.mine.seen · hier');
+    expect(el.querySelector<HTMLElement>('[data-testid="row-bar"] > span')?.style.width).toBe('52%');
+    fixture.componentRef.setInput('seen', 120);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('playlists.mine.allSeen · hier');
+    expect(el.querySelector<HTMLElement>('[data-testid="row-bar"] > span')?.style.width).toBe('100%');
+  });
+
+  it('sans morceau vu ou sans taille connue : le détail d\'avant, pas de barre', () => {
+    const { el } = render({ kind: 'deezer', ago: 'hier', announced: 45, seen: 0, playable: 87 });
+
+    expect(el.querySelector('[data-testid="row-bar"]')).toBeNull();
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent).toContain('playlists.mine.kind.deezer');
+  });
+
+  it('montre la pastille des nouveaux titres, au singulier et au pluriel', () => {
+    const { fixture, el } = render({ seen: 10, playable: 50, fresh: 12 });
+
+    expect(el.querySelector('[data-testid="row-fresh"]')?.textContent?.trim()).toBe('playlists.mine.fresh.other');
+    fixture.componentRef.setInput('fresh', 1);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="row-fresh"]')?.textContent?.trim()).toBe('playlists.mine.fresh.one');
+    fixture.componentRef.setInput('fresh', null);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="row-fresh"]')).toBeNull();
+  });
+
   it('pas de pastille sur une ligne à réparer', () => {
     const { el } = render({ announced: 1500, truncatedAt: 1200, state: 'gone' });
 

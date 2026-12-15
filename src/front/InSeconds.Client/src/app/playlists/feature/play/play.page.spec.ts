@@ -43,6 +43,7 @@ describe('PlayPage', () => {
     const { el } = await render();
 
     expect(q(el, 'play-title')?.textContent?.trim()).toBe('Road trip été 2019');
+    expect(q(el, 'play-how')?.getAttribute('href')).toBe('/how-it-works');
     expect(q(el, 'play-start')).not.toBeNull();
     expect(api.calls).toEqual(['view:ABCD2345']);
   });
