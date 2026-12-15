@@ -78,7 +78,9 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           }
         </div>
       }
-      <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1" style="color:var(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
+      @if (canRedraw()) {
+        <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1" style="color:var(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
+      }
       <div class="-mx-5" style="border-top:1px solid var(--border-medium)" data-testid="play-detail">
         <app-track-results-list [rows]="rows()" [lang]="lang()" />
       </div>

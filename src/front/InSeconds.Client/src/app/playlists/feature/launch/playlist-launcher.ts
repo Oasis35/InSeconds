@@ -44,8 +44,7 @@ export class PlaylistLauncher {
     const outcome = await this.api.create(text);
     if (outcome.kind !== 'ok') return { kind: outcome.kind };
     if (needsReview(outcome.challenge)) return { kind: 'ready', challenge: outcome.challenge };
-    await this.open(outcome.challenge.code);
-    return { kind: 'started' };
+    return (await this.open(outcome.challenge.code)) ? { kind: 'started' } : { kind: 'error' };
   }
 
   /** ▶ d'une playlist connue : un nouveau tirage (la playlist a pu changer), l'avertissement « très longue » s'il y a lieu, puis le jeu. */
@@ -55,8 +54,7 @@ export class PlaylistLauncher {
     // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu. Les autres
     // avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
     if (!(await this.confirmPlay(outcome.challenge))) return { kind: 'cancelled' };
-    await this.open(outcome.challenge.code);
-    return { kind: 'started' };
+    return (await this.open(outcome.challenge.code)) ? { kind: 'started' } : { kind: 'error' };
   }
 
   /** Ouvre le jeu sur le premier morceau ; la route lit le défi et crée la partie avant le changement d'écran. */

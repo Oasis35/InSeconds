@@ -46,7 +46,7 @@ export const HOME_RECENT_COUNT = 2;
           <app-paste-field [(value)]="text" testId="playlists-tile-input" [label]="'playlists.create.label' | translate" [placeholder]="'playlists.create.placeholder' | translate"
                            [maxLength]="maxLength" [disabled]="busy()" [invalid]="error() !== null" (valueChange)="error.set(null)" />
           @if (text().trim() !== '' || busy()) {
-            <button appButton type="submit" size="lg" [block]="true" [disabled]="busy()" data-testid="playlists-tile-submit">
+            <button appButton type="submit" variant="accent" size="lg" [block]="true" [disabled]="busy()" data-testid="playlists-tile-submit">
               {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
             </button>
           }
@@ -57,9 +57,9 @@ export const HOME_RECENT_COUNT = 2;
         @if (recent().length > 0) {
           <div class="mt-3 border-t border-(--border-medium) pt-3" data-testid="playlists-tile-recent">
             <span class="block text-[13px] text-(--text-muted)">{{ 'playlists.tile.replay' | translate }}</span>
-            @for (playlist of recent(); track playlist.code; let first = $first) {
+            @for (playlist of recent(); track playlist.code) {
               <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)"
-                                [accent]="first && text().trim() === ''" [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [locale]="locale()" (played)="replay(playlist)" />
+                                [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [locale]="locale()" (played)="replay(playlist)" />
             }
             @if (all().length > recent().length) {
               <a routerLink="/playlists/new" class="flex min-h-11 items-center justify-center text-sm text-(--text-light) underline" data-testid="playlists-tile-all">

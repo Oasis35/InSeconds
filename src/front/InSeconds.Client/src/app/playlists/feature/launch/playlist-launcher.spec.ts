@@ -40,6 +40,14 @@ describe('PlaylistLauncher', () => {
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
+  it("une navigation refusée par le routeur n'est pas un lancement réussi", async () => {
+    const { launcher, navigate } = setup();
+    navigate.mockResolvedValue(false);
+
+    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'error' });
+    expect(await launcher.replay(CHALLENGE.code)).toEqual({ kind: 'error' });
+  });
+
   it.each([
     ['une petite playlist', { ...CHALLENGE, smallPlaylist: true }],
     ['une playlist Spotify, dont le bilan se lit sur le défi prêt', { ...CHALLENGE, sourceTracks: 100, playableTracks: 90 }],
