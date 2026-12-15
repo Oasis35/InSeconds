@@ -28,7 +28,10 @@ jobs:
   copy:
     name: Copy + anonymize
     runs-on: ubuntu-latest
-    if: inputs.confirm == 'staging'
+    # Seulement depuis une branche relue : le script qui lit la base de prod est celui de la branche choisie au lancement. L'Environment `vps`
+    # (secrets du VPS, limité à `main` et `env/staging`) le garantit aussi côté GitHub ; la condition saute le job (rien ne part) au lieu de laisser GitHub le refuser.
+    if: inputs.confirm == 'staging' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/env/staging')
+    environment: vps
     # Même groupe que le déploiement staging : pas de copie pendant un rebuild du staging
     # (l'API est arrêtée puis relancée par les scripts).
     concurrency:
