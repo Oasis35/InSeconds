@@ -70,9 +70,8 @@ test.describe('Blind test maison', () => {
     await expect(end.getByTestId('play-bar')).toHaveCount(5);
     await expect(end.getByTestId('play-detail')).toBeVisible();
     await expect(end.getByTestId('play-home')).toBeVisible();
-    // Le créateur lit où il en est sur la playlist (morceaux vus, record) ; un ami n'en voit rien (testé plus bas).
+    // Le créateur lit où il en est sur la playlist (morceaux vus) ; le record n'apparaît qu'une fois des points marqués (couvert par play-end.component.spec) ; un ami n'en voit rien (testé plus bas).
     await expect(end.getByTestId('play-progress')).toBeVisible();
-    await expect(end.getByTestId('play-record')).toBeVisible();
     await expect(end).not.toContainText(/[✅❌]/u);
 
     // « Tirer 5 autres » : un nouveau lien, et la partie suivante démarre tout de suite sur le premier morceau.
