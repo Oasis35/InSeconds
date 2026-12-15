@@ -20,10 +20,9 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="SeenTracks">Combien de morceaux distincts ce créateur a déjà tirés sur cette playlist.</param>
 /// <param name="PlayableTracks">Combien de morceaux jouables elle avait à son dernier tirage (le « sur N » de « N / M vus ») ; <c>null</c> si inconnu.</param>
 /// <param name="NewTracks">Combien de titres Deezer annonce de plus qu'à son dernier tirage ; <c>null</c> s'il n'y en a pas de nouveau (ou si on ne peut pas le dire).</param>
-/// <param name="BestScore">Son meilleur score sur cette playlist ; <c>null</c> tant qu'il n'a pas fini de partie. Ses données, à lui seul.</param>
 public sealed record MyPlaylistResponse(
     string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int? AnnouncedTracks = null, int? TruncatedAt = null, bool Gone = false,
-    int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null, int? BestScore = null);
+    int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null);
 
 /// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
 public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0);
@@ -97,10 +96,16 @@ public static class MyPlaylistsEndpoint
             var info = r.Kind == "deezer" ? loaded.Infos.GetValueOrDefault(r.PlaylistId) : null;
             var announced = info?.AnnouncedTracks;
             // De nouveaux titres : Deezer en annonce plus qu'au dernier tirage de ce créateur (la vérification silencieuse met la taille à jour, un tirage la remet à zéro).
-            int? fresh = announced - r.AnnouncedAtDraw is > 0 and var diff ? diff : null;
+            // Les deux tailles sont plafonnées à la lecture : ce qui dépasse le plafond n'est jamais lu, ce n'est pas un titre qu'on peut jouer de plus.
+            int? fresh = null;
+            if (announced is { } now && r.AnnouncedAtDraw is { } atDraw)
+            {
+                var gained = Math.Min(now, rules.MaxPlaylistTracksRead) - Math.Min(atDraw, rules.MaxPlaylistTracksRead);
+                fresh = gained > 0 ? gained : null;
+            }
             return new MyPlaylistResponse(
                 r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt, announced, announced > rules.MaxPlaylistTracksRead ? rules.MaxPlaylistTracksRead : null, info?.Gone ?? false,
-                r.SeenTracks, r.PlayableTracks, fresh, r.BestScore);
+                r.SeenTracks, r.PlayableTracks, fresh);
         }).ToList();
 
         var messages = new OutgoingMessages();

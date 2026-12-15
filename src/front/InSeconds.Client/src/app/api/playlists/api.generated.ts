@@ -1284,7 +1284,6 @@ export interface MyPlaylistResponse {
     seenTracks?: number;
     playableTracks?: number | undefined;
     newTracks?: number | undefined;
-    bestScore?: number | undefined;
 
     [key: string]: any;
 }

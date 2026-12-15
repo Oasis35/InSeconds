@@ -53,6 +53,12 @@ describe('PlayEndComponent', () => {
     expect(q('play-redraw')?.textContent?.trim()).toBe('playlists.end.again');
   });
 
+  it('une partie abandonnée ne fait pas le record : seul le meilleur des parties terminées compte', () => {
+    const { q } = render({ canRedraw: true, countsForRecord: false, score: 2000, progress: { seenTracks: 5, playableTracks: 87, previousBest: 1500 } });
+
+    expect(q('play-record')?.textContent?.replace(/\D/g, '')).toBe('1500');
+  });
+
   it('sans taille connue, le créateur lit seulement le nombre de titres vus', () => {
     const { q } = render({ canRedraw: true, progress: { seenTracks: 12, playableTracks: null, previousBest: null } });
 

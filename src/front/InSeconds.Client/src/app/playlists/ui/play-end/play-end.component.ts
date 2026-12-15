@@ -116,6 +116,8 @@ export class PlayEndComponent {
   readonly accountNudge = input(false);
   /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami ou sans donnée. */
   readonly progress = input<PlaylistProgress | null>(null);
+  /** Le score de cette partie compte pour le record : une partie finie, pas une partie abandonnée (le serveur ne retient que les parties terminées). */
+  readonly countsForRecord = input(true);
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);
@@ -142,7 +144,7 @@ export class PlayEndComponent {
   });
   /** Le record du créateur sur cette playlist : le plus grand de ses parties d'avant et de celle qu'il vient de faire ; vide tant qu'il n'a rien marqué. */
   protected readonly recordText = computed(() => {
-    const best = Math.max(this.progress()?.previousBest ?? 0, this.score());
+    const best = Math.max(this.progress()?.previousBest ?? 0, this.countsForRecord() ? this.score() : 0);
     return best > 0 ? this.numbers().format(best) : null;
   });
   /** Le score en train de monter ; `null` tant que rien ne compte (la valeur finale, ou 0 juste avant l'animation). */

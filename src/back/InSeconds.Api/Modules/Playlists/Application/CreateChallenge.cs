@@ -144,7 +144,7 @@ public static class ChallengeCreationFlow
         await store.LockCodeAllocationAsync(ct);
         var challenge = Challenge.Create(
             await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.Origin?.Reference, creation.HandMade,
-            playlist.Tracks.Count, creation.HandMade || playlist.Origin is not null ? null : playlist.AnnouncedTrackCount);
+            playableTracks: playlist.Tracks.Count, announcedTracks: creation.HandMade || playlist.Origin is not null ? null : playlist.AnnouncedTrackCount);
         store.Add(challenge);
         // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une Spotify convertie ou une faite à la main).
         if (sources is not null && !creation.HandMade && playlist.Origin is null && playlist.PlaylistId > 0)

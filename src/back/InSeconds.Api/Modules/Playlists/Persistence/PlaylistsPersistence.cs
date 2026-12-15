@@ -173,16 +173,11 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
         var challenges = await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId)
             .Select(c => new { c.Id, c.Code, c.PlaylistId, c.PlaylistTitle, c.PlaylistCoverUrl, c.HandMade, c.OriginReference, c.CreatedAt, c.LastPlayedAt, c.PlayableTracks, c.AnnouncedTracks })
             .ToListAsync(ct);
-        // Les morceaux distincts déjà tirés par playlist, et le meilleur score des parties terminées : deux requêtes groupées sur au plus MaxChallengesPerPlayer défis.
+        // Les morceaux distincts déjà tirés par playlist : une requête de plus sur au plus MaxChallengesPerPlayer défis.
         var seen = (await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId)
             .SelectMany(c => c.Tracks.Select(t => new { c.PlaylistId, t.DeezerTrackId }))
             .Distinct().ToListAsync(ct))
             .GroupBy(x => x.PlaylistId).ToDictionary(g => g.Key, g => g.Count());
-        var scores = await (from s in db.Set<PlaySession>().AsNoTracking()
-                            join c in db.Set<Challenge>().AsNoTracking() on s.ChallengeId equals c.Id
-                            where c.CreatorId == creatorId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed
-                            select new { c.PlaylistId, s.TotalScore }).ToListAsync(ct);
-        var best = scores.GroupBy(x => x.PlaylistId).ToDictionary(g => g.Key, g => g.Max(x => x.TotalScore));
         return [.. challenges.GroupBy(c => c.PlaylistId)
             .Select(g =>
             {
@@ -190,7 +185,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
                 return new MyPlaylistRow(
                     g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity,
-                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks, best.TryGetValue(g.Key, out var score) ? score : null);
+                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks);
             })
             .OrderByDescending(r => r.LastActivityAt)];
     }

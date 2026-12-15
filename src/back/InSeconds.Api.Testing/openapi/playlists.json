@@ -1369,13 +1369,6 @@
               "integer"
             ],
             "format": "int32"
-          },
-          "bestScore": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
           }
         }
       },

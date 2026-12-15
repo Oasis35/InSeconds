@@ -21,8 +21,6 @@ export interface MyPlaylist {
   readonly playableTracks?: number | null;
   /** Les titres que Deezer annonce de plus qu'au dernier tirage, `null` : rien de nouveau. */
   readonly newTracks?: number | null;
-  /** Son meilleur score sur cette playlist, `null` : aucune partie terminée. */
-  readonly bestScore?: number | null;
 }
 
 /** Ce que rend la liste : les playlists, et combien de vérifications silencieuses sont parties (la liste se relit une fois quand il y en a). */

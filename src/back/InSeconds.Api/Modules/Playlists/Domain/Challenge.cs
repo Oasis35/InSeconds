@@ -232,10 +232,9 @@ public static class ChallengeDraw
 /// <param name="SeenTracks">Combien de morceaux distincts ce créateur a déjà tirés sur cette playlist (tous ses défis).</param>
 /// <param name="PlayableTracks">Combien de morceaux jouables elle avait au tirage de son défi le plus récent ; <c>null</c> si ce défi ne l'a pas gardé.</param>
 /// <param name="AnnouncedAtDraw">Combien de morceaux Deezer annonçait à ce même tirage ; <c>null</c> si inconnu.</param>
-/// <param name="BestScore">Le meilleur score de ses parties terminées sur cette playlist ; <c>null</c> sans partie terminée.</param>
 public sealed record MyPlaylistRow(
     long PlaylistId, string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int SeenTracks = 0, int? PlayableTracks = null,
-    int? AnnouncedAtDraw = null, int? BestScore = null);
+    int? AnnouncedAtDraw = null);
 
 /// <summary>Où en est ce créateur sur une playlist, pour la fin de sa partie : combien de morceaux il a vus, et son meilleur score avant celle-ci.</summary>
 /// <param name="SeenTracks">Les morceaux distincts qu'il a déjà tirés sur la playlist (le défi en cours compris).</param>
