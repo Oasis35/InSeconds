@@ -98,6 +98,8 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         var opened = await MineAsync(alice);
         await WaitForAsync(() => _deezer.Checked.Count == 1);
         await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+        // Le cache est oublié après l'enregistrement de la taille (qui libère la ligne) : on attend aussi cet oubli.
+        await WaitForAsync(() => _deezer.Forgotten.Count == 1);
         var next = Assert.Single((await MineAsync(alice)).Playlists);
 
         Assert.Equal(1, opened.Refreshing);
@@ -128,6 +130,8 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         await MineAsync(alice);
         await WaitForAsync(() => _deezer.Checked.Count == 1);
         await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+        // Le cache est oublié après l'enregistrement de la disparition (qui libère la ligne) : on attend aussi cet oubli.
+        await WaitForAsync(() => _deezer.Forgotten.Count == 1);
         var line = Assert.Single((await MineAsync(alice)).Playlists);
 
         Assert.True(line.Gone);
