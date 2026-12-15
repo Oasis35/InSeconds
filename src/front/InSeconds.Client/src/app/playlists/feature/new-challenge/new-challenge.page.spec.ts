@@ -17,8 +17,12 @@ describe('NewChallengePage', () => {
   let sheets: LostTracksData[];
   let answer: boolean | 'find' | undefined;
 
+  /** Une petite playlist : le défi passe par l'écran « Défi prêt » (l'avertissement s'y trouve), alors qu'un défi sans réserve ouvre le jeu tout de suite. */
+  const SMALL = { ...CHALLENGE, smallPlaylist: true };
+
   function render(who: 'account' | 'guest' = 'account', preset?: FakePlaylistsApi) {
     api = preset ?? new FakePlaylistsApi();
+    if (!preset) api.outcomes = [{ kind: 'ok', challenge: SMALL }];
     shared = [];
     opened = [];
     sheets = [];
@@ -166,14 +170,25 @@ describe('NewChallengePage', () => {
     expect(el.querySelector('app-source-count')).toBeNull();
   });
 
-  it('« Jouer » ouvre le jeu sans avertissement quand la playlist donne assez de morceaux', async () => {
+  it('un défi sans réserve ouvre le jeu tout de suite, en démarrage direct, sans écran « Défi prêt »', async () => {
+    const { el, submit, navigate } = render();
+    api.outcomes = [{ kind: 'ok', challenge: CHALLENGE }];
+
+    await submit('https://link.deezer.com/s/3xK9');
+
+    expect(opened).toEqual([]);
+    expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
+    expect(el.querySelector('[data-testid="challenge-ready"]')).toBeNull();
+  });
+
+  it('« Jouer » du défi prêt ouvre le jeu en démarrage direct, après l\'avertissement', async () => {
     const { submit, click, navigate } = render();
     await submit('https://link.deezer.com/s/3xK9');
 
     await click('challenge-play');
 
-    expect(opened).toEqual([]);
-    expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code]);
+    expect(opened).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
   it('« Jouer » prévient une fois quand moins de la moitié est retrouvée, puis joue sur « Jouer quand même »', async () => {
@@ -302,27 +317,24 @@ describe('NewChallengePage', () => {
   describe('Tes playlists', () => {
     const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date(), announcedTracks: null, truncatedAt: null, gone: false }];
 
-    it('sans playlist, le formulaire est déplié et rien d\'autre', async () => {
+    it('sans playlist, le formulaire est là et rien d\'autre', async () => {
       const { el, settle } = render();
       await settle();
 
       expect(api.mineCalls).toBe(1);
       expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
       expect(el.querySelector('[data-testid="my-playlists"]')).toBeNull();
-      expect(el.querySelector('[data-testid="mine-add"]')).toBeNull();
     });
 
-    it('avec des playlists, « Ajouter » est en haut, le formulaire replié, et le clic le déplie', async () => {
+    it('avec des playlists, le champ est toujours en haut et la liste dessous, sans « Ajouter » à déplier', async () => {
       api = new FakePlaylistsApi();
       api.mineOutcome = MINE;
-      const { el, click, settle } = render('account', api);
+      const { el, settle } = render('account', api);
       await settle();
 
-      expect(el.querySelector('[data-testid="mine-add"]')).not.toBeNull();
-      expect(el.querySelector('[data-testid="new-challenge"]')).toBeNull();
-      expect(el.querySelector('[data-testid="my-playlists"]')).not.toBeNull();
-      await click('mine-add');
+      expect(el.querySelector('[data-testid="mine-add"]')).toBeNull();
       expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="my-playlists"]')).not.toBeNull();
     });
 
     it('relit la liste une seule fois quand le serveur a lancé des vérifications silencieuses', async () => {

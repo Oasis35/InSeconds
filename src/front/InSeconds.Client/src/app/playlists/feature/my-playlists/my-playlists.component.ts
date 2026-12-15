@@ -1,16 +1,12 @@
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ModalService } from '../../../ui/modal/modal.service';
-import { PlaylistsApi } from '../../data-access/playlists.api';
 import { RepairMemory } from '../../data-access/repair-memory';
-import { CreatedChallenge, playWarning } from '../../domain/challenge';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
-import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
+import { PlaylistLauncher } from '../launch/playlist-launcher';
 
 /**
  * « Tes playlists » : les playlists déjà collées, pour rejouer dessus sans les recoller. ▶ demande un nouveau tirage (la playlist a pu changer depuis la
@@ -19,14 +15,14 @@ import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/pl
 @Component({
   selector: 'app-my-playlists',
   imports: [TranslatePipe, PlaylistRowComponent],
+  providers: [PlaylistLauncher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-playlists.component.html',
 })
 export class MyPlaylistsComponent {
   readonly playlists = input.required<readonly MyPlaylist[]>();
 
-  private readonly api = inject(PlaylistsApi);
-  private readonly router = inject(Router);
+  private readonly launcher = inject(PlaylistLauncher);
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
   private readonly memory = inject(RepairMemory);
@@ -88,31 +84,17 @@ export class MyPlaylistsComponent {
     });
   }
 
-  /** L'avertissement « playlist trop longue » de la playlist relue, s'il y a lieu : `true` pour jouer (rien à dire, ou « Jouer quand même »), `false` pour renoncer. */
-  private async confirmPlay(challenge: CreatedChallenge): Promise<boolean> {
-    const kind = playWarning(challenge);
-    if (kind !== 'capped') return true;
-    const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
-      data: { kind, playable: challenge.playableTracks, read: challenge.sourceTracks, lost: 0, announced: challenge.truncatedFrom, limit: challenge.truncatedAt },
-      injector: this.injector,
-    });
-    return (await firstValueFrom(ref.closed)) === true;
-  }
-
   /** ▶ : un nouveau tirage sur la playlist, puis le jeu sur son premier morceau. */
   protected async play(playlist: MyPlaylist): Promise<void> {
     if (this.loadingCode() !== null) return;
     this.loadingCode.set(playlist.code);
     this.error.set(null);
     try {
-      const outcome = await this.api.redraw(playlist.code);
+      const outcome = await this.launcher.replay(playlist.code);
       switch (outcome.kind) {
-        case 'ok':
+        case 'started':
+        case 'cancelled':
           this.repairs.set(this.memory.clear(playlist.code));
-          // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu, pour éviter
-          // la frustration. Les autres avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
-          if (!(await this.confirmPlay(outcome.challenge))) break;
-          await this.router.navigate(['/p', outcome.challenge.code], { state: { autoStart: true } });
           break;
         case 'playlist_not_found':
           this.repairs.set(this.memory.mark(playlist.code, 'gone'));

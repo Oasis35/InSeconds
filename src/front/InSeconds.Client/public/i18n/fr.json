@@ -227,6 +227,11 @@
     }
   },
   "ui": {
+    "pasteField": {
+      "paste": "Coller",
+      "clearShort": "✕",
+      "clear": "Vider le champ"
+    },
     "sound": {
       "label": "Bruitages",
       "hintTitle": "Bruitages",
@@ -1993,8 +1998,7 @@
   },
   "playlists": {
     "mine": {
-      "title": "Tes playlists",
-      "add": "+ Ajouter une playlist",
+      "title": "Rejouer",
       "all": "Toutes",
       "issues": "À réparer ({{count}})",
       "hideIssues": "Masquer celles à réparer",
@@ -2015,13 +2019,14 @@
       "title": "Ta playlist en défi",
       "bodyBefore": "5 de ses morceaux, à reconnaître dès",
       "bodyAfter": ". Comme le défi du jour, mais quand on veut.",
-      "cta": "Coller ma playlist"
+      "replay": "Rejouer",
+    "all": "Toutes mes playlists ({{count}})"
     },
     "create": {
       "title": "Ta playlist en défi",
       "label": "Lien de la playlist",
       "placeholder": "Lien Deezer ou Spotify",
-      "submit": "Créer le défi",
+      "submit": "Jouer",
       "submitting": "Lecture…",
       "failed": "Le défi n'a pas pu être créé. Réessaie dans un instant.",
       "compose": "Ou compose-la à la main",

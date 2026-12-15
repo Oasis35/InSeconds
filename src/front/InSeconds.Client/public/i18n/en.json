@@ -227,6 +227,11 @@
     }
   },
   "ui": {
+    "pasteField": {
+      "paste": "Paste",
+      "clearShort": "✕",
+      "clear": "Clear the field"
+    },
     "sound": {
       "label": "Sounds",
       "hintTitle": "Sounds",
@@ -1993,8 +1998,7 @@
   },
   "playlists": {
     "mine": {
-      "title": "Your playlists",
-      "add": "+ Add a playlist",
+      "title": "Play again",
       "all": "All",
       "issues": "To fix ({{count}})",
       "hideIssues": "Hide the ones to fix",
@@ -2015,13 +2019,14 @@
       "title": "Your playlist, as a challenge",
       "bodyBefore": "5 of its tracks, to recognise from",
       "bodyAfter": ". Like the daily challenge, but whenever you want.",
-      "cta": "Paste my playlist"
+      "replay": "Play again",
+    "all": "All my playlists ({{count}})"
     },
     "create": {
       "title": "Your playlist as a challenge",
       "label": "Playlist link",
       "placeholder": "Deezer or Spotify link",
-      "submit": "Create the challenge",
+      "submit": "Play",
       "submitting": "Reading…",
       "failed": "The challenge couldn't be created. Try again in a moment.",
       "compose": "Or build it by hand",

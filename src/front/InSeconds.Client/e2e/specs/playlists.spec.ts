@@ -53,8 +53,8 @@ test.describe('Blind test maison', () => {
     await playAnyway(page);
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     const firstCode = codeOf(page);
-    await expect(page.getByTestId('play-title')).toHaveText('Road trip E2E');
-    await page.getByTestId('play-start').click();
+    // Le créateur ne repasse pas par l'écran d'arrivée : le jeu part sur le premier morceau.
+    await expect(page.getByTestId('play-arrival')).toHaveCount(0);
 
     const header = page.getByTestId('play-header-count');
     await expect(header).toHaveAttribute('data-current', '1');
@@ -84,9 +84,8 @@ test.describe('Blind test maison', () => {
     await createChallenge(page, api);
     await page.goto('/playlists/new');
 
-    // Une playlist déjà collée : « Ajouter » en haut, le formulaire replié, la liste dessous.
-    await expect(page.getByTestId('mine-add')).toBeVisible();
-    await expect(page.getByTestId('new-challenge')).toHaveCount(0);
+    // Une playlist déjà collée : le champ reste en haut, la liste dessous.
+    await expect(page.getByTestId('new-challenge')).toBeVisible();
     await expect(page.getByTestId('mine-row')).toHaveCount(1);
     await expect(page.getByTestId('row-title')).toHaveText('Road trip E2E');
 
@@ -96,11 +95,37 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('play-arrival')).toHaveCount(0);
   });
 
+  test('l\'accueil propose de rejouer sa playlist d\'un tap, sans recoller le lien', async ({ page, api }) => {
+    await createChallenge(page, api);
+    await page.goto('/');
+
+    const recent = page.getByTestId('playlists-tile-recent');
+    await expect(recent).toBeVisible();
+    await expect(recent.getByTestId('row-title')).toHaveText('Road trip E2E');
+    await recent.getByTestId('row-play').click();
+
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+    await expect(page.getByTestId('play-arrival')).toHaveCount(0);
+  });
+
+  test('un lien collé dans la tuile de l\'accueil crée le défi : une petite playlist passe par « Défi prêt »', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-tuile@e2e.test', 'TesteurTuile');
+    await api.grantPermission(playerId, 'players.tester');
+    await page.goto('/');
+
+    await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
+    await page.getByTestId('playlists-tile-submit').click();
+
+    await expect(page).toHaveURL(/\/playlists\/new$/);
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+    await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
+  });
+
   test('« Abandonner » demande une confirmation, close la partie et le lien rouvert rend la fin', async ({ page, api }) => {
     await page.clock.install({ time: Date.now() });
     await createChallenge(page, api);
     await playAnyway(page);
-    await page.getByTestId('play-start').click();
     const round = new BlindRoundPage(page);
     await playTracks(round, 1);
 
