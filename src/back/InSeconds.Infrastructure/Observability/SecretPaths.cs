@@ -15,7 +15,9 @@ public sealed class SecretPaths(IEnumerable<string> prefixes)
 
     // Un motif par préfixe, pour masquer dans un texte libre (message d'erreur, pile) : le segment qui suit le préfixe, jusqu'au premier séparateur.
     private readonly Regex[] _textPatterns = [.. prefixes.Select(prefix => new Regex(
-        Regex.Escape(prefix.TrimEnd('/') + "/") + @"(?<segment>[^/\s'""`?#&)\]|,;:]+)",
+        // Le préfixe commence un chemin : début du texte, après une espace, un guillemet, une parenthèse ou « = », ou juste après l'hôte d'une adresse
+        // (« https://inseconds.cc/p/ABCD »), jamais au milieu d'un autre chemin (« /app/p/x »).
+        @"(?:(?<=^|[\s'""`(\[=])|(?<=://[^/\s]+))" + Regex.Escape(prefix.TrimEnd('/') + "/") + @"(?<segment>[^/\s'""`?#&)\]|,;:]+)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(100)))];
 

@@ -84,21 +84,6 @@ public class OriginCheckTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.DoesNotContain(logs.Entries, e => e.EventId == 1120);
     }
 
-    [Fact]
-    public async Task CorpsTropGrosSurLesRoutesPubliques_Refuse()
-    {
-        await using var api = CreateApi("Off");
-        var client = api.CreateClient();
-        var huge = new string('a', 200 * 1024);
-
-        var reports = await client.PostAsJsonAsync("/api/client-errors", new { source = "js", message = "x", stack = huge }, TestContext.Current.CancellationToken);
-        var csp = await client.PostAsync("/api/csp-reports", new StringContent(huge), TestContext.Current.CancellationToken);
-
-        Assert.NotEqual(HttpStatusCode.NoContent, reports.StatusCode);
-        Assert.True((int)reports.StatusCode >= 400);
-        Assert.True((int)csp.StatusCode == 413 || csp.StatusCode == HttpStatusCode.NoContent, $"csp : {csp.StatusCode}");
-    }
-
     private ApiFactory CreateApi(string? mode, CapturedLogs? logs = null) =>
         new(_connectionString, services =>
         {

@@ -211,7 +211,7 @@ Les numéros sont stables : le code et les tests y renvoient (`PiegeNN_…`, « 
 33. **Échec de lecture = état `error`, jamais `idle`** : `.claude/rules/front/gameplay-audio.md`.
 34. **`trusted_proxies` dans le Caddyfile** : `.claude/rules/deploy.md`.
 35. **Verrou du morceau en cours et plancher d'écoute** : le morceau en cours est le premier sans réponse, un autre ne prend pas le verrou (409 `daily.track_lock_not_released`) ; l'écoute garde le maximum vu par le serveur, une réponse sous ce plancher est refusée (400 `daily.listened_duration_below_verified_minimum`). Tests : `PlaySessionTests`, `UnitTests/Gameplay`.
-36. **Jamais le texte d'une recherche dans les journaux**, seulement sa longueur ; le tag `url.query` est absent ou masqué. Tests : `SearchTelemetryTests`, `DeezerClientTests`.
+36. **Jamais le texte d'une recherche dans les journaux**, seulement sa longueur ; le tag `url.query` est absent ou masqué. Tests : `SearchTelemetryTests`, `DeezerClientTests`, `DeezerHttpLoggingTests` (`Piege36_…`).
 37. **Une erreur de base ne déconnecte jamais** : la validation de l'appareil qui ne lit pas la base répond 500 ; seul un cookie réellement invalide ou révoqué est rejeté. Tests : `CookieValidationTests`, `LegacyCookieTests`.
 38. **Fin de partie sur le nombre réel de morceaux du défi**, jamais sur `TracksPerChallenge` (`DailySession.Answer`). Tests : `PlaySessionTests`.
 39. **Déconnexion = cet appareil seulement** ; « déconnecter les autres appareils » est une action à part. Tests : `DevicesTests`.

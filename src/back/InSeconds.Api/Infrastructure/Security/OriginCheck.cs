@@ -48,7 +48,7 @@ public sealed class OriginCheckMiddleware(
         var mode = options.CurrentValue.EffectiveMode;
         if (mode != OriginCheckMode.Off && IsChecked(context.Request) && ForeignOrigin(context.Request) is { } origin)
         {
-            OriginLog.Foreign(logger, context.Request.Method, LinkSecrets.Paths.Mask(context.Request.Path.Value) ?? "", Clean(origin), mode.ToString());
+            OriginLog.Foreign(logger, context.Request.Method, Clean(LinkSecrets.Paths.Mask(context.Request.Path.Value) ?? ""), Clean(origin), mode.ToString());
             if (mode == OriginCheckMode.Enforce)
             {
                 await Reject(context);
@@ -107,12 +107,30 @@ public sealed class PublicBodyLimitMiddleware(RequestDelegate next)
     /// <summary>Un message (1 000 caractères) et une pile (8 000) échappés en JSON tiennent largement.</summary>
     public const long MaxBytes = 64 * 1024;
 
-    public Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (IsLimited(context.Request.Path) && context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } feature)
-            feature.MaxRequestBodySize = MaxBytes;
-        return next(context);
+        if (!IsLimited(context.Request.Path) || context.Features.Get<IHttpMaxRequestBodySizeFeature>() is not { IsReadOnly: false } feature)
+        {
+            await next(context);
+            return;
+        }
+
+        feature.MaxRequestBodySize = MaxBytes;
+        try
+        {
+            await next(context);
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge && !context.Response.HasStarted)
+        {
+            // Posé après la gestion des erreurs : sans cette capture, le dépassement de la limite sortirait en 500.
+            context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            await context.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
+            {
+                HttpContext = context,
+                ProblemDetails = ApiProblem.Of(StatusCodes.Status413PayloadTooLarge, ErrorCodes.BadRequest, "Corps de requête trop gros."),
+            });
+        }
     }
 
     internal static bool IsLimited(PathString path) =>

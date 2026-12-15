@@ -88,8 +88,9 @@ public static class ApiComposition
         // En premier : tout ce qui suit (rate limiting, journaux) voit l'IP réelle du joueur.
         app.UseForwardedHeaders();
         app.UseInSecondsSecurityHeaders();
-        app.UseInSecondsPublicBodyLimit();
         app.UseInSecondsErrorHandling();
+        // Après la gestion des erreurs : il rend lui-même le 413 d'un corps trop gros.
+        app.UseInSecondsPublicBodyLimit();
         app.UseInSecondsCors();
         // Après le CORS (un OPTIONS passe sans contrôle) et avant l'authentification : une requête d'un autre site n'atteint jamais le cookie.
         app.UseInSecondsOriginCheck();

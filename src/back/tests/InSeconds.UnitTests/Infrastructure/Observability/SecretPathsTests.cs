@@ -41,6 +41,7 @@ public class SecretPathsTests
     [InlineData("TypeError: x is undefined")]
     [InlineData("Failed on /api/playlists/sessions/12/answers")]
     [InlineData("Visit /privacy or /daily")]
+    [InlineData("Lu depuis /app/p/fichier.txt et /var/ranking/join/x")]
     [InlineData("")]
     [InlineData(null)]
     public void MaskText_LaisseLesAutresTextes(string? text) => Assert.Equal(text, LinkSecrets.Paths.MaskText(text));
