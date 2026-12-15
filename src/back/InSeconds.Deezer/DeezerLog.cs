@@ -80,4 +80,8 @@ internal static partial class DeezerLog
     [LoggerMessage(EventId = 1227, Level = LogLevel.Warning,
         Message = "Deezer n'a pas donné le nombre de fans de l'artiste {ArtistId} : indisponible, il sera redemandé.")]
     public static partial void ArtistWithoutFans(ILogger logger, long artistId);
+
+    [LoggerMessage(EventId = 1228, Level = LogLevel.Warning,
+        Message = "Budget d'appels à l'API Deezer épuisé : des appels sont refusés (au plus un message toutes les 10 s).")]
+    public static partial void BudgetExhausted(ILogger logger);
 }

@@ -9,7 +9,7 @@ namespace InSeconds.Deezer;
 /// <summary>
 /// Client HTTP de l'API Deezer, qui implémente les sept ports. C'est l'état réel chez Deezer : le cache
 /// des recherches publiques (<see cref="CachedTrackSearch"/>) est un décorateur, utilisé là où l'état exact
-/// n'est pas nécessaire. Les extraits n'ont pas de cache : leurs adresses sont signées pour 15 min (piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
+/// n'est pas nécessaire. Les adresses d'extrait ont leur mémoire (<see cref="CachedPreviewProvider"/>, piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
 /// résilience), cf. <see cref="DeezerServiceCollectionExtensions"/>.
 /// </summary>
 /// <remarks>

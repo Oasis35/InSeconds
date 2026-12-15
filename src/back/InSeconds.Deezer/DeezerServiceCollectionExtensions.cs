@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace InSeconds.Deezer;
@@ -32,6 +33,44 @@ public sealed class DeezerOptions
     public const double DefaultCacheMaxHours = 48;
 
     /// <summary>
+    /// Le budget d'appels à l'API de Deezer (piège 16 : 50 requêtes par 5 s et par IP, la même pour la prod et le staging). <c>false</c> dans
+    /// les tests, par la configuration de leur environnement. Relu à chaud : c'est aussi l'interrupteur si le budget gêne.
+    /// </summary>
+    public bool RequestBudgetEnabled { get; set; } = true;
+
+    /// <summary>Appels autorisés par fenêtre (35 sur 5 s en prod : une marge sous le plafond de Deezer ; le staging en a bien moins). Relu à chaud ; hors bornes : le défaut.</summary>
+    public int RequestsPerWindow { get; set; } = DefaultRequestsPerWindow;
+
+    /// <summary>Durée de la fenêtre, en secondes (1 à 60). Relu à chaud ; hors bornes : le défaut.</summary>
+    public int RequestWindowSeconds { get; set; } = DefaultRequestWindowSeconds;
+
+    /// <summary>Appels qui attendent leur tour quand le budget est épuisé (0 à 200) ; au-delà, l'appel échoue tout de suite. Relu à chaud ; hors bornes : le défaut.</summary>
+    public int MaxQueuedRequests { get; set; } = DefaultMaxQueuedRequests;
+
+    public const int DefaultRequestsPerWindow = 35;
+    public const int DefaultRequestWindowSeconds = 5;
+    public const int DefaultMaxQueuedRequests = 14;
+
+    public int EffectiveRequestsPerWindow => RequestsPerWindow is >= 1 and <= 1000 ? RequestsPerWindow : DefaultRequestsPerWindow;
+
+    public int EffectiveRequestWindowSeconds => RequestWindowSeconds is >= 1 and <= 60 ? RequestWindowSeconds : DefaultRequestWindowSeconds;
+
+    public int EffectiveMaxQueuedRequests => MaxQueuedRequests is >= 0 and <= 200 ? MaxQueuedRequests : DefaultMaxQueuedRequests;
+
+    /// <summary>Garder en mémoire les adresses d'extrait déjà demandées (<see cref="PreviewUrlCache"/>). Relu à chaud : <c>false</c> revient à un appel Deezer par demande.</summary>
+    public bool PreviewCacheEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Validité restante minimale d'une adresse gardée, en minutes (1 à 14 ; les adresses valent 15 min). Plus elle est grande, moins longtemps
+    /// l'adresse est gardée. Relu à chaud ; hors bornes : le défaut.
+    /// </summary>
+    public int PreviewMinRemainingMinutes { get; set; } = DefaultPreviewMinRemainingMinutes;
+
+    public const int DefaultPreviewMinRemainingMinutes = 12;
+
+    public int EffectivePreviewMinRemainingMinutes => PreviewMinRemainingMinutes is >= 1 and <= 14 ? PreviewMinRemainingMinutes : DefaultPreviewMinRemainingMinutes;
+
+    /// <summary>
     /// Les durées effectives : le défaut quand une valeur sort des bornes (1 h à 7 jours pour la durée glissante, au moins la durée glissante et
     /// au plus 30 jours pour le plafond). Un réglage faux ne doit ni vider le cache ni le figer pour des semaines.
     /// </summary>
@@ -47,8 +86,8 @@ public static class DeezerServiceCollectionExtensions
 {
     /// <summary>
     /// Enregistre le client Deezer et ses sept ports, tous le client brut, l'état réel chez Deezer.
-    /// <see cref="IPreviewProvider"/> n'a pas de cache : Deezer signe ses adresses d'extrait pour 15 min
-    /// seulement (piège 14). La recherche publique demande <see cref="CachedTrackSearch"/>, la lecture d'une playlist par un mode <see cref="CachedTrackListSource"/>. Ce sont des
+    /// <see cref="IPreviewProvider"/> garde les adresses d'extrait en mémoire selon leur expiration (<see cref="PreviewUrlCache"/>, piège 14) : Deezer
+    /// les signe pour 15 min. Tous les appels à l'API passent par le budget (<see cref="DeezerRequestBudget"/>, piège 16). La recherche publique demande <see cref="CachedTrackSearch"/>, la lecture d'une playlist par un mode <see cref="CachedTrackListSource"/>. Ce sont des
     /// fabriques : l'API déclare ces types à Wolverine en service location (<c>WolverineSetup</c>).
     /// </summary>
     public static IServiceCollection AddDeezer(this IServiceCollection services, IConfiguration configuration)
@@ -56,7 +95,11 @@ public static class DeezerServiceCollectionExtensions
         var options = configuration.GetSection(DeezerOptions.Section).Get<DeezerOptions>() ?? new();
 
         services.Configure<DeezerOptions>(configuration.GetSection(DeezerOptions.Section));
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<DeezerCache>();
+        services.AddSingleton<DeezerRequestBudget>();
+        services.AddSingleton<PreviewUrlCache>();
+        services.AddTransient<DeezerRequestBudgetHandler>();
         var http = services.AddHttpClient<DeezerClient>(client => client.BaseAddress = new Uri(options.BaseUrl));
         if (options.ResilienceEnabled)
         {
@@ -70,6 +113,9 @@ public static class DeezerServiceCollectionExtensions
             });
         }
 
+        // Le budget d'appels vient après la résilience (donc plus près du réseau) : un nouvel essai compte aussi, et son refus n'est jamais réessayé.
+        http.AddHttpMessageHandler<DeezerRequestBudgetHandler>();
+
         // Résolution des liens courts : redirections suivies à la main (chaque saut est revérifié), aucun cookie, délai court par requête.
         services.AddHttpClient<ShortLinkResolver>(client => client.Timeout = TimeSpan.FromSeconds(4))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
@@ -80,7 +126,7 @@ public static class DeezerServiceCollectionExtensions
         services.AddTransient<ITrackListSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IArtistLookup>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<ITrackSearch>(sp => sp.GetRequiredService<DeezerClient>());
-        services.AddTransient<IPreviewProvider>(sp => sp.GetRequiredService<DeezerClient>());
+        services.AddTransient<IPreviewProvider>(sp => new CachedPreviewProvider(sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<PreviewUrlCache>()));
         services.AddTransient<IPreviewAudioSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient(sp => new CachedTrackSearch(
             sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerCache>().Memory,

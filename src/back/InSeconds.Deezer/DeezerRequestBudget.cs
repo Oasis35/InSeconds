@@ -1,0 +1,134 @@
+using System.Threading.RateLimiting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace InSeconds.Deezer;
+
+/// <summary>
+/// Le budget d'appels à l'API de Deezer, partagé par toute l'API : Deezer plafonne à 50 requêtes par 5 secondes et par IP (piège 16),
+/// et prod et staging sortent par la même. Une fenêtre glissante garde les appels sous ce plafond, avec une courte file d'attente : au-delà,
+/// l'appel échoue tout de suite (<see cref="DeezerBudgetExhaustedException"/>), le client Deezer en fait un « indisponible » qui ne
+/// neutralise jamais un morceau. Relu à chaud : un changement des réglages remplace le limiteur.
+/// </summary>
+public sealed class DeezerRequestBudget : IDisposable
+{
+    private readonly Lock _gate = new();
+    private readonly IDisposable? _subscription;
+    private RateLimiter? _limiter;
+    private (bool Enabled, int Permits, int WindowSeconds, int Queue)? _applied;
+
+    public DeezerRequestBudget(IOptionsMonitor<DeezerOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        Apply(options.CurrentValue);
+        _subscription = options.OnChange(Apply);
+    }
+
+    private void Apply(DeezerOptions options)
+    {
+        var next = (options.RequestBudgetEnabled, options.EffectiveRequestsPerWindow, options.EffectiveRequestWindowSeconds, options.EffectiveMaxQueuedRequests);
+        RateLimiter? previous;
+        lock (_gate)
+        {
+            if (_applied == next)
+                return;
+            _applied = next;
+            previous = _limiter;
+            _limiter = next.RequestBudgetEnabled
+                ? new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = next.EffectiveRequestsPerWindow,
+                    Window = TimeSpan.FromSeconds(next.EffectiveRequestWindowSeconds),
+                    SegmentsPerWindow = next.EffectiveRequestWindowSeconds,
+                    QueueLimit = next.EffectiveMaxQueuedRequests,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    AutoReplenishment = true,
+                })
+                : null;
+        }
+
+        previous?.Dispose();
+    }
+
+    /// <summary>Un appel de plus : <c>true</c> quand il passe (éventuellement après un court délai), <c>false</c> quand le budget est épuisé et la file pleine.</summary>
+    public async ValueTask<bool> TryAcquireAsync(CancellationToken ct)
+    {
+        // Un limiteur remplacé à chaud entre la lecture et l'appel : on relit une fois.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            RateLimiter? limiter;
+            lock (_gate)
+                limiter = _limiter;
+            if (limiter is null)
+                return true;
+
+            try
+            {
+                using var lease = await limiter.AcquireAsync(1, ct);
+                return lease.IsAcquired;
+            }
+            catch (ObjectDisposedException)
+            {
+                // remplacé à chaud : on retente avec le nouveau
+            }
+        }
+
+        return true;
+    }
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        lock (_gate)
+        {
+            _limiter?.Dispose();
+            _limiter = null;
+        }
+    }
+}
+
+/// <summary>Le budget d'appels à Deezer est épuisé : l'appel n'est pas parti. Jamais réessayé (la résilience ne la traite pas).</summary>
+public sealed class DeezerBudgetExhaustedException : Exception
+{
+    public DeezerBudgetExhaustedException()
+        : base("Budget d'appels à l'API Deezer épuisé.")
+    {
+    }
+}
+
+/// <summary>
+/// Compte chaque appel à l'API de Deezer (<see cref="DeezerOptions.BaseUrl"/>) dans le budget. Les téléchargements d'extraits sur le CDN
+/// n'en font pas partie : autre hôte, autre quota. Posé après la résilience : un nouvel essai compte aussi.
+/// </summary>
+internal sealed class DeezerRequestBudgetHandler(
+    DeezerRequestBudget budget, IOptionsMonitor<DeezerOptions> options, ILogger<DeezerRequestBudgetHandler> logger) : DelegatingHandler
+{
+    private static readonly long LogEveryTicks = TimeSpan.FromSeconds(10).Ticks;
+    private long _lastLogTicks;
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (IsApiCall(request.RequestUri, options.CurrentValue.BaseUrl) && !await budget.TryAcquireAsync(cancellationToken))
+        {
+            LogThrottled();
+            throw new DeezerBudgetExhaustedException();
+        }
+
+        return await base.SendAsync(request, cancellationToken);
+    }
+
+    internal static bool IsApiCall(Uri? requestUri, string baseUrl) =>
+        requestUri is { IsAbsoluteUri: true }
+        && Uri.TryCreate(baseUrl, UriKind.Absolute, out var api)
+        && string.Equals(requestUri.Host, api.Host, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Un journal toutes les 10 s au plus : un budget épuisé refuse des centaines d'appels, un seul message dit assez.</summary>
+    private void LogThrottled()
+    {
+        var now = Environment.TickCount64 * TimeSpan.TicksPerMillisecond;
+        var last = Interlocked.Read(ref _lastLogTicks);
+        if (now - last >= LogEveryTicks && Interlocked.CompareExchange(ref _lastLogTicks, now, last) == last)
+            DeezerLog.BudgetExhausted(logger);
+    }
+}

@@ -108,6 +108,7 @@ public static class StartSessionEndpoint
     [Authorize]
     [WolverinePost("/api/daily/sessions", OperationId = "startSession")]
     [EnableRateLimiting(RateLimitPolicies.DailyStart)]
+    [IpCap(IpCaps.Start)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
