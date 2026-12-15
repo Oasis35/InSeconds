@@ -109,11 +109,6 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         {
             throw;
         }
-        // Le budget d'appels épuisé (piège 16) : « indisponible » sans journal par appel, le 1228 le dit une fois toutes les 10 s.
-        catch (DeezerBudgetExhaustedException)
-        {
-            return new PreviewDownload.Unavailable();
-        }
         catch (Exception ex)
         {
             DeezerLog.PreviewDownloadFailed(logger, ex, uri.Host);

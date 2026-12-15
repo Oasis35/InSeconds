@@ -7,6 +7,10 @@ namespace InSeconds.Deezer;
 /// compteurs plutôt que des regex sur les journaux. Étiquettes à valeurs fixes, jamais un identifiant de morceau ni de joueur. Côté Prometheus :
 /// <c>inseconds_deezer_requests_total{outcome}</c>, <c>inseconds_deezer_budget_wait_seconds_bucket</c>, <c>inseconds_deezer_preview_cache_total{result}</c>.
 /// </summary>
+/// <remarks>
+/// <c>stored</c> et <c>not_kept</c> s'ajoutent à <c>miss</c> dans le même compteur : un ratio de hits se calcule en <c>hit / (hit + joined + miss)</c>, jamais en
+/// sommant toutes les étiquettes. <c>miss</c> peut être surcompté de quelques unités sous forte concurrence (deux demandes qui créent la même entrée en même temps).
+/// </remarks>
 public sealed class DeezerMetrics
 {
     public const string MeterName = "InSeconds.Deezer";

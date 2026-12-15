@@ -73,7 +73,8 @@ public sealed class DeezerRequestBudget : IDisposable
 
             try
             {
-                // D'abord sans file : un appel qui passe tout de suite ne coûte rien. Sinon il attend son tour, ou il est refusé.
+                // D'abord sans file : un appel qui passe tout de suite ne coûte rien (c'est ce qui distingue « passé » de « mis en file » dans les
+                // métriques). Sinon il attend son tour, ou il est refusé. L'ordre d'arrivée dans la file n'est pas garanti au quart de seconde près.
                 using (var immediate = limiter.AttemptAcquire(1))
                 {
                     if (immediate.IsAcquired)
@@ -103,6 +104,7 @@ public sealed class DeezerRequestBudget : IDisposable
             }
         }
 
+        // Deux remplacements à chaud en quelques millisecondes : l'appel passe sans être compté plutôt que d'être refusé à tort.
         return true;
     }
 
