@@ -86,7 +86,7 @@ Une ligne par réglage : `key` = chemin de configuration complet, `value` en `js
 | `daily-generate-challenge` | `0 0 * * *` | le défi du jour ; pool insuffisant : réessai toutes les 10 min pendant 24 h |
 | `daily-close-day` | `5 0 * * *` | expire les parties restées en cours, fige les stats de la veille et avant |
 | `playlists-purge-challenges` | `40 3 * * *` | supprime les défis sur playlist sans partie depuis `Playlists:PurgeAfterDays` (90 jours : la dernière partie, sinon la création), avec leurs morceaux et leurs parties |
-| `players-purge-expired-tokens` | `35 3 * * *` | durées de conservation RGPD (jetons, appareils et pseudos d'invité à 91 jours, comptes inactifs à 3 ans, jamais un admin) |
+| `players-purge-expired-tokens` | `35 3 * * *` | durées de conservation RGPD (jetons expirés, appareils à 91 jours, comptes inactifs à 3 ans, jamais un admin) |
 
 Au staging, les trois purges tournent 30 min après la prod (même Postgres, jamais en même temps) ; entre minuit et 0 h 30, le défi du staging se génère au premier « Commencer ». La suggestion de morceaux (« Lancer maintenant » de Sources), « Relire les fans » (Sources) et « Revérifier » (Morceaux) ne sont plus des tâches mais des boutons de l'admin. Lancer une tâche à la main : tableau de bord `/jobs` (admin seulement).
 

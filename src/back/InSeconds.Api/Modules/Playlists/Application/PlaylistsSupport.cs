@@ -130,9 +130,10 @@ public sealed record PlayAnswerExport(
 
 /// <param name="Code">Le lien du défi.</param>
 /// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient, ou le nom que le créateur a donné à sa playlist faite à la main.</param>
+/// <param name="OriginReference">Le lien public de la playlist Spotify d'où le défi a été tiré ; absent pour une playlist Deezer ou faite à la main.</param>
 /// <param name="Tracks">Les morceaux tirés (artiste et titre), dans l'ordre.</param>
 public sealed record PlaylistChallengeExport(
-    string Code, string PlaylistTitle, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);
+    string Code, string PlaylistTitle, string? OriginReference, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);
 
 public sealed record PlaylistTrackExport(int Position, string Artist, string Title);
 

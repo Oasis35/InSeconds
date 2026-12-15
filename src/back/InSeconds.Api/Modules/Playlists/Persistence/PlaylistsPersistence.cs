@@ -329,7 +329,7 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
         var additions = await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == playerId).OrderBy(a => a.AddedAt).ToListAsync(ct);
         return new PlaylistsDataExport(
             [.. challenges.Select(c => new PlaylistChallengeExport(
-                c.Code, c.PlaylistTitle, c.CreatedAt, c.LastPlayedAt,
+                c.Code, c.PlaylistTitle, c.OriginReference, c.CreatedAt, c.LastPlayedAt,
                 [.. c.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackExport(t.Position, t.Artist, t.Title))]))],
             [.. sessions.Select(x => new PlaySessionExport(
                 x.Code, x.Session.Status == PlayStatus.Completed, x.Session.Status == PlayStatus.Abandoned, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,

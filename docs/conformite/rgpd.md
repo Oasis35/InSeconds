@@ -57,7 +57,7 @@ Panneau technique de l'admin : lecture anonyme de l'API publique de GitHub (`api
 
 ## Sauvegardes
 
-Base de prod sauvegardée chaque nuit, chiffrée vers Cloudflare R2 (30 jours, une par mois sur un an, archives sans limite ; `deploy/infra/README.md`). Le contrôle de restauration (`backup-verify.sh`) déchiffre la dernière sauvegarde dans un dossier du VPS réservé à son utilisateur, la restaure dans un Postgres jetable sans réseau, la compare à la prod, puis supprime la copie et le conteneur (ceux d'un passage tué sont supprimés au passage suivant). Ce qui sort de ces passages (`infra.backup_runs`, signal healthchecks.io, journal Grafana) ne contient aucune donnée de joueur : noms de fichiers, nombres de lignes, étape et message d'erreur, les erreurs de `pg_restore` étant filtrées avant envoi (aucune ligne `DETAIL`, `CONTEXT` ni valeur citée, testé par `BackupScriptsTests`). `infra.backup_runs` garde 90 jours et est vidée au staging.
+Base de prod sauvegardée chaque nuit, chiffrée vers Cloudflare R2 (30 jours, une par mois sur un an, archives sans limite ; `deploy/infra/README.md`). **Une archive (`backup.sh archive`) n'est jamais supprimée par la rotation ni touchée par l'effacement d'un compte** : les données d'un compte effacé après l'archive y subsistent jusqu'à sa suppression à la main, ce que `/privacy` dit (section « Durée de conservation »). Le contrôle de restauration (`backup-verify.sh`) déchiffre la dernière sauvegarde dans un dossier du VPS réservé à son utilisateur, la restaure dans un Postgres jetable sans réseau, la compare à la prod, puis supprime la copie et le conteneur (ceux d'un passage tué sont supprimés au passage suivant). Ce qui sort de ces passages (`infra.backup_runs`, signal healthchecks.io, journal Grafana) ne contient aucune donnée de joueur : noms de fichiers, nombres de lignes, étape et message d'erreur, les erreurs de `pg_restore` étant filtrées avant envoi (aucune ligne `DETAIL`, `CONTEXT` ni valeur citée, testé par `BackupScriptsTests`). `infra.backup_runs` garde 90 jours et est vidée au staging.
 
 ## Durées de conservation
 
@@ -69,7 +69,7 @@ Appliquées chaque nuit par `players-purge-expired-tokens` :
 | Message d'email en attente ou traité (Wolverine, schéma `messaging`, il porte l'adresse du destinataire) | 5 minutes une fois traité ; 3 jours dans la file des échecs, le temps de voir une panne d'envoi (`MessageRetention`, `MessageRetentionTests`). L'effacement d'un compte ne purge pas cette file : un message en échec disparaît à l'expiration des 3 jours, comme l'annonce `/privacy` |
 | Appareil (même déconnecté) | 91 jours après sa dernière visite (un jour après l'expiration du cookie) |
 | Compte sans visite | 3 ans, puis effacé avec son historique (jamais un admin, sans email de prévenance) |
-| Invité | jamais effacé ; il est anonyme une fois ses appareils supprimés (91 jours après sa dernière visite) |
+| Invité | jamais effacé ; il n'a ni pseudo ni email et devient anonyme une fois ses appareils supprimés (91 jours après sa dernière visite) |
 | Défi sur playlist (et ses parties) | 90 jours après sa dernière partie, sinon après sa création (`Playlists:PurgeAfterDays`, tâche `playlists-purge-challenges`, 3 h 40 UTC) ; avant, jusqu'à l'effacement du compte du créateur ou du joueur |
 | Texte tapé par le joueur | jamais stocké (seule la correction est gardée) ; l'index des suggestions ne garde que des résultats de Deezer, jamais la saisie |
 
