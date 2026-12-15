@@ -8,15 +8,12 @@ import { ClipPresentation, VideoDetail, VideoFlow, clipPresentation } from '../.
 import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candidate-youtube-panel.component';
 
 /**
- * La bande d'indicateurs d'une ligne du sas : **deux pastilles collées à leur contenu**, sans libellé (le nom de la source est en infobulle) :
- * « nos joueurs » (fond bleu glace : personnes + voix des contributeurs, micro + taux « Trouvé » de l'artiste au pool) et Deezer (fond violet léger,
- * cœur du logo officiel, rogné sans être modifié, puis le rang et les fans, sans les mots (« Rang » et « Fans » en infobulle et dans le détail) ; la pastille ne disparaît jamais quand Deezer a l'une des deux données). Une source sans donnée n'a pas d'indicateur : ni tiret ni « 0 ». Sur PC chaque pastille a
- * son emplacement de largeur fixe (« nos joueurs » assez large pour le vote et le taux ensemble), donc les colonnes restent alignées d'une ligne à l'autre ; sur téléphone seule la pastille « nos joueurs » reste sur la
- * ligne (les fans de Deezer sont sous le titre, le rang dans le détail).
+ * La bande d'indicateurs d'une ligne du sas : **la seule pastille YouTube** (logo, puis les vues ou l'état du clip), au téléphone sur une seconde rangée, sur PC dans la
+ * colonne de la ligne. « Nos joueurs » (vote, taux « Trouvé ») et Deezer (rang, fans) ne sont plus sur la ligne : ils sont dans le détail.
  *
  * Le toucher de la bande déplie un panneau de détails sous la ligne (barre et totaux du vote, proposant, réponses derrière le taux, rang Deezer, fans
  * et playlists suivies), avec le nom de chaque source, en trois colonnes sur PC. Le composant n'a pas de boîte à lui (`display: contents`) : la bande et le panneau sont des
- * cellules de la ligne de la liste. Dépliée, la ligne n'a plus les pastilles Deezer et YouTube (leurs tuiles du détail les remplacent) ; elles reviennent repliée. Une source de plus (Claude…) sera une pastille ou un bloc de plus.
+ * cellules de la ligne de la liste. Dépliée, la ligne n'a plus la pastille YouTube (sa carte du détail la remplace) ; elle revient repliée.
  */
 @Component({
   selector: 'app-candidate-indicators',
@@ -24,52 +21,18 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <button type="button" class="col-start-4 row-start-1 lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [class.max-lg:hidden]="!hasOurs()" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
+    <button type="button" class="max-lg:hidden lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
 
-      <span class="lg:w-40 lg:shrink-0 flex items-center justify-end lg:justify-start">
-        @if (hasOurs()) {
-          <span class="inline-flex items-center gap-1.5 lg:gap-2.5 h-8 px-1.5 lg:px-2 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-sky) / 0.14);color:var(--color-sky)">
-            @if (has('contributors') && inVote()) {
-              <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" [title]="'admin.candidates.dataSource.contributors' | translate" data-testid="candidate-data-contributors">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.4 2.7-6 6-6s6 2.6 6 6" /><circle cx="17" cy="9" r="2.4" /><path d="M17 14c2.5 0 4.2 1.9 4.2 4.5" /></svg>
-                <span data-testid="candidate-vote-summary" [style.color]="candidate().voteResultReady ? 'var(--text-hi)' : 'var(--text-muted)'">{{
-                  (candidate().voteResultReady ? 'admin.candidates.indicator.voteYes' : 'admin.candidates.indicator.voteFew') | translate: { yes: candidate().votes.yes, total: total(), count: total() } }}</span>
-              </span>
-            }
-            @if (has('players')) {
-              <span class="inline-flex items-center gap-1.5 text-sm tabular-nums" [title]="'admin.candidates.indicator.foundTitle' | translate" data-testid="candidate-data-players">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" /></svg>
-                <span data-testid="candidate-found">{{ 'admin.candidates.indicator.percent' | translate: { value: candidate().artistFoundPercent } }}</span>
-              </span>
-            }
-          </span>
-        }
-      </span>
-      <span class="hidden lg:flex lg:w-40 lg:shrink-0 items-center">
-        @if (!open() && (candidate().artistFans !== null || candidate().rank !== null)) {
-          <span class="inline-flex items-center gap-2 h-8 px-2 rounded-lg whitespace-nowrap" style="background:rgb(var(--rgb-violet) / 0.14)" data-testid="candidate-data-deezer">
-            <span class="block w-5 h-5 overflow-hidden shrink-0">
-              <img src="logos/deezer.svg" alt="Deezer" class="block h-5 w-auto max-w-none" data-testid="source-logo-deezer" />
-            </span>
-            @if (candidate().rank !== null) {
-              <span class="text-sm tabular-nums" style="color:var(--text-hi)" [title]="'admin.candidates.indicator.rank' | translate" data-testid="candidate-rank-chip">{{ candidate().rank! | appCompact }}</span>
-            }
-            @if (candidate().artistFans !== null) {
-              <span class="text-sm tabular-nums" style="color:var(--text-hi)" [title]="'admin.candidates.indicator.fans' | translate" data-testid="candidate-fans">{{ candidate().artistFans! | appCompact }}</span>
-            }
-          </span>
-        }
-      </span>
-      <span class="hidden 2xl:flex 2xl:w-52 2xl:shrink-0 items-center justify-start">
+      <span class="hidden lg:flex lg:w-52 lg:shrink-0 items-center justify-start">
         @if (!open()) {
           <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
         }
       </span>
       <span class="hidden lg:inline-flex shrink-0 w-4 xl:w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
-    <!-- Seconde rangée : sur PC, lg:pl-[10.5rem] = largeur de l'emplacement « nos joueurs » (lg:w-40, 10 rem) + l'espace entre emplacements (lg:gap-2, 0,5 rem) : à changer avec eux. -->
+    <!-- Téléphone : la pastille YouTube sur une seconde rangée. -->
     @if (youtube() && !open()) {
-      <button type="button" class="col-start-2 col-span-4 row-start-2 lg:col-start-5 lg:col-span-1 justify-self-end lg:justify-self-start lg:pl-[10.5rem] max-w-full 2xl:hidden min-h-11 flex items-center justify-end lg:justify-start text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
+      <button type="button" class="col-start-2 col-span-4 row-start-2 justify-self-end max-w-full lg:hidden min-h-11 flex items-center justify-end lg:justify-start text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>
     }
@@ -197,8 +160,6 @@ export class CandidateIndicatorsComponent {
   /** Un détail à déplier existe (sinon la bande n'est qu'une lecture : pas de chevron, rien à toucher). */
   protected readonly expandable = computed(() => isExpandable(this.candidate(), this.videosConfigured()));
   protected readonly inVote = computed(() => isInVote(this.candidate()));
-  /** La pastille « nos joueurs » a quelque chose à dire : un vote en cours ou le taux de l'artiste (un proposant seul reste dans le panneau). */
-  protected readonly hasOurs = computed(() => this.inVote() || this.has('players'));
 
   /** Ce que dit YouTube de ce candidat (`clipPresentation`, partagé avec le bloc du panneau et la bande) ; `null` : rien de YouTube. */
   protected readonly presentation = computed<ClipPresentation | null>(() => clipPresentation(this.candidate(), {
