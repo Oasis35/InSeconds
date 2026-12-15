@@ -49,10 +49,14 @@ async function openSasWithClips(page: Page, api: ApiTestClient, size: { width: n
   await expect(rows(page)).toHaveCount(ids.length, { timeout: 30_000 });
 }
 
-/** Le panneau déplié d'une ligne, par la seconde rangée (la pastille) : sous 1536 px la pastille y est seule. */
+/** Dès 1024 px (`lg`) la pastille est dans la bande de la ligne (testid sans suffixe) ; dessous, sur une seconde rangée (suffixe `-row`). */
+const suffixAt = (width: number) => (width >= 1024 ? '' : '-row');
+
+/** Le panneau déplié d'une ligne, par la pastille : la bande dès `lg`, la seconde rangée dessous. */
 async function openPanel(page: Page, id: number) {
   const row = rowOf(page, id);
-  await row.getByTestId('candidate-youtube-row').click();
+  const toggle = suffixAt(page.viewportSize()!.width) === '' ? 'candidate-indicators' : 'candidate-youtube-row';
+  await row.getByTestId(toggle).click();
   const panel = row.getByTestId('candidate-youtube-panel');
   await expect(panel).toBeVisible();
   return panel;
@@ -80,15 +84,16 @@ test.describe('Admin - clips YouTube du sas', () => {
         test.slow();
         await openSasWithClips(page, api, size, [FOUND, AMBIGUOUS, MISSING]);
 
-        // Trouvé : le logo, les vues en entier ; la pastille est sur la seconde rangée de la ligne (sous 1536 px).
+        // Trouvé : le logo, les vues en entier ; la pastille est dans la bande dès 1024 px, sur la seconde rangée dessous.
+        const sfx = suffixAt(size.width);
         const foundRow = rowOf(page, FOUND);
-        await expect(foundRow.getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
-        await expect(foundRow.getByTestId('candidate-youtube-views-row')).toHaveText(FULL_VIEWS);
+        await expect(foundRow.getByTestId(`candidate-data-youtube${sfx}`)).toHaveAttribute('data-state', 'found');
+        await expect(foundRow.getByTestId(`candidate-youtube-views${sfx}`)).toHaveText(FULL_VIEWS);
         // Plusieurs vidéos : un repère ambre, mais une vidéo provisoire est tout de même lue.
-        await expect(rowOf(page, AMBIGUOUS).getByTestId('candidate-youtube-ambiguous-row')).toHaveAttribute('data-state', 'ambiguous');
+        await expect(rowOf(page, AMBIGUOUS).getByTestId(`candidate-youtube-ambiguous${sfx}`)).toHaveAttribute('data-state', 'ambiguous');
         // Introuvable : gris, sans vue.
-        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing-row')).toHaveAttribute('data-state', 'missing');
-        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-views-row')).toHaveCount(0);
+        await expect(rowOf(page, MISSING).getByTestId(`candidate-youtube-missing${sfx}`)).toHaveAttribute('data-state', 'missing');
+        await expect(rowOf(page, MISSING).getByTestId(`candidate-youtube-views${sfx}`)).toHaveCount(0);
         await noHorizontalOverflow(page);
 
         // Trouvé : la vidéo, ses vues en entier, « Voir la vidéo » et « Changer la vidéo », « Retirer la vidéo ».
@@ -145,7 +150,7 @@ test.describe('Admin - clips YouTube du sas', () => {
 
         // Le choix de l'admin tient après rechargement.
         await page.reload();
-        await expect(rowOf(page, MISSING).getByTestId('candidate-data-youtube-row')).toHaveAttribute('data-state', 'found');
+        await expect(rowOf(page, MISSING).getByTestId(`candidate-data-youtube${suffixAt(page.viewportSize()!.width)}`)).toHaveAttribute('data-state', 'found');
 
         // Retirer : la pastille disparaît, mais le bloc reste (variante « aucune vidéo ») : le lien se recolle.
         const again = await openPanel(page, MISSING);
@@ -251,7 +256,7 @@ test.describe('Admin - clips YouTube du sas', () => {
     test.slow();
     // Les clips sont cherchés ouverts, puis YouTube se ferme : le sas ne doit plus rien en montrer (la fonction est cachée, pas seulement vide).
     await openSasWithClips(page, api, DESKTOP, [FOUND, MISSING]);
-    await expect(rowOf(page, FOUND).getByTestId('candidate-data-youtube-row')).toBeVisible();
+    await expect(rowOf(page, FOUND).getByTestId(`candidate-data-youtube${suffixAt(page.viewportSize()!.width)}`)).toBeVisible();
     await api.setYoutube(false);
 
     await page.reload();
