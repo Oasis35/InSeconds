@@ -74,7 +74,6 @@ public static class RefreshPreviewsHandler
 
         // Relu à chaque contrôle (réglage en base, relu à chaud), une seule fois : la cadence ne change pas en cours de route.
         var settings = options.CurrentValue;
-        var batchSize = Math.Max(1, settings.BatchSize);
         var updated = 0;
         var failed = 0;
         var waveformsComputed = 0;
@@ -87,13 +86,8 @@ public static class RefreshPreviewsHandler
             telemetry.Run(CatalogueTelemetry.SkippedBusy);
         var waveformsStarted = Stopwatch.GetTimestamp();
 
-        for (var offset = 0; offset < candidates.Count; offset += batchSize)
+        await PacedBatches.RunAsync(candidates, settings, time, pauseBeforeFirst: false, (t, c) => deezer.GetTrackAsync(t.DeezerTrackId, c), async (batch, lookups) =>
         {
-            if (offset > 0)
-                await Task.Delay(settings.BatchDelay, time, ct);
-
-            var batch = candidates.Skip(offset).Take(batchSize).ToList();
-            var lookups = await Task.WhenAll(batch.Select(t => deezer.GetTrackAsync(t.DeezerTrackId, ct)));
             var touched = new List<Track>();
             var changed = new HashSet<int>();
 
@@ -120,7 +114,7 @@ public static class RefreshPreviewsHandler
             // Les formes : avec l'adresse d'extrait que Deezer vient de donner (valable 15 min, piège 14), sans second appel. Une à une : un
             // téléchargement et un décodage à la fois, jamais en rafale.
             if (waveformLockHeld is null)
-                continue;
+                return;
             for (var i = 0; i < batch.Count; i++)
             {
                 if (lookups[i] is not TrackMetadataLookup.Found { Track.PreviewUrl: { Length: > 0 } url }
@@ -134,7 +128,7 @@ public static class RefreshPreviewsHandler
                 else
                     waveformsFailed++;
             }
-        }
+        }, ct);
 
         CatalogueLog.RefreshCompleted(logger, candidates.Count, updated, failed);
         if (waveformsComputed + waveformsFailed > 0)
@@ -187,15 +181,10 @@ public static class RefreshPreviewsHandler
         if (pending.Count == 0)
             return;
 
-        var batchSize = Math.Max(1, settings.BatchSize);
         var failed = 0;
-        for (var offset = 0; offset < pending.Count; offset += batchSize)
+        // Le contrôle des morceaux vient de finir : la première série d'albums attend aussi, la cadence reste celle du réglage.
+        await PacedBatches.RunAsync(pending, settings, time, pauseBeforeFirst: true, (id, c) => albums.GetAlbumAsync(id, c), async (batch, lookups) =>
         {
-            // Le contrôle des morceaux vient de finir : la première série d'albums attend aussi, la cadence reste celle du réglage.
-            await Task.Delay(settings.BatchDelay, time, ct);
-
-            var batch = pending.Skip(offset).Take(batchSize).ToList();
-            var lookups = await Task.WhenAll(batch.Select(id => albums.GetAlbumAsync(id, ct)));
             for (var i = 0; i < batch.Count; i++)
             {
                 switch (lookups[i])
@@ -211,7 +200,7 @@ public static class RefreshPreviewsHandler
                         break;
                 }
             }
-        }
+        }, ct);
 
         CatalogueLog.GenresRefreshed(logger, pending.Count, failed);
     }
