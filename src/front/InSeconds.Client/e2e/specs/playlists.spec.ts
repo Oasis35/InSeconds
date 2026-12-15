@@ -133,7 +133,8 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('confirm-yes').click();
 
     await expect(page.getByTestId('play-ended')).toBeVisible();
-    await page.reload();
+    // Une navigation neuve, pas un rechargement : celui-ci garde l'état d'historique `autoStart` et rouvrirait la partie sans passer par l'arrivée.
+    await page.goto(page.url());
     await expect(page.getByTestId('play-title')).toBeVisible();
     await page.getByTestId('play-start').click();
     await expect(page.getByTestId('play-ended')).toBeVisible();
