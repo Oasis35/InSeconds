@@ -274,12 +274,13 @@ public class ChallengeArchiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/xml", response.Content.Headers.ContentType?.MediaType);
         var front = _game.Api.Services.GetRequiredService<IOptions<AppOptions>>().Value;
-        // lastmod : aujourd'hui pour le jeu, rien pour les pages légales, la date de calcul de la photo pour un jour figé, aujourd'hui sinon.
+        // lastmod : aujourd'hui pour le jeu, rien pour les pages fixes autres que le jeu, la date de calcul de la photo pour un jour figé, aujourd'hui sinon.
         Assert.Equal(
             [
                 (front.Link("/"), $"{Today:yyyy-MM-dd}"),
                 (front.Link("/legal"), null),
                 (front.Link("/privacy"), null),
+                (front.Link("/how-it-works"), null),
                 (front.Link($"/history/daily/{Yesterday:yyyy-MM-dd}"), $"{Today:yyyy-MM-dd}"),
                 (front.Link($"/history/daily/{Frozen:yyyy-MM-dd}"), $"{Today:yyyy-MM-dd}"),
                 (front.Link($"/history/daily/{older:yyyy-MM-dd}"), $"{older.AddDays(2):yyyy-MM-dd}"),

@@ -1,7 +1,7 @@
 <div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
   <app-decor-background />
 
-  <main class="relative flex-1 flex flex-col gap-3 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip screen-enter" data-testid="how-it-works">
+  <main class="relative flex-1 flex flex-col gap-3 px-5 pt-2 pb-4 w-full max-w-lg mx-auto overflow-x-clip screen-enter" data-testid="how-it-works">
     <header class="flex flex-col gap-2">
       <app-brand [homeLink]="true">
         <div brandRight class="flex items-center gap-2">
@@ -14,12 +14,20 @@
         <span aria-hidden="true" class="text-xl">‹</span> {{ 'shell.howItWorks.back' | translate }}
       </a>
       <h1 class="text-2xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'shell.howItWorks.title' | translate }}</h1>
+      <p class="text-base leading-snug" style="color:var(--text-light)">{{ 'shell.howItWorks.intro' | translate }}</p>
     </header>
 
     <section class="rounded-(--radius-card) p-4" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="how-it-works-example">
-      <p class="text-[15px] leading-snug" style="color:var(--text-hi)">{{ 'shell.howItWorks.intro' | translate }}</p>
+      <ol class="m-0 p-0 list-none flex flex-col gap-3.5" data-testid="how-it-works-steps">
+        @for (key of stepKeys; track key; let i = $index) {
+          <li class="flex gap-3 text-base leading-snug" style="color:var(--text-hi)">
+            <span aria-hidden="true" class="text-xl font-bold leading-none" style="font-family:var(--font-score);color:var(--text-light)">{{ i + 1 }}</span>
+            <span>{{ 'shell.howItWorks.steps.' + key | translate }}</span>
+          </li>
+        }
+      </ol>
 
-      <div class="flex items-end gap-1.5 mt-4" style="height:96px" aria-hidden="true" data-testid="how-it-works-scale">
+      <div class="flex items-end gap-1.5 mt-5" style="height:96px" aria-hidden="true" data-testid="how-it-works-scale">
         @for (step of steps; track step.seconds) {
           <div class="flex-1 flex flex-col items-center justify-end h-full">
             <span class="mb-0.5 text-[11px]" style="font-family:var(--font-clock);color:var(--text-light)">{{ step.points }}</span>
@@ -40,20 +48,27 @@
         }
       </ul>
 
-      <p class="mt-3.5 text-[15px] leading-relaxed" style="color:var(--text-light)">
-        {{ 'shell.howItWorks.exampleBefore' | translate }}<strong style="color:var(--text-hi)">{{ exampleSeconds | appSeconds }}</strong>{{ 'shell.howItWorks.exampleMid' | translate }}<strong class="text-xl" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ 'shell.howItWorks.points' | translate: { count: exampleFull } }}</strong>{{ 'shell.howItWorks.exampleHalf' | translate }}<strong class="text-xl" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ 'shell.howItWorks.points' | translate: { count: exampleHalf } }}</strong>{{ 'shell.howItWorks.exampleAfter' | translate }}
+      <p class="mt-3.5 text-[15px]" style="color:var(--text-light)">
+        {{ 'shell.howItWorks.exampleBefore' | translate }}<strong style="color:var(--text-hi)">{{ exampleSeconds | appSeconds }}</strong>{{ 'shell.howItWorks.exampleAfter' | translate }}<strong class="text-xl" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ 'shell.howItWorks.points' | translate: { count: examplePoints } }}</strong>
       </p>
     </section>
 
-    <ul class="rounded-(--radius-card) px-4 py-1 m-0 list-none" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="how-it-works-facts">
-      @for (fact of facts; track fact; let first = $first) {
-        <li class="py-3 text-[15px] leading-snug" style="color:var(--text-light)" [style.border-top]="first ? null : '1px solid var(--border-medium)'">
-          <strong style="color:var(--text-hi)">{{ 'shell.howItWorks.facts.' + fact + '.title' | translate }}</strong> : {{ 'shell.howItWorks.facts.' + fact + '.body' | translate }}
-        </li>
-      }
-    </ul>
+    <p class="text-center text-[15px] leading-snug px-2" style="color:var(--text-light)">{{ 'shell.howItWorks.daily' | translate }}</p>
 
-    <a appButton size="lg" [block]="true" routerLink="/" class="mt-2" data-testid="how-it-works-play">{{ 'shell.howItWorks.play' | translate }}</a>
+    <section class="flex flex-col gap-2 mt-1" aria-labelledby="how-it-works-questions-title">
+      <h2 id="how-it-works-questions-title" class="text-lg font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'shell.howItWorks.questionsTitle' | translate }}</h2>
+      @for (key of questions; track key) {
+        <details class="group rounded-(--radius-card) px-4" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="how-it-works-question">
+          <summary class="flex items-center justify-between gap-3 min-h-14 py-3 cursor-pointer list-none touch-manipulation [&::-webkit-details-marker]:hidden"
+                   style="color:var(--text-hi)">
+            <h3 class="text-base font-bold m-0" style="font-family:var(--font-display)">{{ 'shell.howItWorks.questions.' + key + '.title' | translate }}</h3>
+            <span aria-hidden="true" class="text-xl leading-none group-open:hidden" style="color:var(--text-light)">+</span>
+            <span aria-hidden="true" class="text-xl leading-none hidden group-open:inline" style="color:var(--text-light)">−</span>
+          </summary>
+          <p class="m-0 pb-4 text-[15px] leading-relaxed" style="color:var(--text-light)">{{ 'shell.howItWorks.questions.' + key + '.body' | translate }}</p>
+        </details>
+      }
+    </section>
   </main>
 
   <app-home-legal-line class="mt-auto" />

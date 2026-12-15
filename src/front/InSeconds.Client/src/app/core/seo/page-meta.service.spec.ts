@@ -25,7 +25,7 @@ describe('PageMetaService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService()] });
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('fr', { privacy: { title: 'Confidentialité', metaDescription: 'Description vie privée' }, legal: { title: 'Mentions légales', metaDescription: 'Description légale' } });
+    translate.setTranslation('fr', { privacy: { title: 'Confidentialité', metaDescription: 'Description vie privée' }, legal: { title: 'Mentions légales', metaDescription: 'Description légale' }, shell: { howItWorks: { title: 'Comment ça marche', metaDescription: 'Description des règles' } } });
     translate.use('fr');
     doc = TestBed.inject(DOCUMENT);
     doc.title = 'InSeconds - Blind test musical du jour';
@@ -49,6 +49,14 @@ describe('PageMetaService', () => {
     service.apply('/');
     expect(canonical()).toBe('https://inseconds.cc/');
     expect(ogUrl()).toBe('https://inseconds.cc/');
+  });
+
+  it('indexe « Comment ça marche » avec son titre et sa description', () => {
+    service.apply('/how-it-works');
+    expect(canonical()).toBe('https://inseconds.cc/how-it-works');
+    expect(robots()).toBeNull();
+    expect(doc.title).toBe('Comment ça marche - InSeconds');
+    expect(content('name', 'description')).toBe('Description des règles');
   });
 
   it('n\'indexe pas la manche (/daily), qui renvoie à la racine sans clic sur « Commencer »', () => {

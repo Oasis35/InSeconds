@@ -184,36 +184,45 @@
     "howItWorks": {
       "back": "Retour",
       "title": "Comment ça marche",
-      "intro": "Chaque jour, 5 extraits de musique. Tu entends d'abord 0,5 s, puis tu écris l'artiste et le titre, ou tu écoutes plus longtemps.",
+      "metaDescription": "Comment jouer à InSeconds : chaque jour, 5 morceaux à deviner en quelques secondes, un barème de points, les indices, la série et les groupes.",
+      "intro": "InSeconds est un blind test musical : chaque jour, tu devines 5 morceaux en n'en entendant que quelques secondes.",
+      "steps": {
+        "listen": "Tu entends 0,5 seconde d'un morceau.",
+        "answer": "Tu écris l'artiste et le titre. Si tu hésites, tu peux écouter plus longtemps.",
+        "score": "Moins tu as écouté, plus tu marques de points."
+      },
       "scaleItem": "{{seconds}} : {{points}} points",
-      "exampleBefore": "Plus l'écoute est courte, plus l'extrait rapporte. Trouvé à ",
-      "exampleMid": ", il vaut ",
-      "exampleHalf": ", ou ",
-      "exampleAfter": " si tu n'as trouvé que l'artiste ou que le titre.",
+      "exampleBefore": "Trouvé à ",
+      "exampleAfter": " : ",
       "points": "{{count}} pts",
-      "facts": {
-        "daily": {
-          "title": "Une partie par jour",
-          "body": "le défi est le même pour tout le monde et change chaque nuit."
-        },
+      "daily": "Une seule partie par jour : le défi change chaque nuit.",
+      "questionsTitle": "Une question ?",
+      "questions": {
         "mistake": {
-          "title": "Se tromper",
-          "body": "tu as un deuxième essai sur chaque morceau, pour un peu moins de points, et 2 indices pour toute la partie."
+          "title": "Et si je me trompe ?",
+          "body": "Si ton artiste ou ton titre est faux, tu as une deuxième chance sur ce morceau : tu corriges ta réponse une seule fois. Le jeu te dit seulement ce qui est juste, jamais la bonne réponse, et le morceau rapporte un peu moins de points."
+        },
+        "hints": {
+          "title": "À quoi servent les indices ?",
+          "body": "Tu as 2 indices pour toute la partie, à utiliser quand tu veux, à partir d'1 seconde d'écoute. Ils donnent la décennie du morceau, puis les initiales de l'artiste et du titre."
+        },
+        "replay": {
+          "title": "Je peux rejouer ?",
+          "body": "Une seule partie par jour. Un nouveau défi arrive chaque nuit, le même pour tout le monde."
         },
         "streak": {
-          "title": "La série",
-          "body": "elle compte les jours de suite où tu finis le défi. Avec un compte, un gel la protège si tu en rates un."
+          "title": "C'est quoi la série ?",
+          "body": "C'est le nombre de jours de suite où tu as terminé le défi. Si tu rates un jour, elle retombe à zéro, sauf si tu as un « gel » : avec un compte, tu en reçois un à l'inscription, puis un tous les 7 jours de série (2 au maximum)."
+        },
+        "account": {
+          "title": "Faut-il un compte ?",
+          "body": "Non, tu peux jouer tout de suite en invité. Un compte (juste ton email, sans mot de passe) sert à garder tes parties et ta série si tu changes de téléphone."
         },
         "friends": {
-          "title": "Les amis",
-          "body": "avec un compte, tu crées un groupe et vous comparez vos scores du jour et de la semaine."
-        },
-        "guest": {
-          "title": "Sans compte",
-          "body": "tu joues en invité. Le compte garde tes parties."
+          "title": "Comment jouer avec mes amis ?",
+          "body": "Avec un compte, tu crées un groupe et tu invites tes amis avec un lien. Le groupe affiche le classement du jour et celui de la semaine."
         }
       },
-      "play": "Jouer le défi",
       "tile": "Comment ça marche ?"
     }
   },
