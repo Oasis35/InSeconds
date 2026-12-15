@@ -2018,11 +2018,13 @@
     },
     "tile": {
       "label": "Blind test maison",
-      "badge": "Nouveau",
+      "titleMine": "Tes playlists",
+      "add": "Ajouter une playlist",
+      "addHint": "Colle son lien Deezer ou Spotify",
+      "cancel": "Annuler",
       "title": "Ta playlist en défi",
       "bodyBefore": "5 de ses morceaux, à reconnaître dès",
       "bodyAfter": ". Comme le défi du jour, mais quand on veut.",
-      "replay": "Rejouer",
       "all": "Toutes mes playlists ({{count}})"
     },
     "create": {

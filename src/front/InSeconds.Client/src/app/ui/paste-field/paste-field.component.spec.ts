@@ -53,6 +53,18 @@ describe('PasteFieldComponent', () => {
     expect(input().value).toBe('');
   });
 
+  it('paste(true) ne remplit que d\'un lien http(s) et sinon donne le focus', async () => {
+    const link = render(() => Promise.resolve('https://link.deezer.com/s/3xK9'));
+    await link.fixture.componentInstance.paste(true);
+    expect(link.fixture.componentInstance.value()).toBe('https://link.deezer.com/s/3xK9');
+    TestBed.resetTestingModule();
+
+    const other = render(() => Promise.resolve('une phrase copiée avant'));
+    await other.fixture.componentInstance.paste(true);
+    expect(other.fixture.componentInstance.value()).toBe('');
+    expect(document.activeElement).toBe(other.input());
+  });
+
   it('taper dans le champ met à jour la valeur', () => {
     const { fixture, input } = render();
 
