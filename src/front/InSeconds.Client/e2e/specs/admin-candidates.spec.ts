@@ -49,11 +49,10 @@ test.describe('Admin - sas À valider', () => {
     const row = rowOf(page, 'E2E Track 6000001');
 
     await expect(row.getByTestId('candidate-source')).toBeVisible();
-    // Le libellé du rang n'est que dans le détail : rien de tel sur la ligne repliée (le chiffre est sur la pastille).
+    // Rien de Deezer ni de « nos joueurs » sur la ligne repliée : tout est dans le détail.
     await expect(row.getByTestId('candidate-rank')).toHaveCount(0);
-    // Les fans de l'artiste arrivent juste après la lecture du morceau : la liste est relue le temps qu'ils viennent.
-    await expect(row.getByTestId('candidate-fans')).toBeVisible({ timeout: 30_000 });
-    await expect(row.getByTestId('source-logo-deezer')).toBeVisible();
+    await expect(row.getByTestId('candidate-data-deezer')).toHaveCount(0);
+    await expect(row.getByTestId('candidate-fans')).toHaveCount(0);
     // Aucun joueur n'a répondu sur les morceaux de cet artiste au pool : ni taux, ni vote.
     await expect(row.getByTestId('candidate-found')).toHaveCount(0);
     await expect(row.getByTestId('candidate-vote-summary')).toHaveCount(0);
@@ -95,7 +94,7 @@ test.describe('Admin - sas À valider', () => {
     const row = rowOf(page, 'E2E Track 6000001');
     // Sous lg, la pastille Deezer est cachée : les fans se lisent sous le titre, et Au vote / Écarter sont dans le menu « ⋯ ».
     await expect(row.getByTestId('candidate-fans-line')).toBeVisible({ timeout: 30_000 });
-    await expect(row.getByTestId('candidate-data-deezer')).toBeHidden();
+    await expect(row.getByTestId('candidate-data-deezer')).toHaveCount(0);
     await expect(row.getByTestId('candidate-dismiss')).toBeHidden();
     await row.getByTestId('candidate-more').click();
     await expect(row.getByTestId('candidate-menu-vote')).toBeVisible();

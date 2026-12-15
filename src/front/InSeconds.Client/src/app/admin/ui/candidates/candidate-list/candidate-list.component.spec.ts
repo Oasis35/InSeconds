@@ -60,7 +60,7 @@ describe('CandidateListComponent', () => {
   it('montre les totaux du vote une fois la bande dépliée, lisibles une fois le minimum atteint', () => {
     const { rows, fixture } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 } })]);
     expect(rows()[0].querySelector('[data-testid="candidate-votes"]')).toBeNull();
-    expect(rows()[0].querySelector('[data-testid="candidate-vote-summary"]')).not.toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-vote-summary"]')).toBeNull();
 
     toggleIndicators(rows()[0], fixture);
     const votes = rows()[0].querySelector('[data-testid="candidate-votes"]')!;
@@ -90,29 +90,12 @@ describe('CandidateListComponent', () => {
     expect(dismissed.rows()[0].querySelector('[data-testid="candidate-data-contributors"]')).toBeNull();
   });
 
-  it('montre une ligne par source qui a une donnée, dans l\'ordre Contributeurs, Joueurs, Deezer', () => {
-    const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, artistFans: 4_100_000 })]);
+  it('la ligne ne montre aucune pastille de donnée (nos joueurs, Deezer) : seule celle de YouTube a sa place', () => {
+    const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, artistFans: 4_100_000, rank: 500_000 })]);
 
-    const lines = Array.from(rows()[0].querySelectorAll('[data-testid^="candidate-data-"]')).map(l => l.getAttribute('data-testid'));
-
-    expect(lines).toEqual(['candidate-data-contributors', 'candidate-data-players', 'candidate-data-deezer']);
-    expect(rows()[0].querySelector('[data-testid="source-logo-deezer"]')!.getAttribute('src')).toBe('logos/deezer.svg');
-  });
-
-  it('une source sans donnée n\'a pas de ligne : ni taux, ni vote, ni fans quand ils manquent', () => {
-    const { rows } = render([candidate({ id: 1, rank: 500_000 })]);
-
-    // Le rang sans fans garde la pastille Deezer (le rang en tient lieu), mais pas la ligne de fans sous le titre.
-    expect(rows()[0].querySelector('[data-testid="candidate-fans-line"]')).toBeNull();
-    for (const id of ['candidate-rank', 'candidate-fans', 'candidate-found', 'candidate-vote-summary', 'candidate-data-players', 'candidate-data-contributors'])
+    expect(rows()[0].querySelectorAll('[data-testid^="candidate-data-"]')).toHaveLength(0);
+    for (const id of ['candidate-vote-summary', 'candidate-found', 'candidate-rank-chip', 'candidate-fans', 'source-logo-deezer'])
       expect(rows()[0].querySelector(`[data-testid="${id}"]`)).toBeNull();
-  });
-
-  it('n\'affiche jamais zéro à la place d\'une valeur absente, mais montre zéro quand Deezer l\'a dit', () => {
-    const { rows } = render([candidate({ id: 1, artistFans: 0 }), candidate({ id: 2, artistFans: null, rank: null })]);
-
-    expect(rows()[0].querySelector('[data-testid="candidate-fans"]')!.textContent).toContain('0');
-    expect(rows()[1].querySelector('[data-testid="candidate-fans"]')).toBeNull();
   });
 
   it('le détail ajoute les playlists suivies, les réponses derrière le taux et les proposants', () => {
@@ -405,12 +388,16 @@ describe('CandidateListComponent', () => {
     expect(el.querySelector('[data-testid="candidate-youtube-panel"]')).not.toBeNull();
   });
 
-  it('le titre n\'est pas un bouton quand la bande existe déjà, ni sans YouTube branché', () => {
-    const withBand = render([candidate({ id: 7, artistFoundPercent: 30 })], [], false, { videosConfigured: true });
+  it('le titre n\'est pas un bouton quand la pastille YouTube existe déjà, ni sans détail à déplier', () => {
+    const withBand = render([candidate({ id: 7, artistFoundPercent: 30, youtubeVideoId: 'abc', youtubeState: 'found' })], [], false, { videosConfigured: true });
     expect(withBand.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
 
     TestBed.resetTestingModule();
-    const off = render([candidate({ id: 7, rank: null, artistFans: null })], [], false, { videosConfigured: false });
+    const noPill = render([candidate({ id: 7, artistFoundPercent: 30, youtubeVideoId: null, youtubeState: null })], [], false, { videosConfigured: false });
+    expect(noPill.el.querySelector('[data-testid="candidate-title-toggle"]')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    const off = render([candidate({ id: 7, rank: null, artistFans: null, artistFoundPercent: null, playlistCount: null, proposalCount: 0 })], [], false, { videosConfigured: false });
     expect(off.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
   });
 });

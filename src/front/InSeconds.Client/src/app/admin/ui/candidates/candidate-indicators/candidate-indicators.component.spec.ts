@@ -20,69 +20,20 @@ describe('CandidateIndicatorsComponent', () => {
     return { el, q, lines, toggled, fixture };
   }
 
-  it('range les lignes Contributeurs, Joueurs, Deezer, et ne crée pas celles sans donnée', () => {
-    const full = render(candidate({ inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, rank: 845_000, artistFans: 4_100_000 }));
-    expect(full.lines()).toEqual(['candidate-data-contributors', 'candidate-data-players', 'candidate-data-deezer']);
+  it('la ligne ne montre ni « nos joueurs » ni Deezer : leurs données sont dans le détail', () => {
+    const { q, lines } = render(candidate({ inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, rank: 845_000, artistFans: 4_100_000 }));
 
-    TestBed.resetTestingModule();
-    expect(render(candidate({ rank: null, artistFans: 4_100_000 })).lines()).toEqual(['candidate-data-deezer']);
-
-    TestBed.resetTestingModule();
-    expect(render(candidate({ rank: 845_000, artistFans: null })).lines()).toEqual(['candidate-data-deezer']);
+    expect(lines()).toEqual([]);
+    for (const id of ['candidate-vote-summary', 'candidate-found', 'candidate-rank-chip', 'candidate-fans', 'source-logo-deezer']) expect(q(id)).toBeNull();
   });
 
-  it('sans fans mais avec un rang, la pastille Deezer reste et montre le rang seul', () => {
-    const { q } = render(candidate({ rank: 1_000_000, artistFans: null }));
-    expect(q('candidate-data-deezer')).not.toBeNull();
-    expect(q('candidate-rank-chip')).not.toBeNull();
-    expect(q('candidate-fans')).toBeNull();
-  });
-
-  it('montre le logo de Deezer, jamais son nom en texte', () => {
-    const { q } = render(candidate({ artistFans: 10 }));
-
-    expect(q('source-logo-deezer')!.getAttribute('src')).toBe('logos/deezer.svg');
-    expect(q('source-logo-deezer')!.getAttribute('alt')).toBe('Deezer');
-  });
-
-  it('abrège le rang et les fans selon la langue (« 846 k », « 4,12 M ») : rang et fans sur la pastille repliée, sans les mots', () => {
-    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }));
-
-    expect(q('candidate-rank-chip')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
-    expect(q('candidate-data-deezer')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
-    expect(q('candidate-data-deezer')!.textContent).not.toContain('admin.candidates.indicator');
-  });
-
-  it('déplié, les pastilles Deezer et YouTube disparaissent : leurs tuiles du détail les remplacent', () => {
+  it('déplié, la pastille YouTube disparaît : sa carte du détail la remplace', () => {
     const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000, youtubeVideoId: 'abc', youtubeState: 'found' }), true, { video: videoDetail(), videosConfigured: true });
 
-    expect(q('candidate-data-deezer')).toBeNull();
     expect(q('candidate-data-youtube')).toBeNull();
     expect(q('candidate-data-youtube-row')).toBeNull();
     expect(q('candidate-fans-detail')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
     expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
-  });
-
-  it('replié, le rang est sur la pastille mais pas son détail', () => {
-    const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000 }));
-
-    expect(q('candidate-rank-chip')).not.toBeNull();
-    expect(q('candidate-rank')).toBeNull();
-  });
-
-  it('le taux de l\'artiste est un pourcentage dans la pastille bleu glace de nos joueurs, avec son nom en infobulle', () => {
-    const { q } = render(candidate({ artistFoundPercent: 62 }));
-
-    expect(q('candidate-found')!.textContent).toContain('admin.candidates.indicator.percent');
-    expect(q('candidate-data-players')!.parentElement!.style.background).toContain('--rgb-sky');
-    expect(q('candidate-data-players')!.getAttribute('title')).toBe('admin.candidates.indicator.foundTitle');
-  });
-
-  it('un vote sous le minimum se lit en gris, « N voix », sans « oui sur total »', () => {
-    const { q } = render(candidate({ inVote: true, voteResultReady: false, votes: { yes: 1, no: 0, unknown: 1 } }));
-
-    expect(q('candidate-vote-summary')!.textContent).toContain('admin.candidates.indicator.voteFew');
-    expect(q('candidate-vote-summary')!.textContent).not.toContain('voteYes');
   });
 
   it('le détail n\'apparaît que déplié : playlists, réponses derrière le taux, proposants', () => {
@@ -133,20 +84,6 @@ describe('CandidateIndicatorsComponent', () => {
     expect(q('candidate-details')).toBeNull();
   });
 
-  it('la pastille Deezer garde sa colonne de PC, à côté de celle de nos joueurs, même seule', () => {
-    const { q } = render(candidate({ rank: 10, artistFans: 5, artistFoundPercent: null }));
-
-    expect(q('candidate-data-deezer')!.parentElement!.className).toContain('lg:w-40');
-  });
-
-  it('la pastille Deezer est un bloc à fond violet léger, même seule, sur téléphone et sur PC', () => {
-    const { q } = render(candidate({ rank: 10, artistFans: 5, artistFoundPercent: null, votes: { yes: 0, no: 0, unknown: 0 } }));
-    const block = q('candidate-data-deezer')!;
-
-    expect(block.style.background).toContain('--rgb-violet');
-    expect(block.style.background).toContain('0.14');
-  });
-
   it('une bande sans aucune donnée ne montre aucune pastille', () => {
     const { lines } = render(candidate({ rank: null, artistFans: null, releaseYear: null }));
 
@@ -156,11 +93,11 @@ describe('CandidateIndicatorsComponent', () => {
   describe('pastille YouTube', () => {
     const withVideo = { youtubeVideoId: 'abc', youtubeState: 'found' as const };
 
-    it('lue : logo et vues en entier avec séparateur, après la pastille Deezer', () => {
+    it('lue : logo et vues en entier avec séparateur, seule sur la ligne', () => {
       const { q, lines } = render(candidate({ ...withVideo, rank: 845_000, artistFans: 4_100_000 }),
         false, { videosConfigured: true, video: videoDetail({ views: 1_873_402_551 }) });
 
-      expect(lines().filter(id => !id!.endsWith('-row'))).toEqual(['candidate-data-deezer', 'candidate-data-youtube']);
+      expect(lines().filter(id => !id!.endsWith('-row'))).toEqual(['candidate-data-youtube']);
       expect(q('candidate-youtube-views')!.textContent!.replace(/\s/g, ' ').trim()).toBe('1 873 402 551');
       expect(q('source-logo-youtube')!.getAttribute('src')).toBe('logos/youtube-logo.png');
       expect(q('candidate-data-youtube')!.style.background).toContain('--rgb-youtube');
@@ -254,24 +191,20 @@ describe('CandidateIndicatorsComponent', () => {
       expect(pending.q('candidate-youtube-panel')).toBeNull();
     });
 
-    it('placement : une seconde rangée sous 2xl, un emplacement fixe dès 2xl, un seul rendu actif', () => {
+    it('placement : une seconde rangée sous lg, un emplacement fixe dès lg, un seul rendu actif', () => {
       const { q, el } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
 
-      expect(q('candidate-youtube-row')!.className).toContain('2xl:hidden');
-      expect(q('candidate-indicators')!.querySelector('.\\32 xl\\:w-52')).not.toBeNull();
+      expect(q('candidate-youtube-row')!.className).toContain('lg:hidden');
+      expect(q('candidate-indicators')!.querySelector('.lg\\:w-52')).not.toBeNull();
       expect(el.querySelectorAll('button')).toHaveLength(2);
     });
 
-    it('colonnes alignées sur PC : chaque emplacement garde sa largeur (shrink-0), « nos joueurs » tient vote et taux, la seconde rangée se cale sous Deezer', () => {
-      const { q } = render(candidate({ ...withVideo, rank: 5, inVote: true, votes: { yes: 1, no: 0, unknown: 1 }, artistFoundPercent: 78 }), false, { videosConfigured: true, video: videoDetail() });
+    it('colonne de PC : la pastille garde son emplacement (shrink-0), calé à gauche', () => {
+      const { q } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
       const slots = Array.from(q('candidate-indicators')!.querySelectorAll(':scope > span')).map(s => s.className);
 
-      expect(slots[0]).toContain('lg:w-40');
       expect(slots[0]).toContain('lg:shrink-0');
-      expect(slots[1]).toContain('lg:shrink-0');
-      expect(slots[2]).toContain('2xl:shrink-0');
-      expect(slots[2]).toContain('justify-start');
-      expect(q('candidate-youtube-row')!.className).toContain('lg:col-start-5');
+      expect(slots[0]).toContain('justify-start');
     });
 
     it('chaque data-testid est unique dans le DOM : la copie de la seconde rangée porte le suffixe -row', () => {
