@@ -549,7 +549,9 @@ jobs:
     runs-on: ubuntu-latest
     # Les secrets du VPS sont ceux de l'Environment `vps`, limité aux branches `main` et `env/staging` (réglages GitHub) :
     # une branche de travail ne peut pas les lire. Cf. docs/exploitation/secrets.md.
-    environment: vps
+    environment:
+      name: vps
+      url: https://inseconds.cc
     # Attend « CI OK », comme deploy-staging (même raison pour always(), cf. plus bas, G6a, #312).
     needs: [ci-ok]
     if: ${{ always() && needs.ci-ok.result == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
@@ -592,7 +594,9 @@ jobs:
     runs-on: ubuntu-latest
     # Les secrets du VPS sont ceux de l'Environment `vps`, limité aux branches `main` et `env/staging` (réglages GitHub) :
     # une branche de travail ne peut pas les lire. Cf. docs/exploitation/secrets.md.
-    environment: vps
+    environment:
+      name: vps
+      url: https://dev.inseconds.cc
     # Attend « CI OK ». `always()` est indispensable : sans lui, le `if` porte un `success()` implicite
     # qui remonte toute la chaîne des `needs`, « CI OK » compris, et un seul job sauté en amont faisait
     # sauter le déploiement alors que « CI OK » était vert (#262 et d'autres n'ont pas été déployés
