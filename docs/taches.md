@@ -39,7 +39,7 @@
 - [ ] Audit accessibilité WCAG 2.1 AA
 - [ ] CGU minimales (les mentions légales sont sur `/legal`)
 
-## Dette connue (Playlists)
+## Dette connue
 
 Les décisions déjà prises vivent dans [`architecture/decisions.md`](architecture/decisions.md).
 

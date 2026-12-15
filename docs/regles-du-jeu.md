@@ -122,7 +122,7 @@ Seuls les morceaux dont l'extrait est **disponible** (`preview_status` = 1, jama
 
 ## Saisie
 
-Il n'y a pas de chrono de saisie : après l'écoute, le joueur répond quand il veut. (Un ancien réglage `Daily:GuessTimerSeconds` n'était appliqué nulle part ; il a été retiré.)
+Il n'y a pas de chrono de saisie : après l'écoute, le joueur répond quand il veut.
 
 ## Série (streak)
 
