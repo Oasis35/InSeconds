@@ -50,6 +50,36 @@ public class DeezerMetricsTests : IDisposable
         new(new DeezerCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), TimeProvider.System, _metrics, logger);
 
     [Fact]
+    public void ChaqueSerieExisteAZeroDesLeDemarrage_PourQueLePremierEvenementSoitCompte()
+    {
+        using var factory = new RecordingMeterFactory();
+        var zeros = new List<(string Instrument, string? Tag)>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, l) =>
+            {
+                if (ReferenceEquals(instrument.Meter.Scope, factory))
+                    l.EnableMeasurementEvents(instrument);
+            },
+        };
+        listener.SetMeasurementEventCallback<long>((instrument, value, tags, _) =>
+        {
+            if (value == 0)
+                zeros.Add((instrument.Name, tags.Length > 0 ? tags[0].Value?.ToString() : null));
+        });
+        listener.Start();
+
+        _ = new DeezerMetrics(factory);
+
+        Assert.Equal(
+            [DeezerMetrics.Passed, DeezerMetrics.Queued, DeezerMetrics.Refused],
+            zeros.Where(z => z.Instrument == DeezerMetrics.RequestsName).Select(z => z.Tag));
+        Assert.Equal(
+            [DeezerMetrics.Hit, DeezerMetrics.Joined, DeezerMetrics.Miss, DeezerMetrics.Stored, DeezerMetrics.NotKept],
+            zeros.Where(z => z.Instrument == DeezerMetrics.PreviewCacheName).Select(z => z.Tag));
+    }
+
+    [Fact]
     public async Task Budget_CompteChaqueIssue_PasseEnFileOuRefuse()
     {
         var options = new DeezerOptions { RequestsPerWindow = 1, MaxQueuedRequests = 1, RequestWindowSeconds = 1 };
