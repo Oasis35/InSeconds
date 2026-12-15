@@ -5,6 +5,7 @@ using InSeconds.Api.Infrastructure.Health;
 using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Infrastructure.Messaging;
 using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Infrastructure.Security;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Infrastructure.Time;
 using InSeconds.Api.Modules.Catalogue;
@@ -53,6 +54,8 @@ public static class ApiComposition
         builder.Services.AddInSecondsAuth(builder.Environment);
         builder.Services.AddInSecondsForwardedHeaders();
         builder.Services.AddInSecondsCors(configuration);
+        // Contrôle d'origine des requêtes qui écrivent : en observation par défaut, relu à chaud (Security:OriginCheck:Mode).
+        builder.Services.AddOptions<OriginCheckOptions>().BindConfiguration(OriginCheckOptions.Section);
         builder.Services.AddInSecondsRateLimiting(configuration,
             httpContext => httpContext.User.FindFirst(PlayerClaims.PlayerId)?.Value);
         builder.Services.AddInSecondsEmail(configuration, builder.Environment);
@@ -85,8 +88,11 @@ public static class ApiComposition
         // En premier : tout ce qui suit (rate limiting, journaux) voit l'IP réelle du joueur.
         app.UseForwardedHeaders();
         app.UseInSecondsSecurityHeaders();
+        app.UseInSecondsPublicBodyLimit();
         app.UseInSecondsErrorHandling();
         app.UseInSecondsCors();
+        // Après le CORS (un OPTIONS passe sans contrôle) et avant l'authentification : une requête d'un autre site n'atteint jamais le cookie.
+        app.UseInSecondsOriginCheck();
         app.UseAuthentication();
         app.UseLegacyCookieTransition();
         app.UsePlayerTelemetry();

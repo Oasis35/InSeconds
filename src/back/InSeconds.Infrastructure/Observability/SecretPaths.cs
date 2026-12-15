@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace InSeconds.Infrastructure.Observability;
 
 /// <summary>
@@ -10,6 +12,12 @@ public sealed class SecretPaths(IEnumerable<string> prefixes)
     public const string Placeholder = "{code}";
 
     private readonly string[] _prefixes = [.. prefixes.Select(prefix => prefix.TrimEnd('/') + "/")];
+
+    // Un motif par préfixe, pour masquer dans un texte libre (message d'erreur, pile) : le segment qui suit le préfixe, jusqu'au premier séparateur.
+    private readonly Regex[] _textPatterns = [.. prefixes.Select(prefix => new Regex(
+        Regex.Escape(prefix.TrimEnd('/') + "/") + @"(?<segment>[^/\s'""`?#&)\]|,;:]+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100)))];
 
     /// <summary>Les sous-chemins qui ne sont pas des codes (« /ranking/new »), laissés tels quels.</summary>
     public IReadOnlySet<string> Keep { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -26,6 +34,25 @@ public sealed class SecretPaths(IEnumerable<string> prefixes)
             return maskedPath == absolutePath ? path : uri.GetLeftPart(UriPartial.Authority) + maskedPath + uri.Query + uri.Fragment;
         }
         return MaskPath(path);
+    }
+
+    /// <summary>
+    /// Masque les codes de lien dans un texte libre (le message d'une exception, une pile) : chaque occurrence d'un préfixe suivi d'un code devient
+    /// <c>préfixe/{code}</c>. Le texte d'une erreur du navigateur peut citer une adresse entière (« Cannot match any routes. URL Segment: … »).
+    /// </summary>
+    public string? MaskText(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return text;
+        var result = text;
+        for (var i = 0; i < _prefixes.Length; i++)
+        {
+            var prefixLength = _prefixes[i].Length;
+            result = _textPatterns[i].Replace(result, match =>
+                Keep.Contains(match.Groups["segment"].Value) ? match.Value : match.Value[..prefixLength] + Placeholder);
+        }
+
+        return result;
     }
 
     private string MaskPath(string path)

@@ -51,7 +51,9 @@ public static class CatalogueModule
             client.BaseAddress = spotify.EffectiveAddress();
             client.Timeout = spotify.EffectiveTimeout();
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; InSeconds)");
-        });
+        })
+        // Le journal HTTP de la plateforme écrit l'adresse complète de chaque appel : retiré, quel que soit le niveau de journalisation (piège 36).
+        .RemoveAllLoggers();
         services.AddScoped<SpotifyPlaylistSource>();
         services.AddScoped<IPlaylistSource, PlaylistSourceRouter>();
         services.AddScoped<EfTrackWaveforms>();
