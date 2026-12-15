@@ -15,6 +15,17 @@ public enum HintKind
     TitleInitials,
 }
 
+/// <summary>Le nom d'un <see cref="HintKind"/> dans les réponses de l'API : le même pour tous les modes, que le front lit.</summary>
+public static class HintKindNames
+{
+    public static string WireName(this HintKind kind) => kind switch
+    {
+        HintKind.Decade => "decade",
+        HintKind.ArtistInitials => "artist_initials",
+        _ => "title_initials",
+    };
+}
+
 /// <summary>Ce qu'un indice a besoin de savoir du morceau : le nom de référence, le titre montré au joueur, l'année de sortie si elle est connue.</summary>
 public sealed record HintSubject(string Artist, string Title, int? ReleaseYear);
 

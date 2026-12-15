@@ -38,15 +38,8 @@ public sealed record PlaylistHintResponse(int Level, IReadOnlyList<PlaylistHintF
     public static PlaylistHintResponse Of(int level, ChallengeTrack track, int hintsRemaining) =>
         new(
             level,
-            [.. TrackHints.Reveal(level, new HintSubject(track.Artist, track.DisplayTitle, null)).Select(f => new PlaylistHintFact(KindName(f.Kind), f.Value))],
+            [.. TrackHints.Reveal(level, new HintSubject(track.Artist, track.DisplayTitle, null)).Select(f => new PlaylistHintFact(f.Kind.WireName(), f.Value))],
             Math.Max(0, hintsRemaining));
-
-    private static string KindName(HintKind kind) => kind switch
-    {
-        HintKind.Decade => "decade",
-        HintKind.ArtistInitials => "artist_initials",
-        _ => "title_initials",
-    };
 }
 
 /// <param name="Tracks">Les extraits frais de chaque morceau (vide si la partie est terminée) ; une adresse vide : Deezer n'en a pas, le joueur passe.</param>
