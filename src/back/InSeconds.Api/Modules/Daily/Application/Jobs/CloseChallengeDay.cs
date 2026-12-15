@@ -118,7 +118,7 @@ public static class CloseChallengeDayHandler
 
 /// <summary>
 /// Tâche <c>daily-close-day</c> (`5 0 * * *`) : expire d'abord les parties restées en cours sur un défi d'un jour
-/// passé (<see cref="ExpireStaleSessions"/>), puis fige les statistiques de l'avant-veille, et de **tout jour plus ancien resté sans
+/// passé (<see cref="ExpireStaleSessions"/>), puis fige les statistiques de la veille, et de **tout jour plus ancien resté sans
 /// photo** (la tâche n'a pas tourné un soir, ou le jour est plus ancien que la tâche). Une étape ou un jour qui échoue n'empêche pas la suite :
 /// la tâche échoue à la fin (`admin.close_day_failed`), le reste est fait.
 /// </summary>
@@ -147,7 +147,7 @@ public sealed class DailyCloseDayJob(IMessageBus bus, IGameCalendar calendar, ID
         }
 
         var days = await stats.ListUnfrozenChallengesAsync(CloseChallengeDayHandler.LastClosableDay(calendar), cancellationToken);
-        // Un jour qui échoue (le plus ancien passe toujours en premier) ne doit pas empêcher de figer les suivants, l'avant-veille comprise.
+        // Un jour qui échoue (le plus ancien passe toujours en premier) ne doit pas empêcher de figer les suivants, la veille comprise.
         var (closed, failedDays) = await CloseChallengeDayHandler.CloseDaysAsync(bus, days.Select(d => d.Date), logger, cancellationToken);
         if (failedDays.Count > 0)
             failed.AddRange(failedDays.Select(Label));

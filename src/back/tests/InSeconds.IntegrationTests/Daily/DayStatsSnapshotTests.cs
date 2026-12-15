@@ -15,7 +15,7 @@ namespace InSeconds.IntegrationTests.Daily;
 /// </summary>
 public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    // Aujourd'hui : 5 octobre ; l'avant-veille (dernier jour qu'on peut figer) : le 3.
+    // Aujourd'hui : 5 octobre ; l'avant-veille (un jour figé comme les autres) : le 3.
     private static readonly DateOnly Closable = Today.AddDays(-2);
 
     private GameApi _game = null!;

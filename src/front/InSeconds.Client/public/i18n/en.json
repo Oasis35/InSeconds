@@ -1506,7 +1506,7 @@
       "rateNone": "no game settled in the period (completed out of started, games in progress excluded).",
       "abandonedDef": "the player tapped \"Give up\".",
       "expiredDef": "game left in progress on a past challenge, without giving up.",
-      "pendingDef": "game not settled yet: the player can still finish it (today, yesterday).",
+      "pendingDef": "game not settled yet: the player can still finish it (today).",
       "scoresTitle": "Median score per day",
       "scoresHint": "Median of the games completed that day. A day with no completed game has no bar.",
       "monthChallenges": "{{ month }} challenges",

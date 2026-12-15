@@ -19,7 +19,7 @@ public sealed record AdminChallengeTrackStats(
 
 /// <param name="PendingCount">En cours : 0 pour un jour passé, replié sur <paramref name="ExpiredCount"/>.</param>
 /// <param name="AbandonedCount">Clic explicite sur « Abandonner ».</param>
-/// <param name="ComputedAt">Date du calcul de la photo figée ; vide quand les chiffres sont calculés en direct (la veille et le jour même).</param>
+/// <param name="ComputedAt">Date du calcul de la photo figée ; vide quand les chiffres sont calculés en direct (le jour même, et la veille avant 0 h 05).</param>
 /// <param name="CanRecompute">La photo peut être refaite (la veille et avant) : le bouton « recalculer » de l'admin.</param>
 /// <param name="MaxPossibleScore">Nombre de morceaux × meilleur palier ce jour-là : la borne haute de l'égaliseur.</param>
 /// <param name="ScoreDistribution">L'égaliseur des scores des parties terminées (le même que celui du joueur), en nombres de joueurs.</param>

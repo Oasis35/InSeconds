@@ -5,7 +5,7 @@ namespace InSeconds.Api.Modules.Daily.Application;
 
 /// <summary>
 /// Les jours passés publiés, du plus récent au plus ancien, un par ligne du plan du site. <c>lastmod</c> d'un jour : la date de calcul de sa
-/// photo figée (<c>daily-close-day</c> à J+2, ou un recalcul de l'admin), aujourd'hui tant qu'il est calculé en direct.
+/// photo figée (<c>daily-close-day</c> à 0 h 05 le lendemain, ou un recalcul de l'admin), aujourd'hui tant qu'il est calculé en direct.
 /// </summary>
 public sealed class DailySitemapContributor(IDailyStatsQueries stats, IGameCalendar calendar) : ISitemapContributor
 {

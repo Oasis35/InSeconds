@@ -1506,7 +1506,7 @@
       "rateNone": "aucune partie tranchée sur la période (terminées sur commencées, hors parties en cours).",
       "abandonedDef": "le joueur a cliqué sur « Abandonner ».",
       "expiredDef": "partie laissée en cours sur un défi passé, sans abandon.",
-      "pendingDef": "partie pas encore tranchée : le joueur peut encore la finir (aujourd'hui, la veille).",
+      "pendingDef": "partie pas encore tranchée : le joueur peut encore la finir (aujourd'hui).",
       "scoresTitle": "Score médian par jour",
       "scoresHint": "Médiane des parties terminées du jour. Un jour sans partie terminée n'a pas de barre.",
       "monthChallenges": "Les défis de {{ month }}",
