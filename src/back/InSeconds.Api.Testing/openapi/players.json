@@ -1507,61 +1507,61 @@
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Modules.Players.Application.ListRegisteredPlayersEndpoint"
+      "name": "ListRegisteredPlayersEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.GetAudienceEndpoint"
+      "name": "GetAudienceEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.ResetPseudoEndpoint"
+      "name": "ResetPseudoEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.CreateGuestEndpoint"
+      "name": "CreateGuestEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.LogoutEndpoint"
+      "name": "LogoutEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.ListDevicesEndpoint"
+      "name": "ListDevicesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.RevokeDeviceEndpoint"
+      "name": "RevokeDeviceEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.RevokeOtherDevicesEndpoint"
+      "name": "RevokeOtherDevicesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.GetMeEndpoint"
+      "name": "GetMeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.ListPermissionDefinitionsEndpoint"
+      "name": "ListPermissionDefinitionsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.GrantPermissionEndpoint"
+      "name": "GrantPermissionEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.RevokePermissionEndpoint"
+      "name": "RevokePermissionEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.ExportMyDataEndpoint"
+      "name": "ExportMyDataEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.DeleteMyAccountEndpoint"
+      "name": "DeleteMyAccountEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.UpdatePseudoEndpoint"
+      "name": "UpdatePseudoEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.RequestEmailChangeEndpoint"
+      "name": "RequestEmailChangeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.ConfirmEmailChangeEndpoint"
+      "name": "ConfirmEmailChangeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.RequestMagicLinkEndpoint"
+      "name": "RequestMagicLinkEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Players.Application.VerifyMagicLinkEndpoint"
+      "name": "VerifyMagicLinkEndpoint"
     }
   ]
 }

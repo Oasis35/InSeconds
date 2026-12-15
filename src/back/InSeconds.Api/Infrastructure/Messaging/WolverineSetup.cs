@@ -38,6 +38,9 @@ public static class WolverineSetup
         // Sous WebApplicationFactory, l'assembly d'entrée est celui des tests.
         opts.ApplicationAssembly = typeof(Program).Assembly;
 
+        // Le nom de l'utilisateur ne voyage pas dans les en-têtes des messages stockés (le cookie n'en porte pas, mais rien ne doit le laisser passer).
+        opts.EnableRelayOfUserName = false;
+
         opts.PersistMessagesWithPostgresql(
             DatabaseServiceCollectionExtensions.WithExtensionsSearchPath(connectionString), DbSchemas.Messaging);
         opts.UseEntityFrameworkCoreTransactions();
@@ -101,7 +104,7 @@ public static class WolverineSetup
         // La création d'un compte appelle ce que chaque mode ajoute (plusieurs IAccountCreationHook enregistrés, dont le gel de Daily) : les tests les
         // remplacent (RecordingStreakGrants), et le code commité, qu'ils relisent, construirait sinon DailyStreakGrants en dur.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Players.Application.AccountSignIn>();
-        // Compilateur à l'exécution (Wolverine 6 ne l'embarque plus), branché partout : il compile tout en développement
+        // Compilateur à l'exécution (Wolverine ne l'embarque pas), branché partout : il compile tout en développement
         // (Dynamic) et, en test (Auto), les seuls handlers absents d'Internal/Generated. En prod et en staging (Static),
         // le code de Internal/Generated est lu tel quel.
         opts.UseRuntimeCompilation();
@@ -133,6 +136,9 @@ public static class WolverineSetup
         app.MapWolverineEndpoints(opts =>
         {
             opts.UseFluentValidationProblemDetailMiddleware();
+            // Aucune entité n'a de jeton de concurrence optimiste : la V7 documenterait sinon un 409 « Conflict » que ces routes ne renvoient
+            // jamais. Les vrais conflits (unicité) ont leurs propres 409 et codes (UniqueViolationExceptionHandler).
+            opts.DoNotMapConcurrencyFailuresToConflict();
             // Tout /api/admin exige la policy Admin : un endpoint admin ne peut pas être oublié.
             opts.ConfigureEndpoints(chain =>
             {

@@ -1950,46 +1950,46 @@
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint"
+      "name": "CreatePlaylistChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint"
+      "name": "RedrawPlaylistChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.CreateHandMadePlaylistEndpoint"
+      "name": "CreateHandMadePlaylistEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.SearchHandMadeTracksEndpoint"
+      "name": "SearchHandMadeTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.MyPlaylistsEndpoint"
+      "name": "MyPlaylistsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint"
+      "name": "GetPlaylistChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint"
+      "name": "GetPlaylistPreviewsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint"
+      "name": "StartPlaylistSessionEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.UpdatePlaylistListeningEndpoint"
+      "name": "UpdatePlaylistListeningEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.AbandonPlaylistSessionEndpoint"
+      "name": "AbandonPlaylistSessionEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.RequestPlaylistHintEndpoint"
+      "name": "RequestPlaylistHintEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.SubmitPlaylistAnswerEndpoint"
+      "name": "SubmitPlaylistAnswerEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.SearchPoolTracksEndpoint"
+      "name": "SearchPoolTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.AddPoolTrackEndpoint"
+      "name": "AddPoolTrackEndpoint"
     }
   ]
 }

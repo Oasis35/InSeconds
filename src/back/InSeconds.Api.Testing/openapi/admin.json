@@ -5,6 +5,26 @@
     "version": "v2"
   },
   "paths": {
+    "/api/admin/system": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getSystemInfo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/jobs/last-runs": {
       "get": {
         "tags": [
@@ -21,26 +41,6 @@
                   "items": {
                     "$ref": "#/components/schemas/JobLastRun"
                   }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/system": {
-      "get": {
-        "tags": [
-          "Admin"
-        ],
-        "operationId": "getSystemInfo",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemInfoResponse"
                 }
               }
             }
@@ -201,10 +201,10 @@
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Infrastructure.Operations.GetSystemInfoEndpoint"
+      "name": "GetSystemInfoEndpoint"
     },
     {
-      "name": "InSeconds.Api.Infrastructure.Jobs.GetJobLastRunsEndpoint"
+      "name": "GetJobLastRunsEndpoint"
     }
   ]
 }

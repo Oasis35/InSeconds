@@ -22,26 +22,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TrackSummary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -68,6 +48,26 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackSummary"
                 }
               }
             }
@@ -112,6 +112,16 @@
           }
         ],
         "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -127,16 +137,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -164,6 +164,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -173,16 +183,6 @@
                   "items": {
                     "$ref": "#/components/schemas/CandidateItem"
                   }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -280,22 +280,22 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AddCandidatesResult"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddCandidatesResult"
                 }
               }
             }
@@ -321,26 +321,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidatePreview"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -363,6 +343,26 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -411,16 +411,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VideoPreview"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -447,6 +437,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoPreview"
                 }
               }
             }
@@ -482,16 +482,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidateVideoDetail"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -531,6 +521,16 @@
                 }
               }
             }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateVideoDetail"
+                }
+              }
+            }
           }
         }
       },
@@ -554,8 +554,8 @@
           "204": {
             "description": "No Content"
           },
-          "400": {
-            "description": "Bad Request",
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -564,8 +564,8 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found",
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -584,6 +584,16 @@
         ],
         "operationId": "findClips",
         "responses": {
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -596,16 +606,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -652,22 +652,22 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContributionsSwitchResponse"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionsSwitchResponse"
                 }
               }
             }
@@ -722,29 +722,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContribTrackResult"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -774,23 +751,16 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/catalogue/contrib/status": {
-      "get": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "contribStatus",
-        "responses": {
+          },
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContribStatusResponse"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContribTrackResult"
+                  }
                 }
               }
             }
@@ -804,9 +774,39 @@
                 }
               }
             }
-          },
+          }
+        }
+      }
+    },
+    "/api/catalogue/contrib/status": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "contribStatus",
+        "responses": {
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContribStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -835,26 +835,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProposalReceipt"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -884,6 +864,26 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalReceipt"
+                }
+              }
+            }
           }
         }
       },
@@ -893,6 +893,16 @@
         ],
         "operationId": "contribListProposals",
         "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -908,16 +918,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -950,16 +950,6 @@
           "204": {
             "description": "No Content"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -972,6 +962,16 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1001,26 +1001,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidatePreview"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -1060,6 +1040,26 @@
                 }
               }
             }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -1082,19 +1082,6 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -1107,6 +1094,19 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1144,12 +1144,12 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "404": {
+            "description": "Not Found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TrackSummary"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1164,12 +1164,12 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found",
+          "200": {
+            "description": "OK",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/TrackSummary"
                 }
               }
             }
@@ -1203,26 +1203,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TrackSummary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -1259,6 +1239,26 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackSummary"
                 }
               }
             }
@@ -1303,12 +1303,12 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "404": {
+            "description": "Not Found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecheckTrackPreviewsResponse"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1323,12 +1323,12 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found",
+          "200": {
+            "description": "OK",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/RecheckTrackPreviewsResponse"
                 }
               }
             }
@@ -1352,6 +1352,16 @@
           }
         ],
         "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -1361,16 +1371,6 @@
                   "items": {
                     "$ref": "#/components/schemas/TrackSuggestion"
                   }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1406,26 +1406,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TrackDisabledResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -1438,6 +1418,26 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDisabledResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1486,16 +1486,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckedPlaylist"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -1525,6 +1515,16 @@
                 }
               }
             }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckedPlaylist"
+                }
+              }
+            }
           }
         }
       }
@@ -1546,16 +1546,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FollowedPlaylistItem"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -1592,6 +1582,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowedPlaylistItem"
                 }
               }
             }
@@ -1640,6 +1640,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -1649,13 +1659,33 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/sources/youtube-settings": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "updateYoutubeSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateYoutubeSettings"
+              }
+            }
           },
-          "400": {
-            "description": "Bad Request",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                  "$ref": "#/components/schemas/YoutubeSettingsResponse"
                 }
               }
             }
@@ -1721,12 +1751,12 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "409": {
+            "description": "Conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ThemeItem"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1741,12 +1771,12 @@
               }
             }
           },
-          "409": {
-            "description": "Conflict",
+          "200": {
+            "description": "OK",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/ThemeItem"
                 }
               }
             }
@@ -1782,26 +1812,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ThemeItem"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -1818,6 +1828,26 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeItem"
                 }
               }
             }
@@ -1841,19 +1871,6 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -1866,6 +1883,19 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1895,6 +1925,16 @@
           }
         ],
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -1907,16 +1947,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1956,6 +1986,16 @@
           "required": true
         },
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "204": {
             "description": "No Content"
           },
@@ -1965,16 +2005,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -2010,11 +2040,8 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2023,8 +2050,11 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found",
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2053,12 +2083,12 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "404": {
+            "description": "Not Found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssignTracksToThemesResult"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -2073,12 +2103,12 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found",
+          "200": {
+            "description": "OK",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/AssignTracksToThemesResult"
                 }
               }
             }
@@ -2121,22 +2151,22 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VotesSwitchResponse"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VotesSwitchResponse"
                 }
               }
             }
@@ -2161,22 +2191,22 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmitCandidatesToVoteResult"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitCandidatesToVoteResult"
                 }
               }
             }
@@ -2201,26 +2231,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SendTrackToVoteResult"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -2250,6 +2260,26 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendTrackToVoteResult"
+                }
+              }
+            }
           }
         }
       }
@@ -2261,6 +2291,16 @@
         ],
         "operationId": "contribListVotes",
         "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -2283,16 +2323,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
           }
         }
       }
@@ -2304,6 +2334,16 @@
         ],
         "operationId": "contribCountVotes",
         "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -2316,16 +2356,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2368,16 +2398,6 @@
           "204": {
             "description": "No Content"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -2394,6 +2414,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -2419,26 +2449,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CandidatePreview"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -2468,33 +2478,23 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/admin/catalogue/sources/youtube-settings": {
-      "put": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "updateYoutubeSettings",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateYoutubeSettings"
-              }
-            }
           },
-          "required": true
-        },
-        "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/YoutubeSettingsResponse"
+                  "$ref": "#/components/schemas/CandidatePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -3232,6 +3232,32 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "LastSuggestionResponse": {
+        "required": [
+          "at",
+          "added",
+          "seen",
+          "sasFull"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sasFull": {
+            "type": "boolean"
           }
         }
       },
@@ -4074,6 +4100,21 @@
           }
         }
       },
+      "UpdateYoutubeSettings": {
+        "required": [
+          "enabled",
+          "findClipsEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "findClipsEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "VideoLink": {
         "required": [
           "value"
@@ -4264,6 +4305,21 @@
           }
         }
       },
+      "YoutubeSettingsResponse": {
+        "required": [
+          "enabled",
+          "findClipsEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "findClipsEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "YoutubeSourceStatus": {
         "required": [
           "configured",
@@ -4292,224 +4348,168 @@
             "format": "int32"
           }
         }
-      },
-      "UpdateYoutubeSettings": {
-        "required": [
-          "enabled",
-          "findClipsEnabled"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "findClipsEnabled": {
-            "type": "boolean"
-          }
-        }
-      },
-      "YoutubeSettingsResponse": {
-        "required": [
-          "enabled",
-          "findClipsEnabled"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "findClipsEnabled": {
-            "type": "boolean"
-          }
-        }
-      },
-      "LastSuggestionResponse": {
-        "required": [
-          "at",
-          "added",
-          "seen",
-          "sasFull"
-        ],
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "added": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "seen": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "sasFull": {
-            "type": "boolean"
-          }
-        }
       }
     }
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.AddTrackEndpoint"
+      "name": "AddTrackEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetTracksEndpoint"
+      "name": "GetTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.AdminDeezerSearchEndpoint"
+      "name": "AdminDeezerSearchEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ListCandidatesEndpoint"
+      "name": "ListCandidatesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.RereadCandidatesEndpoint"
+      "name": "RereadCandidatesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.RereadFansEndpoint"
+      "name": "RereadFansEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.DismissCandidatesEndpoint"
+      "name": "DismissCandidatesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.AddCandidatesEndpoint"
+      "name": "AddCandidatesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint"
+      "name": "GetCandidatePreviewEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ListCandidateVideosEndpoint"
+      "name": "ListCandidateVideosEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.PreviewVideoEndpoint"
+      "name": "PreviewVideoEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.SetCandidateVideoEndpoint"
+      "name": "SetCandidateVideoEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.RemoveCandidateVideoEndpoint"
+      "name": "RemoveCandidateVideoEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.FindClipsEndpoint"
+      "name": "FindClipsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetContributionsSettingsEndpoint"
+      "name": "GetContributionsSettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateContributionsSettingsEndpoint"
+      "name": "UpdateContributionsSettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetContributorEndpoint"
+      "name": "GetContributorEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ContribSearchEndpoint"
+      "name": "ContribSearchEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint"
+      "name": "ContribStatusEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ProposeTrackEndpoint"
+      "name": "ProposeTrackEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ListProposalsEndpoint"
+      "name": "ListProposalsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.WithdrawProposalEndpoint"
+      "name": "WithdrawProposalEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetProposalPreviewEndpoint"
+      "name": "GetProposalPreviewEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.DeleteTrackEndpoint"
+      "name": "DeleteTrackEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.RenameTrackEndpoint"
+      "name": "RenameTrackEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateTrackEndpoint"
+      "name": "UpdateTrackEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetCatalogueHealthEndpoint"
+      "name": "GetCatalogueHealthEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.RecheckTrackPreviewsEndpoint"
+      "name": "RecheckTrackPreviewsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.SearchTracksEndpoint"
+      "name": "SearchTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.SetTrackDisabledEndpoint"
+      "name": "SetTrackDisabledEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetSourcesEndpoint"
+      "name": "GetSourcesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.CheckPlaylistEndpoint"
+      "name": "CheckPlaylistEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.FollowPlaylistEndpoint"
+      "name": "FollowPlaylistEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.UnfollowPlaylistEndpoint"
+      "name": "UnfollowPlaylistEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateSourcesSettingsEndpoint"
+      "name": "UpdateSourcesSettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateYoutubeSettingsEndpoint"
+      "name": "UpdateYoutubeSettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.RunSuggestionsEndpoint"
+      "name": "RunSuggestionsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ListThemesEndpoint"
+      "name": "ListThemesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.AddThemeEndpoint"
+      "name": "AddThemeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.RenameThemeEndpoint"
+      "name": "RenameThemeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.DeleteThemeEndpoint"
+      "name": "DeleteThemeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ClearThemeEndpoint"
+      "name": "ClearThemeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.SetThemeIconEndpoint"
+      "name": "SetThemeIconEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.SetTrackThemesEndpoint"
+      "name": "SetTrackThemesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.AssignTracksToThemesEndpoint"
+      "name": "AssignTracksToThemesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetVotesSettingsEndpoint"
+      "name": "GetVotesSettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.UpdateVotesSettingsEndpoint"
+      "name": "UpdateVotesSettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.SubmitCandidatesToVoteEndpoint"
+      "name": "SubmitCandidatesToVoteEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.SendTrackToVoteEndpoint"
+      "name": "SendTrackToVoteEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.ListVotesEndpoint"
+      "name": "ListVotesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.CountVotesEndpoint"
+      "name": "CountVotesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.CastVoteEndpoint"
+      "name": "CastVoteEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Catalogue.Application.GetVotePreviewEndpoint"
+      "name": "GetVotePreviewEndpoint"
     }
   ]
 }

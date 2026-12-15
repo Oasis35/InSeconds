@@ -1713,61 +1713,61 @@
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Modules.Social.Application.ListAdminGroupsEndpoint"
+      "name": "ListAdminGroupsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.ListAdminGroupMembersEndpoint"
+      "name": "ListAdminGroupMembersEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.TransferAdminGroupOwnerEndpoint"
+      "name": "TransferAdminGroupOwnerEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.RemoveAdminGroupMemberEndpoint"
+      "name": "RemoveAdminGroupMemberEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.RenameAdminGroupEndpoint"
+      "name": "RenameAdminGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.ResetAdminGroupNameEndpoint"
+      "name": "ResetAdminGroupNameEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.DeleteAdminGroupEndpoint"
+      "name": "DeleteAdminGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.ListMyGroupsEndpoint"
+      "name": "ListMyGroupsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.CreateGroupEndpoint"
+      "name": "CreateGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.GetGroupEndpoint"
+      "name": "GetGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.DeleteGroupEndpoint"
+      "name": "DeleteGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.GetGroupScoresEndpoint"
+      "name": "GetGroupScoresEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.GetGroupDayScoresEndpoint"
+      "name": "GetGroupDayScoresEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.GetInvitationEndpoint"
+      "name": "GetInvitationEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.JoinGroupEndpoint"
+      "name": "JoinGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.LeaveGroupEndpoint"
+      "name": "LeaveGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.RenameGroupEndpoint"
+      "name": "RenameGroupEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.TransferGroupOwnerEndpoint"
+      "name": "TransferGroupOwnerEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Social.Application.RotateInviteCodeEndpoint"
+      "name": "RotateInviteCodeEndpoint"
     }
   ]
 }
