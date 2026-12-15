@@ -65,125 +65,72 @@ namespace Internal.Generated.WolverineHandlers
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             var submitAnswerValidator = new InSeconds.Api.Modules.Daily.Application.SubmitAnswerValidator(_dailyRules);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint").SetTag("http.route", "/api/daily/sessions/{id}/answers").SetTag("http.request.method", "POST");
+            // Reading the request body via JSON deserialization
+            var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Daily.Application.SubmitAnswer>(httpContext);
+            if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
+            
+            // Execute FluentValidation validators
+            var result1 = await Wolverine.Http.FluentValidation.Internals.FluentValidationHttpExecutor.ExecuteOne<InSeconds.Api.Modules.Daily.Application.SubmitAnswer>(submitAnswerValidator, _problemDetailSourceOfSubmitAnswer, request).ConfigureAwait(false);
+
+            // Evaluate whether or not the execution should be stopped based on the IResult value
+            if (result1 != null && !(result1 is Wolverine.Http.WolverineContinue))
+            {
+                await result1.ExecuteAsync(httpContext).ConfigureAwait(false);
+                return;
+            }
+
+            
+            // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
+            var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
+            await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
+            // Start the actual database transaction if one does not already exist
+            if (inSecondsDbContext.Database.CurrentTransaction == null)
+            {
+                await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
+            }
+
             try
             {
-                // Reading the request body via JSON deserialization
-                var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Daily.Application.SubmitAnswer>(httpContext);
-                if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
+                string id_rawValue = (string?)httpContext.GetRouteValue("id");
+                int id = default;
+
+                if (id_rawValue != null && int.TryParse(id_rawValue, System.Globalization.CultureInfo.InvariantCulture, out id))
+                {
+                }
+                else
+                {
+                    httpContext.Response.StatusCode = 404;
+                    return;
+                }
+
+                var answerAttempt = await InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint.LoadAsync(id, request, claimsCurrentPlayer, efDailyStore, efTrackDirectory, httpContext.RequestAborted).ConfigureAwait(false);
+                var problemDetails2 = InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint.Validate(request, answerAttempt, _dailyRules, _answerMatcher, _gameCalendar);
+                // Evaluate whether the processing should stop if there are any problems
+                if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))
+                {
+                    await WriteProblems(problemDetails2, httpContext).ConfigureAwait(false);
+                    return;
+                }
+
                 
-                // Execute FluentValidation validators
-                var result1 = await Wolverine.Http.FluentValidation.Internals.FluentValidationHttpExecutor.ExecuteOne<InSeconds.Api.Modules.Daily.Application.SubmitAnswer>(submitAnswerValidator, _problemDetailSourceOfSubmitAnswer, request).ConfigureAwait(false);
-
-                // Evaluate whether or not the execution should be stopped based on the IResult value
-                if (result1 != null && !(result1 is Wolverine.Http.WolverineContinue))
-                {
-                    await result1.ExecuteAsync(httpContext).ConfigureAwait(false);
-                    return;
-                }
+                // The actual HTTP request handler execution
+                var submitAnswerResponse_response = await InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint.Post(request, answerAttempt, efDailyStore, efDailyQueries, efPlayerDirectory, _dailyRules, _answerMatcher, _gameCalendar, _dailyMetrics, _loggerOfSubmitAnswerResponse, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
-                // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
-                var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
-                await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
-                // Start the actual database transaction if one does not already exist
-                if (inSecondsDbContext.Database.CurrentTransaction == null)
-                {
-                    await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
-                }
+                // Added by EF Core Transaction Middleware
+                var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
 
-                try
-                {
-                    string id_rawValue = (string?)httpContext.GetRouteValue("id");
-                    int id = default;
-
-                    if (id_rawValue != null && int.TryParse(id_rawValue, System.Globalization.CultureInfo.InvariantCulture, out id))
-                    {
-                    }
-                    else
-                    {
-                        httpContext.Response.StatusCode = 404;
-                        return;
-                    }
-
-                    var answerAttempt = await InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint.LoadAsync(id, request, claimsCurrentPlayer, efDailyStore, efTrackDirectory, httpContext.RequestAborted).ConfigureAwait(false);
-                    var problemDetails2 = InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint.Validate(request, answerAttempt, _dailyRules, _answerMatcher, _gameCalendar);
-                    // Evaluate whether the processing should stop if there are any problems
-                    if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))
-                    {
-                        await WriteProblems(problemDetails2, httpContext).ConfigureAwait(false);
-                        return;
-                    }
-
-                    
-                    // The actual HTTP request handler execution
-                    var submitAnswerResponse_response = await InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint.Post(request, answerAttempt, efDailyStore, efDailyQueries, efPlayerDirectory, _dailyRules, _answerMatcher, _gameCalendar, _dailyMetrics, _loggerOfSubmitAnswerResponse, httpContext.RequestAborted).ConfigureAwait(false);
-
-                    
-                    // Added by EF Core Transaction Middleware
-                    var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
-
-                    // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
-                    await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
-                    // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
-                    await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
-                    // Writing the response body to JSON because this was the first 'return variable' in the method signature
-                    await WriteJsonAsync(httpContext, submitAnswerResponse_response, 404);
-                }
-                catch (System.Exception)
-                {
-                    await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
-                    throw;
-                }
+                // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
+                await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
+                // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
+                await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
+                // Writing the response body to JSON because this was the first 'return variable' in the method signature
+                await WriteJsonAsync(httpContext, submitAnswerResponse_response, 404);
             }
-            catch (JasperFx.Events.StreamLockedException streamLockedException)
+            catch (System.Exception)
             {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(streamLockedException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (System.AggregateException aggregateException) when (Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnExceptionFilter(aggregateException))
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(aggregateException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (JasperFx.ConcurrencyException concurrencyException)
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(concurrencyException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (JasperFx.Events.ExistingStreamIdCollisionException existingStreamIdCollisionException)
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(existingStreamIdCollisionException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (JasperFx.Events.DuplicateNaturalKeyException duplicateNaturalKeyException)
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(duplicateNaturalKeyException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
+                await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
+                throw;
             }
         }
     }

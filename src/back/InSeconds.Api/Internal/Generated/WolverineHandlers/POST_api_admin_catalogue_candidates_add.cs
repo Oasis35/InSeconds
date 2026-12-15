@@ -49,109 +49,56 @@ namespace Internal.Generated.WolverineHandlers
             var efCandidateStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCandidateStore(inSecondsDbContext, _timeProvider);
             var efCatalogueStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.AddCandidatesEndpoint").SetTag("http.route", "/api/admin/catalogue/candidates/add").SetTag("http.request.method", "POST");
+            // Reading the request body via JSON deserialization
+            var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Catalogue.Application.AddCandidates>(httpContext);
+            if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
+            
+            // Execute FluentValidation validators
+            var result1 = await Wolverine.Http.FluentValidation.Internals.FluentValidationHttpExecutor.ExecuteOne<InSeconds.Api.Modules.Catalogue.Application.AddCandidates>(_validatorOfAddCandidates, _problemDetailSourceOfAddCandidates, request).ConfigureAwait(false);
+
+            // Evaluate whether or not the execution should be stopped based on the IResult value
+            if (result1 != null && !(result1 is Wolverine.Http.WolverineContinue))
+            {
+                await result1.ExecuteAsync(httpContext).ConfigureAwait(false);
+                return;
+            }
+
+            
+            // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
+            var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
+            await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
+            // Start the actual database transaction if one does not already exist
+            if (inSecondsDbContext.Database.CurrentTransaction == null)
+            {
+                await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
+            }
+
             try
             {
-                // Reading the request body via JSON deserialization
-                var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Catalogue.Application.AddCandidates>(httpContext);
-                if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
+                var candidatesAddPlan = await InSeconds.Api.Modules.Catalogue.Application.AddCandidatesEndpoint.LoadAsync(request, efCatalogueStore, efCandidateStore, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 
-                // Execute FluentValidation validators
-                var result1 = await Wolverine.Http.FluentValidation.Internals.FluentValidationHttpExecutor.ExecuteOne<InSeconds.Api.Modules.Catalogue.Application.AddCandidates>(_validatorOfAddCandidates, _problemDetailSourceOfAddCandidates, request).ConfigureAwait(false);
-
-                // Evaluate whether or not the execution should be stopped based on the IResult value
-                if (result1 != null && !(result1 is Wolverine.Http.WolverineContinue))
-                {
-                    await result1.ExecuteAsync(httpContext).ConfigureAwait(false);
-                    return;
-                }
+                // The actual HTTP request handler execution
+                (var addCandidatesResult_response, var outgoingMessages) = InSeconds.Api.Modules.Catalogue.Application.AddCandidatesEndpoint.Post(request, candidatesAddPlan, _optionsMonitorOfRefreshOptions, _timeProvider);
 
                 
-                // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
-                var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
-                await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
-                // Start the actual database transaction if one does not already exist
-                if (inSecondsDbContext.Database.CurrentTransaction == null)
-                {
-                    await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
-                }
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(outgoingMessages).ConfigureAwait(false);
 
-                try
-                {
-                    var candidatesAddPlan = await InSeconds.Api.Modules.Catalogue.Application.AddCandidatesEndpoint.LoadAsync(request, efCatalogueStore, efCandidateStore, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
-                    
-                    // The actual HTTP request handler execution
-                    (var addCandidatesResult_response, var outgoingMessages) = InSeconds.Api.Modules.Catalogue.Application.AddCandidatesEndpoint.Post(request, candidatesAddPlan, _optionsMonitorOfRefreshOptions, _timeProvider);
+                
+                // Added by EF Core Transaction Middleware
+                var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
 
-                    
-                    // Outgoing, cascaded message
-                    await messageContext.EnqueueCascadingAsync(outgoingMessages).ConfigureAwait(false);
-
-                    
-                    // Added by EF Core Transaction Middleware
-                    var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
-
-                    // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
-                    await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
-                    // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
-                    await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
-                    // Writing the response body to JSON because this was the first 'return variable' in the method signature
-                    await WriteJsonAsync(httpContext, addCandidatesResult_response, 404);
-                }
-                catch (System.Exception)
-                {
-                    await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
-                    throw;
-                }
+                // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
+                await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
+                // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
+                await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
+                // Writing the response body to JSON because this was the first 'return variable' in the method signature
+                await WriteJsonAsync(httpContext, addCandidatesResult_response, 404);
             }
-            catch (JasperFx.Events.StreamLockedException streamLockedException)
+            catch (System.Exception)
             {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(streamLockedException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (System.AggregateException aggregateException) when (Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnExceptionFilter(aggregateException))
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(aggregateException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (JasperFx.ConcurrencyException concurrencyException)
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(concurrencyException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (JasperFx.Events.ExistingStreamIdCollisionException existingStreamIdCollisionException)
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(existingStreamIdCollisionException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
-            }
-            catch (JasperFx.Events.DuplicateNaturalKeyException duplicateNaturalKeyException)
-            {
-                var onExceptionProblemDetails = Wolverine.Http.Runtime.ConcurrencyExceptionMiddleware.OnException(duplicateNaturalKeyException, _wolverineHttpOptions);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(onExceptionProblemDetails, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(onExceptionProblemDetails, httpContext).ConfigureAwait(false);
-                    return;
-                }
+                await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
+                throw;
             }
         }
     }
