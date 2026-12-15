@@ -243,11 +243,11 @@ internal static class PlaylistsProblems
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLimitReached, "Tous les indices de ce défi sont pris.");
 
     /// <summary>Pourquoi on ne peut pas agir sur ce morceau maintenant, ou rien si c'est le morceau en cours.</summary>
-    public static ProblemDetails? ForTurn(PlayTurn turn) => turn switch
+    public static ProblemDetails? ForTurn(TrackTurn turn) => turn switch
     {
-        PlayTurn.Current => null,
-        PlayTurn.AlreadyAnswered => AlreadyAnswered(),
-        PlayTurn.NotYet => TrackLockNotReleased(),
+        TrackTurn.Current => null,
+        TrackTurn.AlreadyAnswered => AlreadyAnswered(),
+        TrackTurn.NotYet => TrackLockNotReleased(),
         _ => InvalidAnswer(),
     };
 
