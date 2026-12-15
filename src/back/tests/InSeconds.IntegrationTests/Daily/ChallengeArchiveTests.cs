@@ -11,8 +11,8 @@ using static InSeconds.IntegrationTests.Daily.DailyApi;
 namespace InSeconds.IntegrationTests.Daily;
 
 /// <summary>
-/// Les réponses des jours passés (#407) : publiées dès le lendemain, jamais le jour même ; la veille calculée en direct, J-2 et avant lus dans la
-/// photo figée. Que des pourcentages, et rien sous 5 joueurs ; la partie du joueur passe par une route à part, jamais mise en cache.
+/// Les réponses des jours passés (#407) : publiées dès le lendemain, jamais le jour même ; la veille et avant lues dans la photo figée (la veille
+/// calculée en direct entre minuit et 0 h 05). Que des pourcentages, et rien sous 5 joueurs ; la partie du joueur passe par une route à part, jamais mise en cache.
 /// </summary>
 public class ChallengeArchiveTests(PostgresFixture postgres) : IAsyncLifetime
 {

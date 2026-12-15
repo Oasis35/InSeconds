@@ -58,7 +58,7 @@ public class DailyHistoryTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege18_LaVeilleEncoreEnCours_SeReprend_PasDeReponses()
+    public async Task Piege18_PartieEnCoursSurLaVeille_EstPerdue_PasDeFenetreDeGrace()
     {
         var gamer = await _game.NewPlayerAsync();
         await _game.App.AddChallengeAsync(Today.AddDays(-1), 11, 12, 13, 14, 15);
@@ -66,7 +66,7 @@ public class DailyHistoryTests(PostgresFixture postgres) : IAsyncLifetime
 
         var history = await HistoryAsync(gamer);
 
-        Assert.Equal("resumable", Assert.Single(history.Days).State);
+        Assert.Equal("unfinished", Assert.Single(history.Days).State);
     }
 
     [Fact]

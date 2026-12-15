@@ -16,7 +16,7 @@ public sealed record AdminPlayerDailyStats(Guid PlayerId, int GamesPlayed, int C
 
 /// <param name="NextDayReturnRate">
 /// Part des joueurs d'un jour (invités compris) qui ont aussi joué le lendemain, en %, cumulée sur les 30 jours dont le défi du lendemain
-/// n'est plus jouable (de J-32 à J-3 : le défi d'hier se joue encore aujourd'hui, piège 18) ; vide si personne n'a joué sur la période.
+/// n'est plus jouable (de J-31 à J-2 : le défi d'hier est fini, aucune fenêtre de grâce, piège 18) ; vide si personne n'a joué sur la période.
 /// </param>
 public sealed record AdminPlayersDailyStatsResponse(IReadOnlyList<AdminPlayerDailyStats> Players, double? NextDayReturnRate);
 
@@ -48,7 +48,7 @@ public static class ListPlayerDailyStatsEndpoint
             return new AdminPlayerDailyStats(id, games.GetValueOrDefault(id), view.Streak, view.Freezes, view.Status == StreakStatus.Protected);
         }).ToList();
 
-        var returns = await stats.GetNextDayReturnAsync(today.AddDays(-ReturnDays - 2), today.AddDays(-3), ct);
+        var returns = await stats.GetNextDayReturnAsync(today.AddDays(-ReturnDays - 1), today.AddDays(-2), ct);
         double? returnRate = returns.Players == 0 ? null : Math.Round(100.0 * returns.Returned / returns.Players, 1);
 
         return new AdminPlayersDailyStatsResponse(result, returnRate);

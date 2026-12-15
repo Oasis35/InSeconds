@@ -44,7 +44,7 @@ public static class DailyModule
         services.AddScoped<IDailyTrackUsage>(sp => sp.GetRequiredService<EfTrackUsage>());
         services.AddScoped<ITrackUsage>(sp => sp.GetRequiredService<EfTrackUsage>());
         services.AddScheduledJob<GenerateDailyChallengeJob>(GenerateDailyChallengeJob.Id, GenerateDailyChallengeJob.DefaultCron);
-        // Fige les statistiques de l'avant-veille. Tourne aussi en staging : elle n'appelle pas Deezer.
+        // Fige les statistiques de la veille. Tourne aussi en staging : elle n'appelle pas Deezer.
         services.AddScheduledJob<DailyCloseDayJob>(DailyCloseDayJob.Id, DailyCloseDayJob.DefaultCron);
         // Un seul « recalculer toutes les photos figées » de l'admin à la fois.
         services.AddScoped<IDayStatsRecomputeLock, PostgresDayStatsRecomputeLock>();

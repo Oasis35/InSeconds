@@ -93,7 +93,7 @@ export class DashboardKpisComponent {
   readonly openByDefault = input(false);
   protected readonly detailsOpen = linkedSignal(() => this.openByDefault());
 
-  /** Les chiffres viennent de la photo figée (J-2 et avant) ; sinon ils sont calculés en direct. */
+  /** Les chiffres viennent de la photo figée (la veille et avant) ; sinon ils sont calculés en direct. */
   readonly frozen = input(false);
   /** Quand la photo a été figée (instant ISO), s'il est connu. */
   readonly computedAt = input<string | null>(null);

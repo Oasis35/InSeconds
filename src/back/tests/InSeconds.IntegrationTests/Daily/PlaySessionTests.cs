@@ -238,14 +238,11 @@ public class PlaySessionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task DefiPlusVieuxQueLaVeille_PartieEnCours_NAccepteRien_409Abandoned()
+    public async Task DefiDUnJourPasse_PartieEnCours_NAccepteRien_409Abandoned()
     {
         await _alice.AnswerCorrectlyAsync(_session, 1, 1);
 
-        // La veille est encore jouable (piège 18) ; l'avant-veille, non : sa photo est figée.
-        _game.Time.Advance(TimeSpan.FromDays(1));
-        Assert.Equal(HttpStatusCode.NoContent, (await _alice.ListenAsync(_session, 2, 1)).StatusCode);
-
+        // Pas de fenêtre de grâce (piège 18) : dès que le jour change, le défi d'hier n'accepte plus rien.
         _game.Time.Advance(TimeSpan.FromDays(1));
         await GameAsserts.ProblemAsync(await _alice.ListenAsync(_session, 2, 2), HttpStatusCode.Conflict, "daily.abandoned");
         await GameAsserts.ProblemAsync(await _alice.AnswerAsync(_session, 2, 2, "x", "y"), HttpStatusCode.Conflict, "daily.abandoned");

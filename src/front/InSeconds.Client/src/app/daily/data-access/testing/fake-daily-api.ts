@@ -126,8 +126,12 @@ export class FakeDailyApi {
   /** Ce que le serveur dit de juste quand il offre une seconde tentative. */
   retryVerdict = { artistFound: false, titleFound: false };
 
+  /** Une erreur à lever à la prochaine réponse (par exemple le refus du serveur après minuit). */
+  submitFailure: { status: number; code: string } | null = null;
+
   submitAnswer(sessionId: number, answer: AnswerToSend): Promise<SubmitOutcome> {
     this.calls.push(`answer ${sessionId}/${answer.position}/${answer.listenedSeconds}`);
+    if (this.submitFailure !== null) return Promise.reject(Object.assign(new Error(this.submitFailure.code), this.submitFailure));
     if (this.retriesToOffer > 0) {
       this.retriesToOffer--;
       return Promise.resolve({ kind: 'retry', ...this.retryVerdict });
@@ -146,9 +150,12 @@ export class FakeDailyApi {
 
   /** Vrai : l'abandon échoue (le serveur ne répond pas). */
   abandonError = false;
+  /** Une erreur précise à lever à l'abandon (prime sur `abandonError`). */
+  abandonFailure: { status: number; code: string } | null = null;
 
   abandon(sessionId: number): Promise<void> {
     this.calls.push(`abandon ${sessionId}`);
+    if (this.abandonFailure !== null) return Promise.reject(Object.assign(new Error(this.abandonFailure.code), this.abandonFailure));
     return this.abandonError ? Promise.reject(new Error('abandon')) : Promise.resolve();
   }
 

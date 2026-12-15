@@ -6,12 +6,12 @@ import { NextChallenge, nextChallengeState } from './system';
 
 const DAY_MS = 86_400_000;
 
-/** Le dernier jour figé en base : J-2 (la veille et le jour même restent en direct, piège 18). */
+/** Le dernier jour figé en base : la veille (seul le jour même reste en direct, piège 18). */
 export function lastFrozenDay(now: Date): string {
-  return new Date(now.getTime() - 2 * DAY_MS).toISOString().slice(0, 10);
+  return new Date(now.getTime() - DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Ce jour doit être lu dans la photo figée (J-2 et avant). */
+/** Ce jour doit être lu dans la photo figée (la veille et avant). */
 export function isFrozenDay(day: string, now: Date): boolean {
   return day <= lastFrozenDay(now);
 }

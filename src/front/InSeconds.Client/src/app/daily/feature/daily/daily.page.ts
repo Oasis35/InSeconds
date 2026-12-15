@@ -125,7 +125,7 @@ export class DailyPage implements OnInit {
   }
 
   protected onAnswered(submission: RoundSubmission): void {
-    void this.store.submit(submission);
+    void this.store.submit(submission).then(exit => this.leaveIfDone(exit));
   }
 
   /** « Piste suivante » : le morceau suivant, ou le résultat sur l'accueil après le dernier. */

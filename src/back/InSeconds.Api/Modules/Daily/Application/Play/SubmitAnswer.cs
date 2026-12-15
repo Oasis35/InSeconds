@@ -155,7 +155,7 @@ public static class SubmitAnswerEndpoint
             stats.NotFoundCount, completed);
     }
 
-    // Calculée sur la date du défi : terminer le défi d'hier après minuit ne casse pas la série (piège 18).
+    // Calculée sur la date du défi, jamais sur l'heure de la réponse (piège 18).
     private static async Task CompleteAsync(
         DailySession session, DailyChallenge challenge, IDailyStore store, IPlayerDirectory players, DailyRules rules, CancellationToken ct)
     {

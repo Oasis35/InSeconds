@@ -7,14 +7,14 @@ namespace InSeconds.IntegrationTests.Daily;
 
 /// <summary>
 /// « Stats par défi » et l'historique des défis de l'admin :
-/// la photo figée pour J-2 et avant, le calcul en direct pour la veille et le jour même, le pseudo et le titre toujours joints à la lecture.
+/// la photo figée pour la veille et avant, le calcul en direct pour le jour même, le pseudo et le titre toujours joints à la lecture.
 /// </summary>
 public class AdminChallengesTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string StatsRoute = "/api/admin/daily/challenges/stats";
     private const string ListRoute = "/api/admin/daily/challenges";
 
-    // Aujourd'hui : 5 octobre ; l'avant-veille (dernier jour qu'on peut figer) : le 3.
+    // Aujourd'hui : 5 octobre ; l'avant-veille (un jour figé comme les autres) : le 3.
     private static readonly DateOnly Closable = Today.AddDays(-2);
 
     private GameApi _game = null!;
@@ -118,14 +118,14 @@ public class AdminChallengesTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege18_LaVeille_EstCalculeeEnDirect_NonRecalculable()
+    public async Task Piege18_LaVeille_SeFigeDesLaCloture_EtSeRecalcule()
     {
         await SeedDayAsync(Today.AddDays(-1));
 
-        var yesterday = (await StatsAsync()).Single();
-
-        Assert.False(yesterday.CanRecompute);
-        Assert.Null(yesterday.ComputedAt);
+        // Pas de fenêtre de grâce : la veille ne bouge plus, son recalcul est permis (la tâche de nuit la figera à 0 h 05).
+        Assert.True((await StatsAsync()).Single().CanRecompute);
+        Assert.Equal(HttpStatusCode.OK, (await RecomputeAsync(Today.AddDays(-1))).StatusCode);
+        Assert.NotNull((await StatsAsync()).Single().ComputedAt);
     }
 
     [Fact]

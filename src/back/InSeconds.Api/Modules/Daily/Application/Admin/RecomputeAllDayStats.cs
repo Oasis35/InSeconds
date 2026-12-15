@@ -38,10 +38,10 @@ public static class RecomputeAllDayStatsEndpoint
         handle is null ? DailyProblems.RecomputeInProgress() : WolverineContinue.NoProblems;
 
     /// <summary>
-    /// <c>POST /api/admin/daily/challenges/stats/recompute-all</c> : refait la photo figée de **chaque** jour terminé (J-2 et avant), du plus ancien au
+    /// <c>POST /api/admin/daily/challenges/stats/recompute-all</c> : refait la photo figée de **chaque** jour terminé (la veille et avant), du plus ancien au
     /// plus récent, comme la tâche de minuit (<see cref="CloseChallengeDayHandler.CloseDaysAsync"/> : même commande <c>CloseChallengeDay</c>, même verrou
     /// par défi) : une transaction par jour, un jour en échec n'arrête pas les suivants (il est rendu dans <c>failed</c>, son ancienne photo reste).
-    /// Jamais la veille ni le jour même (piège 18) : la liste s'arrête à <see cref="CloseChallengeDayHandler.LastClosableDay"/>. Sert après un
+    /// Jamais le jour même (piège 18) : la liste s'arrête à <see cref="CloseChallengeDayHandler.LastClosableDay"/>. Sert après un
     /// effacement RGPD, dont les joueurs restent dans les photos jusqu'à leur recalcul. 409 <c>admin.recompute_in_progress</c> si un recalcul global
     /// tourne déjà.
     /// </summary>

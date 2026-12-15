@@ -44,7 +44,7 @@ test.describe('Admin - défis de Jour', () => {
   });
 });
 
-// Recalcul des chiffres figés d'un défi : permis à partir de J-2, refusé pour la veille et le jour même.
+// Recalcul des chiffres figés d'un défi : permis dès la veille, refusé pour le jour même.
 
 test.describe('Admin - recalcul des stats', () => {
   const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
@@ -90,25 +90,25 @@ test.describe('Admin - recalcul des stats', () => {
 
   test('refuse le recalcul d\'un jour encore ouvert (admin.day_not_over)', async ({ page }) => {
     const admin = new AdminPage(page);
-    const yesterday = daysAgo(1);
-    // La veille n'a pas le bouton (une partie peut encore s'y finir) : on le fait apparaître en retouchant la liste
+    const today = daysAgo(0);
+    // Le jour même n'a pas le bouton (la photo ne se fige que la veille) : on le fait apparaître en retouchant la liste
     // reçue, pour vérifier que l'API refuse quand même et que l'écran le dit.
     await page.route(/\/api\/admin\/daily\/challenges\/stats(\?|$)/, async route => {
       const response = await route.fetch();
       const body = await response.json() as { challenges: { date: string; canRecompute: boolean }[] };
       for (const c of body.challenges) {
-        if (c.date.startsWith(yesterday)) c.canRecompute = true;
+        if (c.date.startsWith(today)) c.canRecompute = true;
       }
       await route.fulfill({ response, json: body });
     });
     await admin.goto();
     await admin.login();
-    await admin.openDay(yesterday);
+    await admin.openDay(today);
 
     // Réponse lue au passage par page.route, comme dans answers-hidden : avec waitForResponse, Chromium peut avoir
     // libéré le corps quand on le lit (« Response body is not available… navigated away from », test instable).
     let recompute: { status: number; body: string } | undefined;
-    await page.route(`**/challenges/${yesterday}/stats/recompute`, async route => {
+    await page.route(`**/challenges/${today}/stats/recompute`, async route => {
       const response = await route.fetch();
       const body = await response.text();
       recompute = { status: response.status(), body };
@@ -123,16 +123,27 @@ test.describe('Admin - recalcul des stats', () => {
     await expect(admin.recomputeError()).toHaveText("Ce jour n'est pas encore fini : les stats seront figées demain.");
   });
 
-  test('la veille et le jour même n\'ont pas de recalcul du jour : l\'entrée du menu est grisée, avec sa raison', async ({ page }) => {
+  test('le jour même n\'a pas de recalcul du jour : l\'entrée du menu est grisée, avec sa raison', async ({ page }) => {
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    await admin.openDay(daysAgo(0));
+
+    await admin.openDayMenu();
+    await expect(page.getByTestId('recompute-link')).toBeDisabled();
+    await expect(page.getByTestId('recompute-disabled-reason')).toBeVisible();
+    await expect(page.getByTestId('recompute-all-link')).toBeEnabled();
+  });
+
+  test('la veille est figée dès la clôture : son recalcul est permis', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
     await admin.openDay(daysAgo(1));
 
     await admin.openDayMenu();
-    await expect(page.getByTestId('recompute-link')).toBeDisabled();
-    await expect(page.getByTestId('recompute-disabled-reason')).toBeVisible();
-    await expect(page.getByTestId('recompute-all-link')).toBeEnabled();
+    await expect(page.getByTestId('recompute-link')).toBeEnabled();
+    await expect(page.getByTestId('recompute-disabled-reason')).toHaveCount(0);
   });
 });
 

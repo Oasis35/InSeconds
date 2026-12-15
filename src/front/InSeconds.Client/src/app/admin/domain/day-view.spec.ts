@@ -22,12 +22,12 @@ const photo = (overrides: Partial<ChallengeStats> = {}): ChallengeStats => ({
 describe('jours figés', () => {
   const now = new Date('2026-11-22T10:00:00Z');
 
-  it('J-2 est le dernier jour figé : la veille et le jour même restent en direct', () => {
-    expect(lastFrozenDay(now)).toBe('2026-11-20');
+  it('la veille est le dernier jour figé : seul le jour même reste en direct', () => {
+    expect(lastFrozenDay(now)).toBe('2026-11-21');
     expect(isFrozenDay('2026-11-20', now)).toBe(true);
-    expect(isFrozenDay('2026-11-19', now)).toBe(true);
-    expect(isFrozenDay('2026-11-21', now)).toBe(false);
+    expect(isFrozenDay('2026-11-21', now)).toBe(true);
     expect(isFrozenDay('2026-11-22', now)).toBe(false);
+    expect(isFrozenDay('2026-11-23', now)).toBe(false);
   });
 
   it('les chiffres d\'un jour figé viennent de la photo, les nouveaux restent ceux du direct', () => {
