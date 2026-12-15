@@ -67,17 +67,11 @@ public static class ComputeWaveformsHandler
         var failed = 0;
         var unavailable = 0;
         var settings = refreshOptions.CurrentValue;
-        var batchSize = Math.Max(1, settings.BatchSize);
         var tracks = await store.ListWithoutWaveformAsync(ct);
 
-        for (var offset = 0; offset < tracks.Count; offset += batchSize)
+        // Même cadence que le contrôle des extraits : un appel Deezer par morceau (l'adresse fraîche), lots espacés (piège 16).
+        await PacedBatches.RunAsync(tracks, settings, time, pauseBeforeFirst: false, (t, c) => previews.GetPreviewAsync(t.DeezerTrackId, c), async (batch, lookups) =>
         {
-            // Même cadence que le contrôle des extraits : un appel Deezer par morceau (l'adresse fraîche), lots espacés (piège 16).
-            if (offset > 0)
-                await Task.Delay(settings.BatchDelay, time, ct);
-
-            var batch = tracks.Skip(offset).Take(batchSize).ToList();
-            var lookups = await Task.WhenAll(batch.Select(t => previews.GetPreviewAsync(t.DeezerTrackId, ct)));
             for (var i = 0; i < batch.Count; i++)
             {
                 if (lookups[i] is not PreviewLookup.Found found)
@@ -93,7 +87,7 @@ public static class ComputeWaveformsHandler
                     default: failed++; break;
                 }
             }
-        }
+        }, ct);
 
         CatalogueLog.WaveformsComputed(logger, computed, failed, unavailable, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         telemetry.RunFinished(Stopwatch.GetElapsedTime(started), failed + unavailable);

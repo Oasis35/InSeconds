@@ -66,21 +66,15 @@ internal static class PreviewRechecker
     public static async Task<IReadOnlyList<PreviewRecheck>> RecheckAsync(
         IReadOnlyList<Track> tracks, ICatalogueStore store, ITrackMetadataSource deezer, TimeProvider time, RefreshOptions settings, CancellationToken ct)
     {
-        var batchSize = Math.Max(1, settings.BatchSize);
         var results = new List<PreviewRecheck>(tracks.Count);
-        for (var offset = 0; offset < tracks.Count; offset += batchSize)
+        await PacedBatches.RunAsync(tracks, settings, time, pauseBeforeFirst: false, (t, c) => deezer.GetTrackAsync(t.DeezerTrackId, c), async (batch, lookups) =>
         {
-            if (offset > 0)
-                await Task.Delay(settings.BatchDelay, time, ct);
-
-            var batch = tracks.Skip(offset).Take(batchSize).ToList();
-            var lookups = await Task.WhenAll(batch.Select(t => deezer.GetTrackAsync(t.DeezerTrackId, ct)));
             var now = time.GetUtcNow();
             var applied = batch.Select((track, i) => PreviewLookups.Apply(track, lookups[i], now)).ToList();
 
             var saved = await store.SaveRefreshedAsync([.. batch.Where((_, i) => applied[i].Answered)], ct);
             results.AddRange(batch.Select((track, i) => new PreviewRecheck(track, applied[i], applied[i].Answered && saved.Contains(track.Id))));
-        }
+        }, ct);
 
         return results;
     }
