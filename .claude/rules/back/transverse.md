@@ -56,3 +56,8 @@ paths:
 ## Opérations (`Operations/`)
 
 `GET /api/admin/system` : commit de l'API (`BuildInfo`) et état des sauvegardes lu dans `infra.backup_runs` (`BackupRun`). Cette table est écrite par `record_run` de `deploy/infra/backup-common.sh`, hors de l'API : **une colonne changée doit suivre dans ce script** (`MigrationTests/BackupScriptsTests`).
+
+## Verrous consultatifs PostgreSQL
+
+- **Deux espaces de clés** : les verrous de transaction à deux entiers (`pg_advisory_xact_lock(espace, clé)`, un `*LockNamespace` par usage, constante privée du store) et les verrous de session à clé unique de 64 bits (`SessionLockKeys`, pour un traitement long sur une connexion à part : formes d'onde, « tout recalculer » des stats). Ils ne se croisent jamais ; dans chaque espace, deux usages ne partagent jamais une clé. Test : `AdvisoryLockKeysTests`.
+- **Un verrou de session se prend par `SessionAdvisoryLock.TryAcquireAsync`** : le déverrouillage est explicite (`pg_advisory_unlock`), car Npgsql ne réinitialise une connexion rendue au pool qu'à sa réutilisation et fermer la connexion laisserait le verrou tenu par la connexion qui dort au pool. Un nouveau verrou de session ajoute sa clé à `SessionLockKeys`.
