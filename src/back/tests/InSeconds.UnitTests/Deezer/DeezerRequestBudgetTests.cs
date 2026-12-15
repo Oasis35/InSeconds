@@ -105,13 +105,36 @@ public class DeezerRequestBudgetTests
         var ok = StubHttpHandler.Returning(HttpStatusCode.OK, """{"id":1,"preview":"https://cdn.example/a.mp3"}""");
         using var invoker = Invoker(budget, ok);
         using var http = new HttpClient(new HandlerChain(invoker)) { BaseAddress = new Uri("https://api.deezer.com") };
-        var client = new DeezerClient(http, NullLogger<DeezerClient>.Instance);
+        var logger = new CapturingLogger<DeezerClient>();
+        var client = new DeezerClient(http, logger);
 
         var first = await client.GetPreviewAsync(1, Ct);
         var second = await client.GetPreviewAsync(2, Ct);
 
         Assert.IsType<PreviewLookup.Found>(first);
         Assert.IsType<PreviewLookup.Unavailable>(second);
+        // Un budget épuisé refuse des centaines d'appels : aucun journal avec pile par appel refusé (le 1228 le dit, une fois toutes les 10 s).
+        Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
+    public async Task Piege16_ChaquePort_BudgetEpuise_RendIndisponible_SansJournalNiException()
+    {
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(1)));
+        using var invoker = Invoker(budget, StubHttpHandler.Returning(HttpStatusCode.OK, "{}"));
+        using var http = new HttpClient(new HandlerChain(invoker)) { BaseAddress = new Uri("https://api.deezer.com") };
+        var logger = new CapturingLogger<DeezerClient>();
+        var client = new DeezerClient(http, logger);
+        Assert.True(await budget.TryAcquireAsync(Ct));
+
+        Assert.IsType<SearchLookup.Unavailable>(await client.SearchAsync("daft punk", 10, Ct));
+        Assert.IsType<AlbumLookup.Unavailable>(await client.GetAlbumAsync(1, Ct));
+        Assert.IsType<ArtistLookup.Unavailable>(await client.GetArtistAsync(1, Ct));
+        Assert.IsType<TrackMetadataLookup.Unavailable>(await client.GetTrackAsync(1, Ct));
+        Assert.IsType<PreviewLookup.Unavailable>(await client.GetPreviewAsync(1, Ct));
+        Assert.IsType<TrackListLookup.Unavailable>(await client.GetPlaylistTracksAsync(1, 10, Ct));
+
+        Assert.Empty(logger.Entries);
     }
 
     private static HttpMessageInvoker Invoker(DeezerRequestBudget budget, HttpMessageHandler inner) =>

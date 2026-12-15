@@ -12,9 +12,13 @@ namespace InSeconds.Deezer;
 /// </summary>
 public sealed class DeezerRequestBudget : IDisposable
 {
+    /// <summary>Un limiteur remplacé à chaud vit encore ce temps : ses appels en file passent, aucun n'est refusé à tort.</summary>
+    private static readonly TimeSpan RetireAfter = TimeSpan.FromSeconds(30);
+
     private readonly Lock _gate = new();
     private readonly IDisposable? _subscription;
     private RateLimiter? _limiter;
+    private bool _disposed;
     private (bool Enabled, int Permits, int WindowSeconds, int Queue)? _applied;
 
     public DeezerRequestBudget(IOptionsMonitor<DeezerOptions> options)
@@ -30,7 +34,7 @@ public sealed class DeezerRequestBudget : IDisposable
         RateLimiter? previous;
         lock (_gate)
         {
-            if (_applied == next)
+            if (_disposed || _applied == next)
                 return;
             _applied = next;
             previous = _limiter;
@@ -47,7 +51,9 @@ public sealed class DeezerRequestBudget : IDisposable
                 : null;
         }
 
-        previous?.Dispose();
+        // Pas tout de suite : ses appels en file (au plus quelques secondes d'attente) doivent aboutir, pas être refusés parce qu'un réglage a changé.
+        if (previous is not null)
+            _ = Task.Delay(RetireAfter).ContinueWith(_ => previous.Dispose(), TaskScheduler.Default);
     }
 
     /// <summary>Un appel de plus : <c>true</c> quand il passe (éventuellement après un court délai), <c>false</c> quand le budget est épuisé et la file pleine.</summary>
@@ -81,6 +87,7 @@ public sealed class DeezerRequestBudget : IDisposable
         _subscription?.Dispose();
         lock (_gate)
         {
+            _disposed = true;
             _limiter?.Dispose();
             _limiter = null;
         }

@@ -49,8 +49,9 @@ public sealed partial class PreviewUrlCache(DeezerCache cache, IOptionsMonitor<D
         try
         {
             var lookup = await fetch(CancellationToken.None);
-            if (lookup is PreviewLookup.Found found && KeepUntil(found.Url, current) is { } until)
-                cache.Memory.Set(key, found, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpiration = until });
+            // Une durée relative, pas une date : le cache la compte avec sa propre horloge, la même que celle qui a servi à la calculer.
+            if (lookup is PreviewLookup.Found found && KeepUntil(found.Url, current) is { } until && until - time.GetUtcNow() is { Ticks: > 0 } keep)
+                cache.Memory.Set(key, found, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = keep });
             return lookup;
         }
         finally

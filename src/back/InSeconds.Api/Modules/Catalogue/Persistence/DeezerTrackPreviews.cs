@@ -4,8 +4,8 @@ using InSeconds.Deezer;
 namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
 /// <summary>
-/// L'extrait vient de <see cref="IPreviewProvider"/>, sans cache : Deezer signe ses adresses pour 15 min (piège 14), chaque appel en
-/// demande une fraîche. Les demandes d'un même appel partent en parallèle, mais au plus <see cref="MaxParallelLookups"/> à la fois :
+/// L'extrait vient de <see cref="IPreviewProvider"/>, qui garde une adresse en mémoire tant qu'il lui reste assez de validité (piège 14 :
+/// Deezer les signe pour 15 min, <c>PreviewUrlCache</c>). Les demandes d'un même appel partent en parallèle, mais au plus <see cref="MaxParallelLookups"/> à la fois :
 /// le quota de Deezer est partagé par toute l'API (piège 16), un démarrage de partie ne doit pas le vider d'un coup.
 /// </summary>
 public sealed class DeezerTrackPreviews(IPreviewProvider previews) : ITrackPreviews

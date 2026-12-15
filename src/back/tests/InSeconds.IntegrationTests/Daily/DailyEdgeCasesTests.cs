@@ -6,7 +6,7 @@ namespace InSeconds.IntegrationTests.Daily;
 /// <summary>
 /// Deux cas limites du défi du jour : la **dernière** réponse envoyée plusieurs fois en même temps (celle qui finit la partie et fait monter la série ;
 /// `PlaySessionTests` tient déjà la course sur la première), et les extraits que chaque démarrage redemande à Deezer, vus de bout en bout (piège 14 :
-/// adresses signées de 15 minutes, aucun cache côté serveur ; `DeezerCacheTests` le tient au niveau du port).
+/// adresses signées de 15 minutes, mémoire des adresses coupée par `ApiFactory` ; `DeezerCacheTests` et `PreviewUrlCacheTests` tiennent le port et la mémoire).
 /// </summary>
 public class DailyEdgeCasesTests(PostgresFixture postgres) : IAsyncLifetime
 {

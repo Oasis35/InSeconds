@@ -114,6 +114,7 @@ public static class DeezerServiceCollectionExtensions
         }
 
         // Le budget d'appels vient après la résilience (donc plus près du réseau) : un nouvel essai compte aussi, et son refus n'est jamais réessayé.
+        // Un appel en file attend au plus quelques secondes, dans le délai de 4 s par tentative : au-delà c'est un « indisponible » comme un autre.
         http.AddHttpMessageHandler<DeezerRequestBudgetHandler>();
 
         // Résolution des liens courts : redirections suivies à la main (chaque saut est revérifié), aucun cookie, délai court par requête.
