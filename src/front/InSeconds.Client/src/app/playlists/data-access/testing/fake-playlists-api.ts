@@ -1,5 +1,6 @@
 import { CreatedChallenge, LostTrack, SearchHit } from '../../domain/challenge';
 import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
+import { GroupAlert } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
 import { AddOutcome, CreateOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
@@ -23,6 +24,15 @@ export class FakePlaylistsApi {
   redraw(code: string): Promise<CreateOutcome> {
     this.calls.push(`redraw:${code}`);
     return this.next();
+  }
+
+  /** Les défis de groupe ouverts du joueur ; `null` simule une lecture en échec. */
+  groupAlertsOutcome: readonly GroupAlert[] | null = [];
+  groupAlertCalls = 0;
+
+  groupChallenges(): Promise<readonly GroupAlert[] | null> {
+    this.groupAlertCalls++;
+    return Promise.resolve(this.groupAlertsOutcome);
   }
 
   /** Les groupes du créateur de la fin de partie ; `null` simule une lecture en échec. */
