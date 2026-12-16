@@ -62,6 +62,10 @@ public static class RateLimitingServiceCollectionExtensions
             [RateLimitPolicies.ContributionSearch] = (60, TimeSpan.FromMinutes(5), PartitionBy.Player),
             // Chaque création lit une playlist chez Deezer (jusqu'à plusieurs pages) : par joueur, 10 en 10 minutes suffisent à enchaîner des essais.
             [RateLimitPolicies.PlaylistsWrite] = (10, TimeSpan.FromMinutes(10), PartitionBy.Player),
+            // La liste « Tes playlists » se relit toutes les 60 s tant que l'écran est ouvert (10 en 10 minutes), plus l'ouverture, la relecture après vérification et les reprises
+            // après une pause : 40 en 10 minutes ne gênent personne, et un onglet qui s'emballerait reste borné. Chaque relecture ne coûte qu'une requête de base et au plus
+            // RefreshOnOpenMax appels légers chez Deezer, en file séquentielle.
+            [RateLimitPolicies.PlaylistsRead] = (40, TimeSpan.FromMinutes(10), PartitionBy.Player),
             // Une partie, c'est un démarrage, l'écoute de chaque morceau, des indices et cinq réponses : par joueur, pour qu'un réseau partagé ne soit pas gêné.
             [RateLimitPolicies.PlaylistsPlay] = (150, TimeSpan.FromMinutes(5), PartitionBy.Player),
             [RateLimitPolicies.PlaylistsPreview] = (40, TimeSpan.FromMinutes(5), PartitionBy.Ip),

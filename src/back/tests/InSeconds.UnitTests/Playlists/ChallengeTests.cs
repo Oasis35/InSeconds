@@ -184,14 +184,15 @@ public class ChallengeTests
     public void Rules_VerificationALOuverture_Defauts_Bornes_EtZeroLaCoupe()
     {
         var defaults = new PlaylistsRules(new FixedOptions(new PlaylistsOptions()), new FixedRoundRules());
-        var tuned = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterMinutes = 30, RefreshOnOpenMax = 3, RefreshQueueMax = 50, RefreshSpacingMs = 300 }), new FixedRoundRules());
-        var off = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterMinutes = 0 }), new FixedRoundRules());
-        var outOfBounds = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterMinutes = 5000, RefreshOnOpenMax = 0, RefreshQueueMax = 1, RefreshSpacingMs = 5 }), new FixedRoundRules());
+        var tuned = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterSeconds = 1800, RefreshOnOpenMax = 3, RefreshQueueMax = 50, RefreshSpacingMs = 300, WarmOnOpenMax = 1 }), new FixedRoundRules());
+        var off = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterSeconds = 0, WarmOnOpenMax = 0 }), new FixedRoundRules());
+        var outOfBounds = new PlaylistsRules(new FixedOptions(new PlaylistsOptions { RefreshOnOpenAfterSeconds = 500000, RefreshOnOpenMax = 0, RefreshQueueMax = 1, RefreshSpacingMs = 5, WarmOnOpenMax = 99 }), new FixedRoundRules());
 
-        Assert.Equal((TimeSpan.FromMinutes(5), true, 5, 200, TimeSpan.FromMilliseconds(150)), (defaults.RefreshAfter, defaults.RefreshEnabled, defaults.RefreshOnOpenMax, defaults.RefreshQueueMax, defaults.RefreshSpacing));
-        Assert.Equal((TimeSpan.FromMinutes(30), 3, 50, TimeSpan.FromMilliseconds(300)), (tuned.RefreshAfter, tuned.RefreshOnOpenMax, tuned.RefreshQueueMax, tuned.RefreshSpacing));
+        Assert.Equal((TimeSpan.FromSeconds(45), true, 5, 200, TimeSpan.FromMilliseconds(150), 3), (defaults.RefreshAfter, defaults.RefreshEnabled, defaults.RefreshOnOpenMax, defaults.RefreshQueueMax, defaults.RefreshSpacing, defaults.WarmOnOpenMax));
+        Assert.Equal((TimeSpan.FromMinutes(30), 3, 50, TimeSpan.FromMilliseconds(300), 1), (tuned.RefreshAfter, tuned.RefreshOnOpenMax, tuned.RefreshQueueMax, tuned.RefreshSpacing, tuned.WarmOnOpenMax));
         Assert.False(off.RefreshEnabled);
-        Assert.Equal((TimeSpan.FromMinutes(5), 5, 200, TimeSpan.FromMilliseconds(150)), (outOfBounds.RefreshAfter, outOfBounds.RefreshOnOpenMax, outOfBounds.RefreshQueueMax, outOfBounds.RefreshSpacing));
+        Assert.Equal(0, off.WarmOnOpenMax);
+        Assert.Equal((TimeSpan.FromSeconds(45), 5, 200, TimeSpan.FromMilliseconds(150), 3), (outOfBounds.RefreshAfter, outOfBounds.RefreshOnOpenMax, outOfBounds.RefreshQueueMax, outOfBounds.RefreshSpacing, outOfBounds.WarmOnOpenMax));
     }
 
     [Fact]

@@ -36,7 +36,7 @@ public sealed class CachedTrackListSource(
     {
         PlaylistInfoLookup? raw = null;
         var info = await ReadThroughAsync<DeezerPlaylistInfo>(
-            $"deezer:playlist:{playlistId}:info", size: 1,
+            InfoKey(playlistId), size: 1,
             async () =>
             {
                 raw = await inner.GetPlaylistInfoAsync(playlistId, ct);
@@ -52,7 +52,7 @@ public sealed class CachedTrackListSource(
     {
         TrackListLookup? raw = null;
         var tracks = await ReadThroughAsync<List<DeezerTrack>>(
-            $"deezer:playlist:{playlistId}:tracks:{limit}", TracksSize * Math.Max(1, (limit + 499) / 500),
+            TracksKey(playlistId, limit), TracksWeight(limit),
             async () =>
             {
                 raw = await inner.GetPlaylistTracksAsync(playlistId, limit, ct);
@@ -70,10 +70,69 @@ public sealed class CachedTrackListSource(
     /// </summary>
     public async Task ForgetPlaylistAsync(long playlistId, int limit, CancellationToken ct = default)
     {
-        cache.Remove($"deezer:playlist:{playlistId}:info");
-        cache.Remove($"deezer:playlist:{playlistId}:tracks:{limit}");
+        cache.Remove(InfoKey(playlistId));
+        cache.Remove(TracksKey(playlistId, limit));
         if (store is not null)
             await store.RemoveByPrefixAsync($"deezer:playlist:{playlistId}:", ct);
+    }
+
+    /// <summary>
+    /// Ce que le cache sait de cette playlist, **sans jamais appeler Deezer** : le titre et les morceaux valides (mémoire, puis base) ou, à défaut, ceux de
+    /// la dernière lecture même périmée (au plus <see cref="DeezerOptions.EffectiveCacheStale"/> après leur plafond) ; <c>null</c> sans rien. Sert un « Jouer » qui ne
+    /// doit pas attendre Deezer : la liste se rafraîchit à côté (<see cref="RefreshPlaylistAsync"/>).
+    /// </summary>
+    public async Task<CachedPlaylist?> GetCachedPlaylistAsync(long playlistId, int limit, CancellationToken ct = default)
+    {
+        var infoKey = InfoKey(playlistId);
+        var tracksKey = TracksKey(playlistId, limit);
+        var info = await TryReadFreshAsync<DeezerPlaylistInfo>(infoKey, 1, ct);
+        var tracks = await TryReadFreshAsync<List<DeezerTrack>>(tracksKey, TracksWeight(limit), ct);
+        if (info is not null && tracks is not null)
+            return new CachedPlaylist(info, tracks, Stale: false);
+
+        var o = options.CurrentValue;
+        var (_, max) = o.EffectiveCache();
+        var keep = o.EffectiveCacheStale;
+        if (store is null || keep <= TimeSpan.Zero)
+            return null;
+
+        info ??= await ReadStaleAsync<DeezerPlaylistInfo>(infoKey, max, keep, ct);
+        tracks ??= await ReadStaleAsync<List<DeezerTrack>>(tracksKey, max, keep, ct);
+        return info is not null && tracks is not null ? new CachedPlaylist(info, tracks, Stale: true) : null;
+    }
+
+    /// <summary>
+    /// Relit la playlist chez Deezer **et remplace** ce que le cache en garde (sans le vider d'abord : l'ancienne liste reste servie pendant la lecture).
+    /// <paramref name="force"/> faux : rien à faire si le cache est valide. Un échec de Deezer ne change rien (piège 16) ; une playlist que Deezer ne connaît plus est
+    /// oubliée. Jamais d'adresse d'extrait gardée (piège 14).
+    /// </summary>
+    public async Task RefreshPlaylistAsync(long playlistId, int limit, bool force, CancellationToken ct = default)
+    {
+        if (!force
+            && await TryReadFreshAsync<DeezerPlaylistInfo>(InfoKey(playlistId), 1, ct) is not null
+            && await TryReadFreshAsync<List<DeezerTrack>>(TracksKey(playlistId, limit), TracksWeight(limit), ct) is not null)
+            return;
+
+        var info = await inner.GetPlaylistInfoAsync(playlistId, ct);
+        if (info is not PlaylistInfoLookup.Found foundInfo)
+        {
+            if (info is PlaylistInfoLookup.NotFound)
+                await ForgetPlaylistAsync(playlistId, limit, ct);
+            return;
+        }
+
+        var tracks = await inner.GetPlaylistTracksAsync(playlistId, limit, ct);
+        if (tracks is not TrackListLookup.Found foundTracks)
+        {
+            if (tracks is TrackListLookup.NotFound)
+                await ForgetPlaylistAsync(playlistId, limit, ct);
+            return;
+        }
+
+        await WriteAsync(InfoKey(playlistId), foundInfo.Playlist, 1, ct);
+        await WriteAsync(
+            TracksKey(playlistId, limit), foundTracks.Tracks.Select(t => string.IsNullOrEmpty(t.PreviewUrl) ? t : t with { PreviewUrl = PreviewNotKept }).ToList(),
+            TracksWeight(limit), ct);
     }
 
     /// <summary>Le palmarès change tout le temps et ne sert qu'aux suggestions : jamais mis en cache.</summary>
@@ -84,27 +143,54 @@ public sealed class CachedTrackListSource(
     private async Task<T?> ReadThroughAsync<T>(string key, int size, Func<Task<T?>> load, Func<T, T> keep, CancellationToken ct)
         where T : class
     {
+        if (await TryReadFreshAsync<T>(key, size, ct) is { } fresh)
+            return fresh;
+
+        if (await load() is not { } loaded)
+            return null;
+
+        await WriteAsync(key, keep(loaded), size, ct);
+        return loaded;
+    }
+
+    /// <summary>La valeur valide du cache (mémoire, puis base, remise en mémoire pour ce qui lui reste à vivre), sans appeler la source.</summary>
+    private async Task<T?> TryReadFreshAsync<T>(string key, int size, CancellationToken ct)
+        where T : class
+    {
         if (cache.TryGetValue(key, out T? cached) && cached is not null)
             return cached;
 
         var (sliding, max) = options.CurrentValue.EffectiveCache();
-
         if (store is not null && await store.GetAsync(key, sliding, max, ct) is { } stored && Deserialize<T>(stored.Json) is { } restored)
         {
             Remember(key, restored, size, sliding, max - stored.Age);
             return restored;
         }
 
-        if (await load() is not { } loaded)
-            return null;
+        return null;
+    }
 
-        var kept = keep(loaded);
+    /// <summary>La valeur périmée de la base (jamais mise en mémoire : elle y serait prise pour valide).</summary>
+    private async Task<T?> ReadStaleAsync<T>(string key, TimeSpan max, TimeSpan keep, CancellationToken ct)
+        where T : class =>
+        store is not null && await store.GetStaleAsync(key, max, keep, ct) is { } stored ? Deserialize<T>(stored.Json) : null;
+
+    /// <summary>Garde la valeur, sans adresse d'extrait, aux deux niveaux (la base la garde aussi périmée, selon <see cref="DeezerOptions.EffectiveCacheStale"/>).</summary>
+    private async Task WriteAsync<T>(string key, T kept, int size, CancellationToken ct)
+        where T : class
+    {
+        var o = options.CurrentValue;
+        var (sliding, max) = o.EffectiveCache();
         Remember(key, kept, size, sliding, max);
         if (store is not null)
-            await store.SetAsync(key, JsonSerializer.Serialize(kept), sliding, max, ct);
-
-        return loaded;
+            await store.SetAsync(key, JsonSerializer.Serialize(kept), sliding, max, o.EffectiveCacheStale, ct);
     }
+
+    private static string InfoKey(long playlistId) => $"deezer:playlist:{playlistId}:info";
+
+    private static string TracksKey(long playlistId, int limit) => $"deezer:playlist:{playlistId}:tracks:{limit}";
+
+    private static int TracksWeight(int limit) => TracksSize * Math.Max(1, (limit + 499) / 500);
 
     private void Remember<T>(string key, T value, int size, TimeSpan sliding, TimeSpan remaining)
         where T : class
@@ -133,3 +219,6 @@ public sealed class CachedTrackListSource(
         }
     }
 }
+
+/// <summary>Ce que le cache sait d'une playlist : son titre, ses morceaux, et si c'est la dernière lecture <paramref name="Stale">périmée</paramref> (servie faute de mieux).</summary>
+public sealed record CachedPlaylist(DeezerPlaylistInfo Info, IReadOnlyList<DeezerTrack> Tracks, bool Stale);

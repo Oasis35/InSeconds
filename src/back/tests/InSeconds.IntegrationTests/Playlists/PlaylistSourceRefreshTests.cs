@@ -8,9 +8,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace InSeconds.IntegrationTests.Playlists;
 
 /// <summary>
-/// La taille et l'accessibilité des playlists Deezer déjà utilisées : un tirage les lit, l'ouverture de « Tes playlists » met en file la vérification de celles
-/// qui n'ont pas été vues depuis 5 minutes (au plus <c>Playlists:RefreshOnOpenMax</c>, jamais deux fois), et ce que la vérification trouve se lit à la liste
-/// suivante. Une playlist qui a changé fait oublier son cache ; une réponse « indisponible » ne change rien (piège 16).
+/// La taille, l'empreinte et l'accessibilité des playlists Deezer déjà utilisées : un tirage les lit, l'ouverture de « Tes playlists » (et chaque battement de l'écran)
+/// met en file la vérification de celles qui n'ont pas été vues depuis 45 secondes (au plus <c>Playlists:RefreshOnOpenMax</c>, jamais deux fois), et ce que la
+/// vérification trouve se lit à la liste suivante. Une playlist qui a changé (taille ou empreinte) est relue à côté ; le ▶ ne l'attend jamais. Une réponse
+/// « indisponible » ne change rien (piège 16).
 /// </summary>
 public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -70,7 +71,7 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         _deezer.Reading = ScriptedPlaylistSource.Found(title, count);
         var alice = await NewTesterAsync("Alice");
         await CreateAsync(alice);
-        // Plus de cinq minutes : la playlist est « à revérifier ».
+        // Plus de 45 secondes : la playlist est « à revérifier ».
         _game.Time.Advance(TimeSpan.FromMinutes(6));
         return alice;
     }
@@ -90,7 +91,7 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task OuvrirLaListe_VerifieUnePlaylistVueIlYADepuisPlusDeCinqMinutes_EtOublieSonCacheQuandElleAChange()
+    public async Task OuvrirLaListe_VerifieUnePlaylistPasVueDepuisPlusDe45Secondes_EtLaRelitQuandElleAChange()
     {
         var alice = await TesterWithOldPlaylistAsync();
         _deezer.Check = new PlaylistCheck.Found(1500);
@@ -98,18 +99,58 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         var opened = await MineAsync(alice);
         await WaitForAsync(() => _deezer.Checked.Count == 1);
         await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
-        // Le cache est oublié après l'enregistrement de la taille (qui libère la ligne) : on attend aussi cet oubli.
-        await WaitForAsync(() => _deezer.Forgotten.Count == 1);
+        // La relecture suit l'enregistrement de la taille (qui libère la ligne) : on attend aussi elle.
+        await WaitForAsync(() => _deezer.Refreshed.Count == 1);
         var next = Assert.Single((await MineAsync(alice)).Playlists);
 
         Assert.Equal(1, opened.Refreshing);
         // 1500 titres annoncés : plus que le plafond de lecture (1200 par défaut), la liste le dit.
         Assert.Equal((1500, 1200, false), (next.AnnouncedTracks, next.TruncatedAt, next.Gone));
-        Assert.Equal([PlaylistId], _deezer.Forgotten);
+        // Forcée : la playlist a changé. Jamais oubliée d'abord : l'ancienne liste reste servie pendant la lecture.
+        Assert.Equal([(PlaylistId, true)], _deezer.Refreshed);
+        Assert.Empty(_deezer.Forgotten);
     }
 
     [Fact]
-    public async Task UneTailleInchangee_NOubliePasLeCache()
+    public async Task UneEmpreinteQuiChange_MemeATailleEgale_FaitRelireLaPlaylist()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+        _deezer.Check = new PlaylistCheck.Found(20, "aaa");
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 1);
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+
+        // Un titre remplacé par un autre : la taille ne bouge pas, l'empreinte oui.
+        _game.Time.Advance(TimeSpan.FromMinutes(2));
+        _deezer.Check = new PlaylistCheck.Found(20, "bbb");
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 2);
+
+        Assert.Equal(("bbb", true), (await _game.Api.ScalarAsync<string>("SELECT checksum FROM playlists.playlist_sources"), _deezer.Refreshed[1].Force));
+        // La première vérification (empreinte inconnue avant elle) n'a rien forcé : seul le réchauffage du cache est parti.
+        Assert.False(_deezer.Refreshed[0].Force);
+    }
+
+    [Fact]
+    public async Task UneEmpreinteInconnueDUnCote_NeDitRienDuChangement()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+        _deezer.Check = new PlaylistCheck.Found(20, "aaa");
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 1);
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+
+        // Deezer ne donne plus d'empreinte cette fois : taille égale, rien n'est forcé (seul le réchauffage du cache part).
+        _game.Time.Advance(TimeSpan.FromMinutes(2));
+        _deezer.Check = new PlaylistCheck.Found(20);
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 2);
+
+        Assert.False(_deezer.Refreshed[1].Force);
+    }
+
+    [Fact]
+    public async Task UneTailleInchangee_NeForcePasLaRelecture_MaisReveilleLeCacheDesPlusRecentes()
     {
         var alice = await TesterWithOldPlaylistAsync();
         _deezer.Check = new PlaylistCheck.Found(20);
@@ -117,7 +158,10 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         await MineAsync(alice);
         await WaitForAsync(() => _deezer.Checked.Count == 1);
         await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 1);
 
+        // Pas forcée : la source ne relit que si le cache de la playlist a expiré (le retour après plusieurs jours).
+        Assert.Equal([(PlaylistId, false)], _deezer.Refreshed);
         Assert.Empty(_deezer.Forgotten);
     }
 
@@ -152,6 +196,7 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
 
         Assert.Equal((20, false), (line.AnnouncedTracks, line.Gone));
         Assert.Empty(_deezer.Forgotten);
+        Assert.Empty(_deezer.Refreshed);
     }
 
     [Fact]
@@ -202,24 +247,29 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task TirerDeNouveau_RelitChezDeezerTantQueLaPlaylistNAPasEteVueDepuisCinqMinutes()
+    public async Task TirerDeNouveau_NAttendJamaisDeezer_TireDansLeCache_EtMetLaVerificationEnFileQuandElleEstPerimee()
     {
         var alice = await NewTesterAsync("Alice");
         _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        _deezer.Check = new PlaylistCheck.Found(20);
         var first = await CreateAsync(alice);
 
-        // Vue à l'instant : le cache sert.
-        await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
-        Assert.Empty(_deezer.Forgotten);
+        // Vue à l'instant : le tirage lit le cache, rien n'est mis en file.
+        var quick = await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
+        Assert.True(quick.IsSuccessStatusCode);
+        Assert.Empty(_deezer.Checked);
 
-        // Plus de cinq minutes : le cache est oublié avant la lecture.
+        // Plus de 45 secondes : le tirage sert toujours le cache tout de suite, et la vérification part à côté (réchauffée, non forcée : rien n'a changé).
         _game.Time.Advance(TimeSpan.FromMinutes(6));
-        await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
-        Assert.Equal([PlaylistId], _deezer.Forgotten);
+        var late = await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
+        Assert.True(late.IsSuccessStatusCode);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 1);
 
-        // Ce tirage vient de la relire : le suivant utilise le cache.
-        await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct);
-        Assert.Single(_deezer.Forgotten);
+        // Aucune relecture complète au clic : un seul ReadAsync (la création), les tirages passent par la lecture « sans attendre Deezer ».
+        Assert.Equal((1, 2), (_deezer.Reads, _deezer.CachedReads));
+        Assert.Equal([(PlaylistId, false)], _deezer.Refreshed);
+        Assert.Empty(_deezer.Forgotten);
     }
 
     [Fact]

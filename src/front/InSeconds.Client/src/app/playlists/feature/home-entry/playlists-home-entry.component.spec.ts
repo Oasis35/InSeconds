@@ -47,6 +47,27 @@ describe('PlaylistsHomeEntryComponent', () => {
     return { el, settle, type, submit };
   }
 
+  it('relit « Tes playlists » au retour sur l\'accueil après une pause, et garde la liste quand une relecture échoue', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)]);
+    await settle();
+    expect(api.mineCalls).toBe(1);
+    const base = Date.now();
+
+    // Vingt secondes plus tard, le joueur revient sur l'onglet : la liste se relit.
+    vi.spyOn(Date, 'now').mockReturnValue(base + 20_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(api.mineCalls).toBe(2);
+
+    // Une relecture qui échoue ne vide pas la tuile.
+    api.mineOutcome = null;
+    vi.spyOn(Date, 'now').mockReturnValue(base + 40_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(api.mineCalls).toBe(3);
+    expect(el.querySelector('[data-testid="playlists-tile-recent"]')).not.toBeNull();
+  });
+
   it('montre la tuile à un testeur, avec le champ pour coller un lien', async () => {
     const { el, settle } = render(['players.tester']);
     await settle();

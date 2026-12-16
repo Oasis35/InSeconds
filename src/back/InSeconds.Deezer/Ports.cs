@@ -149,9 +149,10 @@ public abstract record TrackListLookup
 
 /// <summary>
 /// Ce que Deezer dit d'une playlist : son titre, le nombre de morceaux qu'elle annonce et l'adresse de son image (https, hôte <c>*.dzcdn.net</c>, jamais
-/// l'image elle-même : piège 47). Sans image, ou à une adresse qui n'est pas celle d'un serveur d'images de Deezer : <c>null</c>.
+/// l'image elle-même : piège 47). Sans image, ou à une adresse qui n'est pas celle d'un serveur d'images de Deezer : <c>null</c>. <c>Checksum</c> : l'empreinte que Deezer donne
+/// de la playlist, qui change quand elle est modifiée (un titre remplacé par un autre, à taille égale, la fait changer aussi) ; <c>null</c> si Deezer n'en donne pas.
 /// </summary>
-public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int TrackCount, string? PictureUrl = null);
+public sealed record DeezerPlaylistInfo(long PlaylistId, string Title, int TrackCount, string? PictureUrl = null, string? Checksum = null);
 
 /// <summary>Résultat de la lecture d'une playlist (sans ses morceaux), avec les trois cas de <see cref="TrackListLookup"/>.</summary>
 public abstract record PlaylistInfoLookup
