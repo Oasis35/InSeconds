@@ -21,7 +21,7 @@ Argument : `$ARGUMENTS`. Référence : `CLAUDE.md` § Réglages (mécanisme) et 
 ## Écrire et tester
 
 - Écriture par le code (admin) : `SettingsStore.SetAsync(key, value)` ; après une écriture SQL directe : `ISettingsReloader.Reload()`.
-- Tests : défaut sans ligne en base, valeur relue à chaud après `SetAsync`, valeur hors bornes. Exemples : `IntegrationTests/SettingsTests.cs`.
+- Tests : défaut sans ligne en base, valeur relue à chaud après `SetAsync`, valeur hors bornes. Exemples : `IntegrationTests/SettingsTests.cs`. Un réglage lu par un service qui vit toute la durée de l'API (singleton) : ajouter son cas à `IntegrationTests/HotSettingsTests.cs` (piège 58). Les tests d'architecture du même nom refusent `IOptions<T>`, `IOptionsSnapshot<T>` et une valeur copiée dans un champ.
 - Si le réglage passe par un endpoint admin : skill `nouvel-endpoint`.
 
 ## Documentation
