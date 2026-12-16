@@ -130,3 +130,43 @@ public static class CloseExpiredGroupChallengesHandler
         return count;
     }
 }
+
+/// <summary>Une ligne du classement du défi de groupe : le pseudo (les membres se connaissent), le score, la place (les égalités partagent la meilleure) et si c'est le joueur qui regarde.</summary>
+public sealed record GroupRankEntry(string Pseudo, int Score, int Rank, bool IsMe);
+
+/// <summary>
+/// Le défi de groupe tel qu'un **membre** du groupe le voit sur le lien : le groupe, la fin, combien ont joué, et le classement avec les pseudos
+/// **seulement une fois sa propre partie terminée** (<c>null</c> avant : comme « Aujourd'hui » du groupe, les scores des autres ne se lisent pas avant de
+/// jouer). Rien de cela n'existe pour qui n'est pas membre : le lien reste le lien ordinaire.
+/// </summary>
+public sealed record GroupChallengeView(string GroupName, DateTimeOffset ExpiresAt, int MemberCount, int PlayedCount, IReadOnlyList<GroupRankEntry>? Ranking);
+
+/// <summary>
+/// Le serveur décide de ce que voit le spectateur : un groupe reste privé (piège 31 pour les scores, règle des groupes pour les pseudos). Pas de joueur
+/// (invité sans groupe, déconnecté), un joueur hors du groupe, un défi non proposé ou un défi de groupe terminé : <c>null</c>, aucune trace du groupe.
+/// </summary>
+public sealed class GroupChallengeViewer(IGroupMemberships groups, IGroupChallengeStore store, IPlaylistPlayQueries plays, IPlayerDirectory players, TimeProvider time)
+{
+    public async Task<GroupChallengeView?> ForAsync(Challenge challenge, Guid? viewerId, CancellationToken ct)
+    {
+        if (viewerId is not { } viewer)
+            return null;
+        var mine = await groups.ListOfAsync(viewer, ct);
+        if (mine.Count == 0)
+            return null;
+        var active = await store.ListActiveAsync(challenge.Id, [.. mine.Select(g => g.GroupId)], time.GetUtcNow(), ct);
+        if (active.Count == 0)
+            return null;
+        // Plusieurs groupes du joueur ont reçu ce défi : le plus récemment proposé.
+        var group = mine.Single(g => g.GroupId == active[0].GroupId);
+        var scores = await plays.FinishedScoresAsync(challenge.Id, group.MemberIds, ct);
+        IReadOnlyList<GroupRankEntry>? ranking = null;
+        if (scores.ContainsKey(viewer))
+        {
+            var pseudos = await players.GetPseudosAsync([.. scores.Keys], ct);
+            ranking = [.. scores.Where(s => pseudos.ContainsKey(s.Key)).OrderByDescending(s => s.Value).ThenBy(s => pseudos[s.Key], StringComparer.OrdinalIgnoreCase)
+                .Select(s => new GroupRankEntry(pseudos[s.Key], s.Value, 1 + scores.Values.Count(v => v > s.Value), s.Key == viewer))];
+        }
+        return new GroupChallengeView(group.Name, active[0].ExpiresAt, group.MemberIds.Count, scores.Count, ranking);
+    }
+}

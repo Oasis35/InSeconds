@@ -3,7 +3,7 @@ import { PlaylistPlayApi, PlaySubmitOutcome, StartOutcome, ViewOutcome } from '.
 import { HintOutcome } from '../../../gameplay/domain/hint';
 
 export const PLAY_CHALLENGE: PlayChallenge = {
-  code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: null, trackCount: 3, creatorScore: null, creatorPseudo: null,
+  code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: null, trackCount: 3, creatorScore: null, creatorPseudo: null, groupChallenge: null,
   settings: {
     allowedDurationsSeconds: [0.5, 1, 3, 5, 10], retryScorePercent: 70, hintsPerChallenge: 2, hintUnlockSeconds: [1, 3, 5, 10],
     durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 600 }, { seconds: 5, score: 400 }, { seconds: 10, score: 200 }],

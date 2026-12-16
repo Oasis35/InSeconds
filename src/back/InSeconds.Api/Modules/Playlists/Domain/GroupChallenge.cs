@@ -56,6 +56,9 @@ public interface IGroupChallengeStore
     /// <summary>Le défi de groupe encore ouvert (ni clos ni périmé) de ce groupe, suivi pour être modifié, ou <c>null</c>.</summary>
     Task<GroupChallenge?> FindActiveOfGroupAsync(int groupId, DateTimeOffset now, CancellationToken ct);
 
+    /// <summary>Les défis de groupe encore ouverts de ce défi parmi ces groupes, le plus récent d'abord (lecture seule).</summary>
+    Task<IReadOnlyList<GroupChallenge>> ListActiveAsync(int challengeId, IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct);
+
     /// <summary>Le défi de groupe de ce défi pour ce groupe (actif ou terminé), suivi, ou <c>null</c>.</summary>
     Task<GroupChallenge?> FindAsync(int challengeId, int groupId, CancellationToken ct);
 }

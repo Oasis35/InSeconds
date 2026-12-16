@@ -122,6 +122,14 @@ function toChallenge(view: PlaylistChallengeView): PlayChallenge {
     trackCount: view.trackCount,
     creatorScore: view.creatorScore ?? null,
     creatorPseudo: view.creatorPseudo ?? null,
+    groupChallenge: view.groupChallenge
+      ? {
+          groupName: view.groupChallenge.groupName,
+          memberCount: view.groupChallenge.memberCount,
+          playedCount: view.groupChallenge.playedCount,
+          ranking: view.groupChallenge.ranking?.map(r => ({ pseudo: r.pseudo, score: r.score, rank: r.rank, isMe: r.isMe })) ?? null,
+        }
+      : null,
     settings: {
       allowedDurationsSeconds: view.allowedDurationsSeconds,
       durationScores: view.durationScores.map(d => ({ seconds: d.seconds, score: d.score })),

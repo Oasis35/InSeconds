@@ -162,6 +162,19 @@ export const PlaylistPlayStore = signalStore(
     };
 
     /**
+     * La partie vient de se finir : le classement du groupe (pseudos) ne se lit qu'une fois sa propre partie terminée, le serveur le rend donc à la relecture
+     * du lien. Un échec ou un défi sans groupe ne change rien : la fin de partie s'affiche sans classement.
+     */
+    const refreshGroupRanking = async (): Promise<void> => {
+      const challenge = store.challenge();
+      if (!challenge?.groupChallenge) return;
+      const outcome = await api.view(challenge.code);
+      if (disposed || outcome.kind !== 'ok' || store.challenge()?.code !== challenge.code) return;
+      const current = store.challenge();
+      if (current) patchState(store, { challenge: { ...current, groupChallenge: outcome.challenge.groupChallenge } });
+    };
+
+    /**
      * « Jouer » : crée (ou reprend) la partie, puis lance le premier morceau (ou rend la fin d'une partie finie). Un refus se dit sous le
      * bouton, la page reste sur l'arrivée.
      */
@@ -193,7 +206,7 @@ export const PlaylistPlayStore = signalStore(
         disposed = true;
       },
 
-      /** Arrivée sur le lien : lit le défi (sans cookie, sans rien écrire). */
+      /** Arrivée sur le lien : lit le défi (sans rien écrire ; le cookie, s'il y en a un, dit au serveur si le joueur est du groupe). */
       async load(code: string): Promise<void> {
         // Un autre défi (un autre lien dans la même page) : rien de la partie précédente ne reste.
         round.reset();
@@ -267,6 +280,7 @@ export const PlaylistPlayStore = signalStore(
         round.reset();
         patchState(store, { phase: 'ended', justFinished: true });
         sounds.play('finish');
+        void refreshGroupRanking();
       },
 
       /**

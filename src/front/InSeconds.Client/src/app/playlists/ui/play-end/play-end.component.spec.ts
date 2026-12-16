@@ -50,6 +50,22 @@ describe('PlayEndComponent', () => {
     expect(q('play-creator-score')?.textContent?.replace(/\D/g, '')).toBe('4100');
   });
 
+  it('montre le classement du groupe avec les pseudos, le sien en évidence', () => {
+    const ranking = [{ pseudo: 'Léa', score: 4800, rank: 1, isMe: false }, { pseudo: 'Bob', score: 4200, rank: 2, isMe: true }];
+    const { q, el } = render({ groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking } });
+
+    expect(q('play-group-ranking')?.textContent).toContain('Léa');
+    expect(el.querySelectorAll('[data-testid="play-group-row"]')).toHaveLength(2);
+  });
+
+  it('ne montre aucun classement de groupe tant que le serveur n\'en rend pas', () => {
+    expect(render({ groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking: null } }).q('play-group-ranking')).toBeNull();
+  });
+
+  it('ne montre aucun classement de groupe hors défi de groupe', () => {
+    expect(render().q('play-group-ranking')).toBeNull();
+  });
+
   it('nomme le créateur sur son score quand son pseudo est connu', () => {
     expect(render({ standing: { rank: 2, total: 7 }, creatorScore: 4100, creatorPseudo: 'Léa' }).q('play-creator-score')?.textContent).toContain('playlists.end.creatorScoreBy');
   });
