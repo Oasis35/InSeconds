@@ -3,7 +3,7 @@ import { PlaylistPlayApi, PlaySubmitOutcome, StartOutcome, ViewOutcome } from '.
 import { HintOutcome } from '../../../gameplay/domain/hint';
 
 export const PLAY_CHALLENGE: PlayChallenge = {
-  code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: null, trackCount: 3,
+  code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: null, trackCount: 3, creatorScore: null,
   settings: {
     allowedDurationsSeconds: [0.5, 1, 3, 5, 10], retryScorePercent: 70, hintsPerChallenge: 2, hintUnlockSeconds: [1, 3, 5, 10],
     durationScores: [{ seconds: 0.5, score: 1000 }, { seconds: 1, score: 850 }, { seconds: 3, score: 600 }, { seconds: 5, score: 400 }, { seconds: 10, score: 200 }],
@@ -12,7 +12,7 @@ export const PLAY_CHALLENGE: PlayChallenge = {
 
 export const PLAY_STARTED: StartedPlay = {
   sessionId: 7, tracks: [1, 2, 3].map(position => ({ position, previewUrl: `https://cdn.example/p${position}.mp3` })), isCompleted: false,
-  nextPosition: 1, answers: [], currentTrack: null, hintsRemaining: 2, canRedraw: false, progress: null,
+  nextPosition: 1, answers: [], currentTrack: null, hintsRemaining: 2, canRedraw: false, progress: null, standing: null,
 };
 
 export const PLAY_ANSWER = (position: number, score = 850): PlayAnswer => ({
@@ -23,7 +23,7 @@ export const PLAY_ANSWER = (position: number, score = 850): PlayAnswer => ({
 export class FakePlaylistPlayApi {
   view: ViewOutcome = { kind: 'ok', challenge: PLAY_CHALLENGE };
   start: StartOutcome = { kind: 'ok', play: PLAY_STARTED };
-  submit: PlaySubmitOutcome | Error = { kind: 'answered', answered: PLAY_ANSWER(1) };
+  submit: PlaySubmitOutcome | Error = { kind: 'answered', answered: PLAY_ANSWER(1), standing: null };
   hint: HintOutcome = { kind: 'error' };
   abandon = true;
   readonly calls: string[] = [];

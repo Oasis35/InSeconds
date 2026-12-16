@@ -1289,6 +1289,23 @@
           }
         }
       },
+      "LinkStanding": {
+        "required": [
+          "rank",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "LostTrackResponse": {
         "required": [
           "artist",
@@ -1446,6 +1463,16 @@
           "retry": {
             "type": "boolean",
             "default": false
+          },
+          "standing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkStanding"
+              }
+            ]
           }
         }
       },
@@ -1576,6 +1603,13 @@
               "type": "number",
               "format": "double"
             }
+          },
+          "creatorScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -1895,6 +1929,16 @@
               },
               {
                 "$ref": "#/components/schemas/PlaylistProgressResponse"
+              }
+            ]
+          },
+          "standing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkStanding"
               }
             ]
           }

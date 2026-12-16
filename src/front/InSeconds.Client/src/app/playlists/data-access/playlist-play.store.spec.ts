@@ -135,16 +135,17 @@ describe('PlaylistPlayStore', () => {
 
     store.nextTrack();
     expect(store.currentIndex()).toBe(1);
-    api.submit = { kind: 'answered', answered: PLAY_ANSWER(2) };
+    api.submit = { kind: 'answered', answered: PLAY_ANSWER(2), standing: null };
     await store.submit(submissionOf(2));
     store.nextTrack();
-    api.submit = { kind: 'answered', answered: PLAY_ANSWER(3) };
+    api.submit = { kind: 'answered', answered: PLAY_ANSWER(3), standing: { rank: 2, total: 7 } };
     await store.submit(submissionOf(3));
     expect(store.isLastTrack()).toBe(true);
     store.nextTrack();
 
     expect(store.phase()).toBe('ended');
     expect(store.totalScore()).toBe(2550);
+    expect(store.standing()).toEqual({ rank: 2, total: 7 });
   });
 
   it('une seconde tentative ne compte ni ne révèle rien : la manche rend la saisie', async () => {
@@ -173,7 +174,7 @@ describe('PlaylistPlayStore', () => {
       await store.load('ABCD2345');
       await store.begin();
       for (const position of [1, 2, 3]) {
-        api.submit = { kind: 'answered', answered: PLAY_ANSWER(position) };
+        api.submit = { kind: 'answered', answered: PLAY_ANSWER(position), standing: null };
         await store.submit(submissionOf(position));
         store.nextTrack();
       }

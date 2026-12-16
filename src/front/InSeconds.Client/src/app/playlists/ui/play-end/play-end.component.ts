@@ -7,10 +7,11 @@ import { ShareButtonComponent } from '../../../gameplay/ui/share-button/share-bu
 import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/track-results-list/track-results-list.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { formatOrdinal } from '../../../ui/format/ordinal';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
-import { FastestFind, PlaylistProgress } from '../../domain/play';
+import { FastestFind, LinkStanding, PlaylistProgress } from '../../domain/play';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /**
@@ -58,6 +59,19 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
         <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="play-highlight">
           <b style="color:var(--text-hi)">{{ f.artist }}</b>{{ 'playlists.end.foundIn' | translate }}<span style="color:var(--color-accent-2)">{{ f.seconds | appSeconds }}</span>{{ 'playlists.end.foundAfter' | translate }}
         </p>
+      }
+      @if (standingPips().length > 1) {
+        <div class="flex flex-col items-center gap-2" data-testid="play-standing">
+          <p class="text-[22px] tabular-nums" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="play-standing-text">{{ 'playlists.end.standing' | translate: { rank: rankText(), total: standing()!.total } }}</p>
+          <ul class="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
+            @for (pip of standingPips(); track $index) {
+              <li class="h-[18px] w-[18px] rounded-full" [style.background]="pip === 'me' ? 'var(--color-accent-3)' : 'transparent'" [style.border]="pip === 'me' ? 'none' : '1px solid var(--border-neutral)'"></li>
+            }
+          </ul>
+          @if (!canRedraw() && creatorScore() !== null) {
+            <p class="text-sm" style="color:var(--text-light)" data-testid="play-creator-score">{{ 'playlists.end.creatorScore' | translate }} <b style="color:var(--text-hi)">{{ creatorScore()! | appPoints }}</b></p>
+          }
+        </div>
       }
       <div class="flex flex-col gap-2.5">
         <app-share-button [copied]="shareCopied()" [failed]="shareFailed()" labelKey="playlists.end.send" copiedKey="playlists.end.copied" failedKey="playlists.end.failed" (share)="share.emit()" />
@@ -118,6 +132,10 @@ export class PlayEndComponent {
   readonly progress = input<PlaylistProgress | null>(null);
   /** Le score de cette partie compte pour le record : une partie finie, pas une partie abandonnée (le serveur ne retient que les parties terminées). */
   readonly countsForRecord = input(true);
+  /** La place de cette partie parmi celles du lien (anonyme) ; `null` : rien à dire (partie abandonnée ou pas encore de place). */
+  readonly standing = input<LinkStanding | null>(null);
+  /** Le score du créateur sur son lien, pour un ami ; `null` s'il n'a pas fini. */
+  readonly creatorScore = input<number | null>(null);
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);
@@ -129,6 +147,15 @@ export class PlayEndComponent {
   readonly redraw = output<void>();
 
   protected readonly bar = trackBar;
+  protected readonly rankText = computed(() => formatOrdinal(this.standing()?.rank ?? 1, this.lang()));
+  /** Une pastille par partie terminée du lien (dix au plus) : la sienne en ambre, les autres en contour ; elle est à la place du rang, vers la gauche. */
+  protected readonly standingPips = computed<readonly ('me' | 'other')[]>(() => {
+    const s = this.standing();
+    if (!s) return [];
+    const shown = Math.min(s.total, 10);
+    const mine = Math.min(s.rank, shown) - 1;
+    return Array.from({ length: shown }, (_, i) => (i === mine ? 'me' : 'other'));
+  });
   private readonly numbers = computed(() => new Intl.NumberFormat(this.lang() === 'en' ? 'en-GB' : 'fr-FR'));
   /** « 50 / 87 » quand la taille de la playlist est connue, sinon « 50 ». */
   protected readonly seenText = computed(() => {

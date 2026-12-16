@@ -43,6 +43,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlaylistPlayQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistPlayQueries(inSecondsDbContext);
             var efPlaySessionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaySessionStore(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
@@ -79,7 +80,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var startPlaylistSessionResponse_response = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Post(startPlayContext, efPlaySessionStore, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var startPlaylistSessionResponse_response = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Post(startPlayContext, efPlaySessionStore, efPlaylistPlayQueries, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

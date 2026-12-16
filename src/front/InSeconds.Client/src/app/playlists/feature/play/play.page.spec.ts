@@ -62,6 +62,20 @@ describe('PlayPage', () => {
     expect(q(el, 'play-stake')?.textContent).toMatch(/3.000/);
   });
 
+  it('l\'arrivée dit le score à battre du créateur quand il en a un', async () => {
+    api = new FakePlaylistPlayApi();
+    api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, creatorScore: 4100 } };
+    const { el } = await mount();
+
+    expect(q(el, 'play-to-beat')?.textContent?.replace(/\D/g, '')).toBe('4100');
+  });
+
+  it('l\'arrivée ne dit pas de score à battre tant que le créateur n\'a pas fini', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-to-beat')).toBeNull();
+  });
+
   it('« Jouer » ouvre la manche sous l\'en-tête « Blind test maison », sans le graphique des autres joueurs', async () => {
     const { el, settle } = await render();
 

@@ -6,7 +6,7 @@ import {
 import { toAppError } from '../../core/errors/app-error';
 import { HintFactKind, HintOutcome, RoundHint } from '../../gameplay/domain/hint';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
-import { PlayAnswer, PlayChallenge, StartedPlay } from '../domain/play';
+import { LinkStanding, PlayAnswer, PlayChallenge, StartedPlay } from '../domain/play';
 
 const CHALLENGE_NOT_FOUND = 'playlists.challenge_not_found';
 const DEEZER_UNAVAILABLE = 'playlists.deezer_unavailable';
@@ -27,7 +27,7 @@ export type StartOutcome =
 
 /** Ce que le serveur répond à une réponse : le morceau corrigé, ou une seconde tentative (rien n'est compté, seul ce qui est juste est dit). */
 export type PlaySubmitOutcome =
-  | { readonly kind: 'answered'; readonly answered: PlayAnswer }
+  | { readonly kind: 'answered'; readonly answered: PlayAnswer; readonly standing: LinkStanding | null }
   | { readonly kind: 'retry'; readonly artistFound: boolean; readonly titleFound: boolean };
 
 /**
@@ -104,7 +104,7 @@ export class PlaylistPlayApi {
     const response = await firstValueFrom(request);
     return response.retry
       ? { kind: 'retry', artistFound: response.artistCorrect, titleFound: response.titleCorrect }
-      : { kind: 'answered', answered: toAnswered(submission.trackId, response) };
+      : { kind: 'answered', answered: toAnswered(submission.trackId, response), standing: toStanding(response.standing) };
   }
 }
 
@@ -120,6 +120,7 @@ function toChallenge(view: PlaylistChallengeView): PlayChallenge {
     title: view.playlistTitle,
     coverUrl: view.playlistCoverUrl ?? null,
     trackCount: view.trackCount,
+    creatorScore: view.creatorScore ?? null,
     settings: {
       allowedDurationsSeconds: view.allowedDurationsSeconds,
       durationScores: view.durationScores.map(d => ({ seconds: d.seconds, score: d.score })),
@@ -128,6 +129,10 @@ function toChallenge(view: PlaylistChallengeView): PlayChallenge {
       hintUnlockSeconds: view.hintUnlockSeconds,
     },
   };
+}
+
+function toStanding(standing: { rank: number; total: number } | null | undefined): LinkStanding | null {
+  return standing ? { rank: standing.rank, total: standing.total } : null;
 }
 
 function toHint(hint: PlaylistHintResponse): RoundHint {
@@ -154,6 +159,7 @@ function toStarted(response: StartPlaylistSessionResponse): StartedPlay {
       : null,
     hintsRemaining: response.hintsRemaining,
     canRedraw: response.canRedraw,
+    standing: toStanding(response.standing),
     progress: response.progress ? { seenTracks: response.progress.seenTracks, playableTracks: response.progress.playableTracks ?? null, previousBest: response.progress.previousBest ?? null } : null,
   };
 }

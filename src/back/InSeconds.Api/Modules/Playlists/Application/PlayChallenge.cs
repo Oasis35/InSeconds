@@ -22,7 +22,7 @@ public static class PlayChallenge
 /// <summary>Ce que la page de jeu apprend du défi : son titre, l'image de la playlist (petite, montrée à qui a le lien), le nombre de morceaux et les règles de la manche (paliers d'écoute et points, seconde tentative, indices : celles du défi du jour).</summary>
 public sealed record PlaylistChallengeView(
     string Code, string PlaylistTitle, string? PlaylistCoverUrl, int TrackCount, IReadOnlyList<decimal> AllowedDurationsSeconds, IReadOnlyList<PlaylistDurationScore> DurationScores,
-    int RetryScorePercent, int HintsPerChallenge, IReadOnlyList<decimal> HintUnlockSeconds);
+    int RetryScorePercent, int HintsPerChallenge, IReadOnlyList<decimal> HintUnlockSeconds, int? CreatorScore = null);
 
 public sealed record PlaylistDurationScore(decimal Seconds, int Score);
 
@@ -34,16 +34,18 @@ public static class GetPlaylistChallengeEndpoint
     public static ProblemDetails Validate(Challenge? challenge) => challenge is null ? PlayChallenge.NotFound() : WolverineContinue.NoProblems;
 
     /// <summary>
-    /// <c>GET /api/playlists/{code}</c> : le défi de ce lien (titre de la playlist, nombre de morceaux, barème), sans cookie. 404
+    /// <c>GET /api/playlists/{code}</c> : le défi de ce lien (titre de la playlist, nombre de morceaux, barème, et le score du créateur sur son lien s'il l'a
+    /// terminé : un nombre seul, à battre), sans cookie. 404
     /// <c>playlists.challenge_not_found</c> pour un code inconnu, mal écrit ou d'un défi supprimé, sans distinction.
     /// </summary>
     [WolverineGet("/api/playlists/{code}", OperationId = "getPlaylistChallenge")]
     [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static PlaylistChallengeView Get([NotBody] Challenge challenge, PlaylistsRules rules) => new(
+    public static async Task<PlaylistChallengeView> Get([NotBody] Challenge challenge, PlaylistsRules rules, IPlaylistPlayQueries queries, CancellationToken ct) => new(
         challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, challenge.Tracks.Count, rules.AllowedDurations,
-        [.. rules.DurationScores.Select(s => new PlaylistDurationScore(s.Seconds, s.Score))], rules.RetryScorePercent, rules.HintsPerChallenge, rules.HintUnlockSeconds);
+        [.. rules.DurationScores.Select(s => new PlaylistDurationScore(s.Seconds, s.Score))], rules.RetryScorePercent, rules.HintsPerChallenge, rules.HintUnlockSeconds,
+        await queries.CreatorScoreAsync(challenge.Id, challenge.CreatorId, ct));
 }
 
 /// <param name="Position">Le rang du morceau dans le défi, de 1 à son nombre de morceaux.</param>

@@ -10,7 +10,7 @@ import { maxDayScore, scoreVerdict } from '../../gameplay/domain/verdict';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { roundConfigOf } from '../../gameplay/domain/round-config';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
-import { PlayAnswer, PlayChallenge, PlayTrackSlot, PlaylistProgress, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
+import { LinkStanding, PlayAnswer, PlayChallenge, PlayTrackSlot, PlaylistProgress, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
 import { PlaylistPlayApi } from './playlist-play.api';
 import { PlaylistsApi } from './playlists.api';
 
@@ -43,6 +43,8 @@ interface PlayState {
   canRedraw: boolean;
   /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami. */
   progress: PlaylistProgress | null;
+  /** La place de la partie terminée parmi celles du lien, `null` tant qu'elle n'est pas terminée. */
+  standing: LinkStanding | null;
   /** La partie vient de se finir dans cette page (et non rouverte déjà finie) : la fin joue son entrée animée. */
   justFinished: boolean;
   /** Un nouveau tirage se prépare (la lecture de la playlist, puis le premier morceau). */
@@ -54,7 +56,7 @@ interface PlayState {
 
 const initialState: PlayState = {
   phase: 'loading', challenge: null, startFailure: null, sessionId: 0, tracks: [], results: [], position: 0, hintsRemaining: 0, hint: null,
-  hintLoading: false, hintError: null, canRedraw: false, progress: null, justFinished: false, redrawing: false, redrawFailed: false, drawnCode: null,
+  hintLoading: false, hintError: null, canRedraw: false, progress: null, standing: null, justFinished: false, redrawing: false, redrawFailed: false, drawnCode: null,
 };
 
 /**
@@ -148,7 +150,7 @@ export const PlaylistPlayStore = signalStore(
     };
 
     const applyPlay = (play: StartedPlay) => {
-      patchState(store, { sessionId: play.sessionId, tracks: play.tracks, results: play.answers, hintsRemaining: play.hintsRemaining, canRedraw: play.canRedraw, progress: play.progress });
+      patchState(store, { sessionId: play.sessionId, tracks: play.tracks, results: play.answers, hintsRemaining: play.hintsRemaining, canRedraw: play.canRedraw, progress: play.progress, standing: play.standing });
       if (play.isCompleted) {
         // Une partie déjà finie : pas de manche, la fin se lit avec ses réponses.
         round.reset();
@@ -226,6 +228,7 @@ export const PlaylistPlayStore = signalStore(
           // La partie a été close (« Abandonner ») pendant l'envoi : plus de manche à révéler.
           if (store.phase() !== 'playing') return;
           applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);
+          if (outcome.kind === 'answered' && outcome.standing) patchState(store, { standing: outcome.standing });
         } catch {
           if (store.phase() === 'playing') round.submissionFailed();
         }
@@ -245,7 +248,7 @@ export const PlaylistPlayStore = signalStore(
           const outcome = challenge ? await api.start(challenge.code) : null;
           if (disposed || outcome?.kind !== 'ok' || !outcome.play.isCompleted) return false;
           round.reset();
-          patchState(store, { results: outcome.play.answers, phase: 'ended', position: store.trackCount() });
+          patchState(store, { results: outcome.play.answers, standing: outcome.play.standing, phase: 'ended', position: store.trackCount() });
           return true;
         }
         round.reset();

@@ -42,6 +42,26 @@ describe('PlayEndComponent', () => {
     expect(q('play-detail')?.querySelectorAll('app-track-results-list')).toHaveLength(1);
   });
 
+  it('dit la place parmi les parties du lien, une pastille ambre pour soi, et le score du créateur à un ami', () => {
+    const { q, el } = render({ standing: { rank: 2, total: 7 }, creatorScore: 4100, lang: 'fr' });
+
+    expect(q('play-standing-text')?.textContent?.trim()).toBe('playlists.end.standing');
+    expect(el.querySelectorAll('[data-testid="play-standing"] li')).toHaveLength(7);
+    expect(q('play-creator-score')?.textContent?.replace(/\D/g, '')).toBe('4100');
+  });
+
+  it('ne dit rien de la place quand on est seul sur le lien ou sans place', () => {
+    expect(render({ standing: { rank: 1, total: 1 } }).q('play-standing')).toBeNull();
+  });
+
+  it('ne dit pas à la partie sans place ni au créateur le score du créateur', () => {
+    expect(render({ standing: null }).q('play-standing')).toBeNull();
+  });
+
+  it('le créateur ne voit pas son propre score comme un score à battre', () => {
+    expect(render({ standing: { rank: 1, total: 3 }, canRedraw: true, creatorScore: 4100 }).q('play-creator-score')).toBeNull();
+  });
+
   it('le créateur lit « 50 / 87 titres vus · ton record » : le record est le plus grand du précédent et de cette partie', () => {
     const { fixture, q } = render({ canRedraw: true, progress: { seenTracks: 50, playableTracks: 87, previousBest: 3850 } });
 
