@@ -290,6 +290,23 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
         db.Set<PoolAddition>().Where(a => !db.Set<Challenge>().Any(c => c.CreatorId == a.CreatorId && c.PlaylistId == a.PlaylistId)).ExecuteDeleteAsync(ct);
 }
 
+/// <summary>Les lectures du jeu par le lien : le score à battre et la place d'une partie. Des nombres calculés par la base à chaque appel, jamais un joueur.</summary>
+public sealed class EfPlaylistPlayQueries(InSecondsDbContext db) : IPlaylistPlayQueries
+{
+    public async Task<LinkStanding> StandingAsync(int challengeId, int sessionId, int score, CancellationToken ct)
+    {
+        var others = db.Set<PlaySession>().AsNoTracking().Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && s.Id != sessionId);
+        var better = await others.CountAsync(s => s.TotalScore > score, ct);
+        var total = await others.CountAsync(ct);
+        return new LinkStanding(better + 1, total + 1);
+    }
+
+    public async Task<int?> CreatorScoreAsync(int challengeId, Guid creatorId, CancellationToken ct) =>
+        await db.Set<PlaySession>().AsNoTracking()
+            .Where(s => s.ChallengeId == challengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed)
+            .Select(s => (int?)s.TotalScore).FirstOrDefaultAsync(ct);
+}
+
 public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStore
 {
     // Espace du verrou consultatif du démarrage d'une partie.
@@ -312,19 +329,6 @@ public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStor
             await db.Set<PlayAnswer>().Where(a => a.SessionId == sessionId).LoadAsync(ct);
         return session;
     }
-
-    public async Task<LinkStanding> StandingAsync(int challengeId, int sessionId, int score, CancellationToken ct)
-    {
-        var others = await db.Set<PlaySession>().AsNoTracking()
-            .Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && s.Id != sessionId)
-            .Select(s => s.TotalScore).ToListAsync(ct);
-        return new LinkStanding(1 + others.Count(other => other > score), others.Count + 1);
-    }
-
-    public async Task<int?> CreatorScoreAsync(int challengeId, Guid creatorId, CancellationToken ct) =>
-        await db.Set<PlaySession>().AsNoTracking()
-            .Where(s => s.ChallengeId == challengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed)
-            .Select(s => (int?)s.TotalScore).FirstOrDefaultAsync(ct);
 
     public async Task LockPlayerStartAsync(Guid playerId, CancellationToken ct)
     {

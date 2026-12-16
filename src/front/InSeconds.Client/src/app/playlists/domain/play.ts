@@ -121,11 +121,3 @@ export function fastestFind(answers: readonly PlayAnswer[]): FastestFind | null 
 export function toShareTracks(answers: readonly PlayAnswer[]): ShareTrack[] {
   return [...answers].sort((a, b) => a.position - b.position).map(a => ({ artistCorrect: a.artistCorrect, titleCorrect: a.titleCorrect, listenedSeconds: a.listenedSeconds }));
 }
-
-/** « 1er », « 2e » (français) ou « 1st », « 2nd », « 3rd », « 4th » (anglais) : la place dans « 2e sur 7 ». */
-export function rankLabel(rank: number, lang: 'fr' | 'en'): string {
-  if (lang === 'fr') return rank === 1 ? '1er' : `${rank}e`;
-  const tens = rank % 100;
-  if (tens >= 11 && tens <= 13) return `${rank}th`;
-  return `${rank}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[rank % 10] ?? 'th'}`;
-}

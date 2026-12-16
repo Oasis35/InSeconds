@@ -42,10 +42,10 @@ public static class GetPlaylistChallengeEndpoint
     [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static async Task<PlaylistChallengeView> Get([NotBody] Challenge challenge, PlaylistsRules rules, IPlaySessionStore sessions, CancellationToken ct) => new(
+    public static async Task<PlaylistChallengeView> Get([NotBody] Challenge challenge, PlaylistsRules rules, IPlaylistPlayQueries queries, CancellationToken ct) => new(
         challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, challenge.Tracks.Count, rules.AllowedDurations,
         [.. rules.DurationScores.Select(s => new PlaylistDurationScore(s.Seconds, s.Score))], rules.RetryScorePercent, rules.HintsPerChallenge, rules.HintUnlockSeconds,
-        await sessions.CreatorScoreAsync(challenge.Id, challenge.CreatorId, ct));
+        await queries.CreatorScoreAsync(challenge.Id, challenge.CreatorId, ct));
 }
 
 /// <param name="Position">Le rang du morceau dans le défi, de 1 à son nombre de morceaux.</param>

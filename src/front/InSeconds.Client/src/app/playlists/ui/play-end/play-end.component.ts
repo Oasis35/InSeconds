@@ -7,10 +7,11 @@ import { ShareButtonComponent } from '../../../gameplay/ui/share-button/share-bu
 import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/track-results-list/track-results-list.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { formatOrdinal } from '../../../ui/format/ordinal';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
-import { FastestFind, LinkStanding, PlaylistProgress, rankLabel } from '../../domain/play';
+import { FastestFind, LinkStanding, PlaylistProgress } from '../../domain/play';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /**
@@ -146,7 +147,7 @@ export class PlayEndComponent {
   readonly redraw = output<void>();
 
   protected readonly bar = trackBar;
-  protected readonly rankText = computed(() => rankLabel(this.standing()?.rank ?? 1, this.lang()));
+  protected readonly rankText = computed(() => formatOrdinal(this.standing()?.rank ?? 1, this.lang()));
   /** Une pastille par partie terminée du lien (dix au plus) : la sienne en ambre, les autres en contour ; elle est à la place du rang, vers la gauche. */
   protected readonly standingPips = computed<readonly ('me' | 'other')[]>(() => {
     const s = this.standing();

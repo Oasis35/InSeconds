@@ -65,7 +65,8 @@
               <li aria-hidden="true" class="flex h-9 w-9 items-center justify-center rounded-full text-base" style="border:1px solid var(--border-neutral);color:var(--text-muted)">?</li>
             }
           </ul>
-          @if (store.challenge()?.creatorScore; as toBeat) {
+          @let toBeat = store.challenge()?.creatorScore ?? null;
+          @if (toBeat !== null) {
             <p class="text-[15px]" style="color:var(--text-light)" data-testid="play-to-beat">{{ 'playlists.play.toBeat' | translate }} <b class="tabular-nums" style="color:var(--text-hi)">{{ toBeat | appPoints }}</b></p>
           }
           @if (store.maxScore(); as max) {

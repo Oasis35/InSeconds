@@ -127,9 +127,6 @@ public sealed class PlayAnswer
     public DateTimeOffset AnsweredAt { get; private set; }
 }
 
-/// <summary>Où se place une partie terminée parmi celles du même lien : sa place (les égalités partagent la meilleure) et le nombre de parties terminées. Des nombres seulement, jamais un joueur.</summary>
-public sealed record LinkStanding(int Rank, int Total);
-
 /// <summary>L'accès aux parties. Pas de repository générique : chaque méthode dit ce qu'elle sert.</summary>
 public interface IPlaySessionStore
 {
@@ -141,15 +138,6 @@ public interface IPlaySessionStore
 
     /// <summary>La partie de cet identifiant si elle est à ce joueur, réponses comprises, verrouillée jusqu'à la fin de la transaction ; <c>null</c> sinon.</summary>
     Task<PlaySession?> FindForUpdateAsync(int sessionId, Guid playerId, CancellationToken ct);
-
-    /// <summary>
-    /// La place d'un score parmi les parties **terminées** de ce lien (les autres parties que <paramref name="sessionId"/>, la partie comptée avec son score) : classement
-    /// anonyme, sans identifiant de joueur. Une partie abandonnée ne compte pas.
-    /// </summary>
-    Task<LinkStanding> StandingAsync(int challengeId, int sessionId, int score, CancellationToken ct);
-
-    /// <summary>Le score que le créateur a fait sur son propre lien (sa partie terminée), ou <c>null</c> : le « score à battre » d'un ami.</summary>
-    Task<int?> CreatorScoreAsync(int challengeId, Guid creatorId, CancellationToken ct);
 
     /// <summary>Verrou de la transaction en cours, propre à ce joueur : deux démarrages simultanés ne font qu'une partie. Exige une transaction.</summary>
     Task LockPlayerStartAsync(Guid playerId, CancellationToken ct);

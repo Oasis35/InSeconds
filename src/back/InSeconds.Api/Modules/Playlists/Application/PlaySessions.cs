@@ -158,7 +158,7 @@ public static class StartPlaylistSessionEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static async Task<StartPlaylistSessionResponse> Post(
-        [NotBody] StartPlayContext context, IPlaySessionStore sessions, [NotBody] PlaylistsRules rules, TimeProvider time, CancellationToken ct)
+        [NotBody] StartPlayContext context, IPlaySessionStore sessions, IPlaylistPlayQueries queries, [NotBody] PlaylistsRules rules, TimeProvider time, CancellationToken ct)
     {
         var challenge = context.Challenge!;
         var resuming = context.Session is not null;
@@ -177,7 +177,7 @@ public static class StartPlaylistSessionEndpoint
                 a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, track.Artist, track.DisplayTitle, track.DeezerTrackId, track.CoverUrl);
         }).ToList();
 
-        var standing = session.Status == PlayStatus.Completed ? await sessions.StandingAsync(challenge.Id, session.Id, session.TotalScore, ct) : null;
+        var standing = session.Status == PlayStatus.Completed ? await queries.StandingAsync(challenge.Id, session.Id, session.TotalScore, ct) : null;
         return new StartPlaylistSessionResponse(
             session.Id, slots, resuming, session.IsOver, session.NextPosition, session.TotalScore, completed,
             CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
@@ -387,7 +387,7 @@ public static class SubmitPlaylistAnswerEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public static async Task<PlaylistAnswerResponse> Post(
-        SubmitPlaylistAnswer request, PlayableSession loaded, PlaylistsRules rules, IAnswerMatcher matcher, TimeProvider time, IPlaySessionStore sessions, CancellationToken ct)
+        SubmitPlaylistAnswer request, PlayableSession loaded, PlaylistsRules rules, IAnswerMatcher matcher, TimeProvider time, IPlaylistPlayQueries queries, CancellationToken ct)
     {
         var session = loaded.Session;
         var track = loaded.TrackAt(request.Position)!;
@@ -406,7 +406,7 @@ public static class SubmitPlaylistAnswerEndpoint
         var completed = session.Answer(outcome, score, loaded.Challenge.Tracks.Count, now);
         loaded.Challenge.MarkPlayed(now);
 
-        var standing = completed ? await sessions.StandingAsync(loaded.Challenge.Id, session.Id, session.TotalScore, ct) : null;
+        var standing = completed ? await queries.StandingAsync(loaded.Challenge.Id, session.Id, session.TotalScore, ct) : null;
         return new PlaylistAnswerResponse(
             outcome.ArtistCorrect, outcome.TitleCorrect, score, track.Artist, track.DisplayTitle, track.DeezerTrackId, track.CoverUrl, outcome.ListenedSeconds,
             completed, session.TotalScore, Standing: standing);
