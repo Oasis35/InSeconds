@@ -1,5 +1,6 @@
 import { CreatedChallenge, LostTrack, SearchHit } from '../../domain/challenge';
 import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
+import { CreatorGroup } from '../../domain/play';
 import { AddOutcome, CreateOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
@@ -22,6 +23,20 @@ export class FakePlaylistsApi {
   redraw(code: string): Promise<CreateOutcome> {
     this.calls.push(`redraw:${code}`);
     return this.next();
+  }
+
+  /** Les groupes du créateur de la fin de partie ; `null` simule une lecture en échec. */
+  groupsOutcome: readonly CreatorGroup[] | null = [];
+  challengeGroupOutcome: { readonly kind: 'ok' | 'group_challenge_active' | 'group_not_found' | 'error' } = { kind: 'ok' };
+
+  creatorGroups(code: string): Promise<readonly CreatorGroup[] | null> {
+    this.calls.push(`groups:${code}`);
+    return Promise.resolve(this.groupsOutcome);
+  }
+
+  challengeGroup(code: string, groupId: number): Promise<{ readonly kind: 'ok' | 'group_challenge_active' | 'group_not_found' | 'error' }> {
+    this.calls.push(`challengeGroup:${code}:${groupId}`);
+    return Promise.resolve(this.challengeGroupOutcome);
   }
 
   /** Les playlists de « Tes playlists » ; `null` simule une lecture en échec. */

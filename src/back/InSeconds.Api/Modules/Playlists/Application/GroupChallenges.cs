@@ -170,3 +170,47 @@ public sealed class GroupChallengeViewer(IGroupMemberships groups, IGroupChallen
         return new GroupChallengeView(group.Name, active[0].ExpiresAt, group.MemberIds.Count, scores.Count, ranking);
     }
 }
+
+/// <summary>Un groupe du créateur, tel que « Défier un groupe » le propose : <c>Busy</c> si le groupe a déjà un défi en cours, <c>Proposed</c> si c'est justement celui-ci.</summary>
+public sealed record CreatorGroup(int GroupId, string Name, bool Busy, bool Proposed);
+
+public sealed record CreatorGroupsResponse(IReadOnlyList<CreatorGroup> Groups);
+
+public sealed record CreatorGroupsLoad(bool Allowed, Challenge? Challenge, CreatorGroupsResponse? Groups);
+
+public static class GetCreatorGroupsEndpoint
+{
+    public static async Task<CreatorGroupsLoad> LoadAsync(
+        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore challenges, IGroupMemberships groups, IGroupChallengeStore store, TimeProvider time, CancellationToken ct)
+    {
+        var playerId = current.PlayerId!.Value;
+        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+            return new CreatorGroupsLoad(false, null, null);
+        var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
+        if (challenge is null || challenge.CreatorId != playerId)
+            return new CreatorGroupsLoad(true, null, null);
+        var mine = await groups.ListOfAsync(playerId, ct);
+        var active = mine.Count == 0 ? new Dictionary<int, int>() : await store.ActiveChallengeByGroupAsync([.. mine.Select(g => g.GroupId)], time.GetUtcNow(), ct);
+        return new CreatorGroupsLoad(true, challenge, new CreatorGroupsResponse([.. mine.Select(g => new CreatorGroup(g.GroupId, g.Name, active.ContainsKey(g.GroupId), active.GetValueOrDefault(g.GroupId) == challenge.Id))]));
+    }
+
+    public static ProblemDetails Validate(CreatorGroupsLoad load) => load switch
+    {
+        { Allowed: false } => PlaylistsProblems.NotAllowed(),
+        { Challenge: null } => PlaylistsProblems.ChallengeNotFound(),
+        _ => WolverineContinue.NoProblems,
+    };
+
+    /// <summary>
+    /// <c>GET /api/playlists/{code}/groups</c> : les groupes du créateur de ce défi (les siens seulement : un groupe reste privé), pour choisir à qui le proposer en fin de partie ;
+    /// chacun dit s'il a déjà un défi en cours et si c'est celui-ci. Droit testeur ; défi inconnu ou d'un autre : 404.
+    /// </summary>
+    [Authorize]
+    [WolverineGet("/api/playlists/{code}/groups", OperationId = "getPlaylistCreatorGroups")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static CreatorGroupsResponse Get([NotBody] CreatorGroupsLoad load) => load.Groups!;
+}

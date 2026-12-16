@@ -48,7 +48,7 @@
 
       @case ('ended') {
         <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
-          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [standing]="store.standing()" [creatorScore]="store.challenge()?.creatorScore ?? null" [creatorPseudo]="store.challenge()?.creatorPseudo ?? null" [groupChallenge]="store.challenge()?.groupChallenge ?? null" [countsForRecord]="store.results().length >= store.trackCount()"
+          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [standing]="store.standing()" [creatorScore]="store.challenge()?.creatorScore ?? null" [creatorPseudo]="store.challenge()?.creatorPseudo ?? null" [groupChallenge]="store.challenge()?.groupChallenge ?? null" [groups]="store.groups()" [groupSend]="store.groupSend()" (challengeGroup)="store.challengeGroup($event)" (pickGroup)="pickGroup()" [countsForRecord]="store.results().length >= store.trackCount()"
           [accountNudge]="!session.isLinked()" [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
           [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
       }
