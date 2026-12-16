@@ -49,7 +49,35 @@ public sealed class PostgresPlaylistCacheStore(IServiceScopeFactory scopes, ILog
         }
     }
 
-    public async Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, CancellationToken ct = default)
+    public Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, CancellationToken ct = default) =>
+        SetAsync(key, json, sliding, max, TimeSpan.Zero, ct);
+
+    public async Task<StoredCacheEntry?> GetStaleAsync(string key, TimeSpan max, TimeSpan stale, CancellationToken ct = default)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<InSecondsDbContext>();
+            var keepSeconds = (max + stale).TotalSeconds;
+
+            // Sans la fenêtre glissante : une liste périmée que personne n'a relue depuis longtemps vaut quand même mieux qu'une attente (jusqu'à la conservation).
+            var row = await db.Database
+                .SqlQuery<CacheRow>($"""
+                    SELECT value::text AS json, extract(epoch FROM now() - written_at)::float8 AS age_seconds, false AS stale
+                    FROM infra.deezer_cache
+                    WHERE key = {key} AND written_at > now() - make_interval(secs => {keepSeconds})
+                    """)
+                .FirstOrDefaultAsync(ct);
+            return row is null ? null : new StoredCacheEntry(row.Json, TimeSpan.FromSeconds(row.AgeSeconds));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            CachingLog.StoreFailed(logger, ex, "read-stale");
+            return null;
+        }
+    }
+
+    public async Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, TimeSpan stale, CancellationToken ct = default)
     {
         try
         {
@@ -57,6 +85,8 @@ public sealed class PostgresPlaylistCacheStore(IServiceScopeFactory scopes, ILog
             var db = scope.ServiceProvider.GetRequiredService<InSecondsDbContext>();
             var slidingSeconds = sliding.TotalSeconds;
             var maxSeconds = max.TotalSeconds;
+            var keepSeconds = (max + stale).TotalSeconds;
+            var keepStale = stale > TimeSpan.Zero;
 
             await db.Database.ExecuteSqlAsync($"""
                 INSERT INTO infra.deezer_cache (key, value, written_at, last_read_at)
@@ -64,11 +94,12 @@ public sealed class PostgresPlaylistCacheStore(IServiceScopeFactory scopes, ILog
                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, written_at = now(), last_read_at = now()
                 """, ct);
 
-            // La purge : à chaque écriture (rare : un échec de cache), sans tâche planifiée. La table ne garde que les playlists lues récemment.
+            // La purge : à chaque écriture (rare : un échec de cache), sans tâche planifiée. Sans conservation, la table ne garde que les playlists lues récemment ;
+            // avec, une ligne reste jusqu'à son plafond plus la conservation (pour être servie périmée), puis s'en va.
             await db.Database.ExecuteSqlAsync($"""
                 DELETE FROM infra.deezer_cache
-                WHERE last_read_at < now() - make_interval(secs => {slidingSeconds})
-                   OR written_at < now() - make_interval(secs => {maxSeconds})
+                WHERE written_at < now() - make_interval(secs => {keepSeconds})
+                   OR (NOT {keepStale} AND last_read_at < now() - make_interval(secs => {slidingSeconds}))
                 """, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

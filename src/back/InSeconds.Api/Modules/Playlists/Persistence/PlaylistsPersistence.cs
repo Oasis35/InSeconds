@@ -65,6 +65,7 @@ internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<Pla
         builder.Property(s => s.PlaylistId).ValueGeneratedNever();
         builder.Property(s => s.CheckedAt).HasDefaultValueSql("'epoch'::timestamptz");
         builder.Property(s => s.Gone).HasDefaultValue(false);
+        builder.Property(s => s.Checksum).HasMaxLength(64);
         // Pour trouver les plus anciennes à vérifier.
         builder.HasIndex(s => s.CheckedAt);
     }
@@ -218,21 +219,24 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
 {
     public async Task<IReadOnlyDictionary<long, PlaylistSourceInfo>> FindAsync(IReadOnlyCollection<long> playlistIds, CancellationToken ct) =>
         await db.Set<PlaylistSource>().AsNoTracking().Where(s => playlistIds.Contains(s.PlaylistId))
-            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone))
+            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum))
             .ToDictionaryAsync(s => s.PlaylistId, ct);
 
-    public Task RecordReadAsync(long playlistId, int announcedTracks, DateTimeOffset now, CancellationToken ct) =>
+    // Une ligne neuve (lue chez Deezer à l'instant, puisque personne ne l'avait lue) ; une ligne qui existe ne bouge pas, ni sa date ni sa taille : une lecture servie par le cache
+    // peut dater, la vérification seule dit l'état chez Deezer. Les valeurs déjà connues mais encore vides (ligne créée par une réservation) sont complétées.
+    public Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checked_at, gone, refresh_claimed_at)
-            VALUES ({playlistId}, {announcedTracks}, {now}, false, NULL)
+            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checksum, checked_at)
+            VALUES ({playlistId}, {announcedTracks}, {checksum}, {now})
             ON CONFLICT (playlist_id) DO UPDATE
-            SET announced_tracks = EXCLUDED.announced_tracks, checked_at = EXCLUDED.checked_at, gone = false, refresh_claimed_at = NULL
+            SET announced_tracks = COALESCE(playlist_sources.announced_tracks, EXCLUDED.announced_tracks), checksum = COALESCE(playlist_sources.checksum, EXCLUDED.checksum)
             """, ct);
 
-    public Task RecordCheckAsync(long playlistId, int? announcedTracks, DateTimeOffset now, CancellationToken ct) =>
+    public Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE playlists.playlist_sources
-            SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checked_at = {now}, gone = {announcedTracks is null}, refresh_claimed_at = NULL
+            SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checksum = COALESCE({checksum}, checksum), checked_at = {now},
+                gone = {announcedTracks is null}, refresh_claimed_at = NULL
             WHERE playlist_id = {playlistId}
             """, ct);
 

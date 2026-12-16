@@ -251,7 +251,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
                 return new PlaylistInfoLookup.Unavailable();
             }
 
-            return new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(response.Id, title, Math.Max(0, response.TrackCount), ImageUrl(response.PictureMedium)));
+            return new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(response.Id, title, Math.Max(0, response.TrackCount), ImageUrl(response.PictureMedium), CleanChecksum(response.Checksum)));
         }, new PlaylistInfoLookup.Unavailable(), ex => DeezerLog.TrackListRequestFailed(logger, ex, playlistId), ct);
     }
 
@@ -330,6 +330,10 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             return unavailable;
         }
     }
+
+    /// <summary>L'empreinte de la playlist : le texte que Deezer donne, borné (jamais gardé si trop long ou vide : une empreinte est un hachage court).</summary>
+    internal static string? CleanChecksum(string? checksum) =>
+        string.IsNullOrWhiteSpace(checksum) || checksum.Length > 64 ? null : checksum.Trim();
 
     /// <summary>
     /// L'adresse d'une image de playlist, si elle est celle d'un serveur d'images de Deezer (https, <c>*.dzcdn.net</c>, 300 caractères au plus) : c'est la
@@ -433,6 +437,9 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
 
         [JsonPropertyName("picture_medium")]
         public string? PictureMedium { get; set; }
+
+        [JsonPropertyName("checksum")]
+        public string? Checksum { get; set; }
 
         [JsonPropertyName("error")]
         public DeezerError? Error { get; set; }

@@ -37,6 +37,12 @@ public static class RateLimitPolicies
     /// <summary>Création d'un défi sur une playlist : par joueur ; chaque création lit la playlist chez Deezer (quota partagé).</summary>
     public const string PlaylistsWrite = "playlists-write";
 
+    /// <summary>
+    /// « Tes playlists » : par joueur. L'écran relit la liste toutes les 60 s tant qu'il est ouvert (le serveur vérifie alors les playlists périmées) : une politique à part, pour que
+    /// ces lectures ne mangent jamais les créations de <see cref="PlaylistsWrite"/>.
+    /// </summary>
+    public const string PlaylistsRead = "playlists-read";
+
     /// <summary>Lire un défi sur playlist et y répondre (public, sans cookie) : par IP, large pour un réseau partagé, trop étroit pour deviner un code (31⁸).</summary>
     public const string PlaylistsPlay = "playlists-play";
 

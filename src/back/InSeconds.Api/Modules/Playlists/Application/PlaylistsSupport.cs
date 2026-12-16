@@ -19,8 +19,9 @@ public sealed class PlaylistsOptions
     public const int DefaultSmallPlaylistTracks = 15;
     public const int DefaultPurgeAfterDays = 90;
     public const int DefaultMaxPlaylistTracksRead = 1200;
-    public const int DefaultRefreshOnOpenAfterMinutes = 5;
+    public const int DefaultRefreshOnOpenAfterSeconds = 45;
     public const int DefaultRefreshOnOpenMax = 5;
+    public const int DefaultWarmOnOpenMax = 3;
     public const int DefaultRefreshQueueMax = 200;
     public const int DefaultRefreshSpacingMs = 150;
 
@@ -40,10 +41,14 @@ public sealed class PlaylistsOptions
     public int MaxPlaylistTracksRead { get; set; } = DefaultMaxPlaylistTracksRead;
 
     /// <summary>
-    /// Ouvrir « Tes playlists » ou tirer de nouveau relit en arrière-plan la taille et l'accessibilité des playlists Deezer dont la dernière vérification date de
-    /// plus de ce nombre de minutes (de 0 à 1440 ; 0 : plus aucune vérification, la liste n'affiche que ce qu'un tirage a lu).
+    /// Ouvrir « Tes playlists » (et chaque battement de l'écran, toutes les 60 s) ou tirer de nouveau relit en arrière-plan l'empreinte, la taille et l'accessibilité des
+    /// playlists Deezer dont la dernière vérification date de plus de ce nombre de secondes (de 0 à 86400 ; 0 : plus aucune vérification, la liste n'affiche que ce qu'un
+    /// tirage a lu). Doit rester sous le battement du front (60 s) pour qu'un battement vérifie à chaque fois.
     /// </summary>
-    public int RefreshOnOpenAfterMinutes { get; set; } = DefaultRefreshOnOpenAfterMinutes;
+    public int RefreshOnOpenAfterSeconds { get; set; } = DefaultRefreshOnOpenAfterSeconds;
+
+    /// <summary>Playlists dont la lecture complète est aussi réchauffée à l'ouverture quand leur cache a expiré : les plus récemment jouées (de 0 à 10 ; 0 : aucune, seule la vérification légère part).</summary>
+    public int WarmOnOpenMax { get; set; } = DefaultWarmOnOpenMax;
 
     /// <summary>Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord (de 1 à 20).</summary>
     public int RefreshOnOpenMax { get; set; } = DefaultRefreshOnOpenMax;
@@ -74,11 +79,13 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 1200, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
 
     /// <summary>Le délai après lequel une playlist est « à revérifier » ; <see cref="TimeSpan.Zero"/> : aucune vérification (<see cref="RefreshEnabled"/> faux).</summary>
-    public TimeSpan RefreshAfter => TimeSpan.FromMinutes(InRange(options.CurrentValue.RefreshOnOpenAfterMinutes, 0, 1440, PlaylistsOptions.DefaultRefreshOnOpenAfterMinutes));
+    public TimeSpan RefreshAfter => TimeSpan.FromSeconds(InRange(options.CurrentValue.RefreshOnOpenAfterSeconds, 0, 86400, PlaylistsOptions.DefaultRefreshOnOpenAfterSeconds));
 
     public bool RefreshEnabled => RefreshAfter > TimeSpan.Zero;
 
     public int RefreshOnOpenMax => InRange(options.CurrentValue.RefreshOnOpenMax, 1, 20, PlaylistsOptions.DefaultRefreshOnOpenMax);
+
+    public int WarmOnOpenMax => InRange(options.CurrentValue.WarmOnOpenMax, 0, 10, PlaylistsOptions.DefaultWarmOnOpenMax);
 
     public int RefreshQueueMax => InRange(options.CurrentValue.RefreshQueueMax, 10, 2000, PlaylistsOptions.DefaultRefreshQueueMax);
 

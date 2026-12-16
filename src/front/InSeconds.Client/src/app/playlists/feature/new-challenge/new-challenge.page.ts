@@ -10,6 +10,7 @@ import { PasteFieldComponent } from '../../../ui/paste-field/paste-field.compone
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
+import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
 import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, playWarning, withFound } from '../../domain/challenge';
@@ -70,6 +71,10 @@ export class NewChallengePage {
   constructor() {
     effect(() => {
       if (this.session.isLinked()) untracked(() => void this.loadHub());
+    });
+    // Tant que le joueur est là, la liste se relit toute seule : le serveur vérifie ses playlists à chaque relecture, et ce qu'il a changé chez Deezer apparaît ici.
+    startPlaylistsHeartbeat(() => {
+      if (this.session.isLinked() && this.challenge() === null && !this.busy()) void this.loadHub();
     });
   }
 
@@ -157,7 +162,8 @@ export class NewChallengePage {
     const request = ++this.hubRequest;
     const view = await this.api.mine();
     if (request !== this.hubRequest) return;
-    this.hub.set(view?.playlists ?? []);
+    // Une relecture qui échoue (le battement) garde la liste affichée ; seule la première lecture retombe sur le formulaire.
+    if (view !== null || this.hub() === 'loading') this.hub.set(view?.playlists ?? []);
     // Le serveur vérifie en silence les playlists pas revues depuis un moment : on relit la liste une fois, le temps qu'il ait fini.
     if (view !== null && view.refreshing > 0 && !this.reloadedAfterRefresh) {
       this.reloadedAfterRefresh = true;

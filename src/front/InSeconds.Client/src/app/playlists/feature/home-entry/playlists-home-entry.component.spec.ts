@@ -47,6 +47,17 @@ describe('PlaylistsHomeEntryComponent', () => {
     return { el, settle, type, submit };
   }
 
+  it('garde la tuile quand la relecture du battement échoue', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)]);
+    await settle();
+    api.mineOutcome = null;
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 20_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(api.mineCalls).toBe(2);
+    expect(el.querySelector('[data-testid="playlists-tile-recent"]')).not.toBeNull();
+  });
+
   it('montre la tuile à un testeur, avec le champ pour coller un lien', async () => {
     const { el, settle } = render(['players.tester']);
     await settle();

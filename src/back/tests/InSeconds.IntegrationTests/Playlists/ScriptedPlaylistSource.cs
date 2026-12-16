@@ -43,6 +43,31 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
         return Task.FromResult(Reading);
     }
 
+    /// <summary>Les lectures « sans attendre Deezer » (le nouveau tirage) : elles rendent la même lecture que <see cref="ReadAsync"/>, comptées à part.</summary>
+    public int CachedReads => Volatile.Read(ref _cachedReads);
+
+    private int _cachedReads;
+
+    public Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        LastInput = input;
+        Interlocked.Increment(ref _cachedReads);
+        return Task.FromResult(Reading);
+    }
+
+    /// <summary>Les relectures que la file a demandées, dans l'ordre : l'identifiant et si elle était forcée (la playlist a changé).</summary>
+    public List<(long PlaylistId, bool Force)> Refreshed { get; } = [];
+
+    /// <summary>Faux : Deezer n'a pas répondu à la relecture (la liste gardée est inchangée).</summary>
+    public bool RefreshSucceeds { get; set; } = true;
+
+    public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct)
+    {
+        lock (Refreshed)
+            Refreshed.Add((deezerPlaylistId, force));
+        return Task.FromResult(RefreshSucceeds);
+    }
+
     /// <summary>Ce que la vérification d'une playlist rend (la taille annoncée 0 par défaut) et les identifiants vérifiés ou oubliés, dans l'ordre.</summary>
     public PlaylistCheck Check { get; set; } = new PlaylistCheck.Found(0);
 

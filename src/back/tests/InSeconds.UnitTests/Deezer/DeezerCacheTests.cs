@@ -238,6 +238,120 @@ public class DeezerCacheTests
     }
 
     [Fact]
+    public async Task Cache_SansRien_NAppellePasDeezer_EtRendNull()
+    {
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1)]));
+
+        var cached = await new CachedTrackListSource(inner, _recording, Options, new FakeStore()).GetCachedPlaylistAsync(7, 100, Ct);
+
+        Assert.Null(cached);
+        Assert.Equal((0, 0), (inner.InfoCalls, inner.TracksCalls));
+    }
+
+    [Fact]
+    public async Task Cache_ListeValide_EstRendueNonPerimee()
+    {
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1)]));
+        var lists = new CachedTrackListSource(inner, _recording, Options, new FakeStore());
+        await lists.GetPlaylistInfoAsync(7, Ct);
+        await lists.GetPlaylistTracksAsync(7, 100, Ct);
+
+        var cached = await lists.GetCachedPlaylistAsync(7, 100, Ct);
+
+        Assert.NotNull(cached);
+        Assert.False(cached.Stale);
+        Assert.Equal((1, 1), (inner.InfoCalls, inner.TracksCalls));
+    }
+
+    [Fact]
+    public async Task Cache_ListePerimee_EstServieEnDernierRecours_SansAppelerDeezer()
+    {
+        var store = new FakeStore();
+        var seed = new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1), Track(2)])), new RecordingMemoryCache(), Options, store);
+        await seed.GetPlaylistInfoAsync(7, Ct);
+        await seed.GetPlaylistTracksAsync(7, 100, Ct);
+        // Deux jours et plus plus tard : le plafond est dépassé, la mémoire est vide (redéploiement).
+        store.Expired = true;
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Unavailable(), new TrackListLookup.Unavailable());
+
+        var cached = await new CachedTrackListSource(inner, new RecordingMemoryCache(), Options, store).GetCachedPlaylistAsync(7, 100, Ct);
+
+        Assert.NotNull(cached);
+        Assert.True(cached.Stale);
+        Assert.Equal([1L, 2L], cached.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal((0, 0), (inner.InfoCalls, inner.TracksCalls));
+    }
+
+    [Fact]
+    public async Task Cache_ConservationAZero_UneListePerimeeNEstJamaisServie()
+    {
+        var store = new FakeStore();
+        var seed = new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1)])), new RecordingMemoryCache(), Options, store);
+        await seed.GetPlaylistInfoAsync(7, Ct);
+        await seed.GetPlaylistTracksAsync(7, 100, Ct);
+        store.Expired = true;
+        var off = new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions { CacheStaleDays = 0 });
+
+        var cached = await new CachedTrackListSource(
+            new ScriptedLists(new PlaylistInfoLookup.Unavailable(), new TrackListLookup.Unavailable()), new RecordingMemoryCache(), off, store).GetCachedPlaylistAsync(7, 100, Ct);
+
+        Assert.Null(cached);
+    }
+
+    [Fact]
+    public async Task Rafraichir_RemplaceLaListeSansLaVider_EtNeGardeAucuneAdresseDExtrait()
+    {
+        var store = new FakeStore();
+        var memory = new RecordingMemoryCache();
+        var old = new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1)])), memory, Options, store);
+        await old.GetPlaylistInfoAsync(7, Ct);
+        await old.GetPlaylistTracksAsync(7, 100, Ct);
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo with { TrackCount = 2 }), new TrackListLookup.Found([Track(1), Track(2)]));
+        var lists = new CachedTrackListSource(inner, memory, Options, store);
+
+        await lists.RefreshPlaylistAsync(7, 100, force: true, Ct);
+        var read = Assert.IsType<TrackListLookup.Found>(await lists.GetPlaylistTracksAsync(7, 100, Ct));
+        var info = Assert.IsType<PlaylistInfoLookup.Found>(await lists.GetPlaylistInfoAsync(7, Ct));
+
+        // La lecture qui suit sert la nouvelle liste depuis le cache : pas d'appel de plus.
+        Assert.Equal([1L, 2L], read.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal(2, info.Playlist.TrackCount);
+        Assert.Equal((1, 1), (inner.InfoCalls, inner.TracksCalls));
+        Assert.DoesNotContain("https://p.mp3", store.Rows["deezer:playlist:7:tracks:100"]);
+    }
+
+    [Fact]
+    public async Task Rafraichir_SansForce_CacheValide_NeFaitRien_MaisCacheVide_Lit()
+    {
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1)]));
+        var lists = new CachedTrackListSource(inner, _recording, Options, new FakeStore());
+
+        await lists.RefreshPlaylistAsync(7, 100, force: false, Ct);
+        await lists.RefreshPlaylistAsync(7, 100, force: false, Ct);
+
+        // La première lit (cache vide), la seconde trouve un cache valide.
+        Assert.Equal((1, 1), (inner.InfoCalls, inner.TracksCalls));
+    }
+
+    [Fact]
+    public async Task Piege16_Rafraichir_DeezerQuiNeRepondPas_NeChangeRien_MaisUnePlaylistIntrouvableEstOubliee()
+    {
+        var store = new FakeStore();
+        var memory = new RecordingMemoryCache();
+        var old = new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1)])), memory, Options, store);
+        await old.GetPlaylistInfoAsync(7, Ct);
+        await old.GetPlaylistTracksAsync(7, 100, Ct);
+
+        await new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.Unavailable(), new TrackListLookup.Unavailable()), memory, Options, store)
+            .RefreshPlaylistAsync(7, 100, force: true, Ct);
+        Assert.Equal(2, store.Rows.Count);
+
+        await new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.NotFound(), new TrackListLookup.NotFound()), memory, Options, store)
+            .RefreshPlaylistAsync(7, 100, force: true, Ct);
+        Assert.Empty(store.Rows);
+    }
+
+    [Fact]
     public async Task Playlist_CacheBorne_UneTailleSurChaqueEntree()
     {
         using var cache = new DeezerCache();
@@ -308,8 +422,17 @@ public class DeezerCacheTests
 
         public TimeSpan Age { get; set; }
 
+        /// <summary>Les lignes ont dépassé leur plafond : la lecture ordinaire ne les rend plus, la lecture périmée oui.</summary>
+        public bool Expired { get; set; }
+
         public Task<StoredCacheEntry?> GetAsync(string key, TimeSpan sliding, TimeSpan max, CancellationToken ct = default) =>
+            Task.FromResult(!Expired && Rows.TryGetValue(key, out var json) ? new StoredCacheEntry(json, Age) : null);
+
+        public Task<StoredCacheEntry?> GetStaleAsync(string key, TimeSpan max, TimeSpan stale, CancellationToken ct = default) =>
             Task.FromResult(Rows.TryGetValue(key, out var json) ? new StoredCacheEntry(json, Age) : null);
+
+        public Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, TimeSpan stale, CancellationToken ct = default) =>
+            SetAsync(key, json, sliding, max, ct);
 
         public Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, CancellationToken ct = default)
         {

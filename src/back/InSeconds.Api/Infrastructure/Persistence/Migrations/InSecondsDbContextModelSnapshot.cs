@@ -1479,6 +1479,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("checked_at")
                         .HasDefaultValueSql("'epoch'::timestamptz");
 
+                    b.Property<string>("Checksum")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("checksum");
+
                     b.Property<bool>("Gone")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -1657,6 +1662,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ExecutionTime")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("execution_time");
+
+                    b.Property<string>("GroupId")
+                        .HasColumnType("text")
+                        .HasColumnName("group_id");
 
                     b.Property<DateTimeOffset?>("KeepUntil")
                         .HasColumnType("timestamp with time zone")

@@ -37,8 +37,37 @@ public sealed class DeezerPlaylistSource(
                 return new PlaylistReading.Unavailable();
         }
 
-        var playlistId = resolution.PlaylistId;
+        return await ReadResolvedAsync(resolution.PlaylistId, maxTracks, ct);
+    }
 
+    public async Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+
+        var resolution = await PlaylistInput.ResolveAsync(input, shortLinks, ct);
+        switch (resolution.Outcome)
+        {
+            case PlaylistIdOutcome.NotAPlaylist:
+                return new PlaylistReading.NotAPlaylist();
+            case PlaylistIdOutcome.Unavailable:
+                return new PlaylistReading.Unavailable();
+        }
+
+        // Ce que le cache sait, même périmé : le joueur n'attend pas Deezer. Rien en cache : la lecture ordinaire.
+        return await lists.GetCachedPlaylistAsync(resolution.PlaylistId, Math.Min(maxTracks, MaxTracksCap), ct) is { } cached
+            ? new PlaylistReading.Found(ToContent(cached.Info, cached.Tracks))
+            : await ReadResolvedAsync(resolution.PlaylistId, maxTracks, ct);
+    }
+
+    public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+        return lists.RefreshPlaylistAsync(deezerPlaylistId, Math.Min(maxTracks, MaxTracksCap), force, ct);
+    }
+
+    private async Task<PlaylistReading> ReadResolvedAsync(long playlistId, int maxTracks, CancellationToken ct)
+    {
         switch (await lists.GetPlaylistInfoAsync(playlistId, ct))
         {
             case PlaylistInfoLookup.NotFound:
@@ -97,7 +126,7 @@ public sealed class DeezerPlaylistSource(
     public async Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct) =>
         await rawLists.GetPlaylistInfoAsync(deezerPlaylistId, ct) switch
         {
-            PlaylistInfoLookup.Found found => new PlaylistCheck.Found(found.Playlist.TrackCount),
+            PlaylistInfoLookup.Found found => new PlaylistCheck.Found(found.Playlist.TrackCount, found.Playlist.Checksum),
             PlaylistInfoLookup.NotFound => new PlaylistCheck.NotFound(),
             _ => new PlaylistCheck.Unavailable(),
         };
@@ -116,6 +145,6 @@ public sealed class DeezerPlaylistSource(
             .DistinctBy(t => t.DeezerTrackId)
             .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash)))
             .ToList();
-        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl);
+        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum);
     }
 }

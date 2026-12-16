@@ -33,6 +33,17 @@ public sealed class DeezerOptions
     public const double DefaultCacheMaxHours = 48;
 
     /// <summary>
+    /// Combien de jours (0 à 90, 0 : jamais) la lecture d'une playlist périmée reste en base après son plafond, pour être servie **en dernier recours**
+    /// quand un mode ne doit pas attendre Deezer (le « Jouer » d'un joueur qui revient après plusieurs jours : la liste se rafraîchit à côté). Une entrée
+    /// périmée n'est jamais servie par la lecture ordinaire. Relu à chaud ; hors bornes : le défaut.
+    /// </summary>
+    public int CacheStaleDays { get; set; } = DefaultCacheStaleDays;
+
+    public const int DefaultCacheStaleDays = 30;
+
+    public TimeSpan EffectiveCacheStale => TimeSpan.FromDays(CacheStaleDays is >= 0 and <= 90 ? CacheStaleDays : DefaultCacheStaleDays);
+
+    /// <summary>
     /// Le budget d'appels à l'API de Deezer (piège 16 : 50 requêtes par 5 s et par IP, la même pour la prod et le staging). <c>false</c> dans
     /// les tests, par la configuration de leur environnement. Relu à chaud : c'est aussi l'interrupteur si le budget gêne.
     /// </summary>

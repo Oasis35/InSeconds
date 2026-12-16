@@ -8,6 +8,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 import { PasteFieldComponent } from '../../../ui/paste-field/paste-field.component';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { PlaylistsApi } from '../../data-access/playlists.api';
+import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
 import { MyPlaylist, relativeDays } from '../../domain/my-playlists';
@@ -131,6 +132,10 @@ export class PlaylistsHomeEntryComponent {
       // Pas de lecture à attendre (aucun compte lié) : le cadre vide ne reste jamais.
       else untracked(() => this.loaded.set(true));
     });
+    // Tant que le joueur est sur l'accueil, la tuile se relit toute seule : les playlists qu'il modifie chez Deezer y apparaissent (« +N nouveaux titres »), prêtes avant son ▶.
+    startPlaylistsHeartbeat(() => {
+      if (this.visible() && this.session.isLinked() && this.loadingCode() === null && !this.busy()) void this.load();
+    });
   }
 
   /** « Ajouter une playlist » : le champ s'ouvre à la place de la ligne, rempli si le presse-papiers contient déjà un lien (sinon il prend le focus). */
@@ -201,7 +206,8 @@ export class PlaylistsHomeEntryComponent {
 
   private async load(): Promise<void> {
     const view = await this.api.mine();
-    this.all.set(view?.playlists ?? []);
+    // Une relecture qui échoue (le battement) garde la liste affichée ; seule la première lecture retombe sur le champ.
+    if (view !== null || !this.loaded()) this.all.set(view?.playlists ?? []);
     this.loaded.set(true);
   }
 }
