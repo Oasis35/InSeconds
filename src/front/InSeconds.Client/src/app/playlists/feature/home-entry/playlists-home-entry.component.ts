@@ -241,8 +241,8 @@ export class PlaylistsHomeEntryComponent {
 
   /** Rouvre le bloc : les défis affichés ne sont plus réduits. */
   protected expand(): void {
-    const shown = this.alerts().map(alert => alert.code);
-    this.remember(this.collapsedCodes().filter(code => !shown.includes(code)));
+    const shown = new Set(this.alerts().map(alert => alert.code));
+    this.remember(this.collapsedCodes().filter(code => !shown.has(code)));
   }
 
   private remember(codes: readonly string[]): void {
