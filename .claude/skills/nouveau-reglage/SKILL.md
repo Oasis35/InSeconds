@@ -16,6 +16,7 @@ Argument : `$ARGUMENTS`. Référence : `CLAUDE.md` § Réglages (mécanisme) et 
 - **Bornes** : une valeur hors bornes (écrite à la main en base) retombe sur le défaut sans empêcher le jeu (`InRange(...)` de `SocialRules`), ou fait refuser le démarrage si elle rend le jeu incohérent (`DailyOptionsStartupCheck`).
 - **Liste ou dictionnaire : pas de valeur initiale** sur la propriété (le binder ajouterait les éléments lus aux éléments par défaut). Propriété nue, et une propriété `Effective…` qui rend le défaut quand la liste est vide ; le code ne lit que `Effective…` (cf. `DailyOptions.EffectiveAllowedDurationsSeconds`).
 - **Pas de clé de dictionnaire décimale** (le binder laisse le dictionnaire vide sans erreur) : une liste d'objets à la place (`DurationScores`).
+- **Visible dans l'écran Réglages** : annoter la propriété `[HotSetting(Group = ..., Min = ..., Max = ...)]` (et `Effective = nameof(Effective...)` si le code lit une autre propriété), ou `[NotHotSetting("raison")]` si elle n'a pas à y figurer ; le module appelle `services.AddHotSettings<TOptions>(section)` une fois. Un contrôle de cohérence va dans un `IHotSettingsCheck<TOptions>`, un contrôle qui demande la base dans un `IHotSettingGuard` (détail : `.claude/rules/back/reglages.md`).
 - Un réglage figé dans une partie (les règles d'un défi, par exemple) se copie dans l'entité à sa création ; il n'est alors plus relu à chaud pour cette partie.
 
 ## Écrire et tester

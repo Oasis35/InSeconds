@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Jobs;
 using InSeconds.Api.Infrastructure.Seo;
+using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
@@ -21,6 +22,10 @@ public static class DailyModule
     public static IServiceCollection AddDaily(this IServiceCollection services)
     {
         services.AddOptions<DailyOptions>().BindConfiguration(DailyOptions.Section);
+        // Les réglages annotés [HotSetting] de DailyOptions, pour l'écran Réglages (le contrôle de cohérence et le garde du pool vont avec).
+        services.AddHotSettings<DailyOptions>(DailyOptions.Section);
+        services.AddSingleton<IHotSettingsCheck<DailyOptions>, DailyHotSettingsCheck>();
+        services.AddScoped<IHotSettingGuard, TracksPerChallengeGuard>();
         services.AddScoped<IDailyStore, EfDailyStore>();
         services.AddScoped<IDailyQueries, EfDailyQueries>();
         services.AddScoped<IDailyStatsQueries, EfDailyStatsQueries>();
