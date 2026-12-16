@@ -98,11 +98,13 @@ public static class RefreshPlaylistSourceHandler
                     // Changée : la taille bouge, ou l'empreinte (un titre remplacé par un autre, à taille égale). Une empreinte inconnue d'un côté ne dit rien.
                     var changed = known is null || known.Gone || known.AnnouncedTracks != found.AnnouncedTracks
                         || (known.Checksum is not null && found.Checksum is not null && known.Checksum != found.Checksum);
-                    await store.RecordCheckAsync(command.PlaylistId, found.AnnouncedTracks, found.Checksum, time.GetUtcNow(), ct);
                     // La liste est relue à côté du jeu et remplace l'ancienne sans la vider : le ▶ qui arrive pendant la lecture tire dans l'ancienne, celui d'après dans la nouvelle.
                     // Inchangée mais réchauffée : seulement si son cache a expiré (le « Jouer » du retour après plusieurs jours n'attend pas Deezer).
-                    if (changed || command.Warm)
-                        await source.RefreshAsync(command.PlaylistId, rules.MaxPlaylistTracksRead, changed, ct);
+                    var refreshed = !(changed || command.Warm)
+                        || await source.RefreshAsync(command.PlaylistId, rules.MaxPlaylistTracksRead, changed, ct);
+                    // Un changement vu mais pas relu (Deezer n'a pas répondu) n'est pas enregistré : la prochaine vérification le revoit et relit alors la liste.
+                    if (refreshed || !changed)
+                        await store.RecordCheckAsync(command.PlaylistId, found.AnnouncedTracks, found.Checksum, time.GetUtcNow(), ct);
                     PlaylistsLog.SourceChecked(logger, changed);
                     break;
                 case PlaylistCheck.NotFound:

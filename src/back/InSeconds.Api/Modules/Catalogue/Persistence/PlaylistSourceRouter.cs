@@ -29,7 +29,7 @@ public sealed class PlaylistSourceRouter(DeezerPlaylistSource deezer, SpotifyPla
         return SpotifyPlaylistLink.LooksLikeSpotify(input) ? await ReadAsync(input, maxTracks, ct) : await deezer.ReadCachedAsync(input, maxTracks, ct);
     }
 
-    public Task RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => deezer.RefreshAsync(deezerPlaylistId, maxTracks, force, ct);
+    public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => deezer.RefreshAsync(deezerPlaylistId, maxTracks, force, ct);
 
     public Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
         deezer.GetPreviewUrlsAsync(deezerTrackIds, ct);

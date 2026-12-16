@@ -58,11 +58,14 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
     /// <summary>Les relectures que la file a demandées, dans l'ordre : l'identifiant et si elle était forcée (la playlist a changé).</summary>
     public List<(long PlaylistId, bool Force)> Refreshed { get; } = [];
 
-    public Task RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct)
+    /// <summary>Faux : Deezer n'a pas répondu à la relecture (la liste gardée est inchangée).</summary>
+    public bool RefreshSucceeds { get; set; } = true;
+
+    public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct)
     {
         lock (Refreshed)
             Refreshed.Add((deezerPlaylistId, force));
-        return Task.CompletedTask;
+        return Task.FromResult(RefreshSucceeds);
     }
 
     /// <summary>Ce que la vérification d'une playlist rend (la taille annoncée 0 par défaut) et les identifiants vérifiés ou oubliés, dans l'ordre.</summary>

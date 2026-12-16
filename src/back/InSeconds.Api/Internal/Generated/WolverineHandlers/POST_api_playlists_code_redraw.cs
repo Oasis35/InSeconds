@@ -82,7 +82,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPoolAdditionStore, playlistSource, efPlaylistSourceStore, _playlistsRules, _playlistRefreshBacklog, messageContext, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPoolAdditionStore, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Validate(challengeCreation, _playlistsRules);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
@@ -93,7 +93,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, _playlistRefreshBacklog, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

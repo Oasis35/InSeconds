@@ -60,7 +60,7 @@ public sealed class DeezerPlaylistSource(
             : await ReadResolvedAsync(resolution.PlaylistId, maxTracks, ct);
     }
 
-    public Task RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct)
+    public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
         return lists.RefreshPlaylistAsync(deezerPlaylistId, Math.Min(maxTracks, MaxTracksCap), force, ct);

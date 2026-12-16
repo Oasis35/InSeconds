@@ -25,7 +25,7 @@ public interface IPlaylistSource
     /// Relit cette playlist chez Deezer et **remplace** ce que le cache en garde, sans le vider d'abord. <paramref name="force"/> faux : seulement si le cache n'a
     /// rien de valide. Un échec de Deezer ne change rien (piège 16). Par défaut, ne fait rien (une source sans cache).
     /// </summary>
-    Task RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => Task.CompletedTask;
+    Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => Task.FromResult(true);
 
     /// <summary>
     /// L'adresse fraîche de l'extrait de ces morceaux, à demander au moment de jouer : elle est signée et expire au bout de 15 min (piège 14), jamais gardée.

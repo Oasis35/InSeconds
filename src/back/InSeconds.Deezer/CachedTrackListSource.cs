@@ -106,19 +106,19 @@ public sealed class CachedTrackListSource(
     /// <paramref name="force"/> faux : rien à faire si le cache est valide. Un échec de Deezer ne change rien (piège 16) ; une playlist que Deezer ne connaît plus est
     /// oubliée. Jamais d'adresse d'extrait gardée (piège 14).
     /// </summary>
-    public async Task RefreshPlaylistAsync(long playlistId, int limit, bool force, CancellationToken ct = default)
+    public async Task<bool> RefreshPlaylistAsync(long playlistId, int limit, bool force, CancellationToken ct = default)
     {
         if (!force
             && await TryReadFreshAsync<DeezerPlaylistInfo>(InfoKey(playlistId), 1, ct) is not null
             && await TryReadFreshAsync<List<DeezerTrack>>(TracksKey(playlistId, limit), TracksWeight(limit), ct) is not null)
-            return;
+            return true;
 
         var info = await inner.GetPlaylistInfoAsync(playlistId, ct);
         if (info is not PlaylistInfoLookup.Found foundInfo)
         {
             if (info is PlaylistInfoLookup.NotFound)
                 await ForgetPlaylistAsync(playlistId, limit, ct);
-            return;
+            return info is PlaylistInfoLookup.NotFound;
         }
 
         var tracks = await inner.GetPlaylistTracksAsync(playlistId, limit, ct);
@@ -126,13 +126,14 @@ public sealed class CachedTrackListSource(
         {
             if (tracks is TrackListLookup.NotFound)
                 await ForgetPlaylistAsync(playlistId, limit, ct);
-            return;
+            return tracks is TrackListLookup.NotFound;
         }
 
         await WriteAsync(InfoKey(playlistId), foundInfo.Playlist, 1, ct);
         await WriteAsync(
             TracksKey(playlistId, limit), foundTracks.Tracks.Select(t => string.IsNullOrEmpty(t.PreviewUrl) ? t : t with { PreviewUrl = PreviewNotKept }).ToList(),
             TracksWeight(limit), ct);
+        return true;
     }
 
     /// <summary>Le palmarès change tout le temps et ne sert qu'aux suggestions : jamais mis en cache.</summary>

@@ -213,7 +213,7 @@ public static class RedrawPlaylistChallengeEndpoint
     /// <summary>Le défi doit être à ce joueur : un autre code, ou le code d'un autre, répond pareil (404), sans dire qu'il existe.</summary>
     public static async Task<ChallengeCreation> LoadAsync(
         string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
-        IPlaylistSourceStore sources, PlaylistsRules rules, PlaylistRefreshBacklog backlog, IMessageBus bus, TimeProvider time, CancellationToken ct)
+        PlaylistsRules rules, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
@@ -222,15 +222,9 @@ public static class RedrawPlaylistChallengeEndpoint
         if (challenge is null || challenge.CreatorId != playerId)
             return new ChallengeCreation(playerId, true, false, null, Missing: true);
 
-        // Le ▶ n'attend jamais Deezer pour la fraîcheur : il tire dans la dernière liste connue (le cache, même périmé), et la vérification en file (une par playlist,
-        // si la dernière date de plus de RefreshAfter) la remet à jour à côté ; le tirage suivant en profite. Les battements de l'écran la gardent à jour avant le clic.
+        // Le ▶ n'attend jamais Deezer pour la fraîcheur : il tire dans la dernière liste connue (le cache, même périmé). La vérification en file qui la remet à jour
+        // à côté se met en file dans Post, une fois le tirage accepté : un refus ne réserve rien. Les battements de l'écran la gardent à jour avant le clic.
         var deezerPlaylist = challenge.OriginReference is null && challenge.PlaylistId > 0;
-        if (rules.RefreshEnabled && deezerPlaylist)
-        {
-            foreach (var id in await PlaylistRefreshClaims.ClaimAsync([challenge.PlaylistId], 1, sources, rules, backlog, time, ct))
-                await bus.PublishAsync(new RefreshPlaylistSource(id, Warm: true));
-        }
-
         return await ChallengeCreationFlow.LoadAsync(
             playerId, challenge.SourceInput, permissions, store, additions, source, rules, ct, allowStale: rules.RefreshEnabled && deezerPlaylist);
     }
@@ -251,8 +245,18 @@ public static class RedrawPlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public static Task<PlaylistChallengeResponse> Post(
+    public static async Task<PlaylistChallengeResponse> Post(
         [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames,
-        TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, CancellationToken ct) =>
-        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
+        TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, PlaylistRefreshBacklog backlog, IMessageBus bus, CancellationToken ct)
+    {
+        var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
+        // Le tirage est accepté : la vérification de la playlist (une seule, si la dernière date de plus de RefreshAfter) part à côté, et réchauffe son cache.
+        if (rules.RefreshEnabled && !creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { Origin: null, PlaylistId: > 0 } playlist)
+        {
+            foreach (var id in await PlaylistRefreshClaims.ClaimAsync([playlist.PlaylistId], 1, sources, rules, backlog, time, ct))
+                await bus.PublishAsync(new RefreshPlaylistSource(id, Warm: true));
+        }
+
+        return response;
+    }
 }

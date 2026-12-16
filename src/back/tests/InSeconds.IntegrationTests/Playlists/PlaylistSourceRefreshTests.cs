@@ -132,6 +132,26 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task UneRelectureQuiEchoue_NEnregistrePasLeChangement_LaVerificationSuivanteLeRevoit()
+    {
+        var alice = await TesterWithOldPlaylistAsync();
+        _deezer.Check = new PlaylistCheck.Found(41, "aaa");
+        _deezer.RefreshSucceeds = false;
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 1);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        // Deezer n'a pas répondu à la relecture : la taille connue reste l'ancienne, le changement sera revu.
+        _game.Time.Advance(TimeSpan.FromMinutes(2));
+        _deezer.RefreshSucceeds = true;
+        await MineAsync(alice);
+        await WaitForAsync(() => _deezer.Refreshed.Count == 2);
+
+        Assert.True(_deezer.Refreshed[1].Force);
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
+        Assert.Equal(41, Assert.Single((await MineAsync(alice)).Playlists).AnnouncedTracks);
+    }
+
+    [Fact]
     public async Task UneEmpreinteInconnueDUnCote_NeDitRienDuChangement()
     {
         var alice = await TesterWithOldPlaylistAsync();

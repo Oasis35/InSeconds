@@ -331,14 +331,14 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         }
     }
 
-    /// <summary>
-    /// L'adresse d'une image de playlist, si elle est celle d'un serveur d'images de Deezer (https, <c>*.dzcdn.net</c>, 300 caractères au plus) : c'est la
-    /// seule que la page a le droit d'afficher (CSP). Sinon <c>null</c> : une playlist sans image s'affiche sans.
-    /// </summary>
     /// <summary>L'empreinte de la playlist : le texte que Deezer donne, borné (jamais gardé si trop long ou vide : une empreinte est un hachage court).</summary>
     internal static string? CleanChecksum(string? checksum) =>
         string.IsNullOrWhiteSpace(checksum) || checksum.Length > 64 ? null : checksum.Trim();
 
+    /// <summary>
+    /// L'adresse d'une image de playlist, si elle est celle d'un serveur d'images de Deezer (https, <c>*.dzcdn.net</c>, 300 caractères au plus) : c'est la
+    /// seule que la page a le droit d'afficher (CSP). Sinon <c>null</c> : une playlist sans image s'affiche sans.
+    /// </summary>
     internal static string? ImageUrl(string? url) =>
         url is { Length: > 0 and <= 300 } && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
         && uri.Host.EndsWith(".dzcdn.net", StringComparison.OrdinalIgnoreCase) ? uri.AbsoluteUri : null;
