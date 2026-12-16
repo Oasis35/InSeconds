@@ -1,6 +1,7 @@
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Players.Domain;
 using Microsoft.Extensions.Options;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Players.Application;
 
@@ -13,12 +14,15 @@ public sealed class PlayersOptions
     public const string Section = "Players";
 
     /// <summary>Termes refusés dès qu'ils sont dans le nom (« TeamInSeconds »).</summary>
+    [NotHotSetting("liste de noms réservés : réglée en SQL")]
     public List<string>? ReservedContains { get; set; }
 
     /// <summary>Termes refusés comme mot du nom (« Admin Club »), pas dans un mot plus long.</summary>
+    [NotHotSetting("liste de noms réservés : réglée en SQL")]
     public List<string>? ReservedWords { get; set; }
 
     /// <summary>Termes refusés quand ils sont tout le nom, chiffres de fin compris (« Team2 »).</summary>
+    [NotHotSetting("liste de noms réservés : réglée en SQL")]
     public List<string>? ReservedExact { get; set; }
 
     public IReadOnlyList<string> EffectiveReservedContains => ReservedContains is { Count: > 0 } ? ReservedContains : ReservedNameDefaults.Contains;

@@ -60,6 +60,7 @@ public static class ApiComposition
             httpContext => httpContext.User.FindFirst(PlayerClaims.PlayerId)?.Value);
         builder.Services.AddInSecondsEmail(configuration, builder.Environment);
         builder.Services.AddDeezer(configuration);
+        builder.Services.AddDeezerHotSettings();
         builder.Services.AddYouTube(configuration);
         builder.Services.AddSingleton<IPlaylistCacheStore, PostgresPlaylistCacheStore>();
         builder.AddInSecondsWolverine(connectionString);

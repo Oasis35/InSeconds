@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Social.Application;
 using InSeconds.Deezer;
@@ -55,6 +56,68 @@ public partial class HotSettingsTests
         Assert.Contains(nameof(SocialOptions), hot);
         Assert.Contains(nameof(DeezerOptions), hot);
         Assert.DoesNotContain("AppOptions", hot);
+    }
+
+    /// <summary>
+    /// Un réglage de plus, ou une propriété de plus : chaque propriété modifiable d'une classe d'options à chaud répond à la question « est-ce un réglage de
+    /// l'écran Réglages ? » : <c>[HotSetting]</c> (il y apparaît seul) ou <c>[NotHotSetting("raison")]</c> (secret, adresse, liste d'objets, réglage en SQL).
+    /// Les classes d'un projet qui ne connaît pas l'API (Deezer) répondent par <see cref="DeezerHotSettings.Annotations"/>.
+    /// </summary>
+    [Fact]
+    public void ChaqueProprieteDOptionsAHotSettingOuNotHotSetting()
+    {
+        var unanswered = new List<string>();
+        foreach (var type in HotOptionTypes())
+        {
+            var annotations = type == typeof(DeezerOptions) ? DeezerHotSettings.Annotations : null;
+            unanswered.AddRange(type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(p => p.SetMethod is { IsPublic: true } && !HotSettingsAnnotations.IsClassified(p, annotations))
+                .Select(p => $"{type.Name}.{p.Name}"));
+        }
+
+        Assert.True(unanswered.Count == 0, $"Ni [HotSetting] ni [NotHotSetting(\"raison\")] sur : {string.Join(", ", unanswered)}.");
+    }
+
+    /// <summary>
+    /// Les bornes de l'attribut et la propriété <c>Effective…</c> que lit le code sont écrites à deux endroits : ce test les garde d'accord. Dans les
+    /// bornes, la valeur effective est celle qui est écrite ; sous le minimum, elle ne l'est jamais (le jeu la remplace, l'écran dirait faux sinon).
+    /// Au-dessus du maximum, le jeu a le droit d'appliquer la valeur telle quelle (le plafond n'est que celui de l'écran).
+    /// </summary>
+    [Fact]
+    public void LesBornesDeLEcran_SontCellesQueLeJeuApplique()
+    {
+        // Le plafond du cache dépend de la durée glissante : sa valeur effective n'est pas fonction de lui seul.
+        var dependent = new HashSet<string> { $"{nameof(DeezerOptions)}.{nameof(DeezerOptions.CacheMaxHours)}" };
+        var offenders = new List<string>();
+        foreach (var type in HotOptionTypes())
+        {
+            var annotations = type == typeof(DeezerOptions) ? DeezerHotSettings.Annotations : null;
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (HotSettingsAnnotations.HotSettingOf(property, annotations) is not { Effective: { } effectiveName } hot
+                    || double.IsNaN(hot.Min) || double.IsNaN(hot.Max) || dependent.Contains($"{type.Name}.{property.Name}"))
+                    continue;
+                var effective = type.GetProperty(effectiveName)!;
+                if (property.PropertyType != effective.PropertyType || property.PropertyType != typeof(int) && property.PropertyType != typeof(double))
+                    continue;
+                object Convert(double value) => property.PropertyType == typeof(int) ? (object)(int)value : value;
+                object EffectiveOf(double value)
+                {
+                    var options = Activator.CreateInstance(type)!;
+                    property.SetValue(options, Convert(value));
+                    return effective.GetValue(options)!;
+                }
+
+                foreach (var inside in new[] { hot.Min, hot.Max })
+                    if (!Equals(EffectiveOf(inside), Convert(inside)))
+                        offenders.Add($"{type.Name}.{property.Name} : {inside} est dans les bornes mais {effectiveName} le change");
+                var below = hot.Min - 1;
+                if (Equals(EffectiveOf(below), Convert(below)))
+                    offenders.Add($"{type.Name}.{property.Name} : {below} est sous le minimum mais {effectiveName} le garde");
+            }
+        }
+
+        Assert.True(offenders.Count == 0, string.Join(" ; ", offenders));
     }
 
     [Fact]

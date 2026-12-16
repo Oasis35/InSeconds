@@ -12,7 +12,7 @@ namespace InSeconds.Api.Infrastructure.Settings;
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class HotSettingAttribute : Attribute
 {
-    /// <summary>La rubrique de la grille (l'identifiant, traduit par <c>settings.groups.&lt;Group&gt;</c>) ; la section des options si absente.</summary>
+    /// <summary>La rubrique de la grille (l'identifiant, traduit par <c>admin.settings.group.&lt;Group&gt;</c> côté front) ; la section des options si absente.</summary>
     public string? Group { get; init; }
 
     /// <summary>Clé de traduction du libellé ; <c>settings.&lt;Section&gt;.&lt;Propriété&gt;.label</c> si absente.</summary>

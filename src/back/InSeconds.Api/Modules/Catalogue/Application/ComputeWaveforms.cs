@@ -33,7 +33,7 @@ public static class ComputeWaveformsHandler
         CancellationToken ct)
     {
         var outgoing = new OutgoingMessages();
-        var delay = TimeSpan.FromMinutes(Math.Max(1, waveformOptions.CurrentValue.DelayMinutes));
+        var delay = TimeSpan.FromMinutes(waveformOptions.CurrentValue.EffectiveDelayMinutes);
 
         // Rien à calculer : un autre message du même lot est déjà passé par là.
         var latest = await store.LatestAddedWithoutWaveformAsync(ct);

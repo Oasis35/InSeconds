@@ -8,6 +8,7 @@ using InSeconds.Deezer;
 using Microsoft.Extensions.Options;
 using Wolverine;
 using Wolverine.Attributes;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
@@ -23,24 +24,30 @@ public sealed class SuggestionOptions
     public const int DefaultPerListFetch = 100;
 
     /// <summary>Interrupteur : fermé, la tâche ne lit rien chez Deezer et ne dépose rien (à ouvrir quand on veut le premier lot).</summary>
+    [HotSetting(Group = "suggestions")]
     public bool Enabled { get; set; }
 
     /// <summary>Candidats déposés au plus à chaque passage.</summary>
+    [HotSetting(Group = "suggestions", Min = 1, Max = 1000, Effective = nameof(EffectivePerRun))]
     public int PerRun { get; set; } = DefaultPerRun;
 
     /// <summary>Rang Deezer minimal d'un morceau suggéré ; 0 : aucun seuil (à calibrer sur le taux de réussite réel du pool).</summary>
+    [HotSetting(Group = "suggestions", Min = 0, Max = 1000000)]
     public int MinRank { get; set; }
 
     /// <summary>Morceaux lus au plus dans chaque liste.</summary>
+    [HotSetting(Group = "suggestions", Min = 1, Max = 500, Effective = nameof(EffectivePerListFetch))]
     public int PerListFetch { get; set; } = DefaultPerListFetch;
 
     /// <summary>Lire aussi le palmarès du moment de Deezer.</summary>
+    [HotSetting(Group = "suggestions")]
     public bool IncludeChart { get; set; }
 
     /// <summary>
     /// Part visée de chaque tranche d'années du pool (en %, une par tranche de <see cref="PoolBalance.Bands"/>, 100 au total), pour la jauge de l'écran
     /// « Sources ». Pas de valeur initiale (le binder ajouterait aux éléments lus) : vide ou incohérent, <see cref="EffectiveYearTargets"/> rend le défaut.
     /// </summary>
+    [HotSetting(Group = "suggestions", Min = 0, Max = 100, Effective = nameof(EffectiveYearTargets))]
     public List<int>? YearTargetPercents { get; set; }
 
     public IReadOnlyList<int> EffectiveYearTargets =>

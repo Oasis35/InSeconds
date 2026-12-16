@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using InSeconds.Api.Infrastructure.Settings;
+using Microsoft.Extensions.DependencyInjection;
 using InSeconds.Api.Modules.Daily.Application;
 using static InSeconds.IntegrationTests.Daily.DailyApi;
 
@@ -36,7 +37,7 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Liste_LesReglagesAnnonces_AvecGenreDefautBornesEtCles()
     {
-        var all = (await _game.App.Admin().GetFromJsonAsync<HotSettingsResponse>(Route, Ct))!.Settings;
+        var all = (await _game.App.Admin().GetFromJsonAsync<HotSettingsResponse>(Route, Ct))!.Settings.Where(s => s.Key.StartsWith("Daily:", StringComparison.Ordinal)).ToList();
 
         Assert.Equal(
             [
@@ -50,6 +51,70 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
         var hints = all.Single(s => s.Key == "Daily:HintUnlockDurationsSeconds");
         Assert.True(hints.IsList);
         Assert.Equal([1, 3, 5, 10], hints.Default.EnumerateArray().Select(e => e.GetInt32()));
+    }
+
+    [Fact]
+    public async Task Liste_ToutesLesRubriquesDesModules_SansLesClesTechniques()
+    {
+        var all = (await _game.App.Admin().GetFromJsonAsync<HotSettingsResponse>(Route, Ct))!.Settings;
+
+        Assert.Equal(
+            ["clips", "contributions", "daily", "deezer", "hints", "playlists", "refresh", "social", "spotify", "streaks", "suggestionIndex", "suggestions", "votes", "waveform"],
+            all.Select(s => s.Group).Distinct().Order(StringComparer.Ordinal));
+        var keys = all.Select(s => s.Key).ToList();
+        Assert.Contains("Social:MaxMembersPerGroup", keys);
+        Assert.Contains("Deezer:CacheSlidingHours", keys);
+        Assert.Contains("Playlists:GroupChallengeDays", keys);
+        Assert.Contains("Catalogue:Suggestions:YearTargetPercents", keys);
+        // Adresses, clés, hôtes, listes SQL et contrôles de sécurité ne sont jamais à l'écran.
+        Assert.All(
+            new[] { "Deezer:BaseUrl", "Deezer:PreviewHostSuffix", "Deezer:ResilienceEnabled", "Catalogue:CoverUrlTemplate", "Catalogue:Spotify:Address", "Players:ReservedWords", "Security:OriginCheck:Mode", "App:PublicUrl" },
+            key => Assert.DoesNotContain(key, keys));
+    }
+
+    [Fact]
+    public async Task UnReglageDUnAutreModule_SEcritEtSApplique_ARechaud()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("Social:MaxMembersPerGroup", "20")).StatusCode);
+
+        Assert.Equal(20, (await GetOneAsync("Social:MaxMembersPerGroup")).Value.GetInt32());
+        using var scope = _game.Api.Services.CreateScope();
+        Assert.Equal(20, scope.ServiceProvider.GetRequiredService<InSeconds.Api.Modules.Social.Application.SocialRules>().MaxMembers);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutAsync("Social:MaxMembersPerGroup", "101")).StatusCode);
+    }
+
+    [Fact]
+    public async Task LeBudgetDAppelsDeezer_NePeutPasDepasserLePlafondDeDeezer()
+    {
+        var response = await PutAsync("Deezer:RequestsPerWindow", "200");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("admin.setting_invalid", await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(0L, await RowsAsync());
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("Deezer:RequestsPerWindow", "40")).StatusCode);
+    }
+
+    [Fact]
+    public async Task LePlafondDuCacheDeezer_NePeutPasPasserSousLaDureeGlissante()
+    {
+        var response = await PutAsync("Deezer:CacheMaxHours", "10");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("admin.setting_invalid", await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(0L, await RowsAsync());
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("Deezer:CacheMaxHours", "72")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("[10, 10, 10, 10]", false)]
+    [InlineData("[15, 25, 30, 20, 10, 0]", false)]
+    [InlineData("[30, 30, 30, 30, -20]", false)]
+    [InlineData("[20, 20, 20, 20, 20]", true)]
+    public async Task LesPartsVisees_SontDesPartsPlusieursTranches_QuiFontCent(string json, bool accepted)
+    {
+        var response = await PutAsync("Catalogue:Suggestions:YearTargetPercents", json);
+
+        Assert.Equal(accepted ? HttpStatusCode.OK : HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

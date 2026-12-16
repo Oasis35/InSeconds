@@ -4,6 +4,7 @@ using InSeconds.Api.Modules.Social.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Wolverine.Http;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Social.Application;
 
@@ -20,13 +21,25 @@ public sealed class SocialOptions
     public const int DefaultMaxNameLength = 24;
 
     /// <summary>Nombre de membres d'un groupe, créateur compris (de 2 à 100).</summary>
+    [HotSetting(Group = "social", Min = 2, Max = 100, Effective = nameof(EffectiveMaxMembersPerGroup))]
     public int MaxMembersPerGroup { get; set; } = DefaultMaxMembersPerGroup;
 
     /// <summary>Nombre de groupes où un joueur peut être (de 1 à 50).</summary>
+    [HotSetting(Group = "social", Min = 1, Max = 50, Effective = nameof(EffectiveMaxGroupsPerPlayer))]
     public int MaxGroupsPerPlayer { get; set; } = DefaultMaxGroupsPerPlayer;
 
     /// <summary>Longueur du nom d'un groupe (de 3 à 40, la colonne).</summary>
+    [HotSetting(Group = "social", Min = GroupName.MinLength, Max = GroupName.ColumnLength, Effective = nameof(EffectiveMaxNameLength))]
     public int MaxNameLength { get; set; } = DefaultMaxNameLength;
+
+    // Ce qui s'applique : une valeur hors bornes (écrite à la main en base) retombe sur le défaut, sans empêcher le jeu.
+    public int EffectiveMaxMembersPerGroup => InRange(MaxMembersPerGroup, 2, 100, DefaultMaxMembersPerGroup);
+
+    public int EffectiveMaxGroupsPerPlayer => InRange(MaxGroupsPerPlayer, 1, 50, DefaultMaxGroupsPerPlayer);
+
+    public int EffectiveMaxNameLength => InRange(MaxNameLength, GroupName.MinLength, GroupName.ColumnLength, DefaultMaxNameLength);
+
+    private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
 
 /// <summary>
@@ -34,13 +47,11 @@ public sealed class SocialOptions
 /// </summary>
 public sealed class SocialRules(IOptionsMonitor<SocialOptions> options)
 {
-    public int MaxMembers => InRange(options.CurrentValue.MaxMembersPerGroup, 2, 100, SocialOptions.DefaultMaxMembersPerGroup);
+    public int MaxMembers => options.CurrentValue.EffectiveMaxMembersPerGroup;
 
-    public int MaxGroups => InRange(options.CurrentValue.MaxGroupsPerPlayer, 1, 50, SocialOptions.DefaultMaxGroupsPerPlayer);
+    public int MaxGroups => options.CurrentValue.EffectiveMaxGroupsPerPlayer;
 
-    public int MaxNameLength => InRange(options.CurrentValue.MaxNameLength, GroupName.MinLength, GroupName.ColumnLength, SocialOptions.DefaultMaxNameLength);
-
-    private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
+    public int MaxNameLength => options.CurrentValue.EffectiveMaxNameLength;
 }
 
 /// <summary>Codes d'erreur du module Social (préfixe <c>social.</c>). **Ne jamais renommer un code publié** (le front les traduit).</summary>

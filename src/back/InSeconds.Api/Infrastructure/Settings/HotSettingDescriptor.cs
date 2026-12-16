@@ -37,9 +37,11 @@ public sealed class HotSettingDescriptor
         Section = section;
         Name = property.Name;
         Key = $"{section}:{property.Name}";
+        // Un `:` de la section (`Catalogue:Contributions`) devient un `.` : l'arbre des textes est `settings.Catalogue.Contributions.Enabled.label`.
+        var textSection = section.Replace(':', '.');
         Group = attribute.Group ?? section;
-        LabelKey = attribute.LabelKey ?? $"settings.{section}.{property.Name}.label";
-        HelpKey = attribute.HelpKey ?? $"settings.{section}.{property.Name}.help";
+        LabelKey = attribute.LabelKey ?? $"settings.{textSection}.{property.Name}.label";
+        HelpKey = attribute.HelpKey ?? $"settings.{textSection}.{property.Name}.help";
         Min = double.IsNaN(attribute.Min) ? null : attribute.Min;
         Max = double.IsNaN(attribute.Max) ? null : attribute.Max;
         if (attribute.Effective is { } effectiveName)
