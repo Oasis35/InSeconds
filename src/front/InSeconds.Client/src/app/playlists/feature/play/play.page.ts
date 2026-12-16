@@ -16,6 +16,7 @@ import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-scor
 import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { PointsPipe } from '../../../ui/format/points.pipe';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { AutoStartPlay } from '../../data-access/auto-start.resolver';
@@ -35,7 +36,7 @@ import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.c
   selector: 'app-play-page',
   imports: [
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, TrackRoundComponent, HintBarComponent, RoundScoreComponent, RoundNextComponent,
-    PlayHeaderComponent, PlayEndComponent, PlaylistCoverComponent,
+    PlayHeaderComponent, PlayEndComponent, PlaylistCoverComponent, PointsPipe,
   ],
   providers: [PlaylistPlayStore, TrackRoundStore, ChallengeShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +47,8 @@ export class PlayPage {
   protected readonly code = toSignal(inject(ActivatedRoute).paramMap.pipe(map(params => params.get('code') ?? '')), { initialValue: '' });
 
   protected readonly store = inject(PlaylistPlayStore);
+  /** Une pastille « ? » par morceau du défi, à l'arrivée. */
+  protected readonly pips = computed(() => Array.from({ length: Math.max(0, this.store.trackCount()) }));
   protected readonly session = inject(SessionStore);
   protected readonly language = inject(LanguageService);
   protected readonly share = inject(ChallengeShare);
