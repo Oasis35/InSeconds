@@ -33,12 +33,14 @@ public sealed class InSecondsDbContext(DbContextOptions<InSecondsDbContext> opti
         // migrations EF, qui les excluent (la migration MapWolverineEnvelopeStorage est vide exprès).
         modelBuilder.MapWolverineEnvelopeStorage(DbSchemas.Messaging);
         var assembly = typeof(InSecondsDbContext).Assembly;
-        // Les modules dont d'autres référencent les entités par leur nom de type (clés étrangères vers Players et Catalogue, que les autres modules ne
+        // Les modules dont d'autres référencent les entités par leur nom de type (clés étrangères vers Players, Catalogue et Social, que les autres modules ne
         // peuvent pas importer) d'abord : EF ne trouve une entité par son nom que si elle est déjà dans le modèle, sinon il en crée une autre à la place.
-        // Players, puis Catalogue (qui référence Players pour les propositions des contributeurs), puis le reste.
+        // Players, puis Catalogue (qui référence Players pour les propositions des contributeurs), puis Social (que Playlists référence pour ses défis de groupe),
+        // puis le reste.
         modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => IsModule(type, "Players"));
         modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => IsModule(type, "Catalogue"));
-        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => !IsModule(type, "Players") && !IsModule(type, "Catalogue"));
+        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => IsModule(type, "Social"));
+        modelBuilder.ApplyConfigurationsFromAssembly(assembly, type => !IsModule(type, "Players") && !IsModule(type, "Catalogue") && !IsModule(type, "Social"));
     }
 }
 

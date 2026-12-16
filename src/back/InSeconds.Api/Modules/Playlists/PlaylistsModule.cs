@@ -20,6 +20,7 @@ public static class PlaylistsModule
         services.AddSingleton<PlaylistsRules>();
         services.AddScoped<IChallengeStore, EfChallengeStore>();
         services.AddScoped<IPoolAdditionStore, EfPoolAdditionStore>();
+        services.AddScoped<IGroupChallengeStore, EfGroupChallengeStore>();
         services.AddScoped<IPlaylistSourceStore, EfPlaylistSourceStore>();
         // Les vérifications de playlists en attente, comptées dans toute l'API (plafonnées par Playlists:RefreshQueueMax).
         services.AddSingleton<PlaylistRefreshBacklog>();

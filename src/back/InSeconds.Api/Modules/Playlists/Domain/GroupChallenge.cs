@@ -1,0 +1,61 @@
+namespace InSeconds.Api.Modules.Playlists.Domain;
+
+/// <summary>
+/// Un défi sur playlist proposé à un groupe d'amis : le lien entre un défi (<see cref="Challenge"/>) et un groupe (Social, par son identifiant seul : aucun
+/// joueur ici). Un groupe n'a qu'un défi actif à la fois. La fin est une date, écrite une fois à l'ouverture (minuit UTC à la fin du jour d'ouverture plus
+/// <c>Playlists:GroupChallengeDays</c> jours) : l'état « actif » se calcule à chaque lecture (<see cref="IsActive"/>), sans tâche de clôture. <see cref="EndedAt"/>
+/// garde seulement la marque posée par le créateur (« clore ») ou par la tâche de nuit et par l'ouverture d'un nouveau défi (fin de la date, <see cref="ExpiresAt"/>).
+/// Supprimé avec son défi (purge) ou avec son groupe.
+/// </summary>
+public sealed class GroupChallenge
+{
+    private GroupChallenge()
+    {
+    }
+
+    /// <summary>Attribué dès l'ajout (séquence HiLo).</summary>
+    public int Id { get; private set; }
+
+    public int ChallengeId { get; private set; }
+
+    /// <summary>Le groupe (identifiant de Social, clé étrangère déclarée par le nom du type).</summary>
+    public int GroupId { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>La fin du défi de groupe : au-delà, il n'est plus actif.</summary>
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    /// <summary>Quand il a été clos à la main (par le créateur), ou marqué clos après sa date de fin ; vide tant qu'aucun des deux ne s'est produit.</summary>
+    public DateTimeOffset? EndedAt { get; private set; }
+
+    public static GroupChallenge Create(int challengeId, int groupId, DateTimeOffset now, DateTimeOffset expiresAt) =>
+        new() { ChallengeId = challengeId, GroupId = groupId, CreatedAt = now, ExpiresAt = expiresAt };
+
+    /// <summary>Actif : ni clos, ni arrivé à sa date de fin. Les parties tardives restent jouables sur le lien, hors du classement du groupe.</summary>
+    public bool IsActive(DateTimeOffset now) => EndedAt is null && now < ExpiresAt;
+
+    /// <summary>Le créateur le clôt : l'instant de son geste, jamais après la date de fin.</summary>
+    public void End(DateTimeOffset now) => EndedAt ??= now < ExpiresAt ? now : ExpiresAt;
+}
+
+/// <summary>Le port d'écriture et de lecture des défis de groupe (Domain, comme <see cref="IChallengeStore"/>).</summary>
+public interface IGroupChallengeStore
+{
+    void Add(GroupChallenge groupChallenge);
+
+    /// <summary>
+    /// Verrou de la transaction en cours, propre à ce groupe : deux ouvertures simultanées (double clic) ne créent pas deux défis actifs. Exige une
+    /// transaction (celle de Wolverine).
+    /// </summary>
+    Task LockGroupAsync(int groupId, CancellationToken ct);
+
+    /// <summary>Marque comme clos (à leur date de fin) les défis de groupe périmés, pour un groupe ou pour tous ; rend leur nombre. Écrit tout de suite.</summary>
+    Task<int> CloseExpiredAsync(DateTimeOffset now, int? groupId, CancellationToken ct);
+
+    /// <summary>Le défi de groupe encore ouvert (ni clos ni périmé) de ce groupe, suivi pour être modifié, ou <c>null</c>.</summary>
+    Task<GroupChallenge?> FindActiveOfGroupAsync(int groupId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Le défi de groupe de ce défi pour ce groupe (actif ou terminé), suivi, ou <c>null</c>.</summary>
+    Task<GroupChallenge?> FindAsync(int challengeId, int groupId, CancellationToken ct);
+}

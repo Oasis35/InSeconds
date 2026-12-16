@@ -24,6 +24,7 @@ public sealed class PlaylistsOptions
     public const int DefaultWarmOnOpenMax = 3;
     public const int DefaultRefreshQueueMax = 200;
     public const int DefaultRefreshSpacingMs = 150;
+    public const int DefaultGroupChallengeDays = 2;
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
@@ -58,6 +59,12 @@ public sealed class PlaylistsOptions
 
     /// <summary>Pause entre deux vérifications (de 50 à 2000 ms) : le quota de Deezer est partagé avec les autres tâches.</summary>
     public int RefreshSpacingMs { get; set; } = DefaultRefreshSpacingMs;
+
+    /// <summary>
+    /// Durée d'un défi de groupe, en jours pleins après le jour d'ouverture (de 1 à 14) : il se termine à minuit UTC à la fin du dernier de ces jours. Ouvert le 16/12 à
+    /// 14 h 32 avec 2 jours, il court jusqu'à la nuit du 18 au 19. Ne change pas les défis déjà ouverts.
+    /// </summary>
+    public int GroupChallengeDays { get; set; } = DefaultGroupChallengeDays;
 }
 
 /// <summary>
@@ -88,6 +95,8 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     public int WarmOnOpenMax => InRange(options.CurrentValue.WarmOnOpenMax, 0, 10, PlaylistsOptions.DefaultWarmOnOpenMax);
 
     public int RefreshQueueMax => InRange(options.CurrentValue.RefreshQueueMax, 10, 2000, PlaylistsOptions.DefaultRefreshQueueMax);
+
+    public int GroupChallengeDays => InRange(options.CurrentValue.GroupChallengeDays, 1, 14, PlaylistsOptions.DefaultGroupChallengeDays);
 
     public TimeSpan RefreshSpacing => TimeSpan.FromMilliseconds(InRange(options.CurrentValue.RefreshSpacingMs, 50, 2000, PlaylistsOptions.DefaultRefreshSpacingMs));
 
@@ -162,6 +171,15 @@ public static class PlaylistsErrorCodes
     /// <summary>Le compte a déjà le nombre maximal de défis.</summary>
     public const string LimitReached = "playlists.limit_reached";
 
+    /// <summary>Ce groupe n'existe pas, ou le joueur n'en est pas membre : on ne dit pas lequel (un groupe reste privé).</summary>
+    public const string GroupNotFound = "playlists.group_not_found";
+
+    /// <summary>Ce groupe a déjà un défi actif : un seul à la fois.</summary>
+    public const string GroupChallengeActive = "playlists.group_challenge_active";
+
+    /// <summary>Ce défi n'a pas été proposé à ce groupe.</summary>
+    public const string GroupChallengeNotFound = "playlists.group_challenge_not_found";
+
     /// <summary>Le lien ne désigne aucun défi : mal écrit, supprimé ou jamais créé, on ne dit pas lequel (le code est un secret).</summary>
     public const string ChallengeNotFound = "playlists.challenge_not_found";
 
@@ -221,6 +239,15 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails LimitReached() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.LimitReached, "Tu as déjà le nombre maximum de défis sur playlist.");
+
+    public static ProblemDetails GroupNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.GroupNotFound, "Ce groupe n'existe pas ou tu n'en fais pas partie.");
+
+    public static ProblemDetails GroupChallengeActive() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.GroupChallengeActive, "Ce groupe a déjà un défi en cours.");
+
+    public static ProblemDetails GroupChallengeNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.GroupChallengeNotFound, "Ce défi n'a pas été proposé à ce groupe.");
 
     public static ProblemDetails ChallengeNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, PlaylistsErrorCodes.ChallengeNotFound, "Ce défi n'existe pas ou n'existe plus.");
@@ -294,4 +321,7 @@ internal static partial class PlaylistsLog
 
     [LoggerMessage(EventId = 1904, Level = LogLevel.Debug, Message = "Deezer n'a pas répondu à la vérification d'une playlist : rien ne change")]
     public static partial void SourceUnavailable(ILogger logger);
+
+    [LoggerMessage(EventId = 1905, Level = LogLevel.Information, Message = "{Count} défis de groupe marqués clos (date de fin passée)")]
+    public static partial void GroupChallengesClosed(ILogger logger, int count);
 }
