@@ -4,6 +4,7 @@ import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '
 import { toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
 import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
+import { GroupAlert } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
@@ -43,6 +44,19 @@ export class PlaylistsApi {
   createHandMade(title: string, deezerTrackIds: readonly number[]): Promise<CreateOutcome> {
     const name = title.trim();
     return this.write(() => firstValueFrom(this.client.createHandMadePlaylistChallenge({ title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] })));
+  }
+
+  /** Les défis de groupe ouverts du joueur (ses groupes seulement) ; `null` si la lecture échoue : le bloc reste caché. */
+  async groupChallenges(): Promise<readonly GroupAlert[] | null> {
+    try {
+      const response = await firstValueFrom(this.client.getPlaylistGroupChallenges());
+      return response.challenges.map(c => ({
+        code: c.code, title: c.title, creatorPseudo: c.creatorPseudo ?? null, groupName: c.groupName, memberCount: c.memberCount, playedCount: c.playedCount,
+        myScore: c.myScore ?? null, myRank: c.myRank ?? null,
+      }));
+    } catch {
+      return null;
+    }
   }
 
   /** Les groupes du créateur de ce défi (les siens seulement), pour « Défier un groupe » ; `null` si la lecture échoue : le bouton reste caché. */

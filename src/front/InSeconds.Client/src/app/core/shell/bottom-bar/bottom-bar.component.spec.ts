@@ -62,6 +62,16 @@ describe('BottomBarComponent', () => {
     expect(el.querySelector('[data-testid="ranking-new"]')).not.toBeNull();
   });
 
+  it("un point violet sur Groupes tant qu'un défi de groupe attend le joueur", async () => {
+    const { el, fixture, chrome } = await render('/', {});
+    chrome.setGroupChallengePending(true);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="ranking-new"]')).not.toBeNull();
+    chrome.setGroupChallengePending(false);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="ranking-new"]')).toBeNull();
+  });
+
   it("l'historique a un seul onglet pour ses deux pages, et n'allume pas celui du mode", async () => {
     const { el } = await render('/history/daily/2026-12-01', {});
     expect(el.querySelector('[data-testid="tab-history"]')?.getAttribute('aria-current')).toBe('page');
