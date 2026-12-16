@@ -34,7 +34,7 @@ export const HOME_RECENT_COUNT = 2;
   template: `
     @if (visible() && !loaded()) {
       <!-- La place de la tuile pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
-      <div class="mt-3 min-h-56 rounded-(--radius-card)" aria-hidden="true" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="playlists-tile-placeholder"></div>
+      <div class="mt-3 min-h-56 rounded-(--radius-card) backdrop-blur" aria-hidden="true" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="playlists-tile-placeholder"></div>
     } @else if (visible()) {
       <section class="mt-3 rounded-(--radius-card) border border-(--border-medium) p-[18px] backdrop-blur" style="background:var(--bg-surface)" data-testid="playlists-tile">
         @if (recent().length === 0) {
@@ -128,6 +128,8 @@ export class PlaylistsHomeEntryComponent {
   constructor() {
     effect(() => {
       if (this.visible() && this.session.isLinked()) untracked(() => void this.load());
+      // Pas de lecture à attendre (aucun compte lié) : le cadre vide ne reste jamais.
+      else untracked(() => this.loaded.set(true));
     });
   }
 
