@@ -1346,6 +1346,7 @@ export interface PlaylistChallengeView {
     hintsPerChallenge: number;
     hintUnlockSeconds: number[];
     creatorScore?: number | undefined;
+    creatorPseudo?: string | undefined;
 
     [key: string]: any;
 }

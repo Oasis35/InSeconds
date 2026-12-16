@@ -363,7 +363,7 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task Classement_LeScoreDuCreateurSeLitSurLeLien_ApresSaPartieTerminee_SansRienDIdentifiant()
+    public async Task Classement_LeScoreDuCreateurSeLitSurLeLien_ApresSaPartieTerminee_SansIdentifiant()
     {
         Assert.Null((await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorScore);
         // Sa partie en cours ne compte pas : seul un score final est un score à battre.
@@ -380,10 +380,28 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
 
         var view = (await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!;
         Assert.Equal(850 * 5, view.CreatorScore);
-        // Un nombre, jamais un joueur ni un morceau (piège 31).
+        // Un nombre, jamais un identifiant de joueur ni un morceau (piège 31).
         var json = await (await _anonymous.GetAsync($"/api/playlists/{_code}", Ct)).Content.ReadAsStringAsync(Ct);
         Assert.DoesNotContain(_creator.Id.ToString(), json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Artiste 1", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Signature_LeLienDitLePseudoDuCompteDuCreateur_SansIdentifiant_QuiQueSoitLeLecteur()
+    {
+        // Toujours le pseudo du compte (« Défi lancé par Alice »), lisible sans cookie par qui a le lien ; jamais l'identifiant du joueur.
+        var view = (await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!;
+        Assert.Equal("Alice", view.CreatorPseudo);
+        Assert.Equal("Alice", (await _player.Client.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorPseudo);
+        var json = await (await _anonymous.GetAsync($"/api/playlists/{_code}", Ct)).Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain(_creator.Id.ToString(), json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Signature_UnCreateurSansCompte_NeSigneRien()
+    {
+        await _game.Api.ExecuteAsync($"DELETE FROM players.accounts WHERE player_id = '{_creator.Id}'");
+        Assert.Null((await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorPseudo);
     }
 
     [Fact]

@@ -70,6 +70,20 @@ describe('PlayPage', () => {
     expect(q(el, 'play-to-beat')?.textContent?.replace(/\D/g, '')).toBe('4100');
   });
 
+  it('l\'arrivée est signée du pseudo du créateur (« Défi lancé par Léa »)', async () => {
+    api = new FakePlaylistPlayApi();
+    api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, creatorPseudo: 'Léa' } };
+    const { el } = await mount();
+
+    expect(q(el, 'play-label')?.textContent?.trim()).toBe('playlists.play.labelBy');
+  });
+
+  it('l\'arrivée sans pseudo de créateur garde la formule neutre', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-label')?.textContent?.trim()).toBe('playlists.play.label');
+  });
+
   it('l\'arrivée ne dit pas de score à battre tant que le créateur n\'a pas fini', async () => {
     const { el } = await render();
 
