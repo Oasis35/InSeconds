@@ -553,6 +553,7 @@
       "communaute": "Communauté",
       "day": "Jour",
       "system": "Système",
+      "settings": "Réglages",
       "candidates": "À valider",
       "sources": "Sources",
       "attention": "à regarder",
@@ -1129,52 +1130,35 @@
         "ciFailure": "CI en échec : {{ subject }}",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
       },
-      "settings": {
-        "title": "Réglages du jeu",
-        "loadError": "Impossible de lire les réglages.",
-        "save": "Enregistrer",
-        "saved": "Enregistré",
-        "group": {
-          "challenge": "Défi",
-          "score": "Score et série",
-          "hints": "Indices",
-          "other": "Autres"
-        },
-        "invalid": "Un nombre entier de {{ min }} à {{ max }}.",
-        "confirmTitle": "Changer ce réglage ?",
-        "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
-        "confirmYes": "Changer",
-        "confirmNo": "Annuler",
-        "label": {
-          "TracksPerChallenge": "Morceaux par défi",
-          "TrackCooldownPoolPercent": "Part du pool en cooldown (%)",
-          "RetryScorePercent": "Score de la seconde tentative (%)",
-          "StreakFreezeEveryDays": "Un gel de série tous les (jours)",
-          "StreakFreezeMax": "Gels de série gardés au plus",
-          "HintsPerChallenge": "Indices par défi",
-          "HintLevel1Seconds": "Seuil de l'indice décennie (s)",
-          "HintLevel2Seconds": "Seuil de l'indice initiales de l'artiste (s)",
-          "HintLevel3Seconds": "Seuil de l'indice initiales du titre (s)",
-          "HintLevel4Seconds": "Seuil des trois indices ensemble (s)"
-        },
-        "short": {
-          "HintLevel1Seconds": "Décennie dès (s)",
-          "HintLevel2Seconds": "Artiste dès (s)",
-          "HintLevel3Seconds": "Titre dès (s)",
-          "HintLevel4Seconds": "Les trois dès (s)"
-        },
-        "help": {
-          "TracksPerChallenge": "Taille des prochains défis ; le défi déjà tiré ne change pas. Garde de la marge dans « Demain » : sans assez de morceaux tirables, le tirage de minuit échoue.",
-          "TrackCooldownPoolPercent": "Un morceau tiré attend que cette part du pool ait passé avant de revenir.",
-          "RetryScorePercent": "Part du score gardée à la seconde tentative ; 0 la désactive.",
-          "StreakFreezeEveryDays": "Un gel de plus à chaque multiple de ce nombre de jours de série ; 0 : aucun gel gagné.",
-          "StreakFreezeMax": "Plafond de gels qu'un joueur peut garder en réserve.",
-          "HintsPerChallenge": "Indices qu'un joueur peut prendre sur tout le défi, à placer où il veut ; 0 les désactive.",
-          "HintLevel1Seconds": "Durée d'écoute qui ouvre la décennie. Les seuils doivent croître : régler le plus haut d'abord.",
-          "HintLevel2Seconds": "Durée d'écoute qui ouvre les initiales de l'artiste.",
-          "HintLevel3Seconds": "Durée d'écoute qui ouvre les initiales du titre.",
-          "HintLevel4Seconds": "Durée d'écoute qui ouvre les trois indices ensemble."
-        }
+      "settingsLink": {
+        "title": "Réglages",
+        "hint": "Les valeurs du jeu modifiables à chaud : défi, score, série, indices."
+      }
+    },
+    "settings": {
+      "loadError": "Impossible de lire les réglages.",
+      "loading": "Lecture des réglages…",
+      "search": "Chercher un réglage",
+      "filterAll": "Tous",
+      "filterModified": "Modifiés",
+      "empty": "Aucun réglage ne correspond.",
+      "save": "Enregistrer",
+      "saved": "Enregistré",
+      "resetDefault": "Défaut",
+      "defaultBadge": "défaut {{ value }}",
+      "on": "Activé",
+      "off": "Désactivé",
+      "invalid": "Valeur non valide.",
+      "invalidInteger": "Un nombre entier de {{ min }} à {{ max }}.",
+      "invalidNumber": "Un nombre de {{ min }} à {{ max }}.",
+      "confirmTitle": "Changer ce réglage ?",
+      "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
+      "confirmYes": "Changer",
+      "confirmNo": "Annuler",
+      "group": {
+        "daily": "Défi du jour",
+        "hints": "Indices",
+        "streaks": "Série et gels"
       }
     },
     "stats": {
@@ -2206,6 +2190,42 @@
       "contactLabel": "✉️ contact@inseconds.cc"
     },
     "back": "Retour au jeu"
+  },
+  "settings": {
+    "Daily": {
+      "TracksPerChallenge": {
+        "label": "Morceaux par défi",
+        "help": "Taille des prochains défis ; le défi déjà tiré ne change pas. Garde de la marge dans « Demain » : sans assez de morceaux tirables, le tirage de minuit échoue."
+      },
+      "TrackCooldownPoolPercent": {
+        "label": "Part du pool en cooldown (%)",
+        "help": "Un morceau tiré attend que cette part du pool ait passé avant de revenir."
+      },
+      "RetryScorePercent": {
+        "label": "Score de la seconde tentative (%)",
+        "help": "Part du score gardée à la seconde tentative ; 0 la désactive."
+      },
+      "HintsPerChallenge": {
+        "label": "Indices par défi",
+        "help": "Indices qu'un joueur peut prendre sur tout le défi, à placer où il veut ; 0 les désactive."
+      },
+      "HintUnlockDurationsSeconds": {
+        "label": "Seuils d'écoute des indices (s)",
+        "help": "Durées d'écoute qui ouvrent, dans l'ordre : la décennie, les initiales de l'artiste, celles du titre, puis les trois ensemble. La liste doit croître."
+      },
+      "StreakFreezeEveryDays": {
+        "label": "Un gel de série tous les (jours)",
+        "help": "Un gel de plus à chaque multiple de ce nombre de jours de série ; 0 : aucun gel gagné."
+      },
+      "StreakFreezeMax": {
+        "label": "Gels de série gardés au plus",
+        "help": "Plafond de gels qu'un joueur peut garder en réserve."
+      },
+      "StreakLostNudgeMinDays": {
+        "label": "Rappel de série perdue (jours)",
+        "help": "Série perdue d'au moins ce nombre de jours : un invité en est averti."
+      }
+    }
   },
   "social": {
     "announce": {

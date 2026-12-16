@@ -10,6 +10,21 @@ public sealed class DailyHotSettingsCheck : IHotSettingsCheck<DailyOptions>
     public IReadOnlyList<string> Problems(DailyOptions options) => DailyOptionsChecks.Problems(options);
 }
 
+public static class DailyPoolRules
+{
+    /// <summary>
+    /// Un défi de <paramref name="tracksPerChallenge"/> morceaux doit pouvoir se tirer hors cooldown : il faut au moins autant de morceaux
+    /// jouables en dehors de la part du pool en cooldown. Sinon la tâche de minuit réessaierait en boucle (vide : le pool suffit).
+    /// </summary>
+    public static string? PoolProblem(int tracksPerChallenge, int playableCount, int cooldownPoolPercent)
+    {
+        var available = playableCount * (100 - cooldownPoolPercent) / 100;
+        return tracksPerChallenge > available
+            ? $"{DailyOptions.Section}:{nameof(DailyOptions.TracksPerChallenge)} : le pool ne suffit pas ({available} morceaux tirables hors cooldown pour {tracksPerChallenge} demandés)."
+            : null;
+    }
+}
+
 /// <summary>
 /// Un défi de <c>TracksPerChallenge</c> morceaux doit pouvoir se tirer hors cooldown : sinon la tâche de minuit réessaierait en boucle. Le contrôle
 /// a besoin du nombre de morceaux jouables, donc de la base : c'est ce que les bornes seules ne disent pas.
@@ -19,7 +34,7 @@ public sealed class TracksPerChallengeGuard(ITrackDirectory tracks, IOptionsMoni
     public string Key => $"{DailyOptions.Section}:{nameof(DailyOptions.TracksPerChallenge)}";
 
     public async Task<string?> CheckAsync(object value, CancellationToken cancellationToken) =>
-        GameSettingDefinitions.PoolProblem(
+        DailyPoolRules.PoolProblem(
             (int)value, (await tracks.ListPlayableIdsAsync(cancellationToken)).Count, options.CurrentValue.EffectiveTrackCooldownPoolPercent);
 }
 
@@ -32,6 +47,6 @@ public sealed class TrackCooldownPoolPercentGuard(ITrackDirectory tracks, IOptio
     public string Key => $"{DailyOptions.Section}:{nameof(DailyOptions.TrackCooldownPoolPercent)}";
 
     public async Task<string?> CheckAsync(object value, CancellationToken cancellationToken) =>
-        GameSettingDefinitions.PoolProblem(
+        DailyPoolRules.PoolProblem(
             options.CurrentValue.EffectiveTracksPerChallenge, (await tracks.ListPlayableIdsAsync(cancellationToken)).Count, (int)value);
 }

@@ -106,86 +106,6 @@
         }
       }
     },
-    "/api/admin/daily/game-settings": {
-      "get": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "getAdminGameSettings",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GameSettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/daily/game-settings/{key}": {
-      "put": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "updateAdminGameSetting",
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateGameSetting"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GameSettingResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/daily/next-challenge": {
       "get": {
         "tags": [
@@ -2699,51 +2619,6 @@
           }
         }
       },
-      "GameSettingResponse": {
-        "required": [
-          "key",
-          "value",
-          "default",
-          "min",
-          "max"
-        ],
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "value": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "default": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "min": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "max": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "GameSettingsResponse": {
-        "required": [
-          "settings"
-        ],
-        "type": "object",
-        "properties": {
-          "settings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GameSettingResponse"
-            }
-          }
-        }
-      },
       "GuessBucketResponse": {
         "required": [
           "durationSeconds",
@@ -3926,18 +3801,6 @@
           }
         }
       },
-      "UpdateGameSetting": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "UpdateListening": {
         "required": [
           "position",
@@ -4087,12 +3950,6 @@
     },
     {
       "name": "GetDashboardEndpoint"
-    },
-    {
-      "name": "GetAdminGameSettingsEndpoint"
-    },
-    {
-      "name": "UpdateAdminGameSettingEndpoint"
     },
     {
       "name": "GetNextChallengeEndpoint"

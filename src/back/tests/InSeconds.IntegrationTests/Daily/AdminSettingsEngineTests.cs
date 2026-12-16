@@ -163,6 +163,22 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(75, (await GetOneAsync("Daily:TrackCooldownPoolPercent")).Value.GetInt32());
     }
 
+    [Theory]
+    [InlineData(5, 100, 75, true)]
+    [InlineData(26, 100, 75, false)]
+    [InlineData(25, 100, 75, true)]
+    [InlineData(1, 0, 75, false)]
+    public void PoolProblem_ExigeAssezDeMorceauxHorsCooldown(int tracks, int playable, int percent, bool fits) =>
+        Assert.Equal(fits, DailyPoolRules.PoolProblem(tracks, playable, percent) is null);
+
+    [Fact]
+    public async Task UneValeurAberranteEnBase_MontreCeQuiSAppliqueVraiment()
+    {
+        await _game.SetSettingAsync("Daily:RetryScorePercent", "250");
+
+        Assert.Equal(70, (await GetOneAsync("Daily:RetryScorePercent")).Value.GetInt32());
+    }
+
     [Fact]
     public async Task LeRappelDeSerieQuiSeRegleAussi()
     {

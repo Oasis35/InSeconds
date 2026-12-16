@@ -83,18 +83,21 @@ public sealed class DailyOptions
     /// Le score d'une réponse donnée à la **seconde tentative**, en pourcentage de celui de la première : 70 vaut 70 % (le palier du dernier
     /// écouté, puis la moitié si un seul des deux est trouvé). 0 : pas de seconde tentative.
     /// </summary>
-    [HotSetting(Group = "daily", Min = 0, Max = 100)]
+    [HotSetting(Group = "daily", Min = 0, Max = 100, Effective = nameof(EffectiveRetryScorePercent))]
     public int RetryScorePercent { get; set; } = DefaultRetryScorePercent;
 
     public const int DefaultRetryScorePercent = 70;
 
     public static bool IsValidRetryScorePercent(int percent) => percent is >= 0 and <= 100;
 
+    /// <summary>Ce qui s'applique : une valeur hors de 0 à 100 retombe sur le défaut (c'est ce que l'écran Réglages montre).</summary>
+    public int EffectiveRetryScorePercent => IsValidRetryScorePercent(RetryScorePercent) ? RetryScorePercent : DefaultRetryScorePercent;
+
     /// <summary>
     /// Les indices accordés au joueur pour **tout le défi** (pas par morceau), à placer où il veut : 0 en désactive. Au plus
     /// <see cref="MaxHintsPerChallenge"/>, pour que la rangée d'ampoules reste lisible.
     /// </summary>
-    [HotSetting(Group = "hints", Min = 0, Max = MaxHintsPerChallenge)]
+    [HotSetting(Group = "hints", Min = 0, Max = MaxHintsPerChallenge, Effective = nameof(EffectiveHintsPerChallenge))]
     public int HintsPerChallenge { get; set; } = DefaultHintsPerChallenge;
 
     public const int DefaultHintsPerChallenge = 2;
@@ -102,6 +105,9 @@ public sealed class DailyOptions
     public const int MaxHintsPerChallenge = 5;
 
     public static bool IsValidHintsPerChallenge(int count) => count is >= 0 and <= MaxHintsPerChallenge;
+
+    /// <summary>Ce qui s'applique : une valeur hors de 0 à <see cref="MaxHintsPerChallenge"/> retombe sur le défaut.</summary>
+    public int EffectiveHintsPerChallenge => IsValidHintsPerChallenge(HintsPerChallenge) ? HintsPerChallenge : DefaultHintsPerChallenge;
 
     /// <summary>
     /// Les durées d'écoute qui ouvrent chaque niveau d'indice : le niveau <c>n</c> s'ouvre quand le serveur a vu écouter au moins

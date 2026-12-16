@@ -31,6 +31,7 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
       { path: 'dashboard', label: 'admin.nav.day' },
       { path: 'jeu', label: 'admin.nav.game' },
       { path: 'systeme', label: 'admin.nav.system' },
+      { path: 'reglages', label: 'admin.nav.settings' },
     ],
   },
   {

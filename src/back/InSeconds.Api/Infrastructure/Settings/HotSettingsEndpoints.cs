@@ -19,6 +19,16 @@ public sealed record HotSettingResponse(
 
 public sealed record HotSettingsResponse(IReadOnlyList<HotSettingResponse> Settings);
 
+/// <summary>Codes d'erreur de l'écran Réglages (préfixe <c>admin.</c>). Ne jamais renommer un code publié : le front les traduit.</summary>
+public static class HotSettingsErrorCodes
+{
+    /// <summary>La clé n'est pas un réglage que l'admin a le droit de modifier (<c>PUT /api/admin/settings/{key}</c>).</summary>
+    public const string SettingUnknown = "admin.setting_unknown";
+
+    /// <summary>La valeur est hors des bornes du réglage, d'un autre type ou incohérente : rien n'est écrit (le démarrage la refuserait).</summary>
+    public const string SettingInvalid = "admin.setting_invalid";
+}
+
 /// <summary>Le corps d'un <c>PUT</c> : <c>Value</c> est nullable pour que l'absence du champ soit un 400 (et jamais une écriture de zéro).</summary>
 public sealed record UpdateHotSetting(JsonElement? Value);
 
@@ -31,9 +41,6 @@ public sealed class UpdateHotSettingValidator : AbstractValidator<UpdateHotSetti
 public sealed class HotSettingsService(
     IEnumerable<IHotSettingsSource> sources, IEnumerable<IHotSettingGuard> guards, SettingsStore store, ILogger<HotSettingsService> logger)
 {
-    private const string UnknownCode = "admin.setting_unknown";
-    private const string InvalidCode = "admin.setting_invalid";
-
     public HotSettingsResponse List() =>
         new(sources.SelectMany(s => s.Descriptors.Select(d => Describe(d, s.Current))).ToList());
 
@@ -42,14 +49,14 @@ public sealed class HotSettingsService(
     {
         var (source, descriptor) = Find(key);
         if (descriptor is null)
-            return ApiProblem.Of(StatusCodes.Status404NotFound, UnknownCode, $"Réglage inconnu : {key}.");
+            return ApiProblem.Of(StatusCodes.Status404NotFound, HotSettingsErrorCodes.SettingUnknown, $"Réglage inconnu : {key}.");
         if (!descriptor.TryParse(value!.Value, out var parsed, out var problem))
-            return ApiProblem.Of(StatusCodes.Status400BadRequest, InvalidCode, problem!);
+            return ApiProblem.Of(StatusCodes.Status400BadRequest, HotSettingsErrorCodes.SettingInvalid, problem!);
         if (source!.NewProblems(descriptor, parsed!).FirstOrDefault() is { } inconsistent)
-            return ApiProblem.Of(StatusCodes.Status400BadRequest, InvalidCode, inconsistent);
+            return ApiProblem.Of(StatusCodes.Status400BadRequest, HotSettingsErrorCodes.SettingInvalid, inconsistent);
         var guard = guards.FirstOrDefault(g => g.Key == key);
         if (guard is not null && await guard.CheckAsync(parsed!, ct) is { } refusal)
-            return ApiProblem.Of(StatusCodes.Status400BadRequest, InvalidCode, refusal);
+            return ApiProblem.Of(StatusCodes.Status400BadRequest, HotSettingsErrorCodes.SettingInvalid, refusal);
         return WolverineContinue.NoProblems;
     }
 
