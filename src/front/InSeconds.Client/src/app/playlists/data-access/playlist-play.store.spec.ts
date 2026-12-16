@@ -180,6 +180,21 @@ describe('PlaylistPlayStore', () => {
       }
     };
 
+    it('relit le lien à la fin d\'une partie de groupe : le classement avec les pseudos arrive une fois la partie terminée', async () => {
+      const ranking = [{ pseudo: 'Léa', score: 2550, rank: 1, isMe: true }];
+      api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking: null } } };
+      await store.load('ABCD2345');
+      await store.begin();
+      api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 3, ranking } } };
+      for (const position of [1, 2, 3]) {
+        api.submit = { kind: 'answered', answered: PLAY_ANSWER(position), standing: null };
+        await store.submit(submissionOf(position));
+        store.nextTrack();
+      }
+
+      await vi.waitFor(() => expect(store.challenge()?.groupChallenge?.ranking).toEqual(ranking));
+    });
+
     it('donne le maximum du défi, le mot du résultat et la fin tout juste jouée', async () => {
       await playAll();
 

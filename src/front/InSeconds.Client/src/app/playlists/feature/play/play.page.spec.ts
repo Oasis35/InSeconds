@@ -78,6 +78,21 @@ describe('PlayPage', () => {
     expect(q(el, 'play-label')?.textContent?.trim()).toBe('playlists.play.labelBy');
   });
 
+  it('l\'arrivée d\'un membre du groupe dit qui le défie et combien ont joué', async () => {
+    api = new FakePlaylistPlayApi();
+    api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, creatorPseudo: 'Léa', groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking: null } } };
+    const { el } = await mount();
+
+    expect(q(el, 'play-label')?.textContent?.trim()).toBe('playlists.play.labelGroup');
+    expect(q(el, 'play-group')?.textContent).toContain('playlists.play.groupProgress');
+  });
+
+  it('l\'arrivée d\'un autre spectateur ne montre aucune trace de groupe', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-group')).toBeNull();
+  });
+
   it('l\'arrivée sans pseudo de créateur garde la formule neutre', async () => {
     const { el } = await render();
 

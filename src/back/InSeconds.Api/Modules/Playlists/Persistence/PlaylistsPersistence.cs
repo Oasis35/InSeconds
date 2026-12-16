@@ -175,6 +175,11 @@ public sealed class EfGroupChallengeStore(InSecondsDbContext db) : IGroupChallen
     public Task<GroupChallenge?> FindActiveOfGroupAsync(int groupId, DateTimeOffset now, CancellationToken ct) =>
         db.Set<GroupChallenge>().FirstOrDefaultAsync(g => g.GroupId == groupId && g.EndedAt == null && g.ExpiresAt > now, ct);
 
+    public async Task<IReadOnlyList<GroupChallenge>> ListActiveAsync(int challengeId, IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct) =>
+        await db.Set<GroupChallenge>().AsNoTracking()
+            .Where(g => g.ChallengeId == challengeId && groupIds.Contains(g.GroupId) && g.EndedAt == null && g.ExpiresAt > now)
+            .OrderByDescending(g => g.CreatedAt).ToListAsync(ct);
+
     public Task<GroupChallenge?> FindAsync(int challengeId, int groupId, CancellationToken ct) =>
         db.Set<GroupChallenge>().FirstOrDefaultAsync(g => g.ChallengeId == challengeId && g.GroupId == groupId, ct);
 }
@@ -352,6 +357,11 @@ public sealed class EfPlaylistPlayQueries(InSecondsDbContext db) : IPlaylistPlay
         await db.Set<PlaySession>().AsNoTracking()
             .Where(s => s.ChallengeId == challengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed)
             .Select(s => (int?)s.TotalScore).FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> FinishedScoresAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
+        await db.Set<PlaySession>().AsNoTracking()
+            .Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && playerIds.Contains(s.PlayerId))
+            .ToDictionaryAsync(s => s.PlayerId, s => s.TotalScore, ct);
 }
 
 public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStore

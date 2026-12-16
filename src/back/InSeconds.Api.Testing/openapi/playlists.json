@@ -1481,6 +1481,67 @@
           }
         }
       },
+      "GroupChallengeView": {
+        "required": [
+          "groupName",
+          "expiresAt",
+          "memberCount",
+          "playedCount",
+          "ranking"
+        ],
+        "type": "object",
+        "properties": {
+          "groupName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "memberCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ranking": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GroupRankEntry"
+            }
+          }
+        }
+      },
+      "GroupRankEntry": {
+        "required": [
+          "pseudo",
+          "score",
+          "rank",
+          "isMe"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isMe": {
+            "type": "boolean"
+          }
+        }
+      },
       "LinkStanding": {
         "required": [
           "rank",
@@ -1807,6 +1868,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "groupChallenge": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupChallengeView"
+              }
             ]
           }
         }

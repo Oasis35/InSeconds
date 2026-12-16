@@ -1442,6 +1442,25 @@ export interface GroupChallengeResponse {
     [key: string]: any;
 }
 
+export interface GroupChallengeView {
+    groupName: string;
+    expiresAt: Date;
+    memberCount: number;
+    playedCount: number;
+    ranking: GroupRankEntry[] | undefined;
+
+    [key: string]: any;
+}
+
+export interface GroupRankEntry {
+    pseudo: string;
+    score: number;
+    rank: number;
+    isMe: boolean;
+
+    [key: string]: any;
+}
+
 export interface LinkStanding {
     rank: number;
     total: number;
@@ -1524,6 +1543,7 @@ export interface PlaylistChallengeView {
     hintUnlockSeconds: number[];
     creatorScore?: number | undefined;
     creatorPseudo?: string | undefined;
+    groupChallenge?: GroupChallengeView | undefined;
 
     [key: string]: any;
 }
