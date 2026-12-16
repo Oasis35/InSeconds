@@ -1,4 +1,5 @@
-using InSeconds.Api.Infrastructure.Security;
+using System.Net;
+using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Daily.Application;
@@ -12,8 +13,11 @@ using Microsoft.Extensions.Options;
 namespace InSeconds.IntegrationTests;
 
 /// <summary>
-/// Piège 58 : un réglage écrit en base (<c>SettingsStore.SetAsync</c>, comme le fait l'admin) est vu **tout de suite** par les services qui vivent
-/// toute la durée de l'API (singletons), sans redémarrage. Un cas par module : si l'un d'eux copiait sa valeur au démarrage, il échouerait ici.
+/// Piège 58 : un réglage écrit en base (<c>SettingsStore.SetAsync</c>, comme le fait l'admin) est vu **tout de suite**, sans redémarrage.
+/// Daily, Social, Playlists, Players, le budget d'appels Deezer et la vérification d'origine passent par leur **consommateur réel** (un service qui
+/// vit toute la durée de l'API, ou une requête HTTP) : s'il copiait sa valeur au démarrage, il échouerait ici. Les durées du cache Deezer et le
+/// plafond du vote ne sont lus que par le moniteur d'options (leurs consommateurs lisent <c>CurrentValue</c> à chaque appel : c'est
+/// <c>HotSettingsTests</c> d'architecture qui le garantit), ce qui ne prouve que le mécanisme de configuration.
 /// </summary>
 public class HotSettingsTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -76,7 +80,7 @@ public class HotSettingsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege58_Deezer_LaDureeDuCacheSuitLeReglage()
+    public async Task Piege58_Deezer_LeMoniteurVoitLaDureeDuCache()
     {
         var options = _api.Services.GetRequiredService<IOptionsMonitor<DeezerOptions>>();
         Assert.Equal(TimeSpan.FromHours(DeezerOptions.DefaultCacheSlidingHours), options.CurrentValue.EffectiveCache().Sliding);
@@ -87,7 +91,7 @@ public class HotSettingsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege58_Catalogue_LePlafondDuVoteSuitLeReglage()
+    public async Task Piege58_Catalogue_LeMoniteurVoitLePlafondDuVote()
     {
         var options = _api.Services.GetRequiredService<IOptionsMonitor<VoteOptions>>();
         Assert.Equal(VoteOptions.DefaultMaxOpen, options.CurrentValue.EffectiveMaxOpen);
@@ -98,19 +102,49 @@ public class HotSettingsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege58_Securite_LeModeDeLaVerificationDOrigineSuitLeReglage()
+    public async Task Piege58_Securite_LaVerificationDOrigineChangeDeModeSansRedemarrer()
     {
-        var options = _api.Services.GetRequiredService<IOptionsMonitor<OriginCheckOptions>>();
-        Assert.Equal(OriginCheckMode.Observe, options.CurrentValue.EffectiveMode);
+        var client = _api.CreateClient();
+        // Observe (défaut) : une origine inconnue passe ; Enforce : la même requête est refusée.
+        Assert.Equal(HttpStatusCode.NoContent, (await PostFromForeignOriginAsync(client)).StatusCode);
 
         await SetAsync("Security:OriginCheck:Mode", "Enforce");
 
-        Assert.Equal(OriginCheckMode.Enforce, options.CurrentValue.EffectiveMode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostFromForeignOriginAsync(client)).StatusCode);
     }
 
-    private async Task SetAsync<T>(string key, T value)
+    [Fact]
+    public async Task Piege58_Deezer_LeBudgetDAppelsSeRemplaceAChaud()
     {
-        await using var scope = _api.Services.CreateAsyncScope();
+        // L'hôte de test coupe le budget : cette usine le rallume pour que le vrai limiteur serve.
+        await using var api = new ApiFactory(
+            await postgres.CreateDatabaseAsync(), null, new Dictionary<string, string> { ["Deezer:RequestBudgetEnabled"] = "true" });
+        var budget = api.Services.GetRequiredService<DeezerRequestBudget>();
+        var ct = TestContext.Current.CancellationToken;
+
+        // Une file de zéro puis un appel par fenêtre : le premier passe, le second est refusé tout de suite.
+        await SetAsync(api, "Deezer:MaxQueuedRequests", 0);
+        await SetAsync(api, "Deezer:RequestsPerWindow", 1);
+        Assert.True(await budget.TryAcquireAsync(ct));
+        Assert.False(await budget.TryAcquireAsync(ct));
+
+        // Un budget plus large remplace le limiteur épuisé, sans redémarrage.
+        await SetAsync(api, "Deezer:RequestsPerWindow", 5);
+        Assert.True(await budget.TryAcquireAsync(ct));
+    }
+
+    private static Task<HttpResponseMessage> PostFromForeignOriginAsync(HttpClient client)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/client-errors") { Content = JsonContent.Create(new { source = "js", message = "boom" }) };
+        request.Headers.Add("Origin", "https://autre-site.example");
+        return client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    private Task SetAsync<T>(string key, T value) => SetAsync(_api, key, value);
+
+    private static async Task SetAsync<T>(ApiFactory api, string key, T value)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SettingsStore>().SetAsync(key, value, TestContext.Current.CancellationToken);
     }
 }

@@ -30,7 +30,6 @@ public partial class HotSettingsTests
     {
         ["AppOptions"] = "adresse publique de l'application, exigée au démarrage",
         ["HealthchecksOptions"] = "clé et adresse de ping, secrets hors base",
-        ["SpotifyOptions"] = "adresse et délai du client, lus à l'enregistrement du client HTTP",
         ["YouTubeOptions"] = "clé d'API, adresse et résilience, lues à l'enregistrement du client HTTP",
         ["BrevoOptions"] = "clé d'API et expéditeur, secrets hors base",
         ["EmailRedirectOptions"] = "redirection des emails du staging, lue au démarrage",
@@ -39,7 +38,8 @@ public partial class HotSettingsTests
 
     /// <summary>
     /// Les seuls lecteurs d'une classe d'options à chaud par une instantanée, chacun avec ce qu'il lit. <c>DeezerOptions</c> mêle des réglages du jeu
-    /// (caches, budget d'appels) et des clés techniques (adresse, hôte des extraits) : le client HTTP ne lit que les techniques.
+    /// (caches, budget d'appels) et des clés techniques (adresse, hôte des extraits) : le client HTTP ne lit que les techniques. L'exemption est
+    /// **par type** : un futur <c>options.Value.CacheMaxHours</c> dans <c>DeezerClient</c> passerait ; la relecture de PR est le filet de ce cas.
     /// </summary>
     private static readonly Dictionary<string, string> AllowedSnapshotReaders = new()
     {
@@ -81,6 +81,7 @@ public partial class HotSettingsTests
     [InlineData("InSeconds.Api")]
     [InlineData("InSeconds.Deezer")]
     [InlineData("InSeconds.YouTube")]
+    [InlineData("InSeconds.Infrastructure")]
     public void Piege58_UnReglageNeSeCopiePasDansUnChamp(string project)
     {
         var directory = Path.Combine(SolutionDirectory(), project);
@@ -137,6 +138,8 @@ public partial class HotSettingsTests
         && hot.Contains(parameter.GetGenericArguments()[0]);
 
     // Un champ ou une variable statique initialisé(e) depuis le réglage, sur une seule ligne : `private readonly X _x = options.CurrentValue…`, `_x = options.CurrentValue…`.
+    // **Filet heuristique, ligne par ligne** : il rate une copie coupée sur deux lignes, un champ sans `_` ni `readonly`, une propriété auto avec initialiseur ou une
+    // valeur rangée par `options.Value` ; le vrai garde-fou est le test d'intégration de chaque service, et la relecture.
     // `=(?!>)` : une affectation, pas la flèche d'une méthode (`static bool X() => options.CurrentValue.Y`, qui relit à chaque appel).
     [GeneratedRegex(@"\b(readonly|static)\b[^;=]*=(?!>)[^;]*\.CurrentValue\b|^\s*_\w+\s*=(?!>)\s*[^;=]*\.CurrentValue\b")]
     private static partial Regex FieldCopy();
