@@ -136,6 +136,7 @@ export class PlayEndComponent {
   readonly standing = input<LinkStanding | null>(null);
   /** Le score du créateur sur son lien, pour un ami ; `null` s'il n'a pas fini. */
   readonly creatorScore = input<number | null>(null);
+  /** Le pseudo du créateur, qui signe son score (« Léa : 4 100 ») ; `null` : « Le créateur ». */
   readonly creatorPseudo = input<string | null>(null);
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
