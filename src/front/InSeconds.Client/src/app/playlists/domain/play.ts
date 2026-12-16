@@ -19,6 +19,14 @@ export interface PlayChallenge {
   readonly coverUrl: string | null;
   readonly trackCount: number;
   readonly settings: PlaySettings;
+  /** Le score que le créateur a fait sur son lien (un nombre seul) : le « score à battre » ; `null` tant qu'il n'a pas fini. */
+  readonly creatorScore: number | null;
+}
+
+/** La place d'une partie terminée parmi celles du lien : « 2e sur 7 », sans aucun pseudo ni identifiant. */
+export interface LinkStanding {
+  readonly rank: number;
+  readonly total: number;
 }
 
 /** Un morceau à jouer : sa position, et son extrait (vide si Deezer n'en a pas). Ni nom ni pochette avant la réponse (piège 31). */
@@ -64,6 +72,8 @@ export interface StartedPlay {
   readonly canRedraw: boolean;
   /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami. */
   readonly progress: PlaylistProgress | null;
+  /** La place de la partie terminée parmi celles du lien ; `null` pour une partie en cours ou abandonnée. */
+  readonly standing: LinkStanding | null;
 }
 
 /** Ce que la fin de partie dit au créateur : « 50 / 87 titres vus · ton record 3 850 ». */
@@ -110,4 +120,12 @@ export function fastestFind(answers: readonly PlayAnswer[]): FastestFind | null 
 /** Ce que le texte partagé dit de la partie : un morceau par ligne, dans l'ordre de la partie. */
 export function toShareTracks(answers: readonly PlayAnswer[]): ShareTrack[] {
   return [...answers].sort((a, b) => a.position - b.position).map(a => ({ artistCorrect: a.artistCorrect, titleCorrect: a.titleCorrect, listenedSeconds: a.listenedSeconds }));
+}
+
+/** « 1er », « 2e » (français) ou « 1st », « 2nd », « 3rd », « 4th » (anglais) : la place dans « 2e sur 7 ». */
+export function rankLabel(rank: number, lang: 'fr' | 'en'): string {
+  if (lang === 'fr') return rank === 1 ? '1er' : `${rank}e`;
+  const tens = rank % 100;
+  if (tens >= 11 && tens <= 13) return `${rank}th`;
+  return `${rank}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[rank % 10] ?? 'th'}`;
 }

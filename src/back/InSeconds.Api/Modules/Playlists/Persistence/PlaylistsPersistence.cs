@@ -313,6 +313,19 @@ public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStor
         return session;
     }
 
+    public async Task<LinkStanding> StandingAsync(int challengeId, int sessionId, int score, CancellationToken ct)
+    {
+        var others = await db.Set<PlaySession>().AsNoTracking()
+            .Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && s.Id != sessionId)
+            .Select(s => s.TotalScore).ToListAsync(ct);
+        return new LinkStanding(1 + others.Count(other => other > score), others.Count + 1);
+    }
+
+    public async Task<int?> CreatorScoreAsync(int challengeId, Guid creatorId, CancellationToken ct) =>
+        await db.Set<PlaySession>().AsNoTracking()
+            .Where(s => s.ChallengeId == challengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed)
+            .Select(s => (int?)s.TotalScore).FirstOrDefaultAsync(ct);
+
     public async Task LockPlayerStartAsync(Guid playerId, CancellationToken ct)
     {
         RequireTransaction("Le démarrage d'une partie");

@@ -1265,6 +1265,13 @@ export interface CurrentPlaylistTrack {
     [key: string]: any;
 }
 
+export interface LinkStanding {
+    rank: number;
+    total: number;
+
+    [key: string]: any;
+}
+
 export interface LostTrackResponse {
     artist: string;
     title: string;
@@ -1307,6 +1314,7 @@ export interface PlaylistAnswerResponse {
     completed: boolean;
     totalScore: number;
     retry?: boolean;
+    standing?: LinkStanding | undefined;
 
     [key: string]: any;
 }
@@ -1337,6 +1345,7 @@ export interface PlaylistChallengeView {
     retryScorePercent: number;
     hintsPerChallenge: number;
     hintUnlockSeconds: number[];
+    creatorScore?: number | undefined;
 
     [key: string]: any;
 }
@@ -1441,6 +1450,7 @@ export interface StartPlaylistSessionResponse {
     hintsRemaining: number;
     canRedraw: boolean;
     progress?: PlaylistProgressResponse | undefined;
+    standing?: LinkStanding | undefined;
 
     [key: string]: any;
 }

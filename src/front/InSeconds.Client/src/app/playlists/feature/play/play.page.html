@@ -48,7 +48,7 @@
 
       @case ('ended') {
         <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
-          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [countsForRecord]="store.results().length >= store.trackCount()"
+          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [standing]="store.standing()" [creatorScore]="store.challenge()?.creatorScore ?? null" [countsForRecord]="store.results().length >= store.trackCount()"
           [accountNudge]="!session.isLinked()" [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
           [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
       }
@@ -65,6 +65,9 @@
               <li aria-hidden="true" class="flex h-9 w-9 items-center justify-center rounded-full text-base" style="border:1px solid var(--border-neutral);color:var(--text-muted)">?</li>
             }
           </ul>
+          @if (store.challenge()?.creatorScore; as toBeat) {
+            <p class="text-[15px]" style="color:var(--text-light)" data-testid="play-to-beat">{{ 'playlists.play.toBeat' | translate }} <b class="tabular-nums" style="color:var(--text-hi)">{{ toBeat | appPoints }}</b></p>
+          }
           @if (store.maxScore(); as max) {
             <p class="text-[15px] tabular-nums" style="color:var(--text-light)" data-testid="play-stake">{{ 'playlists.play.stake' | translate: { points: (max | appPoints) } }}</p>
           }

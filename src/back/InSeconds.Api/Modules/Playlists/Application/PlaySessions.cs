@@ -47,6 +47,7 @@ public sealed record PlaylistHintResponse(int Level, IReadOnlyList<PlaylistHintF
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
 /// <param name="HintsRemaining">Les indices qu'il reste au joueur pour ce défi.</param>
 /// <param name="CanRedraw">Le joueur est le créateur du défi : « Tirer 5 autres » lui est ouvert (<c>POST /api/playlists/{code}/redraw</c>).</param>
+/// <param name="Standing">La place de la partie terminée parmi celles du lien (« 2e sur 7 »), sans pseudo ; <c>null</c> sauf pour une partie terminée (pas abandonnée).</param>
 /// <param name="Progress">Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; <c>null</c> pour un ami, qui n'en a pas.</param>
 public sealed record StartPlaylistSessionResponse(
     int SessionId,
@@ -59,7 +60,8 @@ public sealed record StartPlaylistSessionResponse(
     CurrentPlaylistTrack? CurrentTrack,
     int HintsRemaining,
     bool CanRedraw,
-    PlaylistProgressResponse? Progress = null);
+    PlaylistProgressResponse? Progress = null,
+    LinkStanding? Standing = null);
 
 /// <summary>
 /// La suite proposée au créateur en fin de partie : « 50 / 87 titres vus · ton record 3 850 ». Des nombres seulement (piège 31), à lui seul.
@@ -175,11 +177,13 @@ public static class StartPlaylistSessionEndpoint
                 a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, track.Artist, track.DisplayTitle, track.DeezerTrackId, track.CoverUrl);
         }).ToList();
 
+        var standing = session.Status == PlayStatus.Completed ? await sessions.StandingAsync(challenge.Id, session.Id, session.TotalScore, ct) : null;
         return new StartPlaylistSessionResponse(
             session.Id, slots, resuming, session.IsOver, session.NextPosition, session.TotalScore, completed,
             CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
             challenge.CreatorId == context.PlayerId,
-            context.Progress is { } progress ? new PlaylistProgressResponse(progress.SeenTracks, challenge.PlayableTracks, progress.PreviousBest) : null);
+            context.Progress is { } progress ? new PlaylistProgressResponse(progress.SeenTracks, challenge.PlayableTracks, progress.PreviousBest) : null,
+            standing);
     }
 
     private static CurrentPlaylistTrack? CurrentTrackOf(PlaySession session, IReadOnlyList<ChallengeTrack> tracks, PlaylistsRules rules)
@@ -341,9 +345,10 @@ public sealed class SubmitPlaylistAnswerValidator : AbstractValidator<SubmitPlay
 /// <c>ArtistCorrect</c> et <c>TitleCorrect</c> disent ce qui est trouvé (piège 51) ; tous les autres champs sont neutres.
 /// </param>
 /// <param name="Completed">C'était le dernier morceau : la partie est terminée.</param>
+/// <param name="Standing">Sa place parmi les parties terminées du lien, quand cette réponse la termine ; sinon <c>null</c>.</param>
 public sealed record PlaylistAnswerResponse(
     bool ArtistCorrect, bool TitleCorrect, int Score, string CorrectArtist, string CorrectTitle, long DeezerTrackId, string? CoverUrl,
-    decimal ListenedSeconds, bool Completed, int TotalScore, bool Retry = false)
+    decimal ListenedSeconds, bool Completed, int TotalScore, bool Retry = false, LinkStanding? Standing = null)
 {
     /// <summary>La réponse « retente » : ce qui est trouvé, aucun morceau, aucun point (piège 51).</summary>
     public static PlaylistAnswerResponse RetryOffered(decimal listenedSeconds, bool artistCorrect, bool titleCorrect) =>
@@ -381,7 +386,8 @@ public static class SubmitPlaylistAnswerEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static PlaylistAnswerResponse Post(SubmitPlaylistAnswer request, PlayableSession loaded, PlaylistsRules rules, IAnswerMatcher matcher, TimeProvider time)
+    public static async Task<PlaylistAnswerResponse> Post(
+        SubmitPlaylistAnswer request, PlayableSession loaded, PlaylistsRules rules, IAnswerMatcher matcher, TimeProvider time, IPlaySessionStore sessions, CancellationToken ct)
     {
         var session = loaded.Session;
         var track = loaded.TrackAt(request.Position)!;
@@ -400,9 +406,10 @@ public static class SubmitPlaylistAnswerEndpoint
         var completed = session.Answer(outcome, score, loaded.Challenge.Tracks.Count, now);
         loaded.Challenge.MarkPlayed(now);
 
+        var standing = completed ? await sessions.StandingAsync(loaded.Challenge.Id, session.Id, session.TotalScore, ct) : null;
         return new PlaylistAnswerResponse(
             outcome.ArtistCorrect, outcome.TitleCorrect, score, track.Artist, track.DisplayTitle, track.DeezerTrackId, track.CoverUrl, outcome.ListenedSeconds,
-            completed, session.TotalScore);
+            completed, session.TotalScore, Standing: standing);
     }
 
     private static AnswerResult Answer(SubmitPlaylistAnswer request, PlayableSession loaded, IAnswerMatcher matcher)

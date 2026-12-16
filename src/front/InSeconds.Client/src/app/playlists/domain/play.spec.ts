@@ -1,4 +1,4 @@
-import { PlayAnswer, fastestFind, toRoundResult, toShareTracks, totalOf } from './play';
+import { PlayAnswer, fastestFind, rankLabel, toRoundResult, toShareTracks, totalOf } from './play';
 
 const ANSWER: PlayAnswer = {
   position: 2, artistCorrect: true, titleCorrect: false, score: 425, listenedSeconds: 1, correctArtist: 'Daft Punk',
@@ -44,5 +44,12 @@ describe('toShareTracks', () => {
       { artistCorrect: true, titleCorrect: false, listenedSeconds: 0.5 },
       { artistCorrect: false, titleCorrect: false, listenedSeconds: 10 },
     ]);
+  });
+});
+
+describe('rankLabel', () => {
+  it('écrit la place en français et en anglais, onze à treize compris', () => {
+    expect([1, 2, 7].map(r => rankLabel(r, 'fr'))).toEqual(['1er', '2e', '7e']);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(r => rankLabel(r, 'en'))).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
   });
 });

@@ -105,7 +105,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistAnswerResponse_response = InSeconds.Api.Modules.Playlists.Application.SubmitPlaylistAnswerEndpoint.Post(request, playableSession, _playlistsRules, _answerMatcher, _timeProvider);
+                var playlistAnswerResponse_response = await InSeconds.Api.Modules.Playlists.Application.SubmitPlaylistAnswerEndpoint.Post(request, playableSession, _playlistsRules, _answerMatcher, _timeProvider, efPlaySessionStore, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
