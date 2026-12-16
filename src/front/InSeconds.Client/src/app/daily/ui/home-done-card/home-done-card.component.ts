@@ -16,7 +16,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
 /**
  * La carte du défi du jour sur l'accueil une fois joué : « Ton score du jour » et le compte à rebours, la partie en petites barres avec
  * « Détail », qui déplie sur place les morceaux (réponses, écoute, stats) puis l'égaliseur « Les scores du jour » (rien de plus sans les stats,
- * piège 41), la série et les gels à droite de cette ligne, puis l'événement de gel du jour (une ligne cyan, comptes seulement), la phrase du moment fort (sinon « mieux que X % »), « Partager mon score ». Tuile du moment (`focus`) tant que
+ * piège 41), la série et les gels à droite de cette ligne (en nombres seuls, version `compact` de la pastille), puis l'événement de gel du jour (une ligne cyan, comptes seulement), la phrase du moment fort (sinon « mieux que X % »), « Partager mon score ». Tuile du moment (`focus`) tant que
  * rien d'autre n'attend le joueur : tube ambre et « Partager » plein ; quand une autre carte passe devant, une carte simple, « Partager » en contour.
  */
 @Component({
@@ -25,17 +25,18 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="@container rounded-(--radius-card) p-5 flex flex-col gap-3" data-testid="home-done" [class.tube-amber]="focus()"
+    <section class="@container rounded-(--radius-card) p-4 flex flex-col gap-2" data-testid="home-done" [class.tube-amber]="focus()"
       [style.border]="focus() ? null : '1px solid var(--border-medium)'" style="background:var(--bg-surface)">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-[13px] font-normal" style="font-family:var(--font-body);color:var(--text-muted)">{{ 'daily.result.yourScore' | translate }}</h2>
-          <p class="tabular-nums whitespace-nowrap" data-testid="home-score"
+          <p data-testid="home-score"
+            class="tabular-nums whitespace-nowrap @max-[19rem]:text-[2.15rem]!"
             style="font-family:var(--font-score);font-size:clamp(2.4rem, 12vw, 3rem);font-weight:900;line-height:0.95;letter-spacing:-0.02em;color:var(--text-hi)">{{ score() !== null ? (score() ?? 0 | appPoints) : '-' }}</p>
           @if (maxScore() || verdict()) {
-            <p class="flex flex-wrap items-baseline gap-x-2 mt-1.5 text-[13px]" style="color:var(--text-muted)">
+            <p class="flex flex-wrap items-baseline gap-x-1.5 mt-0.5 text-[13px] @max-[19rem]:flex-nowrap @max-[19rem]:whitespace-nowrap @max-[19rem]:text-xs" style="color:var(--text-muted)">
               @if (verdict(); as word) {
-                <span class="text-[15px] font-semibold" style="color:var(--text-hi)" data-testid="home-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
+                <span class="text-[15px] @max-[19rem]:text-sm font-semibold" style="color:var(--text-hi)" data-testid="home-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
               }
               @if (maxScore(); as max) {
                 <span class="tabular-nums" data-testid="home-score-max">{{ 'gameplay.result.outOf' | translate: { max: (max | appPoints) } }}</span>
@@ -44,20 +45,20 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           }
         </div>
         <div class="text-right shrink-0">
-          <p class="text-[13px]" style="color:var(--text-muted)">{{ 'daily.result.nextChallenge' | translate }}</p>
-          <p class="tabular-nums" data-testid="countdown"
+          <p class="text-[13px] @max-[19rem]:text-xs" style="color:var(--text-muted)">{{ 'daily.result.nextChallenge' | translate }}</p>
+          <p class="tabular-nums @max-[19rem]:text-[1.2rem]!" data-testid="countdown"
             style="font-family:var(--font-clock);font-size:1.35rem;font-weight:600;line-height:1.1;color:var(--core-cyan);text-shadow:0 0 2px rgb(var(--rgb-accent-2)),0 0 9px rgb(var(--rgb-accent-2) / 0.6)">{{ countdown() }}</p>
         </div>
       </div>
       <!-- La partie en un coup d'œil, comme le texte partagé ; un toucher déplie les morceaux puis les scores du jour dans la carte. À droite, la série et les gels. -->
-      <div class="flex flex-wrap items-center justify-between gap-x-3" data-testid="home-done-summary">
+      <div class="flex items-center justify-between gap-x-3" data-testid="home-done-summary">
         @if (rows().length) {
           <!-- Un déclencheur de dépliage (barres, libellé, chevron), pas un bouton d'action : hors appButton. -->
           <button type="button" (click)="detailOpen.set(!detailOpen())" [attr.aria-expanded]="detailOpen()" data-testid="tracks-toggle"
-            class="flex items-center gap-2.5 min-h-11 touch-manipulation">
-            <span class="flex gap-1" role="img" [attr.aria-label]="'daily.result.yourTracks' | translate: { count: rows().length }">
+            class="flex items-center gap-2 min-h-9 touch-manipulation">
+            <span class="flex gap-[3px]" role="img" [attr.aria-label]="'daily.result.yourTracks' | translate: { count: rows().length }">
               @for (row of rows(); track row.position) {
-                <span class="w-4 h-1.5 rounded-full" [style.background]="bar(row)" data-testid="track-bar" data-motion="score-bar"></span>
+                <span class="w-3 h-1.5 rounded-full" [style.background]="bar(row)" data-testid="track-bar" data-motion="score-bar"></span>
               }
             </span>
             <span class="flex items-center gap-1 text-sm" style="color:var(--text-light)">
@@ -67,7 +68,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
             </span>
           </button>
         }
-        <app-streak-pill class="ml-auto" [streak]="streak()" [linked]="linked()" [stackWhenNarrow]="true" (open)="openStreak.emit()" />
+        <app-streak-pill class="ml-auto" [streak]="streak()" [linked]="linked()" [compact]="true" (open)="openStreak.emit()" />
       </div>
       @if (gelEvent(); as event) {
         <app-streak-event-line [kind]="event" [streak]="streak()?.streak ?? null" [freezesUsed]="freezesUsed()" />
@@ -83,9 +84,9 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           </section>
         }
       }
-      <app-day-highlight [rows]="rows()" [betterThanPercent]="betterThanPercent()" [history]="history()" [yourScore]="score()" />
+      <app-day-highlight class="[&_p]:text-[13px] [&_p]:leading-snug" [rows]="rows()" [betterThanPercent]="betterThanPercent()" [history]="history()" [yourScore]="score()" />
       @if (score() !== null) {
-        <app-share-button class="w-full mt-1" [variant]="focus() ? 'primary' : 'accent'" [copied]="shareCopied()" [failed]="shareFailed()" [disabled]="!canShare()" (share)="share.emit()" />
+        <app-share-button class="w-full" [variant]="focus() ? 'primary' : 'accent'" [copied]="shareCopied()" [failed]="shareFailed()" [disabled]="!canShare()" (share)="share.emit()" />
       }
     </section>
   `,
