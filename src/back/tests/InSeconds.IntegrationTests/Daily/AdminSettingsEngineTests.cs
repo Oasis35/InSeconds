@@ -151,6 +151,27 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnCooldownQuiRendLePoolInsuffisant_LeGardeRefuse_RienNEstEcrit()
+    {
+        // 100 morceaux jouables, 5 par défi : 90 % en cooldown laisse 10 tirables (assez), mais 20 morceaux par défi n'en laisseraient pas assez à 90 %.
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("Daily:TracksPerChallenge", "15")).StatusCode);
+
+        var response = await PutAsync("Daily:TrackCooldownPoolPercent", "90");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("admin.setting_invalid", await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(75, (await GetOneAsync("Daily:TrackCooldownPoolPercent")).Value.GetInt32());
+    }
+
+    [Fact]
+    public async Task LeRappelDeSerieQuiSeRegleAussi()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("Daily:StreakLostNudgeMinDays", "4")).StatusCode);
+        Assert.Equal(4, (await GetOneAsync("Daily:StreakLostNudgeMinDays")).Value.GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await PutAsync("Daily:StreakLostNudgeMinDays", "366")).StatusCode);
+    }
+
+    [Fact]
     public async Task CorpsSansValeur_400_RienNEstEcrit_JamaisUnZeroParDefaut()
     {
         foreach (var body in new[] { "{}", """{"value":null}""" })

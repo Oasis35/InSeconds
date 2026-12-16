@@ -26,6 +26,7 @@ public static class DailyModule
         services.AddHotSettings<DailyOptions>(DailyOptions.Section);
         services.AddSingleton<IHotSettingsCheck<DailyOptions>, DailyHotSettingsCheck>();
         services.AddScoped<IHotSettingGuard, TracksPerChallengeGuard>();
+        services.AddScoped<IHotSettingGuard, TrackCooldownPoolPercentGuard>();
         services.AddScoped<IDailyStore, EfDailyStore>();
         services.AddScoped<IDailyQueries, EfDailyQueries>();
         services.AddScoped<IDailyStatsQueries, EfDailyStatsQueries>();

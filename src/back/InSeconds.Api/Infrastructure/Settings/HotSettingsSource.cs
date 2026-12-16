@@ -97,15 +97,23 @@ public static class HotSettingsExtensions
     }
 }
 
-/// <summary>Instancie chaque source de réglages au démarrage (l'API refuse de démarrer sur une annotation invalide) et refuse une clé annoncée deux fois.</summary>
-internal sealed class HotSettingsStartupCheck(IEnumerable<IHotSettingsSource> sources) : IHostedService
+/// <summary>
+/// Instancie chaque source de réglages au démarrage (l'API refuse de démarrer sur une annotation invalide), et refuse une clé annoncée deux fois
+/// ou gardée deux fois (le moteur n'applique qu'un garde par clé : le second serait ignoré en silence).
+/// </summary>
+internal sealed class HotSettingsStartupCheck(IEnumerable<IHotSettingsSource> sources, IServiceScopeFactory scopes) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
         var duplicate = sources.SelectMany(s => s.Descriptors).GroupBy(d => d.Key).FirstOrDefault(g => g.Count() > 1);
-        return duplicate is null
+        if (duplicate is not null)
+            throw new InvalidOperationException($"Le réglage {duplicate.Key} est annoncé deux fois.");
+        // Les gardes vivent le temps d'une requête (ils lisent la base) : on les résout dans une portée.
+        using var scope = scopes.CreateScope();
+        var doubled = scope.ServiceProvider.GetServices<IHotSettingGuard>().GroupBy(g => g.Key).FirstOrDefault(g => g.Count() > 1);
+        return doubled is null
             ? Task.CompletedTask
-            : throw new InvalidOperationException($"Le réglage {duplicate.Key} est annoncé deux fois.");
+            : throw new InvalidOperationException($"Le réglage {doubled.Key} a deux gardes : un seul est permis.");
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

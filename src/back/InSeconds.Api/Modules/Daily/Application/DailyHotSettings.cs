@@ -22,3 +22,16 @@ public sealed class TracksPerChallengeGuard(ITrackDirectory tracks, IOptionsMoni
         GameSettingDefinitions.PoolProblem(
             (int)value, (await tracks.ListPlayableIdsAsync(cancellationToken)).Count, options.CurrentValue.EffectiveTrackCooldownPoolPercent);
 }
+
+/// <summary>
+/// Le sens inverse du garde du pool : une part de cooldown plus haute peut rendre le pool insuffisant pour le nombre de morceaux d'un défi en
+/// vigueur (30 morceaux jouables, 5 par défi : 75 % laisse 7 tirables, 90 % n'en laisse que 3).
+/// </summary>
+public sealed class TrackCooldownPoolPercentGuard(ITrackDirectory tracks, IOptionsMonitor<DailyOptions> options) : IHotSettingGuard
+{
+    public string Key => $"{DailyOptions.Section}:{nameof(DailyOptions.TrackCooldownPoolPercent)}";
+
+    public async Task<string?> CheckAsync(object value, CancellationToken cancellationToken) =>
+        GameSettingDefinitions.PoolProblem(
+            options.CurrentValue.EffectiveTracksPerChallenge, (await tracks.ListPlayableIdsAsync(cancellationToken)).Count, (int)value);
+}
