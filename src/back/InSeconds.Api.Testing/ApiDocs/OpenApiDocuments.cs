@@ -7,7 +7,7 @@ namespace InSeconds.Api.Testing.ApiDocs;
 /// Documents OpenAPI de l'hôte de test (un client NSwag par module côté front, généré depuis ces
 /// documents). Servis seulement ici, jamais par l'API de prod (S9). Un document par module, filtré sur
 /// le préfixe de ses routes ; <c>/openapi/players.json</c> pour le module Players, <c>/openapi/catalogue.json</c> pour
-/// Catalogue, <c>/openapi/daily.json</c> pour Daily, <c>/openapi/social.json</c> pour Social, <c>/openapi/playlists.json</c> pour Playlists, <c>/openapi/admin.json</c> pour le suivi des tâches. Les documents sauvegardés pour le front sont <c>openapi/players.json</c>, <c>openapi/catalogue.json</c>, <c>openapi/daily.json</c>, <c>openapi/social.json</c>, <c>openapi/playlists.json</c> et <c>openapi/admin.json</c>
+/// Catalogue, <c>/openapi/daily.json</c> pour Daily, <c>/openapi/social.json</c> pour Social, <c>/openapi/playlists.json</c> pour Playlists, <c>/openapi/admin.json</c> pour le suivi des tâches, l'état du système et les réglages. Les documents sauvegardés pour le front sont <c>openapi/players.json</c>, <c>openapi/catalogue.json</c>, <c>openapi/daily.json</c>, <c>openapi/social.json</c>, <c>openapi/playlists.json</c> et <c>openapi/admin.json</c>
 /// (cf. CLAUDE.md du back).
 /// </summary>
 public static class OpenApiDocuments
@@ -31,8 +31,8 @@ public static class OpenApiDocuments
         AddModuleDocument(services, Social, tag: "Social", "api/social", "api/admin/social");
         // Les défis sur playlist (Playlists) : la création, puis le jeu.
         AddModuleDocument(services, Playlists, tag: "Playlists", "api/playlists");
-        // L'infrastructure, pas un module : le suivi des tâches planifiées, et l'état du système (commit de l'API, dernière sauvegarde).
-        AddModuleDocument(services, Admin, tag: "Admin", "api/admin/jobs", "api/admin/system");
+        // L'infrastructure, pas un module : le suivi des tâches planifiées, l'état du système (commit de l'API, dernière sauvegarde) et l'écran Réglages.
+        AddModuleDocument(services, Admin, tag: "Admin", "api/admin/jobs", "api/admin/system", "api/admin/settings");
         return services;
     }
 

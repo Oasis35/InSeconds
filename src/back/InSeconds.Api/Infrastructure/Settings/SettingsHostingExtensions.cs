@@ -9,6 +9,7 @@ public static class SettingsHostingExtensions
         builder.Services.AddSingleton(source);
         builder.Services.AddSingleton<ISettingsReloader, SettingsReloader>();
         builder.Services.AddScoped<SettingsStore>();
+        builder.Services.AddScoped<HotSettingsService>();
         return builder;
     }
 }
