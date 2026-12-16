@@ -66,7 +66,7 @@ internal sealed class GroupChallengeConfiguration : IEntityTypeConfiguration<Gro
         builder.HasKey(g => g.Id);
         builder.Property(g => g.Id).UseHiLo("group_challenges_hilo", DbSchemas.Playlists);
         // Un défi n'est proposé qu'une fois à un même groupe.
-        builder.HasIndex(g => new { g.ChallengeId, g.GroupId }).IsUnique();
+        builder.HasIndex(g => new { g.ChallengeId, g.GroupId });
         builder.HasIndex(g => g.GroupId).IsUnique().HasFilter("ended_at IS NULL").HasDatabaseName(OpenPerGroupIndex);
         // Pour la tâche de nuit qui marque comme clos les défis périmés.
         builder.HasIndex(g => g.ExpiresAt).HasFilter("ended_at IS NULL");

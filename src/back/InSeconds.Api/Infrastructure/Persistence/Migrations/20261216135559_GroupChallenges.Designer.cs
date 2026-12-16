@@ -1381,7 +1381,6 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasFilter("ended_at IS NULL");
 
                     b.HasIndex("ChallengeId", "GroupId")
-                        .IsUnique()
                         .HasDatabaseName("ix_group_challenges_challenge_id_group_id");
 
                     b.ToTable("group_challenges", "playlists");

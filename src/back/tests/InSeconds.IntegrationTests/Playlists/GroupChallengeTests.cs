@@ -114,7 +114,7 @@ public class GroupChallengeTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege_UnGroupeResteprive_UnNonMembreEtUnGroupeInconnuRepondentPareil()
+    public async Task UnGroupeResteprive_UnNonMembreEtUnGroupeInconnuRepondentPareil()
     {
         // Zoe est testeuse mais n'est dans aucun groupe : elle ne peut ni proposer son défi au groupe d'Alice, ni savoir que ce groupe existe.
         var zoeChallenge = await AddChallengeAsync(_outsider.Id);
@@ -192,6 +192,18 @@ public class GroupChallengeTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(endedAt, await _game.Api.ScalarAsync<DateTime>($"SELECT ended_at FROM playlists.group_challenges WHERE group_id = {Bleus}"));
         var second = await AddChallengeAsync(_alice.Id);
         Assert.Equal(HttpStatusCode.OK, (await OpenAsync(_alice, Bleus, second)).StatusCode);
+    }
+
+    [Fact]
+    public async Task UnDefiClosPeutEtreRepropose_AuMemeGroupe()
+    {
+        await OpenAsync(_alice, Bleus);
+        await EndAsync(_alice, Bleus);
+
+        var again = await OpenAsync(_alice, Bleus);
+
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal(2, await CountAsync($"group_id = {Bleus}"));
     }
 
     [Fact]

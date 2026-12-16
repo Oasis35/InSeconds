@@ -51,8 +51,7 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                 name: "ix_group_challenges_challenge_id_group_id",
                 schema: "playlists",
                 table: "group_challenges",
-                columns: new[] { "challenge_id", "group_id" },
-                unique: true);
+                columns: new[] { "challenge_id", "group_id" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_group_challenges_expires_at",

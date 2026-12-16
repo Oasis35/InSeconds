@@ -3,7 +3,7 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 /// <summary>
 /// Un défi sur playlist proposé à un groupe d'amis : le lien entre un défi (<see cref="Challenge"/>) et un groupe (Social, par son identifiant seul : aucun
 /// joueur ici). Un groupe n'a qu'un défi actif à la fois. La fin est une date, écrite une fois à l'ouverture (minuit UTC à la fin du jour d'ouverture plus
-/// <c>Playlists:GroupChallengeDays</c> jours) : l'état « actif » se calcule à chaque lecture (<see cref="IsActive"/>), sans tâche de clôture. <see cref="EndedAt"/>
+/// <c>Playlists:GroupChallengeDays</c> jours) : l'état « actif » se calcule à chaque lecture (<see cref="IsActive"/>), la tâche de nuit ne fait que poser la marque de fin. <see cref="EndedAt"/>
 /// garde seulement la marque posée par le créateur (« clore ») ou par la tâche de nuit et par l'ouverture d'un nouveau défi (fin de la date, <see cref="ExpiresAt"/>).
 /// Supprimé avec son défi (purge) ou avec son groupe.
 /// </summary>

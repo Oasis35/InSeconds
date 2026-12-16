@@ -41,8 +41,8 @@ public sealed class PlaylistsPurgeJob(IMessageBus bus) : IScheduledJob
     [AutomaticRetry(Attempts = 3)]
     public async Task<object?> RunAsync(CancellationToken cancellationToken)
     {
-        var challenges = await bus.InvokeAsync<int>(new PurgeUnplayedChallenges(), cancellationToken);
         var closed = await bus.InvokeAsync<int>(new CloseExpiredGroupChallenges(), cancellationToken);
+        var challenges = await bus.InvokeAsync<int>(new PurgeUnplayedChallenges(), cancellationToken);
         // Un dictionnaire : Hangfire n'écrit pas les propriétés à zéro d'un objet.
         return new Dictionary<string, object?> { ["challenges"] = challenges, ["groupChallengesClosed"] = closed };
     }
