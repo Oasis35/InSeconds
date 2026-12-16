@@ -70,16 +70,24 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                 @for (setting of group.settings; track setting.key) {
                   <div class="py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-14" style="border-top:1px solid var(--border-subtle)"
                     data-testid="hot-setting" [attr.data-setting]="setting.key">
-                    <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="flex-1 basis-0 min-w-0 text-sm cursor-help flex flex-wrap items-center gap-x-2" style="color:var(--text-hi)"
-                      [attr.title]="setting.helpKey | translate">
-                      <span>{{ setting.labelKey | translate }}</span>
-                      @if (modified(setting)) {
-                        <span class="text-[0.6875rem] px-1.5 rounded-lg" style="color:var(--text-faint);border:1px solid var(--border-subtle)" data-testid="setting-default-badge">
-                          {{ 'admin.settings.defaultBadge' | translate: { value: defaultText(setting) } }}
-                        </span>
-                      }
-                    </label>
-                    <div class="flex items-center gap-2" [class]="setting.isList ? 'basis-full lg:basis-auto lg:flex-none justify-start lg:justify-end' : 'flex-none justify-end'">
+                    <div class="order-1 flex-1 basis-0 min-w-0 flex items-center gap-x-1">
+                      <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="min-w-0 text-sm flex flex-wrap items-center gap-x-2" style="color:var(--text-hi)">
+                        <span>{{ setting.labelKey | translate }}</span>
+                        @if (modified(setting)) {
+                          <span class="text-[0.6875rem] px-1.5 rounded-lg" style="color:var(--text-faint);border:1px solid var(--border-subtle)" data-testid="setting-default-badge">
+                            {{ 'admin.settings.defaultBadge' | translate: { value: defaultText(setting) } }}
+                          </span>
+                        }
+                      </label>
+                      <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 -my-2 cursor-pointer" data-testid="setting-help-toggle"
+                        [attr.aria-expanded]="helpShown(setting.key)" [attr.aria-controls]="'help-' + setting.key" [attr.aria-label]="'admin.settings.helpToggle' | translate"
+                        [style.color]="helpShown(setting.key) ? 'var(--text-hi)' : 'var(--text-faint)'" (click)="toggleHelp(setting.key)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5" /><path d="M12 7.6h.01" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div class="order-2 flex items-center gap-2" [class]="setting.isList ? 'basis-full lg:basis-auto lg:flex-none justify-start lg:justify-end' : 'flex-none justify-end'">
                       @if (setting.kind === 'boolean') {
                         <button type="button" appButton size="sm" class="min-h-11!" [variant]="draft(setting) === true ? 'accent' : 'neutral'" role="switch"
                           [attr.aria-checked]="draft(setting) === true" [id]="'setting-' + setting.key" data-testid="setting-switch"
@@ -103,7 +111,10 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                           class="app-input w-24 min-h-11 text-sm text-right" />
                       }
                     </div>
-                    <div class="basis-full flex flex-wrap items-center justify-end gap-2 empty:hidden">
+                    @if (helpShown(setting.key)) {
+                      <p [id]="'help-' + setting.key" class="order-3 basis-full m-0 text-xs" style="color:var(--text-muted)" data-testid="setting-help">{{ setting.helpKey | translate }}</p>
+                    }
+                    <div class="order-4 basis-full flex flex-wrap items-center justify-end gap-2 empty:hidden">
                       @if (invalid(setting)) {
                         <span class="text-xs" role="alert" style="color:var(--text-error)" data-testid="setting-invalid">
                           {{ invalidKey(setting) | translate: { min: setting.min, max: setting.max } }}
@@ -171,6 +182,21 @@ export class HotSettingsListComponent {
       (!onlyModified || isModified(setting)) && matchesQuery(query, this.translate.instant(setting.labelKey), setting.key));
     return groupHotSettings(kept);
   });
+
+  /** Les réglages dont l'aide est dépliée (un bouton « i » par ligne : l'infobulle n'existe pas au toucher). */
+  private readonly helpOpen = signal<ReadonlySet<string>>(new Set());
+
+  protected helpShown(key: string): boolean {
+    return this.helpOpen().has(key);
+  }
+
+  protected toggleHelp(key: string): void {
+    this.helpOpen.update(all => {
+      const next = new Set(all);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
 
   protected isClosed(id: string): boolean {
     return this.query().trim() === '' && this.closed().has(id);

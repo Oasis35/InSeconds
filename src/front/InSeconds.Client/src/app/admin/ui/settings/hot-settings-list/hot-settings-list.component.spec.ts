@@ -28,7 +28,7 @@ describe('HotSettingsListComponent', () => {
     fixture.detectChanges();
   }
 
-  it('une ligne par réglage, rangée par rubrique, avec son libellé et son aide en infobulle', () => {
+  it('une ligne par réglage, rangée par rubrique, avec son libellé', () => {
     const { element } = renderHost(Host);
 
     expect(element.querySelectorAll('[data-testid="hot-setting"]')).toHaveLength(5);
@@ -36,8 +36,27 @@ describe('HotSettingsListComponent', () => {
     expect(row(element, 'Daily:RetryScorePercent').closest('[data-group]')!.getAttribute('data-group')).toBe('daily');
     const label = row(element, 'Daily:RetryScorePercent').querySelector('label')!;
     expect(label.textContent).toContain('settings.Daily.RetryScorePercent.label');
-    expect(label.getAttribute('title')).toBe('settings.Daily.RetryScorePercent.help');
+    expect(label.getAttribute('title')).toBeNull();
     expect(element.textContent).toContain('admin.settings.group.hints');
+  });
+
+  it('le bouton « i » déplie l\'aide sous la ligne et la replie', () => {
+    const { fixture, element } = renderHost(Host);
+    const line = row(element, 'Daily:RetryScorePercent');
+    const toggle = line.querySelector<HTMLButtonElement>('[data-testid="setting-help-toggle"]')!;
+    expect(line.querySelector('[data-testid="setting-help"]')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(line.querySelector('[data-testid="setting-help"]')!.textContent).toContain('settings.Daily.RetryScorePercent.help');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-controls')).toBe(line.querySelector('[data-testid="setting-help"]')!.id);
+    expect(row(element, 'Daily:TracksPerChallenge').querySelector('[data-testid="setting-help"]')).toBeNull();
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(line.querySelector('[data-testid="setting-help"]')).toBeNull();
   });
 
   it('chaque genre a son champ : nombre, interrupteur, rangée de petits champs pour une liste', () => {

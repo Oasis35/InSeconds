@@ -1137,6 +1137,7 @@
     },
     "settings": {
       "loadError": "Impossible de lire les réglages.",
+      "helpToggle": "Afficher l'aide",
       "loading": "Lecture des réglages…",
       "search": "Chercher un réglage",
       "filterAll": "Tous",

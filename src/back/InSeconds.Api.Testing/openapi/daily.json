@@ -217,46 +217,6 @@
         }
       }
     },
-    "/api/admin/daily/settings/track-cooldown-pool-percent": {
-      "put": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "updateTrackCooldownPoolPercent",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTrackCooldownPoolPercent"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminDailySettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/daily/stats": {
       "get": {
         "tags": [
@@ -3818,18 +3778,6 @@
           }
         }
       },
-      "UpdateTrackCooldownPoolPercent": {
-        "required": [
-          "trackCooldownPoolPercent"
-        ],
-        "type": "object",
-        "properties": {
-          "trackCooldownPoolPercent": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "WeekBestTrackResponse": {
         "required": [
           "date",
@@ -3962,9 +3910,6 @@
     },
     {
       "name": "GetAdminDailySettingsEndpoint"
-    },
-    {
-      "name": "UpdateTrackCooldownPoolPercentEndpoint"
     },
     {
       "name": "GetStatsEndpoint"
