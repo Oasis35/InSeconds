@@ -23,6 +23,32 @@ export interface PlayChallenge {
   readonly creatorScore: number | null;
   /** Le pseudo du compte du créateur (« Défi lancé par Léa »), toujours signé ; `null` si son compte n'existe plus. */
   readonly creatorPseudo: string | null;
+  /** Le défi proposé à un groupe **dont le joueur est membre** ; `null` pour tout autre spectateur (le lien reste ordinaire, aucune trace du groupe). */
+  readonly groupChallenge: PlayGroupChallenge | null;
+}
+
+/** Un groupe du créateur, pour lui proposer le défi en fin de partie : occupé s'il a déjà un défi en cours, proposé si c'est justement celui-ci. */
+export interface CreatorGroup {
+  readonly groupId: number;
+  readonly name: string;
+  readonly busy: boolean;
+  readonly proposed: boolean;
+}
+
+/** Une ligne du classement du groupe : le pseudo, le score et la place (les égalités partagent la meilleure). */
+export interface GroupRankRow {
+  readonly pseudo: string;
+  readonly score: number;
+  readonly rank: number;
+  readonly isMe: boolean;
+}
+
+/** Le défi de groupe vu par un membre : le groupe, combien ont joué, et le classement avec les pseudos une fois sa partie terminée (`null` avant). */
+export interface PlayGroupChallenge {
+  readonly groupName: string;
+  readonly memberCount: number;
+  readonly playedCount: number;
+  readonly ranking: readonly GroupRankRow[] | null;
 }
 
 /** La place d'une partie terminée parmi celles du lien : « 2e sur 7 », sans aucun pseudo ni identifiant. */

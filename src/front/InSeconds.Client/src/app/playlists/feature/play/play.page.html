@@ -48,7 +48,7 @@
 
       @case ('ended') {
         <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
-          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [standing]="store.standing()" [creatorScore]="store.challenge()?.creatorScore ?? null" [creatorPseudo]="store.challenge()?.creatorPseudo ?? null" [countsForRecord]="store.results().length >= store.trackCount()"
+          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [standing]="store.standing()" [creatorScore]="store.challenge()?.creatorScore ?? null" [creatorPseudo]="store.challenge()?.creatorPseudo ?? null" [groupChallenge]="store.challenge()?.groupChallenge ?? null" [groups]="store.groups()" [groupSend]="store.groupSend()" (challengeGroup)="store.challengeGroup($event)" (pickGroup)="pickGroup()" [countsForRecord]="store.results().length >= store.trackCount()"
           [accountNudge]="!session.isLinked()" [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
           [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
       }
@@ -58,7 +58,14 @@
         <section class="screen-enter flex flex-col gap-3 p-[18px] text-center tube-amber" style="background:var(--bg-surface);border-radius:var(--radius-card);backdrop-filter:var(--blur-tile)" data-testid="play-arrival">
           @let pseudo = store.challenge()?.creatorPseudo ?? null;
           <app-playlist-cover [url]="store.challenge()?.coverUrl ?? null" />
-          <p class="text-sm" style="color:var(--text-muted)" data-testid="play-label">{{ (pseudo ? 'playlists.play.labelBy' : 'playlists.play.label') | translate: { pseudo } }}</p>
+          @let group = store.challenge()?.groupChallenge ?? null;
+          <p class="text-sm" style="color:var(--text-muted)" data-testid="play-label">{{ (group && pseudo ? 'playlists.play.labelGroup' : pseudo ? 'playlists.play.labelBy' : 'playlists.play.label') | translate: { pseudo } }}</p>
+          @if (group) {
+            <p class="flex items-center justify-center gap-2 text-sm" style="color:var(--text-light)" data-testid="play-group">
+              <span class="h-2 w-2 rounded-full" aria-hidden="true" style="background:var(--color-violet)"></span>
+              {{ 'playlists.play.groupProgress' | translate: { group: group.groupName, played: group.playedCount, total: group.memberCount } }}
+            </p>
+          }
           <h1 class="text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="play-title">{{ store.challenge()?.title }}</h1>
           <p class="text-lg font-semibold leading-snug" style="color:var(--text-hi)" data-testid="play-question">{{ 'playlists.play.question' | translate }}</p>
           <ul class="flex flex-wrap justify-center gap-2" [attr.aria-label]="'playlists.play.tracks' | translate: { n: store.trackCount() }" data-testid="play-pips">

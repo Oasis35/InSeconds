@@ -207,6 +207,29 @@ public class GroupChallengeTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LesGroupesDuCreateur_DisentLesquelsSontOccupesEtSiCEstCeDefi()
+    {
+        await OpenAsync(_alice, Bleus);
+        var second = await AddChallengeAsync(_alice.Id);
+
+        var here = await _alice.Client.GetFromJsonAsync<CreatorGroupsResponse>($"/api/playlists/{_code}/groups", Ct);
+        var other = await _alice.Client.GetFromJsonAsync<CreatorGroupsResponse>($"/api/playlists/{second}/groups", Ct);
+
+        Assert.Equal([(Bleus, true, true), (Rouges, false, false)], here!.Groups.OrderBy(g => g.GroupId).Select(g => (g.GroupId, g.Busy, g.Proposed)));
+        Assert.Equal([(Bleus, true, false), (Rouges, false, false)], other!.Groups.OrderBy(g => g.GroupId).Select(g => (g.GroupId, g.Busy, g.Proposed)));
+    }
+
+    [Fact]
+    public async Task LesGroupesDuCreateur_SontReservesAuCreateurTesteur()
+    {
+        var stranger = await _outsider.Client.GetAsync($"/api/playlists/{_code}/groups", Ct);
+        var notTester = await _bob.Client.GetAsync($"/api/playlists/{await AddChallengeAsync(_bob.Id)}/groups", Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, stranger.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, notTester.StatusCode);
+    }
+
+    [Fact]
     public async Task Clore_UnDefiJamaisProposeAuGroupe_404()
     {
         var response = await EndAsync(_alice, Bleus);

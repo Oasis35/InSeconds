@@ -11,7 +11,7 @@ import { formatOrdinal } from '../../../ui/format/ordinal';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
-import { FastestFind, LinkStanding, PlaylistProgress } from '../../domain/play';
+import { CreatorGroup, FastestFind, LinkStanding, PlayGroupChallenge, PlaylistProgress } from '../../domain/play';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /**
@@ -73,8 +73,47 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           }
         </div>
       }
+      @if (groupChallenge()?.ranking; as ranking) {
+        <section class="flex flex-col gap-2 text-left" data-testid="play-group-ranking">
+          <h2 class="flex items-center gap-2 text-sm" style="color:var(--text-light)">
+            <span class="h-2 w-2 rounded-full" aria-hidden="true" style="background:var(--color-violet)"></span>
+            {{ 'playlists.end.groupRanking' | translate: { group: groupChallenge()!.groupName } }}
+          </h2>
+          <ol class="flex flex-col gap-1.5">
+            @for (row of ranking; track $index) {
+              <li class="flex items-center gap-3 text-[15px]" [style.color]="row.isMe ? 'var(--text-hi)' : 'var(--text-light)'" data-testid="play-group-row">
+                <span class="w-6 tabular-nums" style="color:var(--text-muted)">{{ row.rank }}</span>
+                <span class="min-w-0 flex-1 truncate" [style.font-weight]="row.isMe ? 600 : 400">{{ row.pseudo }}</span>
+                <b class="tabular-nums" style="color:var(--text-hi)">{{ row.score | appPoints }}</b>
+              </li>
+            }
+          </ol>
+        </section>
+      }
       <div class="flex flex-col gap-2.5">
         <app-share-button [copied]="shareCopied()" [failed]="shareFailed()" labelKey="playlists.end.send" copiedKey="playlists.end.copied" failedKey="playlists.end.failed" (share)="share.emit()" />
+        @if (canRedraw() && groups().length > 0) {
+          @if (groups().length === 1) {
+            @let group = groups()[0];
+            @if (group.proposed) {
+              <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-group-sent">{{ 'playlists.end.groupSent' | translate: { group: group.name } }}</p>
+            } @else {
+              <button appButton type="button" variant="secondary" [block]="true" [disabled]="groupSend() === 'sending' || group.busy" (click)="challengeGroup.emit(group.groupId)" data-testid="play-group-challenge">
+                {{ 'playlists.end.groupOne' | translate: { group: group.name } }}
+              </button>
+              @if (group.busy) {
+                <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-group-busy">{{ 'playlists.end.groupBusy' | translate: { group: group.name } }}</p>
+              }
+            }
+          } @else {
+            <button appButton type="button" variant="secondary" [block]="true" [disabled]="groupSend() === 'sending'" (click)="pickGroup.emit()" data-testid="play-group-pick">
+              {{ 'playlists.end.groupMany' | translate }}
+            </button>
+          }
+          @if (groupSend() === 'failed') {
+            <p class="text-center text-sm" style="color:var(--text-error)" role="alert" data-testid="play-group-error">{{ 'playlists.end.groupFailed' | translate }}</p>
+          }
+        }
         @if (canRedraw()) {
           @if (progress(); as p) {
             <div class="flex flex-col gap-2 text-center" data-testid="play-progress">
@@ -138,6 +177,11 @@ export class PlayEndComponent {
   readonly creatorScore = input<number | null>(null);
   /** Le pseudo du créateur, qui signe son score (« Léa : 4 100 ») ; `null` : « Le créateur ». */
   readonly creatorPseudo = input<string | null>(null);
+  /** Le défi de groupe d'un membre (classement avec pseudos, une fois sa partie terminée) ; `null` pour tout autre spectateur. */
+  readonly groupChallenge = input<PlayGroupChallenge | null>(null);
+  /** Les groupes du créateur (lus en fin de partie) : « Défier Les Bleus » pour un seul, « Défier un groupe » pour plusieurs ; vide : pas de bouton. */
+  readonly groups = input<readonly CreatorGroup[]>([]);
+  readonly groupSend = input<'idle' | 'sending' | 'busy' | 'failed'>('idle');
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);
@@ -146,6 +190,10 @@ export class PlayEndComponent {
   /** La partie vient de se finir : l'entrée est animée (pas quand on rouvre le lien d'une partie déjà finie). */
   readonly animate = input(true);
   readonly share = output<void>();
+  /** Défier le seul groupe du créateur. */
+  readonly challengeGroup = output<number>();
+  /** Plusieurs groupes : la page ouvre la feuille « Défier quel groupe ? ». */
+  readonly pickGroup = output<void>();
   readonly redraw = output<void>();
 
   protected readonly bar = trackBar;
