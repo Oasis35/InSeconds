@@ -48,6 +48,14 @@ describe('PlayPage', () => {
     expect(api.calls).toEqual(['view:ABCD2345']);
   });
 
+  it('l\'arrivée pose la question, une pastille « ? » par morceau et les points à prendre', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-question')?.textContent?.trim()).toBe('playlists.play.question');
+    expect(el.querySelectorAll('[data-testid="play-pips"] li')).toHaveLength(3);
+    expect(q(el, 'play-stake')).not.toBeNull();
+  });
+
   it('« Jouer » ouvre la manche sous l\'en-tête « Blind test maison », sans le graphique des autres joueurs', async () => {
     const { el, settle } = await render();
 

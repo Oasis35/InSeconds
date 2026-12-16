@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
+import { PointsPipe } from '../../../ui/format/points.pipe';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -35,7 +36,7 @@ import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.c
   selector: 'app-play-page',
   imports: [
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, TrackRoundComponent, HintBarComponent, RoundScoreComponent, RoundNextComponent,
-    PlayHeaderComponent, PlayEndComponent, PlaylistCoverComponent,
+    PlayHeaderComponent, PlayEndComponent, PlaylistCoverComponent, PointsPipe,
   ],
   providers: [PlaylistPlayStore, TrackRoundStore, ChallengeShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +47,8 @@ export class PlayPage {
   protected readonly code = toSignal(inject(ActivatedRoute).paramMap.pipe(map(params => params.get('code') ?? '')), { initialValue: '' });
 
   protected readonly store = inject(PlaylistPlayStore);
+  /** Une pastille « ? » par morceau du défi, à l'arrivée. */
+  protected readonly pips = computed(() => Array.from({ length: Math.max(0, this.store.trackCount()) }));
   protected readonly session = inject(SessionStore);
   protected readonly language = inject(LanguageService);
   protected readonly share = inject(ChallengeShare);
