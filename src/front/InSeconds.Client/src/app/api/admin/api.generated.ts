@@ -30,6 +30,125 @@ export class AdminClient {
     /**
      * @return OK
      */
+    getAdminSettings(): Observable<HotSettingsResponse> {
+        let url_ = this.baseUrl + "/api/admin/settings";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAdminSettings(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAdminSettings(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<HotSettingsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<HotSettingsResponse>;
+        }));
+    }
+
+    protected processGetAdminSettings(response: HttpResponseBase): Observable<HotSettingsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HotSettingsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    updateAdminSetting(key: string, body: UpdateHotSetting): Observable<HotSettingResponse> {
+        let url_ = this.baseUrl + "/api/admin/settings/{key}";
+        if (key === undefined || key === null)
+            throw new globalThis.Error("The parameter 'key' must be defined.");
+        url_ = url_.replace("{key}", encodeURIComponent("" + key));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateAdminSetting(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateAdminSetting(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<HotSettingResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<HotSettingResponse>;
+        }));
+    }
+
+    protected processUpdateAdminSetting(response: HttpResponseBase): Observable<HotSettingResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HotSettingResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     getSystemInfo(): Observable<SystemInfoResponse> {
         let url_ = this.baseUrl + "/api/admin/system";
         url_ = url_.replace(/[?&]$/, "");
@@ -136,6 +255,38 @@ export interface BackupFailureResponse {
     [key: string]: any;
 }
 
+export interface HotSettingResponse {
+    key: string;
+    group: string;
+    kind: string;
+    isList: boolean;
+    value: JsonElement;
+    default: JsonElement;
+    min: number | undefined;
+    max: number | undefined;
+    labelKey: string;
+    helpKey: string;
+
+    [key: string]: any;
+}
+
+export interface HotSettingsResponse {
+    settings: HotSettingResponse[];
+
+    [key: string]: any;
+}
+
+export interface HttpValidationProblemDetails {
+    type?: string | undefined;
+    title?: string | undefined;
+    status?: number;
+    detail?: string | undefined;
+    instance?: string | undefined;
+    errors?: { [key: string]: string[]; };
+
+    [key: string]: any;
+}
+
 export interface JobLastRun {
     id: string;
     state: string | undefined;
@@ -153,6 +304,16 @@ export interface JsonElement {
     [key: string]: any;
 }
 
+export interface ProblemDetails {
+    type?: string | undefined;
+    title?: string | undefined;
+    status?: number;
+    detail?: string | undefined;
+    instance?: string | undefined;
+
+    [key: string]: any;
+}
+
 export interface SystemInfoResponse {
     commit: string | undefined;
     lastBackupAt: Date | undefined;
@@ -160,6 +321,12 @@ export interface SystemInfoResponse {
     backupFailure: BackupFailureResponse | undefined;
     lastRestoreTestAt: Date | undefined;
     restoreTestFailure: BackupFailureResponse | undefined;
+
+    [key: string]: any;
+}
+
+export interface UpdateHotSetting {
+    value: JsonElement | undefined;
 
     [key: string]: any;
 }

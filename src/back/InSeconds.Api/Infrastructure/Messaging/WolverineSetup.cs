@@ -101,6 +101,8 @@ public static class WolverineSetup
         // L'écriture d'un réglage recharge la source de configuration : son rechargeur est interne à l'infrastructure, le code généré ne peut pas le
         // construire. Utilisé par le réglage du cooldown de l'admin.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Infrastructure.Settings.SettingsStore>();
+        // Le moteur de l'écran Réglages réunit les sources et les gardes que chaque module enregistre (plusieurs implémentations) : le conteneur les assemble.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Infrastructure.Settings.HotSettingsService>();
         // La création d'un compte appelle ce que chaque mode ajoute (plusieurs IAccountCreationHook enregistrés, dont le gel de Daily) : les tests les
         // remplacent (RecordingStreakGrants), et le code commité, qu'ils relisent, construirait sinon DailyStreakGrants en dur.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Players.Application.AccountSignIn>();
