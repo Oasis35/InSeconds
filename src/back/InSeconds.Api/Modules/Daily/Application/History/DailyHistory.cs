@@ -51,7 +51,7 @@ public sealed record ReturnRecapRow(int? YesterdayScore, int? AverageScore, int 
 /// <summary>Une case du calendrier de l'historique.</summary>
 /// <param name="Date">Le jour du défi.</param>
 /// <param name="State">
-/// `played` (terminée), `unfinished` (commencée, plus jouable), `resumable` (la veille encore en cours : elle se finit sur le défi), `missed` (pas
+/// `played` (terminée), `unfinished` (commencée, plus jouable), `missed` (pas
 /// jouée) ou `today` (le défi du jour, pas encore terminé).
 /// </param>
 /// <param name="Score">Le score d'une partie terminée ; vide sinon.</param>
@@ -114,7 +114,6 @@ public static class HistoryDayState
     {
         HistoryDayKind.Played => "played",
         HistoryDayKind.Unfinished => "unfinished",
-        HistoryDayKind.Resumable => "resumable",
         HistoryDayKind.Missed => "missed",
         HistoryDayKind.Today => "today",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),

@@ -53,12 +53,13 @@ test.describe('Blind test maison', () => {
     await playAnyway(page);
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     const firstCode = codeOf(page);
-    await expect(page.getByTestId('play-title')).toHaveText('Road trip E2E');
-    await page.getByTestId('play-start').click();
+    // Le créateur ne repasse pas par l'écran d'arrivée : le jeu part sur le premier morceau.
+    await expect(page.getByTestId('play-arrival')).toHaveCount(0);
 
     const header = page.getByTestId('play-header-count');
     await expect(header).toHaveAttribute('data-current', '1');
     await expect(header).toHaveAttribute('data-total', '5');
+    await expect(page.getByTestId('round-abandon')).toBeVisible();
     await playTracks(new BlindRoundPage(page), 5);
 
     // La fin : le cadre de la carte du jour, une barre par morceau, le détail ouvert d'office, jamais d'emoji affiché.
@@ -69,6 +70,8 @@ test.describe('Blind test maison', () => {
     await expect(end.getByTestId('play-bar')).toHaveCount(5);
     await expect(end.getByTestId('play-detail')).toBeVisible();
     await expect(end.getByTestId('play-home')).toBeVisible();
+    // Le créateur lit où il en est sur la playlist (morceaux vus) ; le record n'apparaît qu'une fois des points marqués (couvert par play-end.component.spec) ; un ami n'en voit rien (testé plus bas).
+    await expect(end.getByTestId('play-progress')).toBeVisible();
     await expect(end).not.toContainText(/[✅❌]/u);
 
     // « Tirer 5 autres » : un nouveau lien, et la partie suivante démarre tout de suite sur le premier morceau.
@@ -83,16 +86,82 @@ test.describe('Blind test maison', () => {
     await createChallenge(page, api);
     await page.goto('/playlists/new');
 
-    // Une playlist déjà collée : « Ajouter » en haut, le formulaire replié, la liste dessous.
-    await expect(page.getByTestId('mine-add')).toBeVisible();
-    await expect(page.getByTestId('new-challenge')).toHaveCount(0);
+    // Une playlist déjà collée : le champ reste en haut, la liste dessous.
+    await expect(page.getByTestId('new-challenge')).toBeVisible();
     await expect(page.getByTestId('mine-row')).toHaveCount(1);
     await expect(page.getByTestId('row-title')).toHaveText('Road trip E2E');
+    // Cinq morceaux déjà tirés sur la playlist : « N / M vus » et sa barre.
+    await expect(page.getByTestId('row-bar')).toBeVisible();
 
     await page.getByTestId('row-play').click();
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
     await expect(page.getByTestId('play-arrival')).toHaveCount(0);
+  });
+
+  test('l\'accueil propose de rejouer sa playlist d\'un tap, sans recoller le lien', async ({ page, api }) => {
+    await createChallenge(page, api);
+    await page.goto('/');
+
+    const recent = page.getByTestId('playlists-tile-recent');
+    await expect(recent).toBeVisible();
+    await expect(recent.getByTestId('row-title')).toHaveText('Road trip E2E');
+    await recent.getByTestId('row-play').click();
+
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+    await expect(page.getByTestId('play-arrival')).toHaveCount(0);
+  });
+
+  test('un lien collé dans la tuile de l\'accueil crée le défi : une petite playlist passe par « Défi prêt »', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-tuile@e2e.test', 'TesteurTuile');
+    await api.grantPermission(playerId, 'players.tester');
+    await page.goto('/');
+
+    await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
+    await page.getByTestId('playlists-tile-submit').click();
+
+    await expect(page).toHaveURL(/\/playlists\/new$/);
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+    await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
+  });
+
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par la ligne « Ajouter une playlist », qui ouvre le champ sur place', async ({ page, api }) => {
+    await createChallenge(page, api);
+    await page.goto('/');
+
+    const tile = page.getByTestId('playlists-tile');
+    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
+    await tile.getByTestId('playlists-tile-add').click();
+    await expect(tile.getByTestId('playlists-tile-input')).toBeVisible();
+
+    await tile.getByTestId('playlists-tile-cancel').click();
+    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
+    await tile.getByTestId('playlists-tile-add').click();
+    await tile.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
+    await tile.getByTestId('playlists-tile-submit').click();
+
+    await expect(page).toHaveURL(/\/playlists\/new$/);
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+  });
+
+  test('« Abandonner » demande une confirmation, close la partie et le lien rouvert rend la fin', async ({ page, api }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    await playAnyway(page);
+    const round = new BlindRoundPage(page);
+    await playTracks(round, 1);
+
+    await page.getByTestId('round-abandon').click();
+    await page.getByTestId('confirm-yes').click();
+
+    await expect(page.getByTestId('play-ended')).toBeVisible();
+    // Un nouvel onglet, pas un rechargement : celui-ci garde l'état d'historique `autoStart` (même pour un `goto` de la même adresse) et rouvrirait la partie sans passer par l'arrivée.
+    const reopened = await page.context().newPage();
+    await reopened.goto(page.url());
+    await expect(reopened.getByTestId('play-title')).toBeVisible();
+    await reopened.getByTestId('play-start').click();
+    await expect(reopened.getByTestId('play-ended')).toBeVisible();
   });
 
   test('un invité joue le lien, reprend sa partie après un rechargement, et la fin n\'a pas « Tirer 5 autres »', async ({ page, browser, api }) => {
@@ -127,12 +196,16 @@ test.describe('Blind test maison', () => {
     await expect(end).toBeVisible();
     await expect(end.getByTestId('play-bar')).toHaveCount(5);
     await expect(end.getByTestId('play-redraw')).toHaveCount(0);
+    // L'ami a une suite : le défi du jour, et un lien discret pour garder ses parties (il est invité).
+    await expect(end.getByTestId('play-daily')).toBeVisible();
+    await expect(end.getByTestId('play-account')).toBeVisible();
 
     // Une partie finie se relit : le lien rouvert rend la fin, sans manche.
     await guest.reload();
     await guest.getByTestId('play-start').click();
     await expect(guest.getByTestId('play-ended')).toBeVisible();
     await expect(guest.getByTestId('play-redraw')).toHaveCount(0);
+    await expect(guest.getByTestId('play-progress')).toHaveCount(0);
     await guest.context().close();
   });
 

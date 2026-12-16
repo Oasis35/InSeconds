@@ -10,12 +10,12 @@ using static InSeconds.IntegrationTests.Daily.DailyApi;
 namespace InSeconds.IntegrationTests.Daily;
 
 /// <summary>
-/// La photo figée d'un jour terminé pour de bon : J-2 et avant. La tâche <c>daily-close-day</c> et le recalcul de l'admin
-/// écrivent la même photo, une partie de la veille pouvant encore se finir après minuit (piège 18).
+/// La photo figée d'un jour terminé pour de bon : la veille et avant (pas de fenêtre de grâce après minuit, piège 18). La tâche
+/// <c>daily-close-day</c> et le recalcul de l'admin écrivent la même photo.
 /// </summary>
 public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    // Aujourd'hui : 5 octobre ; l'avant-veille (dernier jour qu'on peut figer) : le 3.
+    // Aujourd'hui : 5 octobre ; l'avant-veille (un jour figé comme les autres) : le 3.
     private static readonly DateOnly Closable = Today.AddDays(-2);
 
     private GameApi _game = null!;
@@ -164,19 +164,20 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Recalcul_LaVeilleEtLeJourMeme_409DayNotOver_RienNEstEcrit()
+    public async Task Recalcul_LeJourMeme_409DayNotOver_RienNEstEcrit_LaVeilleSeFige()
     {
         await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
         await _game.App.AddChallengeAsync(Today, 6, 7, 8, 9, 10);
 
-        // Une partie de la veille peut encore se finir après minuit (piège 18) : on ne la fige pas.
-        await GameAsserts.ProblemAsync(
-            await _game.App.Admin().PostAsync($"/api/admin/daily/challenges/{Today.AddDays(-1):yyyy-MM-dd}/stats/recompute", null, Ct),
-            HttpStatusCode.Conflict, "admin.day_not_over");
+        // Le jour même se joue encore : refusé, rien n'est écrit (piège 18).
         await GameAsserts.ProblemAsync(
             await _game.App.Admin().PostAsync($"/api/admin/daily/challenges/{Today:yyyy-MM-dd}/stats/recompute", null, Ct),
             HttpStatusCode.Conflict, "admin.day_not_over");
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+
+        // La veille ne bouge plus (aucune fenêtre de grâce) : elle se fige.
+        await RecomputeAsync(Today.AddDays(-1));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
     }
 
     [Fact]
@@ -226,7 +227,7 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Tache_FigeL_AvantVeille_PasLaVeilleNiLeJourMeme()
+    public async Task Tache_FigeLaVeilleEtAvant_PasLeJourMeme()
     {
         await SeedClosedDayAsync(Closable);
         await _game.App.AddChallengeAsync(Today.AddDays(-1), 6, 7, 8, 9, 10);
@@ -234,15 +235,16 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
 
         var report = await RunJobAsync();
 
-        Assert.Equal(1, report["closed"]);
-        Assert.Equal([$"{Closable:yyyy-MM-dd}"], (IEnumerable<string>)report["days"]!);
-        Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+        // Pas de fenêtre de grâce (piège 18) : la veille est figée dès la clôture, seul le jour même ne l'est pas.
+        Assert.Equal(2, report["closed"]);
+        Assert.Equal([$"{Closable:yyyy-MM-dd}", $"{Today.AddDays(-1):yyyy-MM-dd}"], (IEnumerable<string>)report["days"]!);
+        Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
     }
 
     [Fact]
-    public async Task Tache_ExpireLesPartiesEnCoursDesDefisPlusVieuxQueLaVeille_PasCellesDeLaVeille()
+    public async Task Tache_ExpireLesPartiesEnCoursDesDefisPasses_PasCelleDuJour()
     {
-        // Carol est restée en cours sur l'avant-veille ; Dan est en cours sur la veille, qu'il peut encore finir (piège 18).
+        // Carol est restée en cours sur l'avant-veille, Dan sur la veille : pas de fenêtre de grâce (piège 18), les deux expirent.
         var (alice, _, carol) = await SeedClosedDayAsync(Closable);
         await _game.App.AddChallengeAsync(Today.AddDays(-1), 6, 7, 8, 9, 10);
         var dan = await _game.NewPlayerAsync();
@@ -250,9 +252,9 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
 
         var report = await RunJobAsync();
 
-        Assert.Equal(1, report["expired"]);
+        Assert.Equal(2, report["expired"]);
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{carol}' AND status = 3 AND ended_at IS NOT NULL"));
-        Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{dan.Id}' AND status = 0 AND ended_at IS NULL"));
+        Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{dan.Id}' AND status = 3 AND ended_at IS NOT NULL"));
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM daily.sessions WHERE player_id = '{alice}' AND status = 1"));
         // La photo, faite après, compte Carol en « expirée » comme avant.
         var stored = DayStatsJson.Read((await _game.Api.ScalarAsync<string>("SELECT payload::text FROM daily.challenge_day_stats"))!)!;
@@ -434,14 +436,14 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
 
         var result = await RecomputeAllAsync();
 
-        Assert.Equal(2, result.Recomputed);
+        Assert.Equal(3, result.Recomputed);
         Assert.Empty(result.Failed);
         // Le recalcul global rejoint les lectures en direct : sa ligne anonyme a disparu.
         Assert.Equal(2, (await StoredStatsAsync(Closable)).Players.Count);
         Assert.Single((await StoredStatsAsync(older)).Players);
         Assert.Contains((await StoredStatsAsync(older)).Players, p => p.PlayerId == dan.Id);
-        // Seuls les jours terminés pour de bon ont une photo : jamais la veille (piège 18) ni le jour même.
-        Assert.Equal(2L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
+        // Seuls les jours terminés pour de bon ont une photo : jamais le jour même (piège 18).
+        Assert.Equal(3L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.challenge_day_stats"));
     }
 
     [Fact]
@@ -477,9 +479,8 @@ public class DayStatsSnapshotTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RecalculGlobal_SansDefiTermine_ZeroJour()
+    public async Task RecalculGlobal_SeulLeJourMemeExiste_ZeroJour()
     {
-        await _game.App.AddChallengeAsync(Today.AddDays(-1), 1, 2, 3, 4, 5);
         await _game.App.AddChallengeAsync(Today, 6, 7, 8, 9, 10);
 
         var result = await RecomputeAllAsync();

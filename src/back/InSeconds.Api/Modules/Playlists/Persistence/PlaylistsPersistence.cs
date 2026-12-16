@@ -27,6 +27,9 @@ internal sealed class ChallengeConfiguration : IEntityTypeConfiguration<Challeng
         builder.Property(c => c.PlaylistCoverUrl).HasMaxLength(Challenge.PlaylistCoverUrlLength);
         builder.Property(c => c.OriginReference).HasMaxLength(Challenge.OriginReferenceLength);
         builder.Property(c => c.HandMade).HasDefaultValue(false);
+        // Deux nombres du tirage (jamais un morceau) : le « sur N » des morceaux vus et la taille annoncée, pour dire les nouveaux titres.
+        builder.Property(c => c.PlayableTracks);
+        builder.Property(c => c.AnnouncedTracks);
         // Pour compter les défis d'un joueur, retrouver ceux à effacer avec lui et ce qu'il a déjà tiré sur une playlist.
         builder.HasIndex(c => new { c.CreatorId, c.PlaylistId });
         // Pour la purge des défis sans partie.
@@ -92,11 +95,11 @@ internal sealed class PlaySessionConfiguration : IEntityTypeConfiguration<PlaySe
 
     public void Configure(EntityTypeBuilder<PlaySession> builder)
     {
-        builder.ToTable("play_sessions", DbSchemas.Playlists, table => table.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1)"));
+        builder.ToTable("play_sessions", DbSchemas.Playlists, table => table.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1, 2)"));
         builder.HasKey(s => s.Id);
         // Identifiant tiré d'une séquence dès l'ajout : la réponse de démarrage le porte avant l'enregistrement par Wolverine.
         builder.Property(s => s.Id).UseHiLo("play_sessions_hilo", DbSchemas.Playlists);
-        // status : 0 en cours, 1 terminée.
+        // status : 0 en cours, 1 terminée, 2 abandonnée.
         builder.Property(s => s.Status).HasConversion<short>();
         builder.Property(s => s.TotalListenedSeconds).HasPrecision(6, 2);
         builder.Property(s => s.CurrentListenedSeconds).HasPrecision(4, 2);
@@ -168,16 +171,34 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
     public async Task<IReadOnlyList<MyPlaylistRow>> PlaylistsOfCreatorAsync(Guid creatorId, CancellationToken ct)
     {
         var challenges = await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId)
-            .Select(c => new { c.Code, c.PlaylistId, c.PlaylistTitle, c.PlaylistCoverUrl, c.HandMade, c.OriginReference, c.CreatedAt, c.LastPlayedAt })
+            .Select(c => new { c.Id, c.Code, c.PlaylistId, c.PlaylistTitle, c.PlaylistCoverUrl, c.HandMade, c.OriginReference, c.CreatedAt, c.LastPlayedAt, c.PlayableTracks, c.AnnouncedTracks })
             .ToListAsync(ct);
+        // Les morceaux distincts déjà tirés par playlist : une requête de plus sur au plus MaxChallengesPerPlayer défis.
+        var seen = (await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId)
+            .SelectMany(c => c.Tracks.Select(t => new { c.PlaylistId, t.DeezerTrackId }))
+            .Distinct().ToListAsync(ct))
+            .GroupBy(x => x.PlaylistId).ToDictionary(g => g.Key, g => g.Count());
         return [.. challenges.GroupBy(c => c.PlaylistId)
             .Select(g =>
             {
                 var latest = g.MaxBy(c => c.CreatedAt)!;
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
-                return new MyPlaylistRow(g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity);
+                return new MyPlaylistRow(
+                    g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity,
+                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks);
             })
             .OrderByDescending(r => r.LastActivityAt)];
+    }
+
+    public async Task<PlaylistProgress> ProgressOfCreatorAsync(Guid creatorId, long playlistId, int excludedChallengeId, CancellationToken ct)
+    {
+        var seen = await db.Set<Challenge>().AsNoTracking().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId)
+            .SelectMany(c => c.Tracks.Select(t => t.DeezerTrackId)).Distinct().CountAsync(ct);
+        var scores = await (from s in db.Set<PlaySession>().AsNoTracking()
+                            join c in db.Set<Challenge>().AsNoTracking() on s.ChallengeId equals c.Id
+                            where c.CreatorId == creatorId && c.PlaylistId == playlistId && c.Id != excludedChallengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed
+                            select s.TotalScore).ToListAsync(ct);
+        return new PlaylistProgress(seen, scores.Count == 0 ? null : scores.Max());
     }
 
     public Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct) => db.Set<Challenge>().CountAsync(c => c.CreatorId == creatorId, ct);
@@ -329,10 +350,10 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
         var additions = await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == playerId).OrderBy(a => a.AddedAt).ToListAsync(ct);
         return new PlaylistsDataExport(
             [.. challenges.Select(c => new PlaylistChallengeExport(
-                c.Code, c.PlaylistTitle, c.CreatedAt, c.LastPlayedAt,
+                c.Code, c.PlaylistTitle, c.OriginReference, c.CreatedAt, c.LastPlayedAt,
                 [.. c.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackExport(t.Position, t.Artist, t.Title))]))],
             [.. sessions.Select(x => new PlaySessionExport(
-                x.Code, x.Session.Status == PlayStatus.Completed, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
+                x.Code, x.Session.Status == PlayStatus.Completed, x.Session.Status == PlayStatus.Abandoned, x.Session.StartedAt, x.Session.EndedAt, x.Session.TotalScore,
                 [.. x.Session.Answers.OrderBy(a => a.Position).Select(a => new PlayAnswerExport(
                     a.Position, a.ArtistCorrect, a.TitleCorrect, a.Score, a.ListenedSeconds, a.HintLevel, a.AnsweredAt))]))],
             [.. additions.Select(a => new PlaylistAdditionExport(a.Artist, a.Title, a.AddedAt))]);

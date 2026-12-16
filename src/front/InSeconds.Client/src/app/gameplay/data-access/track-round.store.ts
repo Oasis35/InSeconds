@@ -6,10 +6,15 @@ import {
   showsInput, skipUnplayable, stakeOf, submissionFailed, submitAnswer, timeUp,
 } from '../domain/track-round';
 import { ErrorReportingService } from '../../core/errors/error-reporting.service';
+import { isSignatureExpired, isSignatureExpiring } from '../domain/preview-signature';
 import { Waveform, bassAt, waveformFromBlob } from '../domain/waveform';
 import { isSavingData } from '../../core/network/save-data';
 import { AudioPort } from './audio.port';
 import { WaveformPort } from './waveform.port';
+
+/** Renouvellements automatiques d'une adresse après un échec de lecture : un seul pour une cause inconnue (jamais de boucle, piège 33), plusieurs quand l'adresse était expirée. */
+const MAX_AUTO_RETRIES = 1;
+const MAX_AUTO_RETRIES_EXPIRED = 3;
 
 /** Début du message remonté (en Warning) quand la forme n'est pas venue de l'API et que le navigateur la calcule : c'est lui qu'on cherche dans Grafana. */
 export const WAVEFORM_FALLBACK_MESSAGE = 'WaveformFallback';
@@ -68,8 +73,8 @@ export function withTrackRound() {
       let waveformInBrowser = false;
       /** Le mode qui sait redemander une adresse d'extrait (signature expirée), pour « Réessayer ». */
       let refreshPreviewUrl: RoundConfig['refreshPreviewUrl'];
-      /** La relance automatique après un échec de lecture a déjà eu lieu pour ce morceau. */
-      let autoRetried = false;
+      /** Combien de relances automatiques après un échec de lecture ce morceau a déjà eues. */
+      let autoRetries = 0;
 
       const set = (round: TrackRound | null) => patchState(store, { round });
       /** Applique une transition ; rend la manche avant et après si elle a changé. */
@@ -85,30 +90,41 @@ export function withTrackRound() {
         audio.load(round.previewUrl!, nextPreviewUrl);
         audio.playUntil(round.chosenSeconds);
       };
-      /** Recharge l'extrait après un échec de lecture, depuis une adresse fraîche si le mode sait la redemander. */
-      const reload = () => {
-        const changed = apply(retryPlayback);
-        if (!changed) return;
+      /**
+       * Redemande une adresse au mode puis lance l'extrait : après un échec de lecture, ou avant de lancer un morceau dont l'adresse expire
+       * bientôt (le joueur ne voit rien dans les deux cas). Sans redemande possible, l'adresse en cours est lancée telle quelle.
+       */
+      const renewAndLaunch = (round: TrackRound) => {
         const refresh = refreshPreviewUrl;
         if (!refresh) {
-          launch(changed.after);
+          launch(round);
           return;
         }
-        const trackKey = changed.after.trackKey;
+        const trackKey = round.trackKey;
         // `undefined` : la redemande a échoué, l'adresse est gardée ; `null` : plus d'extrait du tout.
         void refresh().catch(() => undefined).then(url => {
-          const round = store.round();
+          const current = store.round();
           // le joueur est passé à autre chose entre-temps (passé le morceau, morceau suivant ou remplacé)
-          if (round?.trackKey !== trackKey || round.phase !== 'loading') return;
+          if (current?.trackKey !== trackKey || current.phase !== 'loading') return;
           if (url === null) {
             audio.stop();
-            set(previewWithdrawn(round));
+            set(previewWithdrawn(current));
             return;
           }
-          const fresh = url ? replacePreviewUrl(round, url) : round;
+          const fresh = url ? replacePreviewUrl(current, url) : current;
           set(fresh);
           launch(fresh);
         });
+      };
+      /** Lance la lecture d'un morceau qui démarre ; une adresse qui expire dans la minute et demie est d'abord renouvelée (piège 14). */
+      const launchFresh = (round: TrackRound) => {
+        if (refreshPreviewUrl && round.previewUrl && isSignatureExpiring(round.previewUrl)) renewAndLaunch(round);
+        else launch(round);
+      };
+      /** Recharge l'extrait après un échec de lecture, depuis une adresse fraîche si le mode sait la redemander. */
+      const reload = () => {
+        const changed = apply(retryPlayback);
+        if (changed) renewAndLaunch(changed.after);
       };
       /** La réponse part : on rend ce que le mode doit envoyer. */
       const submissionOf = (changed: { after: TrackRound } | null): RoundSubmission | null =>
@@ -121,7 +137,7 @@ export function withTrackRound() {
           nextPreviewUrl = nextUrl;
           refreshPreviewUrl = config.refreshPreviewUrl;
           waveformInBrowser = config.waveformInBrowser === true;
-          autoRetried = false;
+          autoRetries = 0;
           const created = createRound(config);
           const started = beginListening(created);
           // La forme vient de l'API quand elle est prête : dessinée dès la première image, rien à télécharger ni à calculer.
@@ -129,7 +145,7 @@ export function withTrackRound() {
           waveformTrackKey = fromApi ? created.trackKey : null;
           patchState(store, { waveform: fromApi });
           set(started);
-          if (started !== created) launch(started);
+          if (started !== created) launchFresh(started);
         },
 
         /**
@@ -169,15 +185,19 @@ export function withTrackRound() {
         },
 
         /**
-         * Premier échec de lecture d'un morceau : si le mode sait redemander l'adresse, la manche la
-         * redemande d'elle-même et relance, sans rien montrer. Deezer signe ses adresses pour 15 min
-         * (piège 14) : un joueur qui a pris son temps tombe sur une adresse expirée. Une seule fois par
-         * morceau ; un second échec affiche « Réessayer » (jamais de boucle, piège 33). Appelé par le
-         * lecteur (`withHooks`), pas par la page.
+         * Échec de lecture d'un morceau : si le mode sait redemander l'adresse, la manche la redemande
+         * d'elle-même et relance, sans rien montrer. Deezer signe ses adresses pour 15 min (piège 14) :
+         * un joueur qui a pris son temps tombe sur une adresse expirée. Une seule relance quand la cause
+         * est inconnue, un second échec affiche « Réessayer » (jamais de boucle, piège 33) ; plusieurs
+         * quand l'adresse qui a échoué était périmée, la cause est connue et une adresse neuve ne l'est
+         * pas (au plus trois). Appelé par le lecteur (`withHooks`), pas par la page.
          */
         recoverFromAudioError(): void {
-          if (autoRetried || !refreshPreviewUrl || store.round()?.phase !== 'audio-error') return;
-          autoRetried = true;
+          const round = store.round();
+          if (!refreshPreviewUrl || round?.phase !== 'audio-error') return;
+          const limit = round.previewUrl && isSignatureExpired(round.previewUrl) ? MAX_AUTO_RETRIES_EXPIRED : MAX_AUTO_RETRIES;
+          if (autoRetries >= limit) return;
+          autoRetries++;
           reload();
         },
 

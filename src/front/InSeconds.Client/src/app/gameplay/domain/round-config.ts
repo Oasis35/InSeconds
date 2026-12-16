@@ -1,0 +1,48 @@
+import { RoundScoring, stakeAt } from './stake';
+import { RoundConfig } from './track-round';
+
+/** Les réglages d'un mode dont la manche a besoin : les paliers proposés et le barème (points en jeu, seconde tentative). */
+export interface RoundSettings extends RoundScoring {
+  readonly allowedDurationsSeconds: readonly number[];
+}
+
+/** Ce que la reprise d'une partie rend du morceau en cours : le plancher d'écoute et l'essai déjà raté (pièges 35 et 51). */
+export interface ResumedRound {
+  readonly listenedSeconds: number;
+  readonly failedAttempts: number;
+  /** À la seconde tentative : ce qui était juste à la première (le serveur le garde), pour les pastilles. */
+  readonly artistFound: boolean;
+  readonly titleFound: boolean;
+}
+
+export interface RoundConfigInput {
+  /** La position du morceau (elle sert d'identité à la manche). */
+  readonly position: number;
+  /** L'extrait du morceau ; vide ou `null` si Deezer n'en a pas. */
+  readonly previewUrl: string | null | undefined;
+  /** Où prendre la forme d'onde : `{ waveform }` calculée par l'API, ou `{ waveformInBrowser: true }` quand le mode n'en a pas côté serveur. */
+  readonly waveform: Pick<RoundConfig, 'waveform' | 'waveformInBrowser'>;
+  readonly settings: RoundSettings;
+  /** Le morceau en cours d'une partie reprise, `null` pour un morceau qui démarre. */
+  readonly resumed: ResumedRound | null;
+  readonly refreshPreviewUrl: () => Promise<string | null>;
+}
+
+/**
+ * La configuration de la manche d'un morceau, la même pour tous les modes qui ont une partie serveur : paliers et points en jeu, et, à la reprise,
+ * le plancher d'écoute et la seconde tentative déjà en cours. Une correction de ces règles (pièges 35 et 51) se fait ici, une fois.
+ */
+export function roundConfigOf(input: RoundConfigInput): RoundConfig {
+  const { settings, resumed } = input;
+  return {
+    trackId: input.position,
+    previewUrl: input.previewUrl || null,
+    ...input.waveform,
+    listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => stakeAt(settings, seconds, isRetry) },
+    // Reprise : le plancher d'écoute du morceau en cours.
+    listenedFloor: resumed && resumed.listenedSeconds > 0 ? resumed.listenedSeconds : null,
+    failedAttempts: resumed?.failedAttempts ?? 0,
+    retryVerdict: resumed && resumed.failedAttempts > 0 ? { artistFound: resumed.artistFound, titleFound: resumed.titleFound } : null,
+    refreshPreviewUrl: input.refreshPreviewUrl,
+  };
+}

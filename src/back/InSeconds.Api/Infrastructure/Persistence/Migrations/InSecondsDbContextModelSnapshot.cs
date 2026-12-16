@@ -1219,6 +1219,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "playlist_challenges_hilo", "playlists");
 
+                    b.Property<int?>("AnnouncedTracks")
+                        .HasColumnType("integer")
+                        .HasColumnName("announced_tracks");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("char(8)")
@@ -1246,6 +1250,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("origin_reference");
+
+                    b.Property<int?>("PlayableTracks")
+                        .HasColumnType("integer")
+                        .HasColumnName("playable_tracks");
 
                     b.Property<string>("PlaylistCoverUrl")
                         .HasMaxLength(300)
@@ -1451,7 +1459,7 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("play_sessions", "playlists", t =>
                         {
-                            t.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1)");
+                            t.HasCheckConstraint("ck_play_sessions_status", "status IN (0, 1, 2)");
                         });
                 });
 

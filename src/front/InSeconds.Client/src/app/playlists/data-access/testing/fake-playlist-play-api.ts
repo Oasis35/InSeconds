@@ -12,7 +12,7 @@ export const PLAY_CHALLENGE: PlayChallenge = {
 
 export const PLAY_STARTED: StartedPlay = {
   sessionId: 7, tracks: [1, 2, 3].map(position => ({ position, previewUrl: `https://cdn.example/p${position}.mp3` })), isCompleted: false,
-  nextPosition: 1, answers: [], currentTrack: null, hintsRemaining: 2, canRedraw: false,
+  nextPosition: 1, answers: [], currentTrack: null, hintsRemaining: 2, canRedraw: false, progress: null,
 };
 
 export const PLAY_ANSWER = (position: number, score = 850): PlayAnswer => ({
@@ -25,6 +25,7 @@ export class FakePlaylistPlayApi {
   start: StartOutcome = { kind: 'ok', play: PLAY_STARTED };
   submit: PlaySubmitOutcome | Error = { kind: 'answered', answered: PLAY_ANSWER(1) };
   hint: HintOutcome = { kind: 'error' };
+  abandon = true;
   readonly calls: string[] = [];
 }
 
@@ -35,6 +36,7 @@ export function provideFakePlaylistPlayApi(fake: FakePlaylistPlayApi) {
       view: (code: string) => { fake.calls.push(`view:${code}`); return Promise.resolve(fake.view); },
       start: (code: string) => { fake.calls.push(`start:${code}`); return Promise.resolve(fake.start); },
       updateListening: (sessionId: number, position: number, seconds: number) => { fake.calls.push(`listening:${sessionId}:${position}:${seconds}`); return Promise.resolve(); },
+      abandon: (sessionId: number) => { fake.calls.push(`abandon:${sessionId}`); return Promise.resolve(fake.abandon); },
       requestHint: (sessionId: number, position: number) => { fake.calls.push(`hint:${sessionId}:${position}`); return Promise.resolve(fake.hint); },
       submitAnswer: (sessionId: number, submission: { trackId: number }) => {
         fake.calls.push(`answer:${sessionId}:${submission.trackId}`);

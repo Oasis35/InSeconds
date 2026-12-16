@@ -18,8 +18,17 @@ export interface HomeModeEntry {
 /** Quelles entrées un emplacement pose : toutes (défi à jouer), celles qui passent en tête, ou les autres (défi fait). */
 export type HomeEntryPlacement = 'all' | 'lead' | 'rest';
 
-/** L'ordre des cartes sous celle du défi : la carte amis, la tuile des playlists, puis les cartes des autres modes. */
-export const HOME_ENTRY_ORDER = { friends: 10, playlists: 20 } as const;
+/**
+ * L'emplacement où une entrée est posée, lisible par l'entrée elle-même (`inject(HOME_ENTRY_PLACEMENT)`) : `lead` dit qu'elle est la tuile du moment (le défi est fait, elle passe devant le résultat).
+ * Hors de l'accueil, `all`.
+ */
+export const HOME_ENTRY_PLACEMENT = new InjectionToken<HomeEntryPlacement>('HOME_ENTRY_PLACEMENT', { factory: () => 'all' });
+
+/**
+ * L'ordre des cartes sous celle du défi : la carte amis, la tuile des playlists, puis les cartes des autres modes. `groupsPitch` : la carte « Créer un groupe » d'un compte sans groupe, une fois le défi fait,
+ * passe après la tuile des playlists (les groupes ont leur onglet dans la barre du bas, pas les playlists) ; la carte l'applique elle-même (`style.order`) quand elle sait qu'elle est ce pitch.
+ */
+export const HOME_ENTRY_ORDER = { friends: 10, playlists: 20, groupsPitch: 30 } as const;
 
 /** Jeton multiple : un `{ provide: HOME_MODE_ENTRIES, multi: true, useValue }` par domaine ; aucun, aucune entrée. */
 export const HOME_MODE_ENTRIES = new InjectionToken<readonly HomeModeEntry[]>('HOME_MODE_ENTRIES', { factory: () => [] });

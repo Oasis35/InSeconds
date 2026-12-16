@@ -1,5 +1,6 @@
 using InSeconds.Api.Infrastructure.Errors;
 using InSeconds.Api.Modules.Daily.Domain;
+using InSeconds.Api.Modules.Gameplay.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InSeconds.Api.Modules.Daily.Application;

@@ -59,6 +59,16 @@ export class PlaylistPlayApi {
     }
   }
 
+  /** « Abandonner » : la partie est close avec le score des morceaux répondus. `false` si le serveur la refuse (déjà terminée) ou ne répond pas. */
+  async abandon(sessionId: number): Promise<boolean> {
+    try {
+      await firstValueFrom(this.client.abandonPlaylistSession(sessionId));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Pose le plus long palier écouté sur le morceau en cours : le serveur fixe le plancher anti-triche (piège 35). */
   async updateListening(sessionId: number, position: number, listenedSeconds: number): Promise<void> {
     await firstValueFrom(this.client.updatePlaylistListening(sessionId, { position, listenedSeconds }));
@@ -144,6 +154,7 @@ function toStarted(response: StartPlaylistSessionResponse): StartedPlay {
       : null,
     hintsRemaining: response.hintsRemaining,
     canRedraw: response.canRedraw,
+    progress: response.progress ? { seenTracks: response.progress.seenTracks, playableTracks: response.progress.playableTracks ?? null, previousBest: response.progress.previousBest ?? null } : null,
   };
 }
 

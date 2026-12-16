@@ -15,7 +15,7 @@ import { SessionStore } from '../../../core/session/session.store';
 import { DailyRoundStore, RoundExit } from '../../data-access/daily-round.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DailyProgressComponent } from '../../ui/daily-progress/daily-progress.component';
-import { secondsUntilMidnightUtc, timeLeft } from '../../../core/game-day/game-day';
+import { secondsUntilMidnightUtc, timeLeft, todayUtc } from '../../../core/game-day/game-day';
 import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-score.component';
 import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
 import { SoundHint } from '../../../core/sound/sound-hint';
@@ -45,6 +45,9 @@ import { HintBarComponent } from '../../../gameplay/ui/hint-bar/hint-bar.compone
   },
 })
 export class DailyPage implements OnInit {
+  /** Le jour UTC du défi qu'on joue, pour la tuile de la date de l'en-tête (le jour du jeu, comme la carte d'accueil). */
+  protected readonly gameDay = todayUtc(new Date());
+
   protected readonly store = inject(DailyRoundStore);
   protected readonly language = inject(LanguageService);
   protected readonly sounds = inject(SoundService);
@@ -122,7 +125,7 @@ export class DailyPage implements OnInit {
   }
 
   protected onAnswered(submission: RoundSubmission): void {
-    void this.store.submit(submission);
+    void this.store.submit(submission).then(exit => this.leaveIfDone(exit));
   }
 
   /** « Piste suivante » : le morceau suivant, ou le résultat sur l'accueil après le dernier. */

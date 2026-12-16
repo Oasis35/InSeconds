@@ -40,7 +40,7 @@ test.describe('Happy path - partie complète', () => {
 
     // Le cookie n'apparaît qu'au clic « Commencer à jouer » (POST /api/daily/sessions).
     await game.clickStart();
-    await expect(page.getByText('Piste 1 / 5')).toBeVisible();
+    await game.expectTrack(1);
 
     const after = await page.context().cookies();
     expect(after.find(c => c.name === 'inseconds')).toBeDefined();
@@ -56,9 +56,9 @@ test.describe('Happy path - partie complète', () => {
     await game.waitForWelcome();
     await game.clickStart();
 
-    await expect(page.getByText('Piste 1 / 5')).toBeVisible();
+    await game.expectTrack(1);
 
     await round.playRound(1);
-    await expect(page.getByText('Piste 2 / 5')).toBeVisible();
+    await game.expectTrack(2);
   });
 });

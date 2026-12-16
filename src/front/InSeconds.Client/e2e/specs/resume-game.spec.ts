@@ -62,7 +62,7 @@ test.describe('Reprise de partie', () => {
 
     // Cliquer Reprendre → morceau 2
     await game.resumeButton.click();
-    await expect(page.getByText('Piste 2 / 5')).toBeVisible();
+    await game.expectTrack(2);
   });
 
   test('abandonner depuis l\'écran de reprise marque la session comme jouée', async ({ page, api }) => {

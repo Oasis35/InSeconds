@@ -15,8 +15,8 @@ public sealed record PlayerPeriodScores(bool PlayedToday, int? TodayScore, int W
 /// Les scores du Défi du jour pour le classement d'un groupe, calculés à la lecture sur les parties terminées (rien n'est stocké) :
 /// <list type="bullet">
 /// <item>le jour : le score de la partie **terminée** du défi du jour (une partie abandonnée ou expirée n'a pas de score) ;</item>
-/// <item>la semaine : la somme des scores des défis des <c>weekDays</c> derniers jours, jour en cours compris, **sur la date du défi** (piège 18 : la
-/// partie de la veille finie après minuit compte pour la veille) ; un jour manqué vaut 0.</item>
+/// <item>la semaine : la somme des scores des défis des <c>weekDays</c> derniers jours, jour en cours compris, **sur la date du défi** (piège 18) ; un jour manqué
+/// vaut 0.</item>
 /// </list>
 /// Un défi que le joueur qui regarde peut encore jouer est **caché** (<see cref="HiddenDays"/>) : aucun score de ce jour n'est rendu, ni seul ni dans
 /// la semaine, sinon l'écart avec la veille trahirait le score des autres.
@@ -28,7 +28,7 @@ public static class DailyPeriodScores
 
     /// <summary>
     /// Les jours dont le joueur qui regarde ne doit pas voir les scores : le jour en cours tant qu'il n'a pas fini sa partie (<see cref="TodayReveal"/>),
-    /// et la veille tant que sa partie de la veille est **en cours** (elle se finit après minuit, piège 18 ; on ne commence plus la veille après minuit).
+    /// et la veille tant que sa partie de la veille est **en cours** (sa ligne reste « en cours » jusqu'à ce que la tâche de nuit l'expire : on ne finit plus la veille après minuit, piège 18).
     /// </summary>
     public static IReadOnlySet<DateOnly> HiddenDays(DateOnly today, IEnumerable<ViewerGame> viewerGames)
     {

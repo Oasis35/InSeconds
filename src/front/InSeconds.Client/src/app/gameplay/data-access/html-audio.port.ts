@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, Injector, inject, signal } from '@angular/core';
 import { ErrorReportingService } from '../../core/errors/error-reporting.service';
+import { isSignatureExpired } from '../domain/preview-signature';
 import { AudioStatus } from '../domain/track-round';
 import { AudioPort } from './audio.port';
 import { audioElement, isAbort, isSharedAudioUnlocked, markSharedAudioUnlockFailed, markSharedAudioUnlocked, resetSharedAudioElement, silenceWavBytes } from './shared-audio';
@@ -57,15 +58,8 @@ export async function probePreview(url: string, fetchFn: typeof fetch = (input, 
   }
 }
 
-/**
- * L'adresse porte une signature Deezer déjà expirée (`hdnea=exp=<secondes Unix>`, valable 15 min,
- * piège 14). Son échec est attendu : la manche en redemande une fraîche d'elle-même, ce n'est pas
- * une panne à remonter. Une adresse fraîche refusée, elle, l'est.
- */
-export function isSignatureExpired(url: string, nowMs = Date.now()): boolean {
-  const exp = /[?&~]hdnea=exp=(\d+)/.exec(url)?.[1];
-  return exp !== undefined && Number(exp) * 1000 <= nowMs;
-}
+// La règle vit dans le domaine (`preview-signature.ts`) ; le lecteur la réexporte pour ses tests et ses appelants.
+export { isSignatureExpired };
 
 /** Le déroulé réel d'un palier : quand le son est parti, combien de fois il s'est arrêté en route. */
 interface PlaybackTimings {

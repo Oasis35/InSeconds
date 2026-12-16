@@ -434,6 +434,52 @@ describe('DailyRoundStore', () => {
 
       expect(store.isPlaying()).toBe(true);
     });
+
+    it("minuit passé en pleine manche : le défi est celui d'un autre jour, la manche s'arrête (pas de fenêtre de grâce)", async () => {
+      await startGame();
+      api.today = TODAY({ state: 'can_start' });
+
+      const exit = await store.refresh();
+
+      expect(exit).toBe('home');
+      expect(store.isPlaying()).toBe(false);
+      expect(round.phase()).toBeNull();
+    });
+  });
+
+  describe('minuit passé en pleine manche : le serveur refuse la partie (409 daily.abandoned)', () => {
+    const dayOver = { status: 409, code: 'daily.abandoned' };
+
+    it('une réponse refusée arrête la manche au lieu de proposer « Réessayer » sans fin', async () => {
+      await startGame();
+      api.today = TODAY({ state: 'can_start' });
+      api.submitFailure = dayOver;
+
+      const exit = await store.submit(submissionOf(1));
+
+      expect(exit).toBe('home');
+      expect(store.isPlaying()).toBe(false);
+      expect(round.phase()).toBeNull();
+    });
+
+    it("l'abandon d'une partie qui ne se joue plus rend la main à la page, qui retourne à l'accueil", async () => {
+      await startGame();
+      api.today = TODAY({ state: 'can_start' });
+      api.abandonFailure = dayOver;
+
+      expect(await store.abandon()).toBe(true);
+
+      expect(store.isPlaying()).toBe(false);
+    });
+
+    it('un autre échec laisse la manche en cours (Réessayer)', async () => {
+      await startGame();
+      api.submitFailure = { status: 500, code: 'common.unexpected' };
+
+      expect(await store.submit(submissionOf(1))).toBe('playing');
+
+      expect(store.isPlaying()).toBe(true);
+    });
   });
 
   describe('indices', () => {

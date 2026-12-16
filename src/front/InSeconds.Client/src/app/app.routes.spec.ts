@@ -83,6 +83,13 @@ describe('routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain('legal.title');
   });
 
+  it('affiche la page « Comment ça marche »', async () => {
+    await harness.navigateByUrl('/how-it-works');
+
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-how-it-works-page');
+    expect(harness.routeNativeElement?.textContent).toContain('shell.howItWorks.title');
+  });
+
   it('affiche les écrans du compte (connexion, vérification, confirmation d\'email)', async () => {
     for (const url of ['/account/login', '/account/login/verify?token=t', '/account/confirm-email?token=t']) {
       await harness.navigateByUrl(url);

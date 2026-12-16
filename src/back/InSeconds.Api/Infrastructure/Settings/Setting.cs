@@ -2,7 +2,7 @@ namespace InSeconds.Api.Infrastructure.Settings;
 
 /// <summary>
 /// Un réglage modifiable sans redéploiement (table <c>infra.settings</c>). La clé est le chemin de
-/// configuration complet (<c>Daily:GuessTimerSeconds</c>) et la valeur un document JSON.
+/// configuration complet (<c>Daily:RetryScorePercent</c>) et la valeur un document JSON.
 /// </summary>
 public sealed class Setting
 {

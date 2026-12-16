@@ -49,7 +49,6 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
           <span class="swatch" style="background:rgb(var(--rgb-accent-3) / 0.92)"></span>
           {{ 'daily.history.calendar.legendMore' | translate }}
         </span>
-        <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px solid rgb(var(--rgb-accent-3) / 0.7)"></span>{{ 'daily.history.calendar.legendResumable' | translate }}</span>
         <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px dashed rgb(var(--rgb-accent-3) / 0.7)"></span>{{ 'daily.history.calendar.legendUnfinished' | translate }}</span>
         <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px dashed var(--border-neutral)"></span>{{ 'daily.history.calendar.legendMissed' | translate }}</span>
       </div>
@@ -79,7 +78,6 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
     }
     .day[data-state='missed'] { border: 1px dashed var(--border-neutral); }
     .day[data-state='unfinished'] { border: 1px dashed rgb(var(--rgb-accent-3) / 0.7); }
-    .day[data-state='resumable'] { border: 1px solid rgb(var(--rgb-accent-3) / 0.7); }
     .day[data-state='today'] { border: 2px solid var(--color-accent-3); }
     .day--off { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--text-faint); opacity: 0.5; }
     .swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
@@ -116,6 +114,6 @@ export class HistoryCalendarComponent {
 /** La couleur du chiffre d'une case : foncé sur un ambre vif, atténué pour un jour pas joué ou pas fini, clair sinon. */
 function textColor(cell: CalendarCell): string {
   if (cell.state === 'played' && cell.tint > 0.6) return 'var(--text-on-orange)';
-  if (cell.state === 'missed' || cell.state === 'unfinished' || cell.state === 'resumable') return 'var(--text-muted)';
+  if (cell.state === 'missed' || cell.state === 'unfinished') return 'var(--text-muted)';
   return 'var(--text-hi)';
 }

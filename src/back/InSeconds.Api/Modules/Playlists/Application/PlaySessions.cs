@@ -38,22 +38,16 @@ public sealed record PlaylistHintResponse(int Level, IReadOnlyList<PlaylistHintF
     public static PlaylistHintResponse Of(int level, ChallengeTrack track, int hintsRemaining) =>
         new(
             level,
-            [.. TrackHints.Reveal(level, new HintSubject(track.Artist, track.DisplayTitle, null)).Select(f => new PlaylistHintFact(KindName(f.Kind), f.Value))],
+            [.. TrackHints.Reveal(level, new HintSubject(track.Artist, track.DisplayTitle, null)).Select(f => new PlaylistHintFact(f.Kind.WireName(), f.Value))],
             Math.Max(0, hintsRemaining));
-
-    private static string KindName(HintKind kind) => kind switch
-    {
-        HintKind.Decade => "decade",
-        HintKind.ArtistInitials => "artist_initials",
-        _ => "title_initials",
-    };
 }
 
 /// <param name="Tracks">Les extraits frais de chaque morceau (vide si la partie est terminée) ; une adresse vide : Deezer n'en a pas, le joueur passe.</param>
-/// <param name="IsCompleted">La partie est terminée : tous les morceaux sont répondus et révélés.</param>
+/// <param name="IsCompleted">La partie est terminée (tous les morceaux répondus et révélés, ou abandonnée : seuls les morceaux répondus sont révélés).</param>
 /// <param name="NextPosition">Le morceau à jouer maintenant : le premier sans réponse (1 pour une nouvelle partie).</param>
 /// <param name="HintsRemaining">Les indices qu'il reste au joueur pour ce défi.</param>
 /// <param name="CanRedraw">Le joueur est le créateur du défi : « Tirer 5 autres » lui est ouvert (<c>POST /api/playlists/{code}/redraw</c>).</param>
+/// <param name="Progress">Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; <c>null</c> pour un ami, qui n'en a pas.</param>
 public sealed record StartPlaylistSessionResponse(
     int SessionId,
     IReadOnlyList<PlaylistTrackSlot> Tracks,
@@ -64,7 +58,16 @@ public sealed record StartPlaylistSessionResponse(
     IReadOnlyList<ResumedPlaylistAnswer> CompletedAnswers,
     CurrentPlaylistTrack? CurrentTrack,
     int HintsRemaining,
-    bool CanRedraw);
+    bool CanRedraw,
+    PlaylistProgressResponse? Progress = null);
+
+/// <summary>
+/// La suite proposée au créateur en fin de partie : « 50 / 87 titres vus · ton record 3 850 ». Des nombres seulement (piège 31), à lui seul.
+/// </summary>
+/// <param name="SeenTracks">Les morceaux distincts qu'il a déjà tirés sur la playlist, ce défi compris.</param>
+/// <param name="PlayableTracks">Les morceaux jouables de la playlist à ce tirage ; <c>null</c> si ce défi ne l'a pas gardé.</param>
+/// <param name="PreviousBest">Son meilleur score sur les autres parties terminées de cette playlist ; <c>null</c> s'il n'en a pas (le front prend le plus grand de ce score et de celui qu'il vient de faire).</param>
+public sealed record PlaylistProgressResponse(int SeenTracks, int? PlayableTracks, int? PreviousBest);
 
 /// <summary>La partie et le défi qu'elle joue.</summary>
 public sealed record PlayableSession(PlaySession Session, Challenge Challenge)
@@ -96,14 +99,14 @@ internal static class PlaySessionAccess
     {
         if (loaded is null)
             return PlaylistsProblems.SessionNotFound();
-        if (loaded.Session.Status != PlayStatus.Pending)
+        if (loaded.Session.IsOver)
             return PlaylistsProblems.AlreadyPlayed();
         return PlaylistsProblems.ForTurn(loaded.Session.TurnOf(position, loaded.Challenge.Tracks.Count)) ?? WolverineContinue.NoProblems;
     }
 }
 
 /// <summary>Ce que le démarrage a trouvé : le défi, la partie du joueur s'il en a une, et ce que Deezer a répondu pour les extraits.</summary>
-public sealed record StartPlayContext(Guid PlayerId, Challenge? Challenge, PlaySession? Session, PlaylistPreviews? Previews);
+public sealed record StartPlayContext(Guid PlayerId, Challenge? Challenge, PlaySession? Session, PlaylistPreviews? Previews, PlaylistProgress? Progress = null);
 
 public static class StartPlaylistSessionEndpoint
 {
@@ -120,13 +123,15 @@ public static class StartPlaylistSessionEndpoint
             return new StartPlayContext(playerId, null, null, null);
 
         var session = await sessions.FindAsync(playerId, challenge.Id, ct);
-        var previews = session is { Status: PlayStatus.Completed }
+        var previews = session is { IsOver: true }
             ? null
             : await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
 
         await sessions.LockPlayerStartAsync(playerId, ct);
         session = await sessions.FindAsync(playerId, challenge.Id, ct);
-        return new StartPlayContext(playerId, challenge, session, previews);
+        // Seul le créateur a une suite à voir (ses morceaux vus, son record) ; un ami n'en reçoit rien.
+        var progress = challenge.CreatorId == playerId ? await challenges.ProgressOfCreatorAsync(playerId, challenge.PlaylistId, challenge.Id, ct) : null;
+        return new StartPlayContext(playerId, challenge, session, previews, progress);
     }
 
     /// <summary>Un morceau sur lequel Deezer n'a pas répondu n'est pas « sans extrait » (piège 16) : 503, le front redemande.</summary>
@@ -145,6 +150,7 @@ public static class StartPlaylistSessionEndpoint
     [Authorize]
     [WolverinePost("/api/playlists/{code}/sessions", OperationId = "startPlaylistSession")]
     [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [IpCap(IpCaps.Start)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
@@ -170,14 +176,15 @@ public static class StartPlaylistSessionEndpoint
         }).ToList();
 
         return new StartPlaylistSessionResponse(
-            session.Id, slots, resuming, session.Status == PlayStatus.Completed, session.NextPosition, session.TotalScore, completed,
+            session.Id, slots, resuming, session.IsOver, session.NextPosition, session.TotalScore, completed,
             CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
-            challenge.CreatorId == context.PlayerId);
+            challenge.CreatorId == context.PlayerId,
+            context.Progress is { } progress ? new PlaylistProgressResponse(progress.SeenTracks, challenge.PlayableTracks, progress.PreviousBest) : null);
     }
 
     private static CurrentPlaylistTrack? CurrentTrackOf(PlaySession session, IReadOnlyList<ChallengeTrack> tracks, PlaylistsRules rules)
     {
-        if (session.Status != PlayStatus.Pending || session.CurrentPosition != session.NextPosition)
+        if (session.IsOver || session.CurrentPosition != session.NextPosition)
             return null;
 
         var retry = session.FailedAttemptsOfCurrentTrack > 0;
@@ -231,6 +238,32 @@ public static class UpdatePlaylistListeningEndpoint
         var session = loaded.Session;
         session.KeepRound(session.RoundOfCurrentTrack().Listen(request.ListenedSeconds));
     }
+}
+
+public static class AbandonPlaylistSessionEndpoint
+{
+    public static Task<PlayableSession?> LoadAsync(int id, ICurrentPlayer current, IPlaySessionStore sessions, IChallengeStore challenges, CancellationToken ct) =>
+        PlaySessionAccess.LoadAsync(id, current, sessions, challenges, ct);
+
+    /// <summary>Inconnue (ou d'un autre joueur) : 404 ; déjà terminée ou abandonnée : 409 <c>playlists.already_played</c>.</summary>
+    public static ProblemDetails Validate(PlayableSession? loaded) =>
+        loaded is null ? PlaylistsProblems.SessionNotFound()
+        : loaded.Session.IsOver ? PlaylistsProblems.AlreadyPlayed()
+        : WolverineContinue.NoProblems;
+
+    /// <summary>
+    /// <c>POST /api/playlists/sessions/{id}/abandon</c> : le clic explicite sur « Abandonner », comme au défi du jour. La partie est close avec le score des
+    /// morceaux répondus et ne se reprend plus par le lien (« Tirer 5 autres » en lance une autre).
+    /// </summary>
+    [Authorize]
+    [WolverinePost("/api/playlists/sessions/{id}/abandon", OperationId = "abandonPlaylistSession")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [EmptyResponse]
+    public static void Post([NotBody] PlayableSession loaded, TimeProvider time) => loaded.Session.Abandon(time.GetUtcNow());
 }
 
 /// <summary>Le joueur prend l'indice du morceau en cours. Aucun niveau dans la requête : le serveur le déduit de l'écoute qu'il a vue (piège 35).</summary>

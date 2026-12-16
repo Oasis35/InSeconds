@@ -68,6 +68,13 @@ public static class RateLimitingServiceCollectionExtensions
             [RateLimitPolicies.ContributionPropose] = (30, TimeSpan.FromMinutes(10), PartitionBy.Player),
         };
 
+    /// <summary>Les plafonds par IP (<see cref="IpCapAttribute"/>) : nombre d'appels et fenêtre.</summary>
+    internal static readonly IReadOnlyDictionary<string, (int PermitLimit, TimeSpan Window)> IpCapLimits =
+        new Dictionary<string, (int, TimeSpan)>
+        {
+            [IpCaps.Start] = (300, TimeSpan.FromMinutes(10)),
+        };
+
     /// <param name="playerKey">
     /// Identifiant du joueur de la requête, pour les limites par joueur (l'API seule connaît ses claims).
     /// Sans joueur identifié, ces limites retombent sur l'IP.
@@ -81,6 +88,7 @@ public static class RateLimitingServiceCollectionExtensions
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.OnRejected = WriteProblemAsync;
+            limiter.GlobalLimiter = IpCapLimiter(options.Enabled);
 
             foreach (var (policy, limit) in Limits)
                 limiter.AddPolicy(policy, httpContext => options.Enabled
@@ -95,6 +103,22 @@ public static class RateLimitingServiceCollectionExtensions
         });
         return services;
     }
+
+    /// <summary>Le limiteur des routes qui portent un <see cref="IpCapAttribute"/> : une fenêtre par IP et par plafond ; aucune limite pour les autres routes.</summary>
+    internal static PartitionedRateLimiter<HttpContext> IpCapLimiter(bool enabled) =>
+        PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+        {
+            var cap = httpContext.GetEndpoint()?.Metadata.GetMetadata<IpCapAttribute>();
+            if (!enabled || cap is null || !IpCapLimits.TryGetValue(cap.Name, out var limit))
+                return RateLimitPartition.GetNoLimiter(string.Empty);
+            return RateLimitPartition.GetSlidingWindowLimiter(cap.Name + ":" + ClientIp(httpContext), _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = limit.PermitLimit,
+                Window = limit.Window,
+                SegmentsPerWindow = 5,
+                QueueLimit = 0,
+            });
+        });
 
     internal static string PartitionKey(HttpContext httpContext, PartitionBy by, Func<HttpContext, string?>? playerKey) =>
         by == PartitionBy.Player && playerKey?.Invoke(httpContext) is { } player

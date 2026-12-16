@@ -9,7 +9,7 @@ namespace InSeconds.Deezer;
 /// <summary>
 /// Client HTTP de l'API Deezer, qui implémente les sept ports. C'est l'état réel chez Deezer : le cache
 /// des recherches publiques (<see cref="CachedTrackSearch"/>) est un décorateur, utilisé là où l'état exact
-/// n'est pas nécessaire. Les extraits n'ont pas de cache : leurs adresses sont signées pour 15 min (piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
+/// n'est pas nécessaire. Les adresses d'extrait ont leur mémoire (<see cref="CachedPreviewProvider"/>, piège 14). Le <see cref="HttpClient"/> arrive configuré (adresse de base,
 /// résilience), cf. <see cref="DeezerServiceCollectionExtensions"/>.
 /// </summary>
 /// <remarks>
@@ -131,7 +131,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
 
     public async Task<AlbumLookup> GetAlbumAsync(long albumId, CancellationToken ct = default)
     {
-        try
+        return await GuardedAsync<AlbumLookup>(async () =>
         {
             var response = await http.GetFromJsonAsync<DeezerAlbumResponse>($"/album/{albumId}", JsonOptions, ct);
 
@@ -154,23 +154,12 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
                 .Where(g => g.Id > 0 && !string.IsNullOrWhiteSpace(g.Name))
                 .Select(g => new DeezerGenre(g.Id, g.Name!.Trim()))
                 .ToList() ?? []);
-        }
-        // Seule l'annulation demandée par l'appelant est relancée : le délai d'attente interne d'un HttpClient lève aussi
-        // une OperationCanceledException, qui est un échec de Deezer comme un autre.
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            DeezerLog.AlbumRequestFailed(logger, ex, albumId);
-            return new AlbumLookup.Unavailable();
-        }
+        }, new AlbumLookup.Unavailable(), ex => DeezerLog.AlbumRequestFailed(logger, ex, albumId), ct);
     }
 
     public async Task<ArtistLookup> GetArtistAsync(long artistId, CancellationToken ct = default)
     {
-        try
+        return await GuardedAsync<ArtistLookup>(async () =>
         {
             var response = await http.GetFromJsonAsync<DeezerArtistResponse>($"/artist/{artistId}", JsonOptions, ct);
 
@@ -189,22 +178,12 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             }
 
             return new ArtistLookup.Found(artistId, Math.Max(0, fans));
-        }
-        // Seule l'annulation demandée par l'appelant est relancée (piège 13).
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            DeezerLog.ArtistRequestFailed(logger, ex, artistId);
-            return new ArtistLookup.Unavailable();
-        }
+        }, new ArtistLookup.Unavailable(), ex => DeezerLog.ArtistRequestFailed(logger, ex, artistId), ct);
     }
 
     public async Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
     {
-        try
+        return await GuardedAsync<SearchLookup>(async () =>
         {
             var response = await http.GetFromJsonAsync<DeezerSearchResponse>(
                 $"/search?q={Uri.EscapeDataString(query)}&limit={limit}", JsonOptions, ct);
@@ -221,18 +200,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
                 .Select(ToDeezerTrack)
                 .OfType<DeezerTrack>()
                 .ToList() ?? []);
-        }
-        // Seule l'annulation demandée par l'appelant est relancée : le délai d'attente interne d'un HttpClient lève aussi
-        // une OperationCanceledException, qui est un échec de Deezer comme un autre.
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            DeezerLog.SearchRequestFailed(logger, ex, query.Length);
-            return new SearchLookup.Unavailable();
-        }
+        }, new SearchLookup.Unavailable(), ex => DeezerLog.SearchRequestFailed(logger, ex, query.Length), ct);
     }
 
     public async Task<TrackListLookup> GetPlaylistTracksAsync(long playlistId, int limit, CancellationToken ct = default)
@@ -266,7 +234,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
 
     public async Task<PlaylistInfoLookup> GetPlaylistInfoAsync(long playlistId, CancellationToken ct = default)
     {
-        try
+        return await GuardedAsync<PlaylistInfoLookup>(async () =>
         {
             var response = await http.GetFromJsonAsync<DeezerPlaylistResponse>($"/playlist/{playlistId}", JsonOptions, ct);
 
@@ -284,17 +252,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             }
 
             return new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(response.Id, title, Math.Max(0, response.TrackCount), ImageUrl(response.PictureMedium)));
-        }
-        // Seule l'annulation demandée par l'appelant est relancée (piège 13).
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            DeezerLog.TrackListRequestFailed(logger, ex, playlistId);
-            return new PlaylistInfoLookup.Unavailable();
-        }
+        }, new PlaylistInfoLookup.Unavailable(), ex => DeezerLog.TrackListRequestFailed(logger, ex, playlistId), ct);
     }
 
     public Task<TrackListLookup> GetChartTracksAsync(int limit, CancellationToken ct = default) =>
@@ -306,7 +264,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     /// <summary>Une page de morceaux, avec le nombre de lignes brutes de Deezer (avant d'écarter les inexploitables) : une page courte marque la fin.</summary>
     private async Task<(TrackListLookup Lookup, int RawCount)> GetTrackListPageAsync(string path, long listId, CancellationToken ct)
     {
-        try
+        return await GuardedAsync<(TrackListLookup Lookup, int RawCount)>(async () =>
         {
             var response = await http.GetFromJsonAsync<DeezerSearchResponse>(path, JsonOptions, ct);
 
@@ -325,22 +283,12 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             }
 
             return (new TrackListLookup.Found(data.Where(t => t.Id > 0).Select(ToDeezerTrack).OfType<DeezerTrack>().ToList()), data.Count);
-        }
-        // Seule l'annulation demandée par l'appelant est relancée (piège 13).
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            DeezerLog.TrackListRequestFailed(logger, ex, listId);
-            return (new TrackListLookup.Unavailable(), 0);
-        }
+        }, (new TrackListLookup.Unavailable(), 0), ex => DeezerLog.TrackListRequestFailed(logger, ex, listId), ct);
     }
 
     private async Task<TrackFetch> FetchTrackAsync(long deezerTrackId, CancellationToken ct)
     {
-        try
+        return await GuardedAsync<TrackFetch>(async () =>
         {
             var response = await http.GetFromJsonAsync<DeezerTrackResponse>($"/track/{deezerTrackId}", JsonOptions, ct);
 
@@ -353,17 +301,33 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
             }
 
             return new TrackFetch(FetchOutcome.Ok, response);
+        }, new TrackFetch(FetchOutcome.Unavailable, null), ex => DeezerLog.TrackRequestFailed(logger, ex, deezerTrackId), ct);
+    }
+
+    /// <summary>
+    /// Un appel à Deezer dont aucun échec ne sort : « indisponible » (piège 16), sauf l'annulation demandée par l'appelant, relancée (piège 13 : le
+    /// délai d'attente interne d'un <c>HttpClient</c> lève aussi une <see cref="OperationCanceledException"/>, qui est un échec de Deezer comme un
+    /// autre). Le budget d'appels épuisé répond « indisponible » sans journal par appel : le 1228 le dit une fois toutes les 10 s. Tout autre échec
+    /// est journalisé par <paramref name="logFailure"/> (jamais le texte d'une recherche ni une adresse signée, pièges 36 et 50).
+    /// </summary>
+    internal static async Task<T> GuardedAsync<T>(Func<Task<T>> call, T unavailable, Action<Exception> logFailure, CancellationToken ct)
+    {
+        try
+        {
+            return await call();
         }
-        // Seule l'annulation demandée par l'appelant est relancée : le délai d'attente interne d'un HttpClient lève aussi
-        // une OperationCanceledException, qui est un échec de Deezer comme un autre.
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
+        catch (DeezerBudgetExhaustedException)
+        {
+            return unavailable;
+        }
         catch (Exception ex)
         {
-            DeezerLog.TrackRequestFailed(logger, ex, deezerTrackId);
-            return new TrackFetch(FetchOutcome.Unavailable, null);
+            logFailure(ex);
+            return unavailable;
         }
     }
 

@@ -1,3 +1,5 @@
+using InSeconds.Infrastructure.Http;
+
 namespace InSeconds.Api.Modules.Players.Auth;
 
 /// <summary>
@@ -9,30 +11,21 @@ namespace InSeconds.Api.Modules.Players.Auth;
 /// </summary>
 public sealed class TrustedOrigins(IConfiguration configuration)
 {
-    public const string Section = "Auth:TrustedOrigins";
+    public const string Section = AllowedOrigins.AuthSection;
 
     public bool IsTrusted(HttpRequest request)
     {
-        var allowed = Allowed();
-
         var origin = request.Headers.Origin.ToString();
         if (!string.IsNullOrEmpty(origin))
-            return allowed.Contains(origin, StringComparer.OrdinalIgnoreCase);
+            return AllowedOrigins.Contains(configuration, origin);
 
         // Autorité exacte (schéma, hôte, port), jamais un préfixe : un Referer
         // « https://inseconds.cc.attaquant.com/… » ne passe pas pour « https://inseconds.cc ».
         var referer = request.Headers.Referer.ToString();
         if (!string.IsNullOrEmpty(referer) && Uri.TryCreate(referer, UriKind.Absolute, out var refererUri))
-            return allowed.Contains(refererUri.GetLeftPart(UriPartial.Authority), StringComparer.OrdinalIgnoreCase);
+            return AllowedOrigins.Contains(configuration, refererUri.GetLeftPart(UriPartial.Authority));
 
         // Ni Origin ni Referer : un fetch légitime du front envoie toujours l'un des deux.
         return false;
     }
-
-    // Relu à chaque appel : quelques entrées, et la configuration peut être rechargée.
-    private string[] Allowed() =>
-    [
-        .. configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [],
-        .. configuration.GetSection(Section).Get<string[]>() ?? [],
-    ];
 }

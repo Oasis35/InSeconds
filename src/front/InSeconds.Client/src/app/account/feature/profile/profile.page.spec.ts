@@ -222,16 +222,16 @@ describe('ProfilePage', () => {
       expect(emailSave(fixture).disabled).toBe(true);
     });
 
-    it('affiche l\'erreur d\'une adresse déjà utilisée', async () => {
-      const fixture = await render({ requestEmailChange: vi.fn(async () => Promise.reject(problem(409, 'players.email_taken'))) });
+    it('affiche l\'erreur renvoyée par l\'API', async () => {
+      const fixture = await render({ requestEmailChange: vi.fn(async () => Promise.reject(problem(400, 'players.same_email'))) });
 
       type(emailInput(fixture), 'autre@example.com');
       fixture.detectChanges();
       emailSave(fixture).click();
       await settle(fixture);
 
-      expect(text(fixture)).toContain('errors.players.email_taken');
-      expect(query(fixture, '[data-testid="profile-email-help"]')?.getAttribute('data-message')).toBe('errors.players.email_taken');
+      expect(text(fixture)).toContain('errors.players.same_email');
+      expect(query(fixture, '[data-testid="profile-email-help"]')?.getAttribute('data-message')).toBe('errors.players.same_email');
     });
   });
 

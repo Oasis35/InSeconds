@@ -12,9 +12,6 @@ public enum HistoryDayKind
     /// <summary>Partie commencée (au moins une réponse) qu'il ne peut plus jouer : abandonnée ou expirée.</summary>
     Unfinished,
 
-    /// <summary>La veille, encore en cours : elle se finit sur le défi (piège 18), ses réponses ne s'ouvrent pas encore depuis le calendrier.</summary>
-    Resumable,
-
     /// <summary>Défi passé que le joueur n'a pas joué (ou abandonné sans répondre).</summary>
     Missed,
 
@@ -32,7 +29,7 @@ public sealed record HistoryMonthStats(int PlayedCount, int PublishedCount, int?
 
 /// <summary>
 /// Le calendrier du mois de l'historique, calcul pur : l'état de chaque jour de défi jusqu'à aujourd'hui et les chiffres du mois. Toujours la
-/// date du défi, jamais l'heure de fin de la partie (piège 18) : une partie de la veille finie après minuit tombe sur la veille.
+/// date du défi, jamais l'heure de fin de la partie (piège 18).
 /// </summary>
 public static class HistoryCalendar
 {
@@ -50,9 +47,8 @@ public static class HistoryCalendar
             return HistoryDayKind.Played;
         if (day.Date == today && day.Status is null or SessionStatus.Pending)
             return HistoryDayKind.Today;
-        // Une partie encore en cours sur un défi passé : la veille, qui se finit après minuit (une plus vieille est refusée, puis expirée).
-        if (day.Status == SessionStatus.Pending)
-            return HistoryDayKind.Resumable;
+        // Une partie encore en cours sur un défi passé est déjà perdue (pas de fenêtre de grâce, piège 18) : la tâche de nuit ou le prochain
+        // départ la passera en « expirée », le calendrier la lit comme telle sans attendre.
         return day.Status is not null && day.AnswerCount > 0 ? HistoryDayKind.Unfinished : HistoryDayKind.Missed;
     }
 

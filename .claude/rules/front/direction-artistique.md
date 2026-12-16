@@ -19,7 +19,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 ## Néon : une tuile de focus par écran
 
 - Un tube = un cœur clair (`--core-orange`, `--core-cyan`) en filet et un halo serré de 4 à 12 px. Permis seulement sur : les ondes de la réponse (`--tube-wave-lit`) et du lecteur de manche (barres pleines sans filet clair, halo `--tube-wave-played` sur la seule partie jouée), l'onglet actif de la barre du bas, les barres « // » du logo (`.brand-slash`), le compte à rebours, et **une seule tuile de focus par écran**.
-- La tuile de focus prend la classe `tube-amber` (ou le cadre cyan du lecteur, `--tube-frame`, plus discret dans le lecteur de manche : `--tube-frame-soft`) : le cadre du lecteur, la carte du défi, la carte du niveau de fin. Jamais de lueur ailleurs. Le tube de la tuile et le halo du bouton plein s'ajoutent.
+- La tuile de focus prend la classe `tube-amber` (ou le cadre cyan du lecteur, `--tube-frame`, plus discret dans le lecteur de manche : `--tube-frame-soft`) : le cadre du lecteur, la carte du défi (et, le défi fait, la tuile des playlists de l'accueil, qui porte la prochaine action : le résultat lui cède le focus), la carte du niveau de fin. Jamais de lueur ailleurs. Le tube de la tuile et le halo du bouton plein s'ajoutent.
 - Un écran de fin n'a qu'une tuile pleine. Un seul bouton plein par écran.
 
 ## Une couleur = un sens
@@ -31,7 +31,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 - **Bleu glace** (`--rgb-sky`, `--color-sky`) : dans le sas « À valider » de l'admin seulement, ce qui vient de nos joueurs et contributeurs (le violet y est réservé à Deezer : sa pastille et le filet de sa tuile dans le détail déplié).
 - **Rouge YouTube** (`--rgb-youtube`, 255 0 0) : dans le sas « À valider » de l'admin seulement, la pastille de ce qui vient de YouTube (fond à 14 %, logo blanc officiel non modifié) et le filet de la carte du clip dans le détail déplié. Jamais `--color-fail` pour cela, et jamais ce rouge pour dire « faux ».
 - **Vert / rouge** (`--color-success`, `--color-fail`) : juste ou faux, et l'état technique de l'admin (rien à signaler, ou des alertes : le point du bouton « Admin », comme dans le panneau technique).
-- Une action sans sens propre (« Connexion » de l'en-tête, « Créer un compte », « Abandonner », toasts de série) est en contour neutre (`--border-neutral`). **« Passer »** est un lien souligné discret sous « Valider » (`--text-light`, `data-testid="round-skip"`), le même dans tous les modes, porté par `TrackRoundComponent`.
+- Une action sans sens propre (« Connexion » de l'en-tête, « Créer un compte », toasts de série) est en contour neutre (`--border-neutral`). **« Passer »** est un lien souligné discret sous « Valider » (`--text-light`, `data-testid="round-skip"`), le même dans tous les modes, porté par `TrackRoundComponent` ; **« Abandonner » est le même lien souligné, à côté de « Passer »** (`[roundLinks]`).
 - Disques de niveau : `--disc-*`, seulement pour un disque.
 
 ## Boutons et formes

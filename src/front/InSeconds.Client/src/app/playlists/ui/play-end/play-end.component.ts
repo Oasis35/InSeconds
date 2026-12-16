@@ -10,13 +10,13 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
-import { FastestFind } from '../../domain/play';
+import { FastestFind, PlaylistProgress } from '../../domain/play';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /**
  * La fin d'une partie sur playlist : le cadre de la carte du résultat du Daily (tube ambre, « Ton score », gros score, mot du résultat, « sur 5 000 »),
  * la pochette et le nom de la playlist à droite, une barre par morceau (verte, rouge, moitié-moitié), la phrase du moment fort, puis « Envoyer mon
- * résultat », « Tirer 5 autres » (le créateur seulement) et « Retour à l'accueil ». Le détail des morceaux est ouvert d'office, sous les boutons. Ni
+ * résultat », « Tirer 5 autres » (le créateur seulement) ou, pour un ami qui joue par le lien, « Jouer le défi du jour » (et, pour un invité, « Créer un compte pour garder tes parties »), puis « Retour à l'accueil ». Le détail des morceaux est ouvert d'office, sous les boutons. Ni
  * compte à rebours, ni série, ni statistiques des autres joueurs : ce défi ne compte pour rien d'autre. Les emojis ne servent qu'au texte partagé.
  *
  * L'entrée dure environ 1,6 s : la carte monte, le score compte, les barres se remplissent l'une après l'autre. Rien en mouvement réduit.
@@ -62,15 +62,37 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
       <div class="flex flex-col gap-2.5">
         <app-share-button [copied]="shareCopied()" [failed]="shareFailed()" labelKey="playlists.end.send" copiedKey="playlists.end.copied" failedKey="playlists.end.failed" (share)="share.emit()" />
         @if (canRedraw()) {
+          @if (progress(); as p) {
+            <div class="flex flex-col gap-2 text-center" data-testid="play-progress">
+              <p class="text-sm leading-snug" style="color:var(--text-light)">
+                {{ title() }} : <b style="color:var(--text-hi)">{{ seenText() }}</b> {{ 'playlists.end.seen' | translate }}@if (recordText(); as record) { · {{ 'playlists.end.record' | translate }} <b style="color:var(--text-hi)" data-testid="play-record">{{ record }}</b> }
+              </p>
+              @if (seenPercent(); as percent) {
+                <span class="block h-1 w-full overflow-hidden rounded-full" style="background:var(--border-medium)" aria-hidden="true">
+                  <span class="block h-full rounded-full" style="background:var(--color-accent-3)" [style.width.%]="percent"></span>
+                </span>
+              }
+            </div>
+          }
           <button appButton type="button" variant="neutral" [block]="true" [disabled]="redrawing()" (click)="redraw.emit()" data-testid="play-redraw">
-            {{ (redrawing() ? 'playlists.ready.redrawing' : 'playlists.ready.redraw') | translate }}
+            {{ (redrawing() ? 'playlists.ready.redrawing' : progress() ? 'playlists.end.again' : 'playlists.ready.redraw') | translate }}
           </button>
           @if (redrawFailed()) {
             <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="play-redraw-error">{{ 'playlists.end.redrawFailed' | translate }}</p>
           }
         }
       </div>
-      <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1" style="color:var(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
+      @if (!canRedraw()) {
+        <div class="flex flex-col gap-1">
+          <a appButton variant="neutral" [block]="true" routerLink="/" data-testid="play-daily">{{ 'playlists.end.daily' | translate }}</a>
+          @if (accountNudge()) {
+            <a routerLink="/account/login" class="inline-flex min-h-11 items-center justify-center text-sm underline" style="color:var(--text-light)" data-testid="play-account">{{ 'playlists.end.account' | translate }}</a>
+          }
+        </div>
+      }
+      @if (canRedraw()) {
+        <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1" style="color:var(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
+      }
       <div class="-mx-5" style="border-top:1px solid var(--border-medium)" data-testid="play-detail">
         <app-track-results-list [rows]="rows()" [lang]="lang()" />
       </div>
@@ -90,6 +112,12 @@ export class PlayEndComponent {
   readonly fastest = input<FastestFind | null>(null);
   /** Le joueur est le créateur : « Tirer 5 autres » lui est ouvert. */
   readonly canRedraw = input(false);
+  /** Un invité qui finit un défi qui n'est pas le sien : « Créer un compte pour garder tes parties » sous « Jouer le défi du jour ». */
+  readonly accountNudge = input(false);
+  /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami ou sans donnée. */
+  readonly progress = input<PlaylistProgress | null>(null);
+  /** Le score de cette partie compte pour le record : une partie finie, pas une partie abandonnée (le serveur ne retient que les parties terminées). */
+  readonly countsForRecord = input(true);
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);
@@ -101,6 +129,24 @@ export class PlayEndComponent {
   readonly redraw = output<void>();
 
   protected readonly bar = trackBar;
+  private readonly numbers = computed(() => new Intl.NumberFormat(this.lang() === 'en' ? 'en-GB' : 'fr-FR'));
+  /** « 50 / 87 » quand la taille de la playlist est connue, sinon « 50 ». */
+  protected readonly seenText = computed(() => {
+    const p = this.progress();
+    if (!p) return '';
+    return p.playableTracks && p.playableTracks > 0
+      ? `${this.numbers().format(Math.min(p.seenTracks, p.playableTracks))} / ${this.numbers().format(p.playableTracks)}`
+      : this.numbers().format(p.seenTracks);
+  });
+  protected readonly seenPercent = computed(() => {
+    const p = this.progress();
+    return p?.playableTracks && p.playableTracks > 0 && p.seenTracks > 0 ? Math.min(100, Math.round((p.seenTracks / p.playableTracks) * 100)) : null;
+  });
+  /** Le record du créateur sur cette playlist : le plus grand de ses parties d'avant et de celle qu'il vient de faire ; vide tant qu'il n'a rien marqué. */
+  protected readonly recordText = computed(() => {
+    const best = Math.max(this.progress()?.previousBest ?? 0, this.countsForRecord() ? this.score() : 0);
+    return best > 0 ? this.numbers().format(best) : null;
+  });
   /** Le score en train de monter ; `null` tant que rien ne compte (la valeur finale, ou 0 juste avant l'animation). */
   private readonly shown = signal<number | null>(null);
   protected readonly display = computed(() => this.shown() ?? (this.animate() ? 0 : this.score()));

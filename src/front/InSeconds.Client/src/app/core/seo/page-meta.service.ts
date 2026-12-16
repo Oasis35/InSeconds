@@ -6,13 +6,14 @@ import { filter } from 'rxjs';
 
 const SITE_ORIGIN = 'https://inseconds.cc';
 
-/** Les seules adresses que Google doit indexer (l'accueil, qui est le jeu du jour, les réponses d'un jour passé, les deux pages légales). */
-const INDEXABLE = [/^\/$/, /^\/history\/daily\/\d{4}-\d{2}-\d{2}$/, /^\/legal$/, /^\/privacy$/];
+/** Les seules adresses que Google doit indexer (l'accueil, qui est le jeu du jour, les réponses d'un jour passé, les deux pages légales, « Comment ça marche »). */
+const INDEXABLE = [/^\/$/, /^\/history\/daily\/\d{4}-\d{2}-\d{2}$/, /^\/legal$/, /^\/privacy$/, /^\/how-it-works$/];
 
-/** Les pages légales ont leur propre titre et description (clés de traduction) ; les autres gardent ceux de `index.html`. */
+/** Les pages légales et « Comment ça marche » ont leur propre titre et description (clés de traduction) ; les autres gardent ceux de `index.html`. */
 const TEXT_KEYS: Readonly<Record<string, { title: string; description: string }>> = {
   '/legal': { title: 'legal.title', description: 'legal.metaDescription' },
   '/privacy': { title: 'privacy.title', description: 'privacy.metaDescription' },
+  '/how-it-works': { title: 'shell.howItWorks.title', description: 'shell.howItWorks.metaDescription' },
 };
 
 /** Balises qui portent le titre ou la description : la page, l'aperçu des réseaux (Open Graph) et celui de X. */

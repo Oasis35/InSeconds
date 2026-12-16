@@ -46,11 +46,6 @@ public sealed class DailyOptions
     public int EffectiveTrackCooldownPoolPercent =>
         IsValidTrackCooldownPoolPercent(TrackCooldownPoolPercent) ? TrackCooldownPoolPercent : DefaultTrackCooldownPoolPercent;
 
-    /// <summary>Secondes laissées au joueur pour saisir sa réponse (lues par le front).</summary>
-    public int GuessTimerSeconds { get; set; } = DefaultGuessTimerSeconds;
-
-    public const int DefaultGuessTimerSeconds = 20;
-
     /// <summary>Les paliers d'écoute, en secondes.</summary>
     public decimal[]? AllowedDurationsSeconds { get; set; }
 

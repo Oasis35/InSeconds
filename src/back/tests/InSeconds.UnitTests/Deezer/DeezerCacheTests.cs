@@ -9,7 +9,7 @@ namespace InSeconds.UnitTests.Deezer;
 
 /// <summary>
 /// Le cache des recherches publiques : une taille posée sur chaque entrée (piège 24), jamais le cache d'une recherche
-/// vide ni d'un Deezer indisponible. Les extraits n'ont pas de cache (piège 14 : adresses signées pour 15 min).
+/// vide ni d'un Deezer indisponible. Les adresses d'extrait ont leur propre mémoire, selon leur expiration (piège 14, `PreviewUrlCacheTests`).
 /// </summary>
 public class DeezerCacheTests
 {
@@ -21,22 +21,22 @@ public class DeezerCacheTests
     // ---------- Extraits ----------
 
     [Fact]
-    public void Piege14_Extrait_SansCache_LePortEstLeClientBrut()
+    public void Piege14_Extrait_LePortEstLeDecorateurDeMemoire_PasLeClientBrut()
     {
-        // Deezer signe ses adresses d'extrait pour 15 min : un cache servirait des adresses presque expirées. Chaque
-        // demande d'extrait doit repartir chez Deezer.
+        // Deezer signe ses adresses d'extrait pour 15 min : la mémoire ne garde une adresse que selon sa date d'expiration (PreviewUrlCacheTests),
+        // et c'est ce port-là que tout le monde reçoit.
         var services = new ServiceCollection().AddLogging();
         services.AddDeezer(new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<DeezerClient>(provider.GetRequiredService<IPreviewProvider>());
+        Assert.IsType<CachedPreviewProvider>(provider.GetRequiredService<IPreviewProvider>());
     }
 
     [Fact]
     public async Task Piege14_DeuxDemandesDuMemeExtrait_FontDeuxRequetes_JamaisLaMemeAdresseServieDeuxFois()
     {
-        // Le comportement, pas seulement le type : le port rend la réponse de Deezer à chaque appel, sans rien garder. Deux appels pour le même morceau
-        // repartent chez Deezer, et la seconde adresse (nouvelle signature) remplace la première au lieu d'être celle d'avant.
+        // Le client brut : il rend la réponse de Deezer à chaque appel, sans rien garder (la mémoire est un décorateur, PreviewUrlCacheTests). Deux appels
+        // pour le même morceau repartent chez Deezer, et la seconde adresse (nouvelle signature) remplace la première.
         var requests = new List<string>();
         var signatures = new Queue<string>(["https://cdn.example/a.mp3?hdnea=premiere", "https://cdn.example/a.mp3?hdnea=seconde"]);
         var handler = new StubHttpHandler((request, _) =>

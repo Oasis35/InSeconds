@@ -26,6 +26,7 @@ public class SitemapEndpointTests
                 ("https://exemple.test/", "2026-11-30"),
                 ("https://exemple.test/legal", null),
                 ("https://exemple.test/privacy", null),
+                ("https://exemple.test/how-it-works", null),
                 ("https://exemple.test/a", "2026-11-01"),
                 ("https://exemple.test/b", null),
                 ("https://exemple.test/c", "2026-10-02"),

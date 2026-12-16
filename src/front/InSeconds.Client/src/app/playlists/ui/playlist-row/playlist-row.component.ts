@@ -8,7 +8,7 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
 
 /**
  * Une playlist de « Tes playlists » : pastille (image ou initiale), titre, une ligne de détail et le rond ▶ qui lance un nouveau tirage. Présentation
- * seulement : l'écran décide de ce que le rond fait. Le ▶ est orange sur la ligne mise en avant (la plus récente), neutre sur les autres.
+ * seulement : l'écran décide de ce que le rond fait. Le ▶ est plein sur la ligne mise en avant, en contour ambre (`outline`) ou neutre sur les autres.
  */
 @Component({
   selector: 'app-playlist-row',
@@ -30,10 +30,24 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
           @case ('gone') { {{ 'playlists.mine.gone' | translate }} }
           @case ('down') { {{ 'playlists.mine.down' | translate }} }
           @default {
-            {{ ('playlists.mine.kind.' + kind()) | translate }}@if (announced() !== null && !truncatedAt()) { · {{ 'playlists.mine.count' | translate: { count: countText() } }} } · {{ ago() }}
+            @if (seenLabel(); as seen) {
+              {{ seen.key | translate: seen.params }} · {{ ago() }}
+            } @else {
+              {{ ('playlists.mine.kind.' + kind()) | translate }}@if (announced() !== null && !truncatedAt()) { · {{ 'playlists.mine.count' | translate: { count: countText() } }} } · {{ ago() }}
+            }
           }
         }
       </span>
+      @if (state() === 'ready' && percent() !== null) {
+        <span class="mt-1 block h-1 w-full overflow-hidden rounded-full" style="background:var(--border-medium)" aria-hidden="true" data-testid="row-bar">
+          <span class="block h-full rounded-full" style="background:var(--color-accent-3)" [style.width.%]="percent()"></span>
+        </span>
+      }
+      @if (state() === 'ready' && fresh(); as count) {
+        <span class="mt-1.5 inline-flex min-h-7 items-center rounded-full px-2.5 text-xs" style="color:var(--text-hi);border:1px solid var(--text-hi)" data-testid="row-fresh">
+          {{ (count === 1 ? 'playlists.mine.fresh.one' : 'playlists.mine.fresh.other') | translate: { count: count } }}
+        </span>
+      }
       @if (truncatedAt() && state() === 'ready') {
         <button type="button" class="mt-1 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"
                 style="color:var(--color-warn);border:1px solid var(--color-warn);background:transparent"
@@ -43,8 +57,8 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
     </span>
     <button type="button" class="flex shrink-0 items-center justify-center rounded-full disabled:opacity-40" style="width:48px;height:48px"
             [style.background]="accent() && state() === 'ready' ? 'var(--color-accent-3)' : 'transparent'"
-            [style.color]="accent() && state() === 'ready' ? 'var(--text-on-orange)' : 'var(--text-light)'"
-            [style.border]="accent() && state() === 'ready' ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
+            [style.color]="accent() && state() === 'ready' ? 'var(--text-on-orange)' : outline() && state() === 'ready' ? 'var(--color-accent-3)' : 'var(--text-light)'"
+            [style.border]="accent() && state() === 'ready' ? '1px solid var(--color-accent-3)' : outline() && state() === 'ready' ? '1.5px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
             [disabled]="state() === 'loading' || state() === 'gone'" [attr.aria-label]="'playlists.mine.play' | translate: { title: title() }"
             data-testid="row-play" (click)="played.emit()">
       @if (state() === 'down') {
@@ -62,12 +76,19 @@ export class PlaylistRowComponent {
   /** L'ancienneté de la dernière activité, déjà dite (« il y a 3 jours »). */
   readonly ago = input('');
   readonly state = input<PlaylistRowState>('ready');
-  /** Le ▶ orange : la playlist mise en avant. */
+  /** Le ▶ orange plein : la playlist mise en avant. */
   readonly accent = input(false);
+  /** Le ▶ en contour ambre (une action du joueur qui n'est pas la tuile du moment) ; sans effet si `accent`. */
+  readonly outline = input(false);
   /** Les titres que la playlist annonce (`null` : inconnu, rien n'est dit). */
   readonly announced = input<number | null>(null);
   /** Le plafond de lecture quand la playlist le dépasse : la pastille ⚠ remplace alors le nombre dans la ligne de détail. */
   readonly truncatedAt = input<number | null>(null);
+  /** Les morceaux que le joueur a déjà tirés sur cette playlist, et ceux qu'elle avait à son dernier tirage : de quoi dire « 45 / 87 vus » (rien sans l'un des deux). */
+  readonly seen = input(0);
+  readonly playable = input<number | null>(null);
+  /** Les titres arrivés depuis le dernier tirage (`null` : aucun). */
+  readonly fresh = input<number | null>(null);
   /** La langue pour écrire le nombre de titres (« 1 500 » / « 1,500 »). */
   readonly locale = input('fr-FR');
   readonly played = output<void>();
@@ -75,6 +96,23 @@ export class PlaylistRowComponent {
   readonly explained = output<void>();
 
   protected readonly countText = computed(() => new Intl.NumberFormat(this.locale()).format(this.announced() ?? 0));
+
+  /** La part vue, de 0 à 100 ; `null` sans progression à dire (aucun morceau vu, ou taille inconnue). */
+  protected readonly percent = computed(() => {
+    const total = this.playable();
+    return total && total > 0 && this.seen() > 0 ? Math.min(100, Math.round((this.seen() / total) * 100)) : null;
+  });
+
+  /** La ligne « 45 / 87 vus » (ou « Tout vu »), à traduire par le gabarit : `null` sans progression à dire. */
+  protected readonly seenLabel = computed(() => {
+    const total = this.playable();
+    if (!total || total <= 0 || this.seen() <= 0) return null;
+    const seen = Math.min(this.seen(), total);
+    const format = new Intl.NumberFormat(this.locale());
+    return seen >= total
+      ? { key: 'playlists.mine.allSeen', params: {} }
+      : { key: 'playlists.mine.seen', params: { seen: format.format(seen), total: format.format(total) } };
+  });
 
   protected readonly initial = computed(() => Array.from(this.title().trim())[0]?.toUpperCase() ?? '♪');
 }

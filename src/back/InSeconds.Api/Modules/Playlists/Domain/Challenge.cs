@@ -63,7 +63,7 @@ public sealed class Challenge
     public string PlaylistTitle { get; private set; } = "";
 
     /// <summary>
-    /// L'adresse de l'image de la playlist chez Deezer (<c>*.dzcdn.net</c>) ou Spotify (<c>i.scdn.co</c>), jamais l'image (piège 47) ; <c>null</c> sans image. Montrée en
+    /// L'adresse de l'image de la playlist chez Deezer (<c>*.dzcdn.net</c>) ou Spotify (<c>i.scdn.co</c> ou <c>*.spotifycdn.com</c>), jamais l'image (piège 47) ; <c>null</c> sans image. Montrée en
     /// petit à qui a le lien : c'est une exception assumée au piège 31 (l'image d'une playlist peut être une mosaïque de pochettes de ses morceaux).
     /// </summary>
     public string? PlaylistCoverUrl { get; private set; }
@@ -72,6 +72,18 @@ public sealed class Challenge
     public int Seed { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>
+    /// Combien de morceaux jouables la playlist avait à ce tirage (le « sur 87 » du compteur « vus ») ; <c>null</c> pour un défi tiré avant que ce chiffre soit
+    /// gardé. Un nombre, jamais un morceau (piège 31).
+    /// </summary>
+    public int? PlayableTracks { get; private set; }
+
+    /// <summary>
+    /// Combien de morceaux Deezer annonçait pour la playlist à ce tirage ; <c>null</c> pour une playlist Spotify, une playlist faite à la main ou un défi tiré
+    /// avant que ce chiffre soit gardé. Comparé à la taille annoncée plus tard, il dit combien de nouveaux titres sont arrivés depuis.
+    /// </summary>
+    public int? AnnouncedTracks { get; private set; }
 
     /// <summary>La dernière fois que quelqu'un a joué ce défi ; vide tant qu'il n'a pas été joué. Sert à la purge.</summary>
     public DateTimeOffset? LastPlayedAt { get; private set; }
@@ -85,7 +97,7 @@ public sealed class Challenge
     /// </summary>
     public static Challenge Create(
         string code, Guid creatorId, long playlistId, string playlistTitle, string? playlistCoverUrl, int seed, IReadOnlyList<PlaylistTrack> tracks,
-        DateTimeOffset now, string? originReference = null, bool handMade = false)
+        DateTimeOffset now, string? originReference = null, bool handMade = false, int? playableTracks = null, int? announcedTracks = null)
     {
         ArgumentNullException.ThrowIfNull(tracks);
         if (ChallengeCode.Normalize(code) != code)
@@ -105,6 +117,8 @@ public sealed class Challenge
             PlaylistCoverUrl = playlistCoverUrl is { Length: > 0 and <= PlaylistCoverUrlLength } ? playlistCoverUrl : null,
             Seed = seed,
             CreatedAt = now,
+            PlayableTracks = playableTracks,
+            AnnouncedTracks = announcedTracks,
         };
         for (var i = 0; i < tracks.Count; i++)
             challenge._tracks.Add(new ChallengeTrack(i + 1, tracks[i]));
@@ -215,7 +229,17 @@ public static class ChallengeDraw
 /// <summary>Une playlist de ce créateur, telle que son défi le plus récent la décrit : de quoi la rejouer (<see cref="Code"/> est celui du défi à tirer de nouveau).</summary>
 /// <param name="Kind"><c>deezer</c>, <c>spotify</c> (défi bâti depuis un lien Spotify) ou <c>hand</c> (playlist faite à la main).</param>
 /// <param name="LastActivityAt">La dernière partie sur un défi de cette playlist, sinon la création du plus récent.</param>
-public sealed record MyPlaylistRow(long PlaylistId, string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt);
+/// <param name="SeenTracks">Combien de morceaux distincts ce créateur a déjà tirés sur cette playlist (tous ses défis).</param>
+/// <param name="PlayableTracks">Combien de morceaux jouables elle avait au tirage de son défi le plus récent ; <c>null</c> si ce défi ne l'a pas gardé.</param>
+/// <param name="AnnouncedAtDraw">Combien de morceaux Deezer annonçait à ce même tirage ; <c>null</c> si inconnu.</param>
+public sealed record MyPlaylistRow(
+    long PlaylistId, string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int SeenTracks = 0, int? PlayableTracks = null,
+    int? AnnouncedAtDraw = null);
+
+/// <summary>Où en est ce créateur sur une playlist, pour la fin de sa partie : combien de morceaux il a vus, et son meilleur score avant celle-ci.</summary>
+/// <param name="SeenTracks">Les morceaux distincts qu'il a déjà tirés sur la playlist (le défi en cours compris).</param>
+/// <param name="PreviousBest">Le meilleur score de ses autres parties terminées sur cette playlist ; <c>null</c> s'il n'en a pas.</param>
+public sealed record PlaylistProgress(int SeenTracks, int? PreviousBest);
 
 /// <summary>L'accès aux défis. Pas de repository générique : chaque méthode dit ce qu'elle sert.</summary>
 public interface IChallengeStore
@@ -248,6 +272,12 @@ public interface IChallengeStore
     /// active à la moins récente.
     /// </summary>
     Task<IReadOnlyList<MyPlaylistRow>> PlaylistsOfCreatorAsync(Guid creatorId, CancellationToken ct);
+
+    /// <summary>
+    /// Où en est ce créateur sur la playlist de ce défi : ses morceaux vus et son meilleur score, **sans** la partie de ce défi (le front prend le plus grand de
+    /// ce score et de celui de la partie qui se termine).
+    /// </summary>
+    Task<PlaylistProgress> ProgressOfCreatorAsync(Guid creatorId, long playlistId, int excludedChallengeId, CancellationToken ct);
 
     /// <summary>Combien de défis ce joueur a créés et qui existent encore (la limite par compte).</summary>
     Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct);

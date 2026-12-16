@@ -31,7 +31,7 @@ test.describe('Pas de défi - état no_challenge', () => {
     await expect(game.noChallengeHeading).toBeVisible();
     await game.retryButton.click();
 
-    await expect(page.getByText('Piste 1 / 5')).toBeVisible();
+    await game.expectTrack(1);
   });
 
   test('le bouton Réessayer recharge la page', async ({ page, api }) => {

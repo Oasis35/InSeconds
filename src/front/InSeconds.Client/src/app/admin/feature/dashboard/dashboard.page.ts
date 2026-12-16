@@ -34,7 +34,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
  * `/admin/dashboard` (page « Jour » de Pilotage) : tout ce qu'on regarde dans la journée, sans changer de page.
  * - La carte du jour : ‹ jour › (« Aujourd'hui · en direct ») et le menu « ⋯ » des recalculs, trois tuiles (ont fini, nouveaux joueurs, score
  *   médian) et leur détail, déplié d'office sur PC : l'entonnoir des parties, les comptes créés, les arrivés, les habitués et les nouveaux, et
- *   d'où viennent les chiffres (figés à une date, ou en direct). Les chiffres d'un jour figé (J-2 et avant) sont ceux de sa photo.
+ *   d'où viennent les chiffres (figés à une date, ou en direct). Les chiffres d'un jour figé (la veille et avant) sont ceux de sa photo.
  * - Le détail du défi du jour : sur PC, une colonne à droite (la répartition des scores, les joueurs du jour, puis les morceaux du plus dur
  *   au plus facile) ; sur téléphone, dans la carte (les joueurs, puis les morceaux, repliés ; pas de répartition).
  * - L'activité des 30 derniers jours (graphique de `ui/charts` ; un clic sur une barre change de jour). « Demain » est dans le rail de Système.

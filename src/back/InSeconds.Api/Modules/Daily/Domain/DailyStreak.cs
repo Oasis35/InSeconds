@@ -34,8 +34,8 @@ public sealed record StreakCompletion(int FreezesUsed, bool FreezeEarned);
 
 /// <summary>
 /// La série d'un joueur et son stock de gels (table <c>streaks</c> : elle n'existe que pour ce mode). Pas de ligne =
-/// aucune série. **Toujours calculée sur la date du défi**, jamais sur la date de la complétion (piège 18) : terminer le défi de la
-/// veille après minuit ne casse pas la série.
+/// aucune série. **Toujours calculée sur la date du défi**, jamais sur la date de la complétion (piège 18) : une partie non finie à
+/// minuit est perdue (pas de fenêtre de grâce), la série ne se règle que sur le jour du défi.
 /// </summary>
 public sealed class DailyStreak
 {

@@ -21,12 +21,12 @@ public class PlaylistsDataTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static PlaylistTrack Track(long id) => new(id, $"Artiste {id}", $"Titre {id}", $"Titre {id}", null);
 
-    private async Task<string> CreateChallengeAsync(Guid creatorId, string playlistTitle = "Ma playlist", int tracks = 5)
+    private async Task<string> CreateChallengeAsync(Guid creatorId, string playlistTitle = "Ma playlist", int tracks = 5, string? originReference = null)
     {
         using var scope = _game.Api.Services.CreateScope();
         var store = scope.ServiceProvider.GetRequiredService<IChallengeStore>();
         var code = ChallengeCode.Generate();
-        store.Add(Challenge.Create(code, creatorId, 123, playlistTitle, null, 11, [.. Enumerable.Range(1, tracks).Select(i => Track(i))], DateTimeOffset.UtcNow));
+        store.Add(Challenge.Create(code, creatorId, 123, playlistTitle, null, 11, [.. Enumerable.Range(1, tracks).Select(i => Track(i))], DateTimeOffset.UtcNow, originReference));
         await scope.ServiceProvider.GetRequiredService<InSecondsDbContext>().SaveChangesAsync(Ct);
         return code;
     }
@@ -71,6 +71,21 @@ public class PlaylistsDataTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(5, challenge.Tracks.Count);
         Assert.Equal((1, "Artiste 1", "Titre 1"), (challenge.Tracks[0].Position, challenge.Tracks[0].Artist, challenge.Tracks[0].Title));
         Assert.DoesNotContain("Bob", System.Text.Json.JsonSerializer.Serialize(export), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Export_UnDefiTireDUnePlaylistSpotify_GardeLeLienDOrigine_UnDefiDeezerNon()
+    {
+        var alice = await _game.NewPlayerAsync("Alice");
+        const string origin = "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M";
+        var spotify = await CreateChallengeAsync(alice.Id, "Depuis Spotify", originReference: origin);
+        var deezer = await CreateChallengeAsync(alice.Id, "Depuis Deezer");
+
+        var export = (await alice.Client.GetFromJsonAsync<PlayerDataExport>("/api/players/me/export", Ct))!;
+
+        var section = ExportReading.Section<PlaylistsDataExport>(export, "playlists");
+        Assert.Equal(origin, section.Challenges.Single(c => c.Code == spotify).OriginReference);
+        Assert.Null(section.Challenges.Single(c => c.Code == deezer).OriginReference);
     }
 
     [Fact]

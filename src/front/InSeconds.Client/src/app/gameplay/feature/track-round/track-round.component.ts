@@ -34,7 +34,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
     @if (phase !== null) {
       <!-- En ligne, toute la manche tient dans une carte (le lecteur, la saisie, puis la révélation du mode) ; son bord s'éclaircit quand
         le mode le demande (les dernières secondes de son chrono). -->
-      <div class="relative flex flex-col" data-testid="track-round" [class.gap-4]="!inline()" [class.gap-3.5]="inline()"
+      <div class="relative flex flex-col" data-testid="track-round" [class.gap-2.5]="!inline()" [class.gap-3.5]="inline()"
         [class.p-3.5]="inline()" [class.inline-frame]="inline()" [class.alert]="inline() && alert()">
         @if (inline() && phase !== 'revealed' && phase !== 'audio-error' && phase !== 'no-preview') {
           <!-- Le coin du mode (son chrono), en haut à droite, au-dessus de la waveform ; pas sur le message d'un extrait illisible. -->

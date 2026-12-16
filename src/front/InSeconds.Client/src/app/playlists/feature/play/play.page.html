@@ -2,7 +2,7 @@
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
-    <header class="pb-4">
+    <header class="pb-2.5">
       <app-brand [homeLink]="!store.isPlaying()" />
       @if (store.isPlaying() && store.challenge(); as challenge) {
         <app-play-header [title]="challenge.title" [coverUrl]="challenge.coverUrl" [currentIndex]="store.currentIndex()" [trackCount]="store.trackCount()" />
@@ -32,7 +32,7 @@
       }
 
       @case ('playing') {
-        <div class="screen-enter flex-1 flex flex-col justify-start pt-2">
+        <div class="screen-enter flex-1 flex flex-col justify-start pt-2.5">
           <app-track-round [result]="store.roundResult()" [showStats]="false" (answered)="onAnswered($event)">
             @if (store.hintsPerChallenge() > 0) {
               <app-hint-bar roundAids [perChallenge]="store.hintsPerChallenge()" [remaining]="store.hintsRemaining()"
@@ -40,6 +40,7 @@
                 [loading]="store.hintLoading()" [error]="store.hintError()" (take)="store.takeHint()" />
             }
             <app-round-score roundScore [score]="store.roundScore()" [breakdown]="store.roundBreakdown()" [deezerTrackId]="store.roundDeezerTrackId()" [lang]="language.current()" />
+            <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation" style="color:var(--text-light)" (click)="confirmAbandon()" data-testid="round-abandon">{{ 'gameplay.common.abandon' | translate }}</button>
             <app-round-next roundNext [last]="store.isLastTrack()" (next)="nextTrack()" />
           </app-track-round>
         </div>
@@ -47,8 +48,8 @@
 
       @case ('ended') {
         <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
-          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()"
-          [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
+          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [countsForRecord]="store.results().length >= store.trackCount()"
+          [accountNudge]="!session.isLinked()" [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
           [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
       }
 
@@ -62,6 +63,7 @@
           <button appButton type="button" size="lg" [block]="true" [disabled]="store.phase() === 'starting'" (click)="play()" data-testid="play-start">
             {{ (store.phase() === 'starting' ? 'playlists.play.starting' : 'playlists.play.start') | translate }}
           </button>
+          <a routerLink="/how-it-works" class="inline-flex min-h-11 items-center justify-center text-sm underline" style="color:var(--text-muted)" data-testid="play-how">{{ 'playlists.play.how' | translate }}</a>
           @if (startFailureKey(); as key) {
             <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="play-start-error">{{ key | translate }}</p>
           }

@@ -74,21 +74,21 @@ test.describe("Accueil : la carte amis", () => {
     await expect(card.locator('[data-testid="friends-card-member"][data-played="true"]')).toHaveCount(1);
     await expect(card.getByTestId('friends-card-score')).toHaveCount(0);
 
-    // Son défi fini, la carte suit : « Aujourd'hui » à droite de l'en-tête et les deux lignes du classement du jour, la sienne marquée.
+    // Son défi fini, la carte suit : les deux lignes du classement du jour, la sienne marquée.
     await page.clock.install({ time: Date.now() });
     await game.playFullGame(new BlindRoundPage(page));
     await expect(card).toHaveAttribute('data-kind', 'revealed');
     await expect(card.getByTestId('friends-card-title')).toHaveText('Les potes');
-    await expect(card.getByTestId('friends-card-day')).toHaveText("Aujourd'hui");
+    await expect(card.getByTestId('friends-card-ranking')).toHaveText(/Classement du jour/);
     await expect(card.getByTestId('friends-card-row')).toHaveCount(2);
     await expect(card.locator('[data-testid="friends-card-row"][data-me="true"]')).toHaveCount(1);
 
-    // « Voir tout le classement » ouvre le classement du jour de ce groupe.
+    // « Classement du jour » ouvre le classement du jour de ce groupe.
     await card.getByTestId('friends-card-ranking').click();
     await expect(page).toHaveURL(new RegExp(`/ranking\\?group=${group.id}&period=today$`));
   });
 
-  test("dans plusieurs groupes : une pastille change le groupe de la carte, que « Voir tout le classement » ouvre", async ({ page }) => {
+  test("dans plusieurs groupes : une pastille change le groupe de la carte, que « Classement du jour » ouvre", async ({ page }) => {
     await loginAsPlayer(page, 'zoe-accueil@e2e.test', 'ZoeAccueil');
     const first = await page.request.post('/api/social/groups', { data: { name: 'Les potes' } });
     const second = await page.request.post('/api/social/groups', { data: { name: 'Le bureau' } });

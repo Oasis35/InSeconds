@@ -74,16 +74,16 @@ public sealed record ArchiveMeResponse(bool Played, int? Score, int? BetterThanP
     public static ArchiveMeResponse None { get; } = new(false, null, null, []);
 }
 
-/// <summary>Un jour publié et ses statistiques : la photo figée (J-2 et avant) ou le calcul en direct (la veille).</summary>
+/// <summary>Un jour publié et ses statistiques : la photo figée, ou le calcul en direct de la veille entre minuit et la tâche de nuit (0 h 05).</summary>
 public sealed record ArchiveDay(DateOnly Date, int ChallengeId, DayStatsPayload Stats);
 
 /// <summary>
-/// Les réponses des jours passés (#407) : publiées **dès le lendemain**, jamais le jour même. La veille est calculée en direct (une partie peut
-/// encore s'y finir, piège 18), J-2 et avant sont lus dans la photo figée. Même règle de calcul que l'admin (<see cref="DayStatsCalculator"/>).
+/// Les réponses des jours passés (#407) : publiées **dès le lendemain**, jamais le jour même. La veille se lit dans la photo figée par la tâche de
+/// nuit (0 h 05, piège 18), calculée en direct d'ici là. Même règle de calcul que l'admin (<see cref="DayStatsCalculator"/>).
 /// </summary>
 public static class ChallengeArchive
 {
-    /// <summary>Cache de la veille : ses chiffres bougent encore un peu (une partie peut s'y finir).</summary>
+    /// <summary>Cache de la veille : ses chiffres peuvent encore bouger (le calcul en direct jusqu'à 0 h 05, un recalcul de l'admin ensuite).</summary>
     public const string YesterdayCacheControl = "public, max-age=300";
 
     /// <summary>Cache d'un jour figé : il ne change plus, sauf recalcul de l'admin.</summary>

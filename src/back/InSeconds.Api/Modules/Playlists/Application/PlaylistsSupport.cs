@@ -123,16 +123,17 @@ public sealed record PlaylistAdditionExport(string Artist, string Title, DateTim
 
 /// <summary>Une partie jouée par le joueur : le défi (son lien), l'état, le score et le verdict de chaque morceau ; jamais le texte tapé.</summary>
 public sealed record PlaySessionExport(
-    string ChallengeCode, bool Completed, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int TotalScore, IReadOnlyList<PlayAnswerExport> Answers);
+    string ChallengeCode, bool Completed, bool Abandoned, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int TotalScore, IReadOnlyList<PlayAnswerExport> Answers);
 
 public sealed record PlayAnswerExport(
     int Position, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, int HintLevel, DateTimeOffset AnsweredAt);
 
 /// <param name="Code">Le lien du défi.</param>
 /// <param name="PlaylistTitle">Le titre de la playlist Deezer d'où il vient, ou le nom que le créateur a donné à sa playlist faite à la main.</param>
+/// <param name="OriginReference">Le lien public de la playlist Spotify d'où le défi a été tiré ; absent pour une playlist Deezer ou faite à la main.</param>
 /// <param name="Tracks">Les morceaux tirés (artiste et titre), dans l'ordre.</param>
 public sealed record PlaylistChallengeExport(
-    string Code, string PlaylistTitle, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);
+    string Code, string PlaylistTitle, string? OriginReference, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, IReadOnlyList<PlaylistTrackExport> Tracks);
 
 public sealed record PlaylistTrackExport(int Position, string Artist, string Title);
 
@@ -242,11 +243,11 @@ internal static class PlaylistsProblems
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.HintLimitReached, "Tous les indices de ce défi sont pris.");
 
     /// <summary>Pourquoi on ne peut pas agir sur ce morceau maintenant, ou rien si c'est le morceau en cours.</summary>
-    public static ProblemDetails? ForTurn(PlayTurn turn) => turn switch
+    public static ProblemDetails? ForTurn(TrackTurn turn) => turn switch
     {
-        PlayTurn.Current => null,
-        PlayTurn.AlreadyAnswered => AlreadyAnswered(),
-        PlayTurn.NotYet => TrackLockNotReleased(),
+        TrackTurn.Current => null,
+        TrackTurn.AlreadyAnswered => AlreadyAnswered(),
+        TrackTurn.NotYet => TrackLockNotReleased(),
         _ => InvalidAnswer(),
     };
 

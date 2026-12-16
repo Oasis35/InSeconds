@@ -11,7 +11,7 @@ paths:
 
 ## Mécanisme (`InSeconds.Api/Infrastructure/Settings`)
 
-- Table `infra.settings` : `key` = chemin de configuration complet (`Daily:GuessTimerSeconds`), `value` en `jsonb`. `DatabaseSettingsConfigurationProvider` l'aplatit dans `IConfiguration` (`SettingsJsonFlattener` : objet → `clé:propriété`, tableau → `clé:0`, `clé:1`…). Il n'ignore que « base, schéma ou table absents » ; toute autre erreur SQL empêche le démarrage (piège 8).
+- Table `infra.settings` : `key` = chemin de configuration complet (`Daily:RetryScorePercent`), `value` en `jsonb`. `DatabaseSettingsConfigurationProvider` l'aplatit dans `IConfiguration` (`SettingsJsonFlattener` : objet → `clé:propriété`, tableau → `clé:0`, `clé:1`…). Il n'ignore que « base, schéma ou table absents » ; toute autre erreur SQL empêche le démarrage (piège 8).
 - Lecture par `IOptionsMonitor<T>` : **tout est relu à chaud**. Écrire : `SettingsStore.SetAsync(key, value)` (upsert puis rechargement ; appelant `[NonTransactional]`). Après une écriture SQL directe : `ISettingsReloader.Reload()`.
 - Ajouter un réglage = une propriété avec sa valeur par défaut, aucune ligne en base. **Pas de valeur initiale sur une liste ou un dictionnaire** (le binder ajoute les éléments lus à ceux de la valeur initiale : défaut dans une propriété `Effective…`, seule lue par le code). **Pas de clé de dictionnaire décimale** (le binder laisse le dictionnaire vide sans erreur : liste d'objets, comme `DurationScores`) ; clés `string`, entières ou `enum` permises.
 - Contrôle : `DailyOptionsStartupCheck` (`DailyOptionsChecks.Problems`) refusent le démarrage sur une valeur incohérente ; à chaud, la valeur fautive retombe sur le défaut (`DailyRules`, `SocialRules`), erreur journalisée une fois par valeur. Un réglage du jeu changé ne fait jamais tomber une partie en cours.
@@ -24,7 +24,6 @@ paths:
 |---|---|---|
 | `Daily:TracksPerChallenge` | `5` | au moins 1 ; ne change que les défis à venir (piège 38) |
 | `Daily:TrackCooldownPoolPercent` | `75` | 10 à 90 ; cooldown en jours = ⌊ jouables × part ÷ `TracksPerChallenge` ⌋, recalculé à chaque tirage ; modifiable depuis l'admin |
-| `Daily:GuessTimerSeconds` | `20` | exposé au front, appliqué nulle part |
 | `Daily:AllowedDurationsSeconds` | `[0.5,1,1.5,2,3,5,10]` | positifs, moins de 100 s, deux décimales au plus (`numeric(4,2)`) |
 | `Daily:DurationScores` | `[{"seconds":0.5,"score":1000},{"seconds":1,"score":850},{"seconds":1.5,"score":700},{"seconds":2,"score":550},{"seconds":3,"score":400},{"seconds":5,"score":250},{"seconds":10,"score":100}]` | liste d'objets ; secondes positives, points non négatifs |
 | `Daily:RetryScorePercent` | `70` | 0 à 100 ; part du score de la seconde tentative, 0 la désactive (piège 51) |
@@ -33,6 +32,9 @@ paths:
 | `Daily:StreakFreezeEveryDays` / `StreakFreezeMax` / `StreakLostNudgeMinDays` | `7` / `2` / `2` | non négatifs ; 0 jour : aucun gel gagné |
 | `Playlists:RefreshOnOpenAfterMinutes` / `RefreshOnOpenMax` / `RefreshQueueMax` / `RefreshSpacingMs` | `5` / `5` / `200` / `150` | 0 à 1440 (0 : plus de vérification à l'ouverture, plus de ▶ à frais) / 1 à 20 / 10 à 2000 / 50 à 2000 ; hors bornes : le défaut (`PlaylistsRules`) ; voir `.claude/rules/back/playlists.md` |
 | `Playlists:TracksPerChallenge` / `MaxChallengesPerPlayer` / `PurgeAfterDays` / `MaxPlaylistTracksRead` / `SmallPlaylistTracks` | `5` / `100` / `90` / `1200` / `15` | 1 à 10 / 1 à 500 / 7 à 365 / 10 à 1200 (plafond dur du client Deezer, lecture par pages de 200) / 0 à 100 (0 : jamais de ligne « petite playlist ») ; hors bornes : le défaut (`PlaylistsRules`) ; le minimum de morceaux jouables d'une playlist est `TracksPerChallenge` |
+| `Security:OriginCheck:Mode` | `Observe` | `Off` / `Observe` / `Enforce` (autre valeur : `Observe`) ; contrôle d'origine des POST, PUT, PATCH et DELETE sous `/api` (hors `/api/csp-reports`), relu à chaud : `Observe` journalise (1120, Warning) sans bloquer, `Enforce` refuse (403 `common.forbidden`) ; passer en `Enforce` quand le journal 1120 ne montre plus que des origines étrangères (piège 22) |
+| `Deezer:RequestBudgetEnabled` / `RequestsPerWindow` / `RequestWindowSeconds` / `MaxQueuedRequests` | `true` / `35` / `5` / `14` | 1 à 1000 / 1 à 60 / 0 à 200 ; hors bornes : le défaut (`DeezerOptions.Effective…`) ; budget d'appels à l'API de Deezer, relu à chaud (piège 16) ; `false` le coupe ; staging : `RequestsPerWindow` à 10 |
+| `Deezer:PreviewCacheEnabled` / `PreviewMinRemainingMinutes` | `true` / `12` | 1 à 14 ; hors bornes : le défaut ; mémoire des adresses d'extrait selon leur expiration (piège 14), `false` la coupe |
 | `Deezer:CacheSlidingHours` / `CacheMaxHours` | `14` / `48` | 1 à 168 / de la durée glissante à 720 ; hors bornes : le défaut (`DeezerOptions.EffectiveCache`) ; durée du cache des recherches et des playlists : sans lecture, puis plafond après écriture |
 | `Social:MaxMembersPerGroup` / `MaxGroupsPerPlayer` / `MaxNameLength` | `15` / `5` / `24` | 2 à 100 / 1 à 50 / 3 à 40 ; hors bornes : défaut |
 | `Players:ReservedContains` / `ReservedWords` / `ReservedExact` | listes de départ de `ReservedNameDefaults` | listes de termes ; une liste renseignée remplace celle de départ en entier, une liste vide la garde ; relues à chaud (voir `players-auth.md`) |

@@ -66,6 +66,29 @@ public class MyPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UneLigne_DitLesMorceauxVus_LeSurN_EtLesNouveauxTitres()
+    {
+        _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        var alice = await NewTesterAsync("Alice");
+        var first = await CreateAsync(alice);
+
+        var line = Assert.Single((await MineAsync(alice)).Playlists);
+        Assert.Equal((5, 20, (int?)null), (line.SeenTracks, line.PlayableTracks, line.NewTracks));
+
+        // Un nouveau tirage préfère les jamais vus : dix morceaux distincts.
+        var second = (await (await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        Assert.Equal(10, Assert.Single((await MineAsync(alice)).Playlists).SeenTracks);
+
+        // La vérification silencieuse a vu Deezer passer à 32 titres : douze nouveaux depuis le dernier tirage.
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 32");
+        Assert.Equal(12, Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+
+        // Un nouveau tirage relit la playlist : plus rien de nouveau tant que Deezer ne bouge plus.
+        await alice.Client.PostAsync($"/api/playlists/{second.Code}/redraw", null, Ct);
+        Assert.Null(Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+    }
+
+    [Fact]
     public async Task LesPlaylistsDeLOrigineDifferente_ONtLeurGenre_EtLaPlusRecenteVientEnPremier()
     {
         var alice = await NewTesterAsync("Alice");

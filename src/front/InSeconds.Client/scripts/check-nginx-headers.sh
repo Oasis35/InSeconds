@@ -154,7 +154,7 @@ for path in / /i18n/fr.json /ngsw.json; do
 done
 if [[ -n "$js_file" ]]; then
   csp=$(header "/$js_file" content-security-policy-report-only)
-  for fragment in "script-src 'self' https://static.cloudflareinsights.com;" "img-src 'self' data: blob: https://*.dzcdn.net https://i.scdn.co;" "connect-src 'self' https://api.inseconds.cc https://*.dzcdn.net https://i.scdn.co https://static.cloudflareinsights.com https://api.github.com;" "media-src 'self' blob: https://*.dzcdn.net;" "frame-src https://www.youtube-nocookie.com;" "object-src 'none'" "frame-ancestors 'none'; report-uri https://api.inseconds.cc/api/csp-reports; report-to csp"; do
+  for fragment in "script-src 'self' https://static.cloudflareinsights.com;" "img-src 'self' data: blob: https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com;" "connect-src 'self' https://api.inseconds.cc https://*.dzcdn.net https://i.scdn.co https://*.spotifycdn.com https://static.cloudflareinsights.com https://api.github.com;" "media-src 'self' blob: https://*.dzcdn.net;" "frame-src https://www.youtube-nocookie.com;" "object-src 'none'" "frame-ancestors 'none'; report-uri https://api.inseconds.cc/api/csp-reports; report-to csp"; do
     if [[ "$csp" != *"$fragment"* ]]; then
       echo "FAIL /$js_file: la CSP ne contient pas \"$fragment\" ($csp)"
       fail=1
@@ -197,13 +197,13 @@ if grep -qE ' on(load|click|error)=' <<<"$index"; then
   fail=1
 fi
 
-# Prérendu (construction) : la racine et les pages légales arrivent déjà rendues ; toute autre adresse reçoit la coquille vide
+# Prérendu (construction) : la racine, les pages légales et « Comment ça marche » arrivent déjà rendues ; toute autre adresse reçoit la coquille vide
 # (index.csr.html), sinon le texte de l'accueil clignoterait avant la page demandée.
 if ! grep -q 'le blind test musical du jour</p>' <<<"$index"; then
   echo "FAIL /: texte prérendu de l'accueil absent"
   fail=1
 fi
-for page in /legal /privacy; do
+for page in /legal /privacy /how-it-works; do
   if ! curl -sS "$BASE$page" | grep -q 'ng-server-context="ssg"'; then
     echo "FAIL $page: page prérendue absente (coquille vide servie)"
     fail=1

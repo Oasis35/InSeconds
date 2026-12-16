@@ -24,7 +24,7 @@ paths:
 ## Erreurs (`Errors/`)
 
 - `ProblemDetailsSetup` : tout ProblemDetails porte `code` et `traceId` ; un 500 a un titre générique, ni `detail` ni exception (S12). `ApiProblem.Of` fabrique un problème avec son code ; `ErrorCodes` porte les `common.*`.
-- `POST /api/client-errors` (`ReportClientErrorEndpoint`, hors client généré : `[ExcludeFromDescription]`) : public, limité par IP, bornes du validateur ; journalisé par `ClientErrorLog` avec un message stable (filtres « Erreur front » des tableaux Grafana) ; `Device` vient de `DeviceLabel`, **jamais le `User-Agent` brut** ; query string et fragment retirés de l'URL côté serveur ; retours à la ligne neutralisés.
+- `POST /api/client-errors` (`ReportClientErrorEndpoint`, hors client généré : `[ExcludeFromDescription]`) : public, limité par IP, bornes du validateur ; journalisé par `ClientErrorLog` avec un message stable (filtres « Erreur front » des tableaux Grafana) ; `Device` vient de `DeviceLabel`, **jamais le `User-Agent` brut** ; query string et fragment retirés de l'URL côté serveur ; retours à la ligne et autres caractères de contrôle neutralisés, codes de lien masqués dans le message et la pile (`SecretPaths.MaskText`). `/api/client-errors` et `/api/csp-reports` lisent au plus 64 Ko (`PublicBodyLimitMiddleware`, placé après la gestion des erreurs, qui rend lui-même le 413).
 - `POST /api/csp-reports` (`ReportCspViolationEndpoint`, `CspReportParser`) : rapports envoyés par le navigateur, deux formats lus sans se fier au `Content-Type`, corps borné, extensions du navigateur écartées, **toujours 204** ; journalisé par `ClientErrorLog` (source `csp`), sans query string.
 
 ## Télémétrie (`InSeconds.Infrastructure/Observability`)
@@ -39,6 +39,9 @@ paths:
 
 - Proxies de confiance : piège 27 et 34 (`TrustedProxyNetworks`, `ForwardLimit = null`).
 - Rate limiting : fenêtres glissantes par IP réelle ou par joueur (`PartitionBy`), noms et limites dans `RateLimitPolicies` / `RateLimitingServiceCollectionExtensions.Limits` (stables : le front et les tests les citent). L'identifiant du joueur est fourni par l'API (claim `player_id`) ; sans joueur, une limite par joueur retombe sur l'IP. Refus : 429 `common.too_many_requests`, **sans `Retry-After`** (le code le pose seulement si le limiteur donne un délai, ce que la fenêtre glissante sans file d'attente ne fait pas : aucune des 16 politiques n'en envoie, `RateLimitPoliciesTests` ; le front ne le lit pas), et un journal `RateLimited: <route>` (`RateLimitLog`, jamais l'IP ni le joueur) pour voir qui se heurte à une limite avant de la resserrer. Les routes de la partie du jour (`daily-start`, `daily-answer`) ont des limites très larges, par joueur. `RateLimiting:Enabled=false` en test : les politiques restent posées, rien n'est limité.
+- **Plafond par IP** (`IpCapAttribute`, `IpCaps`, `GlobalLimiter` de `RateLimitingServiceCollectionExtensions.IpCapLimiter`) : une route peut porter, en plus de sa politique (une seule par route), un plafond par IP lu sur l'endpoint ; `IpCaps.Start` (300 par 10 min) sur le démarrage d'une partie du Daily et d'un défi sur playlist, que les limites par joueur ne bornent pas face à des invités jetables (chaque départ interroge Deezer, piège 16). Même refus 429, même journal, coupé avec `RateLimiting:Enabled=false`. Tests : `IpCapLimiterTests`.
+- Contrôle d'origine (`OriginCheckMiddleware`, après le CORS) : voir `players-auth.md` et le réglage `Security:OriginCheck:Mode`.
+- Clients HTTP Deezer et Spotify : `RemoveAllLoggers()` (le journal de la plateforme écrit l'URL complète, donc le texte d'une recherche, piège 36) ; Deezer ne suit jamais une redirection (`AllowAutoRedirect = false`).
 - CORS (`CorsSetup`) : origines dans `Cors:AllowedOrigins`, aucune par défaut (dev et E2E passent par le proxy d'`ng serve`).
 - En-têtes (`SecurityHeaders`, S15) : posés au démarrage de la réponse, donc aussi sur les erreurs ; `Cache-Control: no-store` partout sauf si la route pose le sien ; `/jobs` a sa propre CSP.
 - Emails (`Email/`) : les modules ne voient que `IEmailSender`. `RedirectingEmailSender` obligatoire au staging (`EmailRedirect:To`, l'API refuse de démarrer sans) ; jamais l'adresse dans un journal, ni celle qu'un message d'erreur de Brevo pourrait citer.
@@ -53,3 +56,8 @@ paths:
 ## Opérations (`Operations/`)
 
 `GET /api/admin/system` : commit de l'API (`BuildInfo`) et état des sauvegardes lu dans `infra.backup_runs` (`BackupRun`). Cette table est écrite par `record_run` de `deploy/infra/backup-common.sh`, hors de l'API : **une colonne changée doit suivre dans ce script** (`MigrationTests/BackupScriptsTests`).
+
+## Verrous consultatifs PostgreSQL
+
+- **Deux espaces de clés** : les verrous de transaction à deux entiers (`pg_advisory_xact_lock(espace, clé)`, un `*LockNamespace` par usage, constante privée du store) et les verrous de session à clé unique de 64 bits (`SessionLockKeys`, pour un traitement long sur une connexion à part : formes d'onde, « tout recalculer » des stats). Ils ne se croisent jamais ; dans chaque espace, deux usages ne partagent jamais une clé. Test : `AdvisoryLockKeysTests`.
+- **Un verrou de session se prend par `SessionAdvisoryLock.TryAcquireAsync`** : le déverrouillage est explicite (`pg_advisory_unlock`), car Npgsql ne réinitialise une connexion rendue au pool qu'à sa réutilisation et fermer la connexion laisserait le verrou tenu par la connexion qui dort au pool. Un nouveau verrou de session ajoute sa clé à `SessionLockKeys`.

@@ -112,7 +112,7 @@ public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Tit
 /// <param name="Title">Le titre de la playlist, brut : un mode qui l'affiche le filtre lui-même.</param>
 /// <param name="AnnouncedTrackCount">Le nombre de morceaux que Deezer annonce, jouables ou non.</param>
 /// <param name="Tracks">Les morceaux jouables lus (au plus le plafond demandé).</param>
-/// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c> ou <c>i.scdn.co</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
+/// <param name="CoverUrl">L'adresse de l'image de la playlist (https, <c>*.dzcdn.net</c> ou <c>i.scdn.co</c> ou <c>*.spotifycdn.com</c>), jamais l'image ; <c>null</c> sans image. Une mosaïque de pochettes de ses morceaux est possible.</param>
 /// <param name="Origin">D'où vient une playlist convertie depuis un autre service (ses morceaux ont été retrouvés chez Deezer), sinon <c>null</c>. <see cref="PlaylistId"/> n'est alors qu'un identifiant stable dérivé de la source (négatif).</param>
 /// <param name="SourceTracks">Combien de morceaux la lecture de Spotify a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>

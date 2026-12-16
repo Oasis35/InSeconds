@@ -91,12 +91,12 @@ describe('ProfileStore', () => {
       expect(api.requestEmailChange).not.toHaveBeenCalled();
     });
 
-    it('garde l\'erreur d\'une adresse déjà utilisée', async () => {
-      setup({ requestEmailChange: vi.fn(async () => Promise.reject(problem(409, 'players.email_taken'))) });
+    it('garde l\'erreur renvoyée par l\'API', async () => {
+      setup({ requestEmailChange: vi.fn(async () => Promise.reject(problem(400, 'players.same_email'))) });
 
       await store.requestEmailChange('autre@example.com');
 
-      expect(store.emailStatus()).toMatchObject({ error: { code: 'players.email_taken' } });
+      expect(store.emailStatus()).toMatchObject({ error: { code: 'players.same_email' } });
     });
 
     it('revient au repos quand le joueur retape', async () => {

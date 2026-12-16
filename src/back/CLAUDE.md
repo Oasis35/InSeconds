@@ -117,9 +117,10 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 1006, 1008 à 1010, 1012, 1013 | `PlayersLog` | connexion, effacement, purge, pseudo remis à zéro, droits donnés ou retirés |
 | 1007, 1011 | `EmailLog` | emails (`InSeconds.Infrastructure`) |
 | 11xx | `ClientErrorLog` | erreurs du front et rapports CSP |
+| 1120 | `OriginLog` | requête qui écrit depuis une origine inconnue (méthode, route masquée, origine tronquée ; `InSeconds.Api/Infrastructure/Security`) |
 | 1110 | `RateLimitLog` | requête refusée par une limite (la route seulement, `InSeconds.Infrastructure`) |
 | 1200 à 1209, 1230 à 1239, 1243 à 1245 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification) |
-| 1210 à 1227 | `DeezerLog` | client Deezer |
+| 1210 à 1229 | `DeezerLog` | client Deezer (1228 : budget d'appels épuisé, 1229 : adresse d'extrait sans date d'expiration) |
 | 1240 à 1242 | `YouTubeLog` | client YouTube |
 | 1800 à 1812 | `SocialLog` | groupes, classement |
 

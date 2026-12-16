@@ -27,7 +27,7 @@ test.describe('Profil', () => {
 
     // En pleine manche, un toucher par erreur ouvrirait la confirmation de sortie : ni barre ni accès de l'en-tête (#318).
     await game.clickStart();
-    await expect(page.getByText('Piste 1 / 5')).toBeVisible();
+    await game.expectTrack(1);
     await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
     await expect(page.locator('app-account-link a')).toHaveCount(0);
   });

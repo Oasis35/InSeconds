@@ -239,6 +239,65 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_sessions"));
     }
 
+    // --- abandonner ---
+
+    private Task<HttpResponseMessage> AbandonAsync(int sessionId, HttpClient? client = null) =>
+        (client ?? _player.Client).PostAsync($"/api/playlists/sessions/{sessionId}/abandon", null, Ct);
+
+    [Fact]
+    public async Task Abandon_ClosLaPartie_GardeLeScoreDesMorceauxRepondus_EtLaPartieNeSeReprendPlus()
+    {
+        var first = await StartAsync();
+        var answered = await AnswerRightAsync(first.SessionId, 1);
+        await ListenAsync(first.SessionId, 2, 3m);
+
+        var abandoned = await AbandonAsync(first.SessionId);
+        Assert.Equal(HttpStatusCode.NoContent, abandoned.StatusCode);
+
+        var reopened = await StartAsync();
+        Assert.Equal((first.SessionId, true, true), (reopened.SessionId, reopened.IsResuming, reopened.IsCompleted));
+        Assert.Empty(reopened.Tracks);
+        Assert.Null(reopened.CurrentTrack);
+        var kept = Assert.Single(reopened.CompletedAnswers);
+        Assert.Equal((1, answered.Score), (kept.Position, kept.Score));
+        Assert.Equal(answered.Score, reopened.TotalScore);
+        Assert.Equal((short)2, await _game.Api.ScalarAsync<short>("SELECT status FROM playlists.play_sessions"));
+    }
+
+    [Fact]
+    public async Task Abandon_UnePartieAbandonnee_NeRepondPlus_NiNeSAbandonneDeuxFois()
+    {
+        var first = await StartAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await AbandonAsync(first.SessionId)).StatusCode);
+
+        var again = await AbandonAsync(first.SessionId);
+        var late = await AnswerAsync(first.SessionId, 1, 1m, "Artiste 1", "Titre 1");
+
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.AlreadyPlayed, await CodeOfAsync(again));
+        Assert.Equal(PlaylistsErrorCodes.AlreadyPlayed, await CodeOfAsync(late));
+    }
+
+    [Fact]
+    public async Task Abandon_LaPartieDUnAutreJoueur_EstInconnue_404()
+    {
+        var first = await StartAsync();
+
+        var refused = await AbandonAsync(first.SessionId, _creator.Client);
+
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        Assert.Equal(PlaylistsErrorCodes.SessionNotFound, await CodeOfAsync(refused));
+        Assert.Equal((short)0, await _game.Api.ScalarAsync<short>("SELECT status FROM playlists.play_sessions"));
+    }
+
+    [Fact]
+    public async Task Abandon_SansIdentite_401()
+    {
+        var response = await _anonymous.PostAsync("/api/playlists/sessions/1/abandon", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task Demarrage_ChaqueJoueurALaSienne()
     {
@@ -257,6 +316,31 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     {
         Assert.False((await StartAsync()).CanRedraw);
         Assert.True((await StartAsync(_creator.Client)).CanRedraw);
+    }
+
+    [Fact]
+    public async Task Demarrage_LeCreateurVoitOuEnEstSurLaPlaylist_UnAmiNenVoitRien()
+    {
+        var mine = await StartAsync(_creator.Client);
+
+        Assert.Equal((5, (int?)null, (int?)null), (mine.Progress!.SeenTracks, mine.Progress.PlayableTracks, mine.Progress.PreviousBest));
+        Assert.Null((await StartAsync()).Progress);
+    }
+
+    [Fact]
+    public async Task Demarrage_LeRecordDuCreateur_ExclutLaPartieDuDefiCourant_EtVientDesAutresParties()
+    {
+        var first = await StartAsync(_creator.Client);
+        for (var position = 1; position <= 5; position++)
+            Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(first.SessionId, position, 1m, $"Artiste {position}", $"Titre {position}", _creator.Client)).StatusCode);
+        var other = await AddChallengeAsync(_creator.Id);
+
+        var again = await (await StartRawAsync(_creator.Client, other)).Content.ReadFromJsonAsync<StartPlaylistSessionResponse>(Ct);
+
+        Assert.Equal(850 * 5, again!.Progress!.PreviousBest);
+        // Les mêmes cinq morceaux sur la même playlist : toujours cinq morceaux vus, et la partie du défi qu'on rouvre ne compte pas dans son propre « avant ».
+        Assert.Equal(5, again.Progress.SeenTracks);
+        Assert.Null((await StartAsync(_creator.Client)).Progress!.PreviousBest);
     }
 
     // --- répondre ---

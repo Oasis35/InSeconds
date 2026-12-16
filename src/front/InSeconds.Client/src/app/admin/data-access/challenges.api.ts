@@ -27,7 +27,7 @@ export class ChallengesApi {
     return toChallengeStats(await firstValueFrom(this.client.recomputeDayStats(day)));
   }
 
-  /** Refait la photo figée de tous les jours terminés (J-2 et avant) : rend les jours refaits et ceux en échec. */
+  /** Refait la photo figée de tous les jours terminés (la veille et avant) : rend les jours refaits et ceux en échec. */
   async recomputeAll(): Promise<RecomputeAllResult> {
     const response = await firstValueFrom(this.client.recomputeAllDayStats());
     return { recomputed: response.recomputed, failed: response.failed.map(toDay) };

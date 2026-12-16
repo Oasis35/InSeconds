@@ -11,8 +11,8 @@ using static InSeconds.IntegrationTests.Daily.DailyApi;
 namespace InSeconds.IntegrationTests.Daily;
 
 /// <summary>
-/// Les réponses des jours passés (#407) : publiées dès le lendemain, jamais le jour même ; la veille calculée en direct, J-2 et avant lus dans la
-/// photo figée. Que des pourcentages, et rien sous 5 joueurs ; la partie du joueur passe par une route à part, jamais mise en cache.
+/// Les réponses des jours passés (#407) : publiées dès le lendemain, jamais le jour même ; la veille et avant lues dans la photo figée (la veille
+/// calculée en direct entre minuit et 0 h 05). Que des pourcentages, et rien sous 5 joueurs ; la partie du joueur passe par une route à part, jamais mise en cache.
 /// </summary>
 public class ChallengeArchiveTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -274,12 +274,13 @@ public class ChallengeArchiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/xml", response.Content.Headers.ContentType?.MediaType);
         var front = _game.Api.Services.GetRequiredService<IOptions<AppOptions>>().Value;
-        // lastmod : aujourd'hui pour le jeu, rien pour les pages légales, la date de calcul de la photo pour un jour figé, aujourd'hui sinon.
+        // lastmod : aujourd'hui pour le jeu, rien pour les pages fixes autres que le jeu, la date de calcul de la photo pour un jour figé, aujourd'hui sinon.
         Assert.Equal(
             [
                 (front.Link("/"), $"{Today:yyyy-MM-dd}"),
                 (front.Link("/legal"), null),
                 (front.Link("/privacy"), null),
+                (front.Link("/how-it-works"), null),
                 (front.Link($"/history/daily/{Yesterday:yyyy-MM-dd}"), $"{Today:yyyy-MM-dd}"),
                 (front.Link($"/history/daily/{Frozen:yyyy-MM-dd}"), $"{Today:yyyy-MM-dd}"),
                 (front.Link($"/history/daily/{older:yyyy-MM-dd}"), $"{older.AddDays(2):yyyy-MM-dd}"),
