@@ -1,5 +1,4 @@
 using FluentValidation;
-using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using Microsoft.AspNetCore.Mvc;
@@ -10,56 +9,18 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
-// Ce que l'admin règle et fait du vote : les seuils, soumettre des candidats du sas au vote ou les en retirer. Les totaux des
+// Ce que l'admin fait du vote : soumettre des candidats du sas au vote ou les en retirer (les seuils sont dans la page Réglages). Les totaux des
 // voix sont dans la liste du sas (`ListCandidatesEndpoint`). Les routes `/api/admin*` reçoivent la policy Admin toutes seules.
 
-/// <param name="MaxOpen">Le plafond de morceaux soumis au vote en même temps.</param>
-/// <param name="MinVotes">Le nombre de voix à partir duquel un résultat est montré.</param>
 /// <param name="Open">Les morceaux soumis au vote en ce moment.</param>
-public sealed record VotesSettingsResponse(int MaxOpen, int MinVotes, int Open);
+public sealed record VotesSummaryResponse(int Open);
 
-public static class GetVotesSettingsEndpoint
+public static class GetVotesSummaryEndpoint
 {
-    /// <summary><c>GET /api/admin/catalogue/votes/settings</c> : le plafond, le minimum de voix et le nombre de morceaux au vote.</summary>
-    [WolverineGet("/api/admin/catalogue/votes/settings", OperationId = "getVotesSettings")]
-    public static async Task<VotesSettingsResponse> Get(IOptionsMonitor<VoteOptions> options, ICatalogueQueries queries, CancellationToken ct)
-    {
-        var settings = options.CurrentValue;
-        return new VotesSettingsResponse(settings.EffectiveMaxOpen, settings.EffectiveMinVotes, await queries.CountOpenVotesAsync(ct));
-    }
-}
-
-public sealed record UpdateVotesSettings(int MaxOpen, int MinVotes);
-
-public sealed class UpdateVotesSettingsValidator : AbstractValidator<UpdateVotesSettings>
-{
-    public const int MaxOpenLimit = 200;
-    public const int MinVotesLimit = 50;
-
-    public UpdateVotesSettingsValidator()
-    {
-        RuleFor(x => x.MaxOpen).InclusiveBetween(1, MaxOpenLimit);
-        RuleFor(x => x.MinVotes).InclusiveBetween(1, MinVotesLimit);
-    }
-}
-
-public sealed record VotesSwitchResponse(int MaxOpen, int MinVotes);
-
-public static class UpdateVotesSettingsEndpoint
-{
-    /// <summary>
-    /// <c>PUT /api/admin/catalogue/votes/settings</c> <c>{ maxOpen, minVotes }</c> : le plafond (1 à 200) et le minimum de
-    /// voix (1 à 50). Pris en compte tout de suite. **Non transactionnelle** : l'écriture recharge la source des réglages, qui doit voir la ligne
-    /// déjà enregistrée. Baisser le plafond ne retire aucun morceau du vote : il bloque seulement les nouvelles soumissions.
-    /// </summary>
-    [NonTransactional]
-    [WolverinePut("/api/admin/catalogue/votes/settings", OperationId = "updateVotesSettings")]
-    public static async Task<VotesSwitchResponse> Put(UpdateVotesSettings request, [NotBody] SettingsStore settings, CancellationToken ct)
-    {
-        await settings.SetAsync($"{VoteOptions.Section}:{nameof(VoteOptions.MaxOpen)}", request.MaxOpen, ct);
-        await settings.SetAsync($"{VoteOptions.Section}:{nameof(VoteOptions.MinVotes)}", request.MinVotes, ct);
-        return new VotesSwitchResponse(request.MaxOpen, request.MinVotes);
-    }
+    /// <summary><c>GET /api/admin/catalogue/votes/summary</c> : le nombre de morceaux au vote, pour l'écran Sources.</summary>
+    [WolverineGet("/api/admin/catalogue/votes/summary", OperationId = "getVotesSummary")]
+    public static async Task<VotesSummaryResponse> Get(ICatalogueQueries queries, CancellationToken ct) =>
+        new(await queries.CountOpenVotesAsync(ct));
 }
 
 /// <param name="Open">Vrai : les soumettre au vote ; faux : les en retirer (leurs voix sont gardées).</param>

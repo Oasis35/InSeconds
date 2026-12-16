@@ -10,7 +10,9 @@ namespace InSeconds.IntegrationTests.Catalogue;
 /// </summary>
 public class ContributionAdminTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    private const string Settings = "/api/admin/catalogue/contributions/settings";
+    private const string Summary = "/api/admin/catalogue/contributions/summary";
+    // Les réglages se règlent par le moteur de la page Réglages.
+    private const string EnabledSetting = "/api/admin/settings/Catalogue:Contributions:Enabled";
 
     private CatalogueApi _app = null!;
 
@@ -131,7 +133,7 @@ public class ContributionAdminTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var contributor = await NewContributorAsync();
         var anonymous = _app.Api.CreateClient();
-        var urls = new[] { Settings, $"/api/admin/catalogue/contributors/{contributor.Id}" };
+        var urls = new[] { Summary, $"/api/admin/catalogue/contributors/{contributor.Id}" };
 
         foreach (var url in urls)
         {
@@ -139,11 +141,11 @@ public class ContributionAdminTests(PostgresFixture postgres) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Forbidden, (await contributor.Client.GetAsync(url, Ct)).StatusCode);
         }
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await contributor.Client.PutAsJsonAsync(Settings, new UpdateContributionsSettings(true, 50), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await contributor.Client.PutAsJsonAsync(EnabledSetting, new { value = true }, Ct)).StatusCode);
     }
 
     [Fact]
-    public async Task Reglages_RendentLInterrupteurLePlafondEtLeResume()
+    public async Task Resume_RendLInterrupteurLesContributeursEtLesPropositionsDeLaSemaine()
     {
         var contributor = await NewContributorAsync();
         await NewContributorAsync();
@@ -151,39 +153,25 @@ public class ContributionAdminTests(PostgresFixture postgres) : IAsyncLifetime
         _app.Time.Advance(TimeSpan.FromDays(8));
         await ProposeAsync(contributor.Client, 122);
 
-        var settings = (await _app.Admin().GetFromJsonAsync<ContributionsSettingsResponse>(Settings, Ct))!;
+        var summary = (await _app.Admin().GetFromJsonAsync<ContributionsSummaryResponse>(Summary, Ct))!;
 
-        Assert.True(settings.Enabled);
-        Assert.Equal(100, settings.MaxSasToTreat);
-        Assert.Equal(2, settings.Contributors);
+        Assert.True(summary.Enabled);
+        Assert.Equal(2, summary.Contributors);
         // Seule la proposition de la semaine compte : la première date de 8 jours.
-        Assert.Equal(1, settings.ProposalsThisWeek);
+        Assert.Equal(1, summary.ProposalsThisWeek);
     }
 
     [Fact]
-    public async Task Reglages_SontPrisEnCompteToutDeSuite_Dont_LeRefusDesPropositions()
+    public async Task Interrupteur_SeRegleParLeMoteur_EstPrisEnCompteToutDeSuite_EtLeResumeLeDit()
     {
         var contributor = await NewContributorAsync();
 
-        var put = await _app.Admin().PutAsJsonAsync(Settings, new UpdateContributionsSettings(false, 25), Ct);
+        var put = await _app.Admin().PutAsJsonAsync(EnabledSetting, new { value = false }, Ct);
 
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
-        var settings = (await _app.Admin().GetFromJsonAsync<ContributionsSettingsResponse>(Settings, Ct))!;
-        Assert.False(settings.Enabled);
-        Assert.Equal(25, settings.MaxSasToTreat);
+        Assert.False((await _app.Admin().GetFromJsonAsync<ContributionsSummaryResponse>(Summary, Ct))!.Enabled);
         // Fermé : la proposition est reçue pour la forme, rien n'entre au sas (piège 54).
         await ProposeAsync(contributor.Client, 131);
         Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates"));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(501)]
-    public async Task Reglages_UnPlafondHorsBornes_Est400(int maxSasToTreat)
-    {
-        var response = await _app.Admin().PutAsJsonAsync(Settings, new UpdateContributionsSettings(true, maxSasToTreat), Ct);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("MaxSasToTreat", await response.Content.ReadAsStringAsync(Ct), StringComparison.OrdinalIgnoreCase);
     }
 }

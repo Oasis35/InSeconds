@@ -45,43 +45,15 @@ export interface Contributor {
 /** Combien de propositions la fiche montre d'abord ; « Tout l'historique » montre le reste de ce que l'API rend. */
 export const RECENT_PROPOSALS_SHOWN = 3;
 
-/** Les réglages des propositions (l'interrupteur, le plafond du sas) et ce qui se passe cette semaine. */
-export interface ContributionsSettings {
+/** Ce que l'écran Sources montre des propositions : l'état de l'interrupteur (il se règle dans la page Réglages), les comptes et la semaine. */
+export interface ContributionsSummary {
   readonly enabled: boolean;
-  /** Au-delà de ce nombre de morceaux à traiter dans le sas, les propositions ne s'y ajoutent plus. */
-  readonly maxSasToTreat: number;
   /** Les comptes qui ont le droit de proposer. */
   readonly contributors: number;
   readonly proposalsThisWeek: number;
 }
 
-/** Les bornes permises du plafond du sas (celles de l'API). */
-export const MAX_SAS_MIN = 1;
-export const MAX_SAS_MAX = 500;
-
-/** Un plafond entier dans les bornes. */
-export function isValidMaxSas(value: number): boolean {
-  return Number.isInteger(value) && value >= MAX_SAS_MIN && value <= MAX_SAS_MAX;
-}
-
-/** Les réglages du vote : le plafond de morceaux ouverts en même temps, le minimum de voix pour lire un résultat. */
-export interface VotesSettings {
-  readonly maxOpen: number;
-  readonly minVotes: number;
-  /** Les morceaux soumis au vote en ce moment. */
+/** Ce que l'écran Sources montre du vote : les morceaux soumis au vote en ce moment. */
+export interface VotesSummary {
   readonly open: number;
-}
-
-/** Les bornes permises (celles de l'API). */
-export const MAX_OPEN_MIN = 1;
-export const MAX_OPEN_MAX = 200;
-export const MIN_VOTES_MIN = 1;
-export const MIN_VOTES_MAX = 50;
-
-export function isValidMaxOpen(value: number): boolean {
-  return Number.isInteger(value) && value >= MAX_OPEN_MIN && value <= MAX_OPEN_MAX;
-}
-
-export function isValidMinVotes(value: number): boolean {
-  return Number.isInteger(value) && value >= MIN_VOTES_MIN && value <= MIN_VOTES_MAX;
 }

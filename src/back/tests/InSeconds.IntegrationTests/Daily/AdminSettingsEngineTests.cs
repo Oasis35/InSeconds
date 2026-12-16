@@ -83,6 +83,19 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, (await PutAsync("Social:MaxMembersPerGroup", "101")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("Catalogue:Suggestions:PerRun", "0")]
+    [InlineData("Catalogue:Suggestions:PerRun", "101")]
+    [InlineData("Catalogue:Contributions:MaxSasToTreat", "0")]
+    [InlineData("Catalogue:Contributions:MaxSasToTreat", "501")]
+    public async Task LesBornesDesReglagesDeSources_SontCellesDesAnciennesRoutes(string key, string json)
+    {
+        var response = await PutAsync(key, json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0L, await RowsAsync());
+    }
+
     [Fact]
     public async Task LeBudgetDAppelsDeezer_NePeutPasDepasserLePlafondDeDeezer()
     {

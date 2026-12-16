@@ -1418,6 +1418,7 @@
       "pickAll": "Cocher les {{count}} morceaux filtrés"
     },
     "sasSources": {
+      "settingsLink": "Modifier dans Réglages ›",
       "groups": {
         "contributors": "Contributeurs"
       },
@@ -1488,11 +1489,6 @@
         "title": "Rythme",
         "summaryOn": "{{ count }} par passage · activé",
         "summaryOff": "Suggestions fermées",
-        "enabled": "Suggestions automatiques",
-        "on": "Activées",
-        "off": "Fermées",
-        "perRun": "Candidats par passage",
-        "save": "Enregistrer",
         "run": "Lancer maintenant",
         "offHelp": "Fermées : la tâche du lundi ne dépose rien et « Lancer maintenant » est inactif.",
         "started": "Passage lancé : les morceaux arrivent dans « À valider » dans quelques instants."
@@ -1501,17 +1497,11 @@
         "title": "Contributeurs",
         "summaryOn": "Contributeurs : {{ count }} · ouvert",
         "summaryOff": "Contributeurs : {{ count }} · fermé",
-        "enabled": "Propositions ouvertes",
-        "maxSas": "Plafond du sas",
-        "maxSasHelp": "Au-delà de ce nombre de morceaux à traiter dans « À valider », ni les suggestions automatiques ni les propositions des contributeurs ne s'y ajoutent plus (le contributeur voit toujours « Reçu »).",
         "people": "Contributeurs",
         "peopleLink": "{{ count }} · voir dans Joueurs ›",
         "week": "Propositions cette semaine",
         "weekCount": "{{ count }}",
         "votesTitle": "Votes",
-        "votesMaxOpen": "Morceaux ouverts en même temps",
-        "votesMinVotes": "Minimum de votes pour lire un résultat",
-        "votesHelp": "Le vote n'est qu'un indice : rien n'entre dans le pool sans ton clic. Baisser le plafond ne retire aucun morceau du vote.",
         "votesOpen": "Au vote en ce moment"
       }
     },
@@ -2291,7 +2281,7 @@
         },
         "MaxSasToTreat": {
           "label": "Sas plein à partir de (candidats)",
-          "help": "Le sas ne reçoit plus de proposition tant qu'il contient autant de candidats à traiter."
+          "help": "Au-delà de ce nombre de morceaux à traiter dans « À valider », ni les suggestions automatiques ni les propositions des contributeurs ne s'y ajoutent plus (le contributeur voit toujours « Reçu »)."
         },
         "MaxProposalsPerPlayer": {
           "label": "Envois max par contributeur",
@@ -2363,11 +2353,11 @@
       "Votes": {
         "MaxOpen": {
           "label": "Morceaux au vote en même temps",
-          "help": "Plafond de candidats soumis au vote ; l'admin n'en ouvre pas plus."
+          "help": "Plafond de candidats soumis au vote ; l'admin n'en ouvre pas plus. Le baisser ne retire aucun morceau du vote."
         },
         "MinVotes": {
           "label": "Voix minimales pour un résultat",
-          "help": "En dessous, l'écran de l'admin ne montre pas de résultat."
+          "help": "En dessous, l'écran de l'admin ne montre pas de résultat. Le vote n'est qu'un indice : rien n'entre dans le pool sans le clic de l'admin."
         }
       },
       "Spotify": {

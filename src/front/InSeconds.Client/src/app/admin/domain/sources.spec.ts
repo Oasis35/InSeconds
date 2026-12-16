@@ -1,4 +1,4 @@
-import { PoolBand, PoolBalance, bandShape, biggestShortfall, isValidPerRun } from './sources';
+import { PoolBand, PoolBalance, bandShape, biggestShortfall } from './sources';
 
 function band(from: number | null, to: number | null, percent: number, targetPercent: number): PoolBand {
   return { from, to, count: percent, percent, targetPercent };
@@ -25,7 +25,4 @@ describe('sources domain', () => {
     expect(biggestShortfall({ total: 0, bands: [band(null, 2009, 0, 50)] })).toBeNull();
   });
 
-  it.each([[1, true], [100, true], [0, false], [101, false], [2.5, false]])('valide %s : %s', (value, expected) => {
-    expect(isValidPerRun(value)).toBe(expected);
-  });
 });

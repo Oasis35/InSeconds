@@ -617,57 +617,19 @@
         }
       }
     },
-    "/api/admin/catalogue/contributions/settings": {
+    "/api/admin/catalogue/contributions/summary": {
       "get": {
         "tags": [
           "Catalogue"
         ],
-        "operationId": "getContributionsSettings",
+        "operationId": "getContributionsSummary",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContributionsSettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "updateContributionsSettings",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateContributionsSettings"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContributionsSwitchResponse"
+                  "$ref": "#/components/schemas/ContributionsSummaryResponse"
                 }
               }
             }
@@ -1623,76 +1585,6 @@
         }
       }
     },
-    "/api/admin/catalogue/sources/settings": {
-      "put": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "updateSourcesSettings",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSourcesSettings"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SourcesSettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/catalogue/sources/youtube-settings": {
-      "put": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "updateYoutubeSettings",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateYoutubeSettings"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/YoutubeSettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/catalogue/sources/run": {
       "post": {
         "tags": [
@@ -2116,57 +2008,19 @@
         }
       }
     },
-    "/api/admin/catalogue/votes/settings": {
+    "/api/admin/catalogue/votes/summary": {
       "get": {
         "tags": [
           "Catalogue"
         ],
-        "operationId": "getVotesSettings",
+        "operationId": "getVotesSummary",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VotesSettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Catalogue"
-        ],
-        "operationId": "updateVotesSettings",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateVotesSettings"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VotesSwitchResponse"
+                  "$ref": "#/components/schemas/VotesSummaryResponse"
                 }
               }
             }
@@ -2975,10 +2829,9 @@
           }
         }
       },
-      "ContributionsSettingsResponse": {
+      "ContributionsSummaryResponse": {
         "required": [
           "enabled",
-          "maxSasToTreat",
           "contributors",
           "proposalsThisWeek"
         ],
@@ -2987,31 +2840,11 @@
           "enabled": {
             "type": "boolean"
           },
-          "maxSasToTreat": {
-            "type": "integer",
-            "format": "int32"
-          },
           "contributors": {
             "type": "integer",
             "format": "int32"
           },
           "proposalsThisWeek": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "ContributionsSwitchResponse": {
-        "required": [
-          "enabled",
-          "maxSasToTreat"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "maxSasToTreat": {
             "type": "integer",
             "format": "int32"
           }
@@ -3667,22 +3500,6 @@
           }
         }
       },
-      "SourcesSettingsResponse": {
-        "required": [
-          "enabled",
-          "perRun"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "perRun": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "SubmitCandidatesToVote": {
         "required": [
           "candidateIds",
@@ -4039,38 +3856,6 @@
           }
         }
       },
-      "UpdateContributionsSettings": {
-        "required": [
-          "enabled",
-          "maxSasToTreat"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "maxSasToTreat": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "UpdateSourcesSettings": {
-        "required": [
-          "enabled",
-          "perRun"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "perRun": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "UpdateTrack": {
         "required": [
           "deezerTrackId"
@@ -4080,38 +3865,6 @@
           "deezerTrackId": {
             "type": "integer",
             "format": "int64"
-          }
-        }
-      },
-      "UpdateVotesSettings": {
-        "required": [
-          "maxOpen",
-          "minVotes"
-        ],
-        "type": "object",
-        "properties": {
-          "maxOpen": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "minVotes": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "UpdateYoutubeSettings": {
-        "required": [
-          "enabled",
-          "findClipsEnabled"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "findClipsEnabled": {
-            "type": "boolean"
           }
         }
       },
@@ -4266,57 +4019,15 @@
           }
         }
       },
-      "VotesSettingsResponse": {
+      "VotesSummaryResponse": {
         "required": [
-          "maxOpen",
-          "minVotes",
           "open"
         ],
         "type": "object",
         "properties": {
-          "maxOpen": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "minVotes": {
-            "type": "integer",
-            "format": "int32"
-          },
           "open": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "VotesSwitchResponse": {
-        "required": [
-          "maxOpen",
-          "minVotes"
-        ],
-        "type": "object",
-        "properties": {
-          "maxOpen": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "minVotes": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "YoutubeSettingsResponse": {
-        "required": [
-          "enabled",
-          "findClipsEnabled"
-        ],
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "findClipsEnabled": {
-            "type": "boolean"
           }
         }
       },
@@ -4395,10 +4106,7 @@
       "name": "FindClipsEndpoint"
     },
     {
-      "name": "GetContributionsSettingsEndpoint"
-    },
-    {
-      "name": "UpdateContributionsSettingsEndpoint"
+      "name": "GetContributionsSummaryEndpoint"
     },
     {
       "name": "GetContributorEndpoint"
@@ -4455,12 +4163,6 @@
       "name": "UnfollowPlaylistEndpoint"
     },
     {
-      "name": "UpdateSourcesSettingsEndpoint"
-    },
-    {
-      "name": "UpdateYoutubeSettingsEndpoint"
-    },
-    {
       "name": "RunSuggestionsEndpoint"
     },
     {
@@ -4488,10 +4190,7 @@
       "name": "AssignTracksToThemesEndpoint"
     },
     {
-      "name": "GetVotesSettingsEndpoint"
-    },
-    {
-      "name": "UpdateVotesSettingsEndpoint"
+      "name": "GetVotesSummaryEndpoint"
     },
     {
       "name": "SubmitCandidatesToVoteEndpoint"
