@@ -56,6 +56,17 @@ describe('HomeModeEntriesComponent', () => {
     expect([...element.querySelectorAll('[data-testid="entry"]')].map(entry => entry.textContent)).toEqual(['Une entrée', 'Une autre']);
   });
 
+  it("chaque entrée porte sa place en CSS (`order`) : l'emplacement est une colonne, une entrée sans règle à elle reste à sa place", async () => {
+    const element = await render([
+      { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 20, load: () => Promise.resolve(OtherEntryComponent) } },
+      { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 10, load: () => Promise.resolve(TestEntryComponent) } },
+    ]);
+
+    expect(element.classList.contains('flex-col')).toBe(true);
+    expect(element.querySelector<HTMLElement>('app-test-entry')?.style.order).toBe('10');
+    expect(element.querySelector<HTMLElement>('app-test-other')?.style.order).toBe('20');
+  });
+
   it('défi fait : l’emplacement de tête ne pose que les entrées qui passent devant, l’autre le reste', async () => {
     const providers = [
       { provide: HOME_MODE_ENTRIES, multi: true, useValue: { order: 10, load: () => Promise.resolve(TestEntryComponent) } },

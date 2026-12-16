@@ -2223,10 +2223,9 @@
     },
     "home": {
       "groups": "Your groups",
-      "seeRanking": "See full ranking",
+      "seeRankingToday": "Today's ranking",
       "seeGroup": "See the group",
       "newGroup": "Create a new group",
-      "today": "Today",
       "alone": "You're alone in this group. Invite your friends below.",
       "nobodyFinished": "Nobody has finished today's challenge yet.",
       "memberPlayed": "{{ name }} has played",

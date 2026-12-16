@@ -8,6 +8,7 @@ import { HOME_ENTRY_PLACEMENT, HOME_MODE_ENTRIES, HomeEntryPlacement, HomeModeEn
 @Component({
   selector: 'app-home-mode-entries',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col' },
   template: '<ng-container #slot />',
 })
 export class HomeModeEntriesComponent implements OnInit {
@@ -33,9 +34,11 @@ export class HomeModeEntriesComponent implements OnInit {
     const injector = Injector.create({ providers: [{ provide: HOME_ENTRY_PLACEMENT, useValue: this.placement() }], parent: this.injector });
     void Promise.all(entries.map(entry => entry.load().catch(() => null))).then(components => {
       if (this.destroyed) return;
-      for (const component of components) {
-        if (component) this.slot().createComponent(component, { injector });
-      }
+      components.forEach((component, i) => {
+        if (!component) return;
+        // L'emplacement est une colonne flex : chaque entrée y est rangée par son `order` (une entrée peut le changer ensuite, comme la carte amis d'un compte sans groupe).
+        this.slot().createComponent(component, { injector }).location.nativeElement.style.order = String(entries[i].order);
+      });
       this.placedEntries.set(entries.filter((_, i) => components[i] !== null));
     });
   }

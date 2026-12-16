@@ -51,7 +51,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
 
         <!-- Défi fait : les cartes de tête des autres modes passent devant, c'est la prochaine action. -->
         @if (phase() === 'done') {
-          <app-home-mode-entries #lead placement="lead" class="block" [class.-mt-3]="leading()" [class.mb-3]="leading()" />
+          <app-home-mode-entries #lead placement="lead" [class.-mt-3]="leading()" [class.mb-3]="leading()" />
         }
         <ng-container *ngComponentOutlet="challenge.card; inputs: { leading: leading() }" />
         @switch (phase()) {

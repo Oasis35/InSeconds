@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { HOME_ENTRY_ORDER, HOME_ENTRY_PLACEMENT } from '../../../core/shell/home-mode-entries/home-mode-entries';
 import { SessionStore } from '../../../core/session/session.store';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { GroupShare } from '../../data-access/group-share';
@@ -23,7 +24,7 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
   imports: [FriendsHomeCardComponent],
   providers: [provideSocialApi(), GroupShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'block', '[style.order]': 'order()' },
   template: `
     @if (shownView(); as view) {
       <div class="pt-3">
@@ -51,7 +52,13 @@ export class SocialHomeEntryComponent {
     return this.share.failed() ? 'failed' : 'idle';
   });
 
+  private readonly placement = inject(HOME_ENTRY_PLACEMENT);
   protected readonly view = signal<FriendsCardView | null>(null);
+  /**
+   * Sa place parmi les cartes des modes. Le défi fait et aucun groupe : la carte n'est plus qu'un pitch « Créer un groupe », elle passe après la tuile des playlists
+   * (CSS `order`, l'emplacement est une colonne : le pitch est un seul bouton, l'ordre de lecture reste correct). Sinon, la carte amis est la première (elle porte les scores).
+   */
+  protected readonly order = computed(() => (this.placement === 'rest' && this.view()?.kind === 'no_group' ? HOME_ENTRY_ORDER.groupsPitch : HOME_ENTRY_ORDER.friends));
   /** Les groupes du joueur : dès qu'il y en a plusieurs, la carte offre une pastille chacun. */
   protected readonly groups = signal<readonly Group[]>([]);
   private readonly maxGroups = signal(0);
