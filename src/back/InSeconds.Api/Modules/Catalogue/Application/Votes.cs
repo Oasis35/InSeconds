@@ -32,7 +32,7 @@ public sealed class VoteOptions
     public int EffectiveMaxOpen => MaxOpen > 0 ? MaxOpen : DefaultMaxOpen;
 
     /// <summary>Le nombre de voix à partir duquel l'écran de l'admin montre un résultat (en dessous : trop peu de voix pour conclure).</summary>
-    [HotSetting(Group = "votes", Min = 1, Max = 100, Effective = nameof(EffectiveMinVotes))]
+    [HotSetting(Group = "votes", Min = 1, Max = 50, Effective = nameof(EffectiveMinVotes))]
     public int MinVotes { get; set; } = DefaultMinVotes;
 
     public int EffectiveMinVotes => MinVotes > 0 ? MinVotes : DefaultMinVotes;

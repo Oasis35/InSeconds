@@ -28,7 +28,7 @@ public sealed class SuggestionOptions
     public bool Enabled { get; set; }
 
     /// <summary>Candidats déposés au plus à chaque passage.</summary>
-    [HotSetting(Group = "suggestions", Min = 1, Max = 1000, Effective = nameof(EffectivePerRun))]
+    [HotSetting(Group = "suggestions", Min = 1, Max = 100, Effective = nameof(EffectivePerRun))]
     public int PerRun { get; set; } = DefaultPerRun;
 
     /// <summary>Rang Deezer minimal d'un morceau suggéré ; 0 : aucun seuil (à calibrer sur le taux de réussite réel du pool).</summary>

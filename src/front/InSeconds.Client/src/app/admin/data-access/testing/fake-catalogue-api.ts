@@ -3,7 +3,7 @@ import { DeezerResult, PoolTheme, PoolTrack, PreviewRecheckResult, ThemeAssignme
 import { Candidate, CandidateSort } from '../../domain/candidates';
 import { CandidateVideos, VideoDetail, VideoOutcome } from '../../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../../domain/sources';
-import { Contributor, ContributionsSettings, VotesSettings } from '../../domain/contributions';
+import { Contributor, ContributionsSummary, VotesSummary } from '../../domain/contributions';
 import { CatalogueApi } from '../catalogue.api';
 
 /** Erreur telle que la lève le client NSwag quand l'API répond par un `ProblemDetails` (cf. `toAppError`). */
@@ -68,8 +68,8 @@ export function checkedPlaylist(overrides: Partial<CheckedPlaylist> = {}): Check
   return { playlistId: 888, title: 'Hits France 2020', trackCount: 50, alreadyFollowed: false, ...overrides };
 }
 
-export function contributionsSettings(overrides: Partial<ContributionsSettings> = {}): ContributionsSettings {
-  return { enabled: true, maxSasToTreat: 50, contributors: 3, proposalsThisWeek: 7, ...overrides };
+export function contributionsSummary(overrides: Partial<ContributionsSummary> = {}): ContributionsSummary {
+  return { enabled: true, contributors: 3, proposalsThisWeek: 7, ...overrides };
 }
 
 /** La fiche d'un contributeur pour les tests : douze propositions, huit ajoutées, trois écartées, une en attente. */
@@ -89,8 +89,8 @@ export function contributor(overrides: Partial<Contributor> = {}): Contributor {
   };
 }
 
-export function votesSettings(overrides: Partial<VotesSettings> = {}): VotesSettings {
-  return { maxOpen: 20, minVotes: 3, open: 2, ...overrides };
+export function votesSummary(overrides: Partial<VotesSummary> = {}): VotesSummary {
+  return { open: 2, ...overrides };
 }
 
 function defaults() {
@@ -122,22 +122,18 @@ function defaults() {
       ids => Promise.resolve({ changed: ids.length, skipped: 0 }),
     ),
     sendTrackToVote: vi.fn<(deezerTrackId: number) => Promise<{ created: boolean }>>(() => Promise.resolve({ created: true })),
-    getVotesSettings: vi.fn<() => Promise<VotesSettings>>(() => Promise.resolve(votesSettings())),
-    updateVotesSettings: vi.fn<(maxOpen: number, minVotes: number) => Promise<void>>(() => Promise.resolve()),
+    getVotesSummary: vi.fn<() => Promise<VotesSummary>>(() => Promise.resolve(votesSummary())),
     getSources: vi.fn<() => Promise<Sources>>(() => Promise.resolve(sources())),
     checkPlaylist: vi.fn<(input: string) => Promise<CheckedPlaylist>>(() => Promise.resolve(checkedPlaylist())),
     followPlaylist: vi.fn<(input: string) => Promise<FollowedPlaylist>>(() => Promise.resolve(followedPlaylist({ playlistId: 888, title: 'Hits France 2020', trackCount: 50 }))),
     unfollowPlaylist: vi.fn<(playlistId: number) => Promise<void>>(() => Promise.resolve()),
-    updateYoutubeSettings: vi.fn<(enabled: boolean, findClipsEnabled: boolean) => Promise<void>>(() => Promise.resolve()),
-    updateSourcesSettings: vi.fn<(enabled: boolean, perRun: number) => Promise<void>>(() => Promise.resolve()),
     runSuggestions: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
     listVideos: vi.fn<() => Promise<CandidateVideos>>(() => Promise.resolve({ configured: false, unavailable: false, items: [] })),
     previewVideo: vi.fn<(value: string) => Promise<VideoOutcome<VideoDetail>>>(() => Promise.resolve({ ok: true, value: videoDetail() })),
     setVideo: vi.fn<(candidateId: number, value: string) => Promise<VideoOutcome<VideoDetail>>>(() => Promise.resolve({ ok: true, value: videoDetail() })),
     removeVideo: vi.fn<(candidateId: number) => Promise<void>>(() => Promise.resolve()),
     findClips: vi.fn<() => Promise<VideoOutcome<number>>>(() => Promise.resolve({ ok: true, value: 0 })),
-    getContributionsSettings: vi.fn<() => Promise<ContributionsSettings>>(() => Promise.resolve(contributionsSettings())),
-    updateContributionsSettings: vi.fn<(enabled: boolean, maxSasToTreat: number) => Promise<void>>(() => Promise.resolve()),
+    getContributionsSummary: vi.fn<() => Promise<ContributionsSummary>>(() => Promise.resolve(contributionsSummary())),
     getContributor: vi.fn<(playerId: string) => Promise<Contributor>>(playerId => Promise.resolve(contributor({ playerId }))),
     candidatePreviewUrl: vi.fn<(id: number) => Promise<string>>(() => Promise.resolve('https://preview/candidate.mp3')),
     searchDeezer: vi.fn<(query: string) => Promise<DeezerResult[]>>(() => Promise.resolve([])),

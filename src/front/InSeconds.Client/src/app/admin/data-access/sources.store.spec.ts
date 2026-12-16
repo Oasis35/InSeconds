@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AdminCounts } from './admin-counts';
 import { SourcesStore } from './sources.store';
-import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, votesSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, contributionsSummary, votesSummary, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from './testing/fake-catalogue-api';
 
 describe('SourcesStore', () => {
   let api: FakeCatalogueApi;
@@ -67,7 +67,7 @@ describe('SourcesStore', () => {
     let release: () => void = () => undefined;
     api.getSources.mockImplementationOnce(() => new Promise(resolve => { release = () => resolve(sources()); }));
 
-    const saving = store.saveContributions(true, 80);
+    const saving = store.unfollow(5310238702);
     await vi.waitFor(() => expect(api.getSources).toHaveBeenCalledTimes(2));
     expect(store.busy()).toBe(true);
 
@@ -106,14 +106,6 @@ describe('SourcesStore', () => {
     expect(api.getSources).toHaveBeenCalledTimes(2);
   });
 
-  it('enregistre l\'interrupteur et le nombre par passage', async () => {
-    await setup();
-
-    await store.saveSettings(true, 12);
-
-    expect(api.updateSourcesSettings).toHaveBeenCalledWith(true, 12);
-  });
-
   it('retient si le passage est parti ou si l\'interrupteur est fermé', async () => {
     await setup({ getSources: vi.fn(async () => sources({ enabled: true })) });
 
@@ -125,41 +117,11 @@ describe('SourcesStore', () => {
     expect(store.lastRun()).toBe(false);
   });
 
-  it('lit aussi les réglages des propositions des contributeurs', async () => {
+  it('lit aussi le résumé des propositions des contributeurs et le nombre de morceaux au vote', async () => {
     await setup();
 
-    expect(store.contributions()).toEqual(contributionsSettings());
-  });
-
-  it('enregistre l\'interrupteur des propositions et le plafond du sas, puis relit', async () => {
-    await setup();
-    api.getContributionsSettings.mockResolvedValue(contributionsSettings({ enabled: false, maxSasToTreat: 80 }));
-
-    const error = await store.saveContributions(false, 80);
-
-    expect(error).toBeNull();
-    expect(api.updateContributionsSettings).toHaveBeenCalledWith(false, 80);
-    expect(store.contributions()?.enabled).toBe(false);
-    expect(store.contributions()?.maxSasToTreat).toBe(80);
-  });
-
-  it('rend l\'erreur d\'un plafond refusé', async () => {
-    await setup({ updateContributionsSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
-
-    const error = await store.saveContributions(true, 0);
-
-    expect(error?.code).toBe('common.bad_request');
-  });
-
-  it('lit les réglages du vote et les enregistre', async () => {
-    await setup();
-    expect(store.votes()).toEqual(votesSettings());
-
-    const error = await store.saveVotes(30, 5);
-
-    expect(error).toBeNull();
-    expect(api.updateVotesSettings).toHaveBeenCalledWith(30, 5);
-    expect(api.getVotesSettings).toHaveBeenCalledTimes(2);
+    expect(store.contributions()).toEqual(contributionsSummary());
+    expect(store.votes()).toEqual(votesSummary());
   });
 
   describe('Clips YouTube', () => {
@@ -231,7 +193,7 @@ describe('SourcesStore', () => {
   });
 
   it('garde l\'écran Sources quand seuls les réglages du vote ne se lisent pas', async () => {
-    await setup({ getVotesSettings: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+    await setup({ getVotesSummary: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
 
     expect(store.isFulfilled()).toBe(true);
     expect(store.votes()).toBeNull();
@@ -273,7 +235,7 @@ describe('SourcesStore', () => {
   });
 
   it('garde l\'écran Sources quand seuls les réglages des contributeurs ne se lisent pas', async () => {
-    await setup({ getContributionsSettings: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
+    await setup({ getContributionsSummary: vi.fn(async () => { throw problem(503, 'common.unavailable'); }) });
 
     expect(store.error()).toBeNull();
     expect(store.sources()?.playlists).toHaveLength(1);

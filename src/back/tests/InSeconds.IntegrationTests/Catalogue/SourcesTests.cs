@@ -291,7 +291,7 @@ public class SourcesTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Lancer_InterrupteurOuvert_LanceUnPassageEnArrierePlan()
     {
-        await _app.Admin().PutAsJsonAsync($"{Sources}/settings", new UpdateSourcesSettings(true, 20), Ct);
+        await SetSettingAsync("Catalogue:Suggestions:Enabled", true);
 
         var response = await _app.Admin().PostAsync($"{Sources}/run", null, Ct);
 
@@ -303,40 +303,36 @@ public class SourcesTests(PostgresFixture postgres) : IAsyncLifetime
 
     private const int FollowedPlaylistLimit = InSeconds.Api.Modules.Catalogue.Domain.FollowedPlaylist.MaxFollowed;
 
-    [Fact]
-    public async Task Reglages_SontPrisEnCompteToutDeSuite()
-    {
-        var response = await _app.Admin().PutAsJsonAsync($"{Sources}/settings", new UpdateSourcesSettings(true, 12), Ct);
+    // Les réglages de Sources se règlent par le moteur de la page Réglages ; l'écran Sources les lit.
+    private async Task SetSettingAsync(string key, object value) =>
+        Assert.Equal(HttpStatusCode.OK, (await _app.Admin().PutAsJsonAsync($"/api/admin/settings/{key}", new { value }, Ct)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    [Fact]
+    public async Task Reglages_FaitsParLeMoteur_SontPrisEnCompteToutDeSuite()
+    {
+        await SetSettingAsync("Catalogue:Suggestions:Enabled", true);
+        await SetSettingAsync("Catalogue:Suggestions:PerRun", 12);
+
         var sources = await GetAsync();
         Assert.True(sources.Enabled);
         Assert.Equal(12, sources.PerRun);
     }
 
     [Fact]
-    public async Task ReglagesYoutube_SontPrisEnCompteToutDeSuite()
+    public async Task ReglagesYoutube_FaitsParLeMoteur_SontPrisEnCompteToutDeSuite()
     {
-        var response = await _app.Admin().PutAsJsonAsync($"{Sources}/youtube-settings", new UpdateYoutubeSettings(true, true), Ct);
+        await SetSettingAsync("Catalogue:Youtube:Enabled", true);
+        await SetSettingAsync("Catalogue:Youtube:FindClipsEnabled", true);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var youtube = (await GetAsync()).Youtube;
         Assert.True(youtube.Enabled);
         Assert.True(youtube.FindClipsEnabled);
 
-        await _app.Admin().PutAsJsonAsync($"{Sources}/youtube-settings", new UpdateYoutubeSettings(true, false), Ct);
+        await SetSettingAsync("Catalogue:Youtube:FindClipsEnabled", false);
 
         youtube = (await GetAsync()).Youtube;
         Assert.True(youtube.Enabled);
         Assert.False(youtube.FindClipsEnabled);
-    }
-
-    [Fact]
-    public async Task Reglages_UnNombreHorsBornes_Est400()
-    {
-        var response = await _app.Admin().PutAsJsonAsync($"{Sources}/settings", new UpdateSourcesSettings(true, 0), Ct);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

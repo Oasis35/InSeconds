@@ -33,7 +33,7 @@ public sealed class ContributionOptions
     /// Le sas ne reçoit plus de proposition tant qu'il contient déjà autant de candidats à traiter (ni écartés ni introuvables, toutes origines
     /// confondues) : il ne se noie pas, l'admin le vide à son rythme.
     /// </summary>
-    [HotSetting(Group = "contributions", Min = 1, Max = 10000, Effective = nameof(EffectiveMaxSasToTreat))]
+    [HotSetting(Group = "contributions", Min = 1, Max = 500, Effective = nameof(EffectiveMaxSasToTreat))]
     public int MaxSasToTreat { get; set; } = DefaultMaxSasToTreat;
 
     public int EffectiveMaxSasToTreat => MaxSasToTreat > 0 ? MaxSasToTreat : DefaultMaxSasToTreat;

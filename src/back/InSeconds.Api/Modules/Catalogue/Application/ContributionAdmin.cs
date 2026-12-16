@@ -1,61 +1,28 @@
-using FluentValidation;
-using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.Extensions.Options;
-using Wolverine.Attributes;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
-// Ce que l'admin voit des contributeurs : leurs réglages, et la fiche d'un compte (ce qu'il a proposé et ce qu'on en a fait). Le sas montre de son
+// Ce que l'admin voit des contributeurs : un résumé (les réglages sont dans la page Réglages), et la fiche d'un compte (ce qu'il a proposé et ce qu'on en a fait). Le sas montre de son
 // côté qui a proposé un candidat (`ListCandidatesEndpoint`). Les routes `/api/admin*` reçoivent la policy Admin toutes seules.
 
-/// <param name="Enabled">L'interrupteur des propositions (<c>Catalogue:Contributions:Enabled</c>).</param>
-/// <param name="MaxSasToTreat">Le sas ne reçoit plus de proposition tant qu'il a autant de candidats à traiter.</param>
+/// <param name="Enabled">L'interrupteur des propositions (<c>Catalogue:Contributions:Enabled</c>), en lecture seule : il se règle dans la page Réglages.</param>
 /// <param name="Contributors">Les comptes qui ont le droit contributeur.</param>
 /// <param name="ProposalsThisWeek">Les propositions des 7 derniers jours.</param>
-public sealed record ContributionsSettingsResponse(bool Enabled, int MaxSasToTreat, int Contributors, int ProposalsThisWeek);
+public sealed record ContributionsSummaryResponse(bool Enabled, int Contributors, int ProposalsThisWeek);
 
-public static class GetContributionsSettingsEndpoint
+public static class GetContributionsSummaryEndpoint
 {
-    /// <summary><c>GET /api/admin/catalogue/contributions/settings</c> : l'interrupteur, le plafond du sas et un résumé (contributeurs, propositions de la semaine).</summary>
-    [WolverineGet("/api/admin/catalogue/contributions/settings", OperationId = "getContributionsSettings")]
-    public static async Task<ContributionsSettingsResponse> Get(
+    /// <summary><c>GET /api/admin/catalogue/contributions/summary</c> : l'état de l'interrupteur et un résumé (contributeurs, propositions de la semaine), pour l'écran Sources.</summary>
+    [WolverineGet("/api/admin/catalogue/contributions/summary", OperationId = "getContributionsSummary")]
+    public static async Task<ContributionsSummaryResponse> Get(
         IOptionsMonitor<ContributionOptions> options, IPlayerPermissions permissions, ICatalogueQueries queries, TimeProvider time, CancellationToken ct)
     {
-        var settings = options.CurrentValue;
         var contributors = await permissions.ListPlayersWithAsync(CataloguePermissionKeys.Contribute, ct);
         var thisWeek = await queries.CountProposalsSinceAsync(time.GetUtcNow().AddDays(-7), ct);
-        return new ContributionsSettingsResponse(settings.Enabled, settings.EffectiveMaxSasToTreat, contributors.Count, thisWeek);
-    }
-}
-
-public sealed record UpdateContributionsSettings(bool Enabled, int MaxSasToTreat);
-
-public sealed class UpdateContributionsSettingsValidator : AbstractValidator<UpdateContributionsSettings>
-{
-    public const int MaxSasToTreatLimit = 500;
-
-    public UpdateContributionsSettingsValidator() => RuleFor(x => x.MaxSasToTreat).InclusiveBetween(1, MaxSasToTreatLimit);
-}
-
-public sealed record ContributionsSwitchResponse(bool Enabled, int MaxSasToTreat);
-
-public static class UpdateContributionsSettingsEndpoint
-{
-    /// <summary>
-    /// <c>PUT /api/admin/catalogue/contributions/settings</c> <c>{ enabled, maxSasToTreat }</c> : l'interrupteur et le plafond du sas (1 à 500). Pris
-    /// en compte tout de suite (réglages relus à chaud). **Non transactionnelle** : l'écriture recharge la source des réglages, qui doit voir la ligne
-    /// déjà enregistrée.
-    /// </summary>
-    [NonTransactional]
-    [WolverinePut("/api/admin/catalogue/contributions/settings", OperationId = "updateContributionsSettings")]
-    public static async Task<ContributionsSwitchResponse> Put(UpdateContributionsSettings request, [NotBody] SettingsStore settings, CancellationToken ct)
-    {
-        await settings.SetAsync($"{ContributionOptions.Section}:{nameof(ContributionOptions.Enabled)}", request.Enabled, ct);
-        await settings.SetAsync($"{ContributionOptions.Section}:{nameof(ContributionOptions.MaxSasToTreat)}", request.MaxSasToTreat, ct);
-        return new ContributionsSwitchResponse(request.Enabled, request.MaxSasToTreat);
+        return new ContributionsSummaryResponse(options.CurrentValue.Enabled, contributors.Count, thisWeek);
     }
 }
 

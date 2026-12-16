@@ -1418,6 +1418,7 @@
       "pickAll": "Select the {{count}} filtered tracks"
     },
     "sasSources": {
+      "settingsLink": "Change in Settings ›",
       "groups": {
         "contributors": "Contributors"
       },
@@ -1488,11 +1489,6 @@
         "title": "Pace",
         "summaryOn": "{{ count }} per run · on",
         "summaryOff": "Suggestions off",
-        "enabled": "Automatic suggestions",
-        "on": "On",
-        "off": "Off",
-        "perRun": "Candidates per run",
-        "save": "Save",
         "run": "Run now",
         "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
         "started": "Run started: tracks reach \"To review\" in a few moments."
@@ -1501,17 +1497,11 @@
         "title": "Contributors",
         "summaryOn": "Contributors: {{ count }} · open",
         "summaryOff": "Contributors: {{ count }} · closed",
-        "enabled": "Proposals open",
-        "maxSas": "Queue cap",
-        "maxSasHelp": "Above this many tracks to review in \"To review\", neither automatic suggestions nor contributor proposals are added to it (the contributor still sees \"Received\").",
         "people": "Contributors",
         "peopleLink": "{{ count }} · see in Players ›",
         "week": "Proposals this week",
         "weekCount": "{{ count }}",
         "votesTitle": "Votes",
-        "votesMaxOpen": "Tracks open at the same time",
-        "votesMinVotes": "Minimum votes to read a result",
-        "votesHelp": "The vote is only a hint: nothing enters the pool without your click. Lowering the cap does not remove any track from the vote.",
         "votesOpen": "In the vote right now"
       }
     },
@@ -2291,7 +2281,7 @@
         },
         "MaxSasToTreat": {
           "label": "To validate list full from (candidates)",
-          "help": "The To validate list accepts no more proposals while it holds this many candidates to treat."
+          "help": "Beyond this many tracks to treat in To validate, neither automatic suggestions nor contributors' proposals are added any more (the contributor still sees \"Received\")."
         },
         "MaxProposalsPerPlayer": {
           "label": "Max sends per contributor",
@@ -2363,11 +2353,11 @@
       "Votes": {
         "MaxOpen": {
           "label": "Tracks open to vote at once",
-          "help": "Cap on candidates submitted to the vote; the admin opens no more."
+          "help": "Cap on candidates submitted to the vote; the admin opens no more. Lowering it removes no track from the vote."
         },
         "MinVotes": {
           "label": "Minimum votes for a result",
-          "help": "Below this, the admin screen shows no result."
+          "help": "Below this, the admin screen shows no result. The vote is only a hint: nothing enters the pool without the admin's click."
         }
       },
       "Spotify": {
