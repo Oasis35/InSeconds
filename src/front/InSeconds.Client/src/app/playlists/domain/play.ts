@@ -21,6 +21,8 @@ export interface PlayChallenge {
   readonly settings: PlaySettings;
   /** Le score que le créateur a fait sur son lien (un nombre seul) : le « score à battre » ; `null` tant qu'il n'a pas fini. */
   readonly creatorScore: number | null;
+  /** Le pseudo du compte du créateur (« Défi lancé par Léa »), toujours signé ; `null` si son compte n'existe plus. */
+  readonly creatorPseudo: string | null;
 }
 
 /** La place d'une partie terminée parmi celles du lien : « 2e sur 7 », sans aucun pseudo ni identifiant. */

@@ -69,7 +69,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
             }
           </ul>
           @if (!canRedraw() && creatorScore() !== null) {
-            <p class="text-sm" style="color:var(--text-light)" data-testid="play-creator-score">{{ 'playlists.end.creatorScore' | translate }} <b style="color:var(--text-hi)">{{ creatorScore()! | appPoints }}</b></p>
+            <p class="text-sm" style="color:var(--text-light)" data-testid="play-creator-score">{{ (creatorPseudo() ? 'playlists.end.creatorScoreBy' : 'playlists.end.creatorScore') | translate: { pseudo: creatorPseudo() } }} <b style="color:var(--text-hi)">{{ creatorScore()! | appPoints }}</b></p>
           }
         </div>
       }
@@ -136,6 +136,7 @@ export class PlayEndComponent {
   readonly standing = input<LinkStanding | null>(null);
   /** Le score du créateur sur son lien, pour un ami ; `null` s'il n'a pas fini. */
   readonly creatorScore = input<number | null>(null);
+  readonly creatorPseudo = input<string | null>(null);
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);

@@ -1610,6 +1610,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "creatorPseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -387,6 +387,24 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Signature_LeLienDitLePseudoDuCompteDuCreateur_SansIdentifiant_QuiQueSoitLeLecteur()
+    {
+        // Toujours le pseudo du compte (« Défi lancé par Alice »), lisible sans cookie par qui a le lien ; jamais l'identifiant du joueur.
+        var view = (await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!;
+        Assert.Equal("Alice", view.CreatorPseudo);
+        Assert.Equal("Alice", (await _player.Client.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorPseudo);
+        var json = await (await _anonymous.GetAsync($"/api/playlists/{_code}", Ct)).Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain(_creator.Id.ToString(), json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Signature_UnCreateurSansCompte_NeSigneRien()
+    {
+        await _game.Api.ExecuteAsync($"DELETE FROM players.accounts WHERE player_id = '{_creator.Id}'");
+        Assert.Null((await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorPseudo);
+    }
+
+    [Fact]
     public async Task Classement_LaDerniereReponseDitLaPlaceParmiLesPartiesTerminees_LesEgalitesPartagentLaMeilleure()
     {
         Assert.Equal(new LinkStanding(1, 1), (await PlayAllAsync(_creator, 5)).Last.Standing);

@@ -50,6 +50,14 @@ describe('PlayEndComponent', () => {
     expect(q('play-creator-score')?.textContent?.replace(/\D/g, '')).toBe('4100');
   });
 
+  it('nomme le créateur sur son score quand son pseudo est connu', () => {
+    expect(render({ standing: { rank: 2, total: 7 }, creatorScore: 4100, creatorPseudo: 'Léa' }).q('play-creator-score')?.textContent).toContain('playlists.end.creatorScoreBy');
+  });
+
+  it('garde « Le créateur » sur son score sans pseudo connu', () => {
+    expect(render({ standing: { rank: 2, total: 7 }, creatorScore: 4100 }).q('play-creator-score')?.textContent).toContain('playlists.end.creatorScore');
+  });
+
   it('ne dit rien de la place quand on est seul sur le lien ou sans place', () => {
     expect(render({ standing: { rank: 1, total: 1 } }).q('play-standing')).toBeNull();
   });

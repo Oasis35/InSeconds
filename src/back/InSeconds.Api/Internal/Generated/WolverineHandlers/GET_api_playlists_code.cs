@@ -38,6 +38,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
             var efPlaylistPlayQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistPlayQueries(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint").SetTag("http.route", "/api/playlists/{code}").SetTag("http.request.method", "GET");
@@ -71,7 +72,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeView_response = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint.Get(challenge, _playlistsRules, efPlaylistPlayQueries, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeView_response = await InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint.Get(challenge, _playlistsRules, efPlaylistPlayQueries, efPlayerDirectory, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

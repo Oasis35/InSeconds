@@ -48,7 +48,7 @@
 
       @case ('ended') {
         <app-play-end [title]="store.challenge()?.title ?? ''" [coverUrl]="store.challenge()?.coverUrl ?? null" [score]="store.totalScore()"
-          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [standing]="store.standing()" [creatorScore]="store.challenge()?.creatorScore ?? null" [countsForRecord]="store.results().length >= store.trackCount()"
+          [maxScore]="store.maxScore()" [verdict]="store.verdict()" [rows]="endRows()" [fastest]="store.fastestFind()" [canRedraw]="store.canRedraw()" [progress]="store.progress()" [standing]="store.standing()" [creatorScore]="store.challenge()?.creatorScore ?? null" [creatorPseudo]="store.challenge()?.creatorPseudo ?? null" [countsForRecord]="store.results().length >= store.trackCount()"
           [accountNudge]="!session.isLinked()" [redrawing]="store.redrawing()" [redrawFailed]="store.redrawFailed()" [shareCopied]="share.copied()" [shareFailed]="share.failed()"
           [lang]="language.current()" [animate]="store.justFinished()" (share)="sendResult()" (redraw)="redraw()" />
       }
@@ -56,8 +56,9 @@
       @default {
         <!-- Arrivée : le défi est lu, « Jouer » crée ou reprend la partie. -->
         <section class="screen-enter flex flex-col gap-3 p-[18px] text-center tube-amber" style="background:var(--bg-surface);border-radius:var(--radius-card);backdrop-filter:var(--blur-tile)" data-testid="play-arrival">
+          @let pseudo = store.challenge()?.creatorPseudo ?? null;
           <app-playlist-cover [url]="store.challenge()?.coverUrl ?? null" />
-          <p class="text-sm" style="color:var(--text-muted)">{{ 'playlists.play.label' | translate }}</p>
+          <p class="text-sm" style="color:var(--text-muted)" data-testid="play-label">{{ (pseudo ? 'playlists.play.labelBy' : 'playlists.play.label') | translate: { pseudo } }}</p>
           <h1 class="text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="play-title">{{ store.challenge()?.title }}</h1>
           <p class="text-lg font-semibold leading-snug" style="color:var(--text-hi)" data-testid="play-question">{{ 'playlists.play.question' | translate }}</p>
           <ul class="flex flex-wrap justify-center gap-2" [attr.aria-label]="'playlists.play.tracks' | translate: { n: store.trackCount() }" data-testid="play-pips">

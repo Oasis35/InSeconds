@@ -121,6 +121,7 @@ function toChallenge(view: PlaylistChallengeView): PlayChallenge {
     coverUrl: view.playlistCoverUrl ?? null,
     trackCount: view.trackCount,
     creatorScore: view.creatorScore ?? null,
+    creatorPseudo: view.creatorPseudo ?? null,
     settings: {
       allowedDurationsSeconds: view.allowedDurationsSeconds,
       durationScores: view.durationScores.map(d => ({ seconds: d.seconds, score: d.score })),
