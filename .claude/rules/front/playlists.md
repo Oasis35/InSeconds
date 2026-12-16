@@ -22,3 +22,8 @@ Le « Blind test maison » : la tuile de l'accueil (`feature/home-entry`, `.clau
 ## Défi de groupe vu par un membre
 
 `PlayChallenge.groupChallenge` (nul pour tout autre spectateur : le serveur ne rend rien du groupe, piège de la vue selon le spectateur, `.claude/rules/back/playlists.md`). L'arrivée dit « Léa te défie » (`playlists.play.labelGroup`) et, sous le libellé, « Les Bleus · 2 sur 5 ont joué » avec un point violet (`--color-violet`, les nouvelles des autres). À la fin d'une partie jouée (`nextTrack`), le store relit le lien (`refreshGroupRanking`) : le serveur ne rend le classement avec pseudos qu'une fois la partie du joueur terminée, et `PlayEndComponent` l'affiche (`groupChallenge`, le sien en évidence). Une partie abandonnée ou un échec de relecture : pas de classement. Tests : `playlist-play.store.spec.ts` (relecture à la fin), `play.page.spec.ts` (arrivée), `play-end.component.spec.ts` (classement).
+
+## Fin de partie du créateur : « Partager » et « Défier »
+
+Le bouton d'envoi s'appelle « Partager » (plein). Au créateur seulement (`canRedraw`), le store lit ses groupes une fois en fin de partie (`loadGroups`, `GET /api/playlists/{code}/groups` : un échec laisse le bouton caché) : un seul groupe, « Défier Les Bleus » (contour `secondary`) ; plusieurs, « Défier un groupe » qui ouvre la feuille `GroupSheetComponent` (« Défier quel groupe ? ») ; aucun, rien. `challengeGroup` ouvre le défi de groupe (`POST /api/playlists/{code}/groups/{groupId}`) : le groupe passe en « Défi lancé à … » ; 409 `group_challenge_active` : « a déjà un défi en cours ». Les groupes viennent du back (le domaine `playlists` n'importe pas `social`). Tests : `playlist-play.store.spec.ts`, `play-end.component.spec.ts`, `group-sheet.component.spec.ts`.
+

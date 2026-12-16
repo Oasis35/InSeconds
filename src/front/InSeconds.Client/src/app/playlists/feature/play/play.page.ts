@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { SessionStore } from '../../../core/session/session.store';
@@ -22,6 +22,8 @@ import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-bac
 import { AutoStartPlay } from '../../data-access/auto-start.resolver';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { PlaylistPlayStore } from '../../data-access/playlist-play.store';
+import { GroupSheetComponent } from '../../ui/group-sheet/group-sheet.component';
+import { CreatorGroup } from '../../domain/play';
 import { PlayEndComponent } from '../../ui/play-end/play-end.component';
 import { rowsOfAnswers } from '../../ui/play-end/play-rows';
 import { PlayHeaderComponent } from '../../ui/play-header/play-header.component';
@@ -96,6 +98,10 @@ export class PlayPage {
         untracked(() => void this.store.begin());
       }
     });
+    // Fin de partie du créateur : ses groupes se lisent une fois, pour « Défier un groupe ».
+    effect(() => {
+      if (this.store.phase() === 'ended' && this.store.canRedraw()) untracked(() => void this.store.loadGroups());
+    });
     // La barre du bas disparaît pendant la manche.
     effect(() => this.chrome.setImmersive(this.store.isPlaying()));
     inject(DestroyRef).onDestroy(() => {
@@ -131,6 +137,15 @@ export class PlayPage {
   protected sendResult(): void {
     const challenge = this.store.challenge();
     if (challenge) void this.share.sendResult(challenge, this.store.shareTracks(), this.store.totalScore(), formatSeconds);
+  }
+
+  private readonly injector = inject(Injector);
+
+  /** Plusieurs groupes : la feuille « Défier quel groupe ? », puis le défi part sur le groupe choisi. */
+  protected async pickGroup(): Promise<void> {
+    const ref = this.modal.openSheet<number, readonly CreatorGroup[], GroupSheetComponent>(GroupSheetComponent, { data: this.store.groups(), injector: this.injector });
+    const groupId = await firstValueFrom(ref.closed);
+    if (typeof groupId === 'number') await this.store.challengeGroup(groupId);
   }
 
   protected redraw(): void {

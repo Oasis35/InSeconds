@@ -195,6 +195,62 @@ describe('PlaylistPlayStore', () => {
       await vi.waitFor(() => expect(store.challenge()?.groupChallenge?.ranking).toEqual(ranking));
     });
 
+    describe('« Défier un groupe » du créateur', () => {
+      const BLUES = { groupId: 7, name: 'Les Bleus', busy: false, proposed: false };
+
+      const endedAsCreator = async () => {
+        api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1)], canRedraw: true } };
+        await store.load('ABCD2345');
+        await store.begin();
+      };
+
+      it('lit les groupes du créateur une seule fois, en fin de partie', async () => {
+        playlists.groupsOutcome = [BLUES];
+        await endedAsCreator();
+
+        await store.loadGroups();
+        await store.loadGroups();
+
+        expect(store.groups()).toEqual([BLUES]);
+        expect(playlists.calls.filter(c => c.startsWith('groups:'))).toEqual(['groups:ABCD2345']);
+      });
+
+      it('ne lit rien pour un ami qui joue par le lien', async () => {
+        await store.load('ABCD2345');
+        await store.begin();
+
+        await store.loadGroups();
+
+        expect(playlists.calls.filter(c => c.startsWith('groups:'))).toEqual([]);
+      });
+
+      it('propose le défi au groupe et le marque lancé', async () => {
+        playlists.groupsOutcome = [BLUES];
+        await endedAsCreator();
+        await store.loadGroups();
+
+        await store.challengeGroup(7);
+
+        expect(playlists.calls).toContain('challengeGroup:ABCD2345:7');
+        expect(store.groups()).toEqual([{ ...BLUES, busy: true, proposed: true }]);
+      });
+
+      it('dit qu\'un groupe a déjà un défi en cours, et marque un échec', async () => {
+        playlists.groupsOutcome = [BLUES];
+        await endedAsCreator();
+        await store.loadGroups();
+
+        playlists.challengeGroupOutcome = { kind: 'group_challenge_active' };
+        await store.challengeGroup(7);
+        expect(store.groupSend()).toBe('busy');
+        expect(store.groups()[0].busy).toBe(true);
+
+        playlists.challengeGroupOutcome = { kind: 'error' };
+        await store.challengeGroup(7);
+        expect(store.groupSend()).toBe('failed');
+      });
+    });
+
     it('donne le maximum du défi, le mot du résultat et la fin tout juste jouée', async () => {
       await playAll();
 

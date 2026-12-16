@@ -27,6 +27,14 @@ export interface PlayChallenge {
   readonly groupChallenge: PlayGroupChallenge | null;
 }
 
+/** Un groupe du créateur, pour lui proposer le défi en fin de partie : occupé s'il a déjà un défi en cours, proposé si c'est justement celui-ci. */
+export interface CreatorGroup {
+  readonly groupId: number;
+  readonly name: string;
+  readonly busy: boolean;
+  readonly proposed: boolean;
+}
+
 /** Une ligne du classement du groupe : le pseudo, le score et la place (les égalités partagent la meilleure). */
 export interface GroupRankRow {
   readonly pseudo: string;

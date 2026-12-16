@@ -10,6 +10,7 @@ import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-ac
 import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_CHALLENGE, PLAY_STARTED, provideFakePlaylistPlayApi } from '../../data-access/testing/fake-playlist-play-api';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { PlaylistsApi } from '../../data-access/playlists.api';
 import { PlayPage } from './play.page';
 
 describe('PlayPage', () => {
@@ -213,5 +214,34 @@ describe('PlayPage', () => {
     await settle();
 
     expect(q(el, 'play-redraw')).not.toBeNull();
+  });
+  it('le créateur avec plusieurs groupes choisit dans la feuille, et le défi part sur le groupe choisi', async () => {
+    const { el, settle } = await render();
+    const playlists = TestBed.inject(PlaylistsApi) as unknown as FakePlaylistsApi;
+    playlists.groupsOutcome = [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }, { groupId: 8, name: 'Famille', busy: false, proposed: false }];
+    api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)], canRedraw: true } };
+    q(el, 'play-start')!.click();
+    await settle();
+    vi.spyOn(TestBed.inject(ModalService), 'openSheet').mockReturnValue({ closed: of(8) } as never);
+
+    q(el, 'play-group-pick')!.click();
+    await settle();
+
+    expect(playlists.calls).toContain('challengeGroup:ABCD2345:8');
+  });
+
+  it('une feuille fermée sans choix ne lance aucun défi', async () => {
+    const { el, settle } = await render();
+    const playlists = TestBed.inject(PlaylistsApi) as unknown as FakePlaylistsApi;
+    playlists.groupsOutcome = [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }, { groupId: 8, name: 'Famille', busy: false, proposed: false }];
+    api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)], canRedraw: true } };
+    q(el, 'play-start')!.click();
+    await settle();
+    vi.spyOn(TestBed.inject(ModalService), 'openSheet').mockReturnValue({ closed: of(undefined) } as never);
+
+    q(el, 'play-group-pick')!.click();
+    await settle();
+
+    expect(playlists.calls.some(c => c.startsWith('challengeGroup:'))).toBe(false);
   });
 });

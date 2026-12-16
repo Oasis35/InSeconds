@@ -10,7 +10,7 @@ import { maxDayScore, scoreVerdict } from '../../gameplay/domain/verdict';
 import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { roundConfigOf } from '../../gameplay/domain/round-config';
 import { RoundConfig, RoundSubmission } from '../../gameplay/domain/track-round';
-import { LinkStanding, PlayAnswer, PlayChallenge, PlayTrackSlot, PlaylistProgress, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
+import { CreatorGroup, LinkStanding, PlayAnswer, PlayChallenge, PlayTrackSlot, PlaylistProgress, ResumedPlayTrack, StartedPlay, fastestFind, toRoundResult, toShareTracks, totalOf } from '../domain/play';
 import { PlaylistPlayApi } from './playlist-play.api';
 import { PlaylistsApi } from './playlists.api';
 
@@ -47,6 +47,11 @@ interface PlayState {
   standing: LinkStanding | null;
   /** La partie vient de se finir dans cette page (et non rouverte déjà finie) : la fin joue son entrée animée. */
   justFinished: boolean;
+  /** Les groupes du créateur, lus en fin de partie pour « Défier un groupe » (vide tant que non lus ou sans groupe). */
+  groups: readonly CreatorGroup[];
+  groupsFor: string | null;
+  /** Où en est « Défier » : en cours, groupe déjà occupé, échec. Le succès se lit dans `groups` (`proposed`). */
+  groupSend: 'idle' | 'sending' | 'busy' | 'failed';
   /** Un nouveau tirage se prépare (la lecture de la playlist, puis le premier morceau). */
   redrawing: boolean;
   redrawFailed: boolean;
@@ -56,7 +61,7 @@ interface PlayState {
 
 const initialState: PlayState = {
   phase: 'loading', challenge: null, startFailure: null, sessionId: 0, tracks: [], results: [], position: 0, hintsRemaining: 0, hint: null,
-  hintLoading: false, hintError: null, canRedraw: false, progress: null, standing: null, justFinished: false, redrawing: false, redrawFailed: false, drawnCode: null,
+  hintLoading: false, hintError: null, canRedraw: false, progress: null, standing: null, justFinished: false, groups: [], groupsFor: null, groupSend: 'idle', redrawing: false, redrawFailed: false, drawnCode: null,
 };
 
 /**
@@ -309,6 +314,32 @@ export const PlaylistPlayStore = signalStore(
         round.reset();
         patchState(store, { ...initialState, challenge: view.challenge, phase: 'arrival', drawnCode: view.challenge.code, canRedraw: true });
         await begin();
+      },
+
+      /** Fin de partie du créateur : lit ses groupes (une fois par défi) pour « Défier un groupe ». Un échec laisse le bouton caché. */
+      async loadGroups(): Promise<void> {
+        const challenge = store.challenge();
+        if (!challenge || store.phase() !== 'ended' || !store.canRedraw() || store.groupsFor() === challenge.code) return;
+        patchState(store, { groupsFor: challenge.code });
+        const groups = await playlists.creatorGroups(challenge.code);
+        if (disposed || store.challenge()?.code !== challenge.code || groups === null) return;
+        patchState(store, { groups });
+      },
+
+      /** « Défier » un groupe du créateur : le serveur ouvre le défi de groupe (un seul actif par groupe). */
+      async challengeGroup(groupId: number): Promise<void> {
+        const challenge = store.challenge();
+        if (!challenge || store.groupSend() === 'sending') return;
+        patchState(store, { groupSend: 'sending' });
+        const outcome = await playlists.challengeGroup(challenge.code, groupId);
+        if (disposed || store.challenge()?.code !== challenge.code) return;
+        if (outcome.kind === 'ok') {
+          patchState(store, { groupSend: 'idle', groups: store.groups().map(g => (g.groupId === groupId ? { ...g, busy: true, proposed: true } : g)) });
+        } else if (outcome.kind === 'group_challenge_active') {
+          patchState(store, { groupSend: 'busy', groups: store.groups().map(g => (g.groupId === groupId ? { ...g, busy: true } : g)) });
+        } else {
+          patchState(store, { groupSend: 'failed' });
+        }
       },
 
       takeHint: sync.takeHint,
