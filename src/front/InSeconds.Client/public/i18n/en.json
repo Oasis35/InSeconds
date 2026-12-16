@@ -2085,6 +2085,7 @@
       "label": "A friend challenges you",
       "question": "Can you name them in 0.5 s?",
       "stake": "{{ points }} points up for grabs",
+      "tracks": "{{ n }} tracks",
       "start": "Play",
       "starting": "Getting the game ready…",
       "startFailed": "The game could not start. Try again in a moment.",

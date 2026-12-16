@@ -2085,6 +2085,7 @@
       "label": "Un ami te défie",
       "question": "Tu les reconnais en 0,5 s ?",
       "stake": "{{ points }} points à prendre",
+      "tracks": "{{ n }} morceaux",
       "start": "Jouer",
       "starting": "On prépare la partie…",
       "startFailed": "La partie n'a pas pu démarrer. Réessaie dans un instant.",

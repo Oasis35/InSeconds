@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { SessionLoader } from '../../../account/data-access/session-loader';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
@@ -49,11 +49,17 @@ describe('PlayPage', () => {
   });
 
   it('l\'arrivée pose la question, une pastille « ? » par morceau et les points à prendre', async () => {
-    const { el } = await render();
+    const { el, settle } = await render();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('fr', { playlists: { play: { stake: '{{ points }} points' } } });
+    translate.use('fr');
+    await settle();
 
     expect(q(el, 'play-question')?.textContent?.trim()).toBe('playlists.play.question');
     expect(el.querySelectorAll('[data-testid="play-pips"] li')).toHaveLength(3);
-    expect(q(el, 'play-stake')).not.toBeNull();
+    expect(q(el, 'play-pips')?.getAttribute('aria-label')).toBe('playlists.play.tracks');
+    // 3 morceaux au meilleur palier du barème (1 000 points) : 3 000 points à prendre.
+    expect(q(el, 'play-stake')?.textContent).toMatch(/3.000/);
   });
 
   it('« Jouer » ouvre la manche sous l\'en-tête « Blind test maison », sans le graphique des autres joueurs', async () => {

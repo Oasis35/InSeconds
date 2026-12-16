@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
-import { PointsPipe } from '../../../ui/format/points.pipe';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -17,6 +16,7 @@ import { RoundScoreComponent } from '../../../gameplay/ui/round-score/round-scor
 import { RoundNextComponent } from '../../../gameplay/ui/round-next/round-next.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { PointsPipe } from '../../../ui/format/points.pipe';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { AutoStartPlay } from '../../data-access/auto-start.resolver';
