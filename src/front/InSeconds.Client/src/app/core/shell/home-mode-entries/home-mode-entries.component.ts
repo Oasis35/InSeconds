@@ -8,6 +8,7 @@ import { HOME_ENTRY_PLACEMENT, HOME_MODE_ENTRIES, HomeEntryPlacement, HomeModeEn
 @Component({
   selector: 'app-home-mode-entries',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col' },
   template: '<ng-container #slot />',
 })
 export class HomeModeEntriesComponent implements OnInit {

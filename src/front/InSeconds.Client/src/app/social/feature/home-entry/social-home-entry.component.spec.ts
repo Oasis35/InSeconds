@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SessionPlayer, SessionStore } from '../../../core/session/session.store';
+import { HOME_ENTRY_ORDER, HOME_ENTRY_PLACEMENT, HomeEntryPlacement } from '../../../core/shell/home-mode-entries/home-mode-entries';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
 import { ShareService } from '../../../core/share/share.service';
@@ -33,13 +34,13 @@ describe('SocialHomeEntryComponent', () => {
     fixture.detectChanges();
   }
 
-  async function render(signedIn: SessionPlayer | null, options: { lastGroup?: number; dailyDone?: boolean; announceOpen?: boolean } = {}) {
+  async function render(signedIn: SessionPlayer | null, options: { lastGroup?: number; dailyDone?: boolean; announceOpen?: boolean; placement?: HomeEntryPlacement } = {}) {
     const storage = new MemoryStoragePort();
     // L'annonce des groupes est fermée d'office (elle cache la carte d'un compte sans groupe) : sauf `announceOpen`.
     if (!options.announceOpen) storage.set('inseconds.announce.groups.closed', '1');
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideRouter([]), { provide: StoragePort, useValue: storage },
+        provideTranslateService(), provideRouter([]), { provide: StoragePort, useValue: storage }, { provide: HOME_ENTRY_PLACEMENT, useValue: options.placement ?? 'all' },
         { provide: ShareService, useValue: { share: (text: string) => { shared.push(text); return Promise.resolve('copied'); } } },
       ],
     });
@@ -56,6 +57,24 @@ describe('SocialHomeEntryComponent', () => {
   }
 
   const card = (fixture: ComponentFixture<unknown>) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-testid="friends-card"]');
+
+  it('défi fait et aucun groupe : le pitch « Créer un groupe » passe après la tuile des playlists ; avant le défi, ou membre d\'un groupe, la carte reste la première', async () => {
+    const order = (fixture: ComponentFixture<unknown>) => (fixture.nativeElement as HTMLElement).style.order;
+    api.groups = { groups: [], maxGroups: 5 };
+
+    const doneNoGroup = await render(player(false), { dailyDone: true, placement: 'rest' });
+    expect(order(doneNoGroup)).toBe(String(HOME_ENTRY_ORDER.groupsPitch));
+    TestBed.resetTestingModule();
+
+    const toPlayNoGroup = await render(player(false), { placement: 'all' });
+    expect(order(toPlayNoGroup)).toBe(String(HOME_ENTRY_ORDER.friends));
+    TestBed.resetTestingModule();
+
+    api.groups = { groups: [GROUP], maxGroups: 5 };
+    const doneMember = await render(player(false), { dailyDone: true, placement: 'rest' });
+    expect(order(doneMember)).toBe(String(HOME_ENTRY_ORDER.friends));
+    expect(HOME_ENTRY_ORDER.groupsPitch).toBeGreaterThan(HOME_ENTRY_ORDER.playlists);
+  });
 
   it('un invité : aucune carte amis (groupes et classements exigent un compte), sans rien demander au serveur', async () => {
     const fixture = await render(player(true));
