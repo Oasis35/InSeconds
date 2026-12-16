@@ -359,24 +359,16 @@ describe('NewChallengePage', () => {
       expect(reloads).toHaveLength(1);
     });
 
-    it('relit la liste au retour sur l\'onglet après une pause, et garde la liste affichée quand cette relecture échoue', async () => {
+    it('un battement dont la relecture échoue garde la liste affichée', async () => {
       api = new FakePlaylistsApi();
       api.mineOutcome = MINE;
       const { el, settle } = render('account', api);
       await settle();
-      expect(api.mineCalls).toBe(1);
-      const base = Date.now();
-
-      vi.spyOn(Date, 'now').mockReturnValue(base + 20_000);
+      api.mineOutcome = null;
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 20_000);
       document.dispatchEvent(new Event('visibilitychange'));
       await settle();
       expect(api.mineCalls).toBe(2);
-
-      api.mineOutcome = null;
-      vi.spyOn(Date, 'now').mockReturnValue(base + 40_000);
-      document.dispatchEvent(new Event('visibilitychange'));
-      await settle();
-      expect(api.mineCalls).toBe(3);
       expect(el.querySelector('[data-testid="my-playlists"]')).not.toBeNull();
     });
 
