@@ -55,6 +55,7 @@ export class SettingsPage {
   }
 
   private valueText(value: HotSettingValue): string {
-    return typeof value === 'boolean' ? this.translate.instant(value ? 'admin.settings.on' : 'admin.settings.off') : numbersText(value);
+    if (typeof value !== 'boolean') return numbersText(value);
+    return this.translate.instant(value ? 'admin.settings.on' : 'admin.settings.off');
   }
 }
