@@ -580,7 +580,7 @@
         }
       },
       "cooldown": "cooldown {{ days }} j",
-      "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage en haut de l'onglet).",
+      "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage dans la page Réglages).",
       "selected": "{{ count }} sélectionné(s)",
       "deselectAll": "Tout déselectionner",
       "delete": "Supprimer ({{ count }})",

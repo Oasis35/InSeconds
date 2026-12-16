@@ -1,6 +1,6 @@
 /**
  * Seuil d'alerte du cooldown, en jours : en dessous, un morceau revient trop vite, il faut ajouter des morceaux au pool.
- * Il ne bloque rien (#275), il colore le cooldown de l'onglet Morceaux et y affiche un avertissement.
+ * Il ne bloque rien (#275), il colore le cooldown de la barre de la vue Daily de l'onglet Morceaux.
  */
 export const COOLDOWN_ALERT_DAYS = 14;
 /** En dessous, le cooldown est critique (rouge). */

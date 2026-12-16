@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/test';
 import { AdminPage } from '../pages/admin.page';
 
-test.describe('Admin - panneau technique et cooldown', () => {
+test.describe('Admin - panneau technique', () => {
   test.beforeEach(async ({ api }) => {
     await api.reseed();
   });

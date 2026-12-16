@@ -580,7 +580,7 @@
         }
       },
       "cooldown": "cooldown {{ days }} d",
-      "cooldownHint": "A drawn track becomes drawable again after this delay, computed from the catalogue size (setting at the top of the tab).",
+      "cooldownHint": "A drawn track becomes drawable again after this delay, computed from the catalogue size (setting in the Settings page).",
       "selected": "{{ count }} selected",
       "deselectAll": "Deselect all",
       "delete": "Delete ({{ count }})",
