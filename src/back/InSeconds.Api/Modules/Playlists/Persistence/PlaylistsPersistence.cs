@@ -55,6 +55,28 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
     }
 }
 
+internal sealed class GroupChallengeConfiguration : IEntityTypeConfiguration<GroupChallenge>
+{
+    /// <summary>Index unique partiel : un groupe n'a qu'un défi non clos à la fois (filet de sécurité sous le verrou du groupe).</summary>
+    public const string OpenPerGroupIndex = "ix_group_challenges_open_group";
+
+    public void Configure(EntityTypeBuilder<GroupChallenge> builder)
+    {
+        builder.ToTable("group_challenges", DbSchemas.Playlists);
+        builder.HasKey(g => g.Id);
+        builder.Property(g => g.Id).UseHiLo("group_challenges_hilo", DbSchemas.Playlists);
+        // Un défi n'est proposé qu'une fois à un même groupe.
+        builder.HasIndex(g => new { g.ChallengeId, g.GroupId });
+        builder.HasIndex(g => g.GroupId).IsUnique().HasFilter("ended_at IS NULL").HasDatabaseName(OpenPerGroupIndex);
+        // Pour la tâche de nuit qui marque comme clos les défis périmés.
+        builder.HasIndex(g => g.ExpiresAt).HasFilter("ended_at IS NULL");
+        builder.HasOne<Challenge>().WithMany().HasForeignKey(g => g.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+        // Le groupe est celui de Social, déclaré par le nom du type : un groupe supprimé emporte ses défis de groupe.
+        builder.HasOne("InSeconds.Api.Modules.Social.Domain.Group", navigationName: null).WithMany()
+            .HasForeignKey(nameof(GroupChallenge.GroupId)).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<PlaylistSource>
 {
     public void Configure(EntityTypeBuilder<PlaylistSource> builder)
@@ -131,6 +153,31 @@ internal sealed class PlayAnswerConfiguration : IEntityTypeConfiguration<PlayAns
 }
 
 // Implémentations publiques : Wolverine construit lui-même les dépendances des endpoints (code généré), et refuse une implémentation interne.
+
+public sealed class EfGroupChallengeStore(InSecondsDbContext db) : IGroupChallengeStore
+{
+    // Espace du verrou consultatif des défis d'un groupe.
+    private const int GroupLockNamespace = 0x50_4C_47_43; // « PLGC »
+
+    public void Add(GroupChallenge groupChallenge) => db.Set<GroupChallenge>().Add(groupChallenge);
+
+    public async Task LockGroupAsync(int groupId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("L'ouverture d'un défi de groupe doit tourner dans une transaction.");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
+    }
+
+    public Task<int> CloseExpiredAsync(DateTimeOffset now, int? groupId, CancellationToken ct) =>
+        db.Set<GroupChallenge>().Where(g => g.EndedAt == null && g.ExpiresAt <= now && (groupId == null || g.GroupId == groupId))
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.EndedAt, g => g.ExpiresAt), ct);
+
+    public Task<GroupChallenge?> FindActiveOfGroupAsync(int groupId, DateTimeOffset now, CancellationToken ct) =>
+        db.Set<GroupChallenge>().FirstOrDefaultAsync(g => g.GroupId == groupId && g.EndedAt == null && g.ExpiresAt > now, ct);
+
+    public Task<GroupChallenge?> FindAsync(int challengeId, int groupId, CancellationToken ct) =>
+        db.Set<GroupChallenge>().FirstOrDefaultAsync(g => g.ChallengeId == challengeId && g.GroupId == groupId, ct);
+}
 
 public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
 {

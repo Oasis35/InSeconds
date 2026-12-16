@@ -39,6 +39,9 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence("device_sessions_hilo", "players")
                 .IncrementsBy(10);
 
+            modelBuilder.HasSequence("group_challenges_hilo", "playlists")
+                .IncrementsBy(10);
+
             modelBuilder.HasSequence("groups_hilo", "social")
                 .IncrementsBy(10);
 
@@ -1333,6 +1336,53 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("playlist_challenge_tracks", "playlists");
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.GroupChallenge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseHiLo(b.Property<int>("Id"), "group_challenges_hilo", "playlists");
+
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("challenge_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("group_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_group_challenges");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_group_challenges_expires_at")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.HasIndex("GroupId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_group_challenges_open_group")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.HasIndex("ChallengeId", "GroupId")
+                        .HasDatabaseName("ix_group_challenges_challenge_id_group_id");
+
+                    b.ToTable("group_challenges", "playlists");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlayAnswer", b =>
                 {
                     b.Property<int>("SessionId")
@@ -1956,6 +2006,23 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_playlist_challenge_tracks_playlist_challenges_challenge_id");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.GroupChallenge", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Playlists.Domain.Challenge", null)
+                        .WithMany()
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_challenges_playlist_challenges_challenge_id");
+
+                    b.HasOne("InSeconds.Api.Modules.Social.Domain.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_challenges_groups_group_id");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlayAnswer", b =>
