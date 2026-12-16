@@ -118,7 +118,7 @@ test.describe('Gel de série - compte connecté', () => {
     await expect(page.getByTestId('streak-event')).toContainText('+1 gel gagné');
     await expect(page.getByTestId('streak-event')).toContainText('7 jours de série');
     // Le relevé est sur la ligne « Détail » de la carte du défi (nombres seuls), relu après la partie : 7 jours, et le gel gagné.
-    await expect(pill(page).locator('[aria-hidden="true"]')).toHaveText(['7', '2']);
+    await expect(pill(page).locator('span[aria-hidden="true"]')).toHaveText(['7', '2']);
     await expect(pill(page).locator('.sr-only')).toHaveText(['7 jours', '2 gels']);
   });
 });
