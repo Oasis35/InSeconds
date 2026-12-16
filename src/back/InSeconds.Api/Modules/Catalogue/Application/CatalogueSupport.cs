@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
@@ -117,6 +118,7 @@ public sealed class CatalogueOptions
     public const string Section = "Catalogue";
 
     /// <summary>Format Deezer : la pochette se reconstruit depuis le hash stocké (<c>cover_hash</c>).</summary>
+    [NotHotSetting("adresse des pochettes Deezer : réglée en SQL, jamais à l'écran")]
     public string CoverUrlTemplate { get; set; } = "https://cdn-images.dzcdn.net/images/cover/{hash}/250x250-000000-80-0-0.jpg";
 
     public string? CoverUrl(string? coverHash) =>
@@ -131,9 +133,14 @@ public sealed class RefreshOptions
 {
     public const string Section = "Catalogue:Refresh";
 
+    [HotSetting(Group = "refresh", Min = 1, Max = 100, Effective = nameof(EffectiveBatchSize))]
     public int BatchSize { get; set; } = 10;
 
+    [HotSetting(Group = "refresh", Min = 0, Max = 60)]
     public TimeSpan BatchDelay { get; set; } = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>Ce qui s'applique : un lot d'au moins un morceau.</summary>
+    public int EffectiveBatchSize => Math.Max(1, BatchSize);
 }
 
 /// <summary>Un morceau, dans les réponses qui suivent son ajout, son renommage ou son actualisation.</summary>
@@ -221,7 +228,7 @@ internal static class TrackMapping
     public static void ScheduleWaveform(OutgoingMessages messages, WaveformOptions options, bool trackHasPreview)
     {
         if (options.ComputeOnAdd && trackHasPreview)
-            messages.Delay(new ComputeWaveforms(), TimeSpan.FromMinutes(Math.Max(1, options.DelayMinutes)));
+            messages.Delay(new ComputeWaveforms(), TimeSpan.FromMinutes(options.EffectiveDelayMinutes));
     }
 
     // La colonne est un smallint : une année absurde est ignorée plutôt que de faire échouer l'ajout.
@@ -350,12 +357,17 @@ public sealed class WaveformOptions
     /// Calculer les formes après l'ajout d'un morceau (message différé de <see cref="DelayMinutes"/>). <c>false</c> au staging : même IP que la prod,
     /// même quota Deezer (piège 16), et la copie de la prod apporte déjà les formes.
     /// </summary>
+    [HotSetting(Group = "waveform")]
     public bool ComputeOnAdd { get; set; } = true;
 
     /// <summary>
     /// Attente après le dernier ajout avant de calculer : plusieurs ajouts d'affilée donnent un seul passage, qui prend tous les morceaux sans forme.
     /// </summary>
+    [HotSetting(Group = "waveform", Min = 1, Max = 1440, Effective = nameof(EffectiveDelayMinutes))]
     public int DelayMinutes { get; set; } = 15;
+
+    /// <summary>Ce qui s'applique : au moins une minute.</summary>
+    public int EffectiveDelayMinutes => Math.Max(1, DelayMinutes);
 }
 
 /// <summary>Journal du module. EventId 12xx (Deezer : 1210 à 1223).</summary>

@@ -19,7 +19,7 @@ public sealed class SuggestionSearch(CachedTrackSearch search, ISuggestionIndex 
         if (settings.Enabled)
         {
             local = ToSuggestions(await index.SearchAsync(query, SearchTracksEndpoint.ResultLimit, ct));
-            if (local.Count >= settings.EffectiveMinLocalResults())
+            if (local.Count >= settings.EffectiveMinLocalResults)
                 return local;
         }
 

@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Gameplay.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
 
@@ -27,18 +28,23 @@ public sealed class PlaylistsOptions
     public const int DefaultGroupChallengeDays = 2;
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
+    [HotSetting(Group = "playlists", Min = 1, Max = 10, Effective = nameof(EffectiveTracksPerChallenge))]
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
 
     /// <summary>Défis qu'un compte peut avoir à la fois (de 1 à 500) : un garde-fou, aucun moyen de les supprimer (seule la purge en libère).</summary>
+    [HotSetting(Group = "playlists", Min = 1, Max = 500, Effective = nameof(EffectiveMaxChallengesPerPlayer))]
     public int MaxChallengesPerPlayer { get; set; } = DefaultMaxChallengesPerPlayer;
 
     /// <summary>En dessous de ce nombre de morceaux jouables, une playlist est « petite » : le créateur est prévenu qu'il retrouvera vite les mêmes (de 0 à 100, 0 : jamais).</summary>
+    [HotSetting(Group = "playlists", Min = 0, Max = 100, Effective = nameof(EffectiveSmallPlaylistTracks))]
     public int SmallPlaylistTracks { get; set; } = DefaultSmallPlaylistTracks;
 
     /// <summary>Jours sans partie après lesquels un défi est supprimé (de 7 à 365).</summary>
+    [HotSetting(Group = "playlists", Min = 7, Max = 365, Effective = nameof(EffectivePurgeAfterDays))]
     public int PurgeAfterDays { get; set; } = DefaultPurgeAfterDays;
 
     /// <summary>Morceaux lus chez Deezer dans une playlist, dans son ordre, par pages (de 10 à 1200, le plafond dur du client Deezer).</summary>
+    [HotSetting(Group = "playlists", Min = 10, Max = 1200, Effective = nameof(EffectiveMaxPlaylistTracksRead))]
     public int MaxPlaylistTracksRead { get; set; } = DefaultMaxPlaylistTracksRead;
 
     /// <summary>
@@ -46,25 +52,46 @@ public sealed class PlaylistsOptions
     /// playlists Deezer dont la dernière vérification date de plus de ce nombre de secondes (de 0 à 86400 ; 0 : plus aucune vérification, la liste n'affiche que ce qu'un
     /// tirage a lu). Doit rester sous le battement du front (60 s) pour qu'un battement vérifie à chaque fois.
     /// </summary>
+    [HotSetting(Group = "playlists", Min = 0, Max = 60, Effective = nameof(EffectiveRefreshOnOpenAfterSeconds))]
     public int RefreshOnOpenAfterSeconds { get; set; } = DefaultRefreshOnOpenAfterSeconds;
 
     /// <summary>Playlists dont la lecture complète est aussi réchauffée à l'ouverture quand leur cache a expiré : les plus récemment jouées (de 0 à 10 ; 0 : aucune, seule la vérification légère part).</summary>
+    [HotSetting(Group = "playlists", Min = 0, Max = 10, Effective = nameof(EffectiveWarmOnOpenMax))]
     public int WarmOnOpenMax { get; set; } = DefaultWarmOnOpenMax;
 
     /// <summary>Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord (de 1 à 20).</summary>
+    [HotSetting(Group = "playlists", Min = 1, Max = 20, Effective = nameof(EffectiveRefreshOnOpenMax))]
     public int RefreshOnOpenMax { get; set; } = DefaultRefreshOnOpenMax;
 
     /// <summary>Vérifications en attente au plus dans toute l'API (de 10 à 2000) : au-delà, on n'en met plus en file, elles seront refaites à une prochaine ouverture.</summary>
+    [HotSetting(Group = "playlists", Min = 10, Max = 2000, Effective = nameof(EffectiveRefreshQueueMax))]
     public int RefreshQueueMax { get; set; } = DefaultRefreshQueueMax;
 
     /// <summary>Pause entre deux vérifications (de 50 à 2000 ms) : le quota de Deezer est partagé avec les autres tâches.</summary>
+    [HotSetting(Group = "playlists", Min = 50, Max = 2000, Effective = nameof(EffectiveRefreshSpacingMs))]
     public int RefreshSpacingMs { get; set; } = DefaultRefreshSpacingMs;
 
     /// <summary>
     /// Durée d'un défi de groupe, en jours pleins après le jour d'ouverture (de 1 à 14) : il se termine à minuit UTC à la fin du dernier de ces jours. Ouvert le 16/12 à
     /// 14 h 32 avec 2 jours, il court jusqu'à la nuit du 18 au 19. Ne change pas les défis déjà ouverts.
     /// </summary>
+    [HotSetting(Group = "playlists", Min = 1, Max = 14, Effective = nameof(EffectiveGroupChallengeDays))]
     public int GroupChallengeDays { get; set; } = DefaultGroupChallengeDays;
+
+    // Ce qui s'applique : une valeur hors bornes (écrite à la main en base) retombe sur le défaut, sans empêcher le jeu.
+    public int EffectiveTracksPerChallenge => InRange(TracksPerChallenge, 1, 10, DefaultTracksPerChallenge);
+    public int EffectiveMaxChallengesPerPlayer => InRange(MaxChallengesPerPlayer, 1, 500, DefaultMaxChallengesPerPlayer);
+    public int EffectiveSmallPlaylistTracks => InRange(SmallPlaylistTracks, 0, 100, DefaultSmallPlaylistTracks);
+    public int EffectivePurgeAfterDays => InRange(PurgeAfterDays, 7, 365, DefaultPurgeAfterDays);
+    public int EffectiveMaxPlaylistTracksRead => InRange(MaxPlaylistTracksRead, 10, 1200, DefaultMaxPlaylistTracksRead);
+    public int EffectiveRefreshOnOpenAfterSeconds => InRange(RefreshOnOpenAfterSeconds, 0, 86400, DefaultRefreshOnOpenAfterSeconds);
+    public int EffectiveWarmOnOpenMax => InRange(WarmOnOpenMax, 0, 10, DefaultWarmOnOpenMax);
+    public int EffectiveRefreshOnOpenMax => InRange(RefreshOnOpenMax, 1, 20, DefaultRefreshOnOpenMax);
+    public int EffectiveRefreshQueueMax => InRange(RefreshQueueMax, 10, 2000, DefaultRefreshQueueMax);
+    public int EffectiveRefreshSpacingMs => InRange(RefreshSpacingMs, 50, 2000, DefaultRefreshSpacingMs);
+    public int EffectiveGroupChallengeDays => InRange(GroupChallengeDays, 1, 14, DefaultGroupChallengeDays);
+
+    private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
 
 /// <summary>
@@ -72,33 +99,33 @@ public sealed class PlaylistsOptions
 /// </summary>
 public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IRoundRules round)
 {
-    public int TracksPerChallenge => InRange(options.CurrentValue.TracksPerChallenge, 1, 10, PlaylistsOptions.DefaultTracksPerChallenge);
+    public int TracksPerChallenge => options.CurrentValue.EffectiveTracksPerChallenge;
 
     /// <summary>Le minimum de morceaux jouables d'une playlist : le nombre de morceaux d'un défi.</summary>
     public int MinPlayableTracks => TracksPerChallenge;
 
-    public int MaxChallengesPerPlayer => InRange(options.CurrentValue.MaxChallengesPerPlayer, 1, 500, PlaylistsOptions.DefaultMaxChallengesPerPlayer);
+    public int MaxChallengesPerPlayer => options.CurrentValue.EffectiveMaxChallengesPerPlayer;
 
-    public int SmallPlaylistTracks => InRange(options.CurrentValue.SmallPlaylistTracks, 0, 100, PlaylistsOptions.DefaultSmallPlaylistTracks);
+    public int SmallPlaylistTracks => options.CurrentValue.EffectiveSmallPlaylistTracks;
 
-    public int PurgeAfterDays => InRange(options.CurrentValue.PurgeAfterDays, 7, 365, PlaylistsOptions.DefaultPurgeAfterDays);
+    public int PurgeAfterDays => options.CurrentValue.EffectivePurgeAfterDays;
 
-    public int MaxPlaylistTracksRead => InRange(options.CurrentValue.MaxPlaylistTracksRead, 10, 1200, PlaylistsOptions.DefaultMaxPlaylistTracksRead);
+    public int MaxPlaylistTracksRead => options.CurrentValue.EffectiveMaxPlaylistTracksRead;
 
     /// <summary>Le délai après lequel une playlist est « à revérifier » ; <see cref="TimeSpan.Zero"/> : aucune vérification (<see cref="RefreshEnabled"/> faux).</summary>
-    public TimeSpan RefreshAfter => TimeSpan.FromSeconds(InRange(options.CurrentValue.RefreshOnOpenAfterSeconds, 0, 86400, PlaylistsOptions.DefaultRefreshOnOpenAfterSeconds));
+    public TimeSpan RefreshAfter => TimeSpan.FromSeconds(options.CurrentValue.EffectiveRefreshOnOpenAfterSeconds);
 
     public bool RefreshEnabled => RefreshAfter > TimeSpan.Zero;
 
-    public int RefreshOnOpenMax => InRange(options.CurrentValue.RefreshOnOpenMax, 1, 20, PlaylistsOptions.DefaultRefreshOnOpenMax);
+    public int RefreshOnOpenMax => options.CurrentValue.EffectiveRefreshOnOpenMax;
 
-    public int WarmOnOpenMax => InRange(options.CurrentValue.WarmOnOpenMax, 0, 10, PlaylistsOptions.DefaultWarmOnOpenMax);
+    public int WarmOnOpenMax => options.CurrentValue.EffectiveWarmOnOpenMax;
 
-    public int RefreshQueueMax => InRange(options.CurrentValue.RefreshQueueMax, 10, 2000, PlaylistsOptions.DefaultRefreshQueueMax);
+    public int RefreshQueueMax => options.CurrentValue.EffectiveRefreshQueueMax;
 
-    public int GroupChallengeDays => InRange(options.CurrentValue.GroupChallengeDays, 1, 14, PlaylistsOptions.DefaultGroupChallengeDays);
+    public int GroupChallengeDays => options.CurrentValue.EffectiveGroupChallengeDays;
 
-    public TimeSpan RefreshSpacing => TimeSpan.FromMilliseconds(InRange(options.CurrentValue.RefreshSpacingMs, 50, 2000, PlaylistsOptions.DefaultRefreshSpacingMs));
+    public TimeSpan RefreshSpacing => TimeSpan.FromMilliseconds(options.CurrentValue.EffectiveRefreshSpacingMs);
 
     /// <summary>Les paliers d'écoute : ceux des règles de manche partagées, donc ceux du défi du jour (même réglage).</summary>
     public IReadOnlyList<decimal> AllowedDurations => round.AllowedDurations;
@@ -123,8 +150,6 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 
     /// <summary>Le niveau d'indice que cette écoute (vue par le serveur) ouvre ; 0 si aucun.</summary>
     public int HintLevelAt(decimal listenedSeconds) => RoundRuleChecks.HintLevelAt(round.HintUnlockSeconds, listenedSeconds);
-
-    private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
 
 /// <summary>

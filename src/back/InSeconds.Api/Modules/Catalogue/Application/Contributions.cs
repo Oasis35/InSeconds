@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Wolverine;
 using Wolverine.Http;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
@@ -25,12 +26,14 @@ public sealed class ContributionOptions
     public const int DefaultMaxSasToTreat = 100;
 
     /// <summary>Interrupteur : fermé, la recherche rend une liste vide et toute proposition est ignorée (à ouvrir quand on veut les premières).</summary>
+    [HotSetting(Group = "contributions")]
     public bool Enabled { get; set; }
 
     /// <summary>
     /// Le sas ne reçoit plus de proposition tant qu'il contient déjà autant de candidats à traiter (ni écartés ni introuvables, toutes origines
     /// confondues) : il ne se noie pas, l'admin le vide à son rythme.
     /// </summary>
+    [HotSetting(Group = "contributions", Min = 1, Max = 10000, Effective = nameof(EffectiveMaxSasToTreat))]
     public int MaxSasToTreat { get; set; } = DefaultMaxSasToTreat;
 
     public int EffectiveMaxSasToTreat => MaxSasToTreat > 0 ? MaxSasToTreat : DefaultMaxSasToTreat;
@@ -41,6 +44,7 @@ public sealed class ContributionOptions
     /// Nombre maximal d'envois non annulés par contributeur, sans repère de temps (remplace l'ancienne limite de débit) : annuler un envoi
     /// libère une place. Au-delà, la proposition est ignorée en silence comme un sas plein.
     /// </summary>
+    [HotSetting(Group = "contributions", Min = 1, Max = 1000, Effective = nameof(EffectiveMaxProposalsPerPlayer))]
     public int MaxProposalsPerPlayer { get; set; } = DefaultMaxProposalsPerPlayer;
 
     public int EffectiveMaxProposalsPerPlayer => MaxProposalsPerPlayer > 0 ? MaxProposalsPerPlayer : DefaultMaxProposalsPerPlayer;

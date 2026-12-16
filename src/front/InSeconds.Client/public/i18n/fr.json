@@ -1159,7 +1159,18 @@
       "group": {
         "daily": "Défi du jour",
         "hints": "Indices",
-        "streaks": "Série et gels"
+        "streaks": "Série et gels",
+        "refresh": "Contrôle de nuit des extraits",
+        "waveform": "Formes d'onde",
+        "contributions": "Contributeurs",
+        "clips": "Clips YouTube",
+        "suggestionIndex": "Index des suggestions de réponse",
+        "suggestions": "Suggestions",
+        "votes": "Votes",
+        "spotify": "Lecture Spotify",
+        "playlists": "Blind test maison",
+        "social": "Groupes",
+        "deezer": "Deezer"
       }
     },
     "stats": {
@@ -2250,6 +2261,218 @@
       "StreakLostNudgeMinDays": {
         "label": "Rappel de série perdue (jours)",
         "help": "Série perdue d'au moins ce nombre de jours : un invité en est averti."
+      }
+    },
+    "Catalogue": {
+      "Refresh": {
+        "BatchSize": {
+          "label": "Morceaux par lot",
+          "help": "Morceaux vérifiés chez Deezer à chaque lot du contrôle de nuit, et cadence de lecture des candidats. Deezer limite à environ 50 requêtes toutes les 5 s."
+        },
+        "BatchDelay": {
+          "label": "Pause entre deux lots (s)",
+          "help": "Délai entre deux lots, pour rester sous le quota de Deezer."
+        }
+      },
+      "Waveform": {
+        "ComputeOnAdd": {
+          "label": "Calcul à l'ajout",
+          "help": "Calcule la forme d'onde après l'ajout d'un morceau. Fermé au staging, qui partage le quota Deezer de la prod."
+        },
+        "DelayMinutes": {
+          "label": "Délai avant calcul (min)",
+          "help": "Attente après le dernier ajout : plusieurs ajouts d'affilée donnent un seul passage."
+        }
+      },
+      "Contributions": {
+        "Enabled": {
+          "label": "Propositions ouvertes",
+          "help": "Fermé : la recherche des contributeurs rend une liste vide et toute proposition est ignorée."
+        },
+        "MaxSasToTreat": {
+          "label": "Sas plein à partir de (candidats)",
+          "help": "Le sas ne reçoit plus de proposition tant qu'il contient autant de candidats à traiter."
+        },
+        "MaxProposalsPerPlayer": {
+          "label": "Envois max par contributeur",
+          "help": "Envois non annulés par contributeur ; annuler un envoi libère une place."
+        }
+      },
+      "Youtube": {
+        "Enabled": {
+          "label": "YouTube ouvert",
+          "help": "Fermé : aucune requête ne part vers YouTube (recherche, revérification)."
+        },
+        "FindClipsEnabled": {
+          "label": "Recherche automatique",
+          "help": "Tâche de 6 h 30 UTC et recherche à la lecture d'un candidat. Le bouton de Sources l'ignore."
+        },
+        "MaxSearchesPerRun": {
+          "label": "Recherches par passage",
+          "help": "Garde-fou : chaque recherche coûte 100 unités du quota quotidien d'YouTube."
+        },
+        "CheckIntervalDays": {
+          "label": "Revérification d'un clip (jours)",
+          "help": "Âge à partir duquel un clip noté est revérifié chez YouTube (1 à 28)."
+        }
+      },
+      "SuggestionIndex": {
+        "Enabled": {
+          "label": "Index ouvert",
+          "help": "Fermé : la recherche passe toujours par Deezer ; l'index ne reçoit ni ne rend rien."
+        },
+        "MinLocalResults": {
+          "label": "Résultats locaux suffisants",
+          "help": "Nombre de suggestions trouvées dans l'index à partir duquel on répond sans appeler Deezer."
+        },
+        "RetentionDays": {
+          "label": "Conservation d'une ligne (jours)",
+          "help": "Une ligne que Deezer n'a pas renvoyée depuis ce nombre de jours est supprimée la nuit."
+        },
+        "MaxEntries": {
+          "label": "Lignes au plus",
+          "help": "Au-delà, la tâche de nuit supprime les moins récemment revues."
+        }
+      },
+      "Suggestions": {
+        "Enabled": {
+          "label": "Suggestions ouvertes",
+          "help": "Fermé : le passage ne lit rien chez Deezer et ne dépose rien dans le sas."
+        },
+        "PerRun": {
+          "label": "Candidats par passage",
+          "help": "Candidats déposés au plus à chaque passage."
+        },
+        "MinRank": {
+          "label": "Rang Deezer minimal",
+          "help": "Rang minimal d'un morceau suggéré ; 0 : aucun seuil."
+        },
+        "PerListFetch": {
+          "label": "Morceaux lus par liste",
+          "help": "Morceaux lus au plus dans chaque playlist."
+        },
+        "IncludeChart": {
+          "label": "Lire aussi le palmarès",
+          "help": "Lit aussi le palmarès du moment de Deezer."
+        },
+        "YearTargetPercents": {
+          "label": "Parts visées par tranche d'années (%)",
+          "help": "Une valeur par tranche d'années du pool, qui font 100 au total ; sert à la jauge de Sources."
+        }
+      },
+      "Votes": {
+        "MaxOpen": {
+          "label": "Morceaux au vote en même temps",
+          "help": "Plafond de candidats soumis au vote ; l'admin n'en ouvre pas plus."
+        },
+        "MinVotes": {
+          "label": "Voix minimales pour un résultat",
+          "help": "En dessous, l'écran de l'admin ne montre pas de résultat."
+        }
+      },
+      "Spotify": {
+        "TimeoutSeconds": {
+          "label": "Délai d'une lecture (s)",
+          "help": "Délai d'une lecture de la page Spotify d'une playlist (1 à 60 s)."
+        }
+      }
+    },
+    "Playlists": {
+      "TracksPerChallenge": {
+        "label": "Morceaux par défi",
+        "help": "Morceaux tirés par défi ; une playlist doit en offrir au moins autant de jouables."
+      },
+      "MaxChallengesPerPlayer": {
+        "label": "Défis max par joueur",
+        "help": "Défis qu'un compte peut avoir à la fois ; seule la purge en libère."
+      },
+      "SmallPlaylistTracks": {
+        "label": "Seuil « petite playlist »",
+        "help": "En dessous, le créateur est prévenu qu'il retrouvera vite les mêmes morceaux ; 0 : jamais."
+      },
+      "PurgeAfterDays": {
+        "label": "Purge après (jours)",
+        "help": "Jours sans partie après lesquels un défi est supprimé."
+      },
+      "MaxPlaylistTracksRead": {
+        "label": "Morceaux lus par playlist",
+        "help": "Morceaux lus chez Deezer dans une playlist (10 à 1200)."
+      },
+      "RefreshOnOpenAfterSeconds": {
+        "label": "Revérification après (s)",
+        "help": "Ouvrir « Tes playlists » relit en arrière-plan les playlists vérifiées il y a plus de ce délai ; 0 : aucune vérification. À garder sous 60 s (le battement de l'écran), jusqu'à 60."
+      },
+      "WarmOnOpenMax": {
+        "label": "Playlists réchauffées à l'ouverture",
+        "help": "Playlists dont la lecture complète est aussi réchauffée quand leur cache a expiré ; 0 : aucune."
+      },
+      "RefreshOnOpenMax": {
+        "label": "Playlists vérifiées à l'ouverture",
+        "help": "Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord."
+      },
+      "RefreshQueueMax": {
+        "label": "Vérifications en attente au plus",
+        "help": "Au-delà, on n'en met plus en file ; elles seront refaites à une prochaine ouverture."
+      },
+      "RefreshSpacingMs": {
+        "label": "Pause entre deux vérifications (ms)",
+        "help": "Le quota de Deezer est partagé avec les autres tâches."
+      },
+      "GroupChallengeDays": {
+        "label": "Durée d'un défi de groupe (jours)",
+        "help": "Jours pleins après le jour d'ouverture ; ne change pas les défis déjà ouverts."
+      }
+    },
+    "Social": {
+      "MaxMembersPerGroup": {
+        "label": "Membres max par groupe",
+        "help": "Créateur compris (2 à 100). Une limite abaissée ne chasse personne."
+      },
+      "MaxGroupsPerPlayer": {
+        "label": "Groupes max par joueur",
+        "help": "Nombre de groupes où un joueur peut être (1 à 50)."
+      },
+      "MaxNameLength": {
+        "label": "Longueur max du nom",
+        "help": "Longueur du nom d'un groupe (de 3 à 40)."
+      }
+    },
+    "Deezer": {
+      "CacheSlidingHours": {
+        "label": "Durée glissante du cache (h)",
+        "help": "Une entrée du cache est supprimée quand elle n'a pas été lue depuis ce nombre d'heures. Ne touche que les nouvelles entrées."
+      },
+      "CacheMaxHours": {
+        "label": "Durée maximale du cache (h)",
+        "help": "Plafond, même si l'entrée est lue souvent ; au moins la durée glissante."
+      },
+      "CacheStaleDays": {
+        "label": "Playlist périmée gardée (jours)",
+        "help": "Jours pendant lesquels une playlist périmée reste en base pour être servie en dernier recours ; 0 : jamais."
+      },
+      "RequestBudgetEnabled": {
+        "label": "Budget d'appels actif",
+        "help": "Interrupteur du budget d'appels à l'API de Deezer. À ne couper qu'en cas de blocage : il protège l'IP partagée d'un bannissement."
+      },
+      "RequestsPerWindow": {
+        "label": "Appels par fenêtre",
+        "help": "Appels autorisés par fenêtre ; Deezer plafonne à 50 requêtes par 5 s et par IP, partagée avec le staging."
+      },
+      "RequestWindowSeconds": {
+        "label": "Durée de la fenêtre (s)",
+        "help": "Durée de la fenêtre du budget d'appels (1 à 60 s)."
+      },
+      "MaxQueuedRequests": {
+        "label": "Appels en attente au plus",
+        "help": "Appels qui attendent leur tour quand le budget est épuisé ; au-delà, l'appel échoue tout de suite."
+      },
+      "PreviewCacheEnabled": {
+        "label": "Cache des adresses d'extrait",
+        "help": "Fermé : un appel Deezer par demande d'extrait."
+      },
+      "PreviewMinRemainingMinutes": {
+        "label": "Validité minimale d'une adresse (min)",
+        "help": "Validité restante minimale d'une adresse gardée (1 à 14 ; elles valent 15 min)."
       }
     }
   },

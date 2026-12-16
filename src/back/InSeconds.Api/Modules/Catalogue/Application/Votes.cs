@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Wolverine.Attributes;
 using Wolverine.Http;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
@@ -25,11 +26,13 @@ public sealed class VoteOptions
     public const int DefaultMinVotes = 3;
 
     /// <summary>Le plafond de candidats soumis au vote en même temps : l'admin n'en ouvre pas plus, les contributeurs ne sont pas noyés.</summary>
+    [HotSetting(Group = "votes", Min = 1, Max = 200, Effective = nameof(EffectiveMaxOpen))]
     public int MaxOpen { get; set; } = DefaultMaxOpen;
 
     public int EffectiveMaxOpen => MaxOpen > 0 ? MaxOpen : DefaultMaxOpen;
 
     /// <summary>Le nombre de voix à partir duquel l'écran de l'admin montre un résultat (en dessous : trop peu de voix pour conclure).</summary>
+    [HotSetting(Group = "votes", Min = 1, Max = 100, Effective = nameof(EffectiveMinVotes))]
     public int MinVotes { get; set; } = DefaultMinVotes;
 
     public int EffectiveMinVotes => MinVotes > 0 ? MinVotes : DefaultMinVotes;
