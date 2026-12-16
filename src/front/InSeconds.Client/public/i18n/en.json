@@ -553,6 +553,7 @@
       "communaute": "Community",
       "day": "Day",
       "system": "System",
+      "settings": "Settings",
       "candidates": "To review",
       "sources": "Sources",
       "attention": "needs a look",
@@ -1129,52 +1130,36 @@
         "ciFailure": "CI failing: {{ subject }}",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
       },
-      "settings": {
-        "title": "Game settings",
-        "loadError": "Could not read the settings.",
-        "save": "Save",
-        "saved": "Saved",
-        "group": {
-          "challenge": "Challenge",
-          "score": "Score and streak",
-          "hints": "Hints",
-          "other": "Other"
-        },
-        "invalid": "A whole number from {{ min }} to {{ max }}.",
-        "confirmTitle": "Change this setting?",
-        "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. It applies to every player, right away or from the next challenge.",
-        "confirmYes": "Change",
-        "confirmNo": "Cancel",
-        "label": {
-          "TracksPerChallenge": "Tracks per challenge",
-          "TrackCooldownPoolPercent": "Share of the pool in cooldown (%)",
-          "RetryScorePercent": "Second attempt score (%)",
-          "StreakFreezeEveryDays": "One streak freeze every (days)",
-          "StreakFreezeMax": "Streak freezes kept at most",
-          "HintsPerChallenge": "Hints per challenge",
-          "HintLevel1Seconds": "Decade hint threshold (s)",
-          "HintLevel2Seconds": "Artist initials hint threshold (s)",
-          "HintLevel3Seconds": "Title initials hint threshold (s)",
-          "HintLevel4Seconds": "All three hints threshold (s)"
-        },
-        "short": {
-          "HintLevel1Seconds": "Decade from (s)",
-          "HintLevel2Seconds": "Artist from (s)",
-          "HintLevel3Seconds": "Title from (s)",
-          "HintLevel4Seconds": "All three from (s)"
-        },
-        "help": {
-          "TracksPerChallenge": "Size of the next challenges; a challenge already drawn does not change. Keep some margin in the Tomorrow card: without enough drawable tracks, the midnight draw fails.",
-          "TrackCooldownPoolPercent": "A drawn track waits until this share of the pool has gone by before coming back.",
-          "RetryScorePercent": "Share of the score kept on the second attempt; 0 turns it off.",
-          "StreakFreezeEveryDays": "One more freeze at every multiple of this many streak days; 0: no freeze earned.",
-          "StreakFreezeMax": "Most freezes a player can keep in reserve.",
-          "HintsPerChallenge": "Hints a player can take across the whole challenge, to place wherever they like; 0 turns them off.",
-          "HintLevel1Seconds": "Listening time that opens the decade. Thresholds must increase: set the highest first.",
-          "HintLevel2Seconds": "Listening time that opens the artist's initials.",
-          "HintLevel3Seconds": "Listening time that opens the title's initials.",
-          "HintLevel4Seconds": "Listening time that opens all three hints together."
-        }
+      "settingsLink": {
+        "title": "Settings",
+        "hint": "The game values that can be changed live: challenge, score, streak, hints."
+      }
+    },
+    "settings": {
+      "loadError": "Could not read the settings.",
+      "helpToggle": "Show help: {{ label }}",
+      "loading": "Reading the settings…",
+      "search": "Search a setting",
+      "filterAll": "All",
+      "filterModified": "Changed",
+      "empty": "No setting matches.",
+      "save": "Save",
+      "saved": "Saved",
+      "resetDefault": "Default",
+      "defaultBadge": "default {{ value }}",
+      "on": "On",
+      "off": "Off",
+      "invalid": "Invalid value.",
+      "invalidInteger": "A whole number from {{ min }} to {{ max }}.",
+      "invalidNumber": "A number from {{ min }} to {{ max }}.",
+      "confirmTitle": "Change this setting?",
+      "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. This applies to all players, right away or from the next challenge.",
+      "confirmYes": "Change",
+      "confirmNo": "Cancel",
+      "group": {
+        "daily": "Daily challenge",
+        "hints": "Hints",
+        "streaks": "Streak and freezes"
       }
     },
     "stats": {
@@ -2231,6 +2216,42 @@
       "contactLabel": "✉️ contact@inseconds.cc"
     },
     "back": "Back to the game"
+  },
+  "settings": {
+    "Daily": {
+      "TracksPerChallenge": {
+        "label": "Tracks per challenge",
+        "help": "Size of the next challenges; the challenge already drawn does not change. Keep some margin in \"Tomorrow\": without enough drawable tracks, the midnight draw fails."
+      },
+      "TrackCooldownPoolPercent": {
+        "label": "Pool share in cooldown (%)",
+        "help": "A drawn track waits until this share of the pool has gone by before coming back."
+      },
+      "RetryScorePercent": {
+        "label": "Second attempt score (%)",
+        "help": "Share of the score kept on the second attempt; 0 turns it off."
+      },
+      "HintsPerChallenge": {
+        "label": "Hints per challenge",
+        "help": "Hints a player can take over the whole challenge, to place where they like; 0 turns them off."
+      },
+      "HintUnlockDurationsSeconds": {
+        "label": "Hint listening thresholds (s)",
+        "help": "Listening times that unlock, in order: the decade, the artist's initials, the title's initials, then all three together. The list must increase."
+      },
+      "StreakFreezeEveryDays": {
+        "label": "One streak freeze every (days)",
+        "help": "One more freeze at each multiple of this many streak days; 0: no freeze earned."
+      },
+      "StreakFreezeMax": {
+        "label": "Streak freezes kept at most",
+        "help": "Cap on the freezes a player can keep in reserve."
+      },
+      "StreakLostNudgeMinDays": {
+        "label": "Lost streak reminder (days)",
+        "help": "Streak lost for at least this many days: a guest is told about it."
+      }
+    }
   },
   "social": {
     "announce": {

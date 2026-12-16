@@ -55,6 +55,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'a-valider', loadComponent: () => import('./candidates/candidates.page').then(m => m.CandidatesPage) },
       { path: 'sources', loadComponent: () => import('./sources/sources.page').then(m => m.SourcesPage) },
       { path: 'systeme', loadComponent: () => import('./system/system.page').then(m => m.SystemPage) },
+      { path: 'reglages', loadComponent: () => import('./settings/settings.page').then(m => m.SettingsPage) },
       { path: 'audience', loadComponent: () => import('./audience/audience.page').then(m => m.AudiencePage) },
       { path: 'jeu', loadComponent: () => import('./jeu/jeu.page').then(m => m.JeuPage) },
       { path: 'stats', pathMatch: 'full', redirectTo: statsToAudience },

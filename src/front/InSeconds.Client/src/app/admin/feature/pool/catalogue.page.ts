@@ -57,7 +57,7 @@ const DIALOG_MAX_WIDTH = '26rem';
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null">
-      <app-pool-cooldown [cooldown]="pool.cooldown()" [status]="pool.cooldownSave()" (savePercent)="pool.saveCooldown($event)" />
+      <app-pool-cooldown [cooldown]="pool.cooldown()" [status]="pool.cooldownSave()" [errorKey]="pool.cooldownErrorKey()" (savePercent)="pool.saveCooldown($event)" />
 
       <app-pool-view-selector [view]="pool.view()" (viewChange)="setView($event)" />
 

@@ -47,7 +47,7 @@ const DAYS_COLOR = { low: 'var(--color-fail)', medium: 'var(--color-warn)', high
           {{ 'admin.pool.cooldownSetting.saveCooldown' | translate }}
         </button>
         @if (status() === 'saved') { <span class="text-xs" role="status" style="color:var(--color-success)">{{ 'admin.pool.cooldownSetting.cooldownSaved' | translate }}</span> }
-        @if (status() === 'error') { <span class="text-xs" role="status" style="color:var(--text-error)">{{ 'admin.pool.cooldownSetting.cooldownError' | translate }}</span> }
+        @if (status() === 'error') { <span class="text-xs" role="status" style="color:var(--text-error)">{{ (errorKey() ?? 'admin.pool.cooldownSetting.cooldownError') | translate }}</span> }
       </div>
       @if (cooldownForm().invalid() && cooldownForm.percent().touched()) {
         <p class="text-xs" style="color:var(--text-error)">{{ 'admin.pool.cooldownSetting.cooldownInvalid' | translate: { min: minPercent, max: maxPercent } }}</p>
@@ -69,6 +69,8 @@ export class PoolCooldownComponent {
   /** Le cooldown connu de l'API ; `null` tant qu'il n'est pas lu. */
   readonly cooldown = input<CooldownSettings | null>(null);
   readonly status = input<SaveStatus>('idle');
+  /** Le message d'un refus du serveur (clé) ; sans lui, le message général. */
+  readonly errorKey = input<string | null>(null);
   readonly savePercent = output<number>();
 
   protected readonly minPercent = COOLDOWN_MIN_PERCENT;
