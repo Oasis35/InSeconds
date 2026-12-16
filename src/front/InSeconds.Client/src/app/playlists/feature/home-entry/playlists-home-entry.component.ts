@@ -108,14 +108,14 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
     <ng-template #alertBlock>
       <div class="mb-3 border-b border-(--border-medium) pb-1" data-testid="group-alert">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold tracking-widest" style="color:var(--color-violet)">{{ 'playlists.groupAlert.label' | translate }}</span>
-          <button type="button" class="flex size-11 items-center justify-center text-(--text-light)" [attr.aria-label]="'playlists.groupAlert.reduce' | translate" data-testid="group-alert-reduce" (click)="collapse()">
+          <span class="text-xs font-semibold" style="color:var(--color-violet)">{{ 'playlists.groupAlert.label' | translate }}</span>
+          <button type="button" class="flex size-11 items-center justify-center text-(--text-light)" [attr.aria-expanded]="true" [attr.aria-label]="'playlists.groupAlert.reduce' | translate" data-testid="group-alert-reduce" (click)="collapse()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
           </button>
         </div>
         @for (alert of alerts(); track alert.code) {
           <div class="flex items-center gap-3 py-2" data-testid="group-alert-row">
-            <span class="flex shrink-0 items-center justify-center rounded-[10px] text-lg font-bold" aria-hidden="true"
+            <span class="flex shrink-0 items-center justify-center rounded-(--radius-button) text-lg font-bold" aria-hidden="true"
                   style="width:44px;height:44px;color:var(--color-violet);background:rgb(var(--rgb-violet) / 0.14);border:1px solid var(--color-violet);font-family:var(--font-display)">{{ initialOf(alert) }}</span>
             <span class="min-w-0 flex-1">
               <span class="line-clamp-2 break-words text-[15px] font-semibold leading-tight text-(--text-hi)" data-testid="group-alert-title">
@@ -130,7 +130,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
               </span>
             </span>
             @if (alert.myScore === null) {
-              <a [routerLink]="['/p', alert.code]" class="flex shrink-0 items-center justify-center rounded-full" style="width:48px;height:48px;color:var(--color-violet);border:1.5px solid var(--color-violet)"
+              <a [routerLink]="['/p', alert.code]" class="flex shrink-0 items-center justify-center rounded-full" style="width:48px;height:48px;color:var(--color-accent-3);border:1.5px solid var(--color-accent-3)"
                  [attr.aria-label]="'playlists.groupAlert.play' | translate: { title: alert.title }" data-testid="group-alert-play">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
               </a>
@@ -143,11 +143,10 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
     </ng-template>
 
     <ng-template #alertPill>
-      <button type="button" class="flex min-h-11 shrink-0 items-center" [attr.aria-label]="'playlists.groupAlert.open' | translate" data-testid="group-alert-pill" (click)="expand()">
-        <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style="color:var(--color-violet);border:1px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)">
-          <span class="size-1.5 rounded-full" style="background:var(--color-violet)" aria-hidden="true"></span>
-          {{ pillKey() | translate: pillParams() }}
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      <button type="button" class="flex min-h-11 min-w-0 max-w-[60%] items-center" [attr.aria-expanded]="false" [attr.aria-label]="'playlists.groupAlert.open' | translate" data-testid="group-alert-pill" (click)="expand()">
+        <span class="inline-flex min-w-0 items-center gap-1.5 rounded-(--radius-button) px-3 py-1 text-xs font-semibold" style="color:var(--color-violet);border:1px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)">
+          <span class="truncate">{{ pillKey() | translate: pillParams() }}</span>
+          <svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </span>
       </button>
     </ng-template>

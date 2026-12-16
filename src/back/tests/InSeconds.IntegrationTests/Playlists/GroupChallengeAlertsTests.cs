@@ -110,6 +110,23 @@ public class GroupChallengeAlertsTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task LeCreateur_NEstPasDefiParSonPropreDefi()
+    {
+        await OpenAsync(Bleus);
+
+        Assert.Empty(await ListAsync(_alice.Client));
+    }
+
+    [Fact]
+    public async Task UnJoueurSansGroupe_RecoitUneListeVide()
+    {
+        await OpenAsync(Bleus);
+        var loner = await NewTesterAsync("Solo");
+
+        Assert.Empty(await ListAsync(loner.Client));
+    }
+
+    [Fact]
     public async Task UnCompteHorsDuGroupe_NeVoitRien()
     {
         await OpenAsync(Bleus);

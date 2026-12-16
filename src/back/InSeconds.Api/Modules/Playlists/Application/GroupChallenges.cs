@@ -241,17 +241,25 @@ public static class GetGroupChallengeAlertsEndpoint
         if (mine.Count == 0)
             return new GroupChallengeAlertsLoad(true, []);
         var open = await store.ListActiveOfGroupsAsync([.. mine.Select(g => g.GroupId)], time.GetUtcNow(), ct);
-        var alerts = new List<GroupChallengeAlert>();
+        var found = new List<(Challenge Challenge, GroupChallenge Open, MemberGroup Group)>();
         foreach (var groupChallenge in open)
         {
             var challenge = await challenges.FindAsync(groupChallenge.ChallengeId, ct);
-            if (challenge is null)
+            var group = mine.FirstOrDefault(g => g.GroupId == groupChallenge.GroupId);
+            // Le créateur n'est pas défié par son propre défi : il l'a, à la fin de sa partie, dans ses boutons de partage.
+            if (challenge is null || group is null || challenge.CreatorId == playerId)
                 continue;
-            var group = mine.Single(g => g.GroupId == groupChallenge.GroupId);
+            found.Add((challenge, groupChallenge, group));
+        }
+        var pseudos = await players.GetPseudosAsync([.. found.Select(f => f.Challenge.CreatorId).Distinct()], ct);
+        var alerts = new List<GroupChallengeAlert>();
+        foreach (var (challenge, groupChallenge, group) in found)
+        {
             var scores = await plays.FinishedScoresAsync(challenge.Id, group.MemberIds, ct);
             int? myScore = scores.TryGetValue(playerId, out var score) ? score : null;
             int? myRank = myScore is { } mineScore ? 1 + scores.Values.Count(v => v > mineScore) : null;
-            var pseudo = (await players.GetPseudosAsync([challenge.CreatorId], ct)).GetValueOrDefault(challenge.CreatorId);
+            // Le pseudo du créateur n'est dit qu'au groupe dont il est encore membre.
+            var pseudo = group.MemberIds.Contains(challenge.CreatorId) ? pseudos.GetValueOrDefault(challenge.CreatorId) : null;
             alerts.Add(new GroupChallengeAlert(challenge.Code, challenge.PlaylistTitle, pseudo, group.Name, group.MemberIds.Count, scores.Count, groupChallenge.ExpiresAt, myScore, myRank));
         }
         return new GroupChallengeAlertsLoad(true, alerts);
