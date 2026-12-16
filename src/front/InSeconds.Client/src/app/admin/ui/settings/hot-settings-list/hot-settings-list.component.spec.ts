@@ -44,7 +44,7 @@ describe('HotSettingsListComponent', () => {
     const { fixture, element } = renderHost(Host);
     const line = row(element, 'Daily:RetryScorePercent');
     const toggle = line.querySelector<HTMLButtonElement>('[data-testid="setting-help-toggle"]')!;
-    expect(line.querySelector('[data-testid="setting-help"]')).toBeNull();
+    expect(line.querySelector<HTMLElement>('[data-testid="setting-help"]')!.hidden).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
     toggle.click();
@@ -52,11 +52,11 @@ describe('HotSettingsListComponent', () => {
     expect(line.querySelector('[data-testid="setting-help"]')!.textContent).toContain('settings.Daily.RetryScorePercent.help');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(toggle.getAttribute('aria-controls')).toBe(line.querySelector('[data-testid="setting-help"]')!.id);
-    expect(row(element, 'Daily:TracksPerChallenge').querySelector('[data-testid="setting-help"]')).toBeNull();
+    expect(row(element, 'Daily:TracksPerChallenge').querySelector<HTMLElement>('[data-testid="setting-help"]')!.hidden).toBe(true);
 
     toggle.click();
     fixture.detectChanges();
-    expect(line.querySelector('[data-testid="setting-help"]')).toBeNull();
+    expect(line.querySelector<HTMLElement>('[data-testid="setting-help"]')!.hidden).toBe(true);
   });
 
   it('chaque genre a son champ : nombre, interrupteur, rangée de petits champs pour une liste', () => {

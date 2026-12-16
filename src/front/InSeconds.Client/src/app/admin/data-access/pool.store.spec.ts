@@ -219,6 +219,16 @@ describe('PoolStore', () => {
       expect(store.cooldownSave()).toBe('error');
       expect(store.cooldown()?.poolPercent).toBe(75);
     });
+
+    it('un refus du serveur garde la clé de son message (pool insuffisant, bornes), effacée à l\'essai suivant', async () => {
+      await setup([eminem], {}, { updateCooldownPercent: vi.fn(() => Promise.reject(problem(400, 'admin.setting_invalid'))) });
+
+      await store.saveCooldown(90);
+      expect(store.cooldownErrorKey()).toBe('errors.admin.setting_invalid');
+
+      await store.saveCooldown(90);
+      expect(store.cooldownSave()).toBe('error');
+    });
   });
 
   describe('filtres et pagination', () => {

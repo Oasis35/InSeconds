@@ -1137,7 +1137,7 @@
     },
     "settings": {
       "loadError": "Could not read the settings.",
-      "helpToggle": "Show help",
+      "helpToggle": "Show help: {{ label }}",
       "loading": "Reading the settings…",
       "search": "Search a setting",
       "filterAll": "All",

@@ -80,7 +80,7 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                         }
                       </label>
                       <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 -my-2 cursor-pointer" data-testid="setting-help-toggle"
-                        [attr.aria-expanded]="helpShown(setting.key)" [attr.aria-controls]="'help-' + setting.key" [attr.aria-label]="'admin.settings.helpToggle' | translate"
+                        [attr.aria-expanded]="helpShown(setting.key)" [attr.aria-controls]="'help-' + setting.key" [attr.aria-label]="'admin.settings.helpToggle' | translate: { label: setting.labelKey | translate }"
                         [style.color]="helpShown(setting.key) ? 'var(--text-hi)' : 'var(--text-faint)'" (click)="toggleHelp(setting.key)">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5" /><path d="M12 7.6h.01" />
@@ -111,9 +111,8 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                           class="app-input w-24 min-h-11 text-sm text-right" />
                       }
                     </div>
-                    @if (helpShown(setting.key)) {
-                      <p [id]="'help-' + setting.key" class="order-3 basis-full m-0 text-xs" style="color:var(--text-muted)" data-testid="setting-help">{{ setting.helpKey | translate }}</p>
-                    }
+                    <p [id]="'help-' + setting.key" class="order-3 basis-full m-0 text-xs" style="color:var(--text-muted)" data-testid="setting-help"
+                      [hidden]="!helpShown(setting.key)">{{ setting.helpKey | translate }}</p>
                     <div class="order-4 basis-full flex flex-wrap items-center justify-end gap-2 empty:hidden">
                       @if (invalid(setting)) {
                         <span class="text-xs" role="alert" style="color:var(--text-error)" data-testid="setting-invalid">
