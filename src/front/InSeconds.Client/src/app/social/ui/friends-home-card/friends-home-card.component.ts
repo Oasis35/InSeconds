@@ -8,10 +8,10 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
 
 /**
  * La carte amis de l'accueil, sous la carte du défi. Tant que le défi du jour reste à faire : le groupe, « 3 sur 5 ont joué » et une pastille par
- * membre (pleine s'il a joué, éteinte sinon), **jamais un score**. Défi fait : le haut du classement du jour, « Aujourd'hui » à droite de l'en-tête, la ligne du
- * joueur en ambre. Dans plusieurs groupes : une rangée de pastilles en tête pour choisir celui qu'elle montre. Sans groupe : « Créer un groupe ».
- * Un membre a, sous la liste, une seule ligne : « Inviter un ami » (le groupe en cours) à gauche et « Voir tout le classement » (ou « Voir le groupe » avant le défi) à droite ;
- * sous le maximum de groupes, un « + » en pointillé à la fin de la rangée des groupes en crée un. Jamais la tuile de focus : contour plat, aucune lueur.
+ * membre (pleine s'il a joué, éteinte sinon), **jamais un score**. Défi fait : le haut du classement du jour, la ligne du joueur en ambre. Les groupes sont des onglets
+ * de texte en tête (celui qu'on regarde en gras et souligné d'ambre), suivis d'un « + » en pointillé qui en crée un sous le maximum, sur une seule ligne. Sans groupe : « Créer un groupe ».
+ * Un membre a, sous la liste, une seule ligne : « Inviter un ami » (le groupe en cours) à gauche et « Classement du jour » (ou « Voir le groupe » avant le défi) à droite ;
+ * le lien ouvre le classement d'« Aujourd'hui », qu'aucun mot ne répète dans l'en-tête. Jamais la tuile de focus : contour plat, aucune lueur.
  */
 @Component({
   selector: 'app-friends-home-card',
@@ -34,32 +34,28 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
           <a appButton variant="accent" [block]="true" routerLink="/ranking/new" data-testid="friends-card-create">{{ 'social.empty.create' | translate }}</a>
         }
         @default {
-          <!-- L'en-tête : une pastille par groupe (celui qu'on regarde cerclé d'ambre, le même geste que « Tes amis ce jour-là ») et, sous le maximum de groupes, un « + » en
-               pointillé à la fin qui crée un groupe ; défi fait, « Aujourd'hui » à droite de la rangée. Sans rangée (un seul groupe qui ne peut pas en créer un autre),
-               le nom du groupe prend sa place. Le nom reste toujours dans friends-card-title (masqué à l'écran quand la pastille le porte). -->
-          <div class="flex items-start justify-between gap-3">
-            @if (showTabs()) {
-              <div class="flex flex-wrap gap-2 min-w-0" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
-                @for (group of groups(); track group.id) {
-                  <button type="button" (click)="groupSelected.emit(group.id)" [attr.aria-pressed]="group.id === groupId()" [attr.data-testid]="'friends-card-group-' + group.id"
-                    [attr.title]="group.name" class="min-h-11 max-w-full px-3 py-1.5 text-left text-[13px] leading-tight line-clamp-2 [overflow-wrap:anywhere] rounded-(--radius-button) touch-manipulation"
-                    [style.border]="group.id === groupId() ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'"
-                    [style.color]="group.id === groupId() ? 'var(--text-hi)' : 'var(--text-muted)'">{{ group.name }}</button>
-                }
-                @if (canCreate()) {
-                  <a routerLink="/ranking/new" data-testid="friends-card-new-group" [attr.aria-label]="'social.home.newGroup' | translate" [attr.title]="'social.home.newGroup' | translate"
-                    class="inline-flex items-center justify-center min-h-11 min-w-11 px-3 text-xl leading-none rounded-(--radius-button) touch-manipulation"
-                    style="border:1px dashed var(--border-medium);color:var(--text-light)"><span aria-hidden="true">+</span></a>
-                }
-              </div>
-              <h2 class="sr-only" data-testid="friends-card-title">{{ title() }}</h2>
-            } @else {
-              <h2 class="min-w-0 break-words text-xl font-bold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="friends-card-title">{{ title() }}</h2>
-            }
-            @if (view().kind === 'revealed') {
-              <span class="shrink-0 min-h-11 inline-flex items-center text-sm" style="color:var(--text-light)" data-testid="friends-card-day">{{ 'social.home.today' | translate }}</span>
-            }
-          </div>
+          <!-- L'en-tête : les groupes en onglets de texte (celui qu'on regarde en gras, souligné d'ambre), à la suite un « + » en pointillé qui crée un groupe tant qu'on est
+               sous le maximum, le tout sur une seule ligne qui passe à la suivante si les noms sont longs. Sans onglets (un seul groupe qui ne peut pas en créer un autre),
+               le nom du groupe prend leur place. Le nom reste toujours dans friends-card-title (masqué à l'écran quand l'onglet le porte). -->
+          @if (showTabs()) {
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-0" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
+              @for (group of groups(); track group.id) {
+                <button type="button" (click)="groupSelected.emit(group.id)" [attr.aria-pressed]="group.id === groupId()" [attr.data-testid]="'friends-card-group-' + group.id"
+                  [attr.title]="group.name" class="min-h-11 max-w-full truncate text-[15px] leading-tight touch-manipulation border-b-2"
+                  [class.font-bold]="group.id === groupId()"
+                  [style.border-color]="group.id === groupId() ? 'var(--color-accent-3)' : 'transparent'"
+                  [style.color]="group.id === groupId() ? 'var(--text-hi)' : 'var(--text-muted)'">{{ group.name }}</button>
+              }
+              @if (canCreate()) {
+                <a routerLink="/ranking/new" data-testid="friends-card-new-group" [attr.aria-label]="'social.home.newGroup' | translate" [attr.title]="'social.home.newGroup' | translate"
+                  class="inline-flex items-center justify-center min-h-11 min-w-9 text-xl leading-none touch-manipulation"
+                  style="color:var(--text-light)"><span aria-hidden="true" class="inline-flex items-center justify-center w-7 h-7 rounded-full" style="border:1px dashed var(--border-medium)">+</span></a>
+              }
+            </div>
+            <h2 class="sr-only" data-testid="friends-card-title">{{ title() }}</h2>
+          } @else {
+            <h2 class="min-w-0 break-words text-xl font-bold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="friends-card-title">{{ title() }}</h2>
+          }
 
           @if (pending(); as pending) {
             <p class="text-sm leading-snug" style="color:var(--text-light)" data-testid="friends-card-played">
@@ -115,7 +111,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
           @if (groupId(); as id) {
             <!-- Une seule ligne : « Inviter un ami » (le groupe en cours, sans passer par le classement : le même partage que la page des classements) à gauche, le lien du
                  classement à droite (défi fait : « Voir tout le classement » sur « Aujourd'hui » ; sinon « Voir le groupe »). -->
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div class="flex items-center justify-between gap-3">
               <button appButton type="button" variant="neutral" size="sm" class="!min-h-9 whitespace-nowrap" (click)="invite.emit(id)" data-testid="friends-card-invite">
                 @if (inviteState() === 'copied') { {{ 'social.invite.copied' | translate }} }
                 @else if (inviteState() === 'failed') { {{ 'social.invite.failed' | translate }} }
@@ -123,7 +119,7 @@ import { FriendPresence, FriendsCardView } from '../../domain/friends-card';
               </button>
               <a routerLink="/ranking" [queryParams]="rankingParams(id)" data-testid="friends-card-ranking"
                 class="inline-flex items-center min-h-11 -my-1 text-sm underline underline-offset-4 touch-manipulation" style="color:var(--text-light)">
-                {{ (view().kind === 'revealed' ? 'social.home.seeRanking' : 'social.home.seeGroup') | translate }} <span aria-hidden="true" class="ml-1">›</span>
+                {{ (view().kind === 'revealed' ? 'social.home.seeRankingToday' : 'social.home.seeGroup') | translate }} <span aria-hidden="true" class="ml-1">›</span>
               </a>
             </div>
           }

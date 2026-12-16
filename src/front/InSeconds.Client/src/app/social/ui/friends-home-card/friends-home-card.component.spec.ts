@@ -43,7 +43,6 @@ describe('FriendsHomeCardComponent', () => {
     });
 
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
-    expect(one(element, 'friends-card-day')).toBeNull();
     expect(one(element, 'friends-card-title')?.classList.contains('sr-only')).toBe(false);
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedCount');
     const members = all(element, 'friends-card-member');
@@ -69,14 +68,15 @@ describe('FriendsHomeCardComponent', () => {
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedNone');
   });
 
-  it("défi fait : « Aujourd'hui » à droite de l'en-tête et le haut du classement, la ligne du joueur marquée", () => {
+  it("défi fait : le haut du classement, la ligne du joueur marquée, et le lien « Classement du jour » en bas", () => {
     const element = render({
       kind: 'revealed', groupId: 4, name: 'Potes',
       top: [{ rank: 1, pseudo: 'Théo', isMe: false, played: true, score: 1910 }, { rank: 2, pseudo: 'Moi', isMe: true, played: true, score: 1380 }],
     });
 
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
-    expect(one(element, 'friends-card-day')?.textContent?.trim()).toBe('social.home.today');
+    expect(one(element, 'friends-card-day')).toBeNull();
+    expect(one(element, 'friends-card-ranking')?.textContent).toContain('social.home.seeRankingToday');
     expect(one(element, 'friends-card-ranking')?.getAttribute('href')).toBe('/ranking?group=4&period=today');
     const rows = all(element, 'friends-card-row');
     expect(rows).toHaveLength(2);
@@ -126,13 +126,13 @@ describe('FriendsHomeCardComponent', () => {
       expect(chosen).toEqual([7]);
     });
 
-    it('le lien du classement : « Voir le groupe » avant le défi, « Voir tout le classement » après', () => {
+    it('le lien du classement : « Voir le groupe » avant le défi, « Classement du jour » après', () => {
       const element = renderWith(pending, groups).nativeElement as HTMLElement;
       expect(one(element, 'friends-card-ranking')?.textContent).toContain('social.home.seeGroup');
 
       TestBed.resetTestingModule();
       const revealed = renderWith({ kind: 'revealed', groupId: 4, name: 'Potes', top: [] }, groups).nativeElement as HTMLElement;
-      expect(one(revealed, 'friends-card-ranking')?.textContent).toContain('social.home.seeRanking');
+      expect(one(revealed, 'friends-card-ranking')?.textContent).toContain('social.home.seeRankingToday');
     });
 
     it("« Inviter un ami » : un vrai bouton neutre qui signale le groupe en cours, et dit l'état du partage", () => {
