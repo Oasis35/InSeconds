@@ -69,6 +69,9 @@ public class MyPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task UneLigne_DitLesMorceauxVus_LeSurN_EtLesNouveauxTitres()
     {
         _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        // Deezer annonce 32 titres à la vérification que le nouveau tirage met en file : sans cela elle rend 0 (le réglage par défaut du faux) et, passant entre le
+        // réglage de la taille et sa lecture, efface les douze nouveaux titres selon l'ordre des tâches.
+        _deezer.Check = new PlaylistCheck.Found(32);
         var alice = await NewTesterAsync("Alice");
         var first = await CreateAsync(alice);
 
