@@ -119,23 +119,6 @@ export class AdminPage {
     return this.page.getByRole('row').filter({ has: this.page.getByRole('cell', { name: artist, exact: true }) });
   }
 
-  // Morceaux : le cooldown, replié en une ligne en haut de l'onglet
-  cooldownSetting(): Locator {
-    return this.page.getByTestId('cooldown-setting');
-  }
-
-  async openCooldownSetting(): Promise<void> {
-    await this.cooldownSetting().locator('summary').click();
-  }
-
-  trackCooldownInput(): Locator {
-    return this.page.getByLabel('Part du catalogue en cooldown');
-  }
-
-  saveCooldownButton(): Locator {
-    return this.page.getByRole('button', { name: 'Enregistrer' });
-  }
-
   // Panneau de recherche/ajout (bandeau intégré, placeholder distinct du filtre pool)
   addPanelSearchInput(): Locator {
     return this.page.getByPlaceholder('Rechercher sur Deezer...');

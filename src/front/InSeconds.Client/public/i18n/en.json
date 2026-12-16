@@ -650,19 +650,6 @@
       },
       "filters": "Filters",
       "filtersActive": "Filters ({{ count }})",
-      "cooldownSetting": {
-        "label": "Cooldown",
-        "days": "{{ days }} d",
-        "share": "({{ percent }}% of the catalogue)",
-        "cooldownPercent": "Share of the catalogue in cooldown",
-        "saveCooldown": "Save",
-        "cooldownSaved": "Cooldown updated.",
-        "cooldownError": "Error while updating.",
-        "cooldownInvalid": "Enter a whole percentage, from {{ min }} to {{ max }}.",
-        "cooldownAppliedDay": "Applied today: {{ days }} day · {{ count }} playable tracks",
-        "cooldownAppliedDays": "Applied today: {{ days }} days · {{ count }} playable tracks",
-        "cooldownBelowAlert": "Below the {{ days }}-day threshold: add tracks."
-      },
       "summary": {
         "label": "Pool headcounts",
         "playable": "Playable",
