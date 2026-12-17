@@ -288,6 +288,8 @@ test.describe('Admin - clips YouTube du sas', () => {
       const group = page.getByTestId('sources-group-youtube');
       await expect(group.getByTestId('sources-group-youtube-title').getByRole('img', { name: 'YouTube' })).toBeVisible();
       await expect(group.getByTestId('clips-key')).toHaveCount(0);
+      // Le détail de la ligne est replié à l'arrivée : un toucher le déplie.
+      await page.getByTestId('sources-youtube-toggle').click();
       await expect(group.getByTestId('clips-enabled')).toBeVisible();
       await expect(group.getByTestId('clips-find-enabled')).toBeVisible();
       // Les deux interrupteurs ne se règlent plus ici : leur état est dit, un lien mène à la page Réglages.

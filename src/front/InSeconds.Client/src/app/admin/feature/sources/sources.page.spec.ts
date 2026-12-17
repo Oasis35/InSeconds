@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
+import { AdminCounts } from '../../data-access/admin-counts';
 import { VideoOutcome } from '../../domain/videos';
 import { FakeCatalogueApi, checkedPlaylist, contributionsSummary, votesSummary, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
 import { SourcesPage } from './sources.page';
@@ -27,19 +28,78 @@ describe('SourcesPage', () => {
     return { el, q, settle, type };
   }
 
-  it('regroupe les tuiles par source : Contributeurs, Deezer, puis YouTube (leur logo en intitulé)', async () => {
+  it('range les sources en lignes d\'un tableau : Deezer, YouTube, puis Contributeurs, chacune avec son logo ou son nom', async () => {
     const { el, q } = await render();
 
-    const groups = Array.from(el.querySelectorAll('[data-testid^="sources-group-"]')).filter(g => g.tagName === 'SECTION').map(g => g.getAttribute('data-testid'));
-    expect(groups).toEqual(['sources-group-contributors', 'sources-group-deezer', 'sources-group-youtube']);
-    expect(q('sources-group-youtube').contains(q('sources-clips-toggle'))).toBe(true);
-    expect(q('sources-group-youtube-title').querySelector('img')!.getAttribute('src')).toBe('logos/youtube-logo.png');
-    expect(q('sources-group-deezer').contains(q('sources-playlists-toggle'))).toBe(true);
-    expect(q('sources-group-deezer').contains(q('sources-rhythm-toggle'))).toBe(true);
-    expect(q('sources-group-deezer').contains(q('sources-fans-toggle'))).toBe(true);
-    expect(q('sources-group-contributors').contains(q('sources-contributors-toggle'))).toBe(true);
-    expect(q('sources-group-deezer').contains(q('sources-pool-toggle'))).toBe(false);
+    const rows = Array.from(el.querySelectorAll('[data-testid="sources-table"] [data-testid^="sources-group-"]')).filter(g => g.tagName === 'APP-SOURCE-ROW').map(g => g.getAttribute('data-testid'));
+    expect(rows).toEqual(['sources-group-deezer', 'sources-group-youtube', 'sources-group-contributors']);
     expect(q('sources-group-deezer-title').querySelector('img')!.getAttribute('src')).toBe('logos/deezer.svg');
+    expect(q('sources-group-youtube-title').querySelector('img')!.getAttribute('src')).toBe('logos/youtube-logo.png');
+    expect(q('sources-group-deezer').contains(q('sources-fans'))).toBe(true);
+    expect(q('sources-group-deezer').contains(q('playlist-input'))).toBe(true);
+    expect(q('sources-group-contributors').contains(q('contributors-week'))).toBe(true);
+    expect(q('sources-table').contains(q('sources-pool'))).toBe(false);
+  });
+
+  describe('fil en tête', () => {
+    it('dit les sources ouvertes, le pool et ce qui manque', async () => {
+      const { q } = await render({ getSources: vi.fn(async () => sources({ enabled: true })) });
+
+      expect(q('flow-sources-value').textContent).toContain('flow.sourcesValue');
+      expect(q('flow-pool-value').textContent).toBe('100');
+      expect(q('flow-missing-value').textContent).toBe('2020-2022');
+    });
+
+    it('lit le nombre de candidats du sas dans les effectifs de l\'admin', async () => {
+      const { q, settle } = await render();
+      expect(q('flow-validate-value').textContent).toBe('-');
+
+      TestBed.inject(AdminCounts).setCandidates(7);
+      await settle();
+
+      expect(q('flow-validate-value').textContent).toBe('7');
+    });
+
+    it('dit le dernier passage de Deezer d\'après les playlists lues', async () => {
+      const { q } = await render({ getSources: vi.fn(async () => sources({ playlists: [followedPlaylist({ lastReadAt: new Date('2026-12-15T09:00:00Z'), lastAdded: 4 })] })) });
+
+      expect(q('flow-sources-sub').textContent).toContain('flow.lastPass');
+      expect(q('deezer-last').textContent).toContain('table.lastDeezer');
+    });
+  });
+
+  describe('ligne Deezer', () => {
+    it('dit l\'état, le réglage et ce qui demande un coup d\'œil, détail fermé', async () => {
+      const { q } = await render({ getSources: vi.fn(async () => sources({ enabled: true, candidatesWithoutFans: 1 })) });
+
+      expect(q('deezer-state').textContent).toContain('state.open');
+      expect(q('rhythm-setting').textContent).toContain('table.perRun');
+      expect(q('deezer-never-read').textContent).toContain('table.neverRead');
+      expect(q('deezer-fans-hint')).not.toBeNull();
+      expect(q('sources-deezer-toggle').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('dit « jamais passé » tant qu\'aucune playlist n\'a été lue', async () => {
+      const { q } = await render();
+
+      expect(q('deezer-last').textContent).toContain('table.neverPassed');
+    });
+
+    it('déplie le détail au toucher', async () => {
+      const { q, settle } = await render();
+
+      q('sources-deezer-toggle').click();
+      await settle();
+
+      expect(q('sources-deezer-toggle').getAttribute('aria-expanded')).toBe('true');
+      expect(q('sources-deezer-body').classList.contains('hidden')).toBe(false);
+    });
+
+    it('lie chaque playlist à sa page Deezer', async () => {
+      const { q } = await render();
+
+      expect(q<HTMLAnchorElement>('playlist-link').getAttribute('href')).toBe('https://www.deezer.com/playlist/5310238702');
+    });
   });
 
   describe('fans des artistes', () => {
@@ -83,6 +143,13 @@ describe('SourcesPage', () => {
   });
 
   describe('clips YouTube', () => {
+    it('sans clé : pas de bouton « Détail » ni de recherche, et l\'état dit la clé absente', async () => {
+      const { q } = await render();
+
+      expect(q('sources-youtube-toggle')).toBeNull();
+      expect(q('clips-state').textContent).toContain('state.noKey');
+    });
+
     const youtube = (overrides: Partial<ReturnType<typeof sources>['youtube']> = {}) =>
       ({ configured: true, enabled: true, findClipsEnabled: true, searchesToday: 37, pendingCount: 12, ...overrides });
     const withYoutube = (overrides = {}) => ({ getSources: vi.fn(async () => sources({ youtube: youtube(overrides) })) });
@@ -220,30 +287,19 @@ describe('SourcesPage', () => {
     });
   });
 
-  it('arrive avec cinq tuiles fermées, chacune avec son résumé', async () => {
+  it('arrive avec les détails fermés', async () => {
     const { q } = await render();
 
-    for (const id of ['sources-pool', 'sources-playlists', 'sources-rhythm', 'sources-contributors', 'sources-fans']) {
-      expect(q(`${id}-toggle`).getAttribute('aria-expanded')).toBe('false');
-    }
-    expect(q('sources-playlists-summary')).not.toBeNull();
+    for (const id of ['sources-deezer', 'sources-contributors']) expect(q(`${id}-toggle`).getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('dit dans la tuile fermée ce qui manque au pool', async () => {
-    const { q } = await render();
+  it('dit ce qui manque au pool, avec la jauge toujours visible', async () => {
+    const { q, el } = await render();
 
     // 2020-2022 : 8 % pour 20 % visés, le plus grand écart (sans traductions chargées, le texte est la clé).
     expect(q('sources-pool-summary').textContent).toContain('summaryShort');
-  });
-
-  it('déplie une tuile au toucher et montre la jauge', async () => {
-    const { q, el, settle } = await render();
-
-    q('sources-pool-toggle').click();
-    await settle();
-
-    expect(q('sources-pool-toggle').getAttribute('aria-expanded')).toBe('true');
     expect(el.querySelectorAll('[data-testid="balance-band"]')).toHaveLength(5);
+    expect(el.querySelectorAll('[data-testid="balance-gap"]').length).toBeGreaterThan(0);
   });
 
   it('liste les playlists suivies, et retire celle qu\'on touche', async () => {
@@ -350,12 +406,13 @@ describe('SourcesPage', () => {
     expect(q('playlist-checked').textContent).toContain('checkedFollowed');
   });
 
-  describe('tuile Contributeurs', () => {
+  describe('ligne Contributeurs', () => {
     it('dit l\'état d\'ouverture, le nombre de contributeurs et la semaine, avec le lien vers Joueurs', async () => {
       const { q } = await render({ getContributionsSummary: vi.fn(async () => contributionsSummary({ contributors: 3, proposalsThisWeek: 7 })) });
 
-      expect(q('sources-contributors-summary').textContent).toContain('summaryOn');
-      expect(q('contributors-week').textContent).toContain('weekCount');
+      expect(q('contributors-state').textContent).toContain('state.open');
+      expect(q('contributors-week').textContent).toContain('table.weekLast');
+      expect(q('contributors-people').textContent).toContain('table.people');
       expect(q<HTMLAnchorElement>('contributors-link').getAttribute('href')).toBe('/admin/joueurs');
     });
 

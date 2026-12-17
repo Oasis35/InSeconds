@@ -1406,9 +1406,6 @@
     },
     "sasSources": {
       "settingsLink": "Modifier dans Réglages ›",
-      "groups": {
-        "contributors": "Contributeurs"
-      },
       "fans": {
         "title": "Fans des artistes",
         "help": "Les candidats du sas dont les fans de l'artiste ne sont pas connus sont relus chez Deezer, par petits lots. Un artiste que Deezer ne renseigne pas sera retenté au passage suivant.",
@@ -1419,7 +1416,6 @@
         "summaryDone": "Tous les candidats ont leurs fans"
       },
       "clips": {
-        "title": "Clips YouTube",
         "summary": "Recherches du jour : {{ searches }}",
         "summaryPending": "Recherches du jour : {{ searches }} · {{ pending }} en attente",
         "summaryOff": "Fonction fermée",
@@ -1438,7 +1434,8 @@
         "found": "{{ count }} mis en file : les clips arrivent dans « À valider » dans quelques instants.",
         "offHelp": "Fonction fermée : rien n'est cherché, aucune pastille dans « À valider », et le bouton est inactif.",
         "quotaClosed": "Le quota de recherches YouTube a été atteint lors de ta dernière tentative. Il se renouvelle chaque jour à minuit, heure du Pacifique.",
-        "notConfigured": "YouTube n'est pas configuré (clé absente ou interrupteur fermé)."
+        "notConfigured": "YouTube n'est pas configuré (clé absente ou interrupteur fermé).",
+        "findShort": "Chercher"
       },
       "title": "Sources",
       "help": "D'où viennent les morceaux proposés. Rien n'entre dans le pool sans ton clic.",
@@ -1446,7 +1443,6 @@
         "title": "Pool par années",
         "summaryOk": "Pool équilibré",
         "summaryShort": "Il manque {{ band }}",
-        "shortfall": "Il manque surtout des morceaux de {{ band }}.",
         "empty": "Aucun morceau actif avec une année.",
         "legend": "Trait blanc : la part visée. Ambre : sous la cible.",
         "aria": "{{ percent }} % du pool, {{ target }} % visés",
@@ -1454,14 +1450,17 @@
           "upTo": "≤ {{ to }}",
           "range": "{{ from }}-{{ to }}",
           "from": "{{ from }} et +"
-        }
+        },
+        "gapTitle": "Écart à la cible",
+        "gap": "{{ gap }} points de moins",
+        "hint": "Pour combler : suis des playlists de ces années, ou cherche dans Morceaux."
       },
       "playlists": {
         "title": "Playlists suivies",
         "count": "Suivies : {{ count }}",
         "none": "Aucune playlist suivie : rien n'est suggéré.",
-        "lastRun": "{{ count }} morceaux · passage du {{ date }} : {{ added }} déposés",
-        "neverRead": "{{ count }} morceaux · pas encore lue",
+        "lastRun": "n° {{ id }} · {{ count }} morceaux · passage du {{ date }} : {{ added }} déposés",
+        "neverRead": "n° {{ id }} · {{ count }} morceaux · pas encore lue",
         "unfollowShort": "Retirer",
         "unfollow": "Ne plus suivre {{ title }}",
         "inputLabel": "Ajouter une playlist",
@@ -1473,23 +1472,53 @@
         "full": "{{ max }} playlists suivies au plus : retires-en une pour en ajouter."
       },
       "rhythm": {
-        "title": "Rythme",
-        "summaryOn": "{{ count }} par passage · activé",
-        "summaryOff": "Suggestions fermées",
         "run": "Lancer maintenant",
         "offHelp": "Fermées : la tâche du lundi ne dépose rien et « Lancer maintenant » est inactif.",
-        "started": "Passage lancé : les morceaux arrivent dans « À valider » dans quelques instants."
+        "started": "Passage lancé : les morceaux arrivent dans « À valider » dans quelques instants.",
+        "runShort": "Lancer"
       },
       "contributors": {
         "title": "Contributeurs",
-        "summaryOn": "Contributeurs : {{ count }} · ouvert",
-        "summaryOff": "Contributeurs : {{ count }} · fermé",
         "people": "Contributeurs",
-        "peopleLink": "{{ count }} · voir dans Joueurs ›",
         "week": "Propositions cette semaine",
-        "weekCount": "{{ count }}",
-        "votesTitle": "Votes",
         "votesOpen": "Au vote en ce moment"
+      },
+      "state": {
+        "open": "Ouvert",
+        "closed": "Fermé",
+        "noKey": "Clé absente"
+      },
+      "table": {
+        "title": "Qui alimente le sas",
+        "source": "Source",
+        "state": "État",
+        "last": "Dernier passage",
+        "setting": "Réglage",
+        "detail": "Détail",
+        "playlists": "playlists",
+        "clips": "clips",
+        "lastDeezer": "{{ date }}, {{ added }} déposés",
+        "neverPassed": "Jamais passé",
+        "perRun": "{{ count }} par passage",
+        "neverRead": "{{ count }} jamais lue(s)",
+        "weekLast": "{{ count }} propositions cette semaine",
+        "people": "{{ count }} contributeurs",
+        "votesOpen": "{{ count }} au vote",
+        "players": "Joueurs ›"
+      },
+      "flow": {
+        "sources": "Sources actives",
+        "sourcesValue": "{{ active }} sur {{ total }}",
+        "lastPass": "dernier passage Deezer : {{ date }}",
+        "noPass": "aucun passage Deezer",
+        "validate": "À valider",
+        "openSas": "Ouvrir le sas ›",
+        "pool": "Pool actif",
+        "poolSub": "morceaux avec une année",
+        "missing": "Ce qui manque",
+        "missingSub": "{{ gap }} points sous la cible",
+        "balanced": "Rien",
+        "balancedSub": "Pool équilibré"
       }
     },
     "detail": {
