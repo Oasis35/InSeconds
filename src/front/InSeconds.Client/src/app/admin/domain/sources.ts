@@ -120,7 +120,7 @@ export function lastDeezerPass(playlists: readonly Pick<FollowedPlaylist, 'lastR
   const read = playlists.filter((p): p is { lastReadAt: Date; lastAdded: number | null } => p.lastReadAt !== null);
   if (read.length === 0) return null;
   const day = (d: Date): string => d.toISOString().slice(0, 10);
-  const latest = read.reduce((a, b) => (b.lastReadAt > a.lastReadAt ? b : a)).lastReadAt;
+  const latest = read.reduce((max, p) => (p.lastReadAt > max ? p.lastReadAt : max), read[0].lastReadAt);
   const sameDay = read.filter(p => day(p.lastReadAt) === day(latest));
   return { date: latest, added: sameDay.reduce((sum, p) => sum + (p.lastAdded ?? 0), 0) };
 }
