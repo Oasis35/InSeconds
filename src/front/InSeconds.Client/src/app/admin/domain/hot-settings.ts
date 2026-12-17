@@ -61,12 +61,12 @@ export interface HotSettingDomain {
 
 /** Range les rubriques par domaine (ordre de `SETTING_DOMAINS`, rubriques dans l'ordre déclaré) ; un domaine sans réglage n'existe pas. */
 export function groupByDomain(groups: readonly HotSettingGroup[]): HotSettingDomain[] {
-  const known = SETTING_DOMAINS.flatMap(d => d.groups);
+  const known = new Set(SETTING_DOMAINS.flatMap(d => d.groups));
   const domains = SETTING_DOMAINS.map(domain => ({
     id: domain.id,
     groups: domain.groups.map(id => groups.find(g => g.id === id)).filter((g): g is HotSettingGroup => g !== undefined),
   }));
-  domains.push({ id: 'other', groups: groups.filter(g => !known.includes(g.id)) });
+  domains.push({ id: 'other', groups: groups.filter(g => !known.has(g.id)) });
   return domains.filter(d => d.groups.length > 0);
 }
 
