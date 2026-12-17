@@ -387,8 +387,14 @@ function toInstant(value: Date | string | undefined | null): string | null {
   return typeof value === 'string' ? value : value.toISOString();
 }
 
+/** Le client annonce un `Date`, le JSON livre un instant en texte ISO : on rend toujours un vrai `Date` (le domaine le compare et l'écrit en jour). */
+function toDate(value: Date | string | undefined | null): Date | null {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'string' ? new Date(value) : value;
+}
+
 function toFollowedPlaylist(p: FollowedPlaylistItem): FollowedPlaylist {
-  return { playlistId: p.playlistId, title: p.title, trackCount: p.trackCount, lastReadAt: p.lastReadAt ?? null, lastAdded: p.lastAdded ?? null };
+  return { playlistId: p.playlistId, title: p.title, trackCount: p.trackCount, lastReadAt: toDate(p.lastReadAt), lastAdded: p.lastAdded ?? null };
 }
 
 function toCheckedPlaylist(p: ApiCheckedPlaylist): CheckedPlaylist {

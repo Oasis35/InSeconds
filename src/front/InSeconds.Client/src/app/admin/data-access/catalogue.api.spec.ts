@@ -182,6 +182,23 @@ describe('CatalogueApi : vidéos YouTube du sas', () => {
     expect((await api.getSources()).youtube).toEqual({ configured: true, enabled: true, findClipsEnabled: false, searchesToday: 42, pendingCount: 9 });
   });
 
+  it('rend un vrai Date pour le dernier passage d\'une playlist, même quand le JSON le livre en texte', async () => {
+    client.getSources.mockReturnValue(of({
+      enabled: true, perRun: 20, maxPlaylists: 10, candidatesWithoutFans: 0, pool: { total: 0, bands: [] },
+      youtube: { configured: false, enabled: false, findClipsEnabled: false, searchesToday: 0, pendingCount: 0 },
+      playlists: [
+        { playlistId: 1, title: 'Lue', trackCount: 10, lastReadAt: '2026-12-15T09:00:10Z', lastAdded: 4 },
+        { playlistId: 2, title: 'Jamais lue', trackCount: 5, lastReadAt: undefined, lastAdded: undefined },
+      ],
+    }));
+
+    const [read, never] = (await api.getSources()).playlists;
+
+    expect(read.lastReadAt).toBeInstanceOf(Date);
+    expect(read.lastReadAt!.toISOString()).toBe('2026-12-15T09:00:10.000Z');
+    expect(never.lastReadAt).toBeNull();
+  });
+
   it('lit l\'état et l\'identifiant de la vidéo d\'un candidat, null sinon', async () => {
     const base = { id: 1, deezerTrackId: 1, status: 'ready', previewStatus: 'available', inCatalogue: false, isDismissed: false, isAdding: false, source: 'manual' };
     client.listCandidates.mockReturnValue(of([
