@@ -15,7 +15,10 @@ class FakeChallengeCard {
 }
 
 @Component({ selector: 'app-brand', template: '<ng-content select="[brandRight]" />' })
-class FakeBrand {}
+class FakeBrand {
+  readonly lively = input(false);
+  readonly bursts = input(false);
+}
 @Component({ selector: 'app-decor-background', template: '' })
 class FakeDecor {
   readonly snow = input(false);

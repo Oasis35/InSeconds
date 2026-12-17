@@ -1,14 +1,22 @@
 <!-- Logo à gauche, ce que la page pose à droite (`[brandRight]` : les accès du compte, ou le score en pleine manche). Ni fond ni flou :
      la barre est posée sur la grille et défile avec la page. -->
+<ng-template #title>
+  IN<span class="brand-slash">@if (blinking()) {<span class="blink-a">/</span><span class="blink-b">/</span>} @else {//}@if (christmas) {<app-santa-hat class="santa-hat" [width]="22" />}@if (bursts()) {<app-sparkle-burst />}</span>SECONDS
+</ng-template>
 <div class="flex items-center justify-between gap-3 min-h-11">
-  @if (homeLink()) {
-    <a routerLink="/" class="brand-title font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
-      IN<span class="brand-slash">//@if (christmas) {<app-santa-hat class="santa-hat" [width]="22" />}</span>SECONDS
-    </a>
-  } @else {
-    <h1 class="brand-title font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
-      IN<span class="brand-slash">//@if (christmas) {<app-santa-hat class="santa-hat" [width]="22" />}</span>SECONDS
-    </h1>
-  }
+  <div class="flex items-center gap-2 min-w-0">
+    @if (homeLink()) {
+      <a routerLink="/" class="brand-title font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
+        <ng-container *ngTemplateOutlet="title" />
+      </a>
+    } @else {
+      <h1 class="brand-title font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
+        <ng-container *ngTemplateOutlet="title" />
+      </h1>
+    }
+    @if (newYear; as season) {
+      <app-new-year-badge [phase]="season.phase" [year]="season.year" [lively]="lively()" [bursts]="bursts()" />
+    }
+  </div>
   <div class="flex items-center justify-end gap-2" data-testid="brand-right"><ng-content select="[brandRight]" /></div>
 </div>

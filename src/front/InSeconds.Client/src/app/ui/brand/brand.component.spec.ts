@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
 import { BrandComponent } from './brand.component';
 
 @Component({
@@ -9,6 +10,7 @@ import { BrandComponent } from './brand.component';
 class Host {}
 
 describe('BrandComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslateService()] }));
   afterEach(() => vi.useRealTimers());
 
   it('pose le bonnet de Noël sur la barre du logo le 17 décembre', () => {
@@ -24,6 +26,34 @@ describe('BrandComponent', () => {
     const fixture = TestBed.createComponent(BrandComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="santa-hat"]')).toBeNull();
+  });
+
+  it('pose la pastille 2026 et fait clignoter les barres le 31 décembre sur l\'accueil', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00') });
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.componentRef.setInput('lively', true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-testid="new-year-year"]')?.textContent).toBe('2026');
+    expect(element.querySelectorAll('.brand-slash .blink-a, .brand-slash .blink-b')).toHaveLength(2);
+    expect(element.querySelector('.brand-slash')?.textContent).toBe('//');
+  });
+
+  it('pose la pastille fixe, barres immobiles, hors accueil le 2 janvier', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-02T10:00:00') });
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-testid="new-year-year"]')?.textContent).toBe('2027');
+    expect(element.querySelector('.blink-a')).toBeNull();
+    expect(element.querySelector('[data-testid="new-year-greeting"]')).toBeNull();
+  });
+
+  it('ne pose aucune pastille le 6 janvier', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-06T00:00:00') });
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="new-year-badge"]')).toBeNull();
   });
 
   it('affiche le titre IN//SECONDS dans un h1', () => {
