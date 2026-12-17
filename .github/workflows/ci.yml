@@ -406,14 +406,14 @@ jobs:
         if: failure() && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging'
         uses: ./.github/actions/stop-run
 
-  # Les tests d'intégration (Testcontainers : Docker est fourni par ubuntu-latest), en 3 jobs répartis par dossier de
-  # tests/InSeconds.IntegrationTests. Les groupes 1 et 2 prennent les dossiers de GROUP_1 et GROUP_2, le groupe 3 tout le
+  # Les tests d'intégration (Testcontainers : Docker est fourni par ubuntu-latest), en 4 jobs répartis par dossier de
+  # tests/InSeconds.IntegrationTests. Les groupes 1 à 3 prennent les dossiers de GROUP_1, GROUP_2 et GROUP_3, le groupe 4 tout le
   # reste : un nouveau dossier y tombe seul, aucun test n'est oublié ni joué deux fois. Un dossier compte avec ses
   # sous-dossiers (namespaces X et X.*, xUnit comparant le namespace exactement). Rééquilibrer sur les durées que chaque
-  # job écrit dans le résumé du run (src/back/scripts/integration-durations.mjs). Un dossier de GROUP_1 ou GROUP_2 absent
+  # job écrit dans le résumé du run (src/back/scripts/integration-durations.mjs). Un dossier de GROUP_1, GROUP_2 ou GROUP_3 absent
   # (renommé) fait échouer le job, comme un filtre qui ne trouve aucun test (code 8 de Microsoft.Testing.Platform).
   back:
-    name: Backend (integration ${{ matrix.group }}/3)
+    name: Backend (integration ${{ matrix.group }}/4)
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.back == 'true'
@@ -425,10 +425,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [1, 2, 3]
+        group: [1, 2, 3, 4]
     env:
       GROUP_1: Daily Social
       GROUP_2: Catalogue
+      GROUP_3: Playlists
     defaults:
       run:
         working-directory: src/back
@@ -451,15 +452,16 @@ jobs:
       - name: Integration tests
         timeout-minutes: 15
         run: |
-          for name in $GROUP_1 $GROUP_2; do
+          for name in $GROUP_1 $GROUP_2 $GROUP_3; do
             [ -d "tests/InSeconds.IntegrationTests/$name" ] \
-              || { echo "::error::Dossier $name (GROUP_1 ou GROUP_2) absent de tests/InSeconds.IntegrationTests."; exit 1; }
+              || { echo "::error::Dossier $name (GROUP_1, GROUP_2 ou GROUP_3) absent de tests/InSeconds.IntegrationTests."; exit 1; }
           done
           add() { for name in "$@"; do filter+=("InSeconds.IntegrationTests.$name" "InSeconds.IntegrationTests.$name.*"); done; }
           case "${{ matrix.group }}" in
             1) filter=(--filter-namespace); add $GROUP_1 ;;
             2) filter=(--filter-namespace); add $GROUP_2 ;;
-            3) filter=(--filter-not-namespace); add $GROUP_1 $GROUP_2 ;;
+            3) filter=(--filter-namespace); add $GROUP_3 ;;
+            4) filter=(--filter-not-namespace); add $GROUP_1 $GROUP_2 $GROUP_3 ;;
             *) echo "::error::Groupe d'intégration inconnu : ${{ matrix.group }}."; exit 1 ;;
           esac
           dotnet test --project tests/InSeconds.IntegrationTests/InSeconds.IntegrationTests.csproj --configuration Release \
@@ -471,7 +473,7 @@ jobs:
         if: success() || failure()
         run: |
           compgen -G "$RUNNER_TEMP/back-integration/*.xml" > /dev/null || exit 0
-          { echo "### Intégration ${{ matrix.group }}/3"; node scripts/integration-durations.mjs "$RUNNER_TEMP/back-integration"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Intégration ${{ matrix.group }}/4"; node scripts/integration-durations.mjs "$RUNNER_TEMP/back-integration"; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test report
         if: success() || failure()

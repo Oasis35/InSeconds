@@ -170,7 +170,7 @@ Sous-agents (`.claude/agents/`, lecture seule) : `relecteur-pr` **avant de sorti
 
 - **« CI OK »** est le seul check exigé ; **tout nouveau job doit entrer dans ses `needs`**. `deploy` et `deploy-staging` l'attendent.
 - Seuls tournent les jobs des zones touchées par rapport à `env/staging` (back, front, E2E et clients pour l'un ou l'autre, rien pour la doc et `.claude/`), tout sur `main` et `env/staging`. Sur une branche de travail, le premier job en échec annule le run, et chaque push annule le run précédent : regrouper les corrections et laisser un run aller au bout avant de dire « CI verte ».
-- Les tests d'intégration sont répartis en trois jobs par dossier (`GROUP_1`, `GROUP_2` dans `ci.yml`, le reste au troisième) : renommer un de ces dossiers casse le job.
+- Les tests d'intégration sont répartis en quatre jobs par dossier (`GROUP_1` à `GROUP_3` dans `ci.yml`, le reste au quatrième) : renommer un de ces dossiers casse le job.
 - Avant de pousser : migration EF générée après un changement d'entité, code Wolverine régénéré, clients NSwag régénérés, `npm run build` et `npm run lint:arch` verts. Une erreur de format ou de lint se corrige en local, jamais en désactivant un check. Les avertissements SonarCloud se traitent dans la même PR (un fichier généré s'exclut dans l'UI SonarCloud).
 - **Bumps Angular** : tous les `@angular/*` et `@ngrx/signals` dans la même PR (piège 15).
 
