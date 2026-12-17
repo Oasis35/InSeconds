@@ -387,10 +387,11 @@ function toInstant(value: Date | string | undefined | null): string | null {
   return typeof value === 'string' ? value : value.toISOString();
 }
 
-/** Le client annonce un `Date`, le JSON livre un instant en texte ISO : on rend toujours un vrai `Date` (le domaine le compare et l'écrit en jour). */
+/** Le client annonce un `Date`, le JSON livre un instant en texte ISO : on rend un vrai `Date` (le domaine le compare et l'écrit en jour), ou `null` si la valeur est absente ou illisible : un `Invalid Date` ferait planter le rendu de l'écran. */
 function toDate(value: Date | string | undefined | null): Date | null {
   if (value === undefined || value === null) return null;
-  return typeof value === 'string' ? new Date(value) : value;
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function toFollowedPlaylist(p: FollowedPlaylistItem): FollowedPlaylist {

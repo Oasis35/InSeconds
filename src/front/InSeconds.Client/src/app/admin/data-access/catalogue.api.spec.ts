@@ -189,14 +189,19 @@ describe('CatalogueApi : vidéos YouTube du sas', () => {
       playlists: [
         { playlistId: 1, title: 'Lue', trackCount: 10, lastReadAt: '2026-12-15T09:00:10Z', lastAdded: 4 },
         { playlistId: 2, title: 'Jamais lue', trackCount: 5, lastReadAt: undefined, lastAdded: undefined },
+        { playlistId: 3, title: 'Déjà un Date', trackCount: 5, lastReadAt: new Date('2026-12-08T09:00:00Z'), lastAdded: 1 },
+        { playlistId: 4, title: 'Date illisible', trackCount: 5, lastReadAt: 'pas une date', lastAdded: 1 },
       ],
     }));
 
-    const [read, never] = (await api.getSources()).playlists;
+    const [read, never, already, unreadable] = (await api.getSources()).playlists;
 
     expect(read.lastReadAt).toBeInstanceOf(Date);
     expect(read.lastReadAt!.toISOString()).toBe('2026-12-15T09:00:10.000Z');
     expect(never.lastReadAt).toBeNull();
+    expect(already.lastReadAt!.toISOString()).toBe('2026-12-08T09:00:00.000Z');
+    // Un texte illisible ne doit jamais donner un `Invalid Date` : il ferait planter le rendu de l'écran.
+    expect(unreadable.lastReadAt).toBeNull();
   });
 
   it('lit l\'état et l\'identifiant de la vidéo d\'un candidat, null sinon', async () => {
