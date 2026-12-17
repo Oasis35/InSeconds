@@ -28,7 +28,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
-      <app-decor-background />
+      <app-decor-background [snow]="true" />
 
       <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip" data-testid="home">
         <header class="pb-6">

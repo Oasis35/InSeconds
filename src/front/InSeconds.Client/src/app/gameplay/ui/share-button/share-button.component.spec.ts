@@ -61,4 +61,24 @@ describe('ShareButtonComponent', () => {
     fixture.detectChanges();
     expect(toasts.toasts()).toHaveLength(1);
   });
+
+  describe('bonnet de Noël', () => {
+    afterEach(() => vi.useRealTimers());
+    const hat = (el: HTMLElement) => el.querySelector('[data-testid="santa-hat"]');
+
+    it('le pose sur un bouton « festive » le 17 décembre', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00') });
+      expect(hat(render({ festive: true }).nativeElement)).not.toBeNull();
+    });
+
+    it('ne le pose pas sans « festive » (autres modes)', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00') });
+      expect(hat(render({}).nativeElement)).toBeNull();
+    });
+
+    it('ne le pose plus après le 25 décembre', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-26T00:00:00') });
+      expect(hat(render({ festive: true }).nativeElement)).toBeNull();
+    });
+  });
 });
