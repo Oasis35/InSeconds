@@ -580,7 +580,7 @@
         }
       },
       "cooldown": "cooldown {{ days }} j",
-      "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage en haut de l'onglet).",
+      "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage dans la page Réglages).",
       "selected": "{{ count }} sélectionné(s)",
       "deselectAll": "Tout déselectionner",
       "delete": "Supprimer ({{ count }})",
@@ -650,19 +650,6 @@
       },
       "filters": "Filtres",
       "filtersActive": "Filtres ({{ count }})",
-      "cooldownSetting": {
-        "label": "Cooldown",
-        "days": "{{ days }} j",
-        "share": "({{ percent }} % du catalogue)",
-        "cooldownPercent": "Part du catalogue en cooldown",
-        "saveCooldown": "Enregistrer",
-        "cooldownSaved": "Cooldown mis à jour.",
-        "cooldownError": "Erreur lors de la mise à jour.",
-        "cooldownInvalid": "Entre un pourcentage entier, de {{ min }} à {{ max }}.",
-        "cooldownAppliedDay": "Appliqué aujourd'hui : {{ days }} jour · {{ count }} morceaux jouables",
-        "cooldownAppliedDays": "Appliqué aujourd'hui : {{ days }} jours · {{ count }} morceaux jouables",
-        "cooldownBelowAlert": "Sous le seuil de {{ days }} jours : ajoute des morceaux."
-      },
       "summary": {
         "label": "Effectifs du pool",
         "playable": "Jouables",

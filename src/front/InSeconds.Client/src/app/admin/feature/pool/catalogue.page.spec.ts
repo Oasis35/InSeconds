@@ -132,23 +132,12 @@ describe('CataloguePage', () => {
     expect(cooldown.style.color).toBe('var(--color-success)');
   });
 
-  it('le cooldown est replié en une ligne en tête de l\'onglet, et se règle une fois déplié', async () => {
-    const { element, pool, detect } = await render();
-    const setting = element.querySelector('[data-testid="cooldown-setting"]') as HTMLDetailsElement;
+  it('n\'a plus de bloc cooldown en tête de l\'onglet : le réglage est dans la page Réglages', async () => {
+    const { element } = await render();
 
-    expect(setting.open).toBe(false);
-    expect(element.querySelector('[data-testid="cooldown-days"]')?.textContent).toContain('admin.pool.cooldownSetting.days');
-
-    setting.open = true;
-    const input = element.querySelector('#track-cooldown-percent-input') as HTMLInputElement;
-    input.value = '50';
-    input.dispatchEvent(new Event('input'));
-    await detect();
-    (Array.from(setting.querySelectorAll('button')).find(b => b.textContent?.includes('saveCooldown')) as HTMLButtonElement).click();
-    await detect();
-
-    expect(pool.cooldown()?.poolPercent).toBe(50);
-    expect(pool.cooldownSave()).toBe('saved');
+    expect(element.querySelector('app-pool-cooldown')).toBeNull();
+    expect(element.querySelector('[data-testid="cooldown-setting"]')).toBeNull();
+    expect(element.querySelector('#track-cooldown-percent-input')).toBeNull();
   });
 
   it('le sélecteur de vue donne le pool général puis la vue Daily, en lecture seule', async () => {
