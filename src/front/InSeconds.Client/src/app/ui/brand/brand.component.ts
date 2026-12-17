@@ -1,7 +1,11 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { christmasNow } from '../santa-hat/christmas';
 import { SantaHatComponent } from '../santa-hat/santa-hat.component';
+import { newYearNow } from '../new-year/new-year';
+import { NewYearBadgeComponent } from '../new-year/new-year-badge.component';
+import { SparkleBurstComponent } from '../new-year/sparkle-burst.component';
 
 /**
  * En-tête : le titre IN//SECONDS à gauche, posé sur la grille sans fond ni flou, et à droite ce que la page projette dans `[brandRight]`
@@ -10,7 +14,7 @@ import { SantaHatComponent } from '../santa-hat/santa-hat.component';
  */
 @Component({
   selector: 'app-brand',
-  imports: [RouterLink, SantaHatComponent],
+  imports: [NgTemplateOutlet, RouterLink, SantaHatComponent, NewYearBadgeComponent, SparkleBurstComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './brand.component.html',
   host: { class: 'block' },
@@ -21,11 +25,23 @@ import { SantaHatComponent } from '../santa-hat/santa-hat.component';
     /* Bonnet de Noël (du 1er au 25 décembre) : posé sur le haut de la 2e barre du « // », incliné comme elle. */
     .brand-slash { position: relative; }
     .santa-hat { position: absolute; left: 34%; top: -14px; transform: rotate(14deg); }
+    /* La veille du Nouvel An : les deux barres s'allument en alternance, comme un compte à rebours. */
+    .blink-a { animation: slash-blink 1.6s steps(1, end) infinite; }
+    .blink-b { animation: slash-blink 1.6s steps(1, end) infinite -0.8s; }
+    @keyframes slash-blink { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+    :host-context(.no-anim) .blink-a, :host-context(.no-anim) .blink-b { animation: none; }
+    @media (prefers-reduced-motion: reduce) { .blink-a, .blink-b { animation: none; } }
   `,
 })
 export class BrandComponent {
   /** Le logo est un lien vers `/daily` au lieu du titre de la page. */
   readonly homeLink = input(false);
+  /** L'accueil seul anime le décor du Nouvel An (pastille qui alterne, barres qui clignotent la veille) ; ailleurs la pastille est fixe. */
+  readonly lively = input(false);
+  /** Les gerbes de la journée près du logo et de la pastille (l'accueil, à la première ouverture du jour). */
+  readonly bursts = input(false);
   /** Évalué une fois à l'ouverture de la page : le bonnet n'apparaît ni ne disparaît pendant une session. */
   protected readonly christmas = christmasNow();
+  protected readonly newYear = newYearNow();
+  protected readonly blinking = computed(() => this.lively() && this.newYear?.phase === 'eve');
 }
