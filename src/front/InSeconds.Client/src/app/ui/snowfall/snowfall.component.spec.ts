@@ -6,7 +6,7 @@ describe('SnowfallComponent', () => {
     const fixture = TestBed.createComponent(SnowfallComponent);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelectorAll('.flake').length).toBe(30);
+    expect(host.querySelectorAll('.flake')).toHaveLength(30);
     expect(host.getAttribute('aria-hidden')).toBe('true');
     expect(host.className).toContain('pointer-events-none');
   });
