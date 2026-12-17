@@ -231,6 +231,22 @@ describe('HotSettingsListComponent', () => {
     expect(element.querySelector('[data-group="hints"] [data-testid="hot-setting"]')).not.toBeNull();
   });
 
+  it('téléphone : une rubrique seule dans son domaine s\'ouvre d\'office', () => {
+    const { element } = mount(false, 'catalogue');
+
+    expect(element.querySelector('[data-group="contributions"] [data-testid="hot-setting"]')).not.toBeNull();
+  });
+
+  it('un brouillon non enregistré allume le point de la rubrique et de l\'onglet', () => {
+    const { fixture, element } = mount();
+    expect(element.querySelector('[data-testid="group-modified"]')).toBeNull();
+
+    type(fixture, row(element, 'Daily:RetryScorePercent').querySelector('input')!, '40');
+
+    expect(element.querySelector('[data-group="daily"] [data-testid="group-modified"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="domain-game"] [data-testid="domain-modified"]')).not.toBeNull();
+  });
+
   it('téléphone : « Annuler » et « Enregistrer » sont sur une ligne sous le champ modifié, « Annuler » rend la valeur en vigueur', () => {
     const { fixture, element, host } = mount(false);
     element.querySelector<HTMLButtonElement>('[data-group="daily"] [data-testid="group-toggle"]')!.click();

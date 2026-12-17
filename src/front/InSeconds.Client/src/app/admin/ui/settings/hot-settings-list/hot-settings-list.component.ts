@@ -57,13 +57,14 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
           <button type="button" appCountChip data-testid="settings-filter-modified" [active]="onlyModified()" (click)="onlyModified.set(true)">
             {{ 'admin.settings.filterModified' | translate }} · {{ modifiedCount() }}
           </button>
-          <nav class="basis-full lg:basis-auto lg:ml-auto flex gap-1.5 overflow-x-auto" [attr.aria-label]="'admin.settings.domainsLabel' | translate" data-testid="settings-domains">
+          <nav class="basis-full lg:basis-auto lg:ml-auto flex flex-wrap gap-1.5" [attr.aria-label]="'admin.settings.domainsLabel' | translate" data-testid="settings-domains">
             @for (domain of domains(); track domain.id) {
               <button type="button" appCountChip class="whitespace-nowrap inline-flex items-center gap-1.5" [attr.data-testid]="'domain-' + domain.id"
                 [active]="!showAll() && domain.id === selectedDomain()" (click)="pickDomain(domain.id)">
                 {{ 'admin.settings.domain.' + domain.id | translate }}
                 @if (domainModified(domain.id)) {
-                  <span class="size-1.5 rounded-full shrink-0" style="background:var(--color-accent-3)" data-testid="domain-modified" aria-hidden="true"></span>
+                  <span class="size-1.5 rounded-full shrink-0" style="background:var(--color-accent-3)" data-testid="domain-modified"></span>
+                  <span class="sr-only">{{ 'admin.settings.modifiedDot' | translate }}</span>
                 }
               </button>
             }
@@ -80,7 +81,8 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                 <span class="font-normal text-xs" style="color:var(--text-faint)">· {{ group.settings.length }}</span>
                 <span class="ml-auto flex items-center gap-2">
                   @if (groupModified(group)) {
-                    <span class="size-1.5 rounded-full" style="background:var(--color-accent-3)" data-testid="group-modified" aria-hidden="true"></span>
+                    <span class="size-1.5 rounded-full" style="background:var(--color-accent-3)" data-testid="group-modified"></span>
+                    <span class="sr-only">{{ 'admin.settings.modifiedDot' | translate }}</span>
                   }
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                     [style.transform]="isClosed(group.id) ? 'rotate(-90deg)' : null" style="transition:transform .15s"><path d="m6 9 6 6 6-6" /></svg>
@@ -91,13 +93,11 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                   <div class="py-1 flex flex-wrap items-center gap-x-2 min-h-13 lg:min-h-12" style="border-top:1px solid var(--border-subtle)"
                     data-testid="hot-setting" [attr.data-setting]="setting.key">
                     <div class="order-1 flex-1 basis-0 min-w-0 flex items-center gap-x-1">
-                      <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="min-w-0 text-sm" style="color:var(--text-hi)">
-                        @if (modified(setting)) {
-                          <span class="inline-block size-1.5 rounded-full mr-1.5 align-middle" style="background:var(--color-accent-3)" data-testid="setting-modified-dot"
-                            role="img" [attr.aria-label]="'admin.settings.modifiedDot' | translate"></span>
-                        }
-                        <span>{{ setting.labelKey | translate }}</span>
-                      </label>
+                      @if (modified(setting)) {
+                        <span class="shrink-0 size-1.5 rounded-full mr-1" style="background:var(--color-accent-3)" data-testid="setting-modified-dot"
+                          role="img" [attr.aria-label]="'admin.settings.modifiedDot' | translate"></span>
+                      }
+                      <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="min-w-0 text-sm" style="color:var(--text-hi)">{{ setting.labelKey | translate }}</label>
                       <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 -my-2 cursor-pointer" data-testid="setting-help-toggle"
                         [attr.aria-expanded]="helpShown(setting.key)" [attr.aria-controls]="'help-' + setting.key" [attr.aria-label]="'admin.settings.helpToggle' | translate: { label: setting.labelKey | translate }"
                         [style.color]="helpShown(setting.key) ? 'var(--text-hi)' : 'var(--text-faint)'" (click)="toggleHelp(setting.key)">
@@ -126,7 +126,7 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                           {{ (draft(setting) === true ? 'admin.settings.on' : 'admin.settings.off') | translate }}
                         </button>
                       } @else if (setting.isList) {
-                        <div class="flex gap-1.5 flex-1 lg:flex-none" data-testid="setting-list">
+                        <div class="flex gap-1 lg:gap-1.5 flex-1 lg:flex-none" data-testid="setting-list">
                           @for (item of listDraft(setting); track $index) {
                             <input type="number" inputmode="decimal" [attr.step]="step(setting)" [attr.min]="setting.min" [attr.max]="setting.max"
                               [attr.aria-label]="(setting.labelKey | translate) + ' ' + ($index + 1)" [value]="item" data-testid="setting-input"
@@ -250,7 +250,7 @@ export class HotSettingsListComponent {
   }
 
   protected groupModified(group: HotSettingGroup): boolean {
-    return group.settings.some(isModified);
+    return group.settings.some(setting => isModified(setting) || this.dirty(setting));
   }
 
   protected helpShown(key: string): boolean {
@@ -268,7 +268,9 @@ export class HotSettingsListComponent {
   /** Une recherche, ou « Modifiés », rouvre tout ce qui a un résultat. */
   protected isClosed(id: string): boolean {
     if (this.showAll()) return false;
-    return this.wide() ? this.closed().has(id) : this.openNarrow() !== id;
+    if (this.wide()) return this.closed().has(id);
+    // Une rubrique seule dans son domaine s'ouvre d'office : un toucher de moins.
+    return this.openNarrow() !== id && this.visibleGroups().length !== 1;
   }
 
   protected toggle(id: string): void {

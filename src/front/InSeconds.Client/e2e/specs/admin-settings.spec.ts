@@ -12,6 +12,7 @@ test.describe('Admin - Réglages', () => {
     await admin.login();
     await admin.tab('Réglages').click();
     await expect(page.getByTestId('hot-settings')).toBeVisible();
+    await page.getByTestId('domain-game').click();
   }
 
   test('un réglage du jeu se modifie depuis Réglages, après confirmation, et persiste', async ({ page }) => {
