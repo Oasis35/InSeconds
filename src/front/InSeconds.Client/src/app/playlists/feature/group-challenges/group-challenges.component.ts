@@ -20,10 +20,10 @@ import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-
   template: `
     <div class="flex flex-col gap-1" data-testid="group-challenges">
       @for (section of sections(); track section.key) {
-        <h3 class="mt-2 text-xs font-semibold tracking-wide" style="color:var(--text-muted)" data-testid="group-section">{{ 'playlists.follow.section.' + section.key | translate }}</h3>
+        <h3 class="mt-2 text-xs font-semibold" style="color:var(--text-muted)" data-testid="group-section">{{ 'playlists.follow.section.' + section.key | translate }}</h3>
         <ul class="divide-y" style="border-color:var(--border-medium)">
           @for (alert of section.alerts; track key(alert)) {
-            <li class="flex items-center gap-3" data-testid="group-row" [style.opacity]="alert.isActive ? 1 : 0.65">
+            <li class="flex items-center gap-3" data-testid="group-row">
               @if (alert.isMine) {
                 <button type="button" class="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-left" data-testid="group-row-open" (click)="open(alert)">
                   <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: alert }" />

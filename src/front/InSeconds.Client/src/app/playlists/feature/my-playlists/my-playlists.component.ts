@@ -4,7 +4,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { GroupNews } from '../../data-access/group-news';
 import { RepairMemory } from '../../data-access/repair-memory';
-import { GroupAlert, GroupSeen, followedAlerts, hasNews } from '../../domain/group-alert';
+import { GroupAlert, GroupSeen, hasAnyNews } from '../../domain/group-alert';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
 import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
@@ -38,15 +38,15 @@ export class MyPlaylistsComponent {
   private readonly language = inject(LanguageService);
   private readonly news = inject(GroupNews);
 
-  /** L'onglet ouvert : celui demandé à l'arrivée, ramené à « Playlists » sans défi ; le choix du joueur tient tant que l'un ou l'autre ne change pas. */
+  /** L'onglet ouvert : celui demandé à l'arrivée (ou « Défis de groupe » quand le joueur n'a aucune playlist), ramené à « Playlists » sans défi ; le choix du joueur tient tant que l'un ou l'autre ne change pas. */
   protected readonly tab = linkedSignal<boolean, 'playlists' | 'groups'>({
-    source: () => this.alerts().length > 0 && this.initialTab() === 'groups',
+    source: () => this.alerts().length > 0 && (this.initialTab() === 'groups' || this.playlists().length === 0),
     computation: wantsGroups => (wantsGroups ? 'groups' : 'playlists'),
   });
   /** Ce que le joueur avait vu avant d'ouvrir l'onglet « Défis de groupe » : le point violet des lignes se lit dessus. */
   protected readonly seenBefore = signal<GroupSeen>(this.news.seen());
   /** Du neuf sur un défi suivi depuis la dernière visite : un point violet sur la puce « Défis de groupe ». */
-  protected readonly groupNews = computed(() => followedAlerts(this.alerts()).some(alert => hasNews(alert, this.news.seen())));
+  protected readonly groupNews = computed(() => hasAnyNews(this.alerts(), this.news.seen()));
 
   protected readonly repairs = signal<Record<string, RepairState>>(this.memory.read());
   protected readonly view = signal<ListView>('all');

@@ -228,6 +228,11 @@ describe('MyPlaylistsComponent', () => {
       expect(el.querySelectorAll('[data-testid="group-row"]')).toHaveLength(2);
     });
 
+    it('sans aucune playlist mais avec des défis, ouvre directement sur « Défis de groupe »', () => {
+      const { el } = render([], [alert('S')]);
+      expect(el.querySelector('[data-testid="group-challenges"]')).not.toBeNull();
+    });
+
     it('arrive sur « Défis de groupe » quand la page le demande (« Suivre le défi »)', () => {
       const { el } = render(many(2), [alert('S')], 'groups');
       expect(el.querySelector('[data-testid="group-challenges"]')).not.toBeNull();

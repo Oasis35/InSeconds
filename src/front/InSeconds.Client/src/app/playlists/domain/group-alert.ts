@@ -51,6 +51,11 @@ export function hasNews(alert: GroupAlert, seen: GroupSeen): boolean {
   return entry !== undefined && (alert.playedCount > entry.played || (!alert.isActive && !entry.ended));
 }
 
+/** Du neuf sur au moins un des défis suivis (l'icône de la tuile, la puce « Défis de groupe »). */
+export function hasAnyNews(alerts: readonly GroupAlert[], seen: GroupSeen): boolean {
+  return followedAlerts(alerts).some(alert => hasNews(alert, seen));
+}
+
 /** Le suivi garde seulement les défis encore listés, et note l'état d'un défi vu pour la première fois : ce qu'on découvre en arrivant n'est pas du neuf. */
 export function withBaseline(seen: GroupSeen, alerts: readonly GroupAlert[]): GroupSeen {
   return Object.fromEntries(followedAlerts(alerts).map(alert => [alertKey(alert), seen[alertKey(alert)] ?? { played: alert.playedCount, ended: !alert.isActive }]));

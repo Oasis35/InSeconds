@@ -38,10 +38,10 @@ export interface GroupChallengeSheetData {
             <ul class="divide-y" style="border-color:var(--border-medium)">
               @for (member of members; track member.pseudo) {
                 <li class="flex min-h-11 items-center gap-3 py-1.5 text-[15px]" data-testid="group-sheet-member" [style.color]="member.played ? 'var(--text-hi)' : 'var(--text-muted)'">
-                  <span class="w-5 text-center font-bold" [style.color]="member.played ? 'var(--color-success)' : 'var(--text-muted)'" aria-hidden="true">{{ member.played ? '✓' : '○' }}</span>
+                  <span class="w-5 text-center font-bold" [style.color]="member.played ? 'var(--text-light)' : 'var(--text-muted)'" aria-hidden="true">{{ member.played ? '✓' : '○' }}</span>
                   <span class="min-w-0 flex-1 truncate" [class.font-bold]="member.isMe">{{ member.pseudo }}</span>
                   @if (member.played) {
-                    <b class="font-(--font-score) tabular-nums" style="color:var(--color-accent-3)">{{ member.score ?? 0 | appPoints }}</b>
+                    <b class="font-(--font-score) tabular-nums" [style.color]="member.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'">{{ member.score ?? 0 | appPoints }}</b>
                   } @else {
                     <span class="text-sm">{{ 'playlists.follow.notYet' | translate }}</span>
                   }
@@ -59,7 +59,7 @@ export interface GroupChallengeSheetData {
                 <button appButton type="button" variant="neutral" [block]="true" [disabled]="ending()" data-testid="group-sheet-confirm-no" (click)="confirming.set(false)">{{ 'playlists.follow.confirmNo' | translate }}</button>
               </div>
             } @else {
-              <button appButton type="button" variant="danger" [block]="true" data-testid="group-sheet-cancel" (click)="confirming.set(true)">{{ 'playlists.follow.cancel' | translate }}</button>
+              <button appButton type="button" variant="neutral" [block]="true" data-testid="group-sheet-cancel" (click)="confirming.set(true)">{{ 'playlists.follow.cancel' | translate }}</button>
             }
           }
           @if (failed()) {

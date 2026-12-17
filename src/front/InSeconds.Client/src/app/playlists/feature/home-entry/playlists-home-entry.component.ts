@@ -16,7 +16,7 @@ import { PlaylistsApi } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
-import { GroupAlert, blockAlerts, followedAlerts, hasNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
+import { GroupAlert, blockAlerts, followedAlerts, hasAnyNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
 import { MyPlaylist, relativeDays } from '../../domain/my-playlists';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
@@ -160,9 +160,9 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
 
     <!-- L'icône de suivi des défis de groupe : calme, elle ouvre « Tes playlists » ; elle clignote et dit son nom quand il y a du neuf. -->
     <ng-template #followIcon>
-      <a routerLink="/playlists/new" class="flex min-h-11 items-center gap-2" [attr.aria-label]="'playlists.follow.icon' | translate" [attr.title]="'playlists.follow.icon' | translate" data-testid="group-follow">
+      <a routerLink="/playlists/new" class="flex min-h-11 min-w-0 items-center gap-2" [attr.aria-label]="'playlists.follow.icon' | translate" [attr.title]="'playlists.follow.icon' | translate" data-testid="group-follow">
         @if (followNews()) {
-          <span class="text-xs font-semibold" style="color:var(--color-violet)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
+          <span class="truncate text-xs font-semibold" style="color:var(--color-violet)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
         }
         <span class="relative flex size-9 items-center justify-center rounded-full" style="color:var(--color-violet);border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)"
               [class.follow-news]="followNews()">
@@ -227,7 +227,7 @@ export class PlaylistsHomeEntryComponent {
   protected readonly alerts = computed(() => blockAlerts(this.allAlerts()));
   /** L'icône de suivi : il y a un défi à suivre (envoyé, joué ou terminé), et du neuf depuis la dernière visite de l'onglet. */
   protected readonly followed = computed(() => followedAlerts(this.allAlerts()));
-  protected readonly followNews = computed(() => this.followed().some(alert => hasNews(alert, this.news.seen())));
+  protected readonly followNews = computed(() => hasAnyNews(this.allAlerts(), this.news.seen()));
   private readonly collapsedCodes = signal<readonly string[]>((this.storage.get(GROUP_ALERT_COLLAPSED_KEY) ?? '').split(',').filter(code => code !== ''));
   protected readonly collapsed = computed(() => isCollapsed(this.alerts(), this.collapsedCodes()));
   private readonly pending = computed(() => pendingAlerts(this.alerts()));
