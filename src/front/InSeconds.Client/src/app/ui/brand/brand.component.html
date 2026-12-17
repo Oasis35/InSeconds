@@ -1,23 +1,13 @@
 <!-- Logo à gauche, ce que la page pose à droite (`[brandRight]` : les accès du compte, ou le score en pleine manche). Ni fond ni flou :
      la barre est posée sur la grille et défile avec la page. -->
-<ng-template #santaHat>
-  @if (christmas) {
-    <svg class="santa-hat" data-testid="santa-hat" aria-hidden="true" width="30" height="26" viewBox="0 0 40 34">
-      <path class="hat-red" d="M4 28C3 14 11 3 27 4c-4 4-3 10 2 15l2 9z" />
-      <path class="hat-shade" d="M26 4c-3 5-1 12 5 16l1 8-4 .5-2-9c-4-4-4-10 0-15.5z" />
-      <rect class="hat-white" x="1" y="25.5" width="33" height="8" rx="4" />
-      <circle class="hat-white" cx="29" cy="5" r="4.6" />
-    </svg>
-  }
-</ng-template>
 <div class="flex items-center justify-between gap-3 min-h-11">
   @if (homeLink()) {
     <a routerLink="/" class="brand-title font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
-      <ng-container [ngTemplateOutlet]="santaHat" />IN<span class="brand-slash">//</span>SECONDS
+      IN<span class="brand-slash">//</span>SECONDS
     </a>
   } @else {
     <h1 class="brand-title font-extrabold uppercase whitespace-nowrap" style="font-family:var(--font-display);color:var(--text-hi)">
-      <ng-container [ngTemplateOutlet]="santaHat" />IN<span class="brand-slash">//</span>SECONDS
+      IN<span class="brand-slash">//</span>SECONDS
     </h1>
   }
   <div class="flex items-center justify-end gap-2" data-testid="brand-right"><ng-content select="[brandRight]" /></div>
