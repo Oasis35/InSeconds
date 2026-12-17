@@ -8,8 +8,8 @@ function toCooldown(response: AdminDailySettingsResponse): CooldownSettings {
 }
 
 /**
- * Adaptateur du réglage du cooldown des morceaux (routes admin du jeu du jour, `api/daily`) : seule porte d'entrée vers le
- * client généré. Les erreurs sont celles du client (`toAppError` sait les lire).
+ * Adaptateur de la lecture du cooldown des morceaux (routes admin du jeu du jour, `api/daily`) : seule porte d'entrée vers le client généré. La part
+ * du pool en cooldown se règle dans la page Réglages (`api/admin/settings`), pas ici. Les erreurs sont celles du client (`toAppError` sait les lire).
  */
 @Injectable()
 export class CooldownApi {
@@ -18,10 +18,5 @@ export class CooldownApi {
   /** Le cooldown des morceaux en vigueur : la part du pool réglée, et les jours qu'elle donne sur le pool d'aujourd'hui. */
   async getCooldown(): Promise<CooldownSettings> {
     return toCooldown(await firstValueFrom(this.client.getAdminDailySettings()));
-  }
-
-  /** Enregistre la part du pool en cooldown ; rend le cooldown qui en résulte. */
-  async updateCooldownPercent(trackCooldownPoolPercent: number): Promise<CooldownSettings> {
-    return toCooldown(await firstValueFrom(this.client.updateTrackCooldownPoolPercent({ trackCooldownPoolPercent })));
   }
 }

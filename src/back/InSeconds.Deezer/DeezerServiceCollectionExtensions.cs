@@ -33,6 +33,20 @@ public sealed class DeezerOptions
     public const double DefaultCacheMaxHours = 48;
 
     /// <summary>
+    /// Combien de jours (0 à 90, 0 : jamais) la lecture d'une playlist périmée reste en base après son plafond, pour être servie **en dernier recours**
+    /// quand un mode ne doit pas attendre Deezer (le « Jouer » d'un joueur qui revient après plusieurs jours : la liste se rafraîchit à côté). Une entrée
+    /// périmée n'est jamais servie par la lecture ordinaire. Relu à chaud ; hors bornes : le défaut.
+    /// </summary>
+    public int CacheStaleDays { get; set; } = DefaultCacheStaleDays;
+
+    public const int DefaultCacheStaleDays = 30;
+
+    /// <summary>Ce qui s'applique : de 0 à 90 jours, sinon le défaut.</summary>
+    public int EffectiveCacheStaleDays => CacheStaleDays is >= 0 and <= 90 ? CacheStaleDays : DefaultCacheStaleDays;
+
+    public TimeSpan EffectiveCacheStale => TimeSpan.FromDays(EffectiveCacheStaleDays);
+
+    /// <summary>
     /// Le budget d'appels à l'API de Deezer (piège 16 : 50 requêtes par 5 s et par IP, la même pour la prod et le staging). <c>false</c> dans
     /// les tests, par la configuration de leur environnement. Relu à chaud : c'est aussi l'interrupteur si le budget gêne.
     /// </summary>
@@ -74,12 +88,12 @@ public sealed class DeezerOptions
     /// Les durées effectives : le défaut quand une valeur sort des bornes (1 h à 7 jours pour la durée glissante, au moins la durée glissante et
     /// au plus 30 jours pour le plafond). Un réglage faux ne doit ni vider le cache ni le figer pour des semaines.
     /// </summary>
-    public (TimeSpan Sliding, TimeSpan Max) EffectiveCache()
-    {
-        var sliding = CacheSlidingHours is >= 1 and <= 168 ? CacheSlidingHours : DefaultCacheSlidingHours;
-        var max = CacheMaxHours >= sliding && CacheMaxHours <= 720 ? CacheMaxHours : Math.Max(DefaultCacheMaxHours, sliding);
-        return (TimeSpan.FromHours(sliding), TimeSpan.FromHours(max));
-    }
+    public (TimeSpan Sliding, TimeSpan Max) EffectiveCache() => (TimeSpan.FromHours(EffectiveCacheSlidingHours), TimeSpan.FromHours(EffectiveCacheMaxHours));
+
+    public double EffectiveCacheSlidingHours => CacheSlidingHours is >= 1 and <= 168 ? CacheSlidingHours : DefaultCacheSlidingHours;
+
+    public double EffectiveCacheMaxHours =>
+        CacheMaxHours >= EffectiveCacheSlidingHours && CacheMaxHours <= 720 ? CacheMaxHours : Math.Max(DefaultCacheMaxHours, EffectiveCacheSlidingHours);
 }
 
 public static class DeezerServiceCollectionExtensions

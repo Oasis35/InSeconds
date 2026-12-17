@@ -359,6 +359,19 @@ describe('NewChallengePage', () => {
       expect(reloads).toHaveLength(1);
     });
 
+    it('un battement dont la relecture échoue garde la liste affichée', async () => {
+      api = new FakePlaylistsApi();
+      api.mineOutcome = MINE;
+      const { el, settle } = render('account', api);
+      await settle();
+      api.mineOutcome = null;
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 20_000);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+      expect(api.mineCalls).toBe(2);
+      expect(el.querySelector('[data-testid="my-playlists"]')).not.toBeNull();
+    });
+
     it('une lecture en échec retombe sur le formulaire', async () => {
       api = new FakePlaylistsApi();
       api.mineOutcome = null;

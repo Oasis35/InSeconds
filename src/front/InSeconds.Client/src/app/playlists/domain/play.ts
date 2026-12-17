@@ -19,6 +19,42 @@ export interface PlayChallenge {
   readonly coverUrl: string | null;
   readonly trackCount: number;
   readonly settings: PlaySettings;
+  /** Le score que le créateur a fait sur son lien (un nombre seul) : le « score à battre » ; `null` tant qu'il n'a pas fini. */
+  readonly creatorScore: number | null;
+  /** Le pseudo du compte du créateur (« Défi lancé par Léa »), toujours signé ; `null` si son compte n'existe plus. */
+  readonly creatorPseudo: string | null;
+  /** Le défi proposé à un groupe **dont le joueur est membre** ; `null` pour tout autre spectateur (le lien reste ordinaire, aucune trace du groupe). */
+  readonly groupChallenge: PlayGroupChallenge | null;
+}
+
+/** Un groupe du créateur, pour lui proposer le défi en fin de partie : occupé s'il a déjà un défi en cours, proposé si c'est justement celui-ci. */
+export interface CreatorGroup {
+  readonly groupId: number;
+  readonly name: string;
+  readonly busy: boolean;
+  readonly proposed: boolean;
+}
+
+/** Une ligne du classement du groupe : le pseudo, le score et la place (les égalités partagent la meilleure). */
+export interface GroupRankRow {
+  readonly pseudo: string;
+  readonly score: number;
+  readonly rank: number;
+  readonly isMe: boolean;
+}
+
+/** Le défi de groupe vu par un membre : le groupe, combien ont joué, et le classement avec les pseudos une fois sa partie terminée (`null` avant). */
+export interface PlayGroupChallenge {
+  readonly groupName: string;
+  readonly memberCount: number;
+  readonly playedCount: number;
+  readonly ranking: readonly GroupRankRow[] | null;
+}
+
+/** La place d'une partie terminée parmi celles du lien : « 2e sur 7 », sans aucun pseudo ni identifiant. */
+export interface LinkStanding {
+  readonly rank: number;
+  readonly total: number;
 }
 
 /** Un morceau à jouer : sa position, et son extrait (vide si Deezer n'en a pas). Ni nom ni pochette avant la réponse (piège 31). */
@@ -64,6 +100,8 @@ export interface StartedPlay {
   readonly canRedraw: boolean;
   /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami. */
   readonly progress: PlaylistProgress | null;
+  /** La place de la partie terminée parmi celles du lien ; `null` pour une partie en cours ou abandonnée. */
+  readonly standing: LinkStanding | null;
 }
 
 /** Ce que la fin de partie dit au créateur : « 50 / 87 titres vus · ton record 3 850 ». */

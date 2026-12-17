@@ -6,7 +6,10 @@ import { SessionStore } from '../../../core/session/session.store';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { GroupAlert } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
+import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
+import { GROUP_ALERT_COLLAPSED_KEY } from './playlists-home-entry.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
 import { PlaylistsHomeEntryComponent } from './playlists-home-entry.component';
 
@@ -14,7 +17,11 @@ describe('PlaylistsHomeEntryComponent', () => {
   const player = (permissions: string[]) => ({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions });
   const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n), announcedTracks: null, truncatedAt: null, gone: false });
 
+  const alert = (code: string, myScore: number | null = null): GroupAlert =>
+    ({ code, title: 'Soirée 90s', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore, myRank: myScore === null ? null : 2 });
+
   afterEach(() => {
+    localStorage.removeItem(GROUP_ALERT_COLLAPSED_KEY);
     // Le presse-papiers simulé par un test ne doit pas gêner les suivants (ni les specs du service de copie).
     Reflect.deleteProperty(window.navigator, 'clipboard');
   });
@@ -22,9 +29,10 @@ describe('PlaylistsHomeEntryComponent', () => {
   let api: FakePlaylistsApi;
   let navigate: ReturnType<typeof vi.spyOn>;
 
-  function render(permissions: string[] | null, playlists: MyPlaylist[] | null = []) {
+  function render(permissions: string[] | null, playlists: MyPlaylist[] | null = [], alerts: GroupAlert[] | null = []) {
     api = new FakePlaylistsApi();
     api.mineOutcome = playlists;
+    api.groupAlertsOutcome = alerts;
     TestBed.configureTestingModule({
       providers: [provideTranslateService(), provideRouter([]), { provide: ModalService, useValue: { open: () => ({ closed: of(true) }) } }],
     });
@@ -46,6 +54,17 @@ describe('PlaylistsHomeEntryComponent', () => {
     const submit = async () => { el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-submit"]')!.click(); await settle(); };
     return { el, settle, type, submit };
   }
+
+  it('garde la tuile quand la relecture du battement échoue', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)]);
+    await settle();
+    api.mineOutcome = null;
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 20_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(api.mineCalls).toBe(2);
+    expect(el.querySelector('[data-testid="playlists-tile-recent"]')).not.toBeNull();
+  });
 
   it('montre la tuile à un testeur, avec le champ pour coller un lien', async () => {
     const { el, settle } = render(['players.tester']);
@@ -173,5 +192,85 @@ describe('PlaylistsHomeEntryComponent', () => {
 
   it('ne montre rien à un visiteur sans identité', () => {
     expect(render(null).el.querySelector('[data-testid="playlists-tile"]')).toBeNull();
+  });
+
+  it('montre le bloc « Défi de groupe » en haut, avec qui défie et combien ont joué, et allume le point de Groupes', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('G1')]);
+    await settle();
+
+    expect(el.querySelector('[data-testid="group-alert"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="group-alert-title"]')!.textContent).toContain('playlists.groupAlert.one');
+    expect(el.querySelector('[data-testid="group-alert-meta"]')!.textContent).toContain('playlists.groupAlert.progress');
+    expect(el.querySelector('[data-testid="group-alert-play"]')!.getAttribute('href')).toBe('/p/G1');
+    expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(true);
+  });
+
+  it('un défi joué montre le score, sans ▶, et n\'allume plus le point de Groupes', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('G1', 4200)]);
+    await settle();
+
+    expect(el.querySelector('[data-testid="group-alert-score"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="group-alert-play"]')).toBeNull();
+    expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(false);
+  });
+
+  it('se réduit en gélule, que le navigateur retient, et se rouvre au toucher', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('G1')]);
+    await settle();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="group-alert-reduce"]')!.click();
+    await settle();
+    expect(el.querySelector('[data-testid="group-alert"]')).toBeNull();
+    expect(el.querySelector('[data-testid="group-alert-pill"]')).not.toBeNull();
+    expect(localStorage.getItem(GROUP_ALERT_COLLAPSED_KEY)).toBe('G1');
+    // Réduit, le défi attend toujours : le point reste.
+    expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(true);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="group-alert-pill"]')!.click();
+    await settle();
+    expect(el.querySelector('[data-testid="group-alert"]')).not.toBeNull();
+    expect(localStorage.getItem(GROUP_ALERT_COLLAPSED_KEY)).toBe('');
+  });
+
+  it('reste réduit au retour sur l\'accueil pour le même défi', async () => {
+    localStorage.setItem(GROUP_ALERT_COLLAPSED_KEY, 'G1');
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('G1')]);
+    await settle();
+
+    expect(el.querySelector('[data-testid="group-alert"]')).toBeNull();
+    expect(el.querySelector('[data-testid="group-alert-pill"]')).not.toBeNull();
+  });
+
+  it('un défi neuf rouvre le bloc réduit', async () => {
+    localStorage.setItem(GROUP_ALERT_COLLAPSED_KEY, 'G1');
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('G2'), alert('G1')]);
+    await settle();
+
+    expect(el.querySelector('[data-testid="group-alert"]')).not.toBeNull();
+  });
+
+  it('ne montre rien sans défi de groupe, ni quand la lecture échoue', async () => {
+    const none = render(['players.tester'], [make(1)], []);
+    await none.settle();
+    expect(none.el.querySelector('[data-testid="group-alert"]')).toBeNull();
+    expect(none.el.querySelector('[data-testid="group-alert-pill"]')).toBeNull();
+    expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(false);
+  });
+
+  it('un testeur sans playlist voit aussi le bloc, au-dessus du champ', async () => {
+    const { el, settle } = render(['players.tester'], [], [alert('G1')]);
+    await settle();
+
+    expect(el.querySelector('[data-testid="group-alert"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
+  });
+
+  it('un compte sans le droit testeur n\'appelle pas la route et ne voit rien', async () => {
+    const { el, settle } = render(['catalogue.contribute'], [], [alert('G1')]);
+    await settle();
+
+    expect(el.querySelector('[data-testid="playlists-tile"]')).toBeNull();
+    expect(api.groupAlertCalls).toBe(0);
+    expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(false);
   });
 });

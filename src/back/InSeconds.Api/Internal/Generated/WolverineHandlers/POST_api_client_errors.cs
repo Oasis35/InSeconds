@@ -31,7 +31,7 @@ namespace Internal.Generated.WolverineHandlers
         {
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Infrastructure.Errors.ReportClientErrorEndpoint").SetTag("http.route", "/api/client-errors").SetTag("http.request.method", "POST");
             // Reading the request body via JSON deserialization
-            var (report, jsonContinue) = await ReadJsonAsync<InSeconds.Api.Infrastructure.Errors.ClientErrorReport>(httpContext);
+            var (report, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Infrastructure.Errors.ClientErrorReport>(httpContext);
             if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
             
             // Execute FluentValidation validators

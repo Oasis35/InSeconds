@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HARDEST_FIRST, NO_FILTERS } from '../domain/pool-filters';
 import { PoolTrack, usageOf } from '../domain/pool-track';
-import { COOLDOWN_RESULT_VISIBLE_MS, PoolStore, RECHECK_RESULT_VISIBLE_MS } from './pool.store';
+import { PoolStore, RECHECK_RESULT_VISIBLE_MS } from './pool.store';
 import { FakeCooldownApi, fakeCooldownApi, provideCooldownApiFake } from './testing/fake-cooldown-api';
 import { FakeCatalogueApi, fakeCatalogueApi, poolTrack, problem, provideCatalogueApiFake } from './testing/fake-catalogue-api';
 
@@ -191,33 +191,6 @@ describe('PoolStore', () => {
       expect(store.isFulfilled()).toBe(true);
       expect(store.cooldownDays()).toBeNull();
       expect(store.cooldownTone()).toBeNull();
-    });
-  });
-
-  describe('réglage du cooldown', () => {
-    afterEach(() => vi.useRealTimers());
-
-    it('enregistre la part, garde le cooldown renvoyé, message effacé au bout de 3 s', async () => {
-      await setup([eminem]);
-      vi.useFakeTimers();
-
-      await store.saveCooldown(50);
-
-      expect(settings.updateCooldownPercent).toHaveBeenCalledWith(50);
-      expect(store.cooldown()).toEqual({ poolPercent: 50, days: 20, playableCount: 200 });
-      expect(store.cooldownDays()).toBe(20);
-      expect(store.cooldownSave()).toBe('saved');
-      vi.advanceTimersByTime(COOLDOWN_RESULT_VISIBLE_MS);
-      expect(store.cooldownSave()).toBe('idle');
-    });
-
-    it('échec : erreur, cooldown inchangé', async () => {
-      await setup([eminem], {}, { updateCooldownPercent: vi.fn(() => Promise.reject(problem(400, 'common.bad_request'))) });
-
-      await store.saveCooldown(5);
-
-      expect(store.cooldownSave()).toBe('error');
-      expect(store.cooldown()?.poolPercent).toBe(75);
     });
   });
 

@@ -1,0 +1,281 @@
+using InSeconds.Api.Infrastructure.Time;
+using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Playlists.Domain;
+using InSeconds.Api.Modules.Social.Contracts;
+using InSeconds.Infrastructure.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
+using Wolverine.Http;
+
+namespace InSeconds.Api.Modules.Playlists.Application;
+
+/// <summary>Le défi de groupe ouvert : le groupe et sa fin (minuit UTC). Rien d'autre : ni membre, ni classement.</summary>
+public sealed record GroupChallengeResponse(int GroupId, string GroupName, DateTimeOffset ExpiresAt);
+
+/// <summary>
+/// Ce que « Défier ce groupe » a trouvé : le droit du joueur, son défi, son groupe (rien si le groupe n'existe pas ou s'il n'en est pas membre : un groupe
+/// reste privé, même refus) et si ce groupe a déjà un défi actif.
+/// </summary>
+public sealed record GroupChallengeOpening(Guid PlayerId, bool Allowed, Challenge? Challenge, MemberGroup? Group, bool GroupBusy);
+
+public static class OpenGroupChallengeEndpoint
+{
+    /// <summary>
+    /// Dans la transaction de Wolverine : le verrou du groupe est pris avant de lire, les défis périmés du groupe sont marqués clos tout de suite, puis on
+    /// regarde s'il en reste un actif. Deux ouvertures simultanées se suivent : la seconde voit la première validée.
+    /// </summary>
+    public static async Task<GroupChallengeOpening> LoadAsync(
+        string code, int groupId, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore challenges, IGroupMemberships groups,
+        IGroupChallengeStore store, TimeProvider time, CancellationToken ct)
+    {
+        var playerId = current.PlayerId!.Value;
+        // Le droit testeur est relu en base : tant que le mode est en test, proposer un défi à un groupe lui est réservé.
+        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+            return new GroupChallengeOpening(playerId, false, null, null, false);
+        var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
+        if (challenge is null || challenge.CreatorId != playerId)
+            return new GroupChallengeOpening(playerId, true, null, null, false);
+        var group = await groups.FindForMemberAsync(groupId, playerId, ct);
+        if (group is null)
+            return new GroupChallengeOpening(playerId, true, challenge, null, false);
+        await store.LockGroupAsync(group.GroupId, ct);
+        var now = time.GetUtcNow();
+        await store.CloseExpiredAsync(now, group.GroupId, ct);
+        var busy = await store.FindActiveOfGroupAsync(group.GroupId, now, ct) is not null;
+        return new GroupChallengeOpening(playerId, true, challenge, group, busy);
+    }
+
+    public static ProblemDetails Validate(GroupChallengeOpening opening) => opening switch
+    {
+        { Allowed: false } => PlaylistsProblems.NotAllowed(),
+        { Challenge: null } => PlaylistsProblems.ChallengeNotFound(),
+        { Group: null } => PlaylistsProblems.GroupNotFound(),
+        { GroupBusy: true } => PlaylistsProblems.GroupChallengeActive(),
+        _ => WolverineContinue.NoProblems,
+    };
+
+    /// <summary>
+    /// <c>POST /api/playlists/{code}/groups/{groupId}</c> : « Défier ce groupe » : propose ce défi à un groupe dont le joueur est membre, par son créateur seulement (droit
+    /// testeur). Le défi dure jusqu'à minuit UTC à la fin du jour d'ouverture plus <c>Playlists:GroupChallengeDays</c> jours ; un groupe n'a qu'un défi actif à la fois
+    /// (409 <c>playlists.group_challenge_active</c>). 404 <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre) ou <c>playlists.group_not_found</c> (groupe
+    /// inconnu ou dont le joueur n'est pas membre, sans distinction). Rien n'est envoyé aux membres : ils le voient dans l'appli.
+    /// </summary>
+    [Authorize]
+    [WolverinePost("/api/playlists/{code}/groups/{groupId}", OperationId = "openPlaylistGroupChallenge")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsWrite)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static GroupChallengeResponse Post([NotBody] GroupChallengeOpening opening, IGroupChallengeStore store, PlaylistsRules rules, IGameCalendar calendar)
+    {
+        var now = calendar.Now;
+        // Minuit UTC à la fin du dernier jour : le jour d'ouverture compte pour un, puis GroupChallengeDays jours pleins.
+        var expiresAt = calendar.StartOf(calendar.Today.AddDays(rules.GroupChallengeDays + 1));
+        store.Add(GroupChallenge.Create(opening.Challenge!.Id, opening.Group!.GroupId, now, expiresAt));
+        return new GroupChallengeResponse(opening.Group.GroupId, opening.Group.Name, expiresAt);
+    }
+}
+
+/// <summary>Ce que « Clore » a trouvé : le défi (à ce joueur ou non) et son défi de groupe pour ce groupe.</summary>
+public sealed record GroupChallengeClosing(Challenge? Challenge, GroupChallenge? GroupChallenge);
+
+public static class EndGroupChallengeEndpoint
+{
+    public static async Task<GroupChallengeClosing> LoadAsync(
+        string code, int groupId, ICurrentPlayer current, IChallengeStore challenges, IGroupChallengeStore store, CancellationToken ct)
+    {
+        var playerId = current.PlayerId!.Value;
+        var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
+        // Seul le créateur du défi clôt : un autre code, ou le code d'un autre, répond pareil (404).
+        if (challenge is null || challenge.CreatorId != playerId)
+            return new GroupChallengeClosing(null, null);
+        return new GroupChallengeClosing(challenge, await store.FindAsync(challenge.Id, groupId, ct));
+    }
+
+    public static ProblemDetails Validate(GroupChallengeClosing closing) => closing switch
+    {
+        { Challenge: null } => PlaylistsProblems.ChallengeNotFound(),
+        { GroupChallenge: null } => PlaylistsProblems.GroupChallengeNotFound(),
+        _ => WolverineContinue.NoProblems,
+    };
+
+    /// <summary>
+    /// <c>POST /api/playlists/{code}/groups/{groupId}/end</c> : le créateur clôt le défi de son groupe avant la fin prévue : les scores restent lisibles, plus aucune
+    /// partie n'entre dans le classement du groupe. Sans effet (204) sur un défi déjà clos ou terminé. 404 <c>playlists.challenge_not_found</c> ou
+    /// <c>playlists.group_challenge_not_found</c>.
+    /// </summary>
+    [Authorize]
+    [WolverinePost("/api/playlists/{code}/groups/{groupId}/end", OperationId = "endPlaylistGroupChallenge")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsWrite)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [EmptyResponse]
+    public static void Post([NotBody] GroupChallengeClosing closing, TimeProvider time) => closing.GroupChallenge!.End(time.GetUtcNow());
+}
+
+/// <summary>Marque comme clos les défis de groupe arrivés à leur date de fin (tâche de nuit des défis sur playlist). Rend leur nombre.</summary>
+public sealed record CloseExpiredGroupChallenges;
+
+public static class CloseExpiredGroupChallengesHandler
+{
+    public static async Task<int> Handle(CloseExpiredGroupChallenges command, IGroupChallengeStore store, TimeProvider time, ILogger<CloseExpiredGroupChallenges> logger, CancellationToken ct)
+    {
+        var count = await store.CloseExpiredAsync(time.GetUtcNow(), null, ct);
+        PlaylistsLog.GroupChallengesClosed(logger, count);
+        return count;
+    }
+}
+
+/// <summary>Une ligne du classement du défi de groupe : le pseudo (les membres se connaissent), le score, la place (les égalités partagent la meilleure) et si c'est le joueur qui regarde.</summary>
+public sealed record GroupRankEntry(string Pseudo, int Score, int Rank, bool IsMe);
+
+/// <summary>
+/// Le défi de groupe tel qu'un **membre** du groupe le voit sur le lien : le groupe, la fin, combien ont joué, et le classement avec les pseudos
+/// **seulement une fois sa propre partie terminée** (<c>null</c> avant : comme « Aujourd'hui » du groupe, les scores des autres ne se lisent pas avant de
+/// jouer). Rien de cela n'existe pour qui n'est pas membre : le lien reste le lien ordinaire.
+/// </summary>
+public sealed record GroupChallengeView(string GroupName, DateTimeOffset ExpiresAt, int MemberCount, int PlayedCount, IReadOnlyList<GroupRankEntry>? Ranking);
+
+/// <summary>
+/// Le serveur décide de ce que voit le spectateur : un groupe reste privé (piège 31 pour les scores, règle des groupes pour les pseudos). Pas de joueur
+/// (invité sans groupe, déconnecté), un joueur hors du groupe, un défi non proposé ou un défi de groupe terminé : <c>null</c>, aucune trace du groupe.
+/// </summary>
+public sealed class GroupChallengeViewer(IGroupMemberships groups, IGroupChallengeStore store, IPlaylistPlayQueries plays, IPlayerDirectory players, TimeProvider time)
+{
+    public async Task<GroupChallengeView?> ForAsync(Challenge challenge, Guid? viewerId, CancellationToken ct)
+    {
+        if (viewerId is not { } viewer)
+            return null;
+        var mine = await groups.ListOfAsync(viewer, ct);
+        if (mine.Count == 0)
+            return null;
+        var active = await store.ListActiveAsync(challenge.Id, [.. mine.Select(g => g.GroupId)], time.GetUtcNow(), ct);
+        if (active.Count == 0)
+            return null;
+        // Plusieurs groupes du joueur ont reçu ce défi : le plus récemment proposé.
+        var group = mine.Single(g => g.GroupId == active[0].GroupId);
+        var scores = await plays.FinishedScoresAsync(challenge.Id, group.MemberIds, ct);
+        IReadOnlyList<GroupRankEntry>? ranking = null;
+        if (scores.ContainsKey(viewer))
+        {
+            var pseudos = await players.GetPseudosAsync([.. scores.Keys], ct);
+            ranking = [.. scores.Where(s => pseudos.ContainsKey(s.Key)).OrderByDescending(s => s.Value).ThenBy(s => pseudos[s.Key], StringComparer.OrdinalIgnoreCase)
+                .Select(s => new GroupRankEntry(pseudos[s.Key], s.Value, 1 + scores.Values.Count(v => v > s.Value), s.Key == viewer))];
+        }
+        return new GroupChallengeView(group.Name, active[0].ExpiresAt, group.MemberIds.Count, scores.Count, ranking);
+    }
+}
+
+/// <summary>Un groupe du créateur, tel que « Défier un groupe » le propose : <c>Busy</c> si le groupe a déjà un défi en cours, <c>Proposed</c> si c'est justement celui-ci.</summary>
+public sealed record CreatorGroup(int GroupId, string Name, bool Busy, bool Proposed);
+
+public sealed record CreatorGroupsResponse(IReadOnlyList<CreatorGroup> Groups);
+
+public sealed record CreatorGroupsLoad(bool Allowed, Challenge? Challenge, CreatorGroupsResponse? Groups);
+
+public static class GetCreatorGroupsEndpoint
+{
+    public static async Task<CreatorGroupsLoad> LoadAsync(
+        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore challenges, IGroupMemberships groups, IGroupChallengeStore store, TimeProvider time, CancellationToken ct)
+    {
+        var playerId = current.PlayerId!.Value;
+        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+            return new CreatorGroupsLoad(false, null, null);
+        var challenge = ChallengeCode.Normalize(code) is { } normalized ? await challenges.FindByCodeAsync(normalized, ct) : null;
+        if (challenge is null || challenge.CreatorId != playerId)
+            return new CreatorGroupsLoad(true, null, null);
+        var mine = await groups.ListOfAsync(playerId, ct);
+        var active = mine.Count == 0 ? new Dictionary<int, int>() : await store.ActiveChallengeByGroupAsync([.. mine.Select(g => g.GroupId)], time.GetUtcNow(), ct);
+        return new CreatorGroupsLoad(true, challenge, new CreatorGroupsResponse([.. mine.Select(g => new CreatorGroup(g.GroupId, g.Name, active.ContainsKey(g.GroupId), active.GetValueOrDefault(g.GroupId) == challenge.Id))]));
+    }
+
+    public static ProblemDetails Validate(CreatorGroupsLoad load) => load switch
+    {
+        { Allowed: false } => PlaylistsProblems.NotAllowed(),
+        { Challenge: null } => PlaylistsProblems.ChallengeNotFound(),
+        _ => WolverineContinue.NoProblems,
+    };
+
+    /// <summary>
+    /// <c>GET /api/playlists/{code}/groups</c> : les groupes du créateur de ce défi (les siens seulement : un groupe reste privé), pour choisir à qui le proposer en fin de partie ;
+    /// chacun dit s'il a déjà un défi en cours et si c'est celui-ci. Droit testeur ; défi inconnu ou d'un autre : 404.
+    /// </summary>
+    [Authorize]
+    [WolverineGet("/api/playlists/{code}/groups", OperationId = "getPlaylistCreatorGroups")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static CreatorGroupsResponse Get([NotBody] CreatorGroupsLoad load) => load.Groups!;
+}
+
+/// <summary>
+/// Un défi de groupe ouvert que ce joueur peut jouer, tel que la tuile de l'accueil le dit : le lien, le titre, qui défie (le pseudo du créateur), le groupe, combien ont
+/// joué, la fin, et la partie du joueur (score et place parmi le groupe) une fois terminée.
+/// </summary>
+public sealed record GroupChallengeAlert(
+    string Code, string Title, string? CreatorPseudo, string GroupName, int MemberCount, int PlayedCount, DateTimeOffset ExpiresAt, int? MyScore, int? MyRank);
+
+public sealed record GroupChallengeAlertsResponse(IReadOnlyList<GroupChallengeAlert> Challenges);
+
+/// <summary>Droit du joueur et ses défis de groupe ouverts : vide pour un joueur sans groupe.</summary>
+public sealed record GroupChallengeAlertsLoad(bool Allowed, IReadOnlyList<GroupChallengeAlert> Challenges);
+
+public static class GetGroupChallengeAlertsEndpoint
+{
+    /// <summary>Les défis de groupe ouverts des groupes **de ce joueur** seulement (un groupe reste privé). Droit testeur, comme tout le mode tant qu'il est en test.</summary>
+    public static async Task<GroupChallengeAlertsLoad> LoadAsync(
+        ICurrentPlayer current, IPlayerPermissions permissions, IGroupMemberships groups, IGroupChallengeStore store, IChallengeStore challenges, IPlaylistPlayQueries plays,
+        IPlayerDirectory players, TimeProvider time, CancellationToken ct)
+    {
+        var playerId = current.PlayerId!.Value;
+        if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
+            return new GroupChallengeAlertsLoad(false, []);
+        var mine = await groups.ListOfAsync(playerId, ct);
+        if (mine.Count == 0)
+            return new GroupChallengeAlertsLoad(true, []);
+        var open = await store.ListActiveOfGroupsAsync([.. mine.Select(g => g.GroupId)], time.GetUtcNow(), ct);
+        var found = new List<(Challenge Challenge, GroupChallenge Open, MemberGroup Group)>();
+        foreach (var groupChallenge in open)
+        {
+            var challenge = await challenges.FindAsync(groupChallenge.ChallengeId, ct);
+            var group = mine.FirstOrDefault(g => g.GroupId == groupChallenge.GroupId);
+            // Le créateur n'est pas défié par son propre défi : il l'a, à la fin de sa partie, dans ses boutons de partage.
+            if (challenge is null || group is null || challenge.CreatorId == playerId)
+                continue;
+            found.Add((challenge, groupChallenge, group));
+        }
+        var pseudos = await players.GetPseudosAsync([.. found.Select(f => f.Challenge.CreatorId).Distinct()], ct);
+        var alerts = new List<GroupChallengeAlert>();
+        foreach (var (challenge, groupChallenge, group) in found)
+        {
+            var scores = await plays.FinishedScoresAsync(challenge.Id, group.MemberIds, ct);
+            int? myScore = scores.TryGetValue(playerId, out var score) ? score : null;
+            int? myRank = myScore is { } mineScore ? 1 + scores.Values.Count(v => v > mineScore) : null;
+            // Le pseudo du créateur n'est dit qu'au groupe dont il est encore membre.
+            var pseudo = group.MemberIds.Contains(challenge.CreatorId) ? pseudos.GetValueOrDefault(challenge.CreatorId) : null;
+            alerts.Add(new GroupChallengeAlert(challenge.Code, challenge.PlaylistTitle, pseudo, group.Name, group.MemberIds.Count, scores.Count, groupChallenge.ExpiresAt, myScore, myRank));
+        }
+        return new GroupChallengeAlertsLoad(true, alerts);
+    }
+
+    public static ProblemDetails Validate(GroupChallengeAlertsLoad load) => load.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
+
+    /// <summary>
+    /// <c>GET /api/playlists/group-challenges</c> : les défis de groupe ouverts que ce joueur peut jouer, du plus récent au plus ancien (la tuile « Défi de groupe » de l'accueil
+    /// et le point de l'onglet Groupes). Seuls ses groupes comptent ; rien n'est rendu d'un groupe dont il n'est pas membre. Droit testeur (403 sinon).
+    /// </summary>
+    [Authorize]
+    [WolverineGet("/api/playlists/group-challenges", OperationId = "getPlaylistGroupChallenges")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsPlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static GroupChallengeAlertsResponse Get([NotBody] GroupChallengeAlertsLoad load) => new(load.Challenges);
+}

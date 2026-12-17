@@ -55,6 +55,28 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
     }
 }
 
+internal sealed class GroupChallengeConfiguration : IEntityTypeConfiguration<GroupChallenge>
+{
+    /// <summary>Index unique partiel : un groupe n'a qu'un défi non clos à la fois (filet de sécurité sous le verrou du groupe).</summary>
+    public const string OpenPerGroupIndex = "ix_group_challenges_open_group";
+
+    public void Configure(EntityTypeBuilder<GroupChallenge> builder)
+    {
+        builder.ToTable("group_challenges", DbSchemas.Playlists);
+        builder.HasKey(g => g.Id);
+        builder.Property(g => g.Id).UseHiLo("group_challenges_hilo", DbSchemas.Playlists);
+        // Un défi n'est proposé qu'une fois à un même groupe.
+        builder.HasIndex(g => new { g.ChallengeId, g.GroupId });
+        builder.HasIndex(g => g.GroupId).IsUnique().HasFilter("ended_at IS NULL").HasDatabaseName(OpenPerGroupIndex);
+        // Pour la tâche de nuit qui marque comme clos les défis périmés.
+        builder.HasIndex(g => g.ExpiresAt).HasFilter("ended_at IS NULL");
+        builder.HasOne<Challenge>().WithMany().HasForeignKey(g => g.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+        // Le groupe est celui de Social, déclaré par le nom du type : un groupe supprimé emporte ses défis de groupe.
+        builder.HasOne("InSeconds.Api.Modules.Social.Domain.Group", navigationName: null).WithMany()
+            .HasForeignKey(nameof(GroupChallenge.GroupId)).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<PlaylistSource>
 {
     public void Configure(EntityTypeBuilder<PlaylistSource> builder)
@@ -65,6 +87,7 @@ internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<Pla
         builder.Property(s => s.PlaylistId).ValueGeneratedNever();
         builder.Property(s => s.CheckedAt).HasDefaultValueSql("'epoch'::timestamptz");
         builder.Property(s => s.Gone).HasDefaultValue(false);
+        builder.Property(s => s.Checksum).HasMaxLength(64);
         // Pour trouver les plus anciennes à vérifier.
         builder.HasIndex(s => s.CheckedAt);
     }
@@ -130,6 +153,47 @@ internal sealed class PlayAnswerConfiguration : IEntityTypeConfiguration<PlayAns
 }
 
 // Implémentations publiques : Wolverine construit lui-même les dépendances des endpoints (code généré), et refuse une implémentation interne.
+
+public sealed class EfGroupChallengeStore(InSecondsDbContext db) : IGroupChallengeStore
+{
+    // Espace du verrou consultatif des défis d'un groupe.
+    private const int GroupLockNamespace = 0x50_4C_47_43; // « PLGC »
+
+    public void Add(GroupChallenge groupChallenge) => db.Set<GroupChallenge>().Add(groupChallenge);
+
+    public async Task LockGroupAsync(int groupId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("L'ouverture d'un défi de groupe doit tourner dans une transaction.");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({GroupLockNamespace}, {groupId})", ct);
+    }
+
+    public Task<int> CloseExpiredAsync(DateTimeOffset now, int? groupId, CancellationToken ct) =>
+        db.Set<GroupChallenge>().Where(g => g.EndedAt == null && g.ExpiresAt <= now && (groupId == null || g.GroupId == groupId))
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.EndedAt, g => g.ExpiresAt), ct);
+
+    public Task<GroupChallenge?> FindActiveOfGroupAsync(int groupId, DateTimeOffset now, CancellationToken ct) =>
+        db.Set<GroupChallenge>().FirstOrDefaultAsync(g => g.GroupId == groupId && g.EndedAt == null && g.ExpiresAt > now, ct);
+
+    public async Task<IReadOnlyList<GroupChallenge>> ListActiveAsync(int challengeId, IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct) =>
+        await db.Set<GroupChallenge>().AsNoTracking()
+            .Where(g => g.ChallengeId == challengeId && groupIds.Contains(g.GroupId) && g.EndedAt == null && g.ExpiresAt > now)
+            .OrderByDescending(g => g.CreatedAt).ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<int, int>> ActiveChallengeByGroupAsync(IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct) =>
+        (await db.Set<GroupChallenge>().AsNoTracking()
+            .Where(g => groupIds.Contains(g.GroupId) && g.EndedAt == null && g.ExpiresAt > now)
+            .Select(g => new { g.GroupId, g.ChallengeId, g.CreatedAt }).ToListAsync(ct))
+        // Un seul défi ouvert par groupe (index partiel) : s'il y en avait deux, on garde le plus récent plutôt que d'échouer.
+        .GroupBy(g => g.GroupId).ToDictionary(group => group.Key, group => group.OrderByDescending(g => g.CreatedAt).First().ChallengeId);
+
+    public async Task<IReadOnlyList<GroupChallenge>> ListActiveOfGroupsAsync(IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct) =>
+        await db.Set<GroupChallenge>().AsNoTracking().Where(g => groupIds.Contains(g.GroupId) && g.EndedAt == null && g.ExpiresAt > now)
+            .OrderByDescending(g => g.CreatedAt).ToListAsync(ct);
+
+    public Task<GroupChallenge?> FindAsync(int challengeId, int groupId, CancellationToken ct) =>
+        db.Set<GroupChallenge>().FirstOrDefaultAsync(g => g.ChallengeId == challengeId && g.GroupId == groupId, ct);
+}
 
 public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
 {
@@ -218,21 +282,24 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
 {
     public async Task<IReadOnlyDictionary<long, PlaylistSourceInfo>> FindAsync(IReadOnlyCollection<long> playlistIds, CancellationToken ct) =>
         await db.Set<PlaylistSource>().AsNoTracking().Where(s => playlistIds.Contains(s.PlaylistId))
-            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone))
+            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum))
             .ToDictionaryAsync(s => s.PlaylistId, ct);
 
-    public Task RecordReadAsync(long playlistId, int announcedTracks, DateTimeOffset now, CancellationToken ct) =>
+    // Une ligne neuve (lue chez Deezer à l'instant, puisque personne ne l'avait lue) ; une ligne qui existe ne bouge pas, ni sa date ni sa taille : une lecture servie par le cache
+    // peut dater, la vérification seule dit l'état chez Deezer. Les valeurs déjà connues mais encore vides (ligne créée par une réservation) sont complétées.
+    public Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checked_at, gone, refresh_claimed_at)
-            VALUES ({playlistId}, {announcedTracks}, {now}, false, NULL)
+            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checksum, checked_at)
+            VALUES ({playlistId}, {announcedTracks}, {checksum}, {now})
             ON CONFLICT (playlist_id) DO UPDATE
-            SET announced_tracks = EXCLUDED.announced_tracks, checked_at = EXCLUDED.checked_at, gone = false, refresh_claimed_at = NULL
+            SET announced_tracks = COALESCE(playlist_sources.announced_tracks, EXCLUDED.announced_tracks), checksum = COALESCE(playlist_sources.checksum, EXCLUDED.checksum)
             """, ct);
 
-    public Task RecordCheckAsync(long playlistId, int? announcedTracks, DateTimeOffset now, CancellationToken ct) =>
+    public Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE playlists.playlist_sources
-            SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checked_at = {now}, gone = {announcedTracks is null}, refresh_claimed_at = NULL
+            SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checksum = COALESCE({checksum}, checksum), checked_at = {now},
+                gone = {announcedTracks is null}, refresh_claimed_at = NULL
             WHERE playlist_id = {playlistId}
             """, ct);
 
@@ -284,6 +351,28 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
 
     public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
         db.Set<PoolAddition>().Where(a => !db.Set<Challenge>().Any(c => c.CreatorId == a.CreatorId && c.PlaylistId == a.PlaylistId)).ExecuteDeleteAsync(ct);
+}
+
+/// <summary>Les lectures du jeu par le lien : le score à battre et la place d'une partie. Des nombres calculés par la base à chaque appel, jamais un joueur.</summary>
+public sealed class EfPlaylistPlayQueries(InSecondsDbContext db) : IPlaylistPlayQueries
+{
+    public async Task<LinkStanding> StandingAsync(int challengeId, int sessionId, int score, CancellationToken ct)
+    {
+        var others = db.Set<PlaySession>().AsNoTracking().Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && s.Id != sessionId);
+        var better = await others.CountAsync(s => s.TotalScore > score, ct);
+        var total = await others.CountAsync(ct);
+        return new LinkStanding(better + 1, total + 1);
+    }
+
+    public async Task<int?> CreatorScoreAsync(int challengeId, Guid creatorId, CancellationToken ct) =>
+        await db.Set<PlaySession>().AsNoTracking()
+            .Where(s => s.ChallengeId == challengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed)
+            .Select(s => (int?)s.TotalScore).FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> FinishedScoresAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
+        await db.Set<PlaySession>().AsNoTracking()
+            .Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && playerIds.Contains(s.PlayerId))
+            .ToDictionaryAsync(s => s.PlayerId, s => s.TotalScore, ct);
 }
 
 public sealed class EfPlaySessionStore(InSecondsDbContext db) : IPlaySessionStore

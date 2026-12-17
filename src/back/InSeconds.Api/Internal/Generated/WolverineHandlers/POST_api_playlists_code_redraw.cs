@@ -22,6 +22,7 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle _seededShuffle;
         private readonly InSeconds.Api.Modules.Players.Contracts.IReservedNames _reservedNames;
+        private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog _playlistRefreshBacklog;
         private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistsRules _playlistsRules;
         private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
@@ -30,11 +31,12 @@ namespace Internal.Generated.WolverineHandlers
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_playlists_code_redraw(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle seededShuffle, InSeconds.Api.Modules.Players.Contracts.IReservedNames reservedNames, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Domain.Challenge> loggerOfChallenge, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_playlists_code_redraw(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Gameplay.Contracts.ISeededShuffle seededShuffle, InSeconds.Api.Modules.Players.Contracts.IReservedNames reservedNames, InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog playlistRefreshBacklog, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Domain.Challenge> loggerOfChallenge, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _seededShuffle = seededShuffle;
             _reservedNames = reservedNames;
+            _playlistRefreshBacklog = playlistRefreshBacklog;
             _playlistsRules = playlistsRules;
             _httpContextAccessor = httpContextAccessor;
             _serviceScopeFactory = serviceScopeFactory;
@@ -47,6 +49,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
+            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
@@ -59,6 +62,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint").SetTag("http.route", "/api/playlists/{code}/redraw").SetTag("http.request.method", "POST");
+            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             
             // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
             var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
@@ -78,7 +82,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPoolAdditionStore, playlistSource, efPlaylistSourceStore, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var challengeCreation = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.LoadAsync(code, claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPoolAdditionStore, playlistSource, _playlistsRules, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Validate(challengeCreation, _playlistsRules);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
@@ -89,7 +93,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint.Post(challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, _playlistRefreshBacklog, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

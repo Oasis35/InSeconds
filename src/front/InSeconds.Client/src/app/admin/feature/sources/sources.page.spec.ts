@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { VideoOutcome } from '../../domain/videos';
-import { FakeCatalogueApi, checkedPlaylist, contributionsSettings, votesSettings, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
+import { FakeCatalogueApi, checkedPlaylist, contributionsSummary, votesSummary, fakeCatalogueApi, followedPlaylist, problem, provideCatalogueApiFake, sources } from '../../data-access/testing/fake-catalogue-api';
 import { SourcesPage } from './sources.page';
 
 describe('SourcesPage', () => {
@@ -97,21 +97,13 @@ describe('SourcesPage', () => {
       expect(q('clips-find')).toBeNull();
     });
 
-    it('dit l\'état des deux interrupteurs, et chacun se bascule d\'un clic', async () => {
-      const { q, settle } = await render(withYoutube({ enabled: true, findClipsEnabled: false }));
+    it('dit l\'état des deux interrupteurs, en lecture seule, avec le lien vers la page Réglages', async () => {
+      const { q } = await render(withYoutube({ enabled: true, findClipsEnabled: false }));
 
-      expect(q('clips-enabled').getAttribute('aria-checked')).toBe('true');
-      expect(q('clips-find-enabled').getAttribute('aria-checked')).toBe('false');
       expect(q('clips-enabled').textContent).toContain('clips.open');
       expect(q('clips-find-enabled').textContent).toContain('clips.closedF');
-
-      q('clips-find-enabled').click();
-      await settle();
-      expect(api.updateYoutubeSettings).toHaveBeenLastCalledWith(true, true);
-
-      q('clips-enabled').click();
-      await settle();
-      expect(api.updateYoutubeSettings).toHaveBeenLastCalledWith(false, false);
+      expect(q('clips-enabled').tagName).toBe('DD');
+      expect(q('clips-settings-link')!.getAttribute('href')).toBe('/admin/reglages');
     });
 
     it('ne dit pas la clé d\'API à l\'écran', async () => {
@@ -314,28 +306,13 @@ describe('SourcesPage', () => {
     expect(el.querySelector('[data-testid="playlist-input"]')).toBeNull();
   });
 
-  it('ouvre et ferme les suggestions par l\'interrupteur', async () => {
-    const { q, settle } = await render();
+  it('les suggestions n\'ont plus ni interrupteur ni champ : leur état est dit, le réglage est dans la page Réglages', async () => {
+    const { q } = await render();
 
-    q('rhythm-enabled').click();
-    await settle();
-
-    expect(api.updateSourcesSettings).toHaveBeenCalledWith(true, 20);
-  });
-
-  it('n\'enregistre le nombre par passage que s\'il est valide et changé', async () => {
-    const { q, settle, type } = await render();
-    expect(q<HTMLButtonElement>('rhythm-save').disabled).toBe(true);
-
-    await type('rhythm-per-run', '0');
-    expect(q<HTMLButtonElement>('rhythm-save').disabled).toBe(true);
-
-    await type('rhythm-per-run', '12');
-    expect(q<HTMLButtonElement>('rhythm-save').disabled).toBe(false);
-    q('rhythm-save').click();
-    await settle();
-
-    expect(api.updateSourcesSettings).toHaveBeenCalledWith(false, 12);
+    expect(q('rhythm-enabled')).toBeNull();
+    expect(q('rhythm-per-run')).toBeNull();
+    expect(q('rhythm-save')).toBeNull();
+    expect(q('rhythm-settings-link')!.getAttribute('href')).toBe('/admin/reglages');
   });
 
   it('ne lance rien tant que l\'interrupteur est fermé, puis lance un passage', async () => {
@@ -375,74 +352,25 @@ describe('SourcesPage', () => {
 
   describe('tuile Contributeurs', () => {
     it('dit l\'état d\'ouverture, le nombre de contributeurs et la semaine, avec le lien vers Joueurs', async () => {
-      const { q } = await render({ getContributionsSettings: vi.fn(async () => contributionsSettings({ contributors: 3, proposalsThisWeek: 7 })) });
+      const { q } = await render({ getContributionsSummary: vi.fn(async () => contributionsSummary({ contributors: 3, proposalsThisWeek: 7 })) });
 
       expect(q('sources-contributors-summary').textContent).toContain('summaryOn');
       expect(q('contributors-week').textContent).toContain('weekCount');
       expect(q<HTMLAnchorElement>('contributors-link').getAttribute('href')).toBe('/admin/joueurs');
     });
 
-    it('ferme et rouvre les propositions par l\'interrupteur', async () => {
-      const { q, settle } = await render();
+    it('n\'a plus ni interrupteur, ni plafond, ni bouton : le réglage est dans la page Réglages', async () => {
+      const { q } = await render();
 
-      q('contributors-enabled').click();
-      await settle();
-
-      expect(api.updateContributionsSettings).toHaveBeenCalledWith(false, 50);
+      for (const id of ['contributors-enabled', 'contributors-max-sas', 'contributors-save', 'votes-max-open', 'votes-min-votes', 'votes-save'])
+        expect(q(id), id).toBeNull();
+      expect(q('contributors-settings-link')!.getAttribute('href')).toBe('/admin/reglages');
     });
 
-    it('n\'enregistre le plafond que s\'il est dans les bornes et change', async () => {
-      const { q, settle, type } = await render();
-      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
+    it('montre les morceaux au vote en lecture seule', async () => {
+      const { q } = await render({ getVotesSummary: vi.fn(async () => votesSummary({ open: 4 })) });
 
-      await type('contributors-max-sas', '0');
-      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
-      await type('contributors-max-sas', '501');
-      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(true);
-
-      await type('contributors-max-sas', '80');
-      expect(q<HTMLButtonElement>('contributors-save').disabled).toBe(false);
-      q('contributors-save').click();
-      await settle();
-
-      expect(api.updateContributionsSettings).toHaveBeenCalledWith(true, 80);
-    });
-
-    it('montre les votes dans la tuile : morceaux au vote, bornes', async () => {
-      const { q, settle, type } = await render({ getVotesSettings: vi.fn(async () => votesSettings({ open: 4 })) });
       expect(q('votes-open').textContent).toBe('4');
-      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
-
-      await type('votes-max-open', '201');
-      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
-      await type('votes-max-open', '30');
-      await type('votes-min-votes', '0');
-      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(true);
-      await type('votes-min-votes', '5');
-      expect(q<HTMLButtonElement>('votes-save').disabled).toBe(false);
-      q('votes-save').click();
-      await settle();
-
-      expect(api.updateVotesSettings).toHaveBeenLastCalledWith(30, 5);
-    });
-
-    it('dit l\'erreur d\'un refus du serveur sur les votes', async () => {
-      const { q, settle, type } = await render({ updateVotesSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
-
-      await type('votes-max-open', '30');
-      q('votes-save').click();
-      await settle();
-
-      expect(q('votes-error')).not.toBeNull();
-    });
-
-    it('dit l\'erreur d\'un refus du serveur', async () => {
-      const { q, settle } = await render({ updateContributionsSettings: vi.fn(async () => { throw problem(400, 'common.bad_request'); }) });
-
-      q('contributors-enabled').click();
-      await settle();
-
-      expect(q('contributors-error')).not.toBeNull();
     });
   });
 });

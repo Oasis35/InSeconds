@@ -15,13 +15,8 @@ import { POOL_VIEW } from '../domain/pool-views';
 import { CooldownApi } from './cooldown.api';
 import { CatalogueApi } from './catalogue.api';
 
-/** Le message « enregistré » ou « erreur » du cooldown disparaît au bout de ce délai. */
-export const COOLDOWN_RESULT_VISIBLE_MS = 3000;
-
 /** Le bilan d'un contrôle d'extraits disparaît au bout de ce délai. */
 export const RECHECK_RESULT_VISIBLE_MS = 8000;
-
-export type CooldownSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 /** Ce qu'une désactivation refusée a dit : le morceau est dans le défi du jour, ou autre chose a échoué. */
 export type ToggleError = 'inToday' | 'error';
@@ -58,7 +53,6 @@ interface PoolState {
    * relu avec la liste ; `null` tant qu'il n'est pas lu, ou si sa lecture a échoué (l'onglet ne l'affiche pas).
    */
   cooldown: CooldownSettings | null;
-  cooldownSave: CooldownSaveStatus;
   /** La liste des thèmes de l'admin ; vide tant qu'elle n'est pas lue. */
   themes: readonly PoolTheme[];
   /** L'instant de la dernière lecture du pool (millisecondes, jamais un objet `Date` dans l'état) : « tirables demain » se calcule sur lui, pas sur une horloge figée à la première évaluation. */
@@ -76,7 +70,7 @@ export const PoolStore = signalStore(
   withRequestStatus(),
   withState<PoolState>({
     tracks: [], view: POOL_VIEW, filters: NO_FILTERS, sort: null, requestedPage: 0, selectedIds: [], togglingIds: [], toggleError: null,
-    recheckingIds: [], recheckSummary: null, recheckFailed: false, cooldown: null, cooldownSave: 'idle', themes: [], readAt: Date.now(),
+    recheckingIds: [], recheckSummary: null, recheckFailed: false, cooldown: null, themes: [], readAt: Date.now(),
   }),
   withComputed(({ tracks, view, filters, sort, requestedPage, selectedIds, readAt }) => {
     const filtered = computed(() => filterTracks(tracks(), filters(), view()));
@@ -126,7 +120,6 @@ export const PoolStore = signalStore(
 
     /** Numéro de la lecture la plus récente : une réponse plus ancienne, arrivée après elle, n'écrit rien. */
     let latestLoad = 0;
-    let cooldownTimer: ReturnType<typeof setTimeout> | undefined;
     let recheckTimer: ReturnType<typeof setTimeout> | undefined;
 
     /** Le cooldown suit le pool (ajout, désactivation) : relu à chaque lecture de la liste ; un échec ne bloque pas le pool. */
@@ -362,23 +355,8 @@ export const PoolStore = signalStore(
         recheckTimer = setTimeout(() => patchState(store, { recheckSummary: null, recheckFailed: false }), RECHECK_RESULT_VISIBLE_MS);
       },
 
-      // --- cooldown ---
-      /** Enregistre la part du pool en cooldown ; le cooldown affiché devient celui que l'API en a déduit. */
-      async saveCooldown(poolPercent: number): Promise<void> {
-        if (store.cooldownSave() === 'saving') return;
-        clearTimeout(cooldownTimer);
-        patchState(store, { cooldownSave: 'saving' });
-        try {
-          patchState(store, { cooldown: await settings.updateCooldownPercent(poolPercent), cooldownSave: 'saved' });
-        } catch {
-          patchState(store, { cooldownSave: 'error' });
-        }
-        cooldownTimer = setTimeout(() => patchState(store, { cooldownSave: 'idle' }), COOLDOWN_RESULT_VISIBLE_MS);
-      },
-
-      /** Arrête le minuteur du message du cooldown (destruction du store). */
+      /** Arrête le minuteur du bilan du contrôle d'extraits (destruction du store). */
       clearTimers(): void {
-        clearTimeout(cooldownTimer);
         clearTimeout(recheckTimer);
       },
     };

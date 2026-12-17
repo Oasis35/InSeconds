@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Api.Modules.Playlists.Persistence;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Playlists;
 
@@ -17,13 +18,17 @@ public static class PlaylistsModule
     public static IServiceCollection AddPlaylists(this IServiceCollection services)
     {
         services.AddOptions<PlaylistsOptions>().BindConfiguration(PlaylistsOptions.Section);
+        services.AddHotSettings<PlaylistsOptions>(PlaylistsOptions.Section);
         services.AddSingleton<PlaylistsRules>();
         services.AddScoped<IChallengeStore, EfChallengeStore>();
         services.AddScoped<IPoolAdditionStore, EfPoolAdditionStore>();
+        services.AddScoped<IGroupChallengeStore, EfGroupChallengeStore>();
+        services.AddScoped<GroupChallengeViewer>();
         services.AddScoped<IPlaylistSourceStore, EfPlaylistSourceStore>();
         // Les vérifications de playlists en attente, comptées dans toute l'API (plafonnées par Playlists:RefreshQueueMax).
         services.AddSingleton<PlaylistRefreshBacklog>();
         services.AddScoped<IPlaySessionStore, EfPlaySessionStore>();
+        services.AddScoped<IPlaylistPlayQueries, EfPlaylistPlayQueries>();
         // Les défis sans partie depuis 90 jours. N'appelle pas Deezer : tourne aussi au staging.
         services.AddScheduledJob<PlaylistsPurgeJob>(PlaylistsPurgeJob.Id, PlaylistsPurgeJob.DefaultCron);
         return services;

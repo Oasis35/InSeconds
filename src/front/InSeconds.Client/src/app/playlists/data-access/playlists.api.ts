@@ -4,9 +4,11 @@ import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '
 import { toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
 import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
+import { GroupAlert } from '../domain/group-alert';
+import { CreatorGroup } from '../domain/play';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
@@ -42,6 +44,39 @@ export class PlaylistsApi {
   createHandMade(title: string, deezerTrackIds: readonly number[]): Promise<CreateOutcome> {
     const name = title.trim();
     return this.write(() => firstValueFrom(this.client.createHandMadePlaylistChallenge({ title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] })));
+  }
+
+  /** Les défis de groupe ouverts du joueur (ses groupes seulement) ; `null` si la lecture échoue : le bloc reste caché. */
+  async groupChallenges(): Promise<readonly GroupAlert[] | null> {
+    try {
+      const response = await firstValueFrom(this.client.getPlaylistGroupChallenges());
+      return response.challenges.map(c => ({
+        code: c.code, title: c.title, creatorPseudo: c.creatorPseudo ?? null, groupName: c.groupName, memberCount: c.memberCount, playedCount: c.playedCount,
+        myScore: c.myScore ?? null, myRank: c.myRank ?? null,
+      }));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Les groupes du créateur de ce défi (les siens seulement), pour « Défier un groupe » ; `null` si la lecture échoue : le bouton reste caché. */
+  async creatorGroups(code: string): Promise<readonly CreatorGroup[] | null> {
+    try {
+      const response = await firstValueFrom(this.client.getPlaylistCreatorGroups(code));
+      return response.groups.map(g => ({ groupId: g.groupId, name: g.name, busy: g.busy, proposed: g.proposed }));
+    } catch {
+      return null;
+    }
+  }
+
+  /** « Défier ce groupe » : propose le défi à un groupe du créateur. Un refus connu est une issue (le groupe a déjà un défi, il n'existe plus), pas une erreur. */
+  async challengeGroup(code: string, groupId: number): Promise<{ readonly kind: 'ok' | PlaylistsRefusal | 'error' }> {
+    try {
+      await firstValueFrom(this.client.openPlaylistGroupChallenge(code, groupId));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: (await refusalOf(error)) ?? 'error' };
+    }
   }
 
   /** « Tirer 5 autres » : un nouveau défi, un nouveau lien, sur la même playlist. Réservé au créateur du défi. */

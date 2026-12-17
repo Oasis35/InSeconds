@@ -9,7 +9,8 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// cache. Mis en file par l'ouverture de « Tes playlists » (<see cref="MyPlaylistsEndpoint"/>), un à la fois dans toute l'API (file locale <c>Sequential</c>) et
 /// espacés de <see cref="PlaylistsRules.RefreshSpacing"/> : le quota de Deezer est partagé.
 /// </summary>
-public sealed record RefreshPlaylistSource(long PlaylistId);
+/// <param name="Warm">Réchauffer aussi le cache de la playlist si elle n'en a plus de valide (les plus récemment jouées, à l'ouverture ; le nouveau tirage), même si rien n'a changé : le « Jouer » qui suit ne l'attend pas. Une playlist **qui a changé** est toujours relue, réchauffée ou non.</param>
+public sealed record RefreshPlaylistSource(long PlaylistId, bool Warm = false);
 
 /// <summary>
 /// Le nombre de vérifications en attente dans toute l'API (mémoire, perdu au redémarrage sans conséquence : la liste remet en file à sa prochaine ouverture).
@@ -46,6 +47,40 @@ public sealed class PlaylistRefreshBacklog
     }
 }
 
+/// <summary>Réserve les vérifications à mettre en file : celles des playlists périmées, sous le plafond de la file de toute l'API.</summary>
+public static class PlaylistRefreshClaims
+{
+    /// <summary>
+    /// Parmi <paramref name="playlistIds"/>, au plus <paramref name="max"/> playlists dont la dernière vérification date d'avant <see cref="PlaylistsRules.RefreshAfter"/>
+    /// et qu'aucune n'attend déjà, les plus anciennes d'abord, réservées d'un coup. Rend leurs identifiants (à mettre en file), vide si les vérifications sont coupées ou la file pleine.
+    /// </summary>
+    public static async Task<IReadOnlyList<long>> ClaimAsync(
+        IReadOnlyCollection<long> playlistIds, int max, IPlaylistSourceStore sources, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
+    {
+        if (!rules.RefreshEnabled || playlistIds.Count == 0)
+            return [];
+        var granted = backlog.TryReserve(max, rules.RefreshQueueMax);
+        if (granted == 0)
+            return [];
+
+        List<long> claimed = [];
+        var now = time.GetUtcNow();
+        try
+        {
+            claimed.AddRange(await sources.ClaimStaleAsync(playlistIds, now - rules.RefreshAfter, now, granted, ct));
+        }
+        catch
+        {
+            // Les places réservées ne doivent pas rester prises si la réservation en base échoue.
+            backlog.Release(granted);
+            throw;
+        }
+
+        backlog.Release(granted - claimed.Count);
+        return claimed;
+    }
+}
+
 public static class RefreshPlaylistSourceHandler
 {
     // Pas de transaction Wolverine : l'appel à Deezer et la pause qui suit ne doivent pas retenir une connexion ; les écritures du store partent tout de suite.
@@ -60,15 +95,20 @@ public static class RefreshPlaylistSourceHandler
             switch (await source.CheckAsync(command.PlaylistId, ct))
             {
                 case PlaylistCheck.Found found:
-                    var changed = known is null || known.Gone || known.AnnouncedTracks != found.AnnouncedTracks;
-                    await store.RecordCheckAsync(command.PlaylistId, found.AnnouncedTracks, time.GetUtcNow(), ct);
-                    // La playlist a changé depuis ce que le cache en sait : sa prochaine lecture (le ▶) la relit chez Deezer.
-                    if (changed)
-                        await source.ForgetAsync(command.PlaylistId, rules.MaxPlaylistTracksRead, ct);
+                    // Changée : la taille bouge, ou l'empreinte (un titre remplacé par un autre, à taille égale). Une empreinte inconnue d'un côté ne dit rien.
+                    var changed = known is null || known.Gone || known.AnnouncedTracks != found.AnnouncedTracks
+                        || (known.Checksum is not null && found.Checksum is not null && known.Checksum != found.Checksum);
+                    // La liste est relue à côté du jeu et remplace l'ancienne sans la vider : le ▶ qui arrive pendant la lecture tire dans l'ancienne, celui d'après dans la nouvelle.
+                    // Inchangée mais réchauffée : seulement si son cache a expiré (le « Jouer » du retour après plusieurs jours n'attend pas Deezer).
+                    var refreshed = !(changed || command.Warm)
+                        || await source.RefreshAsync(command.PlaylistId, rules.MaxPlaylistTracksRead, changed, ct);
+                    // Un changement vu mais pas relu (Deezer n'a pas répondu) n'est pas enregistré : la prochaine vérification le revoit et relit alors la liste.
+                    if (refreshed || !changed)
+                        await store.RecordCheckAsync(command.PlaylistId, found.AnnouncedTracks, found.Checksum, time.GetUtcNow(), ct);
                     PlaylistsLog.SourceChecked(logger, changed);
                     break;
                 case PlaylistCheck.NotFound:
-                    await store.RecordCheckAsync(command.PlaylistId, null, time.GetUtcNow(), ct);
+                    await store.RecordCheckAsync(command.PlaylistId, null, null, time.GetUtcNow(), ct);
                     await source.ForgetAsync(command.PlaylistId, rules.MaxPlaylistTracksRead, ct);
                     PlaylistsLog.SourceGone(logger);
                     break;

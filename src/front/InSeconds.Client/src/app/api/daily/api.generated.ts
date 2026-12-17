@@ -202,8 +202,8 @@ export class DailyClient {
     /**
      * @return OK
      */
-    getForcedTracks(): Observable<ForcedTracksResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/forced-tracks";
+    getNextChallenge(): Observable<NextChallengeResponse> {
+        let url_ = this.baseUrl + "/api/admin/daily/next-challenge";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -215,20 +215,20 @@ export class DailyClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetForcedTracks(response_);
+            return this.processGetNextChallenge(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGetForcedTracks(response_ as any);
+                    return this.processGetNextChallenge(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<ForcedTracksResponse>;
+                    return _observableThrow(e) as any as Observable<NextChallengeResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<ForcedTracksResponse>;
+                return _observableThrow(response_) as any as Observable<NextChallengeResponse>;
         }));
     }
 
-    protected processGetForcedTracks(response: HttpResponseBase): Observable<ForcedTracksResponse> {
+    protected processGetNextChallenge(response: HttpResponseBase): Observable<NextChallengeResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -238,71 +238,8 @@ export class DailyClient {
         if (status === 200) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ForcedTracksResponse;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as NextChallengeResponse;
             return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return No Content
-     */
-    setForcedTracks(body: SetForcedTracks): Observable<void> {
-        let url_ = this.baseUrl + "/api/admin/daily/forced-tracks";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processSetForcedTracks(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processSetForcedTracks(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<void>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<void>;
-        }));
-    }
-
-    protected processSetForcedTracks(response: HttpResponseBase): Observable<void> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return _observableOf(null as any);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status === 409) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result409: any = null;
-            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Conflict", status, _responseText, _headers, result409);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -478,66 +415,6 @@ export class DailyClient {
     }
 
     /**
-     * @return OK
-     */
-    updateTrackCooldownPoolPercent(body: UpdateTrackCooldownPoolPercent): Observable<AdminDailySettingsResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/settings/track-cooldown-pool-percent";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdateTrackCooldownPoolPercent(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdateTrackCooldownPoolPercent(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<AdminDailySettingsResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<AdminDailySettingsResponse>;
-        }));
-    }
-
-    protected processUpdateTrackCooldownPoolPercent(response: HttpResponseBase): Observable<AdminDailySettingsResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminDailySettingsResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
      * @param days (optional) 
      * @return OK
      */
@@ -589,6 +466,423 @@ export class DailyClient {
             let result400: any = null;
             result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
             return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getForcedTracks(): Observable<ForcedTracksResponse> {
+        let url_ = this.baseUrl + "/api/admin/daily/forced-tracks";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetForcedTracks(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetForcedTracks(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ForcedTracksResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ForcedTracksResponse>;
+        }));
+    }
+
+    protected processGetForcedTracks(response: HttpResponseBase): Observable<ForcedTracksResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ForcedTracksResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    setForcedTracks(body: SetForcedTracks): Observable<void> {
+        let url_ = this.baseUrl + "/api/admin/daily/forced-tracks";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSetForcedTracks(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSetForcedTracks(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processSetForcedTracks(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    recomputeAllDayStats(): Observable<RecomputeAllDayStatsResponse> {
+        let url_ = this.baseUrl + "/api/admin/daily/challenges/stats/recompute-all";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRecomputeAllDayStats(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRecomputeAllDayStats(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<RecomputeAllDayStatsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<RecomputeAllDayStatsResponse>;
+        }));
+    }
+
+    protected processRecomputeAllDayStats(response: HttpResponseBase): Observable<RecomputeAllDayStatsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RecomputeAllDayStatsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getTodayRepair(): Observable<TodayRepairResponse> {
+        let url_ = this.baseUrl + "/api/admin/daily/today/repair";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetTodayRepair(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetTodayRepair(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<TodayRepairResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<TodayRepairResponse>;
+        }));
+    }
+
+    protected processGetTodayRepair(response: HttpResponseBase): Observable<TodayRepairResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as TodayRepairResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    generateTodayChallenge(): Observable<void> {
+        let url_ = this.baseUrl + "/api/admin/daily/today/generate";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGenerateTodayChallenge(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGenerateTodayChallenge(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processGenerateTodayChallenge(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    replaceTodayTrack(position: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/admin/daily/today/tracks/{position}/replace";
+        if (position === undefined || position === null)
+            throw new globalThis.Error("The parameter 'position' must be defined.");
+        url_ = url_.replace("{position}", encodeURIComponent("" + position));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReplaceTodayTrack(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReplaceTodayTrack(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processReplaceTodayTrack(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    regenerateTodayChallenge(): Observable<void> {
+        let url_ = this.baseUrl + "/api/admin/daily/today/regenerate";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRegenerateTodayChallenge(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRegenerateTodayChallenge(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processRegenerateTodayChallenge(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -847,10 +1141,15 @@ export class DailyClient {
     }
 
     /**
+     * @param month (optional) 
      * @return OK
      */
-    recomputeAllDayStats(): Observable<RecomputeAllDayStatsResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/challenges/stats/recompute-all";
+    getDailyHistory(month: string | undefined): Observable<DailyHistoryResponse> {
+        let url_ = this.baseUrl + "/api/daily/history?";
+        if (month === null)
+            throw new globalThis.Error("The parameter 'month' cannot be null.");
+        else if (month !== undefined)
+            url_ += "month=" + encodeURIComponent("" + month) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -861,21 +1160,21 @@ export class DailyClient {
             })
         };
 
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processRecomputeAllDayStats(response_);
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetDailyHistory(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processRecomputeAllDayStats(response_ as any);
+                    return this.processGetDailyHistory(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<RecomputeAllDayStatsResponse>;
+                    return _observableThrow(e) as any as Observable<DailyHistoryResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<RecomputeAllDayStatsResponse>;
+                return _observableThrow(response_) as any as Observable<DailyHistoryResponse>;
         }));
     }
 
-    protected processRecomputeAllDayStats(response: HttpResponseBase): Observable<RecomputeAllDayStatsResponse> {
+    protected processGetDailyHistory(response: HttpResponseBase): Observable<DailyHistoryResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -885,7 +1184,7 @@ export class DailyClient {
         if (status === 200) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as RecomputeAllDayStatsResponse;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as DailyHistoryResponse;
             return _observableOf(result200);
             }));
         } else if (status === 400) {
@@ -894,11 +1193,133 @@ export class DailyClient {
             result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
             return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
-        } else if (status === 409) {
+        } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result409: any = null;
-            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Conflict", status, _responseText, _headers, result409);
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @param filter (optional) 
+     * @param before (optional) 
+     * @return OK
+     */
+    getReplayTracks(filter: string | undefined, before: string | undefined): Observable<ReplayResponse> {
+        let url_ = this.baseUrl + "/api/daily/replay?";
+        if (filter === null)
+            throw new globalThis.Error("The parameter 'filter' cannot be null.");
+        else if (filter !== undefined)
+            url_ += "filter=" + encodeURIComponent("" + filter) + "&";
+        if (before === null)
+            throw new globalThis.Error("The parameter 'before' cannot be null.");
+        else if (before !== undefined)
+            url_ += "before=" + encodeURIComponent("" + before) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetReplayTracks(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetReplayTracks(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ReplayResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ReplayResponse>;
+        }));
+    }
+
+    protected processGetReplayTracks(response: HttpResponseBase): Observable<ReplayResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ReplayResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getWeekReview(): Observable<WeekReviewResponse> {
+        let url_ = this.baseUrl + "/api/daily/week-review";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetWeekReview(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetWeekReview(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WeekReviewResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WeekReviewResponse>;
+        }));
+    }
+
+    protected processGetWeekReview(response: HttpResponseBase): Observable<WeekReviewResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WeekReviewResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1167,158 +1588,6 @@ export class DailyClient {
     }
 
     /**
-     * @return No Content
-     */
-    updateListening(id: number, body: UpdateListening): Observable<void> {
-        let url_ = this.baseUrl + "/api/daily/sessions/{id}/listening";
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-            })
-        };
-
-        return this.http.request("patch", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdateListening(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdateListening(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<void>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<void>;
-        }));
-    }
-
-    protected processUpdateListening(response: HttpResponseBase): Observable<void> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return _observableOf(null as any);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status === 401) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result401: any = null;
-            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Unauthorized", status, _responseText, _headers, result401);
-            }));
-        } else if (status === 404) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result404: any = null;
-            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Not Found", status, _responseText, _headers, result404);
-            }));
-        } else if (status === 409) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result409: any = null;
-            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Conflict", status, _responseText, _headers, result409);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return No Content
-     */
-    abandonSession(id: number): Observable<void> {
-        let url_ = this.baseUrl + "/api/daily/sessions/{id}/abandon";
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processAbandonSession(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processAbandonSession(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<void>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<void>;
-        }));
-    }
-
-    protected processAbandonSession(response: HttpResponseBase): Observable<void> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return _observableOf(null as any);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status === 401) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result401: any = null;
-            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Unauthorized", status, _responseText, _headers, result401);
-            }));
-        } else if (status === 404) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result404: any = null;
-            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Not Found", status, _responseText, _headers, result404);
-            }));
-        } else if (status === 409) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result409: any = null;
-            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Conflict", status, _responseText, _headers, result409);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
      * @return OK
      */
     startSession(): Observable<StartSessionResponse> {
@@ -1486,157 +1755,74 @@ export class DailyClient {
     }
 
     /**
-     * @return OK
+     * @return No Content
      */
-    getTodayStats(): Observable<TodayStatsResponse> {
-        let url_ = this.baseUrl + "/api/daily/stats/today";
+    updateListening(id: number, body: UpdateListening): Observable<void> {
+        let url_ = this.baseUrl + "/api/daily/sessions/{id}/listening";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
         url_ = url_.replace(/[?&]$/, "");
 
+        const content_ = JSON.stringify(body);
+
         let options_ : any = {
+            body: content_,
             observe: "response",
             responseType: "blob",
             headers: new HttpHeaders({
-                "Accept": "application/json"
+                "Content-Type": "application/json",
             })
         };
 
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetTodayStats(response_);
+        return this.http.request("patch", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateListening(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGetTodayStats(response_ as any);
+                    return this.processUpdateListening(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<TodayStatsResponse>;
+                    return _observableThrow(e) as any as Observable<void>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<TodayStatsResponse>;
+                return _observableThrow(response_) as any as Observable<void>;
         }));
     }
 
-    protected processGetTodayStats(response: HttpResponseBase): Observable<TodayStatsResponse> {
+    protected processUpdateListening(response: HttpResponseBase): Observable<void> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
             (response as any).error instanceof Blob ? (response as any).error : undefined;
 
         let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
+        if (status === 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as TodayStatsResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
-    getNextChallenge(): Observable<NextChallengeResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/next-challenge";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetNextChallenge(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGetNextChallenge(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<NextChallengeResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<NextChallengeResponse>;
-        }));
-    }
-
-    protected processGetNextChallenge(response: HttpResponseBase): Observable<NextChallengeResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as NextChallengeResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @param month (optional) 
-     * @return OK
-     */
-    getDailyHistory(month: string | undefined): Observable<DailyHistoryResponse> {
-        let url_ = this.baseUrl + "/api/daily/history?";
-        if (month === null)
-            throw new globalThis.Error("The parameter 'month' cannot be null.");
-        else if (month !== undefined)
-            url_ += "month=" + encodeURIComponent("" + month) + "&";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetDailyHistory(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGetDailyHistory(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<DailyHistoryResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<DailyHistoryResponse>;
-        }));
-    }
-
-    protected processGetDailyHistory(response: HttpResponseBase): Observable<DailyHistoryResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as DailyHistoryResponse;
-            return _observableOf(result200);
+            return _observableOf(null as any);
             }));
         } else if (status === 400) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
             return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1647,56 +1833,46 @@ export class DailyClient {
     }
 
     /**
-     * @param filter (optional) 
-     * @param before (optional) 
-     * @return OK
+     * @return No Content
      */
-    getReplayTracks(filter: string | undefined, before: string | undefined): Observable<ReplayResponse> {
-        let url_ = this.baseUrl + "/api/daily/replay?";
-        if (filter === null)
-            throw new globalThis.Error("The parameter 'filter' cannot be null.");
-        else if (filter !== undefined)
-            url_ += "filter=" + encodeURIComponent("" + filter) + "&";
-        if (before === null)
-            throw new globalThis.Error("The parameter 'before' cannot be null.");
-        else if (before !== undefined)
-            url_ += "before=" + encodeURIComponent("" + before) + "&";
+    abandonSession(id: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/daily/sessions/{id}/abandon";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
             observe: "response",
             responseType: "blob",
             headers: new HttpHeaders({
-                "Accept": "application/json"
             })
         };
 
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetReplayTracks(response_);
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAbandonSession(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGetReplayTracks(response_ as any);
+                    return this.processAbandonSession(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<ReplayResponse>;
+                    return _observableThrow(e) as any as Observable<void>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<ReplayResponse>;
+                return _observableThrow(response_) as any as Observable<void>;
         }));
     }
 
-    protected processGetReplayTracks(response: HttpResponseBase): Observable<ReplayResponse> {
+    protected processAbandonSession(response: HttpResponseBase): Observable<void> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
             (response as any).error instanceof Blob ? (response as any).error : undefined;
 
         let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
+        if (status === 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ReplayResponse;
-            return _observableOf(result200);
+            return _observableOf(null as any);
             }));
         } else if (status === 400) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1710,61 +1886,17 @@ export class DailyClient {
             result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
             return throwException("Unauthorized", status, _responseText, _headers, result401);
             }));
-        } else if (status !== 200 && status !== 204) {
+        } else if (status === 404) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
             }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
-    getWeekReview(): Observable<WeekReviewResponse> {
-        let url_ = this.baseUrl + "/api/daily/week-review";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetWeekReview(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGetWeekReview(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<WeekReviewResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<WeekReviewResponse>;
-        }));
-    }
-
-    protected processGetWeekReview(response: HttpResponseBase): Observable<WeekReviewResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
+        } else if (status === 409) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WeekReviewResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status === 401) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result401: any = null;
-            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1844,8 +1976,8 @@ export class DailyClient {
     /**
      * @return OK
      */
-    getAdminGameSettings(): Observable<GameSettingsResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/game-settings";
+    getTodayStats(): Observable<TodayStatsResponse> {
+        let url_ = this.baseUrl + "/api/daily/stats/today";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -1857,20 +1989,20 @@ export class DailyClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetAdminGameSettings(response_);
+            return this.processGetTodayStats(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGetAdminGameSettings(response_ as any);
+                    return this.processGetTodayStats(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<GameSettingsResponse>;
+                    return _observableThrow(e) as any as Observable<TodayStatsResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<GameSettingsResponse>;
+                return _observableThrow(response_) as any as Observable<TodayStatsResponse>;
         }));
     }
 
-    protected processGetAdminGameSettings(response: HttpResponseBase): Observable<GameSettingsResponse> {
+    protected processGetTodayStats(response: HttpResponseBase): Observable<TodayStatsResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -1880,319 +2012,8 @@ export class DailyClient {
         if (status === 200) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as GameSettingsResponse;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as TodayStatsResponse;
             return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
-    updateAdminGameSetting(key: string, body: UpdateGameSetting): Observable<GameSettingResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/game-settings/{key}";
-        if (key === undefined || key === null)
-            throw new globalThis.Error("The parameter 'key' must be defined.");
-        url_ = url_.replace("{key}", encodeURIComponent("" + key));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdateAdminGameSetting(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdateAdminGameSetting(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<GameSettingResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<GameSettingResponse>;
-        }));
-    }
-
-    protected processUpdateAdminGameSetting(response: HttpResponseBase): Observable<GameSettingResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as GameSettingResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status === 404) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result404: any = null;
-            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Not Found", status, _responseText, _headers, result404);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
-    getTodayRepair(): Observable<TodayRepairResponse> {
-        let url_ = this.baseUrl + "/api/admin/daily/today/repair";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetTodayRepair(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGetTodayRepair(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<TodayRepairResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<TodayRepairResponse>;
-        }));
-    }
-
-    protected processGetTodayRepair(response: HttpResponseBase): Observable<TodayRepairResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as TodayRepairResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return No Content
-     */
-    generateTodayChallenge(): Observable<void> {
-        let url_ = this.baseUrl + "/api/admin/daily/today/generate";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGenerateTodayChallenge(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processGenerateTodayChallenge(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<void>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<void>;
-        }));
-    }
-
-    protected processGenerateTodayChallenge(response: HttpResponseBase): Observable<void> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return _observableOf(null as any);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status === 409) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result409: any = null;
-            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Conflict", status, _responseText, _headers, result409);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return No Content
-     */
-    replaceTodayTrack(position: number): Observable<void> {
-        let url_ = this.baseUrl + "/api/admin/daily/today/tracks/{position}/replace";
-        if (position === undefined || position === null)
-            throw new globalThis.Error("The parameter 'position' must be defined.");
-        url_ = url_.replace("{position}", encodeURIComponent("" + position));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processReplaceTodayTrack(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processReplaceTodayTrack(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<void>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<void>;
-        }));
-    }
-
-    protected processReplaceTodayTrack(response: HttpResponseBase): Observable<void> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return _observableOf(null as any);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status === 404) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result404: any = null;
-            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Not Found", status, _responseText, _headers, result404);
-            }));
-        } else if (status === 409) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result409: any = null;
-            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Conflict", status, _responseText, _headers, result409);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return No Content
-     */
-    regenerateTodayChallenge(): Observable<void> {
-        let url_ = this.baseUrl + "/api/admin/daily/today/regenerate";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_ : any = {
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-            })
-        };
-
-        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processRegenerateTodayChallenge(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processRegenerateTodayChallenge(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<void>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<void>;
-        }));
-    }
-
-    protected processRegenerateTodayChallenge(response: HttpResponseBase): Observable<void> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return _observableOf(null as any);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status === 404) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result404: any = null;
-            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Not Found", status, _responseText, _headers, result404);
-            }));
-        } else if (status === 409) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result409: any = null;
-            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
-            return throwException("Conflict", status, _responseText, _headers, result409);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -2231,12 +2052,12 @@ export interface AdminChallengeStats {
     scoreMax: number | undefined;
     scoreAvg: number | undefined;
     scoreMedian: number | undefined;
+    maxPossibleScore: number;
+    scoreDistribution: ScoreBucketResponse[];
     tracks: AdminChallengeTrackStats[];
     players: AdminChallengePlayer[];
     computedAt: Date | undefined;
     canRecompute: boolean;
-    maxPossibleScore: number;
-    scoreDistribution: ScoreBucketResponse[];
 
     [key: string]: any;
 }
@@ -2408,6 +2229,28 @@ export interface DailyActivityResponse {
     [key: string]: any;
 }
 
+export interface DailyHistoryDayResponse {
+    date: Date;
+    state: string;
+    score: number | undefined;
+    maxPossibleScore: number;
+
+    [key: string]: any;
+}
+
+export interface DailyHistoryResponse {
+    month: string;
+    previousMonth: string | undefined;
+    nextMonth: string | undefined;
+    days: DailyHistoryDayResponse[];
+    monthPlayedCount: number;
+    monthPublishedCount: number;
+    monthAverageScore: number | undefined;
+    monthBestScore: number | undefined;
+
+    [key: string]: any;
+}
+
 export interface DailySettingsResponse {
     tracksPerChallenge: number;
     allowedDurationsSeconds: number[];
@@ -2458,6 +2301,54 @@ export interface DurationScoreResponse {
     [key: string]: any;
 }
 
+export interface EarProfilePointResponse {
+    start: Date;
+    average: number | undefined;
+    playersAverage: number | undefined;
+    games: number;
+
+    [key: string]: any;
+}
+
+export interface EarProfileResponse {
+    period: string;
+    points: EarProfilePointResponse[];
+    averageScore: number | undefined;
+    trendPercent: number | undefined;
+    gamesPlayed: number;
+    bestScore: number | undefined;
+    bestStreak: number;
+    firstStepSeconds: number;
+    firstStepFound: number;
+    steps: EarProfileStepResponse[];
+    notFoundPercent: number | undefined;
+    playersNotFoundPercent: number | undefined;
+    artistFoundPercent: number | undefined;
+    titleFoundPercent: number | undefined;
+    playersArtistFoundPercent: number | undefined;
+    playersTitleFoundPercent: number | undefined;
+
+    [key: string]: any;
+}
+
+export interface EarProfileStepResponse {
+    seconds: number;
+    percent: number;
+    playersPercent: number | undefined;
+
+    [key: string]: any;
+}
+
+export interface ForcedTracksResponse {
+    date: Date;
+    required: number;
+    generated: boolean;
+    trackIds: number[];
+    replacedToday: number;
+
+    [key: string]: any;
+}
+
 export interface GuessBucketResponse {
     durationSeconds: number;
     count: number;
@@ -2491,6 +2382,15 @@ export interface HttpValidationProblemDetails {
     [key: string]: any;
 }
 
+export interface NextChallengeResponse {
+    date: Date;
+    eligibleCount: number;
+    requiredCount: number;
+    generated: boolean;
+
+    [key: string]: any;
+}
+
 export interface ProblemDetails {
     type?: string | undefined;
     title?: string | undefined;
@@ -2504,6 +2404,41 @@ export interface ProblemDetails {
 export interface RecomputeAllDayStatsResponse {
     recomputed: number;
     failed: Date[];
+
+    [key: string]: any;
+}
+
+export interface ReplayDayResponse {
+    date: Date;
+    tracks: ReplayTrackResponse[];
+
+    [key: string]: any;
+}
+
+export interface ReplayResponse {
+    days: ReplayDayResponse[];
+    nextBefore: Date | undefined;
+    allCount: number;
+    noneCount: number;
+    halfCount: number;
+
+    [key: string]: any;
+}
+
+export interface ReplayTrackResponse {
+    position: number;
+    artist: string;
+    title: string;
+    deezerTrackId: number;
+    coverUrl: string | undefined;
+    artistCorrect: boolean;
+    titleCorrect: boolean;
+
+    [key: string]: any;
+}
+
+export interface RequestHint {
+    position: number;
 
     [key: string]: any;
 }
@@ -2535,6 +2470,12 @@ export interface ScoreBucketResponse {
     minScore: number;
     maxScore: number;
     count: number;
+
+    [key: string]: any;
+}
+
+export interface SetForcedTracks {
+    trackIds: number[];
 
     [key: string]: any;
 }
@@ -2647,6 +2588,36 @@ export interface SubmitAnswerResponse {
     [key: string]: any;
 }
 
+export interface TodayHistoryResponse {
+    fastestSeconds: number | undefined;
+    fastestFoundPercent: number | undefined;
+    previousGames: number;
+    previousBestScore: number | undefined;
+    previousAverageScore: number | undefined;
+
+    [key: string]: any;
+}
+
+export interface TodayRepairResponse {
+    date: Date;
+    hasChallenge: boolean;
+    startedSessions: number;
+    pendingSessions: number;
+    regenerateBlocked: string | undefined;
+    tracks: TodayRepairTrack[];
+
+    [key: string]: any;
+}
+
+export interface TodayRepairTrack {
+    position: number;
+    artist: string;
+    title: string;
+    replaceBlocked: string | undefined;
+
+    [key: string]: any;
+}
+
 export interface TodayResponse {
     state: string;
     tracksCount: number;
@@ -2656,16 +2627,6 @@ export interface TodayResponse {
     bestScore: number | undefined;
     yesterdayMedian: number | undefined;
     recap?: ReturnRecapResponse | undefined;
-
-    [key: string]: any;
-}
-
-export interface TodayHistoryResponse {
-    fastestSeconds: number | undefined;
-    fastestFoundPercent: number | undefined;
-    previousGames: number;
-    previousBestScore: number | undefined;
-    previousAverageScore: number | undefined;
 
     [key: string]: any;
 }
@@ -2721,12 +2682,6 @@ export interface UpdateListening {
     [key: string]: any;
 }
 
-export interface UpdateTrackCooldownPoolPercent {
-    trackCooldownPoolPercent: number;
-
-    [key: string]: any;
-}
-
 export interface WeekBestTrackResponse {
     date: Date;
     artist: string;
@@ -2752,168 +2707,6 @@ export interface WeekReviewResponse {
     bestDay: Date | undefined;
     bestScore: number | undefined;
     bestTrack: WeekBestTrackResponse | undefined;
-
-    [key: string]: any;
-}
-
-export interface NextChallengeResponse {
-    date: Date;
-    eligibleCount: number;
-    requiredCount: number;
-    generated: boolean;
-
-    [key: string]: any;
-}
-
-export interface DailyHistoryResponse {
-    month: string;
-    previousMonth: string | undefined;
-    nextMonth: string | undefined;
-    days: DailyHistoryDayResponse[];
-    monthPlayedCount: number;
-    monthPublishedCount: number;
-    monthAverageScore: number | undefined;
-    monthBestScore: number | undefined;
-
-    [key: string]: any;
-}
-
-export interface DailyHistoryDayResponse {
-    date: Date;
-    state: string;
-    score: number | undefined;
-    maxPossibleScore: number;
-
-    [key: string]: any;
-}
-
-export interface EarProfilePointResponse {
-    start: Date;
-    average: number | undefined;
-    playersAverage: number | undefined;
-    games: number;
-
-    [key: string]: any;
-}
-
-export interface EarProfileResponse {
-    period: string;
-    points: EarProfilePointResponse[];
-    averageScore: number | undefined;
-    trendPercent: number | undefined;
-    gamesPlayed: number;
-    bestScore: number | undefined;
-    bestStreak: number;
-    firstStepSeconds: number;
-    firstStepFound: number;
-    steps: EarProfileStepResponse[];
-    notFoundPercent: number | undefined;
-    playersNotFoundPercent: number | undefined;
-    artistFoundPercent: number | undefined;
-    titleFoundPercent: number | undefined;
-    playersArtistFoundPercent: number | undefined;
-    playersTitleFoundPercent: number | undefined;
-
-    [key: string]: any;
-}
-
-export interface EarProfileStepResponse {
-    seconds: number;
-    percent: number;
-    playersPercent: number | undefined;
-
-    [key: string]: any;
-}
-
-export interface ReplayDayResponse {
-    date: Date;
-    tracks: ReplayTrackResponse[];
-
-    [key: string]: any;
-}
-
-export interface ReplayResponse {
-    days: ReplayDayResponse[];
-    nextBefore: Date | undefined;
-    allCount: number;
-    noneCount: number;
-    halfCount: number;
-
-    [key: string]: any;
-}
-
-export interface ReplayTrackResponse {
-    position: number;
-    artist: string;
-    title: string;
-    deezerTrackId: number;
-    coverUrl: string | undefined;
-    artistCorrect: boolean;
-    titleCorrect: boolean;
-
-    [key: string]: any;
-}
-
-export interface RequestHint {
-    position: number;
-
-    [key: string]: any;
-}
-
-export interface GameSettingResponse {
-    key: string;
-    value: number;
-    default: number;
-    min: number;
-    max: number;
-
-    [key: string]: any;
-}
-
-export interface GameSettingsResponse {
-    settings: GameSettingResponse[];
-
-    [key: string]: any;
-}
-
-export interface UpdateGameSetting {
-    value?: number | undefined;
-
-    [key: string]: any;
-}
-
-export interface TodayRepairResponse {
-    date: Date;
-    hasChallenge: boolean;
-    startedSessions: number;
-    pendingSessions: number;
-    regenerateBlocked: string | undefined;
-    tracks: TodayRepairTrack[];
-
-    [key: string]: any;
-}
-
-export interface TodayRepairTrack {
-    position: number;
-    artist: string;
-    title: string;
-    replaceBlocked: string | undefined;
-
-    [key: string]: any;
-}
-
-export interface ForcedTracksResponse {
-    date: Date;
-    required: number;
-    generated: boolean;
-    trackIds: number[];
-    replacedToday: number;
-
-    [key: string]: any;
-}
-
-export interface SetForcedTracks {
-    trackIds: number[];
 
     [key: string]: any;
 }

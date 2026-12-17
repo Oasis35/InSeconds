@@ -343,6 +343,104 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Null((await StartAsync(_creator.Client)).Progress!.PreviousBest);
     }
 
+    // --- classement anonyme du lien et score à battre ---
+
+    /// <summary>Joue les cinq morceaux : les <paramref name="found"/> premiers justes (850 points chacun à 1 s), les autres laissés à blanc (0 point). Rend la dernière réponse.</summary>
+    private async Task<(StartPlaylistSessionResponse Started, PlaylistAnswerResponse Last)> PlayAllAsync(Gamer gamer, int found, string? code = null)
+    {
+        var response = await StartRawAsync(gamer.Client, code);
+        var started = (await response.Content.ReadFromJsonAsync<StartPlaylistSessionResponse>(Ct))!;
+        PlaylistAnswerResponse? last = null;
+        for (var position = 1; position <= 5; position++)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await ListenAsync(started.SessionId, position, 1m, gamer.Client)).StatusCode);
+            var answer = await AnswerAsync(started.SessionId, position, 1m, position <= found ? $"Artiste {position}" : null, position <= found ? $"Titre {position}" : null, gamer.Client);
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            last = (await answer.Content.ReadFromJsonAsync<PlaylistAnswerResponse>(Ct))!;
+        }
+
+        return (started, last!);
+    }
+
+    [Fact]
+    public async Task Classement_LeScoreDuCreateurSeLitSurLeLien_ApresSaPartieTerminee_SansIdentifiant()
+    {
+        Assert.Null((await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorScore);
+        // Sa partie en cours ne compte pas : seul un score final est un score à battre.
+        var started = await StartAsync(_creator.Client);
+        await ListenAsync(started.SessionId, 1, 1m, _creator.Client);
+        await AnswerAsync(started.SessionId, 1, 1m, "Artiste 1", "Titre 1", _creator.Client);
+        Assert.Null((await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorScore);
+
+        for (var position = 2; position <= 5; position++)
+        {
+            await ListenAsync(started.SessionId, position, 1m, _creator.Client);
+            await AnswerAsync(started.SessionId, position, 1m, $"Artiste {position}", $"Titre {position}", _creator.Client);
+        }
+
+        var view = (await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!;
+        Assert.Equal(850 * 5, view.CreatorScore);
+        // Un nombre, jamais un identifiant de joueur ni un morceau (piège 31).
+        var json = await (await _anonymous.GetAsync($"/api/playlists/{_code}", Ct)).Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain(_creator.Id.ToString(), json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Artiste 1", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Signature_LeLienDitLePseudoDuCompteDuCreateur_SansIdentifiant_QuiQueSoitLeLecteur()
+    {
+        // Toujours le pseudo du compte (« Défi lancé par Alice »), lisible sans cookie par qui a le lien ; jamais l'identifiant du joueur.
+        var view = (await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!;
+        Assert.Equal("Alice", view.CreatorPseudo);
+        Assert.Equal("Alice", (await _player.Client.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorPseudo);
+        var json = await (await _anonymous.GetAsync($"/api/playlists/{_code}", Ct)).Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain(_creator.Id.ToString(), json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Signature_UnCreateurSansCompte_NeSigneRien()
+    {
+        await _game.Api.ExecuteAsync($"DELETE FROM players.accounts WHERE player_id = '{_creator.Id}'");
+        Assert.Null((await _anonymous.GetFromJsonAsync<PlaylistChallengeView>($"/api/playlists/{_code}", Ct))!.CreatorPseudo);
+    }
+
+    [Fact]
+    public async Task Classement_LaDerniereReponseDitLaPlaceParmiLesPartiesTerminees_LesEgalitesPartagentLaMeilleure()
+    {
+        Assert.Equal(new LinkStanding(1, 1), (await PlayAllAsync(_creator, 5)).Last.Standing);
+        var second = await _game.NewPlayerAsync("Bob");
+        // 3 morceaux sur 5 : sous le créateur.
+        Assert.Equal(new LinkStanding(2, 2), (await PlayAllAsync(second, 3)).Last.Standing);
+        var third = await _game.NewPlayerAsync("Carla");
+        // Autant que le créateur : à égalité, la meilleure place.
+        Assert.Equal(new LinkStanding(1, 3), (await PlayAllAsync(third, 5)).Last.Standing);
+        // Une réponse qui ne termine pas la partie ne dit rien de la place.
+        var fourth = await _game.NewPlayerAsync("Dan");
+        var started = await StartAsync(fourth.Client);
+        await ListenAsync(started.SessionId, 1, 1m, fourth.Client);
+        var partial = await AnswerAsync(started.SessionId, 1, 1m, "Artiste 1", "Titre 1", fourth.Client);
+        Assert.Null((await partial.Content.ReadFromJsonAsync<PlaylistAnswerResponse>(Ct))!.Standing);
+    }
+
+    [Fact]
+    public async Task Classement_LaReprisePourUnePartieTerminee_RendLaMemePlace_EtUneAbandonneeNeCompteNiNeClassePas()
+    {
+        await PlayAllAsync(_creator, 5);
+        var player = await PlayAllAsync(_player, 2);
+        Assert.Equal(new LinkStanding(2, 2), player.Last.Standing);
+        Assert.Equal(new LinkStanding(2, 2), (await StartAsync()).Standing);
+
+        var quitter = await _game.NewPlayerAsync("Elsa");
+        var started = await StartAsync(quitter.Client);
+        await ListenAsync(started.SessionId, 1, 1m, quitter.Client);
+        await AnswerAsync(started.SessionId, 1, 1m, "Artiste 1", "Titre 1", quitter.Client);
+        Assert.Equal(HttpStatusCode.NoContent, (await quitter.Client.PostAsync($"/api/playlists/sessions/{started.SessionId}/abandon", null, Ct)).StatusCode);
+
+        // Abandonnée : aucune place, et elle ne change pas celle des autres.
+        Assert.Null((await StartAsync(quitter.Client)).Standing);
+        Assert.Equal(new LinkStanding(2, 2), (await StartAsync()).Standing);
+    }
+
     // --- répondre ---
 
     [Fact]

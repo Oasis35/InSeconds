@@ -7,10 +7,11 @@ import { ShareButtonComponent } from '../../../gameplay/ui/share-button/share-bu
 import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 import { TrackResultRow, TrackResultsListComponent } from '../../../gameplay/ui/track-results-list/track-results-list.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
+import { formatOrdinal } from '../../../ui/format/ordinal';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
 import { enterHomeCard, fillBarsInTurn } from '../../../ui/motion/motion';
-import { FastestFind, PlaylistProgress } from '../../domain/play';
+import { CreatorGroup, FastestFind, LinkStanding, PlayGroupChallenge, PlaylistProgress } from '../../domain/play';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /**
@@ -59,8 +60,60 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           <b style="color:var(--text-hi)">{{ f.artist }}</b>{{ 'playlists.end.foundIn' | translate }}<span style="color:var(--color-accent-2)">{{ f.seconds | appSeconds }}</span>{{ 'playlists.end.foundAfter' | translate }}
         </p>
       }
+      @if (standingPips().length > 1) {
+        <div class="flex flex-col items-center gap-2" data-testid="play-standing">
+          <p class="text-[22px] tabular-nums" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="play-standing-text">{{ 'playlists.end.standing' | translate: { rank: rankText(), total: standing()!.total } }}</p>
+          <ul class="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
+            @for (pip of standingPips(); track $index) {
+              <li class="h-[18px] w-[18px] rounded-full" [style.background]="pip === 'me' ? 'var(--color-accent-3)' : 'transparent'" [style.border]="pip === 'me' ? 'none' : '1px solid var(--border-neutral)'"></li>
+            }
+          </ul>
+          @if (!canRedraw() && creatorScore() !== null) {
+            <p class="text-sm" style="color:var(--text-light)" data-testid="play-creator-score">{{ (creatorPseudo() ? 'playlists.end.creatorScoreBy' : 'playlists.end.creatorScore') | translate: { pseudo: creatorPseudo() } }} <b style="color:var(--text-hi)">{{ creatorScore()! | appPoints }}</b></p>
+          }
+        </div>
+      }
+      @if (groupChallenge()?.ranking; as ranking) {
+        <section class="flex flex-col gap-2 text-left" data-testid="play-group-ranking">
+          <h2 class="flex items-center gap-2 text-sm" style="color:var(--text-light)">
+            <span class="h-2 w-2 rounded-full" aria-hidden="true" style="background:var(--color-violet)"></span>
+            {{ 'playlists.end.groupRanking' | translate: { group: groupChallenge()!.groupName } }}
+          </h2>
+          <ol class="flex flex-col gap-1.5">
+            @for (row of ranking; track $index) {
+              <li class="flex items-center gap-3 text-[15px]" [style.color]="row.isMe ? 'var(--text-hi)' : 'var(--text-light)'" data-testid="play-group-row">
+                <span class="w-6 tabular-nums" style="color:var(--text-muted)">{{ row.rank }}</span>
+                <span class="min-w-0 flex-1 truncate" [style.font-weight]="row.isMe ? 600 : 400">{{ row.pseudo }}</span>
+                <b class="tabular-nums" style="color:var(--text-hi)">{{ row.score | appPoints }}</b>
+              </li>
+            }
+          </ol>
+        </section>
+      }
       <div class="flex flex-col gap-2.5">
         <app-share-button [copied]="shareCopied()" [failed]="shareFailed()" labelKey="playlists.end.send" copiedKey="playlists.end.copied" failedKey="playlists.end.failed" (share)="share.emit()" />
+        @if (canRedraw() && groups().length > 0) {
+          @if (groups().length === 1) {
+            @let group = groups()[0];
+            @if (group.proposed) {
+              <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-group-sent">{{ 'playlists.end.groupSent' | translate: { group: group.name } }}</p>
+            } @else {
+              <button appButton type="button" variant="secondary" [block]="true" [disabled]="groupSend() === 'sending' || group.busy" (click)="challengeGroup.emit(group.groupId)" data-testid="play-group-challenge">
+                {{ 'playlists.end.groupOne' | translate: { group: group.name } }}
+              </button>
+              @if (group.busy) {
+                <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-group-busy">{{ 'playlists.end.groupBusy' | translate: { group: group.name } }}</p>
+              }
+            }
+          } @else {
+            <button appButton type="button" variant="secondary" [block]="true" [disabled]="groupSend() === 'sending'" (click)="pickGroup.emit()" data-testid="play-group-pick">
+              {{ 'playlists.end.groupMany' | translate }}
+            </button>
+          }
+          @if (groupSend() === 'failed') {
+            <p class="text-center text-sm" style="color:var(--text-error)" role="alert" data-testid="play-group-error">{{ 'playlists.end.groupFailed' | translate }}</p>
+          }
+        }
         @if (canRedraw()) {
           @if (progress(); as p) {
             <div class="flex flex-col gap-2 text-center" data-testid="play-progress">
@@ -118,6 +171,17 @@ export class PlayEndComponent {
   readonly progress = input<PlaylistProgress | null>(null);
   /** Le score de cette partie compte pour le record : une partie finie, pas une partie abandonnée (le serveur ne retient que les parties terminées). */
   readonly countsForRecord = input(true);
+  /** La place de cette partie parmi celles du lien (anonyme) ; `null` : rien à dire (partie abandonnée ou pas encore de place). */
+  readonly standing = input<LinkStanding | null>(null);
+  /** Le score du créateur sur son lien, pour un ami ; `null` s'il n'a pas fini. */
+  readonly creatorScore = input<number | null>(null);
+  /** Le pseudo du créateur, qui signe son score (« Léa : 4 100 ») ; `null` : « Le créateur ». */
+  readonly creatorPseudo = input<string | null>(null);
+  /** Le défi de groupe d'un membre (classement avec pseudos, une fois sa partie terminée) ; `null` pour tout autre spectateur. */
+  readonly groupChallenge = input<PlayGroupChallenge | null>(null);
+  /** Les groupes du créateur (lus en fin de partie) : « Défier Les Bleus » pour un seul, « Défier un groupe » pour plusieurs ; vide : pas de bouton. */
+  readonly groups = input<readonly CreatorGroup[]>([]);
+  readonly groupSend = input<'idle' | 'sending' | 'busy' | 'failed'>('idle');
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);
   readonly shareCopied = input(false);
@@ -126,9 +190,22 @@ export class PlayEndComponent {
   /** La partie vient de se finir : l'entrée est animée (pas quand on rouvre le lien d'une partie déjà finie). */
   readonly animate = input(true);
   readonly share = output<void>();
+  /** Défier le seul groupe du créateur. */
+  readonly challengeGroup = output<number>();
+  /** Plusieurs groupes : la page ouvre la feuille « Défier quel groupe ? ». */
+  readonly pickGroup = output<void>();
   readonly redraw = output<void>();
 
   protected readonly bar = trackBar;
+  protected readonly rankText = computed(() => formatOrdinal(this.standing()?.rank ?? 1, this.lang()));
+  /** Une pastille par partie terminée du lien (dix au plus) : la sienne en ambre, les autres en contour ; elle est à la place du rang, vers la gauche. */
+  protected readonly standingPips = computed<readonly ('me' | 'other')[]>(() => {
+    const s = this.standing();
+    if (!s) return [];
+    const shown = Math.min(s.total, 10);
+    const mine = Math.min(s.rank, shown) - 1;
+    return Array.from({ length: shown }, (_, i) => (i === mine ? 'me' : 'other'));
+  });
   private readonly numbers = computed(() => new Intl.NumberFormat(this.lang() === 'en' ? 'en-GB' : 'fr-FR'));
   /** « 50 / 87 » quand la taille de la playlist est connue, sinon « 50 ». */
   protected readonly seenText = computed(() => {

@@ -15,6 +15,19 @@ public interface IPlaylistSource
     Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct);
 
     /// <summary>
+    /// Comme <see cref="ReadAsync"/>, mais **sans attendre Deezer quand le cache sait déjà quelque chose** : la dernière lecture de la playlist est rendue, même périmée
+    /// (la durée de conservation est un réglage). Sans rien en cache, lit chez Deezer comme <see cref="ReadAsync"/>. Pour le « Jouer » d'un joueur : la liste se
+    /// rafraîchit à côté par <see cref="RefreshAsync"/>. Par défaut, identique à <see cref="ReadAsync"/> (une source sans cache).
+    /// </summary>
+    Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct) => ReadAsync(input, maxTracks, ct);
+
+    /// <summary>
+    /// Relit cette playlist chez Deezer et **remplace** ce que le cache en garde, sans le vider d'abord. <paramref name="force"/> faux : seulement si le cache n'a
+    /// rien de valide. Un échec de Deezer ne change rien (piège 16). Par défaut, ne fait rien (une source sans cache).
+    /// </summary>
+    Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => Task.FromResult(true);
+
+    /// <summary>
     /// L'adresse fraîche de l'extrait de ces morceaux, à demander au moment de jouer : elle est signée et expire au bout de 15 min (piège 14), jamais gardée.
     /// Un morceau ni dans <see cref="PlaylistPreviews.Urls"/> ni dans <see cref="PlaylistPreviews.Unavailable"/> n'a pas d'extrait (Deezer l'a dit) : le joueur le passe.
     /// Un morceau d'<see cref="PlaylistPreviews.Unavailable"/> est un morceau sur lequel Deezer n'a pas répondu : ce n'est pas une conclusion (piège 16), l'appelant redemande. Une erreur imprévue ou une annulation de l'appelant remonte, comme pour <see cref="ITrackPreviews"/>.
@@ -50,8 +63,8 @@ public abstract record PlaylistCheck
     {
     }
 
-    /// <summary>La playlist existe : le nombre de morceaux que Deezer annonce.</summary>
-    public sealed record Found(int AnnouncedTracks) : PlaylistCheck;
+    /// <summary>La playlist existe : le nombre de morceaux que Deezer annonce et son empreinte (qui change quand elle est modifiée, même à taille égale ; <c>null</c> si Deezer n'en donne pas).</summary>
+    public sealed record Found(int AnnouncedTracks, string? Checksum = null) : PlaylistCheck;
 
     /// <summary>Réponse déterminée : la playlist n'existe plus, ou n'est plus publique.</summary>
     public sealed record NotFound : PlaylistCheck;
@@ -116,9 +129,10 @@ public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Tit
 /// <param name="Origin">D'où vient une playlist convertie depuis un autre service (ses morceaux ont été retrouvés chez Deezer), sinon <c>null</c>. <see cref="PlaylistId"/> n'est alors qu'un identifiant stable dérivé de la source (négatif).</param>
 /// <param name="SourceTracks">Combien de morceaux la lecture de Spotify a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
+/// <param name="Checksum">L'empreinte que Deezer donne de la playlist (elle change quand la playlist est modifiée) ; <c>null</c> sans empreinte, et pour une playlist convertie.</param>
 public sealed record PlaylistContent(
     long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, PlaylistOrigin? Origin = null,
-    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null)
+    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null)
 {
     /// <summary>Le nombre de morceaux qu'un service converti (Spotify) rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
     public const int ConversionTrackLimit = 100;

@@ -48,23 +48,22 @@ test.describe('Admin - contributeurs', () => {
     await expect(page.getByTestId('player-contributions')).toHaveCount(0);
   });
 
-  test('l\'écran Sources ferme les propositions et fixe le plafond du sas', async ({ page }) => {
+  test('l\'écran Sources dit l\'état des propositions et mène à la page Réglages, où elles se règlent', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
     await page.goto('/admin/sources');
 
     await page.getByTestId('sources-contributors-toggle').click();
-    await expect(page.getByTestId('contributors-enabled')).toHaveAttribute('aria-checked', 'true', { timeout: 30_000 });
+    const group = page.getByTestId('sources-group-contributors');
+    await expect(group.getByTestId('contributors-week')).toBeVisible({ timeout: 30_000 });
+    // Plus d'interrupteur ni de champ : ils sont dans la page Réglages.
+    await expect(group.locator('[role="switch"]')).toHaveCount(0);
+    await expect(group.locator('input')).toHaveCount(0);
 
-    await page.getByTestId('contributors-max-sas').fill('80');
-    await page.getByTestId('contributors-save').click();
-    await expect(page.getByTestId('contributors-save')).toBeDisabled();
-
-    await page.getByTestId('contributors-enabled').click();
-    await expect(page.getByTestId('contributors-enabled')).toHaveAttribute('aria-checked', 'false');
-    const settings = (await (await page.request.get(`${BASE}/api/admin/catalogue/contributions/settings`)).json()) as { enabled: boolean; maxSasToTreat: number };
-    expect(settings).toMatchObject({ enabled: false, maxSasToTreat: 80 });
+    await group.getByTestId('contributors-settings-link').click();
+    await expect(page).toHaveURL(/\/admin\/reglages$/);
+    await expect(page.locator('[data-testid="hot-setting"][data-setting="Catalogue:Contributions:Enabled"]')).toBeVisible({ timeout: 30_000 });
   });
 
   test('le sas soumet un candidat au vote, le filtre « Au vote » le montre avec ses totaux, « Retirer » l\'en sort', async ({ page, api }) => {
@@ -115,24 +114,5 @@ test.describe('Admin - contributeurs', () => {
     // Le morceau n'est pas entré au pool : seul le sas l'a reçu.
     await admin.clickTab('Morceaux');
     await expect(page.getByRole('cell', { name: 'E2E Artist', exact: true })).toHaveCount(0);
-  });
-
-  test('l\'écran Sources règle les votes : plafond et minimum', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await page.goto('/admin/sources');
-
-    await page.getByTestId('sources-contributors-toggle').click();
-    await expect(page.getByTestId('votes-max-open')).toBeVisible({ timeout: 30_000 });
-
-    await page.getByTestId('votes-max-open').fill('30');
-    await page.getByTestId('votes-min-votes').fill('5');
-    await page.getByTestId('votes-save').click();
-    // Le bouton est aussi désactivé pendant l'enregistrement : on attend la valeur côté serveur, pas seulement ce signal.
-    await expect(page.getByTestId('votes-save')).toBeDisabled();
-    await expect
-      .poll(async () => (await page.request.get(`${BASE}/api/admin/catalogue/votes/settings`)).json(), { timeout: 15_000 })
-      .toMatchObject({ maxOpen: 30, minVotes: 5 });
   });
 });

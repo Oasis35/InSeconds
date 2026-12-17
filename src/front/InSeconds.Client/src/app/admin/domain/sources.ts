@@ -58,10 +58,6 @@ export interface CheckedPlaylist {
 /** Un écart d'au moins ce nombre de points sous la cible compte comme « il manque » (en dessous, le pool est jugé équilibré). */
 export const SHORTFALL_MIN_POINTS = 5;
 
-/** Les bornes permises du nombre de candidats par passage (celles de l'API). */
-export const PER_RUN_MIN = 1;
-export const PER_RUN_MAX = 100;
-
 export type BandShape = 'upTo' | 'range' | 'from';
 
 /** Comment dire la tranche : « ≤ 2009 », « 2010-2014 » ou « 2023 et + ». */
@@ -83,11 +79,6 @@ export function biggestShortfall(pool: PoolBalance): PoolBand | null {
     }
   }
   return worst;
-}
-
-/** Une valeur de « candidats par passage » entière dans les bornes. */
-export function isValidPerRun(value: number): boolean {
-  return Number.isInteger(value) && value >= PER_RUN_MIN && value <= PER_RUN_MAX;
 }
 
 /** Une source demande un coup d'œil : une playlist suivie que la tâche n'a jamais lue (le point d'alerte du bouton « Sources »). */

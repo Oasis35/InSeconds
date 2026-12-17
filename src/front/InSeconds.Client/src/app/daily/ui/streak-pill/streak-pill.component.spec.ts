@@ -8,7 +8,7 @@ const STREAK: Streak = { ...EMPTY_STREAK, streak: 12, freezes: 2, maxFreezes: 2,
 
 @Component({
   imports: [StreakPillComponent],
-  template: `<app-streak-pill [streak]="streak" [linked]="true" [stackWhenNarrow]="true" />`,
+  template: `<app-streak-pill [streak]="streak" [linked]="true" [compact]="true" />`,
 })
 class StackedHost {
   streak: Streak = STREAK;
@@ -47,22 +47,12 @@ describe('StreakPillComponent', () => {
     expect(button.style.animation).toBe('');
   });
 
-  it('jalon atteint aujourd\'hui : pastille remplie d\'orange', () => {
+  it('un jour de jalon, la pastille reste un simple relevé : ni fond, ni pointillés', () => {
     const today = new Date().toISOString().slice(0, 10);
-    const { button } = render(h => (h.streak = { ...STREAK, streak: 7, lastPlayedDate: today }));
-    expect(button.dataset['milestone']).toBe('reached');
-    expect(button.style.background).not.toBe('');
-  });
-
-  it('la veille d\'un jalon : contour en pointillés', () => {
-    const { button } = render(h => (h.streak = { ...STREAK, streak: 6, lastPlayedDate: '2000-01-01' }));
-    expect(button.dataset['milestone']).toBe('eve');
-    expect(button.style.border).toContain('dashed');
-  });
-
-  it('hors jalon : pastille normale', () => {
-    const { button } = render();
-    expect(button.dataset['milestone']).toBeUndefined();
+    const { button } = render(h => (h.streak = { ...STREAK, streak: 90, lastPlayedDate: today }));
+    expect(button.style.background).toBe('');
+    expect(button.style.border).toBe('');
+    expect(button.querySelector('span[aria-hidden="true"].absolute')).toBeNull();
   });
 
   it('aucune série en cours : rien à afficher', () => {
@@ -85,19 +75,21 @@ describe('StreakPillComponent', () => {
     expect(button.querySelectorAll('app-streak-icon')).toHaveLength(2);
   });
 
-  it('stackWhenNarrow : flamme et gel empilés sous le seuil, point central caché', () => {
+  it('compact : seuls les nombres sont visibles, les mots restent pour les lecteurs d\'écran, pas de point central', () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(StackedHost);
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="streak-pill"]')!;
-    expect(button.classList).toContain('flex-col');
-    expect(separator(button)?.classList).toContain('hidden');
+    const visible = Array.from(button.querySelectorAll('span[aria-hidden="true"]')).map(e => e.textContent);
+    expect(visible).toEqual(['12', '2']);
+    expect(button.querySelectorAll('span.sr-only')).toHaveLength(2);
+    expect(separator(button)).toBeUndefined();
   });
 
-  it('sans stackWhenNarrow : flamme et gel côte à côte', () => {
+  it('sans compact : mots visibles, flamme et gel séparés par un point', () => {
     const { button } = render();
-    expect(button.classList).not.toContain('flex-col');
-    expect(separator(button)?.classList).not.toContain('hidden');
+    expect(button.querySelector('span.sr-only')).toBeNull();
+    expect(separator(button)).toBeDefined();
   });
 
   it('un clic émet open', () => {

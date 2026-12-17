@@ -13,9 +13,9 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
 
         Assert.Equal(
             [
-                "abandonSession", "generateTodayChallenge", "getAdminDailySettings", "getAdminGameSettings", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks",
+                "abandonSession", "generateTodayChallenge", "getAdminDailySettings", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks",
                 "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayRepair", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats", "regenerateTodayChallenge", "replaceTodayTrack",
-                "requestHint", "setForcedTracks", "startSession", "submitAnswer", "updateAdminGameSetting", "updateListening", "updateTrackCooldownPoolPercent",
+                "requestHint", "setForcedTracks", "startSession", "submitAnswer", "updateListening",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni Players, ni Catalogue, ni /api/e2e.
@@ -39,7 +39,6 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
         Assert.Equal(("get", "/api/admin/daily/players/{playerId}/history"), (MethodOf(document, "getPlayerHistory"), PathOf(document, "getPlayerHistory")));
         Assert.Equal(("get", "/api/admin/daily/next-challenge"), (MethodOf(document, "getNextChallenge"), PathOf(document, "getNextChallenge")));
         Assert.Equal(("get", "/api/admin/daily/settings"), (MethodOf(document, "getAdminDailySettings"), PathOf(document, "getAdminDailySettings")));
-        Assert.Equal(("put", "/api/admin/daily/settings/track-cooldown-pool-percent"), (MethodOf(document, "updateTrackCooldownPoolPercent"), PathOf(document, "updateTrackCooldownPoolPercent")));
         // L'historique d'un joueur inconnu : 404 documenté, avec son ProblemDetails.
         Assert.Equal("#/components/schemas/ProblemDetails", ResponseSchemaRef(document, "getPlayerHistory", "404"));
         Assert.Contains("400", Codes(document, "getDashboard"));

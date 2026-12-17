@@ -36,6 +36,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
+            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
@@ -57,7 +58,7 @@ namespace Internal.Generated.WolverineHandlers
             try
             {
                 // Reading the request body via JSON deserialization
-                var (request, jsonContinue) = await ReadJsonAsync<InSeconds.Api.Modules.Social.Application.TransferGroupOwner>(httpContext);
+                var (request, jsonContinue) = await ReadNonNullJsonAsync<InSeconds.Api.Modules.Social.Application.TransferGroupOwner>(httpContext);
                 if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
                 string id_rawValue = (string?)httpContext.GetRouteValue("id");
                 int id = default;

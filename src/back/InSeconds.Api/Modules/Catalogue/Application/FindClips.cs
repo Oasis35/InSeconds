@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Wolverine;
 using Wolverine.ErrorHandling;
 using Wolverine.Attributes;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
@@ -22,15 +23,19 @@ public sealed class ClipSearchOptions
     public const int DefaultCheckIntervalDays = 7;
 
     /// <summary>Interrupteur général : fermé, aucune requête ne part vers YouTube (recherche, revérification).</summary>
+    [HotSetting(Group = "clips")]
     public bool Enabled { get; set; }
 
     /// <summary>Interrupteur de la recherche automatique (tâche de 6 h 30 UTC et recherche à la lecture d'un candidat) ; le bouton de Sources l'ignore.</summary>
+    [HotSetting(Group = "clips")]
     public bool FindClipsEnabled { get; set; }
 
     /// <summary>Recherches au plus par passage (garde-fou : le vrai plafond est celui du quota, qu'YouTube ne dit pas).</summary>
+    [HotSetting(Group = "clips", Min = 1, Max = 1000, Effective = nameof(EffectiveMaxSearchesPerRun))]
     public int MaxSearchesPerRun { get; set; } = DefaultMaxSearchesPerRun;
 
     /// <summary>Âge (en jours) à partir duquel un clip noté est revérifié chez YouTube.</summary>
+    [HotSetting(Group = "clips", Min = 1, Max = MaxCheckIntervalDays, Effective = nameof(EffectiveCheckIntervalDays))]
     public int CheckIntervalDays { get; set; } = DefaultCheckIntervalDays;
 
     public int EffectiveMaxSearchesPerRun => MaxSearchesPerRun > 0 ? MaxSearchesPerRun : DefaultMaxSearchesPerRun;

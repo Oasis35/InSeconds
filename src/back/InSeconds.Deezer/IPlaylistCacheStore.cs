@@ -19,6 +19,21 @@ public interface IPlaylistCacheStore
     /// <summary>Écrit (ou remplace) l'entrée, puis supprime les entrées expirées : la table ne grossit pas, sans tâche de purge. Une panne de la base est ignorée.</summary>
     Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, CancellationToken ct = default);
 
+    /// <summary>
+    /// Comme <see cref="SetAsync(string, string, TimeSpan, TimeSpan, CancellationToken)"/>, mais la ligne reste <paramref name="stale"/> de plus après son plafond
+    /// <paramref name="max"/> : de quoi la servir **périmée** (<see cref="GetStaleAsync"/>) quand un mode ne doit pas attendre Deezer. <see cref="TimeSpan.Zero"/> : comme
+    /// avant, tout ce qui a expiré est supprimé. Par défaut, ignore <paramref name="stale"/> (un magasin sans conservation).
+    /// </summary>
+    Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, TimeSpan stale, CancellationToken ct = default) =>
+        SetAsync(key, json, sliding, max, ct);
+
+    /// <summary>
+    /// L'entrée **même périmée** (au plus <paramref name="stale"/> après son plafond <paramref name="max"/>), ou <c>null</c>. Ne sert qu'à répondre tout de suite à un joueur pendant
+    /// que la liste se rafraîchit à côté : jamais la lecture ordinaire, qui ne rend que du valide. Une panne de la base est un « absent ».
+    /// </summary>
+    Task<StoredCacheEntry?> GetStaleAsync(string key, TimeSpan max, TimeSpan stale, CancellationToken ct = default) =>
+        Task.FromResult<StoredCacheEntry?>(null);
+
     /// <summary>Vide la table (remise à zéro de l'hôte de test).</summary>
     Task ClearAsync(CancellationToken ct = default);
 

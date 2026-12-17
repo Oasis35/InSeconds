@@ -29,7 +29,8 @@ public static class PurgeUnplayedChallengesHandler
 
 /// <summary>
 /// Tâche <c>playlists-purge-challenges</c>, chaque nuit à 3 h 40 UTC : applique la durée de conservation des défis sur playlist (RGPD art. 5.1.e).
-/// Une seule étape ; en échec, la tâche échoue et se retente (Hangfire, puis le soir suivant).
+/// Deux étapes, chacune dans sa transaction : la purge, puis la marque « clos » des défis de groupe arrivés à leur date de fin (la même tâche, la même heure, un seul
+/// contrôle healthchecks). En échec, la tâche échoue et se retente (Hangfire, puis le soir suivant).
 /// </summary>
 public sealed class PlaylistsPurgeJob(IMessageBus bus) : IScheduledJob
 {
@@ -40,8 +41,9 @@ public sealed class PlaylistsPurgeJob(IMessageBus bus) : IScheduledJob
     [AutomaticRetry(Attempts = 3)]
     public async Task<object?> RunAsync(CancellationToken cancellationToken)
     {
+        var closed = await bus.InvokeAsync<int>(new CloseExpiredGroupChallenges(), cancellationToken);
         var challenges = await bus.InvokeAsync<int>(new PurgeUnplayedChallenges(), cancellationToken);
         // Un dictionnaire : Hangfire n'écrit pas les propriétés à zéro d'un objet.
-        return new Dictionary<string, object?> { ["challenges"] = challenges };
+        return new Dictionary<string, object?> { ["challenges"] = challenges, ["groupChallengesClosed"] = closed };
     }
 }

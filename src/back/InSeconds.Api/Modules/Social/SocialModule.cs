@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Social.Application;
+using InSeconds.Api.Modules.Social.Contracts;
 using InSeconds.Api.Modules.Social.Domain;
 using InSeconds.Api.Modules.Social.Persistence;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Social;
 
@@ -17,11 +19,14 @@ public static class SocialModule
     public static IServiceCollection AddSocial(this IServiceCollection services)
     {
         services.AddOptions<SocialOptions>().BindConfiguration(SocialOptions.Section);
+        services.AddHotSettings<SocialOptions>(SocialOptions.Section);
         services.AddSingleton<SocialRules>();
         services.AddSingleton<SocialMetrics>();
         services.AddScoped<IGroupStore, EfGroupStore>();
         services.AddScoped<ISocialQueries, EfSocialQueries>();
         services.AddScoped<GroupScores>();
+        // Ce que les modes savent des groupes d'un membre (défis de groupe) : jamais un groupe dont le joueur n'est pas membre.
+        services.AddScoped<IGroupMemberships, GroupMemberships>();
         return services;
     }
 

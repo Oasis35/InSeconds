@@ -5,22 +5,79 @@
     "version": "v2"
   },
   "paths": {
-    "/api/admin/jobs/last-runs": {
+    "/api/admin/settings": {
       "get": {
         "tags": [
           "Admin"
         ],
-        "operationId": "getJobLastRuns",
+        "operationId": "getAdminSettings",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/JobLastRun"
-                  }
+                  "$ref": "#/components/schemas/HotSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings/{key}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "updateAdminSetting",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHotSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotSettingResponse"
                 }
               }
             }
@@ -41,6 +98,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/jobs/last-runs": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getJobLastRuns",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobLastRun"
+                  }
                 }
               }
             }
@@ -74,6 +154,117 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "HotSettingResponse": {
+        "required": [
+          "key",
+          "group",
+          "kind",
+          "isList",
+          "value",
+          "default",
+          "min",
+          "max",
+          "labelKey",
+          "helpKey"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "isList": {
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "default": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "min": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "max": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "helpKey": {
+            "type": "string"
+          }
+        }
+      },
+      "HotSettingsResponse": {
+        "required": [
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HotSettingResponse"
+            }
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -138,6 +329,39 @@
         }
       },
       "JsonElement": {},
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SystemInfoResponse": {
         "required": [
           "commit",
@@ -196,15 +420,39 @@
             ]
           }
         }
+      },
+      "UpdateHotSetting": {
+        "required": [
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          }
+        }
       }
     }
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Infrastructure.Operations.GetSystemInfoEndpoint"
+      "name": "GetHotSettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Infrastructure.Jobs.GetJobLastRunsEndpoint"
+      "name": "UpdateHotSettingEndpoint"
+    },
+    {
+      "name": "GetSystemInfoEndpoint"
+    },
+    {
+      "name": "GetJobLastRunsEndpoint"
     }
   ]
 }

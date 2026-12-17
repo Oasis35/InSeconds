@@ -126,7 +126,6 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
             [betterThanPercent]="store.stats()?.betterThanPercent ?? null"
             [history]="store.stats()?.history ?? null"
             [stats]="store.stats()"
-            [celebrate]="true"
             [focus]="!leading()"
             [lang]="language.current()"
             [streak]="store.pillStreak()"

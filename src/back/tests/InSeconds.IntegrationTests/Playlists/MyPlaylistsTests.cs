@@ -69,6 +69,9 @@ public class MyPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task UneLigne_DitLesMorceauxVus_LeSurN_EtLesNouveauxTitres()
     {
         _deezer.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
+        // Deezer annonce 32 titres à la vérification que le nouveau tirage met en file : sans cela elle rend 0 (le réglage par défaut du faux) et, passant entre le
+        // réglage de la taille et sa lecture, efface les douze nouveaux titres selon l'ordre des tâches.
+        _deezer.Check = new PlaylistCheck.Found(32);
         var alice = await NewTesterAsync("Alice");
         var first = await CreateAsync(alice);
 
@@ -83,8 +86,15 @@ public class MyPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 32");
         Assert.Equal(12, Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
 
-        // Un nouveau tirage relit la playlist : plus rien de nouveau tant que Deezer ne bouge plus.
-        await alice.Client.PostAsync($"/api/playlists/{second.Code}/redraw", null, Ct);
+        // Un nouveau tirage tire dans la dernière liste connue, sans attendre Deezer : tant que la relecture en file n'est pas passée, les douze restent à voir.
+        _game.Time.Advance(TimeSpan.FromMinutes(1));
+        var stale = (await alice.Client.PostAsync($"/api/playlists/{second.Code}/redraw", null, Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct);
+        Assert.Equal(12, Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+
+        // La liste relue à côté annonce les 32 titres : le tirage suivant les connaît, plus rien de nouveau tant que Deezer ne bouge plus.
+        _deezer.Reading = ScriptedPlaylistSource.FoundAnnouncing("Soirée 90s", 32, 32);
+        _game.Time.Advance(TimeSpan.FromMinutes(1));
+        await alice.Client.PostAsync($"/api/playlists/{(await stale)!.Code}/redraw", null, Ct);
         Assert.Null(Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
     }
 

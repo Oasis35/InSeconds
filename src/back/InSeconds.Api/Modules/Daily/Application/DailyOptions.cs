@@ -1,3 +1,4 @@
+using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Gameplay.Contracts;
 
@@ -20,6 +21,7 @@ public sealed class DailyOptions
     public DailyOptions Copy() => (DailyOptions)MemberwiseClone();
 
     /// <summary>Morceaux d'un nouveau défi. Un défi déjà généré garde les siens (la fin de partie compte les morceaux réels, piège 38).</summary>
+    [HotSetting(Group = "daily", Min = 1, Max = 20, Effective = nameof(EffectiveTracksPerChallenge))]
     public int TracksPerChallenge { get; set; } = DefaultTracksPerChallenge;
 
     public const int DefaultTracksPerChallenge = 5;
@@ -29,8 +31,9 @@ public sealed class DailyOptions
 
     /// <summary>
     /// La part du pool jouable en cooldown, en pourcentage (#275) : le cooldown en jours s'en déduit à chaque tirage
-    /// (<see cref="Domain.TrackCooldown.Days"/>), il suit donc la taille du pool. Modifiable en haut de l'onglet Morceaux de l'admin.
+    /// (<see cref="Domain.TrackCooldown.Days"/>), il suit donc la taille du pool. Modifiable dans la page Réglages de l'admin.
     /// </summary>
+    [HotSetting(Group = "daily", Min = MinTrackCooldownPoolPercent, Max = MaxTrackCooldownPoolPercent, Effective = nameof(EffectiveTrackCooldownPoolPercent))]
     public int TrackCooldownPoolPercent { get; set; } = DefaultTrackCooldownPoolPercent;
 
     public const int DefaultTrackCooldownPoolPercent = 75;
@@ -47,6 +50,7 @@ public sealed class DailyOptions
         IsValidTrackCooldownPoolPercent(TrackCooldownPoolPercent) ? TrackCooldownPoolPercent : DefaultTrackCooldownPoolPercent;
 
     /// <summary>Les paliers d'écoute, en secondes.</summary>
+    [NotHotSetting("les paliers vont avec le barème des points (DurationScores) : on règle les deux ensemble, en SQL")]
     public decimal[]? AllowedDurationsSeconds { get; set; }
 
     public static readonly decimal[] DefaultAllowedDurationsSeconds = [.. DurationScale.AllowedSeconds];
@@ -67,6 +71,7 @@ public sealed class DailyOptions
             : DefaultAllowedDurationsSeconds;
 
     /// <summary>Les points de chaque palier (une liste d'objets : le binder .NET ne lit pas un dictionnaire à clé décimale).</summary>
+    [NotHotSetting("liste d'objets (palier, points) : réglée en SQL avec les paliers")]
     public List<DurationScore>? DurationScores { get; set; }
 
     public static readonly DurationScore[] DefaultDurationScores = [.. DurationScale.Scores];
@@ -78,16 +83,21 @@ public sealed class DailyOptions
     /// Le score d'une réponse donnée à la **seconde tentative**, en pourcentage de celui de la première : 70 vaut 70 % (le palier du dernier
     /// écouté, puis la moitié si un seul des deux est trouvé). 0 : pas de seconde tentative.
     /// </summary>
+    [HotSetting(Group = "daily", Min = 0, Max = 100, Effective = nameof(EffectiveRetryScorePercent))]
     public int RetryScorePercent { get; set; } = DefaultRetryScorePercent;
 
     public const int DefaultRetryScorePercent = 70;
 
     public static bool IsValidRetryScorePercent(int percent) => percent is >= 0 and <= 100;
 
+    /// <summary>Ce qui s'applique : une valeur hors de 0 à 100 retombe sur le défaut (c'est ce que l'écran Réglages montre).</summary>
+    public int EffectiveRetryScorePercent => IsValidRetryScorePercent(RetryScorePercent) ? RetryScorePercent : DefaultRetryScorePercent;
+
     /// <summary>
     /// Les indices accordés au joueur pour **tout le défi** (pas par morceau), à placer où il veut : 0 en désactive. Au plus
     /// <see cref="MaxHintsPerChallenge"/>, pour que la rangée d'ampoules reste lisible.
     /// </summary>
+    [HotSetting(Group = "hints", Min = 0, Max = MaxHintsPerChallenge, Effective = nameof(EffectiveHintsPerChallenge))]
     public int HintsPerChallenge { get; set; } = DefaultHintsPerChallenge;
 
     public const int DefaultHintsPerChallenge = 2;
@@ -96,10 +106,14 @@ public sealed class DailyOptions
 
     public static bool IsValidHintsPerChallenge(int count) => count is >= 0 and <= MaxHintsPerChallenge;
 
+    /// <summary>Ce qui s'applique : une valeur hors de 0 à <see cref="MaxHintsPerChallenge"/> retombe sur le défaut.</summary>
+    public int EffectiveHintsPerChallenge => IsValidHintsPerChallenge(HintsPerChallenge) ? HintsPerChallenge : DefaultHintsPerChallenge;
+
     /// <summary>
     /// Les durées d'écoute qui ouvrent chaque niveau d'indice : le niveau <c>n</c> s'ouvre quand le serveur a vu écouter au moins
     /// <c>HintUnlockDurationsSeconds[n - 1]</c>. De 1 à <see cref="TrackHints.LevelCount"/> valeurs, positives et strictement croissantes.
     /// </summary>
+    [HotSetting(Group = "hints", Min = 0.01, Max = 99.99, Effective = nameof(EffectiveHintUnlockDurationsSeconds))]
     public decimal[]? HintUnlockDurationsSeconds { get; set; }
 
     public static readonly decimal[] DefaultHintUnlockDurationsSeconds = [1m, 3m, 5m, 10m];
@@ -125,14 +139,17 @@ public sealed class DailyOptions
             : DefaultHintUnlockDurationsSeconds;
 
     /// <summary>+1 gel à chaque multiple de ce nombre de jours de série (0 : aucun gel gagné).</summary>
+    [HotSetting(Group = "streaks", Min = 0, Max = 365)]
     public int StreakFreezeEveryDays { get; set; } = DefaultStreakFreezeEveryDays;
 
     public const int DefaultStreakFreezeEveryDays = 7;
 
+    [HotSetting(Group = "streaks", Min = 0, Max = 10)]
     public int StreakFreezeMax { get; set; } = DefaultStreakFreezeMax;
 
     public const int DefaultStreakFreezeMax = 2;
 
+    [HotSetting(Group = "streaks", Min = 0, Max = 365)]
     public int StreakLostNudgeMinDays { get; set; } = DefaultStreakLostNudgeMinDays;
 
     public const int DefaultStreakLostNudgeMinDays = 2;

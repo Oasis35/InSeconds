@@ -42,6 +42,85 @@ describe('PlayEndComponent', () => {
     expect(q('play-detail')?.querySelectorAll('app-track-results-list')).toHaveLength(1);
   });
 
+  it('dit la place parmi les parties du lien, une pastille ambre pour soi, et le score du créateur à un ami', () => {
+    const { q, el } = render({ standing: { rank: 2, total: 7 }, creatorScore: 4100, lang: 'fr' });
+
+    expect(q('play-standing-text')?.textContent?.trim()).toBe('playlists.end.standing');
+    expect(el.querySelectorAll('[data-testid="play-standing"] li')).toHaveLength(7);
+    expect(q('play-creator-score')?.textContent?.replace(/\D/g, '')).toBe('4100');
+  });
+
+  it('montre le classement du groupe avec les pseudos, le sien en évidence', () => {
+    const ranking = [{ pseudo: 'Léa', score: 4800, rank: 1, isMe: false }, { pseudo: 'Bob', score: 4200, rank: 2, isMe: true }];
+    const { q, el } = render({ groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking } });
+
+    expect(q('play-group-ranking')?.textContent).toContain('Léa');
+    expect(el.querySelectorAll('[data-testid="play-group-row"]')).toHaveLength(2);
+  });
+
+  it('ne montre aucun classement de groupe tant que le serveur n\'en rend pas', () => {
+    expect(render({ groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking: null } }).q('play-group-ranking')).toBeNull();
+  });
+
+  it('ne montre aucun classement de groupe hors défi de groupe', () => {
+    expect(render().q('play-group-ranking')).toBeNull();
+  });
+
+  it('un créateur avec un seul groupe a « Défier Les Bleus »', () => {
+    const { q } = render({ canRedraw: true, groups: [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }] });
+
+    expect(q('play-group-challenge')?.textContent).toContain('playlists.end.groupOne');
+    expect(q('play-group-pick')).toBeNull();
+  });
+
+  it('un créateur avec plusieurs groupes a « Défier un groupe »', () => {
+    const { q } = render({ canRedraw: true, groups: [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }, { groupId: 8, name: 'Famille', busy: false, proposed: false }] });
+
+    expect(q('play-group-pick')).not.toBeNull();
+    expect(q('play-group-challenge')).toBeNull();
+  });
+
+  it('dit « défi lancé » quand le groupe l\'a reçu, et que le groupe est occupé sinon', () => {
+    expect(render({ canRedraw: true, groups: [{ groupId: 7, name: 'Les Bleus', busy: true, proposed: true }] }).q('play-group-sent')).not.toBeNull();
+  });
+
+  it('un groupe occupé ne se défie pas', () => {
+    const { q } = render({ canRedraw: true, groups: [{ groupId: 7, name: 'Les Bleus', busy: true, proposed: false }] });
+
+    expect(q('play-group-challenge')?.hasAttribute('disabled')).toBe(true);
+    expect(q('play-group-busy')).not.toBeNull();
+  });
+
+  it('sans groupe, ou pour un ami, aucun bouton de défi', () => {
+    expect(render({ canRedraw: true }).q('play-group-challenge')).toBeNull();
+  });
+
+  it('un ami ne voit pas « Défier » même avec des groupes', () => {
+    const { q } = render({ canRedraw: false, groups: [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }] });
+
+    expect(q('play-group-challenge')).toBeNull();
+  });
+
+  it('nomme le créateur sur son score quand son pseudo est connu', () => {
+    expect(render({ standing: { rank: 2, total: 7 }, creatorScore: 4100, creatorPseudo: 'Léa' }).q('play-creator-score')?.textContent).toContain('playlists.end.creatorScoreBy');
+  });
+
+  it('garde « Le créateur » sur son score sans pseudo connu', () => {
+    expect(render({ standing: { rank: 2, total: 7 }, creatorScore: 4100 }).q('play-creator-score')?.textContent).toContain('playlists.end.creatorScore');
+  });
+
+  it('ne dit rien de la place quand on est seul sur le lien ou sans place', () => {
+    expect(render({ standing: { rank: 1, total: 1 } }).q('play-standing')).toBeNull();
+  });
+
+  it('ne dit pas à la partie sans place ni au créateur le score du créateur', () => {
+    expect(render({ standing: null }).q('play-standing')).toBeNull();
+  });
+
+  it('le créateur ne voit pas son propre score comme un score à battre', () => {
+    expect(render({ standing: { rank: 1, total: 3 }, canRedraw: true, creatorScore: 4100 }).q('play-creator-score')).toBeNull();
+  });
+
   it('le créateur lit « 50 / 87 titres vus · ton record » : le record est le plus grand du précédent et de cette partie', () => {
     const { fixture, q } = render({ canRedraw: true, progress: { seenTracks: 50, playableTracks: 87, previousBest: 3850 } });
 

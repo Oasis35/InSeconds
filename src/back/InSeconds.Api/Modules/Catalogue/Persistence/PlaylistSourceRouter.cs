@@ -20,6 +20,17 @@ public sealed class PlaylistSourceRouter(DeezerPlaylistSource deezer, SpotifyPla
         return SpotifyPlaylistLink.TryGetId(input) is { } id ? await spotify.ReadAsync(id, maxTracks, ct) : new PlaylistReading.NotAPlaylist();
     }
 
+    public async Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+
+        // Spotify n'a pas de cache de lecture : il se relit comme d'habitude.
+        return SpotifyPlaylistLink.LooksLikeSpotify(input) ? await ReadAsync(input, maxTracks, ct) : await deezer.ReadCachedAsync(input, maxTracks, ct);
+    }
+
+    public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => deezer.RefreshAsync(deezerPlaylistId, maxTracks, force, ct);
+
     public Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>
         deezer.GetPreviewUrlsAsync(deezerTrackIds, ct);
 

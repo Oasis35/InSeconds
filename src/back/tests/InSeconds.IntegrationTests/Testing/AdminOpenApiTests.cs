@@ -7,13 +7,16 @@ namespace InSeconds.IntegrationTests.Testing;
 public class AdminOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(postgres, "admin")
 {
     [Fact]
-    public async Task L_hote_de_test_sert_le_document_du_suivi_des_taches_et_du_systeme()
+    public async Task L_hote_de_test_sert_le_document_du_suivi_des_taches_du_systeme_et_des_reglages()
     {
         var document = await ReadDocumentAsync();
 
         var operations = document["paths"]!.AsObject().SelectMany(path => path.Value!.AsObject().Select(op => (Path: path.Key, Method: op.Key, Id: op.Value!["operationId"]!.GetValue<string>())));
         Assert.Equal(
-            [("/api/admin/jobs/last-runs", "get", "getJobLastRuns"), ("/api/admin/system", "get", "getSystemInfo")],
+            [
+                ("/api/admin/jobs/last-runs", "get", "getJobLastRuns"), ("/api/admin/settings", "get", "getAdminSettings"),
+                ("/api/admin/settings/{key}", "put", "updateAdminSetting"), ("/api/admin/system", "get", "getSystemInfo"),
+            ],
             operations.OrderBy(op => op.Path));
     }
 

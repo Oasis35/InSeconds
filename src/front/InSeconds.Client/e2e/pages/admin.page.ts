@@ -119,23 +119,6 @@ export class AdminPage {
     return this.page.getByRole('row').filter({ has: this.page.getByRole('cell', { name: artist, exact: true }) });
   }
 
-  // Morceaux : le cooldown, replié en une ligne en haut de l'onglet
-  cooldownSetting(): Locator {
-    return this.page.getByTestId('cooldown-setting');
-  }
-
-  async openCooldownSetting(): Promise<void> {
-    await this.cooldownSetting().locator('summary').click();
-  }
-
-  trackCooldownInput(): Locator {
-    return this.page.getByLabel('Part du catalogue en cooldown');
-  }
-
-  saveCooldownButton(): Locator {
-    return this.page.getByRole('button', { name: 'Enregistrer' });
-  }
-
   // Panneau de recherche/ajout (bandeau intégré, placeholder distinct du filtre pool)
   addPanelSearchInput(): Locator {
     return this.page.getByPlaceholder('Rechercher sur Deezer...');
@@ -258,22 +241,11 @@ export class AdminPage {
     if (!res.ok) throw new Error(`reseed failed: ${res.status}`);
   }
 
-  // Les réglages sont relus à chaud : pour vérifier que le nouveau cooldown s'applique, on repasse par le pool, dont
-  // les dates de déblocage sont calculées avec la valeur courante. La route exige le cookie admin : on passe par la requête
-  // de la page, qui partage le cookie du navigateur (login() l'a posé).
   /** Les dates (aaaa-mm-jj) de tous les défis en base, par la route de l'historique (cookie admin de la page). */
   async apiGetChallengeDates(): Promise<string[]> {
     const res = await this.page.request.get(`${BASE}/api/admin/daily/challenges`);
     if (!res.ok()) throw new Error(`get challenges failed: ${res.status()}`);
     const challenges = await res.json() as { date: string }[];
     return challenges.map(c => c.date);
-  }
-
-  async apiGetPoolUnlockDate(deezerTrackId: number): Promise<string | null | undefined> {
-    const res = await this.page.request.get(`${BASE}/api/admin/catalogue/tracks`);
-    if (!res.ok()) throw new Error(`get tracks failed: ${res.status()}`);
-    // Le pool donne l'usage mode par mode : la date de déblocage est celle du Daily (le cooldown est sa règle).
-    const tracks = await res.json() as { deezerTrackId: number; usages: { mode: string; unlockDate: string | null }[] }[];
-    return tracks.find(t => t.deezerTrackId === deezerTrackId)?.usages.find(u => u.mode === 'daily')?.unlockDate;
   }
 }

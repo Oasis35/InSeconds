@@ -8,6 +8,8 @@ interface ShellChromeState {
   challenges: Record<string, boolean | null>;
   /** Le point « Nouveau » de l'onglet Groupes (l'annonce des groupes, une fois sa carte fermée). Posé par le domaine des groupes, lu par la barre. */
   groupsNew: boolean;
+  /** Un défi de groupe attend le joueur (le sien n'est pas joué) : le même point violet sur l'onglet Groupes. Posé par la tuile des playlists, lu par la barre. */
+  groupChallengePending: boolean;
   /** Le nombre d'alertes du panneau technique de l'admin, `null` tant qu'il n'est pas lu (et pour tout compte qui n'est pas admin). Posé par le domaine admin, lu par le bouton « Admin » de l'en-tête. */
   adminAlerts: number | null;
 }
@@ -18,7 +20,7 @@ interface ShellChromeState {
  */
 export const ShellChromeStore = signalStore(
   { providedIn: 'root' },
-  withState<ShellChromeState>({ immersive: false, challenges: {}, groupsNew: false, adminAlerts: null }),
+  withState<ShellChromeState>({ immersive: false, challenges: {}, groupsNew: false, groupChallengePending: false, adminAlerts: null }),
   withComputed(store => {
     /** Combien de défis restent à jouer ; `null` tant qu'aucun mode n'a dit où il en est. */
     const challengesLeft = computed(() => {
@@ -47,6 +49,9 @@ export const ShellChromeStore = signalStore(
     },
     setGroupsNew(groupsNew: boolean): void {
       patchState(store, { groupsNew });
+    },
+    setGroupChallengePending(groupChallengePending: boolean): void {
+      patchState(store, { groupChallengePending });
     },
     setAdminAlerts(adminAlerts: number | null): void {
       patchState(store, { adminAlerts });

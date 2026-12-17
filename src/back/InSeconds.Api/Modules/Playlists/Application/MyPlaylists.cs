@@ -30,8 +30,9 @@ public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playl
 /// <param name="Allowed">Le joueur a le droit testeur.</param>
 /// <param name="Infos">Ce que l'on sait de ses playlists Deezer (taille, accessibilité).</param>
 /// <param name="Claimed">Les playlists Deezer dont la vérification vient d'être mise en file.</param>
+/// <param name="Warm">Parmi elles, celles dont le cache est aussi réchauffé (les plus récemment jouées, <c>Playlists:WarmOnOpenMax</c>).</param>
 public sealed record MyPlaylistsLoaded(
-    bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed);
+    bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null);
 
 public static class MyPlaylistsEndpoint
 {
@@ -48,30 +49,13 @@ public static class MyPlaylistsEndpoint
         var infos = await sources.FindAsync(deezerIds, ct);
 
         // Les vérifier en arrière-plan : celles dont la dernière vérification est ancienne, les plus anciennes d'abord, au plus RefreshOnOpenMax, et seulement
-        // sous le plafond de la file. Ce que la vérification trouve se voit à la prochaine ouverture (ou à la relecture de la liste).
-        var claimed = new List<long>();
-        if (rules.RefreshEnabled && deezerIds.Count > 0)
-        {
-            var granted = backlog.TryReserve(rules.RefreshOnOpenMax, rules.RefreshQueueMax);
-            if (granted > 0)
-            {
-                var now = time.GetUtcNow();
-                try
-                {
-                    claimed.AddRange(await sources.ClaimStaleAsync(deezerIds, now - rules.RefreshAfter, now, granted, ct));
-                }
-                catch
-                {
-                    // Les places réservées ne doivent pas rester prises si la réservation en base échoue.
-                    backlog.Release(granted);
-                    throw;
-                }
+        // sous le plafond de la file. Ce que la vérification trouve se voit à la prochaine relecture de la liste (le front relit toutes les 60 s tant qu'il est là).
+        var claimed = await PlaylistRefreshClaims.ClaimAsync(deezerIds, rules.RefreshOnOpenMax, sources, rules, backlog, time, ct);
 
-                backlog.Release(granted - claimed.Count);
-            }
-        }
+        // Les plus récemment jouées (les lignes viennent de la plus active) : leur liste est aussi relue si son cache a expiré, avant que le joueur n'appuie sur ▶.
+        var warm = rows.Where(r => r.Kind == "deezer").Take(rules.WarmOnOpenMax).Select(r => r.PlaylistId).ToHashSet();
 
-        return new MyPlaylistsLoaded(true, rows, infos, claimed);
+        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm);
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
@@ -80,11 +64,11 @@ public static class MyPlaylistsEndpoint
     /// <c>GET /api/playlists/mine</c> : les playlists que ce créateur a déjà mises en défi, une ligne par playlist (titre, image, origine, dernière activité, et pour
     /// une playlist Deezer son nombre de titres, l'avertissement « plus longue que le plafond » et si elle a disparu), de la plus récente à la moins récente, pour
     /// les rejouer sans recoller le lien (droit testeur). Met en file la vérification des playlists Deezer dont la dernière date de plus de
-    /// <c>Playlists:RefreshOnOpenAfterMinutes</c>, sans attendre son résultat. 403 <c>playlists.not_allowed</c>.
+    /// <c>Playlists:RefreshOnOpenAfterSeconds</c>, sans attendre son résultat. 403 <c>playlists.not_allowed</c>.
     /// </summary>
     [Authorize]
     [WolverineGet("/api/playlists/mine", OperationId = "getMyPlaylists")]
-    [EnableRateLimiting(RateLimitPolicies.PlaylistsWrite)]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsRead)]
     [ProducesResponseType<MyPlaylistsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -110,7 +94,7 @@ public static class MyPlaylistsEndpoint
 
         var messages = new OutgoingMessages();
         foreach (var id in loaded.Claimed)
-            messages.Add(new RefreshPlaylistSource(id));
+            messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true));
         return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count), messages);
     }
 }

@@ -33,6 +33,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
+            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
@@ -58,6 +59,11 @@ namespace Internal.Generated.WolverineHandlers
                 if (days_rawValue != null && int.TryParse(days_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var days_parsed))
                 {
                     days = days_parsed;
+                }
+                else if (!string.IsNullOrEmpty(days_rawValue))
+                {
+                    await WriteQueryValueParsingProblem(httpContext, "days", days_rawValue, "int").ConfigureAwait(false);
+                    return;
                 }
 
                 var problemDetails1 = InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint.Validate(days);

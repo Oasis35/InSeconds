@@ -22,7 +22,7 @@ internal static class CandidateBatches
 {
     public static void Schedule(OutgoingMessages outgoing, IReadOnlyList<int> ids, RefreshOptions options, Func<IReadOnlyList<int>, object> message)
     {
-        var size = Math.Max(1, options.BatchSize);
+        var size = options.EffectiveBatchSize;
         var batch = 0;
         for (var offset = 0; offset < ids.Count; offset += size, batch++)
         {

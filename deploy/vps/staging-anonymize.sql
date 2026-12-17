@@ -9,6 +9,11 @@ BEGIN;
 DELETE FROM players.account_permissions p USING players.accounts c
  WHERE c.player_id = p.player_id AND lower(c.email::text) <> lower(:'keep');
 
+-- Les réglages que la configuration du staging fixe (appsettings.Staging.json) : une valeur écrite en prod par l'écran Réglages ne doit pas la remplacer
+-- (même IP et même quota Deezer que la prod, piège 16 ; pas de calcul de forme d'onde au staging). La base l'emporte sur le fichier de configuration.
+DELETE FROM infra.settings
+ WHERE key IN ('Deezer:RequestBudgetEnabled', 'Deezer:RequestsPerWindow', 'Deezer:RequestWindowSeconds', 'Deezer:MaxQueuedRequests', 'Catalogue:Waveform:ComputeOnAdd');
+
 UPDATE players.accounts
    SET email = 'player-' || player_id || '@example.invalid',
        -- 19 caractères (CHECK de 3 à 20), unique : tiré de l'identifiant du joueur, jamais du pseudo d'origine.

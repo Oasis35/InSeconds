@@ -101,6 +101,49 @@ public class PlaylistCacheStoreTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Conservation_UneEntreePerimee_ResteServableEnDernierRecours_MaisJamaisPourUneLectureOrdinaire()
+    {
+        var keep = TimeSpan.FromDays(30);
+        await Store.SetAsync("k", """{"v":1}""", Sliding, Max, keep, Ct);
+        await _api.ExecuteAsync("UPDATE infra.deezer_cache SET written_at = now() - interval '5 days', last_read_at = now() - interval '5 days'");
+
+        // Après son plafond (48 h) et sa fenêtre glissante : périmée pour la lecture ordinaire, servable périmée.
+        Assert.Null(await Store.GetAsync("k", Sliding, Max, Ct));
+        var stale = await Store.GetStaleAsync("k", Max, keep, Ct);
+
+        Assert.NotNull(stale);
+        Assert.Contains("\"v\"", stale.Json);
+        Assert.InRange(stale.Age.TotalDays, 4.9, 5.1);
+    }
+
+    [Fact]
+    public async Task Conservation_UneEcriture_GardeLesPerimeesConservees_EtPurgeLesPlusVieillesQueLaConservation()
+    {
+        var keep = TimeSpan.FromDays(30);
+        await Store.SetAsync("recente", "{}", Sliding, Max, keep, Ct);
+        await Store.SetAsync("trop-vieille", "{}", Sliding, Max, keep, Ct);
+        await _api.ExecuteAsync("""
+            UPDATE infra.deezer_cache SET written_at = now() - interval '10 days', last_read_at = now() - interval '10 days' WHERE key = 'recente';
+            UPDATE infra.deezer_cache SET written_at = now() - interval '40 days', last_read_at = now() - interval '40 days' WHERE key = 'trop-vieille';
+            """);
+
+        await Store.SetAsync("neuve", "{}", Sliding, Max, keep, Ct);
+
+        Assert.NotNull(await Store.GetStaleAsync("recente", Max, keep, Ct));
+        Assert.Null(await Store.GetStaleAsync("trop-vieille", Max, keep, Ct));
+        Assert.Equal(2, await _api.ScalarAsync<long>("SELECT count(*) FROM infra.deezer_cache"));
+    }
+
+    [Fact]
+    public async Task SansConservation_UneEntreePerimee_NEstJamaisServie()
+    {
+        await Store.SetAsync("k", "{}", Sliding, Max, TimeSpan.Zero, Ct);
+        await _api.ExecuteAsync("UPDATE infra.deezer_cache SET written_at = now() - interval '5 days'");
+
+        Assert.Null(await Store.GetStaleAsync("k", Max, TimeSpan.Zero, Ct));
+    }
+
+    [Fact]
     public async Task Clear_VideLaTable()
     {
         await Store.SetAsync("k", "{}", Sliding, Max, Ct);

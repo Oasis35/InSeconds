@@ -11,17 +11,16 @@
           "Daily"
         ],
         "operationId": "getChallengeStats",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminChallengeStatsResponse"
-                }
-              }
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
-          },
+          }
+        ],
+        "responses": {
           "400": {
             "description": "Bad Request",
             "content": {
@@ -31,17 +30,18 @@
                 }
               }
             }
-          }
-        },
-        "parameters": [
-          {
-            "name": "month",
-            "in": "query",
-            "schema": {
-              "type": "string"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminChallengeStatsResponse"
+                }
+              }
             }
           }
-        ]
+        }
       }
     },
     "/api/admin/daily/challenges": {
@@ -83,6 +83,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -92,74 +102,23 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
           }
         }
       }
     },
-    "/api/admin/daily/forced-tracks": {
+    "/api/admin/daily/next-challenge": {
       "get": {
         "tags": [
           "Daily"
         ],
-        "operationId": "getForcedTracks",
+        "operationId": "getNextChallenge",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ForcedTracksResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "setForcedTracks",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetForcedTracks"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/NextChallengeResponse"
                 }
               }
             }
@@ -205,6 +164,16 @@
           }
         ],
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -217,16 +186,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -258,46 +217,6 @@
         }
       }
     },
-    "/api/admin/daily/settings/track-cooldown-pool-percent": {
-      "put": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "updateTrackCooldownPoolPercent",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTrackCooldownPoolPercent"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminDailySettingsResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/daily/stats": {
       "get": {
         "tags": [
@@ -315,12 +234,263 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/forced-tracks": {
+      "get": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "getForcedTracks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForcedTracksResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "setForcedTracks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetForcedTracks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/challenges/stats/recompute-all": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "recomputeAllDayStats",
+        "responses": {
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecomputeAllDayStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/today/repair": {
+      "get": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "getTodayRepair",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayRepairResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/today/generate": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "generateTodayChallenge",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/today/tracks/{position}/replace": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "replaceTodayTrack",
+        "parameters": [
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/daily/today/regenerate": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "regenerateTodayChallenge",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -375,6 +545,16 @@
           }
         ],
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -387,16 +567,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -425,6 +595,16 @@
           }
         ],
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -437,16 +617,6 @@
           },
           "400": {
             "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -484,6 +654,16 @@
           }
         ],
         "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "OK",
             "content": {
@@ -503,37 +683,26 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
           }
         }
       }
     },
-    "/api/admin/daily/challenges/stats/recompute-all": {
-      "post": {
+    "/api/daily/history": {
+      "get": {
         "tags": [
           "Daily"
         ],
-        "operationId": "recomputeAllDayStats",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RecomputeAllDayStatsResponse"
-                }
-              }
+        "operationId": "getDailyHistory",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
-          },
+          }
+        ],
+        "responses": {
           "400": {
             "description": "Bad Request",
             "content": {
@@ -544,12 +713,98 @@
               }
             }
           },
-          "409": {
-            "description": "Conflict",
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyHistoryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/daily/replay": {
+      "get": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "getReplayTracks",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/daily/week-review": {
+      "get": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "getWeekReview",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekReviewResponse"
                 }
               }
             }
@@ -574,16 +829,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminChallengeStats"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -610,6 +855,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminChallengeStats"
                 }
               }
             }
@@ -685,56 +940,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HintResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Too Many Requests",
             "content": {
@@ -744,40 +949,36 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/daily/sessions/{id}/listening": {
-      "patch": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "updateListening",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateListening"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
               }
             }
           },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -789,96 +990,12 @@
               }
             }
           },
-          "401": {
-            "description": "Unauthorized",
+          "200": {
+            "description": "OK",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/daily/sessions/{id}/abandon": {
-      "post": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "abandonSession",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/HintResponse"
                 }
               }
             }
@@ -893,18 +1010,8 @@
         ],
         "operationId": "startSession",
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StartSessionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -933,8 +1040,8 @@
               }
             }
           },
-          "429": {
-            "description": "Too Many Requests",
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -943,8 +1050,18 @@
               }
             }
           },
-          "503": {
-            "description": "Service Unavailable",
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -984,12 +1101,12 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "429": {
+            "description": "Too Many Requests",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SubmitAnswerResponse"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1034,32 +1151,12 @@
               }
             }
           },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/daily/stats/today": {
-      "get": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "getTodayStats",
-        "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TodayStatsResponse"
+                  "$ref": "#/components/schemas/SubmitAnswerResponse"
                 }
               }
             }
@@ -1067,108 +1164,34 @@
         }
       }
     },
-    "/api/admin/daily/next-challenge": {
-      "get": {
+    "/api/daily/sessions/{id}/listening": {
+      "patch": {
         "tags": [
           "Daily"
         ],
-        "operationId": "getNextChallenge",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NextChallengeResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/daily/history": {
-      "get": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "getDailyHistory",
+        "operationId": "updateListening",
         "parameters": [
           {
-            "name": "month",
-            "in": "query",
+            "name": "id",
+            "in": "path",
+            "required": true,
             "schema": {
-              "type": "string"
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListening"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DailyHistoryResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/daily/replay": {
-      "get": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "getReplayTracks",
-        "parameters": [
-          {
-            "name": "filter",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReplayResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1178,29 +1201,96 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/daily/week-review": {
-      "get": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "getWeekReview",
-        "responses": {
-          "200": {
-            "description": "OK",
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WeekReviewResponse"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/daily/sessions/{id}/abandon": {
+      "post": {
+        "tags": [
+          "Daily"
+        ],
+        "operationId": "abandonSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1228,16 +1318,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EarProfileResponse"
-                }
-              }
-            }
-          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -1257,233 +1337,33 @@
                 }
               }
             }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarProfileResponse"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/api/admin/daily/game-settings": {
+    "/api/daily/stats/today": {
       "get": {
         "tags": [
           "Daily"
         ],
-        "operationId": "getAdminGameSettings",
+        "operationId": "getTodayStats",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GameSettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/daily/game-settings/{key}": {
-      "put": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "updateAdminGameSetting",
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateGameSetting"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GameSettingResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/daily/today/repair": {
-      "get": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "getTodayRepair",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TodayRepairResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/daily/today/generate": {
-      "post": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "generateTodayChallenge",
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/daily/today/tracks/{position}/replace": {
-      "post": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "replaceTodayTrack",
-        "parameters": [
-          {
-            "name": "position",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/daily/today/regenerate": {
-      "post": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "regenerateTodayChallenge",
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/TodayStatsResponse"
                 }
               }
             }
@@ -1619,6 +1499,16 @@
             ],
             "format": "double"
           },
+          "maxPossibleScore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scoreDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoreBucketResponse"
+            }
+          },
           "tracks": {
             "type": "array",
             "items": {
@@ -1640,16 +1530,6 @@
           },
           "canRecompute": {
             "type": "boolean"
-          },
-          "maxPossibleScore": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "scoreDistribution": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScoreBucketResponse"
-            }
           }
         }
       },
@@ -2221,6 +2101,93 @@
           }
         }
       },
+      "DailyHistoryDayResponse": {
+        "required": [
+          "date",
+          "state",
+          "score",
+          "maxPossibleScore"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxPossibleScore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DailyHistoryResponse": {
+        "required": [
+          "month",
+          "previousMonth",
+          "nextMonth",
+          "days",
+          "monthPlayedCount",
+          "monthPublishedCount",
+          "monthAverageScore",
+          "monthBestScore"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "previousMonth": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextMonth": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyHistoryDayResponse"
+            }
+          },
+          "monthPlayedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthPublishedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthAverageScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "monthBestScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DailySettingsResponse": {
         "required": [
           "tracksPerChallenge",
@@ -2403,6 +2370,215 @@
           }
         }
       },
+      "EarProfilePointResponse": {
+        "required": [
+          "start",
+          "average",
+          "playersAverage",
+          "games"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "average": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playersAverage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "games": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "EarProfileResponse": {
+        "required": [
+          "period",
+          "points",
+          "averageScore",
+          "trendPercent",
+          "gamesPlayed",
+          "bestScore",
+          "bestStreak",
+          "firstStepSeconds",
+          "firstStepFound",
+          "steps",
+          "notFoundPercent",
+          "playersNotFoundPercent",
+          "artistFoundPercent",
+          "titleFoundPercent",
+          "playersArtistFoundPercent",
+          "playersTitleFoundPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarProfilePointResponse"
+            }
+          },
+          "averageScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "trendPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "gamesPlayed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bestScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "bestStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "firstStepSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "firstStepFound": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarProfileStepResponse"
+            }
+          },
+          "notFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playersNotFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "artistFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "titleFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playersArtistFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playersTitleFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EarProfileStepResponse": {
+        "required": [
+          "seconds",
+          "percent",
+          "playersPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "seconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playersPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ForcedTracksResponse": {
+        "required": [
+          "date",
+          "required",
+          "generated",
+          "trackIds",
+          "replacedToday"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "required": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "generated": {
+            "type": "boolean"
+          },
+          "trackIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "replacedToday": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GuessBucketResponse": {
         "required": [
           "durationSeconds",
@@ -2501,6 +2677,32 @@
           }
         }
       },
+      "NextChallengeResponse": {
+        "required": [
+          "date",
+          "eligibleCount",
+          "requiredCount",
+          "generated"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "eligibleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requiredCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "generated": {
+            "type": "boolean"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -2551,6 +2753,114 @@
               "type": "string",
               "format": "date"
             }
+          }
+        }
+      },
+      "ReplayDayResponse": {
+        "required": [
+          "date",
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayTrackResponse"
+            }
+          }
+        }
+      },
+      "ReplayResponse": {
+        "required": [
+          "days",
+          "nextBefore",
+          "allCount",
+          "noneCount",
+          "halfCount"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayDayResponse"
+            }
+          },
+          "nextBefore": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "allCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noneCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "halfCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReplayTrackResponse": {
+        "required": [
+          "position",
+          "artist",
+          "title",
+          "deezerTrackId",
+          "coverUrl",
+          "artistCorrect",
+          "titleCorrect"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "artistCorrect": {
+            "type": "boolean"
+          },
+          "titleCorrect": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RequestHint": {
+        "required": [
+          "position"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2656,6 +2966,21 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SetForcedTracks": {
+        "required": [
+          "trackIds"
+        ],
+        "type": "object",
+        "properties": {
+          "trackIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -3066,6 +3391,117 @@
           }
         }
       },
+      "TodayHistoryResponse": {
+        "required": [
+          "fastestSeconds",
+          "fastestFoundPercent",
+          "previousGames",
+          "previousBestScore",
+          "previousAverageScore"
+        ],
+        "type": "object",
+        "properties": {
+          "fastestSeconds": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fastestFoundPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "previousGames": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousBestScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "previousAverageScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TodayRepairResponse": {
+        "required": [
+          "date",
+          "hasChallenge",
+          "startedSessions",
+          "pendingSessions",
+          "regenerateBlocked",
+          "tracks"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasChallenge": {
+            "type": "boolean"
+          },
+          "startedSessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingSessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "regenerateBlocked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TodayRepairTrack"
+            }
+          }
+        }
+      },
+      "TodayRepairTrack": {
+        "required": [
+          "position",
+          "artist",
+          "title",
+          "replaceBlocked"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "replaceBlocked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TodayResponse": {
         "required": [
           "state",
@@ -3119,50 +3555,6 @@
                 "$ref": "#/components/schemas/ReturnRecapResponse"
               }
             ]
-          }
-        }
-      },
-      "TodayHistoryResponse": {
-        "required": [
-          "fastestSeconds",
-          "fastestFoundPercent",
-          "previousGames",
-          "previousBestScore",
-          "previousAverageScore"
-        ],
-        "type": "object",
-        "properties": {
-          "fastestSeconds": {
-            "type": [
-              "null",
-              "number"
-            ],
-            "format": "double"
-          },
-          "fastestFoundPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "previousGames": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "previousBestScore": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "previousAverageScore": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
           }
         }
       },
@@ -3386,18 +3778,6 @@
           }
         }
       },
-      "UpdateTrackCooldownPoolPercent": {
-        "required": [
-          "trackCooldownPoolPercent"
-        ],
-        "type": "object",
-        "properties": {
-          "trackCooldownPoolPercent": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "WeekBestTrackResponse": {
         "required": [
           "date",
@@ -3506,683 +3886,105 @@
             ]
           }
         }
-      },
-      "NextChallengeResponse": {
-        "required": [
-          "date",
-          "eligibleCount",
-          "requiredCount",
-          "generated"
-        ],
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "eligibleCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "requiredCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "generated": {
-            "type": "boolean"
-          }
-        }
-      },
-      "DailyHistoryResponse": {
-        "required": [
-          "month",
-          "previousMonth",
-          "nextMonth",
-          "days",
-          "monthPlayedCount",
-          "monthPublishedCount",
-          "monthAverageScore",
-          "monthBestScore"
-        ],
-        "type": "object",
-        "properties": {
-          "month": {
-            "type": "string"
-          },
-          "previousMonth": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "nextMonth": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "days": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DailyHistoryDayResponse"
-            }
-          },
-          "monthPlayedCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "monthPublishedCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "monthAverageScore": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "monthBestScore": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "DailyHistoryDayResponse": {
-        "required": [
-          "date",
-          "state",
-          "score",
-          "maxPossibleScore"
-        ],
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "state": {
-            "type": "string"
-          },
-          "score": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "maxPossibleScore": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "EarProfilePointResponse": {
-        "required": [
-          "start",
-          "average",
-          "playersAverage",
-          "games"
-        ],
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "string",
-            "format": "date"
-          },
-          "average": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "playersAverage": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "games": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "EarProfileResponse": {
-        "required": [
-          "period",
-          "points",
-          "averageScore",
-          "trendPercent",
-          "gamesPlayed",
-          "bestScore",
-          "bestStreak",
-          "firstStepSeconds",
-          "firstStepFound",
-          "steps",
-          "notFoundPercent",
-          "playersNotFoundPercent",
-          "artistFoundPercent",
-          "titleFoundPercent",
-          "playersArtistFoundPercent",
-          "playersTitleFoundPercent"
-        ],
-        "type": "object",
-        "properties": {
-          "period": {
-            "type": "string"
-          },
-          "points": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EarProfilePointResponse"
-            }
-          },
-          "averageScore": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "trendPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "gamesPlayed": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "bestScore": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "bestStreak": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "firstStepSeconds": {
-            "type": "number",
-            "format": "double"
-          },
-          "firstStepFound": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "steps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EarProfileStepResponse"
-            }
-          },
-          "notFoundPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "playersNotFoundPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "artistFoundPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "titleFoundPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "playersArtistFoundPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "playersTitleFoundPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "EarProfileStepResponse": {
-        "required": [
-          "seconds",
-          "percent",
-          "playersPercent"
-        ],
-        "type": "object",
-        "properties": {
-          "seconds": {
-            "type": "number",
-            "format": "double"
-          },
-          "percent": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "playersPercent": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "ReplayDayResponse": {
-        "required": [
-          "date",
-          "tracks"
-        ],
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "tracks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReplayTrackResponse"
-            }
-          }
-        }
-      },
-      "ReplayResponse": {
-        "required": [
-          "days",
-          "nextBefore",
-          "allCount",
-          "noneCount",
-          "halfCount"
-        ],
-        "type": "object",
-        "properties": {
-          "days": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReplayDayResponse"
-            }
-          },
-          "nextBefore": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
-          },
-          "allCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "noneCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "halfCount": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "ReplayTrackResponse": {
-        "required": [
-          "position",
-          "artist",
-          "title",
-          "deezerTrackId",
-          "coverUrl",
-          "artistCorrect",
-          "titleCorrect"
-        ],
-        "type": "object",
-        "properties": {
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "artist": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "deezerTrackId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "coverUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "artistCorrect": {
-            "type": "boolean"
-          },
-          "titleCorrect": {
-            "type": "boolean"
-          }
-        }
-      },
-      "RequestHint": {
-        "required": [
-          "position"
-        ],
-        "type": "object",
-        "properties": {
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "GameSettingResponse": {
-        "required": [
-          "key",
-          "value",
-          "default",
-          "min",
-          "max"
-        ],
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "value": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "default": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "min": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "max": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "GameSettingsResponse": {
-        "required": [
-          "settings"
-        ],
-        "type": "object",
-        "properties": {
-          "settings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GameSettingResponse"
-            }
-          }
-        }
-      },
-      "UpdateGameSetting": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "TodayRepairResponse": {
-        "required": [
-          "date",
-          "hasChallenge",
-          "startedSessions",
-          "pendingSessions",
-          "regenerateBlocked",
-          "tracks"
-        ],
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "hasChallenge": {
-            "type": "boolean"
-          },
-          "startedSessions": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "pendingSessions": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "regenerateBlocked": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "tracks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TodayRepairTrack"
-            }
-          }
-        }
-      },
-      "TodayRepairTrack": {
-        "required": [
-          "position",
-          "artist",
-          "title",
-          "replaceBlocked"
-        ],
-        "type": "object",
-        "properties": {
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "artist": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "replaceBlocked": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "ForcedTracksResponse": {
-        "required": [
-          "date",
-          "required",
-          "generated",
-          "trackIds",
-          "replacedToday"
-        ],
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "required": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "generated": {
-            "type": "boolean"
-          },
-          "trackIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "replacedToday": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "SetForcedTracks": {
-        "required": [
-          "trackIds"
-        ],
-        "type": "object",
-        "properties": {
-          "trackIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        }
       }
     }
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetChallengeStatsEndpoint"
+      "name": "GetChallengeStatsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.ListChallengesEndpoint"
+      "name": "ListChallengesEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetDashboardEndpoint"
+      "name": "GetDashboardEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetAdminGameSettingsEndpoint"
+      "name": "GetNextChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.UpdateAdminGameSettingEndpoint"
+      "name": "ListPlayerDailyStatsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetNextChallengeEndpoint"
+      "name": "GetPlayerHistoryEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.ListPlayerDailyStatsEndpoint"
+      "name": "GetAdminDailySettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetPlayerHistoryEndpoint"
+      "name": "GetStatsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetAdminDailySettingsEndpoint"
+      "name": "GetForcedTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.UpdateTrackCooldownPoolPercentEndpoint"
+      "name": "SetForcedTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint"
+      "name": "RecomputeAllDayStatsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetForcedTracksEndpoint"
+      "name": "GetTodayRepairEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.SetForcedTracksEndpoint"
+      "name": "GenerateTodayChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.RecomputeAllDayStatsEndpoint"
+      "name": "ReplaceTodayTrackEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetTodayRepairEndpoint"
+      "name": "RegenerateTodayChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GenerateTodayChallengeEndpoint"
+      "name": "GetArchiveIndexEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.ReplaceTodayTrackEndpoint"
+      "name": "GetArchiveDayEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.RegenerateTodayChallengeEndpoint"
+      "name": "GetMyArchiveDayEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetArchiveIndexEndpoint"
+      "name": "GetArchivePreviewEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetArchiveDayEndpoint"
+      "name": "GetDailyHistoryEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetMyArchiveDayEndpoint"
+      "name": "GetReplayTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetArchivePreviewEndpoint"
+      "name": "GetWeekReviewEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetDailyHistoryEndpoint"
+      "name": "RecomputeDayStatsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetReplayTracksEndpoint"
+      "name": "GetDailySettingsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetWeekReviewEndpoint"
+      "name": "GetTodayEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.RecomputeDayStatsEndpoint"
+      "name": "RequestHintEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetDailySettingsEndpoint"
+      "name": "StartSessionEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetTodayEndpoint"
+      "name": "SubmitAnswerEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.RequestHintEndpoint"
+      "name": "UpdateListeningEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.StartSessionEndpoint"
+      "name": "AbandonSessionEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.SubmitAnswerEndpoint"
+      "name": "GetEarProfileEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Daily.Application.UpdateListeningEndpoint"
-    },
-    {
-      "name": "InSeconds.Api.Modules.Daily.Application.AbandonSessionEndpoint"
-    },
-    {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetEarProfileEndpoint"
-    },
-    {
-      "name": "InSeconds.Api.Modules.Daily.Application.GetTodayStatsEndpoint"
+      "name": "GetTodayStatsEndpoint"
     }
   ]
 }

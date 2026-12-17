@@ -44,8 +44,7 @@ public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<Da
     }
 
     /// <summary>Les indices du défi (0 : aucun). Un réglage hors bornes retombe sur le défaut (le contrôle du démarrage le refuse).</summary>
-    public int HintsPerChallenge =>
-        DailyOptions.IsValidHintsPerChallenge(Options.HintsPerChallenge) ? Options.HintsPerChallenge : DailyOptions.DefaultHintsPerChallenge;
+    public int HintsPerChallenge => Options.EffectiveHintsPerChallenge;
 
     public IReadOnlyList<decimal> HintUnlockSeconds => Options.EffectiveHintUnlockDurationsSeconds;
 

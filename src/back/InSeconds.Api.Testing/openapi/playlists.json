@@ -205,6 +205,317 @@
         }
       }
     },
+    "/api/playlists/{code}/groups/{groupId}": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "openPlaylistGroupChallenge",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupChallengeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/{code}/groups/{groupId}/end": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "endPlaylistGroupChallenge",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/{code}/groups": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getPlaylistCreatorGroups",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorGroupsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/group-challenges": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getPlaylistGroupChallenges",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupChallengeAlertsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/custom": {
       "post": {
         "tags": [
@@ -1249,6 +1560,44 @@
           }
         }
       },
+      "CreatorGroup": {
+        "required": [
+          "groupId",
+          "name",
+          "busy",
+          "proposed"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "proposed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreatorGroupsResponse": {
+        "required": [
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorGroup"
+            }
+          }
+        }
+      },
       "CurrentPlaylistTrack": {
         "required": [
           "position",
@@ -1286,6 +1635,176 @@
                 "$ref": "#/components/schemas/PlaylistHintResponse"
               }
             ]
+          }
+        }
+      },
+      "GroupChallengeAlert": {
+        "required": [
+          "code",
+          "title",
+          "creatorPseudo",
+          "groupName",
+          "memberCount",
+          "playedCount",
+          "expiresAt",
+          "myScore",
+          "myRank"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "creatorPseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "memberCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "myScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "myRank": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "GroupChallengeAlertsResponse": {
+        "required": [
+          "challenges"
+        ],
+        "type": "object",
+        "properties": {
+          "challenges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupChallengeAlert"
+            }
+          }
+        }
+      },
+      "GroupChallengeResponse": {
+        "required": [
+          "groupId",
+          "groupName",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GroupChallengeView": {
+        "required": [
+          "groupName",
+          "expiresAt",
+          "memberCount",
+          "playedCount",
+          "ranking"
+        ],
+        "type": "object",
+        "properties": {
+          "groupName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "memberCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ranking": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GroupRankEntry"
+            }
+          }
+        }
+      },
+      "GroupRankEntry": {
+        "required": [
+          "pseudo",
+          "score",
+          "rank",
+          "isMe"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LinkStanding": {
+        "required": [
+          "rank",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -1446,6 +1965,16 @@
           "retry": {
             "type": "boolean",
             "default": false
+          },
+          "standing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkStanding"
+              }
+            ]
           }
         }
       },
@@ -1576,6 +2105,29 @@
               "type": "number",
               "format": "double"
             }
+          },
+          "creatorScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "creatorPseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "groupChallenge": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupChallengeView"
+              }
+            ]
           }
         }
       },
@@ -1897,6 +2449,16 @@
                 "$ref": "#/components/schemas/PlaylistProgressResponse"
               }
             ]
+          },
+          "standing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LinkStanding"
+              }
+            ]
           }
         }
       },
@@ -1950,46 +2512,58 @@
   },
   "tags": [
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint"
+      "name": "CreatePlaylistChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.RedrawPlaylistChallengeEndpoint"
+      "name": "RedrawPlaylistChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.CreateHandMadePlaylistEndpoint"
+      "name": "OpenGroupChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.SearchHandMadeTracksEndpoint"
+      "name": "EndGroupChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.MyPlaylistsEndpoint"
+      "name": "GetCreatorGroupsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.GetPlaylistChallengeEndpoint"
+      "name": "GetGroupChallengeAlertsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.GetPlaylistPreviewsEndpoint"
+      "name": "CreateHandMadePlaylistEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint"
+      "name": "SearchHandMadeTracksEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.UpdatePlaylistListeningEndpoint"
+      "name": "MyPlaylistsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.AbandonPlaylistSessionEndpoint"
+      "name": "GetPlaylistChallengeEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.RequestPlaylistHintEndpoint"
+      "name": "GetPlaylistPreviewsEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.SubmitPlaylistAnswerEndpoint"
+      "name": "StartPlaylistSessionEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.SearchPoolTracksEndpoint"
+      "name": "UpdatePlaylistListeningEndpoint"
     },
     {
-      "name": "InSeconds.Api.Modules.Playlists.Application.AddPoolTrackEndpoint"
+      "name": "AbandonPlaylistSessionEndpoint"
+    },
+    {
+      "name": "RequestPlaylistHintEndpoint"
+    },
+    {
+      "name": "SubmitPlaylistAnswerEndpoint"
+    },
+    {
+      "name": "SearchPoolTracksEndpoint"
+    },
+    {
+      "name": "AddPoolTrackEndpoint"
     }
   ]
 }

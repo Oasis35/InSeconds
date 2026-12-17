@@ -121,6 +121,9 @@
       "not_enough_tracks": "The playlist needs at least 5 playable tracks.",
       "limit_reached": "You've reached the maximum number of playlist challenges.",
       "challenge_not_found": "This challenge doesn't exist or no longer exists.",
+      "group_not_found": "This group doesn't exist or you're not a member.",
+      "group_challenge_active": "This group already has a challenge in progress.",
+      "group_challenge_not_found": "This challenge wasn't sent to this group.",
       "invalid_answer": "This answer doesn't match any track of the challenge.",
       "deezer_unavailable": "Deezer isn't responding right now. Try again in a moment.",
       "session_not_found": "This game no longer exists.",
@@ -550,6 +553,7 @@
       "communaute": "Community",
       "day": "Day",
       "system": "System",
+      "settings": "Settings",
       "candidates": "To review",
       "sources": "Sources",
       "attention": "needs a look",
@@ -576,7 +580,7 @@
         }
       },
       "cooldown": "cooldown {{ days }} d",
-      "cooldownHint": "A drawn track becomes drawable again after this delay, computed from the catalogue size (setting at the top of the tab).",
+      "cooldownHint": "A drawn track becomes drawable again after this delay, computed from the catalogue size (setting in the Settings page).",
       "selected": "{{ count }} selected",
       "deselectAll": "Deselect all",
       "delete": "Delete ({{ count }})",
@@ -646,19 +650,6 @@
       },
       "filters": "Filters",
       "filtersActive": "Filters ({{ count }})",
-      "cooldownSetting": {
-        "label": "Cooldown",
-        "days": "{{ days }} d",
-        "share": "({{ percent }}% of the catalogue)",
-        "cooldownPercent": "Share of the catalogue in cooldown",
-        "saveCooldown": "Save",
-        "cooldownSaved": "Cooldown updated.",
-        "cooldownError": "Error while updating.",
-        "cooldownInvalid": "Enter a whole percentage, from {{ min }} to {{ max }}.",
-        "cooldownAppliedDay": "Applied today: {{ days }} day · {{ count }} playable tracks",
-        "cooldownAppliedDays": "Applied today: {{ days }} days · {{ count }} playable tracks",
-        "cooldownBelowAlert": "Below the {{ days }}-day threshold: add tracks."
-      },
       "summary": {
         "label": "Pool headcounts",
         "playable": "Playable",
@@ -1126,52 +1117,47 @@
         "ciFailure": "CI failing: {{ subject }}",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
       },
-      "settings": {
-        "title": "Game settings",
-        "loadError": "Could not read the settings.",
-        "save": "Save",
-        "saved": "Saved",
-        "group": {
-          "challenge": "Challenge",
-          "score": "Score and streak",
-          "hints": "Hints",
-          "other": "Other"
-        },
-        "invalid": "A whole number from {{ min }} to {{ max }}.",
-        "confirmTitle": "Change this setting?",
-        "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. It applies to every player, right away or from the next challenge.",
-        "confirmYes": "Change",
-        "confirmNo": "Cancel",
-        "label": {
-          "TracksPerChallenge": "Tracks per challenge",
-          "TrackCooldownPoolPercent": "Share of the pool in cooldown (%)",
-          "RetryScorePercent": "Second attempt score (%)",
-          "StreakFreezeEveryDays": "One streak freeze every (days)",
-          "StreakFreezeMax": "Streak freezes kept at most",
-          "HintsPerChallenge": "Hints per challenge",
-          "HintLevel1Seconds": "Decade hint threshold (s)",
-          "HintLevel2Seconds": "Artist initials hint threshold (s)",
-          "HintLevel3Seconds": "Title initials hint threshold (s)",
-          "HintLevel4Seconds": "All three hints threshold (s)"
-        },
-        "short": {
-          "HintLevel1Seconds": "Decade from (s)",
-          "HintLevel2Seconds": "Artist from (s)",
-          "HintLevel3Seconds": "Title from (s)",
-          "HintLevel4Seconds": "All three from (s)"
-        },
-        "help": {
-          "TracksPerChallenge": "Size of the next challenges; a challenge already drawn does not change. Keep some margin in the Tomorrow card: without enough drawable tracks, the midnight draw fails.",
-          "TrackCooldownPoolPercent": "A drawn track waits until this share of the pool has gone by before coming back.",
-          "RetryScorePercent": "Share of the score kept on the second attempt; 0 turns it off.",
-          "StreakFreezeEveryDays": "One more freeze at every multiple of this many streak days; 0: no freeze earned.",
-          "StreakFreezeMax": "Most freezes a player can keep in reserve.",
-          "HintsPerChallenge": "Hints a player can take across the whole challenge, to place wherever they like; 0 turns them off.",
-          "HintLevel1Seconds": "Listening time that opens the decade. Thresholds must increase: set the highest first.",
-          "HintLevel2Seconds": "Listening time that opens the artist's initials.",
-          "HintLevel3Seconds": "Listening time that opens the title's initials.",
-          "HintLevel4Seconds": "Listening time that opens all three hints together."
-        }
+      "settingsLink": {
+        "title": "Settings",
+        "hint": "The game values that can be changed live: challenge, score, streak, hints."
+      }
+    },
+    "settings": {
+      "loadError": "Could not read the settings.",
+      "helpToggle": "Show help: {{ label }}",
+      "loading": "Reading the settings…",
+      "search": "Search a setting",
+      "filterAll": "All",
+      "filterModified": "Changed",
+      "empty": "No setting matches.",
+      "save": "Save",
+      "saved": "Saved",
+      "resetDefault": "Default",
+      "defaultBadge": "default {{ value }}",
+      "on": "On",
+      "off": "Off",
+      "invalid": "Invalid value.",
+      "invalidInteger": "A whole number from {{ min }} to {{ max }}.",
+      "invalidNumber": "A number from {{ min }} to {{ max }}.",
+      "confirmTitle": "Change this setting?",
+      "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. This applies to all players, right away or from the next challenge.",
+      "confirmYes": "Change",
+      "confirmNo": "Cancel",
+      "group": {
+        "daily": "Daily challenge",
+        "hints": "Hints",
+        "streaks": "Streak and freezes",
+        "refresh": "Nightly preview check",
+        "waveform": "Waveforms",
+        "contributions": "Contributors",
+        "clips": "YouTube clips",
+        "suggestionIndex": "Answer suggestion index",
+        "suggestions": "Suggestions",
+        "votes": "Votes",
+        "spotify": "Spotify reading",
+        "playlists": "Home blind test",
+        "social": "Groups",
+        "deezer": "Deezer"
       }
     },
     "stats": {
@@ -1419,6 +1405,7 @@
       "pickAll": "Select the {{count}} filtered tracks"
     },
     "sasSources": {
+      "settingsLink": "Change in Settings ›",
       "groups": {
         "contributors": "Contributors"
       },
@@ -1489,11 +1476,6 @@
         "title": "Pace",
         "summaryOn": "{{ count }} per run · on",
         "summaryOff": "Suggestions off",
-        "enabled": "Automatic suggestions",
-        "on": "On",
-        "off": "Off",
-        "perRun": "Candidates per run",
-        "save": "Save",
         "run": "Run now",
         "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
         "started": "Run started: tracks reach \"To review\" in a few moments."
@@ -1502,17 +1484,11 @@
         "title": "Contributors",
         "summaryOn": "Contributors: {{ count }} · open",
         "summaryOff": "Contributors: {{ count }} · closed",
-        "enabled": "Proposals open",
-        "maxSas": "Queue cap",
-        "maxSasHelp": "Above this many tracks to review in \"To review\", neither automatic suggestions nor contributor proposals are added to it (the contributor still sees \"Received\").",
         "people": "Contributors",
         "peopleLink": "{{ count }} · see in Players ›",
         "week": "Proposals this week",
         "weekCount": "{{ count }}",
         "votesTitle": "Votes",
-        "votesMaxOpen": "Tracks open at the same time",
-        "votesMinVotes": "Minimum votes to read a result",
-        "votesHelp": "The vote is only a hint: nothing enters the pool without your click. Lowering the cap does not remove any track from the vote.",
         "votesOpen": "In the vote right now"
       }
     },
@@ -2016,6 +1992,20 @@
       "count": "{{ count }} tracks",
       "cappedHelp": "{{ count }} tracks: only the first {{ limit }} are read. Why?"
     },
+    "groupAlert": {
+      "label": "Group challenge",
+      "reduce": "Collapse the group challenge",
+      "open": "Reopen the group challenge",
+      "one": "{{ pseudo }} challenges you",
+      "anon": "A challenge awaits you",
+      "progress": "{{ group }} · {{ played }} of {{ total }} have played",
+      "done": "{{ pseudo }}'s challenge",
+      "doneAnon": "Group challenge",
+      "doneMeta": "{{ group }} · {{ rank }} of {{ total }}",
+      "play": "Play the group challenge {{ title }}",
+      "pillMany": "{{ count }} group challenges",
+      "pillDone": "Group challenge"
+    },
     "tile": {
       "label": "Home blind test",
       "titleMine": "Your playlists",
@@ -2083,7 +2073,13 @@
       },
       "loading": "Loading the challenge…",
       "label": "A friend challenges you",
-      "intro": "{{ n }} tracks to recognise. The less you listen, the more you score: from 0.5 s.",
+      "labelGroup": "{{ pseudo }} challenges you",
+      "groupProgress": "{{ group }} · {{ played }} of {{ total }} have played",
+      "labelBy": "Challenge by {{ pseudo }}",
+      "question": "Can you name them in 0.5 s?",
+      "stake": "{{ points }} points up for grabs",
+      "toBeat": "Score to beat:",
+      "tracks": "{{ n }} tracks",
       "start": "Play",
       "starting": "Getting the game ready…",
       "startFailed": "The game could not start. Try again in a moment.",
@@ -2097,10 +2093,22 @@
       "daily": "Play today's challenge",
       "account": "Create an account to keep your games",
       "yourScore": "Your score",
+      "standing": "{{ rank }} of {{ total }}",
+      "creatorScore": "The creator:",
+      "groupRanking": "{{ group }} ranking",
+      "groupOne": "Challenge {{ group }}",
+      "groupMany": "Challenge a group",
+      "groupPickTitle": "Challenge which group?",
+      "groupSent": "Challenge sent to {{ group }}",
+      "groupSentShort": "challenge sent",
+      "groupBusy": "{{ group }} already has a challenge running.",
+      "groupBusyShort": "challenge running",
+      "groupFailed": "The challenge could not be sent. Try again in a moment.",
+      "creatorScoreBy": "{{ pseudo }}:",
       "tracks": "Your {{ count }} tracks",
       "foundIn": " recognised in ",
       "foundAfter": ".",
-      "send": "Send my result",
+      "send": "Share",
       "copied": "Result copied",
       "failed": "The result couldn't be copied.",
       "redrawFailed": "The new draw failed. Try again in a moment.",
@@ -2156,7 +2164,7 @@
   "privacy": {
     "title": "Privacy",
     "metaDescription": "InSeconds privacy policy: data collected, retention periods and GDPR rights, with or without an account.",
-    "updated": "Last updated: December 10, 2026",
+    "updated": "Last updated: December 16, 2026",
     "intro": "InSeconds is a free music blind test game, available at https://inseconds.cc. It remains fully playable as a guest, without any account or registration; creating an account, using only an email address, is optional and lets you find your progress again on another device. This page describes the site's privacy policy, in accordance with the General Data Protection Regulation (GDPR, Regulation EU 2016/679). The publisher and the host are presented in the legal notice.",
     "legalLink": "See the legal notice",
     "controller": {
@@ -2165,7 +2173,7 @@
     },
     "data": {
       "title": "Data collected, purposes and legal basis",
-      "body": "No data is required to play: guest mode asks for no name, no email, no registration.\nDepending on how you use the app, the following categories of data may be processed:\n· pseudonymous technical identifier: randomly generated and stored in a cookie, used to recognize your browser from one visit to the next (resuming a game, one game per day, win streak). Purpose: providing the game. Legal basis: performance of the requested service (Article 6.1.b GDPR);\n· connected devices: for each browser you play on, the app keeps the date of first login, the date of the last visit and a rough label of the browser and device (for example \"Safari · iPhone\", never the full technical header). With an account, the list of your devices is shown in your profile, where you can log out each one. Purpose: account security and cross-device login. Legal basis: performance of the requested service (Article 6.1.b);\n· email and pseudo, only if you create an account: an optional account, activated via a login link sent by email (no password), lets you find your history and streak again on any device; the pseudo is a display name you choose freely. Purpose: account management and cross-device login. Legal basis: your consent (Article 6.1.a GDPR), you remain free to play as a guest without ever providing this information;\n· game data: the result of each answer (whether the artist and title were found, without the text you type, which is never kept), chosen listening durations, scores and play dates. Purpose: running the game and computing anonymous global statistics (median score, players' average per week or per month, success rate per track and per listening step; never below 5 games or 100 answers). Legal basis: performance of the requested service (Article 6.1.b). With an account, the publisher can view in the administration area your username, email address, streak and the history of your games over the last 30 days, solely to run the service and answer your requests;\n· playlist challenges (feature in testing): if you create a challenge (tester right), the application keeps its link, the Deezer or Spotify playlist chosen (identifier, title and, for Deezer, address of its image, never the image; for Spotify, only each track's artist and title and the address of the playlist's image are read from the playlist's public page, at creation, with no account and no data about you; never the image; the public link of the Spotify playlist is kept with the challenge and appears in your export), the draw seed and the 5 frozen tracks (Deezer identifiers, artist, title, cover address; never any audio), as well as, if you find by hand at Deezer a track that Spotify returned without a match, that track (Deezer identifier, artist, title, cover address) with a fingerprint of the Spotify track it replaces, and, if you build a playlist by hand, the tracks you picked (same data) and the name you give it (visible to anyone with the challenge link: avoid putting personal data in it); if you play a challenge through its link, the application keeps, tied to your pseudonymous identifier, the result of each answer (artist and title found or not, never the text you type), listening durations, hints taken, scores and dates. Purpose: to run this game and resume your play. Legal basis: performance of the service requested (Article 6.1.b). Retention: until your account or identifier is erased, or the challenge is deleted after 90 days without a game (see “Data retention”); this data is in your export and is erased with your account;\n· track proposals (account with the contributor right): for each track you propose, we keep its artist and title (as Deezer gives them), the date, the cancellation date if you cancel the submission (the publisher does not see it), and the publisher's decision (added, dismissed, or no action if the track was already known). You can reread your submissions, without that decision, in \"Your submissions\" and cancel them. If the publisher submits a track to a contributor vote, we also keep your vote (yes, no or \"I don't know it\"), the track's artist and title, the date and the publisher's decision; other contributors cannot see it and the publisher sees the totals per track. In the admin area, the publisher sees the pseudonym of the first account that proposed a track in the review queue and, for each contributor, the list of their dated proposals (artist, title, decision) and the votes they gave (artist, title, choice, date, decision). Purpose: enriching the game's catalogue. Legal basis: performance of the requested service (Article 6.1.b). Retention: until your account is deleted, including by the purge of accounts inactive for 3 years. This data is part of your export and is erased with your account;\n· friend groups (account required): the name of the group you create or join (free text, limited to the characters of a nickname), your role (creator or member) and the date you joined. The members of a group, and only they, see your account nickname and your rankings in the group: for the daily challenge, whether you finished today's challenge (visible to every member, including on the friends card of their home page), your score on it (shown only to members who finished theirs), the sum of your scores over the last 7 days and which days you played in that period (including the days before a new member joined), and, on the page of each past day in the history, your score for that challenge if you finished it (shown only to members who can no longer play it, including days before you or they joined the group), computed from your games without keeping anything more; someone who has the invitation link only sees the group name and the number of places left. You can leave a group at any time (the creator can delete it), deleting your account removes you from your groups, and the copy of your data includes them. To moderate them, the publisher sees in the administration area the name of each group, its number of members, its creator's nickname and, when it opens a group, the nicknames of its members (never the invitation link), and can rename or delete a group with an inappropriate name, remove a member from it or change its owner. Purpose: playing with friends and comparing results. Legal basis: performance of the service you asked for (Article 6.1.b);\n· IP address: technically processed on every request, as with any website, for security purposes (limiting the number of login attempts to prevent abuse). Purpose: service security. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· technical logs: for each request, the application records the pseudonymous technical identifier described above, the page or action involved, its duration, its outcome, the browser and device type (for example \"Safari · iPhone\") and, when a bug occurs, the error message, its stack trace, the app version and the connection status (online or not). These logs never contain your email, your pseudo, your submitted answers or your cookie. Purpose: detecting and fixing bugs, monitoring that the service runs properly. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· audience measurement: on each page you view, a small Cloudflare Web Analytics script sends Cloudflare the page address, the site you came from, your browser and device type, and the page load times. Cloudflare turns this into aggregate statistics (visits, page views, countries, referring sites, devices, site speed), without any cookie or identifier that could recognise you; the publisher only sees these statistics. Purpose: knowing how much the site is visited and how fast it is. Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· arrival source: when your guest identifier is created, the app records where you came from: the campaign name carried by the link you followed (for example \"instagram\", or \"share\" for a link shared by a player), otherwise only the domain name of the site you came from (for example \"google.com\", never the full page address), or \"direct\". It is kept in your browser for the duration of the visit, then attached to your pseudonymous identifier; at the same time, the app records the class of your device (phone, tablet or computer), deduced from the browser header without asking you anything, never the full header. Source and class are included in the copy of your data and deleted with it. Purpose: knowing which channels and devices bring new players, and whether they come back (audience measurement). Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· local preferences: your preferred language, a record of the information messages already shown (for example the groups announcement or the “create an account” tile you closed), the code of a group invitation you open before having an account (so it can be offered again once you are signed in) and the number of the last group you viewed (to show that one on the home page) and, for testers, the last refusal of a draw on your playlists (gone or not responding, per challenge code) and your choice to hide the playlists to fix are stored locally in your browser; they are only sent to our servers in two cases: the invitation code if you choose to join the group, and the number of the last group you viewed, to load that group, of which you are a member, on the home page."
+      "body": "No data is required to play: guest mode asks for no name, no email, no registration.\nDepending on how you use the app, the following categories of data may be processed:\n· pseudonymous technical identifier: randomly generated and stored in a cookie, used to recognize your browser from one visit to the next (resuming a game, one game per day, win streak). Purpose: providing the game. Legal basis: performance of the requested service (Article 6.1.b GDPR);\n· connected devices: for each browser you play on, the app keeps the date of first login, the date of the last visit and a rough label of the browser and device (for example \"Safari · iPhone\", never the full technical header). With an account, the list of your devices is shown in your profile, where you can log out each one. Purpose: account security and cross-device login. Legal basis: performance of the requested service (Article 6.1.b);\n· email and pseudo, only if you create an account: an optional account, activated via a login link sent by email (no password), lets you find your history and streak again on any device; the pseudo is a display name you choose freely. Purpose: account management and cross-device login. Legal basis: your consent (Article 6.1.a GDPR), you remain free to play as a guest without ever providing this information;\n· game data: the result of each answer (whether the artist and title were found, without the text you type, which is never kept), chosen listening durations, scores and play dates. Purpose: running the game and computing anonymous global statistics (median score, players' average per week or per month, success rate per track and per listening step; never below 5 games or 100 answers). Legal basis: performance of the requested service (Article 6.1.b). With an account, the publisher can view in the administration area your username, email address, streak and the history of your games over the last 30 days, solely to run the service and answer your requests;\n· playlist challenges (feature in testing): if you create a challenge (tester right), the application keeps its link, the Deezer or Spotify playlist chosen (identifier, title and, for Deezer, address of its image, never the image; for Spotify, only each track's artist and title and the address of the playlist's image are read from the playlist's public page, at creation, with no account and no data about you; never the image; the public link of the Spotify playlist is kept with the challenge and appears in your export), the draw seed and the 5 frozen tracks (Deezer identifiers, artist, title, cover address; never any audio), as well as, if you find by hand at Deezer a track that Spotify returned without a match, that track (Deezer identifier, artist, title, cover address) with a fingerprint of the Spotify track it replaces, and, if you build a playlist by hand, the tracks you picked (same data) and the name you give it (visible to anyone with the challenge link: avoid putting personal data in it); if you play a challenge through its link, the application keeps, tied to your pseudonymous identifier, the result of each answer (artist and title found or not, never the text you type), listening durations, hints taken, scores and dates. Purpose: to run this game and resume your play. Legal basis: performance of the service requested (Article 6.1.b). Retention: until your account or identifier is erased, or the challenge is deleted after 90 days without a game (see “Data retention”); this data is in your export and is erased with your account; The link of a challenge is signed with the nickname of your account (“Challenge by Léa”): anyone who has the link reads it, without needing an account; the score you make on your own challenge is visible, next to that nickname, to anyone who has its link (“score to beat”), and each player of the link sees their place among the finished games (“2nd of 7”), without any other player's nickname. If the creator proposes the challenge to a group, the members of that group, and only them, see on the link the group name, how many members have played and, once their own game is over, the nickname and score of the other group members who finished it; a guest, a person without an account or an account outside the group sees none of this. Nothing more is stored: these values are computed on every read.\n· track proposals (account with the contributor right): for each track you propose, we keep its artist and title (as Deezer gives them), the date, the cancellation date if you cancel the submission (the publisher does not see it), and the publisher's decision (added, dismissed, or no action if the track was already known). You can reread your submissions, without that decision, in \"Your submissions\" and cancel them. If the publisher submits a track to a contributor vote, we also keep your vote (yes, no or \"I don't know it\"), the track's artist and title, the date and the publisher's decision; other contributors cannot see it and the publisher sees the totals per track. In the admin area, the publisher sees the pseudonym of the first account that proposed a track in the review queue and, for each contributor, the list of their dated proposals (artist, title, decision) and the votes they gave (artist, title, choice, date, decision). Purpose: enriching the game's catalogue. Legal basis: performance of the requested service (Article 6.1.b). Retention: until your account is deleted, including by the purge of accounts inactive for 3 years. This data is part of your export and is erased with your account;\n· friend groups (account required): the name of the group you create or join (free text, limited to the characters of a nickname), your role (creator or member) and the date you joined. The members of a group, and only they, see your account nickname and your rankings in the group: for the daily challenge, whether you finished today's challenge (visible to every member, including on the friends card of their home page), your score on it (shown only to members who finished theirs), the sum of your scores over the last 7 days and which days you played in that period (including the days before a new member joined), and, on the page of each past day in the history, your score for that challenge if you finished it (shown only to members who can no longer play it, including days before you or they joined the group), computed from your games without keeping anything more; someone who has the invitation link only sees the group name and the number of places left. You can leave a group at any time (the creator can delete it), deleting your account removes you from your groups, and the copy of your data includes them. To moderate them, the publisher sees in the administration area the name of each group, its number of members, its creator's nickname and, when it opens a group, the nicknames of its members (never the invitation link), and can rename or delete a group with an inappropriate name, remove a member from it or change its owner. Purpose: playing with friends and comparing results. Legal basis: performance of the service you asked for (Article 6.1.b);\n· IP address: technically processed on every request, as with any website, for security purposes (limiting the number of login attempts to prevent abuse). Purpose: service security. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· technical logs: for each request, the application records the pseudonymous technical identifier described above, the page or action involved, its duration, its outcome, the browser and device type (for example \"Safari · iPhone\") and, when a bug occurs, the error message, its stack trace, the app version and the connection status (online or not). These logs never contain your email, your pseudo, your submitted answers or your cookie. Purpose: detecting and fixing bugs, monitoring that the service runs properly. Legal basis: the controller's legitimate interest (Article 6.1.f);\n· audience measurement: on each page you view, a small Cloudflare Web Analytics script sends Cloudflare the page address, the site you came from, your browser and device type, and the page load times. Cloudflare turns this into aggregate statistics (visits, page views, countries, referring sites, devices, site speed), without any cookie or identifier that could recognise you; the publisher only sees these statistics. Purpose: knowing how much the site is visited and how fast it is. Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· arrival source: when your guest identifier is created, the app records where you came from: the campaign name carried by the link you followed (for example \"instagram\", or \"share\" for a link shared by a player), otherwise only the domain name of the site you came from (for example \"google.com\", never the full page address), or \"direct\". It is kept in your browser for the duration of the visit, then attached to your pseudonymous identifier; at the same time, the app records the class of your device (phone, tablet or computer), deduced from the browser header without asking you anything, never the full header. Source and class are included in the copy of your data and deleted with it. Purpose: knowing which channels and devices bring new players, and whether they come back (audience measurement). Legal basis: the controller's legitimate interest (Article 6(1)(f));\n· local preferences: your preferred language, a record of the information messages already shown (for example the groups announcement or the “create an account” tile you closed), the code of a group invitation you open before having an account (so it can be offered again once you are signed in) and the number of the last group you viewed (to show that one on the home page) and, for testers, the last refusal of a draw on your playlists (gone or not responding, per challenge code), your choice to hide the playlists to fix and your choice to collapse the “group challenge” block on the home page (per challenge code) are stored locally in your browser; they are only sent to our servers in two cases: the invitation code if you choose to join the group, and the number of the last group you viewed, to load that group, of which you are a member, on the home page."
     },
     "cookie": {
       "title": "Cookie",
@@ -2196,6 +2204,254 @@
       "contactLabel": "✉️ contact@inseconds.cc"
     },
     "back": "Back to the game"
+  },
+  "settings": {
+    "Daily": {
+      "TracksPerChallenge": {
+        "label": "Tracks per challenge",
+        "help": "Size of the next challenges; the challenge already drawn does not change. Keep some margin in \"Tomorrow\": without enough drawable tracks, the midnight draw fails."
+      },
+      "TrackCooldownPoolPercent": {
+        "label": "Pool share in cooldown (%)",
+        "help": "A drawn track waits until this share of the pool has gone by before coming back."
+      },
+      "RetryScorePercent": {
+        "label": "Second attempt score (%)",
+        "help": "Share of the score kept on the second attempt; 0 turns it off."
+      },
+      "HintsPerChallenge": {
+        "label": "Hints per challenge",
+        "help": "Hints a player can take over the whole challenge, to place where they like; 0 turns them off."
+      },
+      "HintUnlockDurationsSeconds": {
+        "label": "Hint listening thresholds (s)",
+        "help": "Listening times that unlock, in order: the decade, the artist's initials, the title's initials, then all three together. The list must increase."
+      },
+      "StreakFreezeEveryDays": {
+        "label": "One streak freeze every (days)",
+        "help": "One more freeze at each multiple of this many streak days; 0: no freeze earned."
+      },
+      "StreakFreezeMax": {
+        "label": "Streak freezes kept at most",
+        "help": "Cap on the freezes a player can keep in reserve."
+      },
+      "StreakLostNudgeMinDays": {
+        "label": "Lost streak reminder (days)",
+        "help": "Streak lost for at least this many days: a guest is told about it."
+      }
+    },
+    "Catalogue": {
+      "Refresh": {
+        "BatchSize": {
+          "label": "Tracks per batch",
+          "help": "Tracks checked at Deezer in each batch of the nightly check, and spacing of candidate reads. Deezer allows about 50 requests every 5 s."
+        },
+        "BatchDelay": {
+          "label": "Pause between batches (s)",
+          "help": "Delay between two batches, to stay under the Deezer quota."
+        }
+      },
+      "Waveform": {
+        "ComputeOnAdd": {
+          "label": "Compute on add",
+          "help": "Computes the waveform after a track is added. Off on staging, which shares the prod Deezer quota."
+        },
+        "DelayMinutes": {
+          "label": "Delay before computing (min)",
+          "help": "Wait after the last addition: several additions in a row give a single pass."
+        }
+      },
+      "Contributions": {
+        "Enabled": {
+          "label": "Proposals open",
+          "help": "Off: the contributors' search returns an empty list and any proposal is ignored."
+        },
+        "MaxSasToTreat": {
+          "label": "To validate list full from (candidates)",
+          "help": "Beyond this many tracks to treat in To validate, neither automatic suggestions nor contributors' proposals are added any more (the contributor still sees \"Received\")."
+        },
+        "MaxProposalsPerPlayer": {
+          "label": "Max sends per contributor",
+          "help": "Uncancelled sends per contributor; cancelling a send frees a slot."
+        }
+      },
+      "Youtube": {
+        "Enabled": {
+          "label": "YouTube open",
+          "help": "Off: no request goes to YouTube (search, re-check)."
+        },
+        "FindClipsEnabled": {
+          "label": "Automatic search",
+          "help": "The 6:30 UTC task and the search when a candidate is read. The Sources button ignores it."
+        },
+        "MaxSearchesPerRun": {
+          "label": "Searches per pass",
+          "help": "Safeguard: each search costs 100 units of the daily YouTube quota."
+        },
+        "CheckIntervalDays": {
+          "label": "Clip re-check (days)",
+          "help": "Age from which a rated clip is re-checked at YouTube (1 to 28)."
+        }
+      },
+      "SuggestionIndex": {
+        "Enabled": {
+          "label": "Index open",
+          "help": "Off: the search always goes through Deezer; the index neither receives nor returns anything."
+        },
+        "MinLocalResults": {
+          "label": "Enough local results",
+          "help": "Number of suggestions found in the index from which we answer without calling Deezer."
+        },
+        "RetentionDays": {
+          "label": "Row retention (days)",
+          "help": "A row Deezer has not returned for this many days is deleted at night."
+        },
+        "MaxEntries": {
+          "label": "Rows at most",
+          "help": "Beyond this, the nightly task deletes the least recently seen."
+        }
+      },
+      "Suggestions": {
+        "Enabled": {
+          "label": "Suggestions open",
+          "help": "Off: the pass reads nothing at Deezer and adds nothing to the To validate list."
+        },
+        "PerRun": {
+          "label": "Candidates per pass",
+          "help": "Candidates added at most on each pass."
+        },
+        "MinRank": {
+          "label": "Minimum Deezer rank",
+          "help": "Minimum rank of a suggested track; 0: no threshold."
+        },
+        "PerListFetch": {
+          "label": "Tracks read per list",
+          "help": "Tracks read at most in each playlist."
+        },
+        "IncludeChart": {
+          "label": "Also read the chart",
+          "help": "Also reads the current Deezer chart."
+        },
+        "YearTargetPercents": {
+          "label": "Target share per year band (%)",
+          "help": "One value per year band of the pool, totalling 100; used by the Sources gauge."
+        }
+      },
+      "Votes": {
+        "MaxOpen": {
+          "label": "Tracks open to vote at once",
+          "help": "Cap on candidates submitted to the vote; the admin opens no more. Lowering it removes no track from the vote."
+        },
+        "MinVotes": {
+          "label": "Minimum votes for a result",
+          "help": "Below this, the admin screen shows no result. The vote is only a hint: nothing enters the pool without the admin's click."
+        }
+      },
+      "Spotify": {
+        "TimeoutSeconds": {
+          "label": "Read timeout (s)",
+          "help": "Timeout when reading a playlist's Spotify page (1 to 60 s)."
+        }
+      }
+    },
+    "Playlists": {
+      "TracksPerChallenge": {
+        "label": "Tracks per challenge",
+        "help": "Tracks drawn per challenge; a playlist must offer at least as many playable ones."
+      },
+      "MaxChallengesPerPlayer": {
+        "label": "Max challenges per player",
+        "help": "Challenges an account can have at once; only the purge frees them."
+      },
+      "SmallPlaylistTracks": {
+        "label": "\"Small playlist\" threshold",
+        "help": "Below this, the creator is warned they will quickly meet the same tracks; 0: never."
+      },
+      "PurgeAfterDays": {
+        "label": "Purge after (days)",
+        "help": "Days without a game after which a challenge is deleted."
+      },
+      "MaxPlaylistTracksRead": {
+        "label": "Tracks read per playlist",
+        "help": "Tracks read at Deezer in a playlist (10 to 1200)."
+      },
+      "RefreshOnOpenAfterSeconds": {
+        "label": "Re-check after (s)",
+        "help": "Opening \"Your playlists\" re-reads in the background playlists last checked longer ago than this; 0: no check. Keep it under 60 s (the screen heartbeat), up to 60."
+      },
+      "WarmOnOpenMax": {
+        "label": "Playlists warmed on open",
+        "help": "Playlists whose full read is also warmed when their cache has expired; 0: none."
+      },
+      "RefreshOnOpenMax": {
+        "label": "Playlists checked on open",
+        "help": "Playlists checked at most each time the list opens, oldest first."
+      },
+      "RefreshQueueMax": {
+        "label": "Pending checks at most",
+        "help": "Beyond this, none are queued; they will be redone on a later opening."
+      },
+      "RefreshSpacingMs": {
+        "label": "Pause between checks (ms)",
+        "help": "The Deezer quota is shared with the other tasks."
+      },
+      "GroupChallengeDays": {
+        "label": "Group challenge length (days)",
+        "help": "Full days after the opening day; does not change challenges already open."
+      }
+    },
+    "Social": {
+      "MaxMembersPerGroup": {
+        "label": "Max members per group",
+        "help": "Creator included (2 to 100). A lowered limit removes nobody."
+      },
+      "MaxGroupsPerPlayer": {
+        "label": "Max groups per player",
+        "help": "Number of groups a player can be in (1 to 50)."
+      },
+      "MaxNameLength": {
+        "label": "Max name length",
+        "help": "Length of a group name (3 to 40)."
+      }
+    },
+    "Deezer": {
+      "CacheSlidingHours": {
+        "label": "Sliding cache duration (h)",
+        "help": "A cache entry is deleted when not read for this many hours. Only affects new entries."
+      },
+      "CacheMaxHours": {
+        "label": "Maximum cache duration (h)",
+        "help": "Ceiling, even if the entry is read often; at least the sliding duration."
+      },
+      "CacheStaleDays": {
+        "label": "Stale playlist kept (days)",
+        "help": "Days a stale playlist stays in the database to be served as a last resort; 0: never."
+      },
+      "RequestBudgetEnabled": {
+        "label": "Request budget on",
+        "help": "Switch for the Deezer API request budget. Only turn it off if you are blocked: it protects the shared IP from a ban."
+      },
+      "RequestsPerWindow": {
+        "label": "Calls per window",
+        "help": "Calls allowed per window; Deezer caps at 50 requests per 5 s per IP, shared with staging."
+      },
+      "RequestWindowSeconds": {
+        "label": "Window length (s)",
+        "help": "Length of the request budget window (1 to 60 s)."
+      },
+      "MaxQueuedRequests": {
+        "label": "Queued calls at most",
+        "help": "Calls waiting their turn when the budget is spent; beyond this, the call fails at once."
+      },
+      "PreviewCacheEnabled": {
+        "label": "Preview address cache",
+        "help": "Off: one Deezer call per preview request."
+      },
+      "PreviewMinRemainingMinutes": {
+        "label": "Minimum address validity (min)",
+        "help": "Minimum remaining validity of a kept address (1 to 14; they last 15 min)."
+      }
+    }
   },
   "social": {
     "announce": {

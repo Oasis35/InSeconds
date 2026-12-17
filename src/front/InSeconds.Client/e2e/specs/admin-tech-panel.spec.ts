@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/test';
 import { AdminPage } from '../pages/admin.page';
 
-test.describe('Admin - panneau technique et cooldown', () => {
+test.describe('Admin - panneau technique', () => {
   test.beforeEach(async ({ api }) => {
     await api.reseed();
   });
@@ -48,33 +48,6 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await expect(admin.poolColumnHeader('Trouvé')).toHaveAttribute('aria-sort', 'ascending');
   });
 
-  test('édite le cooldown de réutilisation depuis l\'onglet Morceaux et persiste en base', async ({ page }) => {
-    const adminPage = new AdminPage(page);
-    await adminPage.goto();
-    await adminPage.login();
-    await adminPage.clickTab('Morceaux');
-
-    // La part du catalogue en cooldown (#275). Queen (LastUsedDate = today-5j) a une date de déblocage lue en base au chargement du pool
-    // (pas via /api/settings, figé au boot) - sert de preuve que le nouveau cooldown est bien pris
-    // en compte, cohérent avec "effectif au prochain calcul", pas de redémarrage requis.
-    const before = await adminPage.apiGetPoolUnlockDate(5055001); // Queen - Bohemian Rhapsody
-
-    // 75 % de 50 morceaux jouables, 5 par défi : 7 jours, sous le seuil de 14 jours (la ligne repliée le montre déjà).
-    await expect(adminPage.cooldownSetting().getByTestId('cooldown-days')).toHaveText('7 j');
-    await adminPage.openCooldownSetting();
-    await expect(adminPage.trackCooldownInput()).toHaveValue('75');
-    await expect(page.getByText('Appliqué aujourd\'hui : 7 jours · 50 morceaux jouables')).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: 'Sous le seuil de 14 jours' })).toBeVisible();
-
-    await adminPage.trackCooldownInput().fill('45');
-    await adminPage.cooldownSetting().getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(page.getByText('Cooldown mis à jour.')).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText('Appliqué aujourd\'hui : 4 jours · 50 morceaux jouables')).toBeVisible();
-    await expect(adminPage.cooldownSetting().getByTestId('cooldown-days')).toHaveText('4 j');
-
-    await expect.poll(() => adminPage.apiGetPoolUnlockDate(5055001)).not.toBe(before);
-  });
-
   test('PC : « Demain » n\'est ni dans le rail ni dans la page Système', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
@@ -83,34 +56,6 @@ test.describe('Admin - panneau technique et cooldown', () => {
     await admin.openSystem();
     await expect(page.getByTestId('admin-rail').getByTestId('tomorrow-readiness')).toHaveCount(0);
     await expect(page.getByTestId('system-page').getByTestId('tomorrow-readiness')).toHaveCount(0);
-  });
-
-  test('un réglage du jeu se modifie depuis Système, après confirmation, et persiste', async ({ page }) => {
-    const admin = new AdminPage(page);
-    await admin.goto();
-    await admin.login();
-    await admin.openSystem();
-
-    const line = page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"]');
-    const change = async (value: string) => {
-      await line.getByTestId('setting-input').fill(value);
-      await line.getByTestId('setting-save').click();
-      await page.getByTestId('confirm-yes').click();
-      await expect(line.getByTestId('setting-saved')).toBeVisible();
-    };
-
-    // Hors bornes : le bouton reste grisé, rien n'est envoyé.
-    await line.getByTestId('setting-input').fill('99');
-    await expect(line.getByTestId('setting-save')).toBeDisabled();
-
-    // Les réglages survivent à `reset` et les autres specs comptent sur le défaut : il est remis quoi qu'il arrive.
-    try {
-      await change('3');
-      await page.reload();
-      await expect(page.locator('[data-testid="game-setting"][data-setting="StreakFreezeMax"] [data-testid="setting-input"]')).toHaveValue('3');
-    } finally {
-      await page.request.put('/api/admin/daily/game-settings/StreakFreezeMax', { data: { value: 2 } });
-    }
   });
 
   test('les anciennes adresses de l\'onglet Actions mènent aux Morceaux', async ({ page }) => {

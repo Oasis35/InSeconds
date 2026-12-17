@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { SessionLoader } from '../../../account/data-access/session-loader';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { AnswerSearchPort } from '../../../gameplay/data-access/answer-search.port';
@@ -10,6 +10,7 @@ import { FakeWaveformPort, provideFakeWaveform } from '../../../gameplay/data-ac
 import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_CHALLENGE, PLAY_STARTED, provideFakePlaylistPlayApi } from '../../data-access/testing/fake-playlist-play-api';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { PlaylistsApi } from '../../data-access/playlists.api';
 import { PlayPage } from './play.page';
 
 describe('PlayPage', () => {
@@ -46,6 +47,63 @@ describe('PlayPage', () => {
     expect(q(el, 'play-how')?.getAttribute('href')).toBe('/how-it-works');
     expect(q(el, 'play-start')).not.toBeNull();
     expect(api.calls).toEqual(['view:ABCD2345']);
+  });
+
+  it('l\'arrivée pose la question, une pastille « ? » par morceau et les points à prendre', async () => {
+    const { el, settle } = await render();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('fr', { playlists: { play: { stake: '{{ points }} points' } } });
+    translate.use('fr');
+    await settle();
+
+    expect(q(el, 'play-question')?.textContent?.trim()).toBe('playlists.play.question');
+    expect(el.querySelectorAll('[data-testid="play-pips"] li')).toHaveLength(3);
+    expect(q(el, 'play-pips')?.getAttribute('aria-label')).toBe('playlists.play.tracks');
+    // 3 morceaux au meilleur palier du barème (1 000 points) : 3 000 points à prendre.
+    expect(q(el, 'play-stake')?.textContent).toMatch(/3.000/);
+  });
+
+  it('l\'arrivée dit le score à battre du créateur quand il en a un', async () => {
+    api = new FakePlaylistPlayApi();
+    api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, creatorScore: 4100 } };
+    const { el } = await mount();
+
+    expect(q(el, 'play-to-beat')?.textContent?.replace(/\D/g, '')).toBe('4100');
+  });
+
+  it('l\'arrivée est signée du pseudo du créateur (« Défi lancé par Léa »)', async () => {
+    api = new FakePlaylistPlayApi();
+    api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, creatorPseudo: 'Léa' } };
+    const { el } = await mount();
+
+    expect(q(el, 'play-label')?.textContent?.trim()).toBe('playlists.play.labelBy');
+  });
+
+  it('l\'arrivée d\'un membre du groupe dit qui le défie et combien ont joué', async () => {
+    api = new FakePlaylistPlayApi();
+    api.view = { kind: 'ok', challenge: { ...PLAY_CHALLENGE, creatorPseudo: 'Léa', groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking: null } } };
+    const { el } = await mount();
+
+    expect(q(el, 'play-label')?.textContent?.trim()).toBe('playlists.play.labelGroup');
+    expect(q(el, 'play-group')?.textContent).toContain('playlists.play.groupProgress');
+  });
+
+  it('l\'arrivée d\'un autre spectateur ne montre aucune trace de groupe', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-group')).toBeNull();
+  });
+
+  it('l\'arrivée sans pseudo de créateur garde la formule neutre', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-label')?.textContent?.trim()).toBe('playlists.play.label');
+  });
+
+  it('l\'arrivée ne dit pas de score à battre tant que le créateur n\'a pas fini', async () => {
+    const { el } = await render();
+
+    expect(q(el, 'play-to-beat')).toBeNull();
   });
 
   it('« Jouer » ouvre la manche sous l\'en-tête « Blind test maison », sans le graphique des autres joueurs', async () => {
@@ -156,5 +214,34 @@ describe('PlayPage', () => {
     await settle();
 
     expect(q(el, 'play-redraw')).not.toBeNull();
+  });
+  it('le créateur avec plusieurs groupes choisit dans la feuille, et le défi part sur le groupe choisi', async () => {
+    const { el, settle } = await render();
+    const playlists = TestBed.inject(PlaylistsApi) as unknown as FakePlaylistsApi;
+    playlists.groupsOutcome = [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }, { groupId: 8, name: 'Famille', busy: false, proposed: false }];
+    api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)], canRedraw: true } };
+    q(el, 'play-start')!.click();
+    await settle();
+    vi.spyOn(TestBed.inject(ModalService), 'openSheet').mockReturnValue({ closed: of(8) } as never);
+
+    q(el, 'play-group-pick')!.click();
+    await settle();
+
+    expect(playlists.calls).toContain('challengeGroup:ABCD2345:8');
+  });
+
+  it('une feuille fermée sans choix ne lance aucun défi', async () => {
+    const { el, settle } = await render();
+    const playlists = TestBed.inject(PlaylistsApi) as unknown as FakePlaylistsApi;
+    playlists.groupsOutcome = [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }, { groupId: 8, name: 'Famille', busy: false, proposed: false }];
+    api.start = { kind: 'ok', play: { ...PLAY_STARTED, isCompleted: true, nextPosition: 4, answers: [PLAY_ANSWER(1), PLAY_ANSWER(2), PLAY_ANSWER(3)], canRedraw: true } };
+    q(el, 'play-start')!.click();
+    await settle();
+    vi.spyOn(TestBed.inject(ModalService), 'openSheet').mockReturnValue({ closed: of(undefined) } as never);
+
+    q(el, 'play-group-pick')!.click();
+    await settle();
+
+    expect(playlists.calls.some(c => c.startsWith('challengeGroup:'))).toBe(false);
   });
 });
