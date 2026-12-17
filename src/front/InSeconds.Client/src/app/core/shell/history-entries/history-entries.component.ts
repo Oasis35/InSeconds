@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, Type, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, Type, inject, signal } from '@angular/core';
 import { ErrorReportingService } from '../../errors/error-reporting.service';
 import { HISTORY_ENTRIES } from './history-entries';
 
@@ -18,19 +18,23 @@ import { HISTORY_ENTRIES } from './history-entries';
     }
   `,
 })
-export class HistoryEntriesComponent {
+export class HistoryEntriesComponent implements OnInit {
   protected readonly components = signal<readonly Type<unknown>[]>([]);
 
+  private readonly entries = [...inject(HISTORY_ENTRIES)].sort((a, b) => a.order - b.order);
+  private readonly reporting = inject(ErrorReportingService);
+  private destroyed = false;
+
   constructor() {
-    const entries = [...inject(HISTORY_ENTRIES)].sort((a, b) => a.order - b.order);
-    const reporting = inject(ErrorReportingService);
-    let destroyed = false;
-    inject(DestroyRef).onDestroy(() => (destroyed = true));
-    void Promise.all(entries.map(entry => entry.load().catch(() => {
-      reporting.report({ source: 'js', level: 'warning', message: 'HistoryEntries: chargement impossible' });
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+  }
+
+  ngOnInit(): void {
+    void Promise.all(this.entries.map(entry => entry.load().catch(() => {
+      this.reporting.report({ source: 'js', level: 'warning', message: 'HistoryEntries: chargement impossible' });
       return null;
     }))).then(types => {
-      if (!destroyed) this.components.set(types.filter((type): type is Type<unknown> => type !== null));
+      if (!this.destroyed) this.components.set(types.filter((type): type is Type<unknown> => type !== null));
     });
   }
 }
