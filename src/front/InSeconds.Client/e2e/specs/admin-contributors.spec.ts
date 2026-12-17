@@ -63,6 +63,7 @@ test.describe('Admin - contributeurs', () => {
 
     await group.getByTestId('contributors-settings-link').click();
     await expect(page).toHaveURL(/\/admin\/reglages$/);
+    await page.getByTestId('domain-catalogue').click();
     await expect(page.locator('[data-testid="hot-setting"][data-setting="Catalogue:Contributions:Enabled"]')).toBeVisible({ timeout: 30_000 });
   });
 
