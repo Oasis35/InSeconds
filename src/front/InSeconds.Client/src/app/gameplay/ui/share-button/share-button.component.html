@@ -1,7 +1,12 @@
 <div class="flex flex-col items-center gap-1.5 w-full">
-  <button appButton type="button" [variant]="variant()" [block]="true" [disabled]="disabled()" (click)="share.emit()">
-    {{ (copied() ? copiedKey() : labelKey()) | translate }}
-  </button>
+  <div class="relative w-full">
+    <button appButton type="button" [variant]="variant()" [block]="true" [disabled]="disabled()" (click)="share.emit()">
+      {{ (copied() ? copiedKey() : labelKey()) | translate }}
+    </button>
+    @if (festive() && christmas) {
+      <app-santa-hat class="absolute" style="right:-6px;top:-15px;transform:scaleX(-1) rotate(-14deg)" [width]="30" />
+    }
+  </div>
   @if (failed()) {
     <p class="text-xs" style="color:var(--text-error)">{{ failedKey() | translate }}</p>
   }

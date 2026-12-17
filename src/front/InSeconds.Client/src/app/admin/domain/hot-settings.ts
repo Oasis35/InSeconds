@@ -41,6 +41,35 @@ export function groupHotSettings(settings: readonly HotSetting[]): HotSettingGro
   return [...groups].map(([id, members]) => ({ id, settings: members }));
 }
 
+/**
+ * Les domaines de l'écran : un onglet chacun, avec les rubriques qu'il range, dans l'ordre où elles s'affichent. Une rubrique que personne ne
+ * range ici (un module neuf) tombe dans le domaine « other », affiché en dernier.
+ */
+export const SETTING_DOMAINS: readonly { readonly id: string; readonly groups: readonly string[] }[] = [
+  { id: 'deezer', groups: ['deezer', 'refresh', 'waveform'] },
+  { id: 'catalogue', groups: ['contributions', 'votes', 'suggestions', 'suggestionIndex', 'clips'] },
+  { id: 'game', groups: ['daily', 'hints', 'streaks'] },
+  { id: 'social', groups: ['social'] },
+  { id: 'playlists', groups: ['playlists', 'spotify'] },
+];
+
+/** Un domaine de l'écran : ses rubriques non vides. */
+export interface HotSettingDomain {
+  readonly id: string;
+  readonly groups: readonly HotSettingGroup[];
+}
+
+/** Range les rubriques par domaine (ordre de `SETTING_DOMAINS`, rubriques dans l'ordre déclaré) ; un domaine sans réglage n'existe pas. */
+export function groupByDomain(groups: readonly HotSettingGroup[]): HotSettingDomain[] {
+  const known = new Set(SETTING_DOMAINS.flatMap(d => d.groups));
+  const domains = SETTING_DOMAINS.map(domain => ({
+    id: domain.id,
+    groups: domain.groups.map(id => groups.find(g => g.id === id)).filter((g): g is HotSettingGroup => g !== undefined),
+  }));
+  domains.push({ id: 'other', groups: groups.filter(g => !known.has(g.id)) });
+  return domains.filter(d => d.groups.length > 0);
+}
+
 /** Le brouillon qui montre la valeur en vigueur (avant toute frappe). */
 export function draftOf(value: HotSettingValue): SettingDraft {
   if (typeof value === 'boolean') return value;

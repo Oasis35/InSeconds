@@ -43,4 +43,23 @@ describe('PoolBalanceComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="balance-empty"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="balance-band"]')).toBeNull();
   });
+
+  it('liste l\'écart à la cible des tranches qui manquent, la plus en retard d\'abord, avec une piste pour combler', async () => {
+    await render(sources().pool);
+
+    // 2020-2022 : 8 % pour 20 % (12 points) ; 2015-2019 : 19 % pour 30 % (11 points) ; 2023+ : 5 points, le seuil ; 2010-2014 : 4 points seulement, donc absente.
+    const gaps = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="balance-gap"]') as NodeListOf<HTMLElement>);
+    expect(gaps).toHaveLength(3);
+    expect(gaps[0].textContent).toContain('band.range');
+    expect(gaps[2].textContent).toContain('band.from');
+    expect(fixture.nativeElement.querySelector('[data-testid="balance-hint"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="balance-balanced"]')).toBeNull();
+  });
+
+  it('dit que le pool est équilibré quand aucune tranche ne manque', async () => {
+    await render({ total: 10, bands: [{ from: null, to: 2009, count: 5, percent: 50, targetPercent: 50 }, { from: 2010, to: null, count: 5, percent: 50, targetPercent: 50 }] });
+
+    expect(fixture.nativeElement.querySelector('[data-testid="balance-balanced"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="balance-gap"]')).toBeNull();
+  });
 });

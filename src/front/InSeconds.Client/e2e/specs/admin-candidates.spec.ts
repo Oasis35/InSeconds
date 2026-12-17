@@ -227,21 +227,24 @@ test.describe('Admin - sas À valider', () => {
 
       await admin.tab('Sources').click();
       await expect(page).toHaveURL(/\/admin\/sources$/);
-      await expect(page.getByTestId('sources-pool-toggle')).toBeVisible();
+      await expect(page.getByTestId('sources-pool')).toBeVisible();
       await expect(admin.tab('Sources')).toHaveAttribute('aria-current', 'page');
       await expect(admin.tab(name)).not.toHaveAttribute('aria-current', 'page');
     }
   });
 
-  test('Sources est regroupé par source : Contributeurs, puis Deezer (son logo) avec « Relire les fans »', async ({ page, api }) => {
+  test('Sources est un tableau : le fil en tête, puis Deezer (son logo) dont le détail porte « Relire les fans »', async ({ page, api }) => {
     const admin = await openCandidates(page, api);
 
     await admin.tab('Sources').click();
     await expect(page).toHaveURL(/\/admin\/sources$/);
 
+    await expect(page.getByTestId('flow-validate')).toBeVisible();
     await expect(page.getByTestId('sources-group-deezer-title').getByRole('img', { name: 'Deezer' })).toBeVisible();
-    await expect(page.getByTestId('sources-group-deezer').getByTestId('sources-fans-toggle')).toBeVisible();
-    await expect(page.getByTestId('sources-group-deezer').getByTestId('sources-playlists-toggle')).toBeVisible();
+    // Le détail est replié à l'arrivée : un toucher sur « Détail » montre les playlists suivies et les fans.
+    await page.getByTestId('sources-deezer-toggle').click();
+    await expect(page.getByTestId('sources-group-deezer').getByTestId('sources-fans')).toBeVisible();
+    await expect(page.getByTestId('sources-group-deezer').getByTestId('playlist-input')).toBeVisible();
     // Aucun candidat sans fans (le faux Deezer les donne tous) : rien à relire.
     await expect(page.getByTestId('fans-reread')).toBeDisabled();
   });

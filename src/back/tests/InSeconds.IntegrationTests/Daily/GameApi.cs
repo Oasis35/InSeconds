@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http.Json;
 using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Daily.Application;
@@ -110,7 +111,26 @@ internal sealed class GameApi : IAsyncDisposable
         Api.Services.GetRequiredService<ISettingsReloader>().Reload();
     }
 
-    public ValueTask DisposeAsync() => App.DisposeAsync();
+    /// <summary>
+    /// Arrête l'hôte en faisant avancer l'horloge simulée : la file de vérification des playlists attend entre deux passages sur cette horloge,
+    /// qui ne bougerait plus, et l'arrêt attendrait alors la fin du délai d'arrêt de l'hôte (60 s) à chaque test qui a mis une vérification en file.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        var disposing = App.DisposeAsync().AsTask();
+        var deadline = Stopwatch.StartNew();
+        while (!disposing.IsCompleted)
+        {
+            // Un arrêt qui ne se termine pas échoue ici, au lieu de retenir le job jusqu'à son délai.
+            if (deadline.Elapsed > TimeSpan.FromSeconds(30))
+                throw new TimeoutException("L'arrêt de l'hôte de test n'a pas abouti en 30 s.");
+
+            Time.Advance(TimeSpan.FromSeconds(5));
+            await Task.WhenAny(disposing, Task.Delay(10));
+        }
+
+        await disposing;
+    }
 }
 
 /// <summary>Un joueur et son navigateur.</summary>

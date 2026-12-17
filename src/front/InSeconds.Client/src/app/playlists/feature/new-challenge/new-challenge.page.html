@@ -88,8 +88,8 @@
           <a routerLink="/" class="self-center text-sm underline py-3 px-4" style="color:var(--text-muted)">{{ 'playlists.create.cancel' | translate }}</a>
         }
       </form>
-      @if (hubPlaylists().length > 0) {
-        <app-my-playlists [playlists]="hubPlaylists()" />
+      @if (hubPlaylists().length > 0 || groupAlerts().length > 0) {
+        <app-my-playlists [playlists]="hubPlaylists()" [alerts]="groupAlerts()" [initialTab]="initialTab" (groupsChanged)="reloadGroups()" />
       }
     }
   </main>

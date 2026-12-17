@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { FakeHotSettingsApi, fakeHotSettingsApi, provideHotSettingsApiFake } from '../../data-access/testing/fake-hot-settings-api';
 import { SettingsPage } from './settings.page';
@@ -9,13 +11,18 @@ describe('SettingsPage', () => {
     const settings = options.settings ?? fakeHotSettingsApi();
     const confirm = vi.fn(async (_data: { title: string; body: string }) => options.confirmed ?? true);
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), provideHotSettingsApiFake(settings), { provide: ModalService, useValue: { confirm } }],
+      providers: [
+        provideTranslateService(), provideHotSettingsApiFake(settings), { provide: ModalService, useValue: { confirm } }, { provide: WIDE_SCREEN, useValue: signal(true) },
+      ],
     });
     const fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    return { settings, confirm, fixture, element: fixture.nativeElement as HTMLElement };
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('[data-testid="domain-game"]')?.click();
+    fixture.detectChanges();
+    return { settings, confirm, fixture, element };
   }
 
   async function change(element: HTMLElement, fixture: { detectChanges(): void; whenStable(): Promise<unknown> }, value: string) {
@@ -33,7 +40,7 @@ describe('SettingsPage', () => {
     const { element, settings } = await render();
 
     expect(settings.list).toHaveBeenCalledTimes(1);
-    expect(element.querySelectorAll('[data-testid="hot-setting"]')).toHaveLength(5);
+    expect(element.querySelectorAll('[data-testid="hot-setting"]')).toHaveLength(4);
   });
 
   it('un réglage change après confirmation : enregistré, liste relue, confirmation affichée', async () => {

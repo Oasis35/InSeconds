@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquettes Sources (admin, Contenu)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --rgb-bg:11 8 30;--rgb-surface:10 11 34;--rgb-panel:18 22 52;--rgb-text:232 236 244;
+  --rgb-accent-3:255 149 0;--rgb-violet:168 85 247;--rgb-sky:125 211 252;--rgb-success:16 185 129;--rgb-danger:255 61 90;--rgb-warning:240 180 0;
+  --bg-page:rgb(var(--rgb-bg));--bg-surface:rgb(var(--rgb-surface)/.78);--bg-inactive:rgb(var(--rgb-panel));
+  --text-hi:rgb(var(--rgb-text));--text-muted:rgb(var(--rgb-text)/.7);--text-faint:rgb(var(--rgb-text)/.56);--text-sep:rgb(var(--rgb-text)/.08);
+  --color-accent-3:rgb(var(--rgb-accent-3));--color-violet:rgb(var(--rgb-violet));--color-success:rgb(var(--rgb-success));--color-warn:rgb(var(--rgb-warning));--color-fail:rgb(var(--rgb-danger));
+  --border-subtle:rgb(150 165 230/.24);--border-medium:rgb(150 165 230/.36);--border-field:rgb(150 190 255/.6);--border-neutral:rgb(var(--rgb-text)/.28);
+  --wave-old:color-mix(in srgb,rgb(var(--rgb-text)) 30%,rgb(var(--rgb-bg)));
+  --radius-card:16px;--radius-button:10px;--text-on-orange:#2A1400;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#05040f;color:var(--text-hi);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.4}
+h1,h2,h3,h4,p{margin:0}
+.label{padding:18px 24px 8px;font:600 13px/1.3 Poppins,system-ui,sans-serif;letter-spacing:.02em;color:#9fb0ff}
+.frame{background:var(--bg-page);background-image:linear-gradient(rgb(0 229 255/.06) 1px,transparent 1px),linear-gradient(90deg,rgb(0 229 255/.06) 1px,transparent 1px);background-size:48px 48px;border:1px solid var(--border-subtle);margin:0 24px 28px;overflow:hidden}
+.desk{width:1180px;display:flex}
+.rail{width:150px;flex:none;border-right:1px solid var(--border-subtle);padding:18px 12px;font-size:13px;color:var(--text-muted)}
+.rail b{display:block;color:var(--text-hi);font-weight:600;margin:14px 0 6px}
+.rail span{display:block;padding:5px 8px;border-radius:8px}
+.rail .on{background:var(--bg-inactive);color:var(--text-hi);box-shadow:inset 2px 0 0 rgb(var(--rgb-text)/.7)}
+.page{flex:1;padding:22px 26px 30px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.page h1{font:600 24px/1.2 Poppins,system-ui,sans-serif}
+.help{color:var(--text-muted);font-size:13px;margin-top:3px}
+.card{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-card);padding:16px}
+.card h2{font:600 16px/1.2 Poppins,system-ui,sans-serif}
+.sub{font-size:12px;color:var(--text-muted)}
+.warn{color:var(--color-accent-3)}
+.grp{display:flex;align-items:center;gap:10px;font:600 13px Poppins,system-ui,sans-serif;color:var(--color-violet)}
+.grp i{flex:1;height:1px;background:var(--border-subtle)}
+.grp img{height:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--radius-button);border:1px solid var(--border-neutral);background:transparent;color:var(--text-hi);font:700 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.btn.acc{border-color:var(--color-accent-3);color:var(--color-accent-3)}
+.btn.pri{background:var(--color-accent-3);color:var(--text-on-orange);border-color:#FFC46B;box-shadow:0 0 8px rgb(var(--rgb-accent-3)/.6)}
+.btn.dis{opacity:.45}
+.link{color:var(--text-hi);text-decoration:underline;font-size:13px}
+.input{white-space:nowrap;min-width:0;height:40px;border:1px solid var(--border-field);border-radius:12px;padding:0 14px;display:flex;align-items:center;color:var(--text-faint);font-size:14px}
+.num{width:64px;height:36px;border:1px solid var(--border-field);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--text-hi)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.ok{background:var(--color-success)}.late{background:var(--color-warn)}
+.pill{font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--border-neutral);color:var(--text-muted)}
+/* pool */
+.bands{display:grid;grid-template-columns:90px 1fr 54px 130px;gap:10px 14px;align-items:center}
+.track{position:relative;height:12px;border-radius:99px;background:var(--text-sep)}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--wave-old)}
+.fill.low{background:var(--color-accent-3)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text-hi)}
+.r{text-align:right}
+.gap{font-size:12px;color:var(--color-accent-3);text-align:right}
+/* A */
+.fit{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
+.sets{display:flex;flex-direction:column;gap:2px}
+.sets .row{min-height:40px}
+.sets .row+.row{border-top:1px solid var(--text-sep)}
+.pl{padding:9px 0;border-top:1px solid var(--text-sep)}
+.pl:first-of-type{border-top:0}
+.pl a{color:var(--text-hi);font-size:14px}
+.pl small{display:block;font-size:12px;color:var(--text-muted)}
+/* B */
+table{width:100%;border-collapse:collapse}
+th{font:600 12px Inter,sans-serif;color:var(--text-faint);text-align:left;padding:0 10px 8px}
+td{padding:12px 10px;border-top:1px solid var(--text-sep);vertical-align:middle}
+td.n{font-weight:600}
+.flow{display:flex;gap:10px;align-items:stretch}
+.flow .card{flex:1;padding:12px 14px}
+.flow b{display:block;font:600 22px Poppins,system-ui,sans-serif}
+.arrow{align-self:center;color:var(--text-faint)}
+.detail{background:rgb(var(--rgb-panel)/.5);border-top:1px solid var(--text-sep)}
+.detail td{border-top:0;padding:14px 10px 16px}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:22px}
+/* mobile */
+.phone{width:375px;padding:14px 14px 22px;display:flex;flex-direction:column;gap:12px}
+.mcard{display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.mrow span:first-child{color:var(--text-muted)}
+.wrap{display:flex;gap:20px;align-items:flex-start;flex-wrap:nowrap}
+.lg{height:20px;width:auto;vertical-align:middle;display:inline-block}
+.kind{font-weight:500;font-size:13px;color:var(--text-muted);margin-left:6px}
+.lg[src*="youtube"]{height:34px;margin:-7px -10px -7px -6px}
+</style>
+</head>
+<body>
+
+<!-- ============================ A, bureau ============================ -->
+<div class="label" id="a-label">A. Correctifs rapides, bureau (1280 px, contenu 1030 px)</div>
+<div class="frame desk" id="a">
+  <div class="rail"><b>Pilotage</b><span>Jour</span><span>Jeu</span><span>Système</span><b>Contenu</b><span>À valider · 7</span><span>Morceaux</span><span>Thèmes</span><span class="on">Sources</span><b>Communauté</b><span>Joueurs</span><span>Audience</span><span>Groupes</span></div>
+  <div class="page">
+    <div><h1>Sources</h1><p class="help">D'où viennent les morceaux proposés. Rien n'entre dans le pool sans ton clic.</p></div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><h2>Pool par années</h2><span class="sub warn">2 tranches sous leur cible, surtout 2020-2022</span></div>
+      <div class="bands">
+        <span>≤ 2009</span><span class="track"><span class="fill" style="width:53%"></span><span class="tick" style="left:15%"></span></span><span class="r">53 %</span><span class="sub r">cible 15 %</span>
+        <span>2010-2014</span><span class="track"><span class="fill low" style="width:19%"></span><span class="tick" style="left:25%"></span></span><span class="r">19 %</span><span class="gap">6 points de moins</span>
+        <span>2015-2019</span><span class="track"><span class="fill low" style="width:16%"></span><span class="tick" style="left:30%"></span></span><span class="r">16 %</span><span class="gap">14 points de moins</span>
+        <span>2020-2022</span><span class="track"><span class="fill low" style="width:4%"></span><span class="tick" style="left:20%"></span></span><span class="r">4 %</span><span class="gap">16 points de moins</span>
+        <span>2023 et +</span><span class="track"><span class="fill low" style="width:8%"></span><span class="tick" style="left:10%"></span></span><span class="r">8 %</span><span class="gap">2 points de moins</span>
+      </div>
+      <p class="sub" style="margin-top:12px">Trait blanc : la part visée. Ambre : sous la cible.</p>
+    </div>
+
+    <div class="grp">Contributeurs<i></i></div>
+    <div class="fit">
+      <div class="card">
+        <div class="row"><h2>Propositions</h2><span class="pill"><span class="dot ok"></span>Ouvertes</span></div>
+        <div class="sets" style="margin-top:8px">
+          <div class="row"><span>Plafond du sas</span><span class="num">50</span></div>
+          <div class="row"><span>Contributeurs</span><a class="link">3, voir dans Joueurs ›</a></div>
+          <div class="row"><span>Cette semaine</span><b>8 propositions</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><h2>Votes</h2><span class="sub">1 morceau au vote</span></div>
+        <div class="sets" style="margin-top:8px">
+          <div class="row"><span>Morceaux ouverts au plus</span><span class="num">10</span></div>
+          <div class="row"><span>Voix minimum</span><span class="num">3</span></div>
+        </div>
+        <div style="margin-top:10px"><span class="btn dis">Enregistrer</span></div>
+      </div>
+    </div>
+
+    <div class="grp"><img src="logos/deezer.svg" alt="Deezer"><i></i></div>
+    <div class="fit">
+      <div class="card">
+        <div class="row"><h2>Playlists suivies</h2><span class="sub">3 sur 10</span></div>
+        <div style="margin-top:6px">
+          <div class="pl row"><span><a>Que faire ? ↗</a><small>n° 90421 · 1 141 morceaux · lue le 15/12, 4 déposés</small></span><a class="link">Retirer</a></div>
+          <div class="pl row"><span><a>Coups de cœur ↗</a><small>n° 77310 · 433 morceaux · lue le 15/12, 11 déposés</small></span><a class="link">Retirer</a></div>
+          <div class="pl row"><span><a>Coups de cœur ↗</a><small>n° 85502 · 517 morceaux · lue le 15/12, 9 déposés</small></span><a class="link">Retirer</a></div>
+        </div>
+        <div style="margin-top:12px"><div class="input">Lien ou identifiant Deezer</div><div style="margin-top:8px;display:flex;gap:8px"><span class="btn dis">Suivre</span><span class="btn dis">Vérifier</span></div></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2>Rythme</h2><span class="pill"><span class="dot ok"></span>Activé</span></div>
+        <div class="sets" style="margin-top:8px">
+          <div class="row"><span>Candidats par passage</span><span class="num">70</span></div>
+          <div class="row"><span>Dernier passage</span><b>lun. 15/12, 24 déposés</b></div>
+          <div class="row"><span>Prochain</span><b>lun. 22/12, 9 h</b></div>
+        </div>
+        <div style="margin-top:10px"><span class="btn">Lancer maintenant</span></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2>Fans des artistes</h2><span class="pill warn" style="border-color:var(--color-accent-3)">1 à relire</span></div>
+        <p class="sub" style="margin:8px 0 12px">Un candidat du sas n'a pas encore les fans de son artiste. Relecture par petits lots.</p>
+        <span class="btn">Relire les fans</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ B, bureau ============================ -->
+<div class="label" id="b-label">B. Une ligne par source, bureau (1280 px)</div>
+<div class="frame desk" id="b">
+  <div class="rail"><b>Pilotage</b><span>Jour</span><span>Jeu</span><span>Système</span><b>Contenu</b><span>À valider · 7</span><span>Morceaux</span><span>Thèmes</span><span class="on">Sources</span><b>Communauté</b><span>Joueurs</span><span>Audience</span><span>Groupes</span></div>
+  <div class="page">
+    <div><h1>Sources</h1><p class="help">D'où viennent les morceaux proposés. Rien n'entre dans le pool sans ton clic.</p></div>
+
+    <div class="card" style="padding:0">
+      <div style="padding:16px 16px 6px" class="row"><h2>Qui alimente le sas</h2><a class="link">Ouvrir À valider (7) ›</a></div>
+      <table>
+        <thead><tr><th style="padding-left:16px">Source</th><th>État</th><th>Dernier passage</th><th>Prochain</th><th>Réglage</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="n" style="padding-left:16px"><img class="lg" src="logos/deezer.svg" alt="Deezer"> <span class="kind">playlists</span></td><td><span class="dot ok"></span>Ouvert</td><td>lun. 15/12<br><span class="sub">24 déposés</span></td><td>lun. 22/12, 9 h</td><td>70 par passage<br><span class="sub">3 playlists suivies</span></td><td class="r"><span class="btn">Lancer</span> <a class="link" style="margin-left:8px">Détail ▴</a></td></tr>
+          <tr class="detail"><td colspan="6" style="padding-left:16px"><div class="two">
+            <div>
+              <div class="pl row"><span><a>Que faire ? ↗</a><small>n° 90421 · 1 141 morceaux · 4 déposés le 15/12</small></span><a class="link">Retirer</a></div>
+              <div class="pl row"><span><a>Coups de cœur ↗</a><small>n° 77310 · 433 morceaux · 11 déposés le 15/12</small></span><a class="link">Retirer</a></div>
+              <div class="pl row"><span><a>Coups de cœur ↗</a><small>n° 85502 · 517 morceaux · 9 déposés le 15/12</small></span><a class="link">Retirer</a></div>
+            </div>
+            <div><p class="sub" style="margin-bottom:6px">Suivre une playlist</p>
+              <div class="input">Lien ou identifiant Deezer</div>
+              <div style="margin-top:8px;display:flex;gap:8px"><span class="btn dis">Suivre</span><span class="btn dis">Vérifier</span></div>
+              <p class="sub" style="margin-top:14px"><span class="warn">1 candidat sans fans.</span> <a class="link">Relire les fans</a></p>
+            </div></div></td></tr>
+          <tr><td class="n" style="padding-left:16px"><img class="lg" src="logos/youtube-logo.png" alt="YouTube"> <span class="kind">clips</span></td><td><span class="dot ok"></span>Ouvert</td><td>aujourd'hui<br><span class="sub">0 trouvé</span></td><td>demain, matin</td><td>recherche auto<br><span class="sub">0 recherche du jour</span></td><td class="r"><span class="btn">Chercher</span> <a class="link" style="margin-left:8px">Détail ▾</a></td></tr>
+          <tr><td class="n" style="padding-left:16px"><span style="color:var(--color-sky)">Contributeurs</span></td><td><span class="dot ok"></span>Ouvert</td><td>8 propositions<br><span class="sub">cette semaine</span></td><td>au fil de l'eau</td><td>plafond 50<br><span class="sub">1 au vote, 3 contributeurs</span></td><td class="r"><a class="link">Joueurs ›</a> <a class="link" style="margin-left:8px">Détail ▾</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><h2>Pool par années</h2><span class="sub warn">Il manque surtout 2020-2022 (16 points)</span></div>
+      <div class="bands">
+        <span>≤ 2009</span><span class="track"><span class="fill" style="width:53%"></span><span class="tick" style="left:15%"></span></span><span class="r">53 %</span><span class="sub r">cible 15 %</span>
+        <span>2010-2014</span><span class="track"><span class="fill low" style="width:19%"></span><span class="tick" style="left:25%"></span></span><span class="r">19 %</span><span class="gap">6 points de moins</span>
+        <span>2015-2019</span><span class="track"><span class="fill low" style="width:16%"></span><span class="tick" style="left:30%"></span></span><span class="r">16 %</span><span class="gap">14 points de moins</span>
+        <span>2020-2022</span><span class="track"><span class="fill low" style="width:4%"></span><span class="tick" style="left:20%"></span></span><span class="r">4 %</span><span class="gap">16 points de moins</span>
+        <span>2023 et +</span><span class="track"><span class="fill low" style="width:8%"></span><span class="tick" style="left:10%"></span></span><span class="r">8 %</span><span class="gap">2 points de moins</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ C, bureau ============================ -->
+<div class="label" id="c-label">C. B plus le fil sources, sas, pool en tête, bureau (1280 px)</div>
+<div class="frame desk" id="c">
+  <div class="rail"><b>Pilotage</b><span>Jour</span><span>Jeu</span><span>Système</span><b>Contenu</b><span>À valider · 7</span><span>Morceaux</span><span>Thèmes</span><span class="on">Sources</span><b>Communauté</b><span>Joueurs</span><span>Audience</span><span>Groupes</span></div>
+  <div class="page">
+    <div><h1>Sources</h1><p class="help">D'où viennent les morceaux proposés. Rien n'entre dans le pool sans ton clic.</p></div>
+
+    <div class="flow">
+      <div class="card"><span class="sub">Sources actives</span><b>3 sur 3</b><span class="sub">dernier dépôt : lun. 15/12</span></div>
+      <span class="arrow">→</span>
+      <div class="card" style="border-color:var(--color-accent-3)"><span class="sub">À valider</span><b class="warn">7</b><a class="link">Ouvrir le sas ›</a></div>
+      <span class="arrow">→</span>
+      <div class="card"><span class="sub">Pool jouable</span><b>N</b><span class="sub">dont 8 % depuis 2023</span></div>
+      <span class="arrow">→</span>
+      <div class="card" style="border-color:var(--color-accent-3)"><span class="sub">Ce qui manque</span><b class="warn">2020-2022</b><span class="sub">16 points sous la cible</span></div>
+    </div>
+
+    <div class="card" style="padding:0">
+      <div style="padding:16px 16px 6px"><h2>Qui alimente le sas</h2></div>
+      <table>
+        <thead><tr><th style="padding-left:16px">Source</th><th>État</th><th>Dernier passage</th><th>Prochain</th><th>Réglage</th><th></th></tr></thead>
+        <tbody>
+          <tr><td class="n" style="padding-left:16px"><img class="lg" src="logos/deezer.svg" alt="Deezer"> <span class="kind">playlists</span></td><td><span class="dot ok"></span>Ouvert</td><td>lun. 15/12<br><span class="sub">24 déposés</span></td><td>lun. 22/12, 9 h</td><td>70 par passage<br><span class="sub">3 playlists suivies</span></td><td class="r"><span class="btn">Lancer</span> <a class="link" style="margin-left:8px">Détail ▾</a></td></tr>
+          <tr><td class="n" style="padding-left:16px"><img class="lg" src="logos/youtube-logo.png" alt="YouTube"> <span class="kind">clips</span></td><td><span class="dot ok"></span>Ouvert</td><td>aujourd'hui<br><span class="sub">0 trouvé</span></td><td>demain, matin</td><td>recherche auto<br><span class="sub">0 recherche du jour</span></td><td class="r"><span class="btn">Chercher</span> <a class="link" style="margin-left:8px">Détail ▾</a></td></tr>
+          <tr><td class="n" style="padding-left:16px"><span style="color:var(--color-sky)">Contributeurs</span></td><td><span class="dot ok"></span>Ouvert</td><td>8 propositions<br><span class="sub">cette semaine</span></td><td>au fil de l'eau</td><td>plafond 50<br><span class="sub">1 au vote, 3 contributeurs</span></td><td class="r"><a class="link">Joueurs ›</a> <a class="link" style="margin-left:8px">Détail ▾</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><h2>Pool par années</h2><span class="sub">Trait blanc : la part visée</span></div>
+      <div class="two">
+        <div class="bands" style="grid-template-columns:90px 1fr 54px">
+          <span>≤ 2009</span><span class="track"><span class="fill" style="width:53%"></span><span class="tick" style="left:15%"></span></span><span class="r">53 %</span>
+          <span>2010-2014</span><span class="track"><span class="fill low" style="width:19%"></span><span class="tick" style="left:25%"></span></span><span class="r">19 %</span>
+          <span>2015-2019</span><span class="track"><span class="fill low" style="width:16%"></span><span class="tick" style="left:30%"></span></span><span class="r">16 %</span>
+          <span>2020-2022</span><span class="track"><span class="fill low" style="width:4%"></span><span class="tick" style="left:20%"></span></span><span class="r">4 %</span>
+          <span>2023 et +</span><span class="track"><span class="fill low" style="width:8%"></span><span class="tick" style="left:10%"></span></span><span class="r">8 %</span>
+        </div>
+        <div style="border-left:1px solid var(--text-sep);padding-left:22px">
+          <p class="sub" style="margin-bottom:8px">Écart à la cible</p>
+          <div class="sets">
+            <div class="row"><span>2020-2022</span><b class="warn">16 points de moins</b></div>
+            <div class="row"><span>2015-2019</span><b class="warn">14 points de moins</b></div>
+            <div class="row"><span>2010-2014</span><b class="warn">6 points de moins</b></div>
+          </div>
+          <p class="sub" style="margin-top:12px">Pour combler : suivre des playlists de ces années, ou chercher dans Morceaux.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ B, téléphone ============================ -->
+<div class="label" id="m-label">B. Une ligne par source, téléphone (375 px)</div>
+<div class="wrap" style="margin:0 24px 40px">
+  <div class="frame phone" id="m1" style="margin:0">
+    <div><h1 style="font-size:22px">Sources</h1><p class="help">D'où viennent les morceaux proposés.</p></div>
+    <div class="card mcard">
+      <div class="row"><h2><img class="lg" src="logos/deezer.svg" alt="Deezer"> <span class="kind">playlists</span></h2><span class="pill"><span class="dot ok"></span>Ouvert</span></div>
+      <div class="mrow"><span>Dernier passage</span><span>lun. 15/12, 24 déposés</span></div>
+      <div class="mrow"><span>Prochain</span><span>lun. 22/12, 9 h</span></div>
+      <div class="mrow"><span>Réglage</span><span>70 par passage, 3 playlists</span></div>
+      <div class="row" style="margin-top:4px"><span class="btn" style="min-height:44px">Lancer</span><a class="link" style="min-height:44px;display:inline-flex;align-items:center">Détail ▾</a></div>
+    </div>
+    <div class="card mcard">
+      <div class="row"><h2><img class="lg" src="logos/youtube-logo.png" alt="YouTube"> <span class="kind">clips</span></h2><span class="pill"><span class="dot ok"></span>Ouvert</span></div>
+      <div class="mrow"><span>Dernier passage</span><span>aujourd'hui, 0 trouvé</span></div>
+      <div class="mrow"><span>Prochain</span><span>demain, matin</span></div>
+      <div class="row" style="margin-top:4px"><span class="btn" style="min-height:44px">Chercher</span><a class="link" style="min-height:44px;display:inline-flex;align-items:center">Détail ▾</a></div>
+    </div>
+    <div class="card mcard">
+      <div class="row"><h2><span style="color:var(--color-sky)">Contributeurs</span></h2><span class="pill"><span class="dot ok"></span>Ouvert</span></div>
+      <div class="mrow"><span>Cette semaine</span><span>8 propositions</span></div>
+      <div class="mrow"><span>Réglage</span><span>plafond 50, 1 au vote</span></div>
+      <div class="row" style="margin-top:4px"><a class="link" style="min-height:44px;display:inline-flex;align-items:center">Joueurs ›</a><a class="link" style="min-height:44px;display:inline-flex;align-items:center">Détail ▾</a></div>
+    </div>
+  </div>
+  <div class="frame phone" id="m2" style="margin:0">
+    <div class="card mcard">
+      <div class="row"><h2>Pool par années</h2></div>
+      <p class="sub warn">Il manque surtout 2020-2022 (16 points)</p>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">
+        <div><div class="row" style="font-size:13px"><span>≤ 2009</span><span class="sub">53 % · cible 15 %</span></div><span class="track" style="display:block;margin-top:6px"><span class="fill" style="width:53%"></span><span class="tick" style="left:15%"></span></span></div>
+        <div><div class="row" style="font-size:13px"><span>2010-2014</span><span class="sub">19 % · <span class="warn">6 de moins</span></span></div><span class="track" style="display:block;margin-top:6px"><span class="fill low" style="width:19%"></span><span class="tick" style="left:25%"></span></span></div>
+        <div><div class="row" style="font-size:13px"><span>2015-2019</span><span class="sub">16 % · <span class="warn">14 de moins</span></span></div><span class="track" style="display:block;margin-top:6px"><span class="fill low" style="width:16%"></span><span class="tick" style="left:30%"></span></span></div>
+        <div><div class="row" style="font-size:13px"><span>2020-2022</span><span class="sub">4 % · <span class="warn">16 de moins</span></span></div><span class="track" style="display:block;margin-top:6px"><span class="fill low" style="width:4%"></span><span class="tick" style="left:20%"></span></span></div>
+        <div><div class="row" style="font-size:13px"><span>2023 et +</span><span class="sub">8 % · <span class="warn">2 de moins</span></span></div><span class="track" style="display:block;margin-top:6px"><span class="fill low" style="width:8%"></span><span class="tick" style="left:10%"></span></span></div>
+      </div>
+    </div>
+    <div class="card mcard">
+      <div class="row"><h2><img class="lg" src="logos/deezer.svg" alt="Deezer"> <span class="kind">détail</span></h2><a class="link">Replier ▴</a></div>
+      <div class="pl row"><span><a>Que faire ? ↗</a><small>n° 90421 · 1 141 morceaux · 4 déposés</small></span><a class="link" style="min-height:44px;display:inline-flex;align-items:center">Retirer</a></div>
+      <div class="pl row"><span><a>Coups de cœur ↗</a><small>n° 77310 · 433 morceaux · 11 déposés</small></span><a class="link" style="min-height:44px;display:inline-flex;align-items:center">Retirer</a></div>
+      <div class="pl row"><span><a>Coups de cœur ↗</a><small>n° 85502 · 517 morceaux · 9 déposés</small></span><a class="link" style="min-height:44px;display:inline-flex;align-items:center">Retirer</a></div>
+      <div class="input" style="height:48px">Lien ou identifiant Deezer</div>
+      <div style="display:flex;gap:8px"><span class="btn dis" style="min-height:44px">Suivre</span><span class="btn dis" style="min-height:44px">Vérifier</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

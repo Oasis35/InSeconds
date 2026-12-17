@@ -4,11 +4,11 @@ import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '
 import { toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
 import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
-import { GroupAlert } from '../domain/group-alert';
+import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
@@ -46,13 +46,13 @@ export class PlaylistsApi {
     return this.write(() => firstValueFrom(this.client.createHandMadePlaylistChallenge({ title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] })));
   }
 
-  /** Les défis de groupe ouverts du joueur (ses groupes seulement) ; `null` si la lecture échoue : le bloc reste caché. */
+  /** Les défis de groupe du joueur (ses groupes seulement : ouverts, envoyés par lui, terminés depuis moins de 7 jours) ; `null` si la lecture échoue : le bloc reste caché. */
   async groupChallenges(): Promise<readonly GroupAlert[] | null> {
     try {
       const response = await firstValueFrom(this.client.getPlaylistGroupChallenges());
       return response.challenges.map(c => ({
         code: c.code, title: c.title, creatorPseudo: c.creatorPseudo ?? null, groupName: c.groupName, memberCount: c.memberCount, playedCount: c.playedCount,
-        myScore: c.myScore ?? null, myRank: c.myRank ?? null,
+        myScore: c.myScore ?? null, myRank: c.myRank ?? null, groupId: c.groupId, isMine: c.isMine, isActive: c.isActive, expiresAt: new Date(c.expiresAt), endedAt: c.endedAt ? new Date(c.endedAt) : null,
       }));
     } catch {
       return null;
@@ -73,6 +73,29 @@ export class PlaylistsApi {
   async challengeGroup(code: string, groupId: number): Promise<{ readonly kind: 'ok' | PlaylistsRefusal | 'error' }> {
     try {
       await firstValueFrom(this.client.openPlaylistGroupChallenge(code, groupId));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: (await refusalOf(error)) ?? 'error' };
+    }
+  }
+
+  /** Le détail d'un défi de groupe, pour tout membre du groupe (les dates arrivent en texte JSON : le client généré ne les convertit pas) ; `null` si la lecture échoue ou si le défi n'est plus suivable : la feuille le dit. */
+  async groupChallengeDetail(code: string, groupId: number): Promise<GroupChallengeDetail | null> {
+    try {
+      const detail = await firstValueFrom(this.client.getPlaylistGroupChallengeDetail(code, groupId));
+      return {
+        groupName: detail.groupName, expiresAt: new Date(detail.expiresAt), endedAt: detail.endedAt ? new Date(detail.endedAt) : null, isActive: detail.isActive, isMine: detail.isMine, memberCount: detail.memberCount, playedCount: detail.playedCount,
+        members: detail.members?.map(m => ({ pseudo: m.pseudo, played: m.played, score: m.score ?? null, isMe: m.isMe })) ?? null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /** « Annuler le défi » : le créateur clôt le défi de son groupe avant la fin prévue. Sans effet sur un défi déjà clos. */
+  async endGroupChallenge(code: string, groupId: number): Promise<{ readonly kind: 'ok' | PlaylistsRefusal | 'error' }> {
+    try {
+      await firstValueFrom(this.client.endPlaylistGroupChallenge(code, groupId));
       return { kind: 'ok' };
     } catch (error) {
       return { kind: (await refusalOf(error)) ?? 'error' };

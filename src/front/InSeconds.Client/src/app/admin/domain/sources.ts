@@ -1,3 +1,5 @@
+import { ContributionsSummary } from './contributions';
+
 /** Une playlist Deezer suivie par les suggestions du sas. */
 export interface FollowedPlaylist {
   playlistId: number;
@@ -84,4 +86,53 @@ export function biggestShortfall(pool: PoolBalance): PoolBand | null {
 /** Une source demande un coup d'œil : une playlist suivie que la tâche n'a jamais lue (le point d'alerte du bouton « Sources »). */
 export function sourcesNeedAttention(sources: Pick<Sources, 'playlists'>): boolean {
   return sources.playlists.some(p => p.lastReadAt === null);
+}
+
+/** Une tranche sous sa cible : de combien de points. */
+export interface PoolShortfall {
+  band: PoolBand;
+  gap: number;
+}
+
+/** Les tranches qui manquent (écart d'au moins `SHORTFALL_MIN_POINTS`), la plus en retard d'abord ; vide : le pool est équilibré (ou vide). */
+export function poolShortfalls(pool: PoolBalance): PoolShortfall[] {
+  if (pool.total === 0) return [];
+  return pool.bands
+    .map(band => ({ band, gap: band.targetPercent - band.percent }))
+    .filter(entry => entry.gap >= SHORTFALL_MIN_POINTS)
+    .sort((a, b) => b.gap - a.gap);
+}
+
+/** Comment écrire une tranche en toutes lettres : « ≤ 2009 », « 2010-2014 » ou « 2023+ ». */
+export function bandText(band: Pick<PoolBand, 'from' | 'to'>): string {
+  switch (bandShape(band)) {
+    case 'upTo':
+      return `≤ ${band.to}`;
+    case 'from':
+      return `${band.from}+`;
+    default:
+      return `${band.from}-${band.to}`;
+  }
+}
+
+/** Le dernier passage des suggestions Deezer, d'après les playlists : le jour le plus récent où l'une a été lue, et ce que les playlists lues ce jour-là ont déposé ; `null` : rien n'a jamais été lu. */
+export function lastDeezerPass(playlists: readonly Pick<FollowedPlaylist, 'lastReadAt' | 'lastAdded'>[]): { date: Date; added: number } | null {
+  const read = playlists.filter((p): p is { lastReadAt: Date; lastAdded: number | null } => p.lastReadAt !== null);
+  if (read.length === 0) return null;
+  const day = (d: Date): string => d.toISOString().slice(0, 10);
+  const latest = read.reduce((max, p) => (p.lastReadAt > max ? p.lastReadAt : max), read[0].lastReadAt);
+  const sameDay = read.filter(p => day(p.lastReadAt) === day(latest));
+  return { date: latest, added: sameDay.reduce((sum, p) => sum + (p.lastAdded ?? 0), 0) };
+}
+
+/** Combien de sources alimentent le sas sur celles que l'écran montre : Deezer (interrupteur des suggestions), YouTube (clé présente et interrupteur ouvert) et, si sa lecture a réussi, les contributeurs. */
+export function countActiveSources(sources: Pick<Sources, 'enabled' | 'youtube'>, contributions: Pick<ContributionsSummary, 'enabled'> | null): { active: number; total: number } {
+  const states = [sources.enabled, sources.youtube.configured && sources.youtube.enabled];
+  if (contributions) states.push(contributions.enabled);
+  return { active: states.filter(Boolean).length, total: states.length };
+}
+
+/** Les playlists suivies que la tâche n'a jamais lues. */
+export function neverReadCount(playlists: readonly Pick<FollowedPlaylist, 'lastReadAt'>[]): number {
+  return playlists.filter(p => p.lastReadAt === null).length;
 }

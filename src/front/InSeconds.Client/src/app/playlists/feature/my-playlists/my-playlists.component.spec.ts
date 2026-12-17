@@ -6,6 +6,7 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import { flushMicrotasks } from '../../../core/testing/settle';
 import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
 import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { GroupAlert } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from './my-playlists.component';
 
@@ -19,9 +20,10 @@ describe('MyPlaylistsComponent', () => {
   let sheets: unknown[];
   let answer: boolean | undefined;
 
-  function render(playlists: MyPlaylist[]) {
+  function render(playlists: MyPlaylist[], alerts: GroupAlert[] = [], initialTab: 'playlists' | 'groups' = 'playlists', seen: string | null = null) {
     api = new FakePlaylistsApi();
     storage = new MemoryStoragePort();
+    if (seen !== null) storage.set('inseconds.playlists.groupSeen', seen);
     opened = [];
     sheets = [];
     answer = true;
@@ -29,6 +31,8 @@ describe('MyPlaylistsComponent', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(MyPlaylistsComponent);
     fixture.componentRef.setInput('playlists', playlists);
+    fixture.componentRef.setInput('alerts', alerts);
+    fixture.componentRef.setInput('initialTab', initialTab);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const settle = async () => { await flushMicrotasks(); await fixture.whenStable(); fixture.detectChanges(); };
@@ -199,5 +203,62 @@ describe('MyPlaylistsComponent', () => {
 
     expect(buttons[0].style.background).toContain('accent-3');
     expect(buttons[1].style.background).not.toContain('accent-3');
+  });
+
+  describe('onglet Défis de groupe', () => {
+    const alert = (code: string, extra: Partial<GroupAlert> = {}): GroupAlert => ({
+      code, title: 'Soirée 90s', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore: 3000, myRank: 2,
+      groupId: 1, isMine: true, isActive: true, expiresAt: new Date('2026-12-20T00:00:00Z'), endedAt: null, ...extra,
+    });
+
+    it('sans défi de groupe, pas de puces', () => {
+      const { el } = render(many(2));
+      expect(el.querySelector('[data-testid="tab-groups"]')).toBeNull();
+    });
+
+    it('ouvre sur « Playlists » par défaut, et « Défis de groupe » montre les défis par sections', async () => {
+      const { el, click } = render(many(2), [alert('S'), alert('E', { isActive: false, endedAt: new Date('2026-12-16T00:00:00Z') })]);
+      expect(el.querySelectorAll('[data-testid="mine-row"]')).toHaveLength(2);
+      expect(el.querySelector('[data-testid="group-challenges"]')).toBeNull();
+
+      await click('tab-groups');
+
+      expect(el.querySelectorAll('[data-testid="mine-row"]')).toHaveLength(0);
+      expect(el.querySelectorAll('[data-testid="group-section"]')).toHaveLength(2);
+      expect(el.querySelectorAll('[data-testid="group-row"]')).toHaveLength(2);
+    });
+
+    it('sans aucune playlist mais avec des défis, ouvre directement sur « Défis de groupe »', () => {
+      const { el } = render([], [alert('S')]);
+      expect(el.querySelector('[data-testid="group-challenges"]')).not.toBeNull();
+    });
+
+    it('arrive sur « Défis de groupe » quand la page le demande (« Suivre le défi »)', () => {
+      const { el } = render(many(2), [alert('S')], 'groups');
+      expect(el.querySelector('[data-testid="group-challenges"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="mine-row"]')).toBeNull();
+    });
+
+    it('un défi envoyé ouvre la feuille de suivi, un défi reçu à jouer ouvre son lien', async () => {
+      const { el, click } = render(many(1), [alert('S'), alert('P', { isMine: false, myScore: null, myRank: null })], 'groups');
+      await click('tab-groups');
+      const links = el.querySelectorAll<HTMLElement>('[data-testid="group-row-open"]');
+
+      expect(links[0].tagName).toBe('A');
+      expect(links[0].getAttribute('href')).toBe('/p/P');
+      links[1].click();
+      expect(sheets).toEqual([{ code: 'S', groupId: 1, groupName: 'Les Bleus', title: 'Soirée 90s' }]);
+    });
+
+    it('du neuf (un joueur de plus) allume la puce, et l\'ouvrir l\'éteint', async () => {
+      const { el, click, settle } = render(many(1), [alert('S', { playedCount: 3 })], 'playlists', JSON.stringify({ 'S:1': { played: 2, ended: false } }));
+      await settle();
+      expect(el.querySelector('[data-testid="tab-groups-new"]')).not.toBeNull();
+
+      await click('tab-groups');
+
+      expect(el.querySelector('[data-testid="tab-groups-new"]')).toBeNull();
+      expect(el.querySelector('[data-testid="group-row-new"]')).not.toBeNull();
+    });
   });
 });
