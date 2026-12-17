@@ -375,20 +375,30 @@ function toPreviewState(status: string): PreviewState {
   return status === 'available' || status === 'missing' ? status : 'unknown';
 }
 
+/** Une date telle que le client généré l'annonce (`Date`) et telle que le JSON la livre (texte ISO), ou absente. */
+type ApiDate = Date | string | undefined | null;
+
 /** Le client annonce un `Date`, le JSON livre un jour en texte (`2026-10-05`) : on garde le jour, sans fuseau. */
-function toDay(value: Date | string | undefined | null): string | null {
+function toDay(value: ApiDate): string | null {
   if (value === undefined || value === null) return null;
   return (typeof value === 'string' ? value : value.toISOString()).slice(0, 10);
 }
 
 /** Le client annonce un `Date`, le JSON livre un instant en texte ISO : on garde le texte. */
-function toInstant(value: Date | string | undefined | null): string | null {
+function toInstant(value: ApiDate): string | null {
   if (value === undefined || value === null) return null;
   return typeof value === 'string' ? value : value.toISOString();
 }
 
+/** Le client annonce un `Date`, le JSON livre un instant en texte ISO : on rend un vrai `Date` (le domaine le compare et l'écrit en jour), ou `null` si la valeur est absente ou illisible : un `Invalid Date` ferait planter le rendu de l'écran. */
+function toDate(value: ApiDate): Date | null {
+  if (value === undefined || value === null) return null;
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 function toFollowedPlaylist(p: FollowedPlaylistItem): FollowedPlaylist {
-  return { playlistId: p.playlistId, title: p.title, trackCount: p.trackCount, lastReadAt: p.lastReadAt ?? null, lastAdded: p.lastAdded ?? null };
+  return { playlistId: p.playlistId, title: p.title, trackCount: p.trackCount, lastReadAt: toDate(p.lastReadAt), lastAdded: p.lastAdded ?? null };
 }
 
 function toCheckedPlaylist(p: ApiCheckedPlaylist): CheckedPlaylist {
