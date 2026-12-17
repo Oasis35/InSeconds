@@ -15,11 +15,10 @@ import { SourcesFlowComponent } from '../../ui/sources/sources-flow/sources-flow
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 
 /**
- * `/admin/sources` (l'onglet « Sources » de Contenu) : ce qui remplit le sas tout seul, **regroupé par source**. En tête, la répartition du pool par années face à une
- * cible (le pool n'est pas une source), puis un groupe par source, dans l'ordre de la carte du sas : les contributeurs (leur état, leurs compteurs et les morceaux au vote), puis Deezer (son logo
- * officiel en intitulé) : les playlists suivies (coller un lien ou un identifiant, vérifier, suivre, retirer), les suggestions (leur état, « Lancer
- * maintenant ») et les fans des artistes (« Relire les fans » pour les candidats d'avant). Puis YouTube (son logo en intitulé) : la tuile des clips, l'état de ses deux interrupteurs (en lecture seule) et « Chercher les clips maintenant ». Une source de plus sera un groupe de plus.
- * **Aucun réglage ne se modifie ici** : chaque tuile renvoie à la page Réglages (`settings-link`). Rien n'entre dans le pool sans le clic de l'admin dans « À valider ».
+ * `/admin/sources` (l'onglet « Sources » de Contenu) : d'où viennent les morceaux du sas. En tête, le fil (sources ouvertes, morceaux à valider, pool, ce qui manque), puis le
+ * tableau « Qui alimente le sas » : une ligne par source (Deezer, YouTube, Contributeurs) avec son état, son dernier passage, son réglage en lecture seule, son action et un
+ * « Détail » replié (playlists suivies et fans pour Deezer, interrupteurs pour YouTube, votes pour les contributeurs). En bas, le pool par années face à sa cible. Une source de plus
+ * sera une ligne de plus. **Aucun réglage ne se modifie ici** : chaque détail renvoie à la page Réglages. Rien n'entre dans le pool sans le clic de l'admin dans « À valider ».
  */
 @Component({
   selector: 'app-sources-page',
@@ -136,8 +135,8 @@ import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.
                         <p role="alert" class="mt-2 text-xs" style="color:var(--text-error)" data-testid="playlist-error">{{ key | translate }}</p>
                       }
                       <div class="mt-3 flex flex-wrap gap-2">
-                        <button type="button" appButton size="sm" [disabled]="store.busy() || input().trim() === ''" (click)="follow()" data-testid="playlist-follow">{{ 'admin.sasSources.playlists.follow' | translate }}</button>
-                        <button type="button" appButton variant="neutral" size="sm" [disabled]="store.busy() || input().trim() === ''" (click)="check()" data-testid="playlist-check">{{ 'admin.sasSources.playlists.check' | translate }}</button>
+                        <button type="button" appButton size="sm" class="min-h-11" [disabled]="store.busy() || input().trim() === ''" (click)="follow()" data-testid="playlist-follow">{{ 'admin.sasSources.playlists.follow' | translate }}</button>
+                        <button type="button" appButton variant="neutral" size="sm" class="min-h-11" [disabled]="store.busy() || input().trim() === ''" (click)="check()" data-testid="playlist-check">{{ 'admin.sasSources.playlists.check' | translate }}</button>
                       </div>
                     }
                   </div>

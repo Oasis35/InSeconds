@@ -47,7 +47,7 @@ describe('SourcesPage', () => {
 
       expect(q('flow-sources-value').textContent).toContain('flow.sourcesValue');
       expect(q('flow-pool-value').textContent).toBe('100');
-      expect(q('flow-missing-value').textContent).toBe('2020-2022');
+      expect(q('flow-missing-value').textContent).toContain('balance.band.range');
     });
 
     it('lit le nombre de candidats du sas dans les effectifs de l\'admin', async () => {

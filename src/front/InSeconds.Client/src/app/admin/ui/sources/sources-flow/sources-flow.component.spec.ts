@@ -33,9 +33,9 @@ describe('SourcesFlowComponent', () => {
   it('met en ambre le sas qui attend et la tranche qui manque, avec l\'écart en points', async () => {
     await render({ toValidate: 7, worst: shortfall });
 
-    expect(el('flow-validate')!.classList.contains('attention')).toBe(true);
-    expect(el('flow-missing')!.classList.contains('attention')).toBe(true);
-    expect(el('flow-missing-value')!.textContent).toBe('2020-2022');
+    expect(el('flow-validate')!.style.borderColor).toContain('--color-accent-3');
+    expect(el('flow-missing')!.style.borderColor).toContain('--color-accent-3');
+    expect(el('flow-missing-value')!.textContent).toContain('balance.band.range');
     expect(el('flow-missing-sub')!.textContent).toContain('flow.missingSub');
   });
 
@@ -43,8 +43,8 @@ describe('SourcesFlowComponent', () => {
     await render({ toValidate: null, worst: null });
 
     expect(el('flow-validate-value')!.textContent).toBe('-');
-    expect(el('flow-validate')!.classList.contains('attention')).toBe(false);
-    expect(el('flow-missing')!.classList.contains('attention')).toBe(false);
+    expect(el('flow-validate')!.style.borderColor).toContain('--border-subtle');
+    expect(el('flow-missing')!.style.borderColor).toContain('--border-subtle');
     expect(el('flow-missing-value')!.textContent).toContain('flow.balanced');
     expect(el('flow-sources-sub')!.textContent).toContain('flow.noPass');
   });
