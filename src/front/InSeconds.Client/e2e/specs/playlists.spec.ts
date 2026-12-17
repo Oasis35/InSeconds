@@ -279,4 +279,32 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('new-challenge-guest')).toBeVisible();
     await expect(page.getByTestId('new-challenge-input')).toHaveCount(0);
   });
+
+  test('un créateur défie son groupe, suit le défi dans « Tes playlists », terminé d\'office quand tout le groupe a joué', async ({ page, api }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    // Un groupe dont il est membre.
+    await page.goto('/ranking/new');
+    await page.getByTestId('new-group-name').fill('Les copains');
+    await page.getByTestId('new-group-submit').click();
+    await expect(page).toHaveURL(/\/ranking\?group=\d+$/);
+
+    // Il joue son défi, puis le propose à son groupe : « Suivre le défi » mène à l'onglet des défis de groupe.
+    await page.goto('/playlists/new');
+    await page.getByTestId('row-play').click();
+    await playTracks(new BlindRoundPage(page), 5);
+    await page.getByTestId('play-group-challenge').click();
+    await expect(page.getByTestId('play-group-sent')).toBeVisible();
+    await page.getByTestId('play-group-follow').click();
+    await expect(page).toHaveURL(/\/playlists\/new\?vue=defis$/);
+    await expect(page.getByTestId('tab-groups')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('group-row')).toHaveCount(1);
+
+    // Seul membre du groupe et déjà passé par la partie : le défi est terminé d'office (tout le groupe a joué), listé parmi les terminés.
+    // La feuille s'ouvre quand même (qui a joué, son score) et n'offre plus d'annulation.
+    await expect(page.getByTestId('group-section')).toHaveCount(1);
+    await page.getByTestId('group-row-open').click();
+    await expect(page.getByTestId('group-sheet-member')).toHaveCount(1);
+    await expect(page.getByTestId('group-sheet-cancel')).toHaveCount(0);
+  });
 });

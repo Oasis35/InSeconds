@@ -74,6 +74,10 @@ public class GroupChallengeTests(PostgresFixture postgres) : IAsyncLifetime
     private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<ProblemDetails>(Ct))!.Extensions["code"]?.ToString();
 
+    private Task FinishAsync(Gamer who, int sessionId, int score) =>
+        _game.Api.ExecuteAsync($"INSERT INTO playlists.play_sessions (id, player_id, challenge_id, status, started_at, ended_at, total_score, total_listened_seconds) " +
+            $"SELECT {sessionId}, '{who.Id}', id, 1, now(), now(), {score}, 3 FROM playlists.playlist_challenges WHERE code = '{_code}'");
+
     private Task<int> CountAsync(string where = "true") => _game.Api.ScalarAsync<int>($"SELECT count(*)::int FROM playlists.group_challenges WHERE {where}");
 
     [Fact]
@@ -143,6 +147,26 @@ public class GroupChallengeTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, busy.StatusCode);
         Assert.Equal("playlists.group_challenge_active", await CodeOfAsync(busy));
         Assert.Equal(HttpStatusCode.OK, otherGroup.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnDefiQueToutLeGroupeAJoue_EstTermine_LeGroupeEnRecoitUnAutreTouteDeSuite()
+    {
+        await OpenAsync(_alice, Bleus);
+        var second = await AddChallengeAsync(_alice.Id);
+        await FinishAsync(_alice, 9101, 4000);
+        // Bob n'a pas joué : le groupe reste occupé (la date de fin est le filet).
+        Assert.Equal(HttpStatusCode.Conflict, (await OpenAsync(_alice, Bleus, second)).StatusCode);
+
+        await FinishAsync(_bob, 9102, 3000);
+        var groups = await _alice.Client.GetFromJsonAsync<CreatorGroupsResponse>($"/api/playlists/{second}/groups", Ct);
+        var next = await OpenAsync(_alice, Bleus, second);
+
+        Assert.False(groups!.Groups.Single(g => g.GroupId == Bleus).Busy);
+        Assert.Equal(HttpStatusCode.OK, next.StatusCode);
+        // Le premier est clos à l'ouverture du suivant : il n'y a toujours qu'un défi ouvert par groupe.
+        Assert.Equal(1, await CountAsync($"group_id = {Bleus} AND ended_at IS NULL"));
+        Assert.Equal(1, await CountAsync($"group_id = {Bleus} AND ended_at IS NOT NULL"));
     }
 
     [Fact]

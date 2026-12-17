@@ -1,6 +1,30 @@
 <section class="p-[18px]" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium);backdrop-filter:var(--blur-tile)" data-testid="my-playlists">
   <h2 class="mb-2 text-xl font-bold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.mine.title' | translate }}</h2>
 
+  @if (alerts().length > 0) {
+    <div class="mb-2 flex flex-wrap items-center gap-2" role="tablist">
+      <button type="button" role="tab" class="min-h-11 rounded-full px-4 text-sm font-semibold" data-testid="tab-playlists" [attr.aria-selected]="tab() === 'playlists'"
+              [style.color]="tab() === 'playlists' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.border]="tab() === 'playlists' ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'"
+              (click)="setTab('playlists')">{{ 'playlists.follow.tabPlaylists' | translate }}</button>
+      <button type="button" role="tab" class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold" data-testid="tab-groups" [attr.aria-selected]="tab() === 'groups'"
+              [style.color]="tab() === 'groups' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.border]="tab() === 'groups' ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'"
+              (click)="setTab('groups')">
+        @if (groupNews()) {
+          <span class="size-2 rounded-full" style="background:var(--color-accent-2)" data-testid="tab-groups-new" [attr.aria-label]="'playlists.follow.new' | translate"></span>
+        }
+        {{ 'playlists.follow.tabGroups' | translate }}
+        @if (toPlayCount() > 0) {
+          <span class="inline-flex size-[22px] items-center justify-center rounded-full text-[13px] font-bold text-white" style="background:var(--color-violet)" data-testid="tab-groups-toplay"
+                [attr.aria-label]="'playlists.follow.toPlayBadge' | translate: { count: toPlayCount() }">{{ toPlayCount() }}</span>
+        }
+      </button>
+    </div>
+  }
+
+  @if (tab() === 'groups') {
+    <app-group-challenges [alerts]="alerts()" [seen]="seenBefore()" [endedLimit]="3" (changed)="groupsChanged.emit()" />
+  } @else {
+
   @if (issues() > 0) {
     <div class="mb-2 flex flex-wrap items-center gap-2">
       <button type="button" class="min-h-11 rounded-full px-4 text-sm font-semibold" data-testid="chip-all" [attr.aria-pressed]="view() === 'all'"
@@ -40,5 +64,6 @@
   }
   @if (error(); as key) {
     <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert" data-testid="mine-error">{{ key | translate }}</p>
+  }
   }
 </section>

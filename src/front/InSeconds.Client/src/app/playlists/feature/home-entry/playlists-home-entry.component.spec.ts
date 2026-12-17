@@ -7,6 +7,7 @@ import { flushMicrotasks } from '../../../core/testing/settle';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { CHALLENGE, FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
 import { GroupAlert } from '../../domain/group-alert';
+import { GROUP_SEEN_KEY } from '../../data-access/group-news';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { GROUP_ALERT_COLLAPSED_KEY } from './playlists-home-entry.component';
@@ -17,11 +18,14 @@ describe('PlaylistsHomeEntryComponent', () => {
   const player = (permissions: string[]) => ({ id: 'p1', pseudo: 'Alice', email: 'a@example.com', isGuest: false, isAdmin: false, permissions });
   const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n), announcedTracks: null, truncatedAt: null, gone: false });
 
-  const alert = (code: string, myScore: number | null = null): GroupAlert =>
-    ({ code, title: 'Soirée 90s', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore, myRank: myScore === null ? null : 2 });
+  const alert = (code: string, myScore: number | null = null, extra: Partial<GroupAlert> = {}): GroupAlert => ({
+    code, title: 'Soirée 90s', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore, myRank: myScore === null ? null : 2,
+    groupId: 1, isMine: false, isActive: true, expiresAt: new Date('2026-12-20T00:00:00Z'), endedAt: null, ...extra,
+  });
 
   afterEach(() => {
     localStorage.removeItem(GROUP_ALERT_COLLAPSED_KEY);
+    localStorage.removeItem(GROUP_SEEN_KEY);
     // Le presse-papiers simulé par un test ne doit pas gêner les suivants (ni les specs du service de copie).
     Reflect.deleteProperty(window.navigator, 'clipboard');
   });
@@ -272,5 +276,42 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile"]')).toBeNull();
     expect(api.groupAlertCalls).toBe(0);
     expect(TestBed.inject(ShellChromeStore).groupChallengePending()).toBe(false);
+  });
+
+  it('l\'icône de suivi n\'apparaît pas pour un défi reçu qu\'il reste à jouer (le bloc violet s\'en charge)', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('A')]);
+    await settle();
+    expect(el.querySelector('[data-testid="group-follow"]')).toBeNull();
+    expect(el.querySelector('[data-testid="group-alert"]')).not.toBeNull();
+  });
+
+  it('l\'icône de suivi apparaît pour un défi envoyé par le joueur, qui n\'est pas du bloc violet', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('S', 3000, { isMine: true })]);
+    await settle();
+    expect(el.querySelector('[data-testid="group-follow"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="group-alert"]')).toBeNull();
+  });
+
+  it('l\'icône est calme à la première vue, puis clignote et dit son nom quand quelqu\'un de plus a joué', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('S', 3000, { isMine: true })]);
+    await settle();
+    expect(el.querySelector('[data-testid="group-follow-label"]')).toBeNull();
+    expect(el.querySelector('[data-testid="group-follow-dot"]')).toBeNull();
+
+    api.groupAlertsOutcome = [alert('S', 3000, { isMine: true, playedCount: 3 })];
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 20_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+
+    expect(el.querySelector('[data-testid="group-follow-label"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="group-follow-dot"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="group-follow"]')?.getAttribute('href')).toBe('/playlists/new');
+  });
+
+  it('garde le bloc violet pour un défi reçu et l\'icône pour le défi envoyé, côte à côte', async () => {
+    const { el, settle } = render(['players.tester'], [make(1)], [alert('A'), alert('S', 3000, { isMine: true })]);
+    await settle();
+    expect(el.querySelectorAll('[data-testid="group-alert-row"]')).toHaveLength(1);
+    expect(el.querySelector('[data-testid="group-follow"]')).not.toBeNull();
   });
 });

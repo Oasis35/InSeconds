@@ -61,6 +61,8 @@
       <app-history-calendar [history]="history" [lang]="language.current()" />
     }
 
+    <app-history-entries />
+
     <a routerLink="/history/daily/a-reecouter" class="flex items-center gap-3.5 px-4 min-h-16 touch-manipulation" data-testid="history-replay"
        style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
       <span aria-hidden="true" class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style="border:1.5px solid var(--color-accent-2);color:var(--color-accent-2)">

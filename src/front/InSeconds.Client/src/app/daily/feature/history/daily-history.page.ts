@@ -6,6 +6,7 @@ import { map } from 'rxjs';
 import { ErrorReportingService } from '../../../core/errors/error-reporting.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
+import { HistoryEntriesComponent } from '../../../core/shell/history-entries/history-entries.component';
 import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
@@ -24,12 +25,12 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
 
 /**
  * L'historique du joueur sur le défi du jour (`/history/daily`, `?mois=aaaa-mm`) : le défi d'aujourd'hui en tête, « Ta semaine » (la semaine dernière, du lundi au dimanche), la carte de son profil d'oreille,
- * le calendrier du mois (une case par jour de défi, qui mène à ses réponses) et l'entrée « À réécouter ». */
+ * le calendrier du mois (une case par jour de défi, qui mène à ses réponses), les entrées des autres domaines (`HISTORY_ENTRIES` : « Défis de groupe ») et l'entrée « À réécouter ». */
 @Component({
   selector: 'app-daily-history-page',
   imports: [
     HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, InstagramLinkComponent, AccountLinkComponent,
-    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent,
+    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent,
   ],
   providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

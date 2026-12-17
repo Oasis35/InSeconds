@@ -1,6 +1,6 @@
 import { CreatedChallenge, LostTrack, SearchHit } from '../../domain/challenge';
 import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
-import { GroupAlert } from '../../domain/group-alert';
+import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
 import { AddOutcome, CreateOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
@@ -33,6 +33,20 @@ export class FakePlaylistsApi {
   groupChallenges(): Promise<readonly GroupAlert[] | null> {
     this.groupAlertCalls++;
     return Promise.resolve(this.groupAlertsOutcome);
+  }
+
+  /** Le suivi d'un défi envoyé ; `null` simule une lecture en échec. */
+  detailOutcome: GroupChallengeDetail | null = null;
+  endOutcome: { readonly kind: 'ok' | 'group_challenge_not_found' | 'error' } = { kind: 'ok' };
+
+  groupChallengeDetail(code: string, groupId: number): Promise<GroupChallengeDetail | null> {
+    this.calls.push(`detail:${code}:${groupId}`);
+    return Promise.resolve(this.detailOutcome);
+  }
+
+  endGroupChallenge(code: string, groupId: number): Promise<{ readonly kind: 'ok' | 'group_challenge_not_found' | 'error' }> {
+    this.calls.push(`end:${code}:${groupId}`);
+    return Promise.resolve(this.endOutcome);
   }
 
   /** Les groupes du créateur de la fin de partie ; `null` simule une lecture en échec. */

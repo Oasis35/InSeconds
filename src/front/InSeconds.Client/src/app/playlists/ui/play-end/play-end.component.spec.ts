@@ -50,6 +50,16 @@ describe('PlayEndComponent', () => {
     expect(q('play-creator-score')?.textContent?.replace(/\D/g, '')).toBe('4100');
   });
 
+  it('après un défi lancé à un groupe, « Suivre le défi » mène à l\'onglet des défis de groupe', () => {
+    const { q } = render({ canRedraw: true, groups: [{ groupId: 7, name: 'Les Bleus', busy: true, proposed: true }] });
+
+    expect(q('play-group-follow')?.getAttribute('href')).toBe('/playlists/new?vue=defis');
+  });
+
+  it('sans défi lancé, pas de « Suivre le défi »', () => {
+    expect(render({ canRedraw: true, groups: [{ groupId: 7, name: 'Les Bleus', busy: false, proposed: false }] }).q('play-group-follow')).toBeNull();
+  });
+
   it('montre le classement du groupe avec les pseudos, le sien en évidence', () => {
     const ranking = [{ pseudo: 'Léa', score: 4800, rank: 1, isMe: false }, { pseudo: 'Bob', score: 4200, rank: 2, isMe: true }];
     const { q, el } = render({ groupChallenge: { groupName: 'Les Bleus', memberCount: 5, playedCount: 2, ranking } });
