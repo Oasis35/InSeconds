@@ -187,8 +187,9 @@ public sealed class EfGroupChallengeStore(InSecondsDbContext db) : IGroupChallen
         // Un seul défi ouvert par groupe (index partiel) : s'il y en avait deux, on garde le plus récent plutôt que d'échouer.
         .GroupBy(g => g.GroupId).ToDictionary(group => group.Key, group => group.OrderByDescending(g => g.CreatedAt).First().ChallengeId);
 
-    public async Task<IReadOnlyList<GroupChallenge>> ListActiveOfGroupsAsync(IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct) =>
-        await db.Set<GroupChallenge>().AsNoTracking().Where(g => groupIds.Contains(g.GroupId) && g.EndedAt == null && g.ExpiresAt > now)
+    public async Task<IReadOnlyList<GroupChallenge>> ListFollowedOfGroupsAsync(IReadOnlyCollection<int> groupIds, DateTimeOffset now, DateTimeOffset endedSince, CancellationToken ct) =>
+        await db.Set<GroupChallenge>().AsNoTracking()
+            .Where(g => groupIds.Contains(g.GroupId) && ((g.EndedAt == null && g.ExpiresAt > now) || (g.EndedAt ?? g.ExpiresAt) >= endedSince))
             .OrderByDescending(g => g.CreatedAt).ToListAsync(ct);
 
     public Task<GroupChallenge?> FindAsync(int challengeId, int groupId, CancellationToken ct) =>

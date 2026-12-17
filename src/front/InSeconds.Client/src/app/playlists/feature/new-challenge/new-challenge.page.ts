@@ -1,6 +1,6 @@
 import { firstValueFrom } from 'rxjs';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -10,7 +10,9 @@ import { PasteFieldComponent } from '../../../ui/paste-field/paste-field.compone
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
+import { GroupNews } from '../../data-access/group-news';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
+import { GroupAlert } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from '../my-playlists/my-playlists.component';
 import { CreatedChallenge, LostTrack, PLAYLIST_INPUT_MAX, isLooping, playWarning, withFound } from '../../domain/challenge';
@@ -42,6 +44,9 @@ export class NewChallengePage {
   private readonly api = inject(PlaylistsApi);
   private readonly launcher = inject(PlaylistLauncher);
   private readonly router = inject(Router);
+  private readonly news = inject(GroupNews);
+  /** « Suivre le défi » de la fin de partie arrive sur l'onglet « Défis de groupe » (`?vue=defis`) ; toute autre arrivée, sur « Playlists ». */
+  protected readonly initialTab: 'playlists' | 'groups' = inject(ActivatedRoute).snapshot.queryParamMap.get('vue') === 'defis' ? 'groups' : 'playlists';
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -62,6 +67,8 @@ export class NewChallengePage {
   protected readonly composing = signal(false);
   /** Les playlists déjà collées : `'loading'` pendant la lecture, vide si le compte n'en a pas (ou si la lecture échoue : le formulaire suffit). */
   protected readonly hub = signal<readonly MyPlaylist[] | 'loading'>('loading');
+  /** Les défis de groupe du joueur (ouverts, envoyés, terminés depuis moins de 7 jours) ; vide si la lecture échoue : pas d'onglet. */
+  protected readonly groupAlerts = signal<readonly GroupAlert[]>([]);
   protected readonly hubPlaylists = computed(() => { const hub = this.hub(); return hub === 'loading' ? [] : hub; });
   protected readonly looping = computed(() => {
     const current = this.challenge();
@@ -158,10 +165,20 @@ export class NewChallengePage {
 
   private hubRequest = 0;
 
+  /** Un défi envoyé vient d'être annulé : on relit les défis tout de suite. */
+  protected reloadGroups(): void {
+    void this.loadHub();
+  }
+
   private async loadHub(): Promise<void> {
     const request = ++this.hubRequest;
-    const view = await this.api.mine();
+    const [view, alerts] = await Promise.all([this.api.mine(), this.api.groupChallenges()]);
     if (request !== this.hubRequest) return;
+    // Même règle que pour les playlists : une relecture qui échoue garde ce qui est affiché.
+    if (alerts !== null) {
+      this.groupAlerts.set(alerts);
+      this.news.sync(alerts);
+    }
     // Une relecture qui échoue (le battement) garde la liste affichée ; seule la première lecture retombe sur le formulaire.
     if (view !== null || this.hub() === 'loading') this.hub.set(view?.playlists ?? []);
     // Le serveur vérifie en silence les playlists pas revues depuis un moment : on relit la liste une fois, le temps qu'il ait fini.

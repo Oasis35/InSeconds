@@ -89,7 +89,7 @@
         }
       </form>
       @if (hubPlaylists().length > 0) {
-        <app-my-playlists [playlists]="hubPlaylists()" />
+        <app-my-playlists [playlists]="hubPlaylists()" [alerts]="groupAlerts()" [initialTab]="initialTab" (groupsChanged)="reloadGroups()" />
       }
     }
   </main>

@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { GroupNews } from '../../data-access/group-news';
 import { RepairMemory } from '../../data-access/repair-memory';
+import { GroupAlert, GroupSeen, followedAlerts, hasNews } from '../../domain/group-alert';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
 import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
+import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
 
 /**
@@ -14,19 +17,36 @@ import { PlaylistLauncher } from '../launch/playlist-launcher';
  */
 @Component({
   selector: 'app-my-playlists',
-  imports: [TranslatePipe, PlaylistRowComponent],
+  imports: [TranslatePipe, PlaylistRowComponent, GroupChallengesComponent],
   providers: [PlaylistLauncher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-playlists.component.html',
 })
 export class MyPlaylistsComponent {
   readonly playlists = input.required<readonly MyPlaylist[]>();
+  /** Les défis de groupe du joueur : sans aucun, il n'y a pas d'onglet. */
+  readonly alerts = input<readonly GroupAlert[]>([]);
+  /** L'onglet ouvert à l'arrivée : « Playlists » par défaut, « Défis de groupe » quand on vient suivre un défi qu'on vient d'envoyer. */
+  readonly initialTab = input<'playlists' | 'groups'>('playlists');
+  /** Un défi envoyé vient d'être annulé : la page relit les défis. */
+  readonly groupsChanged = output<void>();
 
   private readonly launcher = inject(PlaylistLauncher);
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
   private readonly memory = inject(RepairMemory);
   private readonly language = inject(LanguageService);
+  private readonly news = inject(GroupNews);
+
+  /** L'onglet ouvert : celui demandé à l'arrivée, ramené à « Playlists » sans défi ; le choix du joueur tient tant que l'un ou l'autre ne change pas. */
+  protected readonly tab = linkedSignal<boolean, 'playlists' | 'groups'>({
+    source: () => this.alerts().length > 0 && this.initialTab() === 'groups',
+    computation: wantsGroups => (wantsGroups ? 'groups' : 'playlists'),
+  });
+  /** Ce que le joueur avait vu avant d'ouvrir l'onglet « Défis de groupe » : le point violet des lignes se lit dessus. */
+  protected readonly seenBefore = signal<GroupSeen>(this.news.seen());
+  /** Du neuf sur un défi suivi depuis la dernière visite : un point violet sur la puce « Défis de groupe ». */
+  protected readonly groupNews = computed(() => followedAlerts(this.alerts()).some(alert => hasNews(alert, this.news.seen())));
 
   protected readonly repairs = signal<Record<string, RepairState>>(this.memory.read());
   protected readonly view = signal<ListView>('all');
@@ -45,11 +65,24 @@ export class MyPlaylistsComponent {
   protected readonly hidden = computed(() => this.filtered().length - this.visible().length);
 
   constructor() {
+    // Ouvrir l'onglet « Défis de groupe » (au choix ou à l'arrivée par « Suivre le défi ») est la visite : on retient ce qui était vu avant, pour les points des lignes…
+    effect(() => {
+      if (this.tab() === 'groups') untracked(() => this.seenBefore.set(this.news.seen()));
+    });
+    // … puis tout ce qui est listé est vu, et le reste tant que l'onglet reste ouvert.
+    effect(() => {
+      const alerts = this.alerts();
+      if (this.tab() === 'groups') untracked(() => this.news.markSeen(alerts));
+    });
     // Les défis purgés ne laissent pas de trace sur l'appareil.
     effect(() => {
       const codes = this.playlists().map(p => p.code);
       untracked(() => this.repairs.set(this.memory.prune(codes)));
     });
+  }
+
+  protected setTab(tab: 'playlists' | 'groups'): void {
+    this.tab.set(tab);
   }
 
   protected setView(view: ListView): void {

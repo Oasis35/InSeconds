@@ -9,6 +9,9 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 /// </summary>
 public sealed class GroupChallenge
 {
+    /// <summary>Combien de jours un défi de groupe terminé ou clos reste dans le suivi des joueurs du groupe (l'onglet « Défis de groupe » de « Tes playlists »).</summary>
+    public const int FollowedEndedDays = 7;
+
     private GroupChallenge()
     {
     }
@@ -34,6 +37,9 @@ public sealed class GroupChallenge
 
     /// <summary>Actif : ni clos, ni arrivé à sa date de fin. Les parties tardives restent jouables sur le lien, hors du classement du groupe.</summary>
     public bool IsActive(DateTimeOffset now) => EndedAt is null && now < ExpiresAt;
+
+    /// <summary>Quand il s'est terminé : le geste du créateur, sinon sa date de fin une fois arrivée (avant le passage de la tâche de nuit) ; vide tant qu'il est actif.</summary>
+    public DateTimeOffset? EndedOrExpiredAt(DateTimeOffset now) => EndedAt ?? (now >= ExpiresAt ? ExpiresAt : null);
 
     /// <summary>Le créateur le clôt : l'instant de son geste, jamais après la date de fin.</summary>
     public void End(DateTimeOffset now) => EndedAt ??= now < ExpiresAt ? now : ExpiresAt;
@@ -62,8 +68,11 @@ public interface IGroupChallengeStore
     /// <summary>Pour chacun de ces groupes qui en a un, le défi de groupe encore ouvert : son défi (lecture seule). Un groupe n'en a qu'un à la fois.</summary>
     Task<IReadOnlyDictionary<int, int>> ActiveChallengeByGroupAsync(IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Les défis de groupe encore ouverts de ces groupes, le plus récent d'abord (lecture seule).</summary>
-    Task<IReadOnlyList<GroupChallenge>> ListActiveOfGroupsAsync(IReadOnlyCollection<int> groupIds, DateTimeOffset now, CancellationToken ct);
+    /// <summary>
+    /// Les défis de groupe de ces groupes à suivre : les encore ouverts et ceux terminés ou clos (à <c>EndedAt</c>, sinon à leur date de fin) depuis <paramref name="endedSince"/>,
+    /// le plus récent d'abord (lecture seule).
+    /// </summary>
+    Task<IReadOnlyList<GroupChallenge>> ListFollowedOfGroupsAsync(IReadOnlyCollection<int> groupIds, DateTimeOffset now, DateTimeOffset endedSince, CancellationToken ct);
 
     /// <summary>Le défi de groupe de ce défi pour ce groupe (actif ou terminé), suivi, ou <c>null</c>.</summary>
     Task<GroupChallenge?> FindAsync(int challengeId, int groupId, CancellationToken ct);

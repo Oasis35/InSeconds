@@ -110,6 +110,9 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
               {{ 'playlists.end.groupMany' | translate }}
             </button>
           }
+          @if (anyProposed()) {
+            <a routerLink="/playlists/new" [queryParams]="{ vue: 'defis' }" appButton variant="neutral" [block]="true" data-testid="play-group-follow">{{ 'playlists.end.groupFollow' | translate }}</a>
+          }
           @if (groupSend() === 'failed') {
             <p class="text-center text-sm" style="color:var(--text-error)" role="alert" data-testid="play-group-error">{{ 'playlists.end.groupFailed' | translate }}</p>
           }
@@ -181,6 +184,8 @@ export class PlayEndComponent {
   readonly groupChallenge = input<PlayGroupChallenge | null>(null);
   /** Les groupes du créateur (lus en fin de partie) : « Défier Les Bleus » pour un seul, « Défier un groupe » pour plusieurs ; vide : pas de bouton. */
   readonly groups = input<readonly CreatorGroup[]>([]);
+  /** Un défi vient d'être lancé à un des groupes du créateur : « Suivre le défi » mène à l'onglet « Défis de groupe » de « Tes playlists ». */
+  protected readonly anyProposed = computed(() => this.groups().some(group => group.proposed));
   readonly groupSend = input<'idle' | 'sending' | 'busy' | 'failed'>('idle');
   readonly redrawing = input(false);
   readonly redrawFailed = input(false);

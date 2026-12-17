@@ -11,11 +11,12 @@ import { PasteFieldComponent } from '../../../ui/paste-field/paste-field.compone
 import { formatOrdinal } from '../../../ui/format/ordinal';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { SecondsPipe } from '../../../ui/format/seconds.pipe';
+import { GroupNews } from '../../data-access/group-news';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
-import { GroupAlert, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
+import { GroupAlert, blockAlerts, followedAlerts, hasNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
 import { MyPlaylist, relativeDays } from '../../domain/my-playlists';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
@@ -40,6 +41,11 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
   imports: [ButtonComponent, NgTemplateOutlet, RouterLink, TranslatePipe, SecondsPipe, PointsPipe, PasteFieldComponent, PlaylistRowComponent],
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
+  styles: `
+    .follow-news { animation: follow-news 2.4s ease-in-out infinite; }
+    @keyframes follow-news { 50% { box-shadow: 0 0 0 4px rgb(var(--rgb-violet) / 0.28), 0 0 14px rgb(var(--rgb-violet) / 0.7); } }
+    @media (prefers-reduced-motion: reduce) { .follow-news { animation: none; box-shadow: 0 0 0 3px rgb(var(--rgb-violet) / 0.35); } }
+  `,
   template: `
     @if (visible() && !loaded()) {
       <!-- La place de la tuile pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
@@ -52,9 +58,14 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
         @if (recent().length === 0) {
           <div class="flex items-center justify-between gap-2">
             <span class="text-sm text-(--text-muted)">{{ 'playlists.tile.label' | translate }}</span>
-            @if (alerts().length > 0 && collapsed()) {
-              <ng-container *ngTemplateOutlet="alertPill" />
-            }
+            <span class="flex min-w-0 items-center justify-end gap-2">
+              @if (alerts().length > 0 && collapsed()) {
+                <ng-container *ngTemplateOutlet="alertPill" />
+              }
+              @if (followed().length > 0) {
+                <ng-container *ngTemplateOutlet="followIcon" />
+              }
+            </span>
           </div>
           <h2 class="mb-2 mt-2.5 font-(--font-display) text-2xl leading-tight text-(--text-hi)">{{ 'playlists.tile.title' | translate }}</h2>
           <p class="mb-4 text-[15px] leading-snug text-(--text-light)">
@@ -64,9 +75,14 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
         } @else {
           <div class="flex items-center justify-between gap-2">
             <h2 class="font-(--font-display) text-2xl leading-tight text-(--text-hi)">{{ 'playlists.tile.titleMine' | translate }}</h2>
-            @if (alerts().length > 0 && collapsed()) {
-              <ng-container *ngTemplateOutlet="alertPill" />
-            }
+            <span class="flex min-w-0 items-center justify-end gap-2">
+              @if (alerts().length > 0 && collapsed()) {
+                <ng-container *ngTemplateOutlet="alertPill" />
+              }
+              @if (followed().length > 0) {
+                <ng-container *ngTemplateOutlet="followIcon" />
+              }
+            </span>
           </div>
           <div class="mt-1.5" data-testid="playlists-tile-recent">
             @for (playlist of recent(); track playlist.code) {
@@ -142,6 +158,22 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
       </div>
     </ng-template>
 
+    <!-- L'icône de suivi des défis de groupe : calme, elle ouvre « Tes playlists » ; elle clignote et dit son nom quand il y a du neuf. -->
+    <ng-template #followIcon>
+      <a routerLink="/playlists/new" class="flex min-h-11 items-center gap-2" [attr.aria-label]="'playlists.follow.icon' | translate" [attr.title]="'playlists.follow.icon' | translate" data-testid="group-follow">
+        @if (followNews()) {
+          <span class="text-xs font-semibold" style="color:var(--color-violet)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
+        }
+        <span class="relative flex size-9 items-center justify-center rounded-full" style="color:var(--color-violet);border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)"
+              [class.follow-news]="followNews()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+          @if (followNews()) {
+            <span class="absolute -right-0.5 -top-0.5 size-2.5 rounded-full" style="background:var(--color-violet);border:2px solid var(--bg-page)" data-testid="group-follow-dot"></span>
+          }
+        </span>
+      </a>
+    </ng-template>
+
     <ng-template #alertPill>
       <button type="button" class="flex min-h-11 min-w-0 max-w-[60%] items-center" [attr.aria-expanded]="false" [attr.aria-label]="'playlists.groupAlert.open' | translate" data-testid="group-alert-pill" (click)="expand()">
         <span class="inline-flex min-w-0 items-center gap-1.5 rounded-(--radius-button) px-3 py-1 text-xs font-semibold" style="color:var(--color-violet);border:1px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)">
@@ -176,6 +208,7 @@ export class PlaylistsHomeEntryComponent {
   private readonly language = inject(LanguageService);
   private readonly storage = inject(StoragePort);
   private readonly chrome = inject(ShellChromeStore);
+  private readonly news = inject(GroupNews);
   private readonly field = viewChild(PasteFieldComponent);
 
   protected readonly visible = computed(() => this.session.has(PLAYLISTS_TESTER_PERMISSION));
@@ -188,8 +221,13 @@ export class PlaylistsHomeEntryComponent {
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
   protected readonly recent = computed(() => this.all().slice(0, HOME_RECENT_COUNT));
-  /** Les défis de groupe ouverts du joueur, le plus récent d'abord (vide sans groupe, sans défi ou si la lecture échoue : le bloc reste caché). */
-  protected readonly alerts = signal<readonly GroupAlert[]>([]);
+  /** Tous les défis de groupe du joueur, le plus récent d'abord : ouverts, envoyés par lui, terminés depuis moins de 7 jours (vide sans groupe, sans défi ou si la lecture échoue). */
+  private readonly allAlerts = signal<readonly GroupAlert[]>([]);
+  /** Le bloc violet : les défis reçus encore ouverts. */
+  protected readonly alerts = computed(() => blockAlerts(this.allAlerts()));
+  /** L'icône de suivi : il y a un défi à suivre (envoyé, joué ou terminé), et du neuf depuis la dernière visite de l'onglet. */
+  protected readonly followed = computed(() => followedAlerts(this.allAlerts()));
+  protected readonly followNews = computed(() => this.followed().some(alert => hasNews(alert, this.news.seen())));
   private readonly collapsedCodes = signal<readonly string[]>((this.storage.get(GROUP_ALERT_COLLAPSED_KEY) ?? '').split(',').filter(code => code !== ''));
   protected readonly collapsed = computed(() => isCollapsed(this.alerts(), this.collapsedCodes()));
   private readonly pending = computed(() => pendingAlerts(this.alerts()));
@@ -316,7 +354,10 @@ export class PlaylistsHomeEntryComponent {
   private async load(): Promise<void> {
     const [view, alerts] = await Promise.all([this.api.mine(), this.api.groupChallenges()]);
     // Même règle que pour les playlists : une relecture qui échoue garde ce qui est affiché.
-    if (alerts !== null || !this.loaded()) this.alerts.set(alerts ?? []);
+    if (alerts !== null || !this.loaded()) {
+      this.allAlerts.set(alerts ?? []);
+      if (alerts !== null) this.news.sync(alerts);
+    }
     // Une relecture qui échoue (le battement) garde la liste affichée ; seule la première lecture retombe sur le champ.
     if (view !== null || !this.loaded()) this.all.set(view?.playlists ?? []);
     this.loaded.set(true);

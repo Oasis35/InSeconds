@@ -1,8 +1,10 @@
-import { GroupAlert, isCollapsed, pendingAlerts, withCollapsed } from './group-alert';
+import { GroupAlert, blockAlerts, followedAlerts, hasNews, isCollapsed, isToPlay, parseSeen, pendingAlerts, withBaseline, withCollapsed, withSeen } from './group-alert';
 
 describe('group-alert', () => {
-  const alert = (code: string, myScore: number | null = null): GroupAlert =>
-    ({ code, title: 'Soirée', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore, myRank: myScore === null ? null : 1 });
+  const alert = (code: string, myScore: number | null = null, extra: Partial<GroupAlert> = {}): GroupAlert => ({
+    code, title: 'Soirée', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore, myRank: myScore === null ? null : 1,
+    groupId: 1, isMine: false, isActive: true, expiresAt: new Date('2026-12-20T00:00:00Z'), endedAt: null, ...extra,
+  });
 
   it('ne garde à jouer que les défis sans score', () => {
     expect(pendingAlerts([alert('A'), alert('B', 4200)]).map(a => a.code)).toEqual(['A']);
@@ -18,5 +20,50 @@ describe('group-alert', () => {
     expect(withCollapsed(['A'], [alert('A'), alert('B')])).toEqual(['A', 'B']);
     const many = Array.from({ length: 12 }, (_, i) => alert(`C${i}`));
     expect(withCollapsed([], many)).toHaveLength(10);
+  });
+
+  describe('suivi', () => {
+    const mine = alert('M', 3000, { isMine: true });
+    const ended = alert('E', 2000, { isActive: false, endedAt: new Date('2026-12-16T00:00:00Z') });
+    const toPlay = alert('P');
+    const played = alert('J', 4000);
+
+    it('le bloc de la tuile ne montre que les défis reçus encore ouverts', () => {
+      expect(blockAlerts([mine, ended, toPlay, played]).map(a => a.code)).toEqual(['P', 'J']);
+    });
+
+    it('l\'icône de suivi couvre tout sauf ce qu\'il reste à jouer', () => {
+      expect(isToPlay(toPlay)).toBe(true);
+      expect(isToPlay(played)).toBe(false);
+      expect(isToPlay(mine)).toBe(false);
+      expect(followedAlerts([mine, ended, toPlay, played]).map(a => a.code)).toEqual(['M', 'E', 'J']);
+    });
+
+    it('un défi vu pour la première fois n\'est pas du neuf, mais un joueur de plus l\'est', () => {
+      const first = withBaseline({}, [mine]);
+      expect(hasNews(mine, first)).toBe(false);
+      expect(hasNews({ ...mine, playedCount: 3 }, first)).toBe(true);
+    });
+
+    it('un défi qui vient de se terminer est du neuf, une fois', () => {
+      const before = withBaseline({}, [{ ...mine, isActive: true }]);
+      const after = { ...mine, isActive: false, endedAt: new Date('2026-12-17T00:00:00Z') };
+      expect(hasNews(after, before)).toBe(true);
+      expect(hasNews(after, withSeen([after]))).toBe(false);
+    });
+
+    it('le suivi oublie les défis qui ne sont plus listés et garde ce qui était déjà vu', () => {
+      const seen = withBaseline({}, [mine, ended]);
+      const next = withBaseline(seen, [{ ...mine, playedCount: 4 }]);
+      expect(Object.keys(next)).toEqual(['M:1']);
+      expect(next['M:1'].played).toBe(mine.playedCount);
+    });
+
+    it('lit ce que le navigateur retient, et tout ce qui est illisible donne un suivi vide', () => {
+      expect(parseSeen(JSON.stringify(withSeen([mine])))).toEqual({ 'M:1': { played: 2, ended: false } });
+      expect(parseSeen(null)).toEqual({});
+      expect(parseSeen('pas du json')).toEqual({});
+      expect(parseSeen('{"A:1":{"played":"x","ended":true}}')).toEqual({});
+    });
   });
 });

@@ -279,4 +279,38 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('new-challenge-guest')).toBeVisible();
     await expect(page.getByTestId('new-challenge-input')).toHaveCount(0);
   });
+
+  test('un créateur défie son groupe, suit le défi dans « Tes playlists » puis l\'annule', async ({ page, api }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    // Un groupe dont il est membre.
+    await page.goto('/ranking/new');
+    await page.getByTestId('new-group-name').fill('Les copains');
+    await page.getByTestId('new-group-submit').click();
+    await expect(page).toHaveURL(/\/ranking\?group=\d+$/);
+
+    // Il joue son défi, puis le propose à son groupe : « Suivre le défi » mène à l'onglet des défis de groupe.
+    await page.goto('/playlists/new');
+    await page.getByTestId('row-play').click();
+    await playTracks(new BlindRoundPage(page), 5);
+    await page.getByTestId('play-group-challenge').click();
+    await expect(page.getByTestId('play-group-sent')).toBeVisible();
+    await page.getByTestId('play-group-follow').click();
+    await expect(page).toHaveURL(/\/playlists\/new\?vue=defis$/);
+    await expect(page.getByTestId('tab-groups')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('group-row')).toHaveCount(1);
+
+    // La feuille de suivi : sa propre partie est terminée, il se voit dans la liste des membres ; l'annulation demande une confirmation.
+    await page.getByTestId('group-row-open').click();
+    await expect(page.getByTestId('group-sheet-member')).toHaveCount(1);
+    await page.getByTestId('group-sheet-cancel').click();
+    await page.getByTestId('group-sheet-confirm-yes').click();
+    await expect(page.getByTestId('group-sheet-detail')).toHaveCount(0);
+
+    // Le défi est clos : il reste listé parmi les terminés, sans plus de bouton d'annulation.
+    await expect(page.getByTestId('group-section')).toHaveCount(1);
+    await page.getByTestId('group-row-open').click();
+    await expect(page.getByTestId('group-sheet-member')).toHaveCount(1);
+    await expect(page.getByTestId('group-sheet-cancel')).toHaveCount(0);
+  });
 });
