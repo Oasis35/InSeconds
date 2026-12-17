@@ -8,7 +8,7 @@ import { GroupChallengeSheetComponent } from './group-challenge-sheet.component'
 
 describe('GroupChallengeSheetComponent', () => {
   const detail = (extra: Partial<GroupChallengeDetail> = {}): GroupChallengeDetail => ({
-    groupName: 'Les Bleus', expiresAt: new Date('2026-12-19T00:00:00Z'), endedAt: null, isActive: true, memberCount: 3, playedCount: 2,
+    groupName: 'Les Bleus', expiresAt: new Date('2026-12-19T00:00:00Z'), endedAt: null, isActive: true, isMine: true, memberCount: 3, playedCount: 2,
     members: [
       { pseudo: 'Léa', played: true, score: 4200, isMe: false },
       { pseudo: 'Alice', played: true, score: 3100, isMe: true },
@@ -101,6 +101,13 @@ describe('GroupChallengeSheetComponent', () => {
 
   it('un défi déjà terminé n\'offre pas d\'annulation', async () => {
     const { settle, q } = render(detail({ isActive: false, endedAt: new Date('2026-12-18T00:00:00Z') }));
+    await settle();
+
+    expect(q('group-sheet-cancel')).toBeNull();
+  });
+
+  it('un membre qui n\'est pas le créateur ne peut pas annuler', async () => {
+    const { settle, q } = render(detail({ isMine: false }));
     await settle();
 
     expect(q('group-sheet-cancel')).toBeNull();

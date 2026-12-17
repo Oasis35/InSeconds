@@ -35,6 +35,7 @@ export const routes: Routes = [
 
   // Domaines : chacun remplace sa page d'attente par ses routes (chargées à la demande, avec leurs stores).
   { path: 'history', pathMatch: 'full', redirectTo: redirectKeepingQuery('/history/daily') },
+  { path: 'history/groups', loadChildren: () => import('./playlists/feature/playlists.routes').then(m => m.PLAYLISTS_HISTORY_ROUTES) },
   { path: 'history/daily', loadChildren: () => import('./daily/feature/daily.routes').then(m => m.DAILY_HISTORY_ROUTES) },
   { path: 'ranking', loadChildren: () => import('./social/feature/social.routes').then(m => m.SOCIAL_ROUTES) },
   { path: 'playlists', loadChildren: () => import('./playlists/feature/playlists.routes').then(m => m.PLAYLISTS_ROUTES) },

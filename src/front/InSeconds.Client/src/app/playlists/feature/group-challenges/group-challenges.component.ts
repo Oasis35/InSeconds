@@ -10,8 +10,9 @@ import { GroupAlert, GroupSeen, alertKey, hasNews, isToPlay } from '../../domain
 import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-challenge-sheet/group-challenge-sheet.component';
 
 /**
- * L'onglet « Défis de groupe » de « Tes playlists » : ce qui attend d'être joué (▶), ce qui est en cours et ce qui s'est terminé depuis moins de 7 jours. Un défi qu'on a envoyé
- * ouvre sa feuille de suivi (qui a joué, « Annuler le défi ») ; un défi reçu ouvre son lien. Un point violet dit où il y a du neuf depuis la dernière visite.
+ * Les défis de groupe du joueur, en trois blocs : « À jouer » (reçu, ouvert, pas joué : cadre violet, ▶ plein, seul à porter l'action), « En cours » (ouvert, joué ou envoyé) et
+ * « Terminés » (fini, clos, ou joué par tout le groupe). Toute ligne hors « À jouer » ouvre la même feuille de détail, pour le créateur comme pour un joueur. Un point cyan dit où
+ * il y a du neuf depuis la dernière visite. `endedLimit` coupe « Terminés » aux plus récents et ajoute le lien vers l'historique ; sans limite, tout est listé.
  */
 @Component({
   selector: 'app-group-challenges',
@@ -20,30 +21,38 @@ import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-
   template: `
     <div class="flex flex-col gap-1" data-testid="group-challenges">
       @for (section of sections(); track section.key) {
-        <h3 class="mt-2 text-xs font-semibold" style="color:var(--text-muted)" data-testid="group-section">{{ 'playlists.follow.section.' + section.key | translate }}</h3>
-        <ul class="divide-y" style="border-color:var(--border-medium)">
+        @if (headings()) {
+        <h3 class="mt-2 text-xs font-semibold" [style.color]="section.key === 'toPlay' ? 'var(--color-violet)' : 'var(--text-muted)'" [class.font-bold]="section.key === 'toPlay'" data-testid="group-section">{{ 'playlists.follow.section.' + section.key | translate }}</h3>
+        }
+        <ul [class.divide-y]="section.key !== 'toPlay'" style="border-color:var(--border-medium)">
           @for (alert of section.alerts; track key(alert)) {
-            <li class="flex items-center gap-3" data-testid="group-row">
-              @if (alert.isMine) {
-                <button type="button" class="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-left" data-testid="group-row-open" (click)="open(alert)">
-                  <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: alert }" />
-                  <span class="text-xl text-(--text-muted)" aria-hidden="true">›</span>
-                </button>
-              } @else {
+            @if (section.key === 'toPlay') {
+              <li class="mb-1.5 flex items-center gap-3 rounded-(--radius-card) px-2.5" style="border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)" data-testid="group-row">
                 <a [routerLink]="['/p', alert.code]" class="flex min-h-[64px] min-w-0 flex-1 items-center gap-3" data-testid="group-row-open">
                   <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: alert }" />
-                  @if (toPlay(alert)) {
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-full" style="color:var(--color-accent-3);border:1.5px solid var(--color-accent-3)" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-                    </span>
-                  } @else if (alert.myScore !== null) {
+                  <span class="flex size-11 shrink-0 items-center justify-center rounded-full" style="color:var(--text-on-orange);background:var(--fill-primary)" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+                  </span>
+                </a>
+              </li>
+            } @else {
+              <li class="flex items-center gap-3" data-testid="group-row">
+                <button type="button" class="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-left" data-testid="group-row-open" (click)="open(alert)">
+                  <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: alert }" />
+                  @if (alert.myScore !== null) {
                     <b class="shrink-0 font-(--font-score) text-base tabular-nums" style="color:var(--color-accent-3)">{{ alert.myScore | appPoints }}</b>
                   }
-                </a>
-              }
-            </li>
+                  <span class="text-xl text-(--text-muted)" aria-hidden="true">›</span>
+                </button>
+              </li>
+            }
           }
         </ul>
+        @if (section.key === 'ended' && hiddenEnded() > 0) {
+          <a routerLink="/history/groups" class="mt-1 flex min-h-11 items-center justify-center rounded-(--radius-button) text-sm text-(--text-muted)" style="border:1px solid var(--border-neutral)" data-testid="group-history-link">
+            {{ 'playlists.follow.allHistory' | translate }} ›
+          </a>
+        }
       }
     </div>
 
@@ -53,7 +62,7 @@ import { GroupChallengeSheetComponent, GroupChallengeSheetData } from '../group-
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-1.5 text-[15px] font-semibold leading-tight text-(--text-hi)">
           @if (news(alert)) {
-            <span class="size-2 shrink-0 rounded-full" style="background:var(--color-violet)" data-testid="group-row-new" [attr.aria-label]="'playlists.follow.new' | translate"></span>
+            <span class="size-2 shrink-0 rounded-full" style="background:var(--color-accent-2)" data-testid="group-row-new" [attr.aria-label]="'playlists.follow.new' | translate"></span>
           }
           <span class="line-clamp-2 break-words">{{ alert.title }}</span>
         </span>
@@ -74,26 +83,30 @@ export class GroupChallengesComponent {
   readonly seen = input<GroupSeen>({});
   /** Un défi envoyé vient d'être annulé : la page relit ses défis. */
   readonly changed = output<void>();
+  /** Au plus combien de défis terminés (les plus récents) ; au-delà, le lien « Tout l'historique ». `null` : tous (la page de l'historique). */
+  readonly endedLimit = input<number | null>(null);
+  /** Les titres des blocs (« À jouer », « En cours », « Terminés ») : la page de l'historique les remplace par ses mois. */
+  readonly headings = input(true);
 
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
   private readonly language = inject(LanguageService);
 
+  private readonly ended = computed(() => this.alerts().filter(a => !a.isActive));
+  /** Combien de défis terminés la limite laisse derrière le lien de l'historique. */
+  protected readonly hiddenEnded = computed(() => Math.max(0, this.ended().length - (this.endedLimit() ?? this.ended().length)));
   protected readonly sections = computed(() => {
     const all = this.alerts();
+    const limit = this.endedLimit();
     return [
       { key: 'toPlay', alerts: all.filter(a => isToPlay(a)) },
       { key: 'running', alerts: all.filter(a => !isToPlay(a) && a.isActive) },
-      { key: 'ended', alerts: all.filter(a => !a.isActive) },
+      { key: 'ended', alerts: limit === null ? this.ended() : this.ended().slice(0, limit) },
     ].filter(section => section.alerts.length > 0);
   });
 
   protected key(alert: GroupAlert): string {
     return alertKey(alert);
-  }
-
-  protected toPlay(alert: GroupAlert): boolean {
-    return isToPlay(alert);
   }
 
   protected news(alert: GroupAlert): boolean {

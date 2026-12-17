@@ -10,15 +10,19 @@
               [style.color]="tab() === 'groups' ? 'var(--text-hi)' : 'var(--text-muted)'" [style.border]="tab() === 'groups' ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'"
               (click)="setTab('groups')">
         @if (groupNews()) {
-          <span class="size-2 rounded-full" style="background:var(--color-violet)" data-testid="tab-groups-new" [attr.aria-label]="'playlists.follow.new' | translate"></span>
+          <span class="size-2 rounded-full" style="background:var(--color-accent-2)" data-testid="tab-groups-new" [attr.aria-label]="'playlists.follow.new' | translate"></span>
         }
-        {{ 'playlists.follow.tabGroups' | translate: { count: alerts().length } }}
+        {{ 'playlists.follow.tabGroups' | translate }}
+        @if (toPlayCount() > 0) {
+          <span class="inline-flex size-[22px] items-center justify-center rounded-full text-[13px] font-bold text-white" style="background:var(--color-violet)" data-testid="tab-groups-toplay"
+                [attr.aria-label]="'playlists.follow.toPlayBadge' | translate: { count: toPlayCount() }">{{ toPlayCount() }}</span>
+        }
       </button>
     </div>
   }
 
   @if (tab() === 'groups') {
-    <app-group-challenges [alerts]="alerts()" [seen]="seenBefore()" (changed)="groupsChanged.emit()" />
+    <app-group-challenges [alerts]="alerts()" [seen]="seenBefore()" [endedLimit]="3" (changed)="groupsChanged.emit()" />
   } @else {
 
   @if (issues() > 0) {

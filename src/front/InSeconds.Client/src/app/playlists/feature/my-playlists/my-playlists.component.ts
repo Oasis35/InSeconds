@@ -4,7 +4,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { GroupNews } from '../../data-access/group-news';
 import { RepairMemory } from '../../data-access/repair-memory';
-import { GroupAlert, GroupSeen, hasAnyNews } from '../../domain/group-alert';
+import { GroupAlert, GroupSeen, hasAnyNews, pendingAlerts } from '../../domain/group-alert';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
 import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
@@ -45,7 +45,9 @@ export class MyPlaylistsComponent {
   });
   /** Ce que le joueur avait vu avant d'ouvrir l'onglet « Défis de groupe » : le point violet des lignes se lit dessus. */
   protected readonly seenBefore = signal<GroupSeen>(this.news.seen());
-  /** Du neuf sur un défi suivi depuis la dernière visite : un point violet sur la puce « Défis de groupe ». */
+  /** Combien de défis attendent le joueur (reçus, ouverts, pas joués) : la pastille violette de la puce « Défis de groupe ». */
+  protected readonly toPlayCount = computed(() => pendingAlerts(this.alerts()).length);
+  /** Du neuf sur un défi suivi depuis la dernière visite : un point cyan sur la puce « Défis de groupe ». */
   protected readonly groupNews = computed(() => hasAnyNews(this.alerts(), this.news.seen()));
 
   protected readonly repairs = signal<Record<string, RepairState>>(this.memory.read());

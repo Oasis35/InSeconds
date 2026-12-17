@@ -17,8 +17,9 @@ export interface GroupChallengeSheetData {
 }
 
 /**
- * Le suivi d'un défi envoyé : qui a joué (avec son score) et qui n'a pas encore joué, jamais « en cours ». Les membres ne se lisent qu'une fois la propre partie du créateur
- * terminée (avant, seul le nombre de joueurs). « Annuler le défi » demande une confirmation puis se ferme sur `'ended'` pour que l'écran relise ses défis ; les scores restent lisibles.
+ * Le détail d'un défi de groupe, le même pour tout membre : qui a joué (avec son score) et qui n'a pas encore joué, jamais « en cours ». Les membres ne se lisent qu'une fois la
+ * propre partie du joueur terminée (avant, seul le nombre de joueurs). « Annuler le défi » n'est offert qu'au créateur, tant que le défi est ouvert : il demande une confirmation puis
+ * la feuille se ferme sur `'ended'` pour que l'écran relise ses défis ; les scores restent lisibles.
  */
 @Component({
   selector: 'app-group-challenge-sheet',
@@ -32,7 +33,7 @@ export interface GroupChallengeSheetData {
           <p class="text-sm text-(--text-muted)" data-testid="group-sheet-loading">{{ 'playlists.follow.loading' | translate }}</p>
         } @else if (detail(); as d) {
           <p class="text-sm text-(--text-light)" data-testid="group-sheet-summary">
-            {{ (d.isActive ? 'playlists.follow.summaryActive' : 'playlists.follow.summaryEnded') | translate: { played: d.playedCount, total: d.memberCount, date: dateOf(d) } }}
+            {{ summaryKey(d) | translate: { played: d.playedCount, total: d.memberCount, date: dateOf(d) } }}
           </p>
           @if (d.members; as members) {
             <ul class="divide-y" style="border-color:var(--border-medium)">
@@ -51,7 +52,7 @@ export interface GroupChallengeSheetData {
           } @else {
             <p class="text-sm leading-snug text-(--text-muted)" data-testid="group-sheet-locked">{{ 'playlists.follow.finishToSee' | translate }}</p>
           }
-          @if (d.isActive) {
+          @if (d.isActive && d.isMine) {
             @if (confirming()) {
               <div class="flex flex-col gap-2.5" data-testid="group-sheet-confirm">
                 <p class="text-sm leading-snug text-(--text-light)">{{ 'playlists.follow.confirmBody' | translate: { group: data.groupName } }}</p>
@@ -86,6 +87,12 @@ export class GroupChallengeSheetComponent implements OnInit {
 
   ngOnInit(): void {
     void this.load();
+  }
+
+  /** La phrase du haut : ouvert (combien ont joué, jusqu'à quand), terminé parce que tout le groupe a joué, ou terminé à sa date de fin ou clos. */
+  protected summaryKey(detail: GroupChallengeDetail): string {
+    if (detail.isActive) return 'playlists.follow.summaryActive';
+    return detail.endedAt === null && detail.playedCount >= detail.memberCount ? 'playlists.follow.summaryAllPlayed' : 'playlists.follow.summaryEnded';
   }
 
   /** La date de fin, dite au jour près (« mer. 17 déc. ») : le défi finit à minuit UTC, l'heure n'apprendrait rien. */

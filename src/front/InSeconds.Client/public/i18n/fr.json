@@ -2006,19 +2006,28 @@
       "pillMany": "{{ count }} défis de groupe",
       "pillDone": "Défi de groupe"
     },
+    "history": {
+      "title": "Défis de groupe",
+      "back": "Historique",
+      "entryMeta": "Terminés : {{ ended }} · À jouer : {{ toPlay }}",
+      "empty": "Aucun défi de groupe terminé pour l'instant."
+    },
     "follow": {
       "icon": "Défi de groupe",
       "tabPlaylists": "Playlists",
-      "tabGroups": "Défis de groupe · {{ count }}",
+      "tabGroups": "Défis de groupe",
+      "toPlayBadge": "{{ count }} à jouer",
       "new": "Du neuf",
       "section": {
         "toPlay": "À jouer",
         "running": "En cours",
-        "ended": "Terminés récemment"
+        "ended": "Terminés"
       },
       "loading": "Lecture du défi…",
       "summaryActive": "{{ played }} sur {{ total }} ont joué · finit {{ date }}",
       "summaryEnded": "{{ played }} sur {{ total }} ont joué · fini {{ date }}",
+      "summaryAllPlayed": "Tout le groupe a joué ({{ played }} sur {{ total }})",
+      "allHistory": "Tout l'historique des défis de groupe",
       "notYet": "pas encore",
       "finishToSee": "Termine ta partie pour voir qui a joué et leurs scores.",
       "cancel": "Annuler le défi",

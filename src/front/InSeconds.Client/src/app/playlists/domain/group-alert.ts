@@ -1,6 +1,6 @@
 /**
  * Un défi de groupe du joueur : à jouer ou joué (ligne du bloc « Défi de groupe » de la tuile des playlists), ou à suivre (l'onglet « Défis de groupe » de « Tes playlists » :
- * ceux qu'il a envoyés, et ceux terminés ou clos depuis moins de 7 jours).
+ * ceux qu'il a envoyés, et ceux terminés ; l'historique va jusqu'à la purge des défis, 90 jours après leur dernière partie).
  */
 export interface GroupAlert {
   readonly code: string;
@@ -16,10 +16,10 @@ export interface GroupAlert {
   readonly groupId: number;
   /** C'est le défi que le joueur a envoyé à ce groupe. */
   readonly isMine: boolean;
-  /** Ni clos, ni arrivé à sa date de fin. */
+  /** Ouvert : ni clos, ni arrivé à sa date de fin, et quelqu'un du groupe n'a pas encore joué (dès que tout le groupe a joué, le défi est terminé). */
   readonly isActive: boolean;
   readonly expiresAt: Date;
-  /** Quand il s'est terminé (clos ou date de fin) ; `null` tant qu'il est actif. */
+  /** Quand il s'est terminé (clos ou date de fin) ; `null` tant qu'il est ouvert, et quand il est terminé parce que tout le groupe a joué. */
   readonly endedAt: Date | null;
 }
 
@@ -80,9 +80,9 @@ export function parseSeen(raw: string | null): GroupSeen {
   }
 }
 
-/** Les défis que le joueur n'a pas encore terminés : ce qui allume le point de l'onglet Groupes. */
+/** Les défis qui attendent le joueur (reçus, ouverts, pas joués) : ce qui allume le point de l'onglet Groupes et la pastille de la puce « Défis de groupe ». Jamais un défi terminé ni un défi envoyé. */
 export function pendingAlerts(alerts: readonly GroupAlert[]): readonly GroupAlert[] {
-  return alerts.filter(alert => alert.myScore === null);
+  return alerts.filter(isToPlay);
 }
 
 /** Le bloc est réduit : tous les défis affichés ont été réduits par le joueur (un défi neuf rouvre le bloc). */
@@ -95,7 +95,7 @@ export function withCollapsed(collapsedCodes: readonly string[], alerts: readonl
   return [...new Set([...collapsedCodes, ...alerts.map(alert => alert.code)])].slice(-10);
 }
 
-/** Un membre dans le suivi d'un défi envoyé : « a joué » (avec son score) ou « pas encore » ; jamais « en cours ». */
+/** Un membre dans le détail d'un défi : « a joué » (avec son score) ou « pas encore » ; jamais « en cours ». */
 export interface GroupMemberProgress {
   readonly pseudo: string;
   readonly played: boolean;
@@ -103,13 +103,36 @@ export interface GroupMemberProgress {
   readonly isMe: boolean;
 }
 
-/** Le suivi d'un défi envoyé : `members` est `null` tant que le créateur n'a pas fini sa propre partie (seul le nombre de joueurs se lit). */
+/** Le détail d'un défi de groupe, le même pour tout membre : `members` est `null` tant que le joueur n'a pas fini sa propre partie (seul le nombre de joueurs se lit). */
 export interface GroupChallengeDetail {
   readonly groupName: string;
   readonly expiresAt: Date;
   readonly endedAt: Date | null;
   readonly isActive: boolean;
+  /** C'est le défi que le joueur a envoyé : lui seul peut l'annuler, tant qu'il est ouvert. */
+  readonly isMine: boolean;
   readonly memberCount: number;
   readonly playedCount: number;
   readonly members: readonly GroupMemberProgress[] | null;
+}
+
+/** Les défis terminés regroupés par mois de fin (UTC), dans l'ordre reçu (le plus récent d'abord) : la page « Défis de groupe » de l'Historique. */
+export interface GroupMonth {
+  /** `aaaa-mm`. */
+  readonly key: string;
+  /** Le premier jour du mois (UTC), pour le dire dans la langue du joueur. */
+  readonly date: Date;
+  readonly alerts: readonly GroupAlert[];
+}
+
+export function groupByMonth(alerts: readonly GroupAlert[]): readonly GroupMonth[] {
+  const months: { key: string; date: Date; alerts: GroupAlert[] }[] = [];
+  for (const alert of alerts) {
+    const ended = alert.endedAt ?? alert.expiresAt;
+    const key = `${ended.getUTCFullYear()}-${String(ended.getUTCMonth() + 1).padStart(2, '0')}`;
+    const month = months.find(m => m.key === key);
+    if (month) month.alerts.push(alert);
+    else months.push({ key, date: new Date(Date.UTC(ended.getUTCFullYear(), ended.getUTCMonth(), 1)), alerts: [alert] });
+  }
+  return months;
 }

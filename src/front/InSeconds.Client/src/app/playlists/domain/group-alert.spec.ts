@@ -1,4 +1,4 @@
-import { GroupAlert, blockAlerts, followedAlerts, hasNews, isCollapsed, isToPlay, parseSeen, pendingAlerts, withBaseline, withCollapsed, withSeen } from './group-alert';
+import { GroupAlert, blockAlerts, groupByMonth, followedAlerts, hasNews, isCollapsed, isToPlay, parseSeen, pendingAlerts, withBaseline, withCollapsed, withSeen } from './group-alert';
 
 describe('group-alert', () => {
   const alert = (code: string, myScore: number | null = null, extra: Partial<GroupAlert> = {}): GroupAlert => ({
@@ -64,6 +64,18 @@ describe('group-alert', () => {
       expect(parseSeen(null)).toEqual({});
       expect(parseSeen('pas du json')).toEqual({});
       expect(parseSeen('{"A:1":{"played":"x","ended":true}}')).toEqual({});
+    });
+  });
+
+  describe('historique par mois', () => {
+    it('regroupe par mois de fin, du plus récent au plus ancien', () => {
+      const a = alert('A', 1, { isActive: false, endedAt: new Date('2026-12-02T00:00:00Z') });
+      const b = alert('B', 1, { isActive: false, endedAt: new Date('2026-11-20T00:00:00Z') });
+      const c = alert('C', 1, { isActive: false, endedAt: new Date('2026-12-10T00:00:00Z') });
+      const months = groupByMonth([a, b, c]);
+
+      expect(months.map(m => m.key)).toEqual(['2026-12', '2026-11']);
+      expect(months[0].alerts.map(x => x.code)).toEqual(['A', 'C']);
     });
   });
 });

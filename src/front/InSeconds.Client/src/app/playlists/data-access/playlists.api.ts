@@ -79,12 +79,12 @@ export class PlaylistsApi {
     }
   }
 
-  /** Le suivi d'un défi envoyé (créateur seulement ; les dates arrivent en texte JSON : le client généré ne les convertit pas) ; `null` si la lecture échoue ou si le défi n'est plus suivable : la feuille le dit. */
+  /** Le détail d'un défi de groupe, pour tout membre du groupe (les dates arrivent en texte JSON : le client généré ne les convertit pas) ; `null` si la lecture échoue ou si le défi n'est plus suivable : la feuille le dit. */
   async groupChallengeDetail(code: string, groupId: number): Promise<GroupChallengeDetail | null> {
     try {
       const detail = await firstValueFrom(this.client.getPlaylistGroupChallengeDetail(code, groupId));
       return {
-        groupName: detail.groupName, expiresAt: new Date(detail.expiresAt), endedAt: detail.endedAt ? new Date(detail.endedAt) : null, isActive: detail.isActive, memberCount: detail.memberCount, playedCount: detail.playedCount,
+        groupName: detail.groupName, expiresAt: new Date(detail.expiresAt), endedAt: detail.endedAt ? new Date(detail.endedAt) : null, isActive: detail.isActive, isMine: detail.isMine, memberCount: detail.memberCount, playedCount: detail.playedCount,
         members: detail.members?.map(m => ({ pseudo: m.pseudo, played: m.played, score: m.score ?? null, isMe: m.isMe })) ?? null,
       };
     } catch {

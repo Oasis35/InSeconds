@@ -280,7 +280,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('new-challenge-input')).toHaveCount(0);
   });
 
-  test('un créateur défie son groupe, suit le défi dans « Tes playlists » puis l\'annule', async ({ page, api }) => {
+  test('un créateur défie son groupe, suit le défi dans « Tes playlists », terminé d\'office quand tout le groupe a joué', async ({ page, api }) => {
     await page.clock.install({ time: Date.now() });
     await createChallenge(page, api);
     // Un groupe dont il est membre.
@@ -300,14 +300,8 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('tab-groups')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('group-row')).toHaveCount(1);
 
-    // La feuille de suivi : sa propre partie est terminée, il se voit dans la liste des membres ; l'annulation demande une confirmation.
-    await page.getByTestId('group-row-open').click();
-    await expect(page.getByTestId('group-sheet-member')).toHaveCount(1);
-    await page.getByTestId('group-sheet-cancel').click();
-    await page.getByTestId('group-sheet-confirm-yes').click();
-    await expect(page.getByTestId('group-sheet-detail')).toHaveCount(0);
-
-    // Le défi est clos : il reste listé parmi les terminés, sans plus de bouton d'annulation.
+    // Seul membre du groupe et déjà passé par la partie : le défi est terminé d'office (tout le groupe a joué), listé parmi les terminés.
+    // La feuille s'ouvre quand même (qui a joué, son score) et n'offre plus d'annulation.
     await expect(page.getByTestId('group-section')).toHaveCount(1);
     await page.getByTestId('group-row-open').click();
     await expect(page.getByTestId('group-sheet-member')).toHaveCount(1);

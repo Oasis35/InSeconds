@@ -19,10 +19,8 @@ import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
 import { GroupAlert, blockAlerts, followedAlerts, hasAnyNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
 import { MyPlaylist, relativeDays } from '../../domain/my-playlists';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
+import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
-
-/** Le droit qui réserve le mode aux testeurs, le temps du lancement (`players.tester`). */
-export const PLAYLISTS_TESTER_PERMISSION = 'players.tester';
 
 /** Combien de playlists la tuile propose de rejouer : les plus récentes, les autres sont à « Toutes mes playlists ». */
 export const HOME_RECENT_COUNT = 2;
@@ -42,11 +40,9 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
   styles: `
-    .follow-news { animation: follow-hop 0.7s ease-out 1; }
-    .follow-news-dot { animation: follow-breathe 2.8s ease-in-out infinite; }
-    @keyframes follow-hop { 0% { transform: translateY(0); } 30% { transform: translateY(-6px); } 55% { transform: translateY(0); } 75% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
-    @keyframes follow-breathe { 50% { opacity: 0.45; transform: scale(0.8); } }
-    @media (prefers-reduced-motion: reduce) { .follow-news, .follow-news-dot { animation: none; } }
+    .alert-play { animation: alert-hop 0.7s ease-out 1; }
+    @keyframes alert-hop { 0% { transform: translateY(0); } 30% { transform: translateY(-6px); } 55% { transform: translateY(0); } 75% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .alert-play { animation: none; } }
   `,
   template: `
     @if (visible() && !loaded()) {
@@ -148,7 +144,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
               </span>
             </span>
             @if (alert.myScore === null) {
-              <a [routerLink]="['/p', alert.code]" class="flex shrink-0 items-center justify-center rounded-full" style="width:48px;height:48px;color:var(--color-accent-3);border:1.5px solid var(--color-accent-3)"
+              <a [routerLink]="['/p', alert.code]" class="alert-play flex shrink-0 items-center justify-center rounded-full" style="width:48px;height:48px;color:var(--text-on-orange);background:var(--fill-primary)"
                  [attr.aria-label]="'playlists.groupAlert.play' | translate: { title: alert.title }" data-testid="group-alert-play">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
               </a>
@@ -160,17 +156,16 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
       </div>
     </ng-template>
 
-    <!-- L'icône de suivi des défis de groupe : calme, elle ouvre « Tes playlists » ; elle clignote et dit son nom quand il y a du neuf. -->
+    <!-- L'icône de suivi des défis de groupe : fixe, elle ouvre « Tes playlists » ; un point cyan et son nom disent qu'il y a du neuf (aucun mouvement : il est réservé à l'action, le bloc violet). -->
     <ng-template #followIcon>
       <a routerLink="/playlists/new" class="flex min-h-11 min-w-0 items-center gap-2" [attr.aria-label]="'playlists.follow.icon' | translate" [attr.title]="'playlists.follow.icon' | translate" data-testid="group-follow">
         @if (followNews()) {
-          <span class="truncate text-xs font-semibold" style="color:var(--color-violet)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
+          <span class="truncate text-xs font-semibold" style="color:var(--color-accent-2)" data-testid="group-follow-label">{{ 'playlists.follow.icon' | translate }}</span>
         }
-        <span class="relative flex size-9 items-center justify-center rounded-full" style="color:var(--color-violet);border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)"
-              [class.follow-news]="followNews()">
+        <span class="relative flex size-9 items-center justify-center rounded-full" style="color:var(--color-violet);border:1.5px solid var(--color-violet);background:rgb(var(--rgb-violet) / 0.14)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
           @if (followNews()) {
-            <span class="follow-news-dot absolute -right-0.5 -top-0.5 size-2.5 rounded-full" style="background:var(--color-violet);border:2px solid var(--bg-page)" data-testid="group-follow-dot"></span>
+            <span class="absolute -right-0.5 -top-0.5 size-2.5 rounded-full" style="background:var(--color-accent-2);border:2px solid var(--bg-page)" data-testid="group-follow-dot"></span>
           }
         </span>
       </a>

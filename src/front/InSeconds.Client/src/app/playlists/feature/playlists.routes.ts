@@ -3,6 +3,7 @@ import { providePlaylistsApi } from '../data-access/playlists.providers';
 import { provideGameplay } from '../../gameplay/feature/provide-gameplay';
 import { autoStartResolver } from '../data-access/auto-start.resolver';
 import { NewChallengePage } from './new-challenge/new-challenge.page';
+import { GroupHistoryPage } from './group-history/group-history.page';
 import { PlayPage } from './play/play.page';
 
 /**
@@ -14,6 +15,15 @@ export const PLAYLISTS_ROUTES: Routes = [
     path: '',
     providers: [providePlaylistsApi()],
     children: [{ path: 'new', component: NewChallengePage }],
+  },
+];
+
+/** L'historique des défis de groupe (`/history/groups`, un écran de l'onglet Historique), chargé à la demande avec le client d'API des playlists. */
+export const PLAYLISTS_HISTORY_ROUTES: Routes = [
+  {
+    path: '',
+    providers: [providePlaylistsApi()],
+    children: [{ path: '', component: GroupHistoryPage }],
   },
 ];
 

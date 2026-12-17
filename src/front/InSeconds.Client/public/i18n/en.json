@@ -2006,19 +2006,28 @@
       "pillMany": "{{ count }} group challenges",
       "pillDone": "Group challenge"
     },
+    "history": {
+      "title": "Group challenges",
+      "back": "History",
+      "entryMeta": "Ended: {{ ended }} · To play: {{ toPlay }}",
+      "empty": "No group challenge has ended yet."
+    },
     "follow": {
       "icon": "Group challenge",
       "tabPlaylists": "Playlists",
-      "tabGroups": "Group challenges · {{ count }}",
+      "tabGroups": "Group challenges",
+      "toPlayBadge": "{{ count }} to play",
       "new": "New",
       "section": {
         "toPlay": "To play",
         "running": "Running",
-        "ended": "Recently ended"
+        "ended": "Ended"
       },
       "loading": "Reading the challenge…",
       "summaryActive": "{{ played }} of {{ total }} have played · ends {{ date }}",
       "summaryEnded": "{{ played }} of {{ total }} have played · ended {{ date }}",
+      "summaryAllPlayed": "The whole group has played ({{ played }} of {{ total }})",
+      "allHistory": "All group challenges",
       "notYet": "not yet",
       "finishToSee": "Finish your game to see who has played and their scores.",
       "cancel": "Cancel the challenge",
