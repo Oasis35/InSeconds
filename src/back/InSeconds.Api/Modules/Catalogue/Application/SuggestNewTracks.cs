@@ -166,7 +166,7 @@ public static class SuggestNewTracksHandler
         var playlistLookups = new List<(long PlaylistId, TrackListLookup Lookup)>();
         foreach (var playlist in await followed.ListAsync(ct))
         {
-            // Toute la playlist (cache Deezer 14 h : une relecture ne coûte rien), sinon seuls les premiers titres seraient vus à chaque passage.
+            // Toute la playlist, sinon seuls les premiers titres seraient vus à chaque passage. Même limite (1200) que la lecture des défis : le cache de la playlist est partagé.
             var lookup = await deezer.GetPlaylistTracksAsync(playlist.DeezerPlaylistId, DeezerClient.MaxPlaylistTracks, ct);
             lookups.Add(lookup);
             playlistLookups.Add((playlist.DeezerPlaylistId, lookup));
