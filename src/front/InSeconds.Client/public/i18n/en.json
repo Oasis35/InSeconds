@@ -1406,9 +1406,6 @@
     },
     "sasSources": {
       "settingsLink": "Change in Settings ›",
-      "groups": {
-        "contributors": "Contributors"
-      },
       "fans": {
         "title": "Artist fans",
         "help": "Candidates in the queue whose artist's fans are unknown are read again from Deezer, in small batches. An artist Deezer does not give is tried again on the next pass.",
@@ -1419,7 +1416,6 @@
         "summaryDone": "Every candidate has its fans"
       },
       "clips": {
-        "title": "YouTube clips",
         "summary": "Searches today: {{ searches }}",
         "summaryPending": "Searches today: {{ searches }} · {{ pending }} waiting",
         "summaryOff": "Feature closed",
@@ -1438,7 +1434,8 @@
         "found": "{{ count }} queued: the clips arrive in \"To validate\" in a few moments.",
         "offHelp": "Feature closed: nothing is searched, no chip in \"To validate\", and the button is inactive.",
         "quotaClosed": "The YouTube search quota was reached on your last attempt. It renews every day at midnight, Pacific time.",
-        "notConfigured": "YouTube is not configured (no key or switch off)."
+        "notConfigured": "YouTube is not configured (no key or switch off).",
+        "findShort": "Search"
       },
       "title": "Sources",
       "help": "Where the proposed tracks come from. Nothing enters the pool without your click.",
@@ -1446,7 +1443,6 @@
         "title": "Pool by years",
         "summaryOk": "Pool balanced",
         "summaryShort": "Missing {{ band }}",
-        "shortfall": "Mostly missing tracks from {{ band }}.",
         "empty": "No active track with a year.",
         "legend": "White mark: the target share. Amber: below target.",
         "aria": "{{ percent }}% of the pool, {{ target }}% targeted",
@@ -1454,14 +1450,17 @@
           "upTo": "≤ {{ to }}",
           "range": "{{ from }}-{{ to }}",
           "from": "{{ from }} and +"
-        }
+        },
+        "gapTitle": "Gap to target",
+        "gap": "{{ gap }} points short",
+        "hint": "To fill it: follow playlists from those years, or search in Tracks."
       },
       "playlists": {
         "title": "Followed playlists",
         "count": "Followed: {{ count }}",
         "none": "No followed playlist: nothing is suggested.",
-        "lastRun": "{{ count }} tracks · run of {{ date }}: {{ added }} added",
-        "neverRead": "{{ count }} tracks · not read yet",
+        "lastRun": "no. {{ id }} · {{ count }} tracks · pass of {{ date }}: {{ added }} added",
+        "neverRead": "no. {{ id }} · {{ count }} tracks · not read yet",
         "unfollowShort": "Remove",
         "unfollow": "Stop following {{ title }}",
         "inputLabel": "Add a playlist",
@@ -1473,23 +1472,53 @@
         "full": "At most {{ max }} followed playlists: remove one to add another."
       },
       "rhythm": {
-        "title": "Pace",
-        "summaryOn": "{{ count }} per run · on",
-        "summaryOff": "Suggestions off",
         "run": "Run now",
         "offHelp": "Off: Monday's task adds nothing and \"Run now\" is disabled.",
-        "started": "Run started: tracks reach \"To review\" in a few moments."
+        "started": "Run started: tracks reach \"To review\" in a few moments.",
+        "runShort": "Run"
       },
       "contributors": {
         "title": "Contributors",
-        "summaryOn": "Contributors: {{ count }} · open",
-        "summaryOff": "Contributors: {{ count }} · closed",
         "people": "Contributors",
-        "peopleLink": "{{ count }} · see in Players ›",
         "week": "Proposals this week",
-        "weekCount": "{{ count }}",
-        "votesTitle": "Votes",
         "votesOpen": "In the vote right now"
+      },
+      "state": {
+        "open": "On",
+        "closed": "Off",
+        "noKey": "No key"
+      },
+      "table": {
+        "title": "What feeds the queue",
+        "source": "Source",
+        "state": "State",
+        "last": "Last pass",
+        "setting": "Setting",
+        "detail": "Details",
+        "playlists": "playlists",
+        "clips": "clips",
+        "lastDeezer": "{{ date }}, {{ added }} added",
+        "neverPassed": "Never run",
+        "perRun": "{{ count }} per pass",
+        "neverRead": "{{ count }} never read",
+        "weekLast": "{{ count }} proposals this week",
+        "people": "{{ count }} contributors",
+        "votesOpen": "{{ count }} up for vote",
+        "players": "Players ›"
+      },
+      "flow": {
+        "sources": "Active sources",
+        "sourcesValue": "{{ active }} of {{ total }}",
+        "lastPass": "last Deezer pass: {{ date }}",
+        "noPass": "no Deezer pass yet",
+        "validate": "To validate",
+        "openSas": "Open the queue ›",
+        "pool": "Active pool",
+        "poolSub": "tracks with a year",
+        "missing": "What's missing",
+        "missingSub": "{{ gap }} points under target",
+        "balanced": "Nothing",
+        "balancedSub": "Pool is balanced"
       }
     },
     "detail": {
