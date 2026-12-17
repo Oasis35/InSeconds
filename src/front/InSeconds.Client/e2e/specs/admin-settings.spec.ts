@@ -34,6 +34,7 @@ test.describe('Admin - Réglages', () => {
     try {
       await change('3');
       await page.reload();
+      await page.getByTestId('domain-game').click();
       await expect(line.getByTestId('setting-input')).toHaveValue('3');
       await expect(line.getByTestId('setting-modified-dot')).toBeVisible();
     } finally {
@@ -51,6 +52,7 @@ test.describe('Admin - Réglages', () => {
       await page.getByTestId('confirm-yes').click();
       await expect(line.getByTestId('setting-saved')).toBeVisible();
       await page.reload();
+      await page.getByTestId('domain-game').click();
       await expect(line.getByTestId('setting-input').nth(3)).toHaveValue('15');
     } finally {
       await page.request.put('/api/admin/settings/Daily:HintUnlockDurationsSeconds', { data: { value: [1, 3, 5, 10] } });
