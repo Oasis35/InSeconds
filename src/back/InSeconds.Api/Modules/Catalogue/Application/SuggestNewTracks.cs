@@ -35,7 +35,7 @@ public sealed class SuggestionOptions
     [HotSetting(Group = "suggestions", Min = 0, Max = 1000000)]
     public int MinRank { get; set; }
 
-    /// <summary>Morceaux lus au plus dans chaque liste.</summary>
+    /// <summary>Morceaux du palmarès lus au plus. Une playlist suivie est lue en entier (jusqu'au plafond de Deezer) : une fenêtre fixe sur les premiers titres ne verrait jamais la suite.</summary>
     [HotSetting(Group = "suggestions", Min = 1, Max = 500, Effective = nameof(EffectivePerListFetch))]
     public int PerListFetch { get; set; } = DefaultPerListFetch;
 
@@ -162,18 +162,18 @@ public static class SuggestNewTracksHandler
             return (full, outgoing);
         }
 
-        var limit = options.EffectivePerListFetch;
         var lookups = new List<TrackListLookup>();
         var playlistLookups = new List<(long PlaylistId, TrackListLookup Lookup)>();
         foreach (var playlist in await followed.ListAsync(ct))
         {
-            var lookup = await deezer.GetPlaylistTracksAsync(playlist.DeezerPlaylistId, limit, ct);
+            // Toute la playlist (cache Deezer 14 h : une relecture ne coûte rien), sinon seuls les premiers titres seraient vus à chaque passage.
+            var lookup = await deezer.GetPlaylistTracksAsync(playlist.DeezerPlaylistId, DeezerClient.MaxPlaylistTracks, ct);
             lookups.Add(lookup);
             playlistLookups.Add((playlist.DeezerPlaylistId, lookup));
         }
 
         if (options.IncludeChart)
-            lookups.Add(await deezer.GetChartTracksAsync(limit, ct));
+            lookups.Add(await deezer.GetChartTracksAsync(options.EffectivePerListFetch, ct));
 
         // Pour chaque morceau, la première playlist qui le contient : c'est à elle qu'on compte le morceau déposé.
         var origin = new Dictionary<long, long>();

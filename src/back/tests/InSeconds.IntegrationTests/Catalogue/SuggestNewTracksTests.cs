@@ -118,6 +118,25 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task UnePlaylistSuivie_EstLueEnEntier_PasSeulementLesPremiersTitres()
+    {
+        // Les titres du début sont déjà connus : sans lecture complète, chaque passage ne verrait qu'eux et ne déposerait jamais rien.
+        await using var app = await CreateAsync(enabled: true, ("Catalogue:Suggestions:PerListFetch", "2"));
+        await app.AddAsync(101);
+        await app.AddAsync(102);
+        ServePlaylist(app,
+            Item(101, "Art A", "Song One", 900_000),
+            Item(102, "Art B", "Song Two", 800_000),
+            Item(201, "Art C", "Song Three", 700_000));
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(3, report["seen"]);
+        Assert.Equal(1, report["added"]);
+        Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 201"));
+    }
+
+    [Fact]
     public async Task LeCandidat_GardeDansCombienDePlaylistsSuiviesIlFigure()
     {
         await using var app = await CreateAsync(enabled: true);
