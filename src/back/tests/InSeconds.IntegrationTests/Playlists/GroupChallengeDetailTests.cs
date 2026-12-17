@@ -10,7 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace InSeconds.IntegrationTests.Playlists;
 
 /// <summary>
-/// Le suivi d'un défi envoyé, vu par son créateur seulement : les membres et leur état une fois sa propre partie terminée, jamais « en cours », rien pour un autre.
+/// Le défi de groupe vu par n'importe quel membre du groupe (créateur ou joueur) : les membres et leur état une fois sa propre partie terminée, jamais « en cours » ; rien pour un
+/// non-membre. Un défi que tout le groupe a joué est terminé, et son classement est figé à sa fin.
 /// </summary>
 public class GroupChallengeDetailTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -122,17 +123,66 @@ public class GroupChallengeDetailTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task UnAutreMembre_NeSuitPasLeDefi_MemeRefusQuUnCodeInconnu()
+    public async Task UnCodeInconnu_RepondNotFound()
     {
         await OpenAsync(Bleus);
 
-        var other = await GetAsync(_bob.Client, Bleus);
         var unknown = await _alice.Client.GetAsync($"/api/playlists/ZZZZ2345/groups/{Bleus}", Ct);
 
-        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
-        Assert.Contains("playlists.challenge_not_found", await other.Content.ReadAsStringAsync(Ct));
         Assert.Contains("playlists.challenge_not_found", await unknown.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task UnAutreMembre_LitLeDefi_AvecLesMemesRegles_EtNePeutPasLAnnuler()
+    {
+        await OpenAsync(Bleus);
+        await FinishAsync(_alice, 9101, 4200);
+
+        var beforePlaying = await DetailAsync(_bob.Client, Bleus);
+        await FinishAsync(_bob, 9102, 3100);
+        var afterPlaying = await DetailAsync(_bob.Client, Bleus);
+
+        // Avant sa propre partie : combien ont joué, pas qui ni les scores (piège 31).
+        Assert.Equal(1, beforePlaying.PlayedCount);
+        Assert.Null(beforePlaying.Members);
+        Assert.False(beforePlaying.IsMine);
+        Assert.NotNull(afterPlaying.Members);
+        Assert.Equal([("Alice", false), ("Bob", true)], afterPlaying.Members.Select(m => (m.Pseudo, m.IsMe)));
+        Assert.True((await DetailAsync(_alice.Client, Bleus)).IsMine);
+    }
+
+    [Fact]
+    public async Task UnDefiQueToutLeGroupeAJoue_EstTermine_SansDateDeFinAtteinte()
+    {
+        await OpenAsync(Bleus);
+        await FinishAsync(_alice, 9101, 4200);
+        await FinishAsync(_bob, 9102, 3100);
+
+        var detail = await DetailAsync(_bob.Client, Bleus);
+
+        Assert.False(detail.IsActive);
+        Assert.Equal(detail.MemberCount, detail.PlayedCount);
+    }
+
+    [Fact]
+    public async Task LeClassementDUnDefiTermine_EstFigeALaFin_UnePartieTardiveNyEntrePas()
+    {
+        await OpenAsync(Bleus);
+        var before = _game.Time.GetUtcNow().ToString("O");
+        await _game.Api.ExecuteAsync($"INSERT INTO playlists.play_sessions (id, player_id, challenge_id, status, started_at, ended_at, total_score, total_listened_seconds) " +
+            $"SELECT 9101, '{_alice.Id}', id, 1, '{before}', '{before}', 4200, 3 FROM playlists.playlist_challenges WHERE code = '{_code}'");
+        (await _alice.Client.PostAsync($"/api/playlists/{_code}/groups/{Bleus}/end", null, Ct)).EnsureSuccessStatusCode();
+        // Bob joue après la clôture (le lien reste jouable) : sa partie n'entre pas dans le classement du groupe.
+        var late = _game.Time.GetUtcNow().AddHours(2).ToString("O");
+        await _game.Api.ExecuteAsync($"INSERT INTO playlists.play_sessions (id, player_id, challenge_id, status, started_at, ended_at, total_score, total_listened_seconds) " +
+            $"SELECT 9102, '{_bob.Id}', id, 1, '{late}', '{late}', 3100, 3 FROM playlists.playlist_challenges WHERE code = '{_code}'");
+        _game.Time.Advance(TimeSpan.FromHours(3));
+
+        var detail = await DetailAsync(_alice.Client, Bleus);
+
+        Assert.Equal(1, detail.PlayedCount);
+        Assert.False(detail.Members!.Single(m => m.Pseudo == "Bob").Played);
     }
 
     [Fact]

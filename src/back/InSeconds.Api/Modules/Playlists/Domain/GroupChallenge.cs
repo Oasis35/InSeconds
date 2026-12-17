@@ -9,8 +9,14 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 /// </summary>
 public sealed class GroupChallenge
 {
-    /// <summary>Combien de jours un défi de groupe terminé ou clos reste dans le suivi des joueurs du groupe (l'onglet « Défis de groupe » de « Tes playlists »).</summary>
-    public const int FollowedEndedDays = 7;
+    /// <summary>
+    /// Combien de jours un défi de groupe terminé ou clos reste dans la liste des joueurs du groupe : l'historique va jusqu'à la purge des défis (90 jours après la dernière
+    /// partie, <c>Playlists:PurgeAfterDays</c>), au plus <see cref="MaxEndedFollowed"/> défis terminés.
+    /// </summary>
+    public const int FollowedEndedDays = 90;
+
+    /// <summary>Combien de défis de groupe terminés ou clos la liste d'un joueur rend au plus (du plus récent au plus ancien).</summary>
+    public const int MaxEndedFollowed = 50;
 
     private GroupChallenge()
     {
@@ -37,6 +43,13 @@ public sealed class GroupChallenge
 
     /// <summary>Actif : ni clos, ni arrivé à sa date de fin. Les parties tardives restent jouables sur le lien, hors du classement du groupe.</summary>
     public bool IsActive(DateTimeOffset now) => EndedAt is null && now < ExpiresAt;
+
+    /// <summary>
+    /// Ouvert : actif **et** quelqu'un du groupe n'a pas encore fini sa partie. Dès que tout le groupe a joué, le défi est terminé (le groupe peut en recevoir un autre tout de
+    /// suite) ; la date de fin et la clôture du créateur restent le filet d'un membre qui ne joue pas. <paramref name="memberCount"/> est le nombre de membres du groupe
+    /// aujourd'hui : un membre arrivé après la fin de tous rouvre le défi tant qu'il n'a pas joué.
+    /// </summary>
+    public bool IsOpen(DateTimeOffset now, int playedCount, int memberCount) => IsActive(now) && playedCount < memberCount;
 
     /// <summary>Quand il s'est terminé : le geste du créateur, sinon sa date de fin une fois arrivée (avant le passage de la tâche de nuit) ; vide tant qu'il est actif.</summary>
     public DateTimeOffset? EndedOrExpiredAt(DateTimeOffset now) => EndedAt ?? (now >= ExpiresAt ? ExpiresAt : null);

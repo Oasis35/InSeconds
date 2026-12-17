@@ -370,9 +370,9 @@ public sealed class EfPlaylistPlayQueries(InSecondsDbContext db) : IPlaylistPlay
             .Where(s => s.ChallengeId == challengeId && s.PlayerId == creatorId && s.Status == PlayStatus.Completed)
             .Select(s => (int?)s.TotalScore).FirstOrDefaultAsync(ct);
 
-    public async Task<IReadOnlyDictionary<Guid, int>> FinishedScoresAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct) =>
+    public async Task<IReadOnlyDictionary<Guid, int>> FinishedScoresAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, DateTimeOffset? until, CancellationToken ct) =>
         await db.Set<PlaySession>().AsNoTracking()
-            .Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && playerIds.Contains(s.PlayerId))
+            .Where(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Completed && playerIds.Contains(s.PlayerId) && (until == null || s.EndedAt <= until))
             .ToDictionaryAsync(s => s.PlayerId, s => s.TotalScore, ct);
 }
 

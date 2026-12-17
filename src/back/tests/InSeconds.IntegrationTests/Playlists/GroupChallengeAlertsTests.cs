@@ -11,7 +11,7 @@ namespace InSeconds.IntegrationTests.Playlists;
 
 /// <summary>
 /// La liste des défis de groupe d'un joueur (tuile « Défi de groupe » de l'accueil, onglet « Défis de groupe », point de l'onglet Groupes) : les ouverts et les terminés
-/// depuis moins de 7 jours, y compris ceux qu'il a envoyés ; seulement ceux de ses groupes, jamais ceux d'un groupe dont il n'est pas membre, et seulement pour un testeur.
+/// depuis moins de 90 jours (l'historique), y compris ceux qu'il a envoyés ; seulement ceux de ses groupes, jamais ceux d'un groupe dont il n'est pas membre, et seulement pour un testeur.
 /// </summary>
 public class GroupChallengeAlertsTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -141,7 +141,7 @@ public class GroupChallengeAlertsTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task UnDefiClos_ResteDansLeSuiviSeptJours_PuisDisparait()
+    public async Task UnDefiClos_ResteDansLHistorique_PuisDisparait()
     {
         await OpenAsync(Bleus);
         (await _alice.Client.PostAsync($"/api/playlists/{_code}/groups/{Bleus}/end", null, Ct)).EnsureSuccessStatusCode();
@@ -153,6 +153,20 @@ public class GroupChallengeAlertsTests(PostgresFixture postgres) : IAsyncLifetim
         _game.Time.Advance(TimeSpan.FromDays(GroupChallenge.FollowedEndedDays + 1));
 
         Assert.Empty(await ListAsync(_bob.Client));
+    }
+
+    [Fact]
+    public async Task UnDefiQueToutLeGroupeAJoue_EstTermine_TouteDeSuite()
+    {
+        await OpenAsync(Bleus);
+        await FinishAsync(_alice, 9101, 4200);
+        await FinishAsync(_bob, 9102, 3100);
+
+        var alert = Assert.Single(await ListAsync(_bob.Client));
+
+        Assert.False(alert.IsActive);
+        Assert.Equal(2, alert.PlayedCount);
+        Assert.Equal(2, alert.MyRank);
     }
 
     [Fact]

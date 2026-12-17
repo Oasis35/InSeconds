@@ -1823,6 +1823,7 @@
           "expiresAt",
           "endedAt",
           "isActive",
+          "isMine",
           "memberCount",
           "playedCount",
           "members"
@@ -1844,6 +1845,9 @@
             "format": "date-time"
           },
           "isActive": {
+            "type": "boolean"
+          },
+          "isMine": {
             "type": "boolean"
           },
           "memberCount": {

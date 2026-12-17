@@ -1721,6 +1721,7 @@ export interface GroupChallengeDetail {
     expiresAt: Date;
     endedAt: Date | undefined;
     isActive: boolean;
+    isMine: boolean;
     memberCount: number;
     playedCount: number;
     members: GroupMemberProgress[] | undefined;
