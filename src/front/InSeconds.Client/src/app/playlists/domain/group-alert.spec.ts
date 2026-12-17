@@ -77,5 +77,11 @@ describe('group-alert', () => {
       expect(months.map(m => m.key)).toEqual(['2026-12', '2026-11']);
       expect(months[0].alerts.map(x => x.code)).toEqual(['A', 'C']);
     });
+
+    it('un défi terminé d\'office est daté d\'aujourd\'hui, pas de son échéance à venir', () => {
+      const done = alert('D', 1, { isActive: false, endedAt: null, expiresAt: new Date('2026-12-02T00:00:00Z') });
+
+      expect(groupByMonth([done], new Date('2026-11-30T12:00:00Z'))[0].key).toBe('2026-11');
+    });
   });
 });

@@ -125,10 +125,11 @@ export interface GroupMonth {
   readonly alerts: readonly GroupAlert[];
 }
 
-export function groupByMonth(alerts: readonly GroupAlert[]): readonly GroupMonth[] {
+/** `now` borne la date de fin d'un défi terminé d'office (tout le groupe a joué avant l'échéance : pas de `endedAt`, l'échéance est dans le futur). */
+export function groupByMonth(alerts: readonly GroupAlert[], now: Date = new Date()): readonly GroupMonth[] {
   const months: { key: string; date: Date; alerts: GroupAlert[] }[] = [];
   for (const alert of alerts) {
-    const ended = alert.endedAt ?? alert.expiresAt;
+    const ended = alert.endedAt ?? (alert.expiresAt < now ? alert.expiresAt : now);
     const key = `${ended.getUTCFullYear()}-${String(ended.getUTCMonth() + 1).padStart(2, '0')}`;
     const month = months.find(m => m.key === key);
     if (month) month.alerts.push(alert);
