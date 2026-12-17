@@ -19,7 +19,7 @@ const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, i) => ({
 @Component({
   selector: 'app-snowfall',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'data-testid': 'snowfall', 'aria-hidden': 'true', class: 'fixed inset-0 overflow-hidden pointer-events-none' },
+  host: { 'data-testid': 'snowfall', 'aria-hidden': 'true', class: 'fixed inset-0 overflow-hidden pointer-events-none', style: 'contain: strict' },
   template: `
     @for (flake of flakes; track $index) {
       <i
@@ -36,7 +36,8 @@ const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, i) => ({
   `,
   styles: `
     :host { display: block; }
-    .flake { position: absolute; top: 0; border-radius: 9999px; background: #fff; animation: snowfall linear infinite; }
+    :host-context(.no-anim) { display: none; }
+    .flake { position: absolute; top: 0; border-radius: 9999px; background: rgb(var(--rgb-text)); animation: snowfall linear infinite; }
     @keyframes snowfall {
       from { transform: translate(0, -10px); }
       50% { transform: translate(var(--drift), 55vh); }

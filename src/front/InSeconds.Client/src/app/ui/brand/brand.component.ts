@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { isChristmasSeason } from '../santa-hat/christmas';
+import { christmasNow } from '../santa-hat/christmas';
 import { SantaHatComponent } from '../santa-hat/santa-hat.component';
 
 /**
@@ -27,5 +27,5 @@ export class BrandComponent {
   /** Le logo est un lien vers `/daily` au lieu du titre de la page. */
   readonly homeLink = input(false);
   /** Évalué une fois à l'ouverture de la page : le bonnet n'apparaît ni ne disparaît pendant une session. */
-  protected readonly christmas = isChristmasSeason(new Date());
+  protected readonly christmas = christmasNow();
 }

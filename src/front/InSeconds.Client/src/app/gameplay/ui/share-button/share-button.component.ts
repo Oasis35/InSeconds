@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, 
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent, ButtonVariant } from '../../../ui/button/button.component';
 import { pop } from '../../../ui/motion/motion';
-import { isChristmasSeason } from '../../../ui/santa-hat/christmas';
+import { christmasNow } from '../../../ui/santa-hat/christmas';
 import { SantaHatComponent } from '../../../ui/santa-hat/santa-hat.component';
 import { ToastService } from '../../../ui/toast/toast.service';
 
@@ -29,7 +29,7 @@ export class ShareButtonComponent {
   readonly share = output<void>();
   /** Décor de saison : le bonnet de Noël sur l'angle droit du bouton (le Daily seulement, jamais un autre mode), du 1er au 25 décembre. */
   readonly festive = input(false);
-  protected readonly christmas = isChristmasSeason(new Date());
+  protected readonly christmas = christmasNow();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toasts = inject(ToastService);

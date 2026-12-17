@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, input } from '@angular/core';
-import { isChristmasSeason } from '../santa-hat/christmas';
+import { christmasNow } from '../santa-hat/christmas';
 import { SnowfallComponent } from '../snowfall/snowfall.component';
 
 /**
@@ -16,5 +16,5 @@ import { SnowfallComponent } from '../snowfall/snowfall.component';
 export class DecorBackgroundComponent {
   /** Neige de Noël (du 1er au 25 décembre) : à demander par les écrans qui la veulent, jamais la manche ni l'admin. */
   readonly snow = input(false);
-  protected readonly christmas = isChristmasSeason(new Date());
+  protected readonly christmas = christmasNow();
 }
