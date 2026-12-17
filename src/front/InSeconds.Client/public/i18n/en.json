@@ -2399,8 +2399,8 @@
           "help": "Minimum rank of a suggested track; 0: no threshold."
         },
         "PerListFetch": {
-          "label": "Tracks read per list",
-          "help": "Tracks read at most in each playlist."
+          "label": "Chart tracks read",
+          "help": "Chart tracks read at most. A followed playlist is read in full."
         },
         "IncludeChart": {
           "label": "Also read the chart",

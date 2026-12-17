@@ -36,14 +36,21 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
         return app;
     }
 
+    // Comme Deezer, la page demandée (limit, index) : sans cela un test ne verrait pas qu'une lecture se limite aux premiers titres.
     private static void ServePlaylist(CatalogueApi app, params string[] items) =>
-        app.Deezer.Intercept = (request, _) => Task.FromResult<HttpResponseMessage?>(
-            request.RequestUri!.AbsolutePath == "/playlist/777/tracks"
-                ? new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent($$"""{"data":[{{string.Join(",", items)}}],"total":{{items.Length}}}""", Encoding.UTF8, "application/json"),
-                }
-                : null);
+        app.Deezer.Intercept = (request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath != "/playlist/777/tracks")
+                return Task.FromResult<HttpResponseMessage?>(null);
+            var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
+            var limit = int.TryParse(query["limit"], out var l) ? l : items.Length;
+            var index = int.TryParse(query["index"], out var i) ? i : 0;
+            var page = items.Skip(index).Take(limit);
+            return Task.FromResult<HttpResponseMessage?>(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($$"""{"data":[{{string.Join(",", page)}}],"total":{{items.Length}}}""", Encoding.UTF8, "application/json"),
+            });
+        };
 
     private static async Task<Dictionary<string, int>> RunAsync(CatalogueApi app)
     {
@@ -115,6 +122,25 @@ public class SuggestNewTracksTests(PostgresFixture postgres)
         Assert.Equal(2L, await SuggestedAsync(app));
         Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 101"));
         Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 105"));
+    }
+
+    [Fact]
+    public async Task UnePlaylistSuivie_EstLueEnEntier_PasSeulementLesPremiersTitres()
+    {
+        // Les titres du début sont déjà connus : sans lecture complète, chaque passage ne verrait qu'eux et ne déposerait jamais rien.
+        await using var app = await CreateAsync(enabled: true, ("Catalogue:Suggestions:PerListFetch", "2"));
+        await app.AddAsync(101);
+        await app.AddAsync(102);
+        ServePlaylist(app,
+            Item(101, "Art A", "Song One", 900_000),
+            Item(102, "Art B", "Song Two", 800_000),
+            Item(201, "Art C", "Song Three", 700_000));
+
+        var report = await RunAsync(app);
+
+        Assert.Equal(3, report["seen"]);
+        Assert.Equal(1, report["added"]);
+        Assert.Equal(1L, await app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.candidates WHERE source = 1 AND deezer_track_id = 201"));
     }
 
     [Fact]

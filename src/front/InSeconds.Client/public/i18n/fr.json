@@ -2399,8 +2399,8 @@
           "help": "Rang minimal d'un morceau suggéré ; 0 : aucun seuil."
         },
         "PerListFetch": {
-          "label": "Morceaux lus par liste",
-          "help": "Morceaux lus au plus dans chaque playlist."
+          "label": "Morceaux du palmarès lus",
+          "help": "Morceaux du palmarès lus au plus. Une playlist suivie est lue en entier."
         },
         "IncludeChart": {
           "label": "Lire aussi le palmarès",
