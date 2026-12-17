@@ -9,6 +9,22 @@ import { BrandComponent } from './brand.component';
 class Host {}
 
 describe('BrandComponent', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('pose le bonnet de Noël le 17 décembre', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00') });
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="santa-hat"]')).not.toBeNull();
+  });
+
+  it('ne pose pas le bonnet le 26 décembre', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T10:00:00') });
+    const fixture = TestBed.createComponent(BrandComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="santa-hat"]')).toBeNull();
+  });
+
   it('affiche le titre IN//SECONDS dans un h1', () => {
     const fixture = TestBed.createComponent(BrandComponent);
     fixture.detectChanges();
