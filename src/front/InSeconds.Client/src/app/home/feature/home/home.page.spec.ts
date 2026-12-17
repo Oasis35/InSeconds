@@ -14,8 +14,11 @@ class FakeChallengeCard {
   }
 }
 
-@Component({ selector: 'app-brand', template: '<ng-content select="[brandRight]" />' })
-class FakeBrand {}
+@Component({ selector: 'app-brand', host: { '[attr.data-bursts]': 'bursts()' }, template: '<ng-content select="[brandRight]" />' })
+class FakeBrand {
+  readonly lively = input(false);
+  readonly bursts = input(false);
+}
 @Component({ selector: 'app-decor-background', template: '' })
 class FakeDecor {
   readonly snow = input(false);
@@ -69,6 +72,29 @@ function render(initial: HomePhase) {
 const ids = (el: HTMLElement) => [...el.querySelectorAll('[data-testid]')].map(e => e.getAttribute('data-testid'));
 
 describe('HomePage', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
+  const bursts = (el: HTMLElement) => el.querySelector('app-brand')?.getAttribute('data-bursts');
+
+  it('Nouvel An : des gerbes à la première ouverture du jour, pas à la seconde', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-02T10:00:00') });
+    localStorage.clear();
+    expect(bursts(render('play').el)).toBe('true');
+    TestBed.resetTestingModule();
+    expect(bursts(render('play').el)).toBe('false');
+  });
+
+  it('la veille du Nouvel An et hors saison : jamais de gerbes', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00') });
+    expect(bursts(render('play').el)).toBe('false');
+    TestBed.resetTestingModule();
+    vi.setSystemTime(new Date('2027-01-06T10:00:00'));
+    expect(bursts(render('play').el)).toBe('false');
+  });
+
   it('chargement : seulement la carte du défi, sans liens, annonce, cartes des modes ni pied', () => {
     expect(ids(render('loading').el)).toEqual(['home', 'fake-card']);
   });
