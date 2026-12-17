@@ -1,4 +1,4 @@
-import { HotSetting, draftOf, groupHotSettings, isModified, matchesQuery, numbersText, parseDraft, parseNumber, sameValue } from './hot-settings';
+import { HotSetting, draftOf, groupByDomain, groupHotSettings, isModified, matchesQuery, numbersText, parseDraft, parseNumber, sameValue } from './hot-settings';
 
 const integer = (over: Partial<HotSetting> = {}): HotSetting => ({
   key: 'Daily:RetryScorePercent', group: 'daily', kind: 'integer', isList: false, value: 70, default: 70, min: 0, max: 100,
@@ -10,6 +10,18 @@ const list = (over: Partial<HotSetting> = {}): HotSetting => integer({
 const flag = (over: Partial<HotSetting> = {}): HotSetting => integer({ key: 'Catalogue:Contributions:Enabled', kind: 'boolean', value: false, default: false, min: null, max: null, ...over });
 
 describe('hot-settings', () => {
+  it('range les rubriques par domaine : un domaine vide n\'existe pas, une rubrique inconnue tombe dans « other »', () => {
+    const groups = groupHotSettings([
+      integer({ group: 'streaks' }), integer({ group: 'zzz' }), integer({ group: 'daily' }), integer({ group: 'contributions' }), integer({ group: 'hints' }),
+    ]);
+
+    const domains = groupByDomain(groups);
+
+    expect(domains.map(d => d.id)).toEqual(['catalogue', 'game', 'other']);
+    expect(domains[1].groups.map(g => g.id)).toEqual(['daily', 'hints', 'streaks']);
+    expect(domains[2].groups.map(g => g.id)).toEqual(['zzz']);
+  });
+
   it('range par rubrique, dans l\'ordre de première apparition', () => {
     const groups = groupHotSettings([integer(), list(), integer({ key: 'Daily:StreakFreezeMax' })]);
 

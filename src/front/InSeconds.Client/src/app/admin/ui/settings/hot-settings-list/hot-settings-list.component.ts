@@ -1,9 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { CountChipComponent } from '../../count-chip/count-chip.component';
 import {
-  HotSetting, HotSettingValue, SettingDraft, draftOf, groupHotSettings, isModified, matchesQuery, parseDraft, sameValue,
+  HotSetting, HotSettingGroup, HotSettingValue, SettingDraft, draftOf, groupByDomain, groupHotSettings, isModified, matchesQuery, parseDraft, sameValue,
 } from '../../../domain/hot-settings';
 
 /** Le dernier enregistrement d'un réglage : accepté, ou refusé avec la clé du message à afficher. */
@@ -24,18 +25,20 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
 }
 
 /**
- * La grille des réglages modifiables : une rubrique repliable par groupe, une ligne par réglage (nom, champ adapté à son genre : petit champ
- * pour un nombre, bouton à bascule pour un booléen, une rangée de petits champs pour une liste), l'aide en infobulle sur le nom, puis sur une
- * ligne à part les actions de la ligne (« Défaut », « Enregistrer », le message). Une recherche et le filtre « Modifiés » (valeur différente du
- * défaut) trient la grille. Le composant n'appelle rien (il émet `changeRequested`) : la page confirme puis enregistre, et le serveur recontrôle
- * tout avant d'écrire ; l'envoi n'a lieu que pour une valeur que l'API accepterait et différente de celle en vigueur.
+ * Les réglages modifiables, rangés en domaines (un onglet chacun) puis en rubriques (une carte chacune). Sur PC les cartes se répartissent en
+ * colonnes sur toute la largeur, ouvertes ; sur téléphone elles sont repliées, une seule ouverte à la fois. Une ligne par réglage : le nom avec
+ * son « i » d'aide, un point ambre quand la valeur n'est plus le défaut et une icône « défaut » qui le remet, puis le champ adapté à son genre
+ * (petit champ pour un nombre, bouton à bascule pour un booléen, une rangée de petits champs pour une liste). « Enregistrer » est sur la ligne
+ * (PC) ou sur une ligne dessous pendant l'édition (téléphone). Une recherche et le filtre « Modifiés » parcourent tous les domaines. Le composant
+ * n'appelle rien (il émet `changeRequested`) : la page confirme puis enregistre, et le serveur recontrôle tout avant d'écrire ; l'envoi n'a lieu
+ * que pour une valeur que l'API accepterait et différente de celle en vigueur.
  */
 @Component({
   selector: 'app-hot-settings-list',
-  imports: [TranslatePipe, ButtonComponent, CountChipComponent],
+  imports: [TranslatePipe, ButtonComponent, CountChipComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section data-testid="hot-settings" class="flex flex-col gap-4">
+    <section data-testid="hot-settings" class="flex flex-col gap-3">
       @if (loadFailed()) {
         <p class="text-xs flex items-center gap-3" style="color:var(--text-error)" data-testid="hot-settings-error">
           {{ 'admin.settings.loadError' | translate }}
@@ -54,30 +57,46 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
           <button type="button" appCountChip data-testid="settings-filter-modified" [active]="onlyModified()" (click)="onlyModified.set(true)">
             {{ 'admin.settings.filterModified' | translate }} · {{ modifiedCount() }}
           </button>
+          <nav class="basis-full lg:basis-auto lg:ml-auto flex gap-1.5 overflow-x-auto" [attr.aria-label]="'admin.settings.domainsLabel' | translate" data-testid="settings-domains">
+            @for (domain of domains(); track domain.id) {
+              <button type="button" appCountChip class="whitespace-nowrap inline-flex items-center gap-1.5" [attr.data-testid]="'domain-' + domain.id"
+                [active]="!showAll() && domain.id === selectedDomain()" (click)="pickDomain(domain.id)">
+                {{ 'admin.settings.domain.' + domain.id | translate }}
+                @if (domainModified(domain.id)) {
+                  <span class="size-1.5 rounded-full shrink-0" style="background:var(--color-accent-3)" data-testid="domain-modified" aria-hidden="true"></span>
+                }
+              </button>
+            }
+          </nav>
         </div>
 
-        <div class="grid gap-x-10 gap-y-5 lg:grid-cols-2">
+        <div class="columns-1 lg:columns-2 2xl:columns-3 gap-x-4">
           @for (group of visibleGroups(); track group.id) {
-            <div [attr.data-group]="group.id" [class]="group.id === wideGroup ? 'lg:col-span-2' : ''">
-              <button type="button" class="flex items-center gap-1.5 w-full min-h-11 text-left text-xs font-semibold cursor-pointer" style="color:var(--text-muted)"
+            <div [attr.data-group]="group.id" class="break-inside-avoid mb-4 rounded-(--radius-card) px-3 sm:px-4"
+              style="background:var(--bg-surface);border:1px solid var(--border-medium)">
+              <button type="button" class="flex items-center gap-1.5 w-full min-h-12 text-left text-sm font-medium cursor-pointer" style="color:var(--text-hi)"
                 data-testid="group-toggle" [attr.aria-expanded]="!isClosed(group.id)" (click)="toggle(group.id)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                  [style.transform]="isClosed(group.id) ? 'rotate(-90deg)' : null" style="transition:transform .15s"><path d="m6 9 6 6 6-6" /></svg>
                 <span>{{ 'admin.settings.group.' + group.id | translate }}</span>
-                <span class="font-normal" style="color:var(--text-faint)">· {{ group.settings.length }}</span>
+                <span class="font-normal text-xs" style="color:var(--text-faint)">· {{ group.settings.length }}</span>
+                <span class="ml-auto flex items-center gap-2">
+                  @if (groupModified(group)) {
+                    <span class="size-1.5 rounded-full" style="background:var(--color-accent-3)" data-testid="group-modified" aria-hidden="true"></span>
+                  }
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                    [style.transform]="isClosed(group.id) ? 'rotate(-90deg)' : null" style="transition:transform .15s"><path d="m6 9 6 6 6-6" /></svg>
+                </span>
               </button>
               @if (!isClosed(group.id)) {
                 @for (setting of group.settings; track setting.key) {
-                  <div class="py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-14" style="border-top:1px solid var(--border-subtle)"
+                  <div class="py-1 flex flex-wrap items-center gap-x-2 min-h-13 lg:min-h-12" style="border-top:1px solid var(--border-subtle)"
                     data-testid="hot-setting" [attr.data-setting]="setting.key">
                     <div class="order-1 flex-1 basis-0 min-w-0 flex items-center gap-x-1">
-                      <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="min-w-0 text-sm flex flex-wrap items-center gap-x-2" style="color:var(--text-hi)">
-                        <span>{{ setting.labelKey | translate }}</span>
+                      <label [attr.for]="setting.isList ? null : 'setting-' + setting.key" class="min-w-0 text-sm" style="color:var(--text-hi)">
                         @if (modified(setting)) {
-                          <span class="text-[0.6875rem] px-1.5 rounded-lg" style="color:var(--text-faint);border:1px solid var(--border-subtle)" data-testid="setting-default-badge">
-                            {{ 'admin.settings.defaultBadge' | translate: { value: defaultText(setting) } }}
-                          </span>
+                          <span class="inline-block size-1.5 rounded-full mr-1.5 align-middle" style="background:var(--color-accent-3)" data-testid="setting-modified-dot"
+                            role="img" [attr.aria-label]="'admin.settings.modifiedDot' | translate"></span>
                         }
+                        <span>{{ setting.labelKey | translate }}</span>
                       </label>
                       <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 -my-2 cursor-pointer" data-testid="setting-help-toggle"
                         [attr.aria-expanded]="helpShown(setting.key)" [attr.aria-controls]="'help-' + setting.key" [attr.aria-label]="'admin.settings.helpToggle' | translate: { label: setting.labelKey | translate }"
@@ -87,32 +106,47 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                         </svg>
                       </button>
                     </div>
-                    <div class="order-2 flex items-center gap-2" [class]="setting.isList ? 'basis-full lg:basis-auto lg:flex-none justify-start lg:justify-end' : 'flex-none justify-end'">
+                    <div class="order-2 flex items-center gap-1" [class]="setting.isList ? 'basis-full lg:basis-auto lg:flex-none justify-end' : 'flex-none justify-end'">
+                      @if (!sameAsDefault(setting)) {
+                        <button type="button" class="shrink-0 inline-flex items-center justify-center size-11 cursor-pointer" data-testid="setting-reset"
+                          style="color:var(--text-light)" [attr.title]="'admin.settings.resetDefaultTo' | translate: { value: defaultText(setting) }"
+                          [attr.aria-label]="'admin.settings.resetDefaultTo' | translate: { value: defaultText(setting) }" (click)="resetToDefault(setting)">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+                          </svg>
+                        </button>
+                      }
+                      @if (wide() && dirty(setting)) {
+                        <ng-container *ngTemplateOutlet="save; context: { $implicit: setting }" />
+                      }
                       @if (setting.kind === 'boolean') {
-                        <button type="button" appButton size="sm" class="min-h-11!" [variant]="draft(setting) === true ? 'accent' : 'neutral'" role="switch"
+                        <button type="button" appButton size="sm" class="min-h-11! w-24 shrink-0" [variant]="draft(setting) === true ? 'accent' : 'neutral'" role="switch"
                           [attr.aria-checked]="draft(setting) === true" [id]="'setting-' + setting.key" data-testid="setting-switch"
                           (click)="setDraft(setting, draft(setting) !== true)">
                           {{ (draft(setting) === true ? 'admin.settings.on' : 'admin.settings.off') | translate }}
                         </button>
                       } @else if (setting.isList) {
-                        <div class="flex flex-wrap justify-end gap-1.5" data-testid="setting-list">
+                        <div class="flex gap-1.5 flex-1 lg:flex-none" data-testid="setting-list">
                           @for (item of listDraft(setting); track $index) {
                             <input type="number" inputmode="decimal" [attr.step]="step(setting)" [attr.min]="setting.min" [attr.max]="setting.max"
                               [attr.aria-label]="(setting.labelKey | translate) + ' ' + ($index + 1)" [value]="item" data-testid="setting-input"
                               (input)="setListItem(setting, $index, $any($event.target).value)"
                               [style.border-color]="dirty(setting) && !invalid(setting) ? 'var(--color-accent-3)' : null"
-                              class="app-input w-16 min-h-11 text-sm text-right px-2" />
+                              class="app-input app-input-xs min-h-11 text-sm text-right" />
                           }
                         </div>
                       } @else {
                         <input type="number" [attr.inputmode]="setting.kind === 'integer' ? 'numeric' : 'decimal'" [attr.step]="step(setting)" [attr.min]="setting.min" [attr.max]="setting.max"
                           [id]="'setting-' + setting.key" [value]="textDraft(setting)" data-testid="setting-input" (input)="setDraft(setting, $any($event.target).value)"
                           [style.border-color]="dirty(setting) && !invalid(setting) ? 'var(--color-accent-3)' : null"
-                          class="app-input w-24 min-h-11 text-sm text-right" />
+                          class="app-input app-input-sm min-h-11 text-sm text-right" />
                       }
                     </div>
-                    <p [id]="'help-' + setting.key" class="order-3 basis-full m-0 text-xs" style="color:var(--text-muted)" data-testid="setting-help"
-                      [hidden]="!helpShown(setting.key)">{{ setting.helpKey | translate }}</p>
+                    <p [id]="'help-' + setting.key" class="order-3 basis-full m-0 pb-1 text-xs" style="color:var(--text-muted)" data-testid="setting-help"
+                      [hidden]="!helpShown(setting.key)">
+                      {{ setting.helpKey | translate }}
+                      <span class="block" data-testid="setting-default-text">{{ 'admin.settings.defaultIs' | translate: { value: defaultText(setting) } }}</span>
+                    </p>
                     <div class="order-4 basis-full flex flex-wrap items-center justify-end gap-2 empty:hidden">
                       @if (invalid(setting)) {
                         <span class="text-xs" role="alert" style="color:var(--text-error)" data-testid="setting-invalid">
@@ -127,14 +161,11 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                           }
                         }
                       }
-                      @if (!sameAsDefault(setting)) {
-                        <button type="button" appButton variant="ghost" size="sm" class="min-h-11!" data-testid="setting-reset" (click)="resetToDefault(setting)">
-                          {{ 'admin.settings.resetDefault' | translate }}
+                      @if (!wide() && dirty(setting)) {
+                        <button type="button" appButton variant="ghost" size="sm" class="min-h-11!" data-testid="setting-cancel" (click)="cancel(setting)">
+                          {{ 'admin.settings.cancel' | translate }}
                         </button>
-                      }
-                      @if (dirty(setting)) {
-                        <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="setting-save" [disabled]="!canSave(setting) || saving() !== null"
-                          (click)="request(setting)">{{ 'admin.settings.save' | translate }}</button>
+                        <ng-container *ngTemplateOutlet="save; context: { $implicit: setting }" />
                       }
                     </div>
                   </div>
@@ -148,6 +179,11 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
         }
       }
     </section>
+
+    <ng-template #save let-setting>
+      <button type="button" appButton variant="neutral" size="sm" class="min-h-11! shrink-0" data-testid="setting-save" [disabled]="!canSave(setting) || saving() !== null"
+        (click)="request(setting)">{{ 'admin.settings.save' | translate }}</button>
+    </ng-template>
   `,
 })
 export class HotSettingsListComponent {
@@ -157,33 +193,65 @@ export class HotSettingsListComponent {
   /** La clé en cours d'enregistrement ; les boutons attendent. */
   readonly saving = input<string | null>(null);
   readonly feedback = input<HotSettingFeedback | null>(null);
+  /** PC : cartes ouvertes en colonnes, « Enregistrer » sur la ligne. Téléphone : cartes repliées (une seule ouverte), « Enregistrer » dessous. */
+  readonly wide = input(false);
   readonly changeRequested = output<HotSettingChange>();
   readonly retry = output();
 
   private readonly translate = inject(TranslateService);
 
-  /** La rubrique des indices tient sur toute la largeur : sa liste de seuils a besoin de la place. */
-  protected readonly wideGroup = 'hints';
-
   protected readonly query = signal('');
   protected readonly onlyModified = signal(false);
+  /** Le domaine choisi ; `null` : le premier qui a des réglages. */
+  private readonly domain = signal<string | null>(null);
+  /** PC : les rubriques que l'admin a repliées. */
   private readonly closed = signal<ReadonlySet<string>>(new Set());
+  /** Téléphone : l'unique rubrique ouverte. */
+  private readonly openNarrow = signal<string | null>(null);
   /** Ce que l'admin a tapé, par clé ; une clé absente montre la valeur en vigueur. */
   private readonly drafts = signal<Readonly<Record<string, SettingDraft>>>({});
 
   protected readonly modifiedCount = computed(() => (this.settings() ?? []).filter(isModified).length);
 
-  /** Les rubriques et réglages qui passent la recherche et le filtre ; une recherche rouvre les rubriques repliées qui ont un résultat. */
-  protected readonly visibleGroups = computed(() => {
-    const query = this.query();
+  /** Les domaines qui ont au moins un réglage, avec toutes leurs rubriques (la barre des onglets). */
+  protected readonly domains = computed(() => groupByDomain(groupHotSettings(this.settings() ?? [])));
+
+  protected readonly selectedDomain = computed(() => {
+    const ids = this.domains().map(d => d.id);
+    const chosen = this.domain();
+    return chosen !== null && ids.includes(chosen) ? chosen : (ids[0] ?? null);
+  });
+
+  /** Une recherche ou le filtre « Modifiés » parcourent tous les domaines : aucun onglet n'est alors allumé. */
+  protected readonly showAll = computed(() => this.query().trim() !== '' || this.onlyModified());
+
+  /** Les rubriques affichées : celles du domaine choisi, ou, en recherche ou en « Modifiés », celles de tous les domaines qui ont un résultat. */
+  protected readonly visibleGroups = computed<readonly HotSettingGroup[]>(() => {
     const onlyModified = this.onlyModified();
+    const query = this.query();
     const kept = (this.settings() ?? []).filter(setting =>
       (!onlyModified || isModified(setting)) && matchesQuery(query, this.translate.instant(setting.labelKey), setting.key));
-    return groupHotSettings(kept);
+    const domains = groupByDomain(groupHotSettings(kept));
+    if (this.showAll()) return domains.flatMap(d => d.groups);
+    return domains.find(d => d.id === this.selectedDomain())?.groups ?? [];
   });
 
   /** Les réglages dont l'aide est dépliée (un bouton « i » par ligne : l'infobulle n'existe pas au toucher). */
   private readonly helpOpen = signal<ReadonlySet<string>>(new Set());
+
+  protected pickDomain(id: string): void {
+    this.domain.set(id);
+    this.onlyModified.set(false);
+    this.query.set('');
+  }
+
+  protected domainModified(id: string): boolean {
+    return this.domains().find(d => d.id === id)?.groups.some(g => this.groupModified(g)) ?? false;
+  }
+
+  protected groupModified(group: HotSettingGroup): boolean {
+    return group.settings.some(isModified);
+  }
 
   protected helpShown(key: string): boolean {
     return this.helpOpen().has(key);
@@ -197,11 +265,17 @@ export class HotSettingsListComponent {
     });
   }
 
+  /** Une recherche, ou « Modifiés », rouvre tout ce qui a un résultat. */
   protected isClosed(id: string): boolean {
-    return this.query().trim() === '' && this.closed().has(id);
+    if (this.showAll()) return false;
+    return this.wide() ? this.closed().has(id) : this.openNarrow() !== id;
   }
 
   protected toggle(id: string): void {
+    if (!this.wide()) {
+      this.openNarrow.update(open => (open === id ? null : id));
+      return;
+    }
     this.closed.update(all => {
       const next = new Set(all);
       if (!next.delete(id)) next.add(id);
@@ -239,7 +313,7 @@ export class HotSettingsListComponent {
     return isModified(setting);
   }
 
-  /** Le défaut écrit pour la pastille : un nombre, une liste, ou « activé » / « désactivé ». */
+  /** Le défaut écrit pour l'icône et l'aide : un nombre, une liste, ou « activé » / « désactivé ». */
   protected defaultText(setting: HotSetting): string {
     const value = setting.default;
     if (typeof value === 'boolean') return this.translate.instant(value ? 'admin.settings.on' : 'admin.settings.off');
@@ -261,6 +335,15 @@ export class HotSettingsListComponent {
 
   protected resetToDefault(setting: HotSetting): void {
     this.setDraft(setting, draftOf(setting.default));
+  }
+
+  /** Abandonne ce qui a été tapé : le champ redit la valeur en vigueur. */
+  protected cancel(setting: HotSetting): void {
+    this.drafts.update(all => {
+      const next = { ...all };
+      delete next[setting.key];
+      return next;
+    });
   }
 
   /** Une valeur tapée que l'API refuserait d'emblée (hors genre ou bornes) : le message le dit, « Enregistrer » reste grisé. */

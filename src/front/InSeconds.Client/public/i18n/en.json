@@ -1145,8 +1145,11 @@
       "empty": "No setting matches.",
       "save": "Save",
       "saved": "Saved",
-      "resetDefault": "Default",
-      "defaultBadge": "default {{ value }}",
+      "resetDefaultTo": "Reset to default: {{ value }}",
+      "defaultIs": "Default: {{ value }}",
+      "modifiedDot": "Changed value",
+      "cancel": "Cancel",
+      "domainsLabel": "Settings areas",
       "on": "On",
       "off": "Off",
       "invalid": "Invalid value.",
@@ -1156,6 +1159,14 @@
       "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. This applies to all players, right away or from the next challenge.",
       "confirmYes": "Change",
       "confirmNo": "Cancel",
+      "domain": {
+        "deezer": "Deezer",
+        "catalogue": "Catalogue",
+        "game": "Game",
+        "social": "Social",
+        "playlists": "Playlists",
+        "other": "Other"
+      },
       "group": {
         "daily": "Daily challenge",
         "hints": "Hints",

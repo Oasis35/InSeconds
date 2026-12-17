@@ -34,7 +34,7 @@ test.describe('Admin - Réglages', () => {
       await change('3');
       await page.reload();
       await expect(line.getByTestId('setting-input')).toHaveValue('3');
-      await expect(line.getByTestId('setting-default-badge')).toBeVisible();
+      await expect(line.getByTestId('setting-modified-dot')).toBeVisible();
     } finally {
       await page.request.put('/api/admin/settings/Daily:StreakFreezeMax', { data: { value: 2 } });
     }
