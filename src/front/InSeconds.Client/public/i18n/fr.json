@@ -1132,8 +1132,11 @@
       "empty": "Aucun réglage ne correspond.",
       "save": "Enregistrer",
       "saved": "Enregistré",
-      "resetDefault": "Défaut",
-      "defaultBadge": "défaut {{ value }}",
+      "resetDefaultTo": "Remettre le défaut : {{ value }}",
+      "defaultIs": "Défaut : {{ value }}",
+      "modifiedDot": "Valeur modifiée",
+      "cancel": "Annuler",
+      "domainsLabel": "Domaines des réglages",
       "on": "Activé",
       "off": "Désactivé",
       "invalid": "Valeur non valide.",
@@ -1143,6 +1146,14 @@
       "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
       "confirmYes": "Changer",
       "confirmNo": "Annuler",
+      "domain": {
+        "deezer": "Deezer",
+        "catalogue": "Catalogue",
+        "game": "Jeu",
+        "social": "Social",
+        "playlists": "Playlists",
+        "other": "Autres"
+      },
       "group": {
         "daily": "Défi du jour",
         "hints": "Indices",

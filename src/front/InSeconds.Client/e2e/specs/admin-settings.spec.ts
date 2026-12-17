@@ -12,6 +12,7 @@ test.describe('Admin - Réglages', () => {
     await admin.login();
     await admin.tab('Réglages').click();
     await expect(page.getByTestId('hot-settings')).toBeVisible();
+    await page.getByTestId('domain-game').click();
   }
 
   test('un réglage du jeu se modifie depuis Réglages, après confirmation, et persiste', async ({ page }) => {
@@ -33,8 +34,9 @@ test.describe('Admin - Réglages', () => {
     try {
       await change('3');
       await page.reload();
+      await page.getByTestId('domain-game').click();
       await expect(line.getByTestId('setting-input')).toHaveValue('3');
-      await expect(line.getByTestId('setting-default-badge')).toBeVisible();
+      await expect(line.getByTestId('setting-modified-dot')).toBeVisible();
     } finally {
       await page.request.put('/api/admin/settings/Daily:StreakFreezeMax', { data: { value: 2 } });
     }
@@ -50,6 +52,7 @@ test.describe('Admin - Réglages', () => {
       await page.getByTestId('confirm-yes').click();
       await expect(line.getByTestId('setting-saved')).toBeVisible();
       await page.reload();
+      await page.getByTestId('domain-game').click();
       await expect(line.getByTestId('setting-input').nth(3)).toHaveValue('15');
     } finally {
       await page.request.put('/api/admin/settings/Daily:HintUnlockDurationsSeconds', { data: { value: [1, 3, 5, 10] } });

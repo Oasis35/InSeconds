@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { HotSettingsStore } from '../../data-access/hot-settings.store';
 import { HotSettingValue, numbersText } from '../../domain/hot-settings';
@@ -18,15 +19,16 @@ import { HotSettingChange, HotSettingFeedback, HotSettingsListComponent } from '
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
-    <div class="w-full max-w-5xl mx-auto rounded-(--radius-card) p-4 sm:p-5 min-w-0" style="background:var(--bg-surface);border:1px solid var(--border-medium)" data-testid="settings-page">
+    <div class="w-full max-w-[100rem] mx-auto px-4 lg:px-0 py-2 min-w-0" data-testid="settings-page">
       <h1 class="sr-only">{{ 'admin.nav.settings' | translate }}</h1>
-      <app-hot-settings-list [settings]="settings.settings()" [loadFailed]="settings.loadFailed()" [saving]="settings.saving()" [feedback]="feedback()"
+      <app-hot-settings-list [settings]="settings.settings()" [loadFailed]="settings.loadFailed()" [saving]="settings.saving()" [feedback]="feedback()" [wide]="wide()"
         (changeRequested)="change($event)" (retry)="settings.load()" />
     </div>
   `,
 })
 export class SettingsPage {
   protected readonly settings = inject(HotSettingsStore);
+  protected readonly wide = inject(WIDE_SCREEN);
   private readonly modal = inject(ModalService);
   private readonly translate = inject(TranslateService);
   /** Le dernier enregistrement d'un réglage : accepté ou refusé (clé du message). */

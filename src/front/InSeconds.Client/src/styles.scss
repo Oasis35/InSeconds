@@ -332,6 +332,25 @@ h1, h2, h3, .font-display {
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
+/* Petit champ numérique d'un réglage (la classe `w-24` de Tailwind perd devant `width: 100%` de `.app-input`, hors couche) : largeur fixe, aligné
+   d'une ligne à l'autre. `-xs` : un élément d'une liste (seuils, parts), qui se partage la rangée sur téléphone et a sa largeur sur PC. */
+.app-input.app-input-sm {
+  width: 6rem;
+  padding: 0.5rem 0.75rem;
+}
+.app-input.app-input-xs {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  padding: 0.5rem 0.25rem;
+}
+@media (min-width: 1024px) {
+  .app-input.app-input-xs {
+    flex: none;
+    width: 3.75rem;
+  }
+}
+
 /* Le focus d'un champ est ambre : c'est le joueur qui écrit (le cyan est le son et le temps). */
 .app-input:focus-visible {
   border-color: var(--color-accent-3);
