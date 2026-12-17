@@ -3,6 +3,7 @@ using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Api.Modules.Playlists.Persistence;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Playlists;
 
@@ -17,6 +18,7 @@ public static class PlaylistsModule
     public static IServiceCollection AddPlaylists(this IServiceCollection services)
     {
         services.AddOptions<PlaylistsOptions>().BindConfiguration(PlaylistsOptions.Section);
+        services.AddHotSettings<PlaylistsOptions>(PlaylistsOptions.Section);
         services.AddSingleton<PlaylistsRules>();
         services.AddScoped<IChallengeStore, EfChallengeStore>();
         services.AddScoped<IPoolAdditionStore, EfPoolAdditionStore>();

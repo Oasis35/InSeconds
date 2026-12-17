@@ -1,5 +1,5 @@
 // Durée des tests d'intégration par dossier, lue dans les rapports XML de xUnit (`--report-xunit-xml`) : sert à répartir
-// les dossiers entre les jobs d'intégration de la CI (`GROUP_1`, `GROUP_2` de .github/workflows/ci.yml).
+// les dossiers entre les jobs d'intégration de la CI (`GROUP_1` à `GROUP_3` de .github/workflows/ci.yml).
 //
 //   gh run download <run> -p 'back-integration-*' -D <dossier>
 //   node src/back/scripts/integration-durations.mjs <dossier ou fichier…>

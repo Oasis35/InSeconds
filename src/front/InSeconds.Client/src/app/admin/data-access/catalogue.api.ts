@@ -7,7 +7,7 @@ import { toAppError } from '../../core/errors/app-error';
 import { Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { CandidateVideos, ClipState, VideoDetail, VideoOutcome, VideoRefusal } from '../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
-import { Contributor, ContributionsSettings, GivenVote, VoteChoice, VotesSettings, Proposal, ProposalOutcome } from '../domain/contributions';
+import { Contributor, ContributionsSummary, GivenVote, VoteChoice, VotesSummary, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
 
 /**
@@ -130,13 +130,9 @@ export class CatalogueApi {
     return { created: result.created };
   }
 
-  /** Les réglages du vote (plafond de morceaux ouverts, minimum de voix) et le nombre de morceaux au vote. */
-  async getVotesSettings(): Promise<VotesSettings> {
-    return await firstValueFrom(this.client.getVotesSettings());
-  }
-
-  async updateVotesSettings(maxOpen: number, minVotes: number): Promise<void> {
-    await firstValueFrom(this.client.updateVotesSettings({ maxOpen, minVotes }));
+  /** Le nombre de morceaux au vote ; les seuils du vote se règlent dans la page Réglages. */
+  async getVotesSummary(): Promise<VotesSummary> {
+    return await firstValueFrom(this.client.getVotesSummary());
   }
 
   /** Tout l'écran « Sources » : playlists suivies, répartition du pool par années, rythme. */
@@ -155,15 +151,6 @@ export class CatalogueApi {
 
   async unfollowPlaylist(playlistId: number): Promise<void> {
     await firstValueFrom(this.client.unfollowPlaylist(playlistId));
-  }
-
-  async updateSourcesSettings(enabled: boolean, perRun: number): Promise<void> {
-    await firstValueFrom(this.client.updateSourcesSettings({ enabled, perRun }));
-  }
-
-  /** L'interrupteur général des clips YouTube et celui de leur recherche automatique. */
-  async updateYoutubeSettings(enabled: boolean, findClipsEnabled: boolean): Promise<void> {
-    await firstValueFrom(this.client.updateYoutubeSettings({ enabled, findClipsEnabled }));
   }
 
   /** Lance un passage de suggestion en arrière-plan ; rend faux si l'interrupteur est fermé (rien n'est parti). */
@@ -200,13 +187,9 @@ export class CatalogueApi {
     return attempt(async () => (await firstValueFrom(this.client.findClips())).count);
   }
 
-  /** Les réglages des propositions des contributeurs et ce qui s'est passé cette semaine. */
-  async getContributionsSettings(): Promise<ContributionsSettings> {
-    return await firstValueFrom(this.client.getContributionsSettings());
-  }
-
-  async updateContributionsSettings(enabled: boolean, maxSasToTreat: number): Promise<void> {
-    await firstValueFrom(this.client.updateContributionsSettings({ enabled, maxSasToTreat }));
+  /** L'état de l'interrupteur des propositions des contributeurs et ce qui s'est passé cette semaine. */
+  async getContributionsSummary(): Promise<ContributionsSummary> {
+    return await firstValueFrom(this.client.getContributionsSummary());
   }
 
   /** La fiche d'un contributeur : ses propositions comptées par décision, les 200 dernières datées. */

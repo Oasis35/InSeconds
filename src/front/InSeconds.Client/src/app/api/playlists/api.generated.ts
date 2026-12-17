@@ -311,6 +311,92 @@ export class PlaylistsClient {
     }
 
     /**
+     * @return OK
+     */
+    getPlaylistGroupChallengeDetail(code: string, groupId: number): Observable<GroupChallengeDetail> {
+        let url_ = this.baseUrl + "/api/playlists/{code}/groups/{groupId}";
+        if (code === undefined || code === null)
+            throw new globalThis.Error("The parameter 'code' must be defined.");
+        url_ = url_.replace("{code}", encodeURIComponent("" + code));
+        if (groupId === undefined || groupId === null)
+            throw new globalThis.Error("The parameter 'groupId' must be defined.");
+        url_ = url_.replace("{groupId}", encodeURIComponent("" + groupId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetPlaylistGroupChallengeDetail(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetPlaylistGroupChallengeDetail(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<GroupChallengeDetail>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<GroupChallengeDetail>;
+        }));
+    }
+
+    protected processGetPlaylistGroupChallengeDetail(response: HttpResponseBase): Observable<GroupChallengeDetail> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as GroupChallengeDetail;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * @return No Content
      */
     endPlaylistGroupChallenge(code: string, groupId: number): Observable<void> {
@@ -1616,12 +1702,29 @@ export interface GroupChallengeAlert {
     expiresAt: Date;
     myScore: number | undefined;
     myRank: number | undefined;
+    groupId: number;
+    isMine: boolean;
+    isActive: boolean;
+    endedAt: Date | undefined;
 
     [key: string]: any;
 }
 
 export interface GroupChallengeAlertsResponse {
     challenges: GroupChallengeAlert[];
+
+    [key: string]: any;
+}
+
+export interface GroupChallengeDetail {
+    groupName: string;
+    expiresAt: Date;
+    endedAt: Date | undefined;
+    isActive: boolean;
+    isMine: boolean;
+    memberCount: number;
+    playedCount: number;
+    members: GroupMemberProgress[] | undefined;
 
     [key: string]: any;
 }
@@ -1640,6 +1743,15 @@ export interface GroupChallengeView {
     memberCount: number;
     playedCount: number;
     ranking: GroupRankEntry[] | undefined;
+
+    [key: string]: any;
+}
+
+export interface GroupMemberProgress {
+    pseudo: string;
+    played: boolean;
+    score: number | undefined;
+    isMe: boolean;
 
     [key: string]: any;
 }

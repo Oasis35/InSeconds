@@ -16,4 +16,4 @@ Les comptes qui ont le droit `catalogue.contribute` (octroyé par l'admin, pièg
 
 Tests : `contribution.api.spec.ts`, `proposer.store.spec.ts`, `proposer.page.spec.ts`, `voter.store.spec.ts`, `voter.page.spec.ts`, `contrib-tabs.component.spec.ts`, `contrib-header.component.spec.ts`, `contrib-play-button.component.spec.ts`, `contribution.guards.spec.ts`, `contribute-link.component.spec.ts`, `header-contribute-slot.component.spec.ts`, E2E `contribution.spec.ts` (l'interrupteur `Catalogue:Contributions:Enabled` est ouvert dans `appsettings.Testing.json` de l'hôte de test).
 
-- **Côté admin** (sas, fiche d'un joueur, écran Sources, compteur de Joueurs) : `admin.md`, qui lit `GET …/contributors/{playerId}` et `…/contributions/settings` du back.
+- **Côté admin** (sas, fiche d'un joueur, écran Sources, compteur de Joueurs) : `admin.md`, qui lit `GET …/contributors/{playerId}` et `…/contributions/summary` du back.

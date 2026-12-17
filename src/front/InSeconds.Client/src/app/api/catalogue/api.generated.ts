@@ -907,8 +907,8 @@ export class CatalogueClient {
     /**
      * @return OK
      */
-    getContributionsSettings(): Observable<ContributionsSettingsResponse> {
-        let url_ = this.baseUrl + "/api/admin/catalogue/contributions/settings";
+    getContributionsSummary(): Observable<ContributionsSummaryResponse> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/contributions/summary";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -920,20 +920,20 @@ export class CatalogueClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetContributionsSettings(response_);
+            return this.processGetContributionsSummary(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGetContributionsSettings(response_ as any);
+                    return this.processGetContributionsSummary(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<ContributionsSettingsResponse>;
+                    return _observableThrow(e) as any as Observable<ContributionsSummaryResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<ContributionsSettingsResponse>;
+                return _observableThrow(response_) as any as Observable<ContributionsSummaryResponse>;
         }));
     }
 
-    protected processGetContributionsSettings(response: HttpResponseBase): Observable<ContributionsSettingsResponse> {
+    protected processGetContributionsSummary(response: HttpResponseBase): Observable<ContributionsSummaryResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -943,68 +943,8 @@ export class CatalogueClient {
         if (status === 200) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ContributionsSettingsResponse;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ContributionsSummaryResponse;
             return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
-    updateContributionsSettings(body: UpdateContributionsSettings): Observable<ContributionsSwitchResponse> {
-        let url_ = this.baseUrl + "/api/admin/catalogue/contributions/settings";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdateContributionsSettings(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdateContributionsSettings(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<ContributionsSwitchResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<ContributionsSwitchResponse>;
-        }));
-    }
-
-    protected processUpdateContributionsSettings(response: HttpResponseBase): Observable<ContributionsSwitchResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ContributionsSwitchResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -2228,120 +2168,6 @@ export class CatalogueClient {
     /**
      * @return OK
      */
-    updateSourcesSettings(body: UpdateSourcesSettings): Observable<SourcesSettingsResponse> {
-        let url_ = this.baseUrl + "/api/admin/catalogue/sources/settings";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdateSourcesSettings(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdateSourcesSettings(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<SourcesSettingsResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<SourcesSettingsResponse>;
-        }));
-    }
-
-    protected processUpdateSourcesSettings(response: HttpResponseBase): Observable<SourcesSettingsResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as SourcesSettingsResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
-    updateYoutubeSettings(body: UpdateYoutubeSettings): Observable<YoutubeSettingsResponse> {
-        let url_ = this.baseUrl + "/api/admin/catalogue/sources/youtube-settings";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdateYoutubeSettings(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdateYoutubeSettings(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<YoutubeSettingsResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<YoutubeSettingsResponse>;
-        }));
-    }
-
-    protected processUpdateYoutubeSettings(response: HttpResponseBase): Observable<YoutubeSettingsResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as YoutubeSettingsResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
     runSuggestions(): Observable<RunSuggestionsResponse> {
         let url_ = this.baseUrl + "/api/admin/catalogue/sources/run";
         url_ = url_.replace(/[?&]$/, "");
@@ -2914,8 +2740,8 @@ export class CatalogueClient {
     /**
      * @return OK
      */
-    getVotesSettings(): Observable<VotesSettingsResponse> {
-        let url_ = this.baseUrl + "/api/admin/catalogue/votes/settings";
+    getVotesSummary(): Observable<VotesSummaryResponse> {
+        let url_ = this.baseUrl + "/api/admin/catalogue/votes/summary";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -2927,20 +2753,20 @@ export class CatalogueClient {
         };
 
         return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processGetVotesSettings(response_);
+            return this.processGetVotesSummary(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processGetVotesSettings(response_ as any);
+                    return this.processGetVotesSummary(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<VotesSettingsResponse>;
+                    return _observableThrow(e) as any as Observable<VotesSummaryResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<VotesSettingsResponse>;
+                return _observableThrow(response_) as any as Observable<VotesSummaryResponse>;
         }));
     }
 
-    protected processGetVotesSettings(response: HttpResponseBase): Observable<VotesSettingsResponse> {
+    protected processGetVotesSummary(response: HttpResponseBase): Observable<VotesSummaryResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -2950,68 +2776,8 @@ export class CatalogueClient {
         if (status === 200) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as VotesSettingsResponse;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as VotesSummaryResponse;
             return _observableOf(result200);
-            }));
-        } else if (status !== 200 && status !== 204) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            }));
-        }
-        return _observableOf(null as any);
-    }
-
-    /**
-     * @return OK
-     */
-    updateVotesSettings(body: UpdateVotesSettings): Observable<VotesSwitchResponse> {
-        let url_ = this.baseUrl + "/api/admin/catalogue/votes/settings";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_ : any = {
-            body: content_,
-            observe: "response",
-            responseType: "blob",
-            headers: new HttpHeaders({
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            })
-        };
-
-        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processUpdateVotesSettings(response_);
-        })).pipe(_observableCatch((response_: any) => {
-            if (response_ instanceof HttpResponseBase) {
-                try {
-                    return this.processUpdateVotesSettings(response_ as any);
-                } catch (e) {
-                    return _observableThrow(e) as any as Observable<VotesSwitchResponse>;
-                }
-            } else
-                return _observableThrow(response_) as any as Observable<VotesSwitchResponse>;
-        }));
-    }
-
-    protected processUpdateVotesSettings(response: HttpResponseBase): Observable<VotesSwitchResponse> {
-        const status = response.status;
-        const responseBlob =
-            response instanceof HttpResponse ? response.body :
-            (response as any).error instanceof Blob ? (response as any).error : undefined;
-
-        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
-        if (status === 200) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as VotesSwitchResponse;
-            return _observableOf(result200);
-            }));
-        } else if (status === 400) {
-            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HttpValidationProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -3576,18 +3342,10 @@ export interface ContribTrackResult {
     [key: string]: any;
 }
 
-export interface ContributionsSettingsResponse {
+export interface ContributionsSummaryResponse {
     enabled: boolean;
-    maxSasToTreat: number;
     contributors: number;
     proposalsThisWeek: number;
-
-    [key: string]: any;
-}
-
-export interface ContributionsSwitchResponse {
-    enabled: boolean;
-    maxSasToTreat: number;
 
     [key: string]: any;
 }
@@ -3811,13 +3569,6 @@ export interface SourcesResponse {
     [key: string]: any;
 }
 
-export interface SourcesSettingsResponse {
-    enabled: boolean;
-    perRun: number;
-
-    [key: string]: any;
-}
-
 export interface SubmitCandidatesToVote {
     candidateIds: number[];
     open: boolean;
@@ -3922,36 +3673,8 @@ export interface TrackSummary {
     [key: string]: any;
 }
 
-export interface UpdateContributionsSettings {
-    enabled: boolean;
-    maxSasToTreat: number;
-
-    [key: string]: any;
-}
-
-export interface UpdateSourcesSettings {
-    enabled: boolean;
-    perRun: number;
-
-    [key: string]: any;
-}
-
 export interface UpdateTrack {
     deezerTrackId: number;
-
-    [key: string]: any;
-}
-
-export interface UpdateVotesSettings {
-    maxOpen: number;
-    minVotes: number;
-
-    [key: string]: any;
-}
-
-export interface UpdateYoutubeSettings {
-    enabled: boolean;
-    findClipsEnabled: boolean;
 
     [key: string]: any;
 }
@@ -4003,24 +3726,8 @@ export interface VoteItem {
     [key: string]: any;
 }
 
-export interface VotesSettingsResponse {
-    maxOpen: number;
-    minVotes: number;
+export interface VotesSummaryResponse {
     open: number;
-
-    [key: string]: any;
-}
-
-export interface VotesSwitchResponse {
-    maxOpen: number;
-    minVotes: number;
-
-    [key: string]: any;
-}
-
-export interface YoutubeSettingsResponse {
-    enabled: boolean;
-    findClipsEnabled: boolean;
 
     [key: string]: any;
 }

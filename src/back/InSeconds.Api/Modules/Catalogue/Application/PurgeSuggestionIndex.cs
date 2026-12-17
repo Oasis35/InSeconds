@@ -15,7 +15,7 @@ public static class PurgeSuggestionIndexHandler
         PurgeSuggestionIndex command, ISuggestionIndex index, IOptionsMonitor<SuggestionIndexOptions> options, ILogger<PurgeSuggestionIndex> logger, CancellationToken ct)
     {
         var settings = options.CurrentValue;
-        var result = await index.PurgeAsync(settings.EffectiveRetentionDays(), settings.EffectiveMaxEntries(), ct);
+        var result = await index.PurgeAsync(settings.EffectiveRetentionDays, settings.EffectiveMaxEntries, ct);
         CatalogueLog.SuggestionIndexPurged(logger, result.Expired, result.Overflow);
         return result;
     }

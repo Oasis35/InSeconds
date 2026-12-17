@@ -5,6 +5,7 @@ using Microsoft.Extensions.Caching.Memory;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Deezer;
 using Microsoft.Extensions.Options;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 
@@ -40,9 +41,11 @@ public sealed class SpotifyOptions
     public const int DefaultTimeoutSeconds = 8;
 
     /// <summary>L'adresse du site de Spotify (https seulement, sans chemin) ; autre chose : défaut.</summary>
+    [NotHotSetting("adresse du site de Spotify : réglée en SQL, jamais à l'écran")]
     public string Address { get; set; } = DefaultAddress;
 
     /// <summary>Le délai d'une lecture, en secondes (de 1 à 60) ; autre chose : défaut.</summary>
+    [HotSetting(Group = "spotify", Min = 1, Max = 60, Effective = nameof(EffectiveTimeoutSeconds))]
     public int TimeoutSeconds { get; set; } = DefaultTimeoutSeconds;
 
     public Uri EffectiveAddress() =>
@@ -50,7 +53,10 @@ public sealed class SpotifyOptions
             ? uri
             : new Uri(DefaultAddress);
 
-    public TimeSpan EffectiveTimeout() => TimeSpan.FromSeconds(TimeoutSeconds is >= 1 and <= 60 ? TimeoutSeconds : DefaultTimeoutSeconds);
+    /// <summary>Ce qui s'applique : le délai demandé s'il est de 1 à 60 s, sinon le défaut.</summary>
+    public int EffectiveTimeoutSeconds => TimeoutSeconds is >= 1 and <= 60 ? TimeoutSeconds : DefaultTimeoutSeconds;
+
+    public TimeSpan EffectiveTimeout() => TimeSpan.FromSeconds(EffectiveTimeoutSeconds);
 }
 
 /// <summary>Lire une playlist Spotify publique par son identifiant.</summary>

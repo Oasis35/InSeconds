@@ -48,13 +48,14 @@ public interface IHotSettingsSource
 /// configuration) et sert leur valeur en vigueur. Un module l'enregistre par <see cref="HotSettingsExtensions.AddHotSettings{TOptions}"/>.
 /// </summary>
 internal sealed class HotSettingsSource<TOptions>(
-    string section, IOptionsMonitor<TOptions> options, IEnumerable<IHotSettingsCheck<TOptions>> checks) : IHotSettingsSource
+    string section, IOptionsMonitor<TOptions> options, IEnumerable<IHotSettingsCheck<TOptions>> checks, IReadOnlyDictionary<string, Attribute>? annotations = null)
+    : IHotSettingsSource
     where TOptions : class, new()
 {
     private static readonly MethodInfo CloneMethod =
         typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-    public IReadOnlyList<HotSettingDescriptor> Descriptors { get; } = Discover(section);
+    public IReadOnlyList<HotSettingDescriptor> Descriptors { get; } = Discover(section, annotations);
 
     public object Current => options.CurrentValue;
 
@@ -67,30 +68,70 @@ internal sealed class HotSettingsSource<TOptions>(
         return checks.SelectMany(c => c.Problems(candidate)).Where(p => !before.Contains(p)).ToList();
     }
 
-    private static List<HotSettingDescriptor> Discover(string section)
+    private static List<HotSettingDescriptor> Discover(string section, IReadOnlyDictionary<string, Attribute>? annotations)
     {
         var defaults = new TOptions();
         return typeof(TOptions)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.GetCustomAttribute<HotSettingAttribute>() is not null)
-            .OrderBy(p => p.MetadataToken)
-            .Select(p => new HotSettingDescriptor(section, p, p.GetCustomAttribute<HotSettingAttribute>()!, defaults))
+            .Select(p => (Property: p, Attribute: HotSettingsAnnotations.HotSettingOf(p, annotations)))
+            .Where(x => x.Attribute is not null)
+            .OrderBy(x => x.Property.MetadataToken)
+            .Select(x => new HotSettingDescriptor(section, x.Property, x.Attribute!, defaults))
             .ToList();
     }
+}
+
+/// <summary>
+/// Où se lit l'annotation d'une propriété d'options : sur la propriété (<see cref="HotSettingAttribute"/>, <see cref="NotHotSettingAttribute"/>), ou, pour une
+/// classe d'un projet qui ne connaît pas l'API (le client Deezer), dans un dictionnaire (nom de la propriété, attribut) donné à
+/// <see cref="HotSettingsExtensions.AddHotSettings{TOptions}"/>. Le contrat « chaque propriété d'options a une réponse » est vérifié par un test d'architecture.
+/// </summary>
+public static class HotSettingsAnnotations
+{
+    public static HotSettingAttribute? HotSettingOf(PropertyInfo property, IReadOnlyDictionary<string, Attribute>? annotations) =>
+        annotations is not null && annotations.TryGetValue(property.Name, out var external)
+            ? external as HotSettingAttribute
+            : property.GetCustomAttribute<HotSettingAttribute>();
+
+    public static NotHotSettingAttribute? NotHotSettingOf(PropertyInfo property, IReadOnlyDictionary<string, Attribute>? annotations) =>
+        annotations is not null && annotations.TryGetValue(property.Name, out var external)
+            ? external as NotHotSettingAttribute
+            : property.GetCustomAttribute<NotHotSettingAttribute>();
+
+    /// <summary>La propriété a une réponse : réglage, ou « n'en est pas un, voici pourquoi ».</summary>
+    public static bool IsClassified(PropertyInfo property, IReadOnlyDictionary<string, Attribute>? annotations) =>
+        HotSettingOf(property, annotations) is not null || NotHotSettingOf(property, annotations) is not null;
 }
 
 public static class HotSettingsExtensions
 {
     /// <summary>
     /// Expose à l'écran Réglages les propriétés annotées <see cref="HotSettingAttribute"/> de <typeparamref name="TOptions"/>. Les options doivent
-    /// déjà être liées à leur section (<c>AddOptions&lt;T&gt;().BindConfiguration(section)</c>). Une annotation sur un type non pris en charge fait
+    /// déjà être liées à leur section (<c>AddOptions&lt;T&gt;().BindConfiguration(section)</c>). <paramref name="annotations"/> : les annotations d'une classe qui ne peut pas porter les attributs (voir <see cref="HotSettingsAnnotations"/>). Une annotation sur un type non pris en charge fait
     /// échouer le démarrage, pas l'écran.
     /// </summary>
-    public static IServiceCollection AddHotSettings<TOptions>(this IServiceCollection services, string section)
+    // Une annotation externe qui nomme une propriété inexistante ou qui n'est ni un réglage ni un « n'en est pas un » ferait disparaître le réglage en silence.
+    private static void ValidateAnnotations<TOptions>(IReadOnlyDictionary<string, Attribute>? annotations)
+    {
+        if (annotations is null)
+            return;
+        var names = typeof(TOptions).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToHashSet();
+        foreach (var (name, annotation) in annotations)
+        {
+            if (!names.Contains(name))
+                throw new InvalidOperationException($"{typeof(TOptions).Name} : l'annotation « {name} » ne nomme aucune propriété.");
+            if (annotation is not (HotSettingAttribute or NotHotSettingAttribute))
+                throw new InvalidOperationException($"{typeof(TOptions).Name}.{name} : une annotation est un HotSettingAttribute ou un NotHotSettingAttribute.");
+        }
+    }
+
+    public static IServiceCollection AddHotSettings<TOptions>(
+        this IServiceCollection services, string section, IReadOnlyDictionary<string, Attribute>? annotations = null)
         where TOptions : class, new()
     {
+        ValidateAnnotations<TOptions>(annotations);
         services.AddSingleton<IHotSettingsSource>(sp => new HotSettingsSource<TOptions>(
-            section, sp.GetRequiredService<IOptionsMonitor<TOptions>>(), sp.GetServices<IHotSettingsCheck<TOptions>>()));
+            section, sp.GetRequiredService<IOptionsMonitor<TOptions>>(), sp.GetServices<IHotSettingsCheck<TOptions>>(), annotations));
         // Construit les sources dès le démarrage : une annotation sur un type non pris en charge échoue ici, pas au premier GET de l'admin.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, HotSettingsStartupCheck>());
         return services;

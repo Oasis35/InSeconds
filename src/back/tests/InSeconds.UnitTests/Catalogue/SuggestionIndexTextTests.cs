@@ -29,11 +29,11 @@ public class SuggestionIndexTextTests
     {
         var options = new SuggestionIndexOptions { MinLocalResults = 0, RetentionDays = 1, MaxEntries = 5 };
 
-        Assert.Equal(SuggestionIndexOptions.DefaultMinLocalResults, options.EffectiveMinLocalResults());
-        Assert.Equal(SuggestionIndexOptions.DefaultRetentionDays, options.EffectiveRetentionDays());
-        Assert.Equal(SuggestionIndexOptions.DefaultMaxEntries, options.EffectiveMaxEntries());
+        Assert.Equal(SuggestionIndexOptions.DefaultMinLocalResults, options.EffectiveMinLocalResults);
+        Assert.Equal(SuggestionIndexOptions.DefaultRetentionDays, options.EffectiveRetentionDays);
+        Assert.Equal(SuggestionIndexOptions.DefaultMaxEntries, options.EffectiveMaxEntries);
 
         options = new SuggestionIndexOptions { MinLocalResults = 3, RetentionDays = 30, MaxEntries = 50_000 };
-        Assert.Equal((3, 30, 50_000), (options.EffectiveMinLocalResults(), options.EffectiveRetentionDays(), options.EffectiveMaxEntries()));
+        Assert.Equal((3, 30, 50_000), (options.EffectiveMinLocalResults, options.EffectiveRetentionDays, options.EffectiveMaxEntries));
     }
 }

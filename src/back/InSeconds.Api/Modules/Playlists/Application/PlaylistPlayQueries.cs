@@ -18,6 +18,6 @@ public interface IPlaylistPlayQueries
     /// <summary>Le score que le créateur a fait sur son propre lien (sa partie terminée), ou <c>null</c> : le « score à battre » d'un ami.</summary>
     Task<int?> CreatorScoreAsync(int challengeId, Guid creatorId, CancellationToken ct);
 
-    /// <summary>Le score des parties **terminées** de ces joueurs sur ce lien (une partie par joueur) ; un joueur sans partie terminée n'y figure pas.</summary>
-    Task<IReadOnlyDictionary<Guid, int>> FinishedScoresAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, CancellationToken ct);
+    /// <summary>Le score des parties **terminées** de ces joueurs sur ce lien (une partie par joueur) ; un joueur sans partie terminée n'y figure pas. Avec <paramref name="until"/> (la fin d'un défi de groupe), seules les parties terminées jusque-là comptent : le classement d'un défi terminé ne bouge plus.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> FinishedScoresAsync(int challengeId, IReadOnlyCollection<Guid> playerIds, DateTimeOffset? until, CancellationToken ct);
 }

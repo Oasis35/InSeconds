@@ -8,8 +8,6 @@ export const FAKE_COOLDOWN: CooldownSettings = { poolPercent: 75, days: 30, play
 function defaults() {
   return {
     getCooldown: vi.fn<() => Promise<CooldownSettings>>(() => Promise.resolve(FAKE_COOLDOWN)),
-    updateCooldownPercent: vi.fn<(percent: number) => Promise<CooldownSettings>>(percent =>
-      Promise.resolve({ poolPercent: percent, days: Math.floor((200 * percent) / 100 / 5), playableCount: 200 })),
   } satisfies Record<keyof CooldownApi, unknown>;
 }
 

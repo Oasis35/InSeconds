@@ -20,7 +20,6 @@ import { forceBlockOf } from '../../domain/forced-tracks';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
 import { MODE_VIEWS, POOL_VIEW } from '../../domain/pool-views';
 import { PoolForcedTracksComponent } from '../../ui/pool/pool-forced-tracks/pool-forced-tracks.component';
-import { PoolCooldownComponent } from '../../ui/pool/pool-cooldown/pool-cooldown.component';
 import { PoolActionsMenuComponent } from '../../ui/pool/pool-actions-menu/pool-actions-menu.component';
 import { PoolSummaryComponent } from '../../ui/pool/pool-summary/pool-summary.component';
 import { PoolFilterBarComponent } from '../../ui/pool/pool-filter-bar/pool-filter-bar.component';
@@ -48,7 +47,7 @@ const DIALOG_MAX_WIDTH = '26rem';
   selector: 'app-catalogue-page',
   imports: [
     TranslatePipe, AdminLoadErrorComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
-    SearchPanelComponent, PoolViewSelectorComponent, PoolCooldownComponent, PoolSummaryComponent, PoolActionsMenuComponent, PoolForcedTracksComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
+    SearchPanelComponent, PoolViewSelectorComponent, PoolSummaryComponent, PoolActionsMenuComponent, PoolForcedTracksComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
   ],
   providers: [PoolStore, ForcedTracksStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +56,6 @@ const DIALOG_MAX_WIDTH = '26rem';
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
     <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null">
-      <app-pool-cooldown [cooldown]="pool.cooldown()" [status]="pool.cooldownSave()" [errorKey]="pool.cooldownErrorKey()" (savePercent)="pool.saveCooldown($event)" />
 
       <app-pool-view-selector [view]="pool.view()" (viewChange)="setView($event)" />
 

@@ -3,6 +3,7 @@ using InSeconds.Api.Infrastructure.Hosting;
 using InSeconds.Infrastructure.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Infrastructure.Security;
 
@@ -24,6 +25,7 @@ public sealed class OriginCheckOptions
 {
     public const string Section = "Security:OriginCheck";
 
+    [NotHotSetting("contrôle de sécurité (observer ou refuser) : réglé en SQL, jamais à l'écran")]
     public string Mode { get; set; } = nameof(OriginCheckMode.Observe);
 
     public OriginCheckMode EffectiveMode =>

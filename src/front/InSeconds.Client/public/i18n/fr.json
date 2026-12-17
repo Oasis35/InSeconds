@@ -580,7 +580,7 @@
         }
       },
       "cooldown": "cooldown {{ days }} j",
-      "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage en haut de l'onglet).",
+      "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage dans la page Réglages).",
       "selected": "{{ count }} sélectionné(s)",
       "deselectAll": "Tout déselectionner",
       "delete": "Supprimer ({{ count }})",
@@ -650,19 +650,6 @@
       },
       "filters": "Filtres",
       "filtersActive": "Filtres ({{ count }})",
-      "cooldownSetting": {
-        "label": "Cooldown",
-        "days": "{{ days }} j",
-        "share": "({{ percent }} % du catalogue)",
-        "cooldownPercent": "Part du catalogue en cooldown",
-        "saveCooldown": "Enregistrer",
-        "cooldownSaved": "Cooldown mis à jour.",
-        "cooldownError": "Erreur lors de la mise à jour.",
-        "cooldownInvalid": "Entre un pourcentage entier, de {{ min }} à {{ max }}.",
-        "cooldownAppliedDay": "Appliqué aujourd'hui : {{ days }} jour · {{ count }} morceaux jouables",
-        "cooldownAppliedDays": "Appliqué aujourd'hui : {{ days }} jours · {{ count }} morceaux jouables",
-        "cooldownBelowAlert": "Sous le seuil de {{ days }} jours : ajoute des morceaux."
-      },
       "summary": {
         "label": "Effectifs du pool",
         "playable": "Jouables",
@@ -1170,7 +1157,18 @@
       "group": {
         "daily": "Défi du jour",
         "hints": "Indices",
-        "streaks": "Série et gels"
+        "streaks": "Série et gels",
+        "refresh": "Contrôle de nuit des extraits",
+        "waveform": "Formes d'onde",
+        "contributions": "Contributeurs",
+        "clips": "Clips YouTube",
+        "suggestionIndex": "Index des suggestions de réponse",
+        "suggestions": "Suggestions",
+        "votes": "Votes",
+        "spotify": "Lecture Spotify",
+        "playlists": "Blind test maison",
+        "social": "Groupes",
+        "deezer": "Deezer"
       }
     },
     "stats": {
@@ -1418,6 +1416,7 @@
       "pickAll": "Cocher les {{count}} morceaux filtrés"
     },
     "sasSources": {
+      "settingsLink": "Modifier dans Réglages ›",
       "groups": {
         "contributors": "Contributeurs"
       },
@@ -1488,11 +1487,6 @@
         "title": "Rythme",
         "summaryOn": "{{ count }} par passage · activé",
         "summaryOff": "Suggestions fermées",
-        "enabled": "Suggestions automatiques",
-        "on": "Activées",
-        "off": "Fermées",
-        "perRun": "Candidats par passage",
-        "save": "Enregistrer",
         "run": "Lancer maintenant",
         "offHelp": "Fermées : la tâche du lundi ne dépose rien et « Lancer maintenant » est inactif.",
         "started": "Passage lancé : les morceaux arrivent dans « À valider » dans quelques instants."
@@ -1501,17 +1495,11 @@
         "title": "Contributeurs",
         "summaryOn": "Contributeurs : {{ count }} · ouvert",
         "summaryOff": "Contributeurs : {{ count }} · fermé",
-        "enabled": "Propositions ouvertes",
-        "maxSas": "Plafond du sas",
-        "maxSasHelp": "Au-delà de ce nombre de morceaux à traiter dans « À valider », ni les suggestions automatiques ni les propositions des contributeurs ne s'y ajoutent plus (le contributeur voit toujours « Reçu »).",
         "people": "Contributeurs",
         "peopleLink": "{{ count }} · voir dans Joueurs ›",
         "week": "Propositions cette semaine",
         "weekCount": "{{ count }}",
         "votesTitle": "Votes",
-        "votesMaxOpen": "Morceaux ouverts en même temps",
-        "votesMinVotes": "Minimum de votes pour lire un résultat",
-        "votesHelp": "Le vote n'est qu'un indice : rien n'entre dans le pool sans ton clic. Baisser le plafond ne retire aucun morceau du vote.",
         "votesOpen": "Au vote en ce moment"
       }
     },
@@ -2029,6 +2017,37 @@
       "pillMany": "{{ count }} défis de groupe",
       "pillDone": "Défi de groupe"
     },
+    "history": {
+      "title": "Défis de groupe",
+      "back": "Historique",
+      "entryMeta": "Terminés : {{ ended }} · À jouer : {{ toPlay }}",
+      "empty": "Aucun défi de groupe terminé pour l'instant."
+    },
+    "follow": {
+      "icon": "Défi de groupe",
+      "tabPlaylists": "Playlists",
+      "tabGroups": "Défis de groupe",
+      "toPlayBadge": "{{ count }} à jouer",
+      "new": "Du neuf",
+      "section": {
+        "toPlay": "À jouer",
+        "running": "En cours",
+        "ended": "Terminés"
+      },
+      "loading": "Lecture du défi…",
+      "summaryActive": "{{ played }} sur {{ total }} ont joué · finit {{ date }}",
+      "summaryEnded": "{{ played }} sur {{ total }} ont joué · fini {{ date }}",
+      "summaryAllPlayed": "Tout le groupe a joué ({{ played }} sur {{ total }})",
+      "allHistory": "Tout l'historique des défis de groupe",
+      "notYet": "pas encore",
+      "finishToSee": "Termine ta partie pour voir qui a joué et leurs scores.",
+      "cancel": "Annuler le défi",
+      "confirmBody": "Les scores restent visibles. Plus personne ne peut entrer au classement de {{ group }}. Le groupe pourra recevoir un autre défi.",
+      "confirmYes": "Oui, annuler le défi",
+      "confirmNo": "Garder le défi",
+      "endFailed": "Le défi n'a pas pu être annulé. Réessaie dans un instant.",
+      "unavailable": "Ce défi n'est plus suivi."
+    },
     "tile": {
       "label": "Blind test maison",
       "titleMine": "Tes playlists",
@@ -2126,7 +2145,7 @@
       "groupSentShort": "défi lancé",
       "groupBusy": "{{ group }} a déjà un défi en cours.",
       "groupBusyShort": "défi en cours",
-      "groupFailed": "Le défi n'a pas pu être lancé. Réessaie dans un instant.",
+      "groupFailed": "Le défi n'a pas pu être lancé. Réessaie dans un instant.", "groupFollow": "Suivre le défi",
       "creatorScoreBy": "{{ pseudo }} :",
       "tracks": "Tes {{ count }} morceaux",
       "foundIn": " reconnu en ",
@@ -2196,7 +2215,7 @@
     },
     "data": {
       "title": "Données collectées, finalités et base légale",
-      "body": "Aucune donnée n'est exigée pour jouer : le mode invité ne demande ni nom, ni email, ni inscription.\nSelon votre usage, l'application traite les catégories de données suivantes :\n· identifiant technique pseudonyme : généré aléatoirement et stocké dans un cookie, il permet de reconnaître votre navigateur d'une visite à l'autre (reprise de partie, limitation à une partie par jour, série de victoires). Finalité : fourniture du jeu. Base légale : exécution du service demandé (article 6.1.b du RGPD) ;\n· appareils connectés : pour chaque navigateur où vous jouez, l'application garde la date de première connexion, la date de dernière visite et un libellé grossier du navigateur et de l'appareil (par exemple « Safari · iPhone », jamais l'en-tête technique complet). Avec un compte, la liste de vos appareils s'affiche dans votre profil, où vous pouvez déconnecter chacun d'eux. Finalité : sécurité du compte et connexion multi-appareils. Base légale : exécution du service demandé (article 6.1.b) ;\n· email et pseudo, uniquement si vous créez un compte : un compte optionnel, activé par un lien de connexion envoyé par email (sans mot de passe), permet de retrouver votre historique et votre série sur n'importe quel appareil ; le pseudo est un nom d'affichage que vous choisissez librement. Finalité : gestion du compte et connexion multi-appareils. Base légale : votre consentement (article 6.1.a du RGPD), vous restez libre de jouer en invité sans jamais fournir ces informations ;\n· données de partie : le résultat de chaque réponse (artiste et titre trouvés ou non, sans le texte que vous tapez, qui n'est jamais conservé), durées d'écoute choisies, scores et dates de jeu. Finalité : faire fonctionner le jeu et calculer des statistiques globales anonymes (score médian, moyenne des joueurs par semaine ou par mois, taux de réussite par morceau et par palier d'écoute ; jamais sous 5 parties ni sous 100 réponses). Base légale : exécution du service demandé (article 6.1.b). Avec un compte, l'éditeur peut consulter dans l'espace d'administration votre pseudo, votre adresse email, votre série et l'historique de vos parties des 30 derniers jours, uniquement pour faire fonctionner le service et répondre à vos demandes ;\n· défis sur playlist (fonction en test) : si vous créez un défi (droit testeur), l'application garde le lien, la playlist Deezer ou Spotify choisie (identifiant, titre et, pour Deezer, adresse de son image, jamais l'image ; pour Spotify, seuls l'artiste et le titre de chaque morceau et l'adresse de l'image de la playlist sont lus sur la page publique de la playlist, à la création, sans compte ni donnée vous concernant ; jamais l'image ; le lien public de la playlist Spotify est gardé avec le défi et figure dans votre export), la graine du tirage et les 5 morceaux figés (identifiants Deezer, artiste, titre, adresse de la pochette ; jamais d'audio), ainsi que, si vous retrouvez à la main chez Deezer un morceau que Spotify a rendu sans équivalent, ce morceau (identifiant Deezer, artiste, titre, adresse de la pochette) avec une empreinte du morceau Spotify qu'il remplace, et, si vous composez une playlist à la main, les morceaux que vous avez choisis (mêmes données) et le nom que vous lui donnez (visible de toute personne qui a le lien du défi : évitez d'y mettre une donnée personnelle) ; si vous jouez un défi par son lien, l'application garde, rattachés à votre identifiant pseudonyme, le résultat de chaque réponse (artiste et titre trouvés ou non, jamais le texte que vous tapez), les durées d'écoute, les indices pris, les scores et les dates. Finalité : faire fonctionner ce jeu et reprendre votre partie. Base légale : exécution du service demandé (article 6.1.b). Conservation : jusqu'à l'effacement du compte ou de l'identifiant, ou la suppression du défi au bout de 90 jours sans partie (voir « Durée de conservation ») ; ces données figurent dans votre export et sont effacées avec votre compte ; Le lien d'un défi est signé du pseudo de votre compte (« Défi lancé par Léa ») : toute personne qui a le lien le lit, sans avoir de compte ; le score que vous faites sur votre propre défi est visible, à côté de ce pseudo, de toute personne qui en a le lien (« score à battre »), et chaque joueur du lien voit sa place parmi les parties terminées (« 2e sur 7 »), sans le pseudo d'aucun autre joueur. Si le créateur propose le défi à un groupe, les membres de ce groupe, et eux seuls, voient sur le lien le nom du groupe, combien de membres ont joué et, une fois leur propre partie terminée, le pseudo et le score des autres membres du groupe qui l'ont terminée ; un invité, une personne sans compte ou un compte hors du groupe n'en voit rien. Rien n'est stocké de plus : ces valeurs sont calculées à chaque lecture.\n· propositions de morceaux (compte avec le droit contributeur) : pour chaque morceau que vous proposez, nous gardons son artiste et son titre (tels que Deezer les donne), la date, la date d'annulation si vous annulez l'envoi (l'éditeur ne la voit pas), et la décision de l'éditeur (ajouté, écarté, ou sans suite si le morceau était déjà connu). Vous relisez vos envois, sans cette décision, dans « Tes envois » et vous pouvez les annuler. Si l'éditeur soumet un morceau au vote des contributeurs, nous gardons aussi votre voix (oui, non ou « je ne connais pas »), son artiste et son titre, la date et la décision de l'éditeur ; les autres contributeurs ne la voient pas et l'éditeur voit les totaux par morceau. L'éditeur voit, dans l'espace d'administration, le pseudo du premier compte qui a proposé un morceau du sas « À valider », et pour chaque contributeur la liste de ses propositions datées (artiste, titre, décision) et celle des votes qu'il a donnés (artiste, titre, choix, date, décision). Finalité : enrichir le catalogue du jeu. Base légale : exécution du service demandé (article 6.1.b). Conservation : jusqu'à la suppression de votre compte, y compris par la purge des comptes inactifs depuis 3 ans. Ces données figurent dans votre export et sont effacées avec votre compte ;\n· groupes entre amis (compte requis) : le nom du groupe que vous créez ou rejoignez (texte libre, aux caractères d'un pseudo), votre rôle (créateur ou membre) et la date à laquelle vous l'avez rejoint. Les membres d'un groupe, et eux seuls (hors la modération par l'éditeur, décrite plus bas), voient le pseudo de votre compte et vos classements dans le groupe : pour le défi du jour, le fait que vous l'ayez fini ou non aujourd'hui (visible de tous les membres, y compris sur la carte amis de leur accueil), votre score de ce défi (montré seulement aux membres qui ont fini le leur), la somme de vos scores des 7 derniers jours et les jours joués sur cette période (y compris les jours précédant l'arrivée d'un nouveau membre), et, sur la page de chaque jour passé de l'historique, votre score de ce défi si vous l'avez fini (montré seulement aux membres qui ne peuvent plus jouer ce défi, y compris pour les jours précédant votre arrivée ou la leur dans le groupe), calculés à partir de vos parties sans rien conserver de plus ; une personne qui a le lien d'invitation voit seulement le nom du groupe et le nombre de places. Vous pouvez quitter un groupe à tout moment (le créateur peut le supprimer) et l'effacement de votre compte vous en retire ; la copie de vos données les contient. Pour les modérer, l'éditeur voit dans l'espace d'administration le nom des groupes, leur nombre de membres, le pseudo de leur créateur et, en ouvrant un groupe, le pseudo de ses membres (jamais le lien d'invitation), et peut renommer ou supprimer un groupe au nom inapproprié, en retirer un membre ou en changer le créateur. Finalité : jouer avec ses amis et comparer ses résultats. Base légale : exécution du service demandé (article 6.1.b) ;\n· adresse IP : traitée techniquement à chaque requête, comme pour tout site web, à des fins de sécurité (limitation du nombre de tentatives de connexion pour prévenir les abus). Finalité : sécurité du service. Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· journaux techniques : à chaque requête, l'application enregistre l'identifiant technique pseudonyme décrit ci-dessus, la page ou l'action concernée, sa durée, son résultat, le type de navigateur et d'appareil (par exemple « Safari · iPhone ») et, en cas de bug, le message d'erreur, sa pile d'appels, la version de l'application et l'état de la connexion (en ligne ou non). Ces journaux ne contiennent jamais votre email, votre pseudo, vos réponses saisies ni votre cookie. Finalité : détecter et corriger les bugs, surveiller le bon fonctionnement du service. Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· mesure d'audience : à chaque page affichée, un petit script de Cloudflare Web Analytics envoie à Cloudflare l'adresse de la page, le site d'où vous venez, le type de navigateur et d'appareil, et les temps de chargement de la page. Cloudflare en tire des statistiques agrégées (visites, pages vues, pays, sites d'origine, appareils, vitesse du site), sans cookie ni identifiant qui permette de vous reconnaître ; l'éditeur ne voit que ces statistiques. Finalité : connaître la fréquentation du site et sa vitesse. Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· source d'arrivée : à la création de votre identifiant d'invité, l'application note d'où vous arrivez : le nom de campagne porté par le lien que vous avez suivi (par exemple « instagram », ou « share » pour un lien partagé par un joueur), sinon le seul nom de domaine du site d'où vous venez (par exemple « google.com », jamais l'adresse complète de la page), ou « direct ». Elle est gardée dans votre navigateur le temps de la visite, puis rattachée à votre identifiant pseudonyme ; à la même occasion, l'application note la classe de votre appareil (téléphone, tablette ou ordinateur), déduite de l'en-tête du navigateur sans rien vous demander, jamais l'en-tête complet. Source et classe figurent dans la copie de vos données et disparaissent avec elles. Finalité : savoir quels canaux et quels appareils amènent de nouveaux joueurs, et s'ils reviennent (mesure d'audience). Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· préférences locales : votre langue préférée, le souvenir des messages d'information déjà affichés (par exemple l'annonce des groupes ou la tuile « crée un compte » que vous avez fermée), le code d'une invitation dans un groupe que vous ouvrez avant d'avoir un compte (pour vous la reproposer une fois connecté) et le numéro du dernier groupe que vous avez consulté (pour montrer celui-là sur l'accueil) et, pour les testeurs, le dernier refus d'un tirage de vos playlists (disparue ou ne répond pas, par code de défi), votre choix de masquer les playlists à réparer et votre choix de réduire le bloc « défi de groupe » de l'accueil (par code de défi) sont stockés localement dans votre navigateur ; ils ne sont transmis à nos serveurs que dans deux cas : le code d'invitation si vous choisissez de rejoindre le groupe, et le numéro du dernier groupe consulté, pour charger sur l'accueil ce groupe dont vous êtes membre."
+      "body": "Aucune donnée n'est exigée pour jouer : le mode invité ne demande ni nom, ni email, ni inscription.\nSelon votre usage, l'application traite les catégories de données suivantes :\n· identifiant technique pseudonyme : généré aléatoirement et stocké dans un cookie, il permet de reconnaître votre navigateur d'une visite à l'autre (reprise de partie, limitation à une partie par jour, série de victoires). Finalité : fourniture du jeu. Base légale : exécution du service demandé (article 6.1.b du RGPD) ;\n· appareils connectés : pour chaque navigateur où vous jouez, l'application garde la date de première connexion, la date de dernière visite et un libellé grossier du navigateur et de l'appareil (par exemple « Safari · iPhone », jamais l'en-tête technique complet). Avec un compte, la liste de vos appareils s'affiche dans votre profil, où vous pouvez déconnecter chacun d'eux. Finalité : sécurité du compte et connexion multi-appareils. Base légale : exécution du service demandé (article 6.1.b) ;\n· email et pseudo, uniquement si vous créez un compte : un compte optionnel, activé par un lien de connexion envoyé par email (sans mot de passe), permet de retrouver votre historique et votre série sur n'importe quel appareil ; le pseudo est un nom d'affichage que vous choisissez librement. Finalité : gestion du compte et connexion multi-appareils. Base légale : votre consentement (article 6.1.a du RGPD), vous restez libre de jouer en invité sans jamais fournir ces informations ;\n· données de partie : le résultat de chaque réponse (artiste et titre trouvés ou non, sans le texte que vous tapez, qui n'est jamais conservé), durées d'écoute choisies, scores et dates de jeu. Finalité : faire fonctionner le jeu et calculer des statistiques globales anonymes (score médian, moyenne des joueurs par semaine ou par mois, taux de réussite par morceau et par palier d'écoute ; jamais sous 5 parties ni sous 100 réponses). Base légale : exécution du service demandé (article 6.1.b). Avec un compte, l'éditeur peut consulter dans l'espace d'administration votre pseudo, votre adresse email, votre série et l'historique de vos parties des 30 derniers jours, uniquement pour faire fonctionner le service et répondre à vos demandes ;\n· défis sur playlist (fonction en test) : si vous créez un défi (droit testeur), l'application garde le lien, la playlist Deezer ou Spotify choisie (identifiant, titre et, pour Deezer, adresse de son image, jamais l'image ; pour Spotify, seuls l'artiste et le titre de chaque morceau et l'adresse de l'image de la playlist sont lus sur la page publique de la playlist, à la création, sans compte ni donnée vous concernant ; jamais l'image ; le lien public de la playlist Spotify est gardé avec le défi et figure dans votre export), la graine du tirage et les 5 morceaux figés (identifiants Deezer, artiste, titre, adresse de la pochette ; jamais d'audio), ainsi que, si vous retrouvez à la main chez Deezer un morceau que Spotify a rendu sans équivalent, ce morceau (identifiant Deezer, artiste, titre, adresse de la pochette) avec une empreinte du morceau Spotify qu'il remplace, et, si vous composez une playlist à la main, les morceaux que vous avez choisis (mêmes données) et le nom que vous lui donnez (visible de toute personne qui a le lien du défi : évitez d'y mettre une donnée personnelle) ; si vous jouez un défi par son lien, l'application garde, rattachés à votre identifiant pseudonyme, le résultat de chaque réponse (artiste et titre trouvés ou non, jamais le texte que vous tapez), les durées d'écoute, les indices pris, les scores et les dates. Finalité : faire fonctionner ce jeu et reprendre votre partie. Base légale : exécution du service demandé (article 6.1.b). Conservation : jusqu'à l'effacement du compte ou de l'identifiant, ou la suppression du défi au bout de 90 jours sans partie (voir « Durée de conservation ») ; ces données figurent dans votre export et sont effacées avec votre compte ; Le lien d'un défi est signé du pseudo de votre compte (« Défi lancé par Léa ») : toute personne qui a le lien le lit, sans avoir de compte ; le score que vous faites sur votre propre défi est visible, à côté de ce pseudo, de toute personne qui en a le lien (« score à battre »), et chaque joueur du lien voit sa place parmi les parties terminées (« 2e sur 7 »), sans le pseudo d'aucun autre joueur. Si le créateur propose le défi à un groupe, les membres de ce groupe, et eux seuls, voient sur le lien le nom du groupe, combien de membres ont joué et, une fois leur propre partie terminée, le pseudo et le score des autres membres du groupe qui l'ont terminée ; un invité, une personne sans compte ou un compte hors du groupe n'en voit rien. Le créateur du défi suit, dans « Tes playlists », quels membres de son groupe ont joué et leur score, une fois sa propre partie terminée (jamais qui est en train de jouer), et peut annuler le défi. Rien n'est stocké de plus : ces valeurs sont calculées à chaque lecture.\n· propositions de morceaux (compte avec le droit contributeur) : pour chaque morceau que vous proposez, nous gardons son artiste et son titre (tels que Deezer les donne), la date, la date d'annulation si vous annulez l'envoi (l'éditeur ne la voit pas), et la décision de l'éditeur (ajouté, écarté, ou sans suite si le morceau était déjà connu). Vous relisez vos envois, sans cette décision, dans « Tes envois » et vous pouvez les annuler. Si l'éditeur soumet un morceau au vote des contributeurs, nous gardons aussi votre voix (oui, non ou « je ne connais pas »), son artiste et son titre, la date et la décision de l'éditeur ; les autres contributeurs ne la voient pas et l'éditeur voit les totaux par morceau. L'éditeur voit, dans l'espace d'administration, le pseudo du premier compte qui a proposé un morceau du sas « À valider », et pour chaque contributeur la liste de ses propositions datées (artiste, titre, décision) et celle des votes qu'il a donnés (artiste, titre, choix, date, décision). Finalité : enrichir le catalogue du jeu. Base légale : exécution du service demandé (article 6.1.b). Conservation : jusqu'à la suppression de votre compte, y compris par la purge des comptes inactifs depuis 3 ans. Ces données figurent dans votre export et sont effacées avec votre compte ;\n· groupes entre amis (compte requis) : le nom du groupe que vous créez ou rejoignez (texte libre, aux caractères d'un pseudo), votre rôle (créateur ou membre) et la date à laquelle vous l'avez rejoint. Les membres d'un groupe, et eux seuls (hors la modération par l'éditeur, décrite plus bas), voient le pseudo de votre compte et vos classements dans le groupe : pour le défi du jour, le fait que vous l'ayez fini ou non aujourd'hui (visible de tous les membres, y compris sur la carte amis de leur accueil), votre score de ce défi (montré seulement aux membres qui ont fini le leur), la somme de vos scores des 7 derniers jours et les jours joués sur cette période (y compris les jours précédant l'arrivée d'un nouveau membre), et, sur la page de chaque jour passé de l'historique, votre score de ce défi si vous l'avez fini (montré seulement aux membres qui ne peuvent plus jouer ce défi, y compris pour les jours précédant votre arrivée ou la leur dans le groupe), calculés à partir de vos parties sans rien conserver de plus ; une personne qui a le lien d'invitation voit seulement le nom du groupe et le nombre de places. Vous pouvez quitter un groupe à tout moment (le créateur peut le supprimer) et l'effacement de votre compte vous en retire ; la copie de vos données les contient. Pour les modérer, l'éditeur voit dans l'espace d'administration le nom des groupes, leur nombre de membres, le pseudo de leur créateur et, en ouvrant un groupe, le pseudo de ses membres (jamais le lien d'invitation), et peut renommer ou supprimer un groupe au nom inapproprié, en retirer un membre ou en changer le créateur. Finalité : jouer avec ses amis et comparer ses résultats. Base légale : exécution du service demandé (article 6.1.b) ;\n· adresse IP : traitée techniquement à chaque requête, comme pour tout site web, à des fins de sécurité (limitation du nombre de tentatives de connexion pour prévenir les abus). Finalité : sécurité du service. Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· journaux techniques : à chaque requête, l'application enregistre l'identifiant technique pseudonyme décrit ci-dessus, la page ou l'action concernée, sa durée, son résultat, le type de navigateur et d'appareil (par exemple « Safari · iPhone ») et, en cas de bug, le message d'erreur, sa pile d'appels, la version de l'application et l'état de la connexion (en ligne ou non). Ces journaux ne contiennent jamais votre email, votre pseudo, vos réponses saisies ni votre cookie. Finalité : détecter et corriger les bugs, surveiller le bon fonctionnement du service. Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· mesure d'audience : à chaque page affichée, un petit script de Cloudflare Web Analytics envoie à Cloudflare l'adresse de la page, le site d'où vous venez, le type de navigateur et d'appareil, et les temps de chargement de la page. Cloudflare en tire des statistiques agrégées (visites, pages vues, pays, sites d'origine, appareils, vitesse du site), sans cookie ni identifiant qui permette de vous reconnaître ; l'éditeur ne voit que ces statistiques. Finalité : connaître la fréquentation du site et sa vitesse. Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· source d'arrivée : à la création de votre identifiant d'invité, l'application note d'où vous arrivez : le nom de campagne porté par le lien que vous avez suivi (par exemple « instagram », ou « share » pour un lien partagé par un joueur), sinon le seul nom de domaine du site d'où vous venez (par exemple « google.com », jamais l'adresse complète de la page), ou « direct ». Elle est gardée dans votre navigateur le temps de la visite, puis rattachée à votre identifiant pseudonyme ; à la même occasion, l'application note la classe de votre appareil (téléphone, tablette ou ordinateur), déduite de l'en-tête du navigateur sans rien vous demander, jamais l'en-tête complet. Source et classe figurent dans la copie de vos données et disparaissent avec elles. Finalité : savoir quels canaux et quels appareils amènent de nouveaux joueurs, et s'ils reviennent (mesure d'audience). Base légale : intérêt légitime du responsable du traitement (article 6.1.f) ;\n· préférences locales : votre langue préférée, le souvenir des messages d'information déjà affichés (par exemple l'annonce des groupes ou la tuile « crée un compte » que vous avez fermée), le code d'une invitation dans un groupe que vous ouvrez avant d'avoir un compte (pour vous la reproposer une fois connecté) et le numéro du dernier groupe que vous avez consulté (pour montrer celui-là sur l'accueil) et, pour les testeurs, le dernier refus d'un tirage de vos playlists (disparue ou ne répond pas, par code de défi), votre choix de masquer les playlists à réparer et votre choix de réduire le bloc « défi de groupe » de l'accueil (par code de défi) et ce que vous avez déjà vu de vos défis de groupe (combien de membres avaient joué, par code de défi et de groupe) sont stockés localement dans votre navigateur ; ils ne sont transmis à nos serveurs que dans deux cas : le code d'invitation si vous choisissez de rejoindre le groupe, et le numéro du dernier groupe consulté, pour charger sur l'accueil ce groupe dont vous êtes membre."
     },
     "cookie": {
       "title": "Cookie",
@@ -2261,6 +2280,218 @@
       "StreakLostNudgeMinDays": {
         "label": "Rappel de série perdue (jours)",
         "help": "Série perdue d'au moins ce nombre de jours : un invité en est averti."
+      }
+    },
+    "Catalogue": {
+      "Refresh": {
+        "BatchSize": {
+          "label": "Morceaux par lot",
+          "help": "Morceaux vérifiés chez Deezer à chaque lot du contrôle de nuit, et cadence de lecture des candidats. Deezer limite à environ 50 requêtes toutes les 5 s."
+        },
+        "BatchDelay": {
+          "label": "Pause entre deux lots (s)",
+          "help": "Délai entre deux lots, pour rester sous le quota de Deezer."
+        }
+      },
+      "Waveform": {
+        "ComputeOnAdd": {
+          "label": "Calcul à l'ajout",
+          "help": "Calcule la forme d'onde après l'ajout d'un morceau. Fermé au staging, qui partage le quota Deezer de la prod."
+        },
+        "DelayMinutes": {
+          "label": "Délai avant calcul (min)",
+          "help": "Attente après le dernier ajout : plusieurs ajouts d'affilée donnent un seul passage."
+        }
+      },
+      "Contributions": {
+        "Enabled": {
+          "label": "Propositions ouvertes",
+          "help": "Fermé : la recherche des contributeurs rend une liste vide et toute proposition est ignorée."
+        },
+        "MaxSasToTreat": {
+          "label": "Sas plein à partir de (candidats)",
+          "help": "Au-delà de ce nombre de morceaux à traiter dans « À valider », ni les suggestions automatiques ni les propositions des contributeurs ne s'y ajoutent plus (le contributeur voit toujours « Reçu »)."
+        },
+        "MaxProposalsPerPlayer": {
+          "label": "Envois max par contributeur",
+          "help": "Envois non annulés par contributeur ; annuler un envoi libère une place."
+        }
+      },
+      "Youtube": {
+        "Enabled": {
+          "label": "YouTube ouvert",
+          "help": "Fermé : aucune requête ne part vers YouTube (recherche, revérification)."
+        },
+        "FindClipsEnabled": {
+          "label": "Recherche automatique",
+          "help": "Tâche de 6 h 30 UTC et recherche à la lecture d'un candidat. Le bouton de Sources l'ignore."
+        },
+        "MaxSearchesPerRun": {
+          "label": "Recherches par passage",
+          "help": "Garde-fou : chaque recherche coûte 100 unités du quota quotidien d'YouTube."
+        },
+        "CheckIntervalDays": {
+          "label": "Revérification d'un clip (jours)",
+          "help": "Âge à partir duquel un clip noté est revérifié chez YouTube (1 à 28)."
+        }
+      },
+      "SuggestionIndex": {
+        "Enabled": {
+          "label": "Index ouvert",
+          "help": "Fermé : la recherche passe toujours par Deezer ; l'index ne reçoit ni ne rend rien."
+        },
+        "MinLocalResults": {
+          "label": "Résultats locaux suffisants",
+          "help": "Nombre de suggestions trouvées dans l'index à partir duquel on répond sans appeler Deezer."
+        },
+        "RetentionDays": {
+          "label": "Conservation d'une ligne (jours)",
+          "help": "Une ligne que Deezer n'a pas renvoyée depuis ce nombre de jours est supprimée la nuit."
+        },
+        "MaxEntries": {
+          "label": "Lignes au plus",
+          "help": "Au-delà, la tâche de nuit supprime les moins récemment revues."
+        }
+      },
+      "Suggestions": {
+        "Enabled": {
+          "label": "Suggestions ouvertes",
+          "help": "Fermé : le passage ne lit rien chez Deezer et ne dépose rien dans le sas."
+        },
+        "PerRun": {
+          "label": "Candidats par passage",
+          "help": "Candidats déposés au plus à chaque passage."
+        },
+        "MinRank": {
+          "label": "Rang Deezer minimal",
+          "help": "Rang minimal d'un morceau suggéré ; 0 : aucun seuil."
+        },
+        "PerListFetch": {
+          "label": "Morceaux lus par liste",
+          "help": "Morceaux lus au plus dans chaque playlist."
+        },
+        "IncludeChart": {
+          "label": "Lire aussi le palmarès",
+          "help": "Lit aussi le palmarès du moment de Deezer."
+        },
+        "YearTargetPercents": {
+          "label": "Parts visées par tranche d'années (%)",
+          "help": "Une valeur par tranche d'années du pool, qui font 100 au total ; sert à la jauge de Sources."
+        }
+      },
+      "Votes": {
+        "MaxOpen": {
+          "label": "Morceaux au vote en même temps",
+          "help": "Plafond de candidats soumis au vote ; l'admin n'en ouvre pas plus. Le baisser ne retire aucun morceau du vote."
+        },
+        "MinVotes": {
+          "label": "Voix minimales pour un résultat",
+          "help": "En dessous, l'écran de l'admin ne montre pas de résultat. Le vote n'est qu'un indice : rien n'entre dans le pool sans le clic de l'admin."
+        }
+      },
+      "Spotify": {
+        "TimeoutSeconds": {
+          "label": "Délai d'une lecture (s)",
+          "help": "Délai d'une lecture de la page Spotify d'une playlist (1 à 60 s)."
+        }
+      }
+    },
+    "Playlists": {
+      "TracksPerChallenge": {
+        "label": "Morceaux par défi",
+        "help": "Morceaux tirés par défi ; une playlist doit en offrir au moins autant de jouables."
+      },
+      "MaxChallengesPerPlayer": {
+        "label": "Défis max par joueur",
+        "help": "Défis qu'un compte peut avoir à la fois ; seule la purge en libère."
+      },
+      "SmallPlaylistTracks": {
+        "label": "Seuil « petite playlist »",
+        "help": "En dessous, le créateur est prévenu qu'il retrouvera vite les mêmes morceaux ; 0 : jamais."
+      },
+      "PurgeAfterDays": {
+        "label": "Purge après (jours)",
+        "help": "Jours sans partie après lesquels un défi est supprimé."
+      },
+      "MaxPlaylistTracksRead": {
+        "label": "Morceaux lus par playlist",
+        "help": "Morceaux lus chez Deezer dans une playlist (10 à 1200)."
+      },
+      "RefreshOnOpenAfterSeconds": {
+        "label": "Revérification après (s)",
+        "help": "Ouvrir « Tes playlists » relit en arrière-plan les playlists vérifiées il y a plus de ce délai ; 0 : aucune vérification. À garder sous 60 s (le battement de l'écran), jusqu'à 60."
+      },
+      "WarmOnOpenMax": {
+        "label": "Playlists réchauffées à l'ouverture",
+        "help": "Playlists dont la lecture complète est aussi réchauffée quand leur cache a expiré ; 0 : aucune."
+      },
+      "RefreshOnOpenMax": {
+        "label": "Playlists vérifiées à l'ouverture",
+        "help": "Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord."
+      },
+      "RefreshQueueMax": {
+        "label": "Vérifications en attente au plus",
+        "help": "Au-delà, on n'en met plus en file ; elles seront refaites à une prochaine ouverture."
+      },
+      "RefreshSpacingMs": {
+        "label": "Pause entre deux vérifications (ms)",
+        "help": "Le quota de Deezer est partagé avec les autres tâches."
+      },
+      "GroupChallengeDays": {
+        "label": "Durée d'un défi de groupe (jours)",
+        "help": "Jours pleins après le jour d'ouverture ; ne change pas les défis déjà ouverts."
+      }
+    },
+    "Social": {
+      "MaxMembersPerGroup": {
+        "label": "Membres max par groupe",
+        "help": "Créateur compris (2 à 100). Une limite abaissée ne chasse personne."
+      },
+      "MaxGroupsPerPlayer": {
+        "label": "Groupes max par joueur",
+        "help": "Nombre de groupes où un joueur peut être (1 à 50)."
+      },
+      "MaxNameLength": {
+        "label": "Longueur max du nom",
+        "help": "Longueur du nom d'un groupe (de 3 à 40)."
+      }
+    },
+    "Deezer": {
+      "CacheSlidingHours": {
+        "label": "Durée glissante du cache (h)",
+        "help": "Une entrée du cache est supprimée quand elle n'a pas été lue depuis ce nombre d'heures. Ne touche que les nouvelles entrées."
+      },
+      "CacheMaxHours": {
+        "label": "Durée maximale du cache (h)",
+        "help": "Plafond, même si l'entrée est lue souvent ; au moins la durée glissante."
+      },
+      "CacheStaleDays": {
+        "label": "Playlist périmée gardée (jours)",
+        "help": "Jours pendant lesquels une playlist périmée reste en base pour être servie en dernier recours ; 0 : jamais."
+      },
+      "RequestBudgetEnabled": {
+        "label": "Budget d'appels actif",
+        "help": "Interrupteur du budget d'appels à l'API de Deezer. À ne couper qu'en cas de blocage : il protège l'IP partagée d'un bannissement."
+      },
+      "RequestsPerWindow": {
+        "label": "Appels par fenêtre",
+        "help": "Appels autorisés par fenêtre ; Deezer plafonne à 50 requêtes par 5 s et par IP, partagée avec le staging."
+      },
+      "RequestWindowSeconds": {
+        "label": "Durée de la fenêtre (s)",
+        "help": "Durée de la fenêtre du budget d'appels (1 à 60 s)."
+      },
+      "MaxQueuedRequests": {
+        "label": "Appels en attente au plus",
+        "help": "Appels qui attendent leur tour quand le budget est épuisé ; au-delà, l'appel échoue tout de suite."
+      },
+      "PreviewCacheEnabled": {
+        "label": "Cache des adresses d'extrait",
+        "help": "Fermé : un appel Deezer par demande d'extrait."
+      },
+      "PreviewMinRemainingMinutes": {
+        "label": "Validité minimale d'une adresse (min)",
+        "help": "Validité restante minimale d'une adresse gardée (1 à 14 ; elles valent 15 min)."
       }
     }
   },

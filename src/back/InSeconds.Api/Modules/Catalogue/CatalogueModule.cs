@@ -6,6 +6,7 @@ using InSeconds.Api.Modules.Catalogue.Persistence;
 using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 using InSeconds.Api.Modules.Players.Contracts;
 using Microsoft.Extensions.Options;
+using InSeconds.Api.Infrastructure.Settings;
 
 namespace InSeconds.Api.Modules.Catalogue;
 
@@ -28,6 +29,16 @@ public static class CatalogueModule
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
         services.AddOptions<SuggestionIndexOptions>().BindConfiguration(SuggestionIndexOptions.Section);
         services.AddOptions<ClipSearchOptions>().BindConfiguration(ClipSearchOptions.Section);
+        // Les réglages que l'écran Réglages de l'admin peut modifier (annotations `[HotSetting]` des classes d'options).
+        services.AddHotSettings<RefreshOptions>(RefreshOptions.Section);
+        services.AddHotSettings<WaveformOptions>(WaveformOptions.Section);
+        services.AddHotSettings<ContributionOptions>(ContributionOptions.Section);
+        services.AddHotSettings<VoteOptions>(VoteOptions.Section);
+        services.AddHotSettings<SuggestionOptions>(SuggestionOptions.Section);
+        services.AddSingleton<IHotSettingsCheck<SuggestionOptions>, SuggestionHotSettingsCheck>();
+        services.AddHotSettings<SuggestionIndexOptions>(SuggestionIndexOptions.Section);
+        services.AddHotSettings<ClipSearchOptions>(ClipSearchOptions.Section);
+        services.AddHotSettings<SpotifyOptions>(SpotifyOptions.Section);
         // La porte du quota YouTube vit en mémoire tant que l'API tourne ; le cache des vidéos (transitoire) n'est jamais injecté dans un singleton.
         services.AddSingleton<SearchQuotaGate>();
         services.AddSingleton<LastSuggestionRun>();

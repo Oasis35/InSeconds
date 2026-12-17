@@ -1,6 +1,4 @@
 using System.Text.RegularExpressions;
-using FluentValidation;
-using InSeconds.Api.Infrastructure.Settings;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using InSeconds.YouTube;
@@ -241,57 +239,6 @@ public static class UnfollowPlaylistEndpoint
     [WolverineDelete("/api/admin/catalogue/sources/playlists/{playlistId}", OperationId = "unfollowPlaylist")]
     [EmptyResponse]
     public static Task Delete(long playlistId, IFollowedPlaylistStore store, CancellationToken ct) => store.RemoveAsync(playlistId, ct);
-}
-
-public sealed record UpdateSourcesSettings(bool Enabled, int PerRun);
-
-public sealed class UpdateSourcesSettingsValidator : AbstractValidator<UpdateSourcesSettings>
-{
-    public const int MaxPerRun = 100;
-
-    public UpdateSourcesSettingsValidator() => RuleFor(x => x.PerRun).InclusiveBetween(1, MaxPerRun);
-}
-
-public sealed record SourcesSettingsResponse(bool Enabled, int PerRun);
-
-public static class UpdateSourcesSettingsEndpoint
-{
-    /// <summary>
-    /// <c>PUT /api/admin/catalogue/sources/settings</c> <c>{ enabled, perRun }</c> : l'interrupteur des suggestions et le nombre de candidats par
-    /// passage. Pris en compte tout de suite (réglages relus à chaud). **Non transactionnelle** : l'écriture recharge la source des réglages, qui doit
-    /// voir la ligne déjà enregistrée.
-    /// </summary>
-    [NonTransactional]
-    [WolverinePut("/api/admin/catalogue/sources/settings", OperationId = "updateSourcesSettings")]
-    public static async Task<SourcesSettingsResponse> Put(UpdateSourcesSettings request, [NotBody] SettingsStore settings, CancellationToken ct)
-    {
-        await settings.SetAsync($"{SuggestionOptions.Section}:{nameof(SuggestionOptions.Enabled)}", request.Enabled, ct);
-        await settings.SetAsync($"{SuggestionOptions.Section}:{nameof(SuggestionOptions.PerRun)}", request.PerRun, ct);
-        return new SourcesSettingsResponse(request.Enabled, request.PerRun);
-    }
-}
-
-/// <param name="Enabled">L'interrupteur général (<c>Catalogue:Youtube:Enabled</c>).</param>
-/// <param name="FindClipsEnabled">L'interrupteur de la recherche automatique (<c>Catalogue:Youtube:FindClipsEnabled</c>).</param>
-public sealed record UpdateYoutubeSettings(bool Enabled, bool FindClipsEnabled);
-
-public sealed record YoutubeSettingsResponse(bool Enabled, bool FindClipsEnabled);
-
-public static class UpdateYoutubeSettingsEndpoint
-{
-    /// <summary>
-    /// <c>PUT /api/admin/catalogue/sources/youtube-settings</c> <c>{ enabled, findClipsEnabled }</c> : l'interrupteur général et celui de la recherche
-    /// automatique des clips. Pris en compte tout de suite (réglages relus à chaud). **Non transactionnelle** : l'écriture recharge la source des
-    /// réglages, qui doit voir la ligne déjà enregistrée. La clé d'API n'est jamais là : sans elle, la fonction reste cachée quoi que disent les interrupteurs.
-    /// </summary>
-    [NonTransactional]
-    [WolverinePut("/api/admin/catalogue/sources/youtube-settings", OperationId = "updateYoutubeSettings")]
-    public static async Task<YoutubeSettingsResponse> Put(UpdateYoutubeSettings request, [NotBody] SettingsStore settings, CancellationToken ct)
-    {
-        await settings.SetAsync($"{ClipSearchOptions.Section}:{nameof(ClipSearchOptions.Enabled)}", request.Enabled, ct);
-        await settings.SetAsync($"{ClipSearchOptions.Section}:{nameof(ClipSearchOptions.FindClipsEnabled)}", request.FindClipsEnabled, ct);
-        return new YoutubeSettingsResponse(request.Enabled, request.FindClipsEnabled);
-    }
 }
 
 /// <param name="Started">Faux : l'interrupteur est fermé, rien n'a été lancé.</param>
