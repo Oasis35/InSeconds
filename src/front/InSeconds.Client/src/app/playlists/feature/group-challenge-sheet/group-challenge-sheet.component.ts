@@ -1,5 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { PointsPipe } from '../../../ui/format/points.pipe';
@@ -72,7 +72,7 @@ export interface GroupChallengeSheetData {
     </app-modal-frame>
   `,
 })
-export class GroupChallengeSheetComponent {
+export class GroupChallengeSheetComponent implements OnInit {
   protected readonly data = inject<GroupChallengeSheetData>(DIALOG_DATA);
   private readonly ref = inject<DialogRef<'ended'>>(DialogRef);
   private readonly api = inject(PlaylistsApi);
@@ -84,7 +84,7 @@ export class GroupChallengeSheetComponent {
   protected readonly ending = signal(false);
   protected readonly failed = signal(false);
 
-  constructor() {
+  ngOnInit(): void {
     void this.load();
   }
 
