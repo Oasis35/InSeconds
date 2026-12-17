@@ -42,9 +42,11 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
   styles: `
-    .follow-news { animation: follow-news 2.4s ease-in-out infinite; }
-    @keyframes follow-news { 50% { box-shadow: 0 0 0 4px rgb(var(--rgb-violet) / 0.28), 0 0 14px rgb(var(--rgb-violet) / 0.7); } }
-    @media (prefers-reduced-motion: reduce) { .follow-news { animation: none; box-shadow: 0 0 0 3px rgb(var(--rgb-violet) / 0.35); } }
+    .follow-news { animation: follow-hop 0.7s ease-out 1; }
+    .follow-news-dot { animation: follow-breathe 2.8s ease-in-out infinite; }
+    @keyframes follow-hop { 0% { transform: translateY(0); } 30% { transform: translateY(-6px); } 55% { transform: translateY(0); } 75% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
+    @keyframes follow-breathe { 50% { opacity: 0.45; transform: scale(0.8); } }
+    @media (prefers-reduced-motion: reduce) { .follow-news, .follow-news-dot { animation: none; } }
   `,
   template: `
     @if (visible() && !loaded()) {
@@ -168,7 +170,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
               [class.follow-news]="followNews()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
           @if (followNews()) {
-            <span class="absolute -right-0.5 -top-0.5 size-2.5 rounded-full" style="background:var(--color-violet);border:2px solid var(--bg-page)" data-testid="group-follow-dot"></span>
+            <span class="follow-news-dot absolute -right-0.5 -top-0.5 size-2.5 rounded-full" style="background:var(--color-violet);border:2px solid var(--bg-page)" data-testid="group-follow-dot"></span>
           }
         </span>
       </a>
