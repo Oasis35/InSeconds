@@ -38,7 +38,7 @@ export class BrandComponent {
   readonly homeLink = input(false);
   /** L'accueil seul anime le décor du Nouvel An (pastille qui alterne, barres qui clignotent la veille) ; ailleurs la pastille est fixe. */
   readonly lively = input(false);
-  /** Les gerbes de la journée près du logo et de la pastille (l'accueil, à la première ouverture du jour). */
+  /** Les gerbes de la journée près du logo et de la pastille (l'accueil, à chaque affichage les 1er et 2 janvier). */
   readonly bursts = input(false);
   /** Évalué une fois à l'ouverture de la page : le bonnet n'apparaît ni ne disparaît pendant une session. */
   protected readonly christmas = christmasNow();
