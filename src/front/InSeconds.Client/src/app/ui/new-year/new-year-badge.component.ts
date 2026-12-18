@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { NewYearPhase } from './new-year';
 import { SparkleBurstComponent } from './sparkle-burst.component';
 
-const SWAP_MS = 2600;
+const SWAP_MS = 4200;
 
 /**
  * La pastille d'année à côté du logo : « 2026 » la veille, « 2027 » ensuite. Quand la page l'anime (l'accueil), elle alterne l'année et
@@ -34,7 +34,7 @@ const SWAP_MS = 2600;
       white-space: nowrap; perspective: 60px;
     }
     @media (min-width: 360px) { .pill { font-size: 0.6875rem; } }
-    .label { grid-area: 1 / 1; opacity: 0; transform: rotateX(90deg); transition: opacity 0.25s ease, transform 0.25s ease; }
+    .label { grid-area: 1 / 1; opacity: 0; transform: rotateX(90deg); transition: opacity 1.2s cubic-bezier(0.45, 0, 0.25, 1), transform 1.2s cubic-bezier(0.45, 0, 0.25, 1); }
     .label.on { opacity: 1; transform: none; }
     /* Sous 360 px de large, le vœu (« Happy New Year » en anglais) ferait déborder l'en-tête : l'année reste seule, fixe. */
     @media (max-width: 359px) {
@@ -50,7 +50,7 @@ export class NewYearBadgeComponent implements OnInit {
   readonly year = input.required<number>();
   /** L'accueil anime la pastille ; les autres écrans la gardent fixe. */
   readonly lively = input(false);
-  /** Les gerbes de la journée (1er jour d'ouverture de l'accueil, décidé par la page). */
+  /** Les gerbes de la journée (à chaque affichage de l'accueil les 1er et 2 janvier, décidé par la page). */
   readonly bursts = input(false);
 
   protected readonly greeting = signal(false);

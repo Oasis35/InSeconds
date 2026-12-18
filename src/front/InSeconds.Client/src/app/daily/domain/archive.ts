@@ -92,6 +92,23 @@ export function answerAt(me: ArchiveMe, position: number): ArchiveMyAnswer | nul
   return me.answers.find(a => a.position === position) ?? null;
 }
 
+/** La tuile du jour de l'accueil : le jour de la semaine en abrégé (« ven. ») et le numéro du jour (« 18 »). */
+export interface GameDayTile {
+  readonly weekday: string;
+  readonly day: string;
+}
+
+/** La tuile d'un jour du jeu dans la langue, en UTC comme le jour de jeu. */
+export function gameDayTile(dateText: string, lang: 'fr' | 'en'): GameDayTile {
+  const [y, m, d] = dateText.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const locale = lang === 'en' ? 'en-GB' : 'fr-FR';
+  return {
+    weekday: new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(date),
+    day: String(d),
+  };
+}
+
 /** Une date du jeu dans la langue : « 21 octobre 2026 », ou avec le jour et sans l'année : « mardi 21 octobre ». */
 export function formatGameDate(dateText: string, lang: 'fr' | 'en', style: 'long' | 'weekday' = 'long'): string {
   const [y, m, d] = dateText.split('-').map(Number);

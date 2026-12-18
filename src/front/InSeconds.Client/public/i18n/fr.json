@@ -1149,6 +1149,12 @@
       "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
       "confirmYes": "Changer",
       "confirmNo": "Annuler",
+      "warning": {
+        "purge": "Les défis sans partie depuis plus de ce délai seront supprimés avec leurs parties à la purge de la nuit, sans retour possible.",
+        "nextChallenge": "Prend effet au prochain défi, généré à minuit UTC : le défi du jour et les parties commencées gardent les règles d'avant.",
+        "youtube": "S'il est fermé plus de 30 jours, les clips ne sont plus revérifiés, ce que YouTube exige avant 30 jours.",
+        "suggestionIndex": "S'il est fermé, toute la recherche de réponses repasse par Deezer : plus d'appels sur le quota partagé."
+      },
       "domain": {
         "deezer": "Deezer",
         "catalogue": "Catalogue",
@@ -1168,7 +1174,6 @@
         "suggestionIndex": "Index des suggestions de réponse",
         "suggestions": "Suggestions",
         "votes": "Votes",
-        "spotify": "Lecture Spotify",
         "playlists": "Blind test maison",
         "social": "Groupes",
         "deezer": "Deezer"
@@ -1654,19 +1659,31 @@
       "done": "Défi du jour",
       "abandonedScore": "partie abandonnée",
       "abandonedNoPlayTitle": "Défi abandonné",
-      "abandonedNoPlay": "Tu n'as pas joué le défi d'aujourd'hui. Ta série n'est pas touchée.",
-      "remainingHours": "plus que {{ n }} h",
-      "remainingMinutes": "plus que {{ n }} min"
+      "abandonedNoPlay": "Tu n'as pas joué le défi d'aujourd'hui. Ta série n'est pas touchée."
     },
     "welcome": {
       "title": "Blind test du jour",
       "subtitle": "{{ count }} morceaux à deviner",
-      "howTo": "Trouve l’artiste et le titre. Moins tu écoutes, plus tu marques.",
       "start": "Commencer",
       "loginCta": "Créer un compte",
       "loginHint": "Pour garder ta série sur tous tes appareils.",
       "record": "Ton record",
       "target": "Score à battre"
+    },
+    "homeCard": {
+      "tracks": "{{ count }} morceaux",
+      "rule": "Chaque seconde d’écoute te coûte des points.",
+      "target": "À battre",
+      "leftHours": "{{ n }} h",
+      "leftMinutes": "{{ n }} min",
+      "left": {
+        "one": "restante",
+        "other": "restantes"
+      },
+      "ready": {
+        "0": "Chaque seconde d’écoute te coûte des points.",
+        "1": "Un doute ? Écoute plus longtemps, mais ça coûte des points."
+      }
     },
     "resume": {
       "warningBody": "Cette partie ne pourra pas être reprise. Ta série sera remise à zéro.",
@@ -1883,61 +1900,61 @@
       "splitNote": "Le trait violet : la part des joueurs."
     },
     "homeLine": {
-      "default": "Oreilles prêtes ?",
+      "default": "Commencer",
       "eve": {
         "0": {
-          "phrase": "Plus qu’une partie pour {{ value }} jours de série.",
-          "button": "Je fonce !"
+          "phrase": "Joue aujourd’hui et ça fait {{ value }} jours d’affilée.",
+          "button": "Je joue"
         },
         "1": {
-          "phrase": "{{ value }} jours de série, c’est aujourd’hui.",
-          "button": "C’est parti !"
+          "phrase": "{{ value }} jours de série à la clé. Aucune pression.",
+          "button": "Aucune pression"
         }
       },
       "record": {
         "0": {
-          "phrase": "Hier, tu as frôlé ton record de {{ value }}.",
-          "button": "Battre mon record"
+          "phrase": "Hier, il t’a manqué un rien pour ton record de {{ value }}.",
+          "button": "Je retente"
         },
         "1": {
-          "phrase": "Ton record de {{ value }} n’a plus qu’à tomber.",
-          "button": "Je le bats !"
+          "phrase": "Ton record de {{ value }} a eu chaud hier.",
+          "button": "Je le chasse"
         }
       },
       "above": {
         "0": {
-          "phrase": "Hier, {{ value }} : bien au-dessus de ta moyenne.",
-          "button": "Même chose ?"
+          "phrase": "Hier, {{ value }}. C’est nettement plus que d’habitude.",
+          "button": "Encore ?"
         },
         "1": {
-          "phrase": "{{ value }} hier, tu étais en forme.",
-          "button": "Je confirme !"
+          "phrase": "{{ value }} hier. Tu étais inspiré, ou chanceux.",
+          "button": "On vérifie"
         }
       },
       "below": {
         "0": {
-          "phrase": "Hier, {{ value }} : sous ta moyenne.",
-          "button": "Revanche !"
+          "phrase": "Hier, {{ value }}. Ça arrive, on n’en parle plus.",
+          "button": "On oublie"
         },
         "1": {
-          "phrase": "{{ value }} hier, ça arrive à tout le monde.",
-          "button": "Je me rattrape"
+          "phrase": "{{ value }} hier, ce n’était pas ton jour. Celui-ci est neuf.",
+          "button": "Je repars à zéro"
         }
       },
       "week": {
         "0": {
           "phrase": {
-            "one": "{{ value }} trouvé au premier palier cette semaine.",
-            "other": "{{ value }} trouvés au premier palier cette semaine."
+            "one": "{{ value }} morceau reconnu à la première écoute cette semaine.",
+            "other": "{{ value }} morceaux reconnus à la première écoute cette semaine."
           },
-          "button": "Toujours vif ?"
+          "button": "Encore un ?"
         },
         "1": {
           "phrase": {
-            "one": "Cette semaine, {{ value }} trouvé dès le premier palier.",
-            "other": "Cette semaine, {{ value }} trouvés dès le premier palier."
+            "one": "Cette semaine, {{ value }} morceau deviné dès le premier palier.",
+            "other": "Cette semaine, {{ value }} morceaux devinés dès le premier palier."
           },
-          "button": "On continue !"
+          "button": "Je continue"
         }
       }
     },
@@ -2420,12 +2437,6 @@
           "label": "Voix minimales pour un résultat",
           "help": "En dessous, l'écran de l'admin ne montre pas de résultat. Le vote n'est qu'un indice : rien n'entre dans le pool sans le clic de l'admin."
         }
-      },
-      "Spotify": {
-        "TimeoutSeconds": {
-          "label": "Délai d'une lecture (s)",
-          "help": "Délai d'une lecture de la page Spotify d'une playlist (1 à 60 s)."
-        }
       }
     },
     "Playlists": {
@@ -2443,31 +2454,7 @@
       },
       "PurgeAfterDays": {
         "label": "Purge après (jours)",
-        "help": "Jours sans partie après lesquels un défi est supprimé."
-      },
-      "MaxPlaylistTracksRead": {
-        "label": "Morceaux lus par playlist",
-        "help": "Morceaux lus chez Deezer dans une playlist (10 à 1200)."
-      },
-      "RefreshOnOpenAfterSeconds": {
-        "label": "Revérification après (s)",
-        "help": "Ouvrir « Tes playlists » relit en arrière-plan les playlists vérifiées il y a plus de ce délai ; 0 : aucune vérification. À garder sous 60 s (le battement de l'écran), jusqu'à 60."
-      },
-      "WarmOnOpenMax": {
-        "label": "Playlists réchauffées à l'ouverture",
-        "help": "Playlists dont la lecture complète est aussi réchauffée quand leur cache a expiré ; 0 : aucune."
-      },
-      "RefreshOnOpenMax": {
-        "label": "Playlists vérifiées à l'ouverture",
-        "help": "Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord."
-      },
-      "RefreshQueueMax": {
-        "label": "Vérifications en attente au plus",
-        "help": "Au-delà, on n'en met plus en file ; elles seront refaites à une prochaine ouverture."
-      },
-      "RefreshSpacingMs": {
-        "label": "Pause entre deux vérifications (ms)",
-        "help": "Le quota de Deezer est partagé avec les autres tâches."
+        "help": "Jours sans partie après lesquels un défi est supprimé, avec ses parties, sans retour possible (30 à 365)."
       },
       "GroupChallengeDays": {
         "label": "Durée d'un défi de groupe (jours)",
@@ -2501,29 +2488,17 @@
         "label": "Playlist périmée gardée (jours)",
         "help": "Jours pendant lesquels une playlist périmée reste en base pour être servie en dernier recours ; 0 : jamais."
       },
-      "RequestBudgetEnabled": {
-        "label": "Budget d'appels actif",
-        "help": "Interrupteur du budget d'appels à l'API de Deezer. À ne couper qu'en cas de blocage : il protège l'IP partagée d'un bannissement."
-      },
       "RequestsPerWindow": {
         "label": "Appels par fenêtre",
         "help": "Appels autorisés par fenêtre ; Deezer plafonne à 50 requêtes par 5 s et par IP, partagée avec le staging."
-      },
-      "RequestWindowSeconds": {
-        "label": "Durée de la fenêtre (s)",
-        "help": "Durée de la fenêtre du budget d'appels (1 à 60 s)."
       },
       "MaxQueuedRequests": {
         "label": "Appels en attente au plus",
         "help": "Appels qui attendent leur tour quand le budget est épuisé ; au-delà, l'appel échoue tout de suite."
       },
-      "PreviewCacheEnabled": {
-        "label": "Cache des adresses d'extrait",
-        "help": "Fermé : un appel Deezer par demande d'extrait."
-      },
       "PreviewMinRemainingMinutes": {
         "label": "Validité minimale d'une adresse (min)",
-        "help": "Validité restante minimale d'une adresse gardée (1 à 14 ; elles valent 15 min)."
+        "help": "Validité restante minimale d'une adresse gardée (1 à 12 ; elles valent 15 min). Plus la valeur est haute, moins longtemps l'adresse est gardée."
       }
     }
   },

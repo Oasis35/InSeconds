@@ -14,32 +14,55 @@ public class DeezerRequestBudgetTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static DeezerOptions Options(int permits, int queue = 0, int windowSeconds = 5, bool enabled = true) =>
+    /// <summary>Le plus petit budget que le jeu applique (<see cref="DeezerOptions.MinRequestsPerWindow"/>) : les tests de refus consomment d'abord ce qui précède le dernier appel.</summary>
+    private const int Permits = DeezerOptions.MinRequestsPerWindow;
+
+    private static async Task UseUpAllButOneAsync(DeezerRequestBudget budget)
+    {
+        for (var i = 0; i < Permits - 1; i++)
+            Assert.True(await budget.TryAcquireAsync(Ct));
+    }
+
+    /// <summary>
+    /// Remplit la file d'attente du plus petit budget : les appels suivants sont alors refusés tout de suite. Les appels en file attendent la fenêtre
+    /// (60 s dans ces tests) : ils ne se libèrent pas avant la fin du test.
+    /// </summary>
+    private static void FillQueue(DeezerRequestBudget budget)
+    {
+        for (var i = 0; i < DeezerOptions.MinMaxQueuedRequests; i++)
+            _ = budget.TryAcquireAsync(Ct).AsTask();
+    }
+
+    private static DeezerOptions Options(int permits, int queue = DeezerOptions.MinMaxQueuedRequests, int windowSeconds = 60, bool enabled = true) =>
         new() { RequestBudgetEnabled = enabled, RequestsPerWindow = permits, MaxQueuedRequests = queue, RequestWindowSeconds = windowSeconds };
 
     [Fact]
     public async Task Piege16_AuDelaDuBudget_LAppelEstRefuseToutDeSuite()
     {
-        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(3)));
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(Permits)));
 
         var results = new List<bool>();
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < Permits; i++)
+            results.Add(await budget.TryAcquireAsync(Ct));
+        FillQueue(budget);
+        for (var i = 0; i < 2; i++)
             results.Add(await budget.TryAcquireAsync(Ct));
 
-        Assert.Equal([true, true, true, false, false], results);
+        Assert.Equal([.. Enumerable.Repeat(true, Permits), false, false], results);
     }
 
     [Fact]
     public async Task UnAppelEnFile_PasseQuandLaFenetreSeLibere_UnSuivantEnTropEstRefuse()
     {
-        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(permits: 1, queue: 1, windowSeconds: 1)));
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(Permits, queue: DeezerOptions.MinMaxQueuedRequests, windowSeconds: 2)));
 
+        await UseUpAllButOneAsync(budget);
         Assert.True(await budget.TryAcquireAsync(Ct));
-        var queued = budget.TryAcquireAsync(Ct).AsTask();
+        var queued = Enumerable.Range(0, DeezerOptions.MinMaxQueuedRequests).Select(_ => budget.TryAcquireAsync(Ct).AsTask()).ToList();
         var overflow = await budget.TryAcquireAsync(Ct);
 
         Assert.False(overflow);
-        Assert.True(await queued.WaitAsync(TimeSpan.FromSeconds(5), Ct));
+        Assert.All(await Task.WhenAll(queued).WaitAsync(TimeSpan.FromSeconds(10), Ct), Assert.True);
     }
 
     [Fact]
@@ -62,19 +85,31 @@ public class DeezerRequestBudgetTests
     }
 
     [Fact]
+    public void SousLePlancher_UnBudgetOuUneFileTropPetitsRetombentSurLeDefaut_LePlancherLuiEstApplique()
+    {
+        var below = new DeezerOptions { RequestsPerWindow = DeezerOptions.MinRequestsPerWindow - 1, MaxQueuedRequests = DeezerOptions.MinMaxQueuedRequests - 1 };
+        var floor = new DeezerOptions { RequestsPerWindow = DeezerOptions.MinRequestsPerWindow, MaxQueuedRequests = DeezerOptions.MinMaxQueuedRequests };
+
+        Assert.Equal((DeezerOptions.DefaultRequestsPerWindow, DeezerOptions.DefaultMaxQueuedRequests), (below.EffectiveRequestsPerWindow, below.EffectiveMaxQueuedRequests));
+        Assert.Equal((DeezerOptions.MinRequestsPerWindow, DeezerOptions.MinMaxQueuedRequests), (floor.EffectiveRequestsPerWindow, floor.EffectiveMaxQueuedRequests));
+    }
+
+    [Fact]
     public async Task UnReglageChangeAChaud_RemplaceLeLimiteur()
     {
-        var monitor = new ChangingMonitor(Options(1));
+        var monitor = new ChangingMonitor(Options(Permits));
         using var budget = new DeezerRequestBudget(monitor);
 
+        await UseUpAllButOneAsync(budget);
         Assert.True(await budget.TryAcquireAsync(Ct));
+        FillQueue(budget);
         Assert.False(await budget.TryAcquireAsync(Ct));
 
-        monitor.Change(Options(5));
+        monitor.Change(Options(Permits * 2));
 
         Assert.True(await budget.TryAcquireAsync(Ct));
 
-        monitor.Change(Options(5, enabled: false));
+        monitor.Change(Options(Permits * 2, enabled: false));
 
         for (var i = 0; i < 20; i++)
             Assert.True(await budget.TryAcquireAsync(Ct));
@@ -83,10 +118,12 @@ public class DeezerRequestBudgetTests
     [Fact]
     public async Task LeMaillon_CompteLesAppelsALAPI_PasLesTelechargementsDuCdn()
     {
-        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(1)));
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(Permits)));
         using var invoker = Invoker(budget, new StubHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK))));
 
+        await UseUpAllButOneAsync(budget);
         using var first = await invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, "https://api.deezer.com/track/1"), Ct);
+        FillQueue(budget);
         await Assert.ThrowsAsync<DeezerBudgetExhaustedException>(
             () => invoker.SendAsync(new HttpRequestMessage(HttpMethod.Get, "https://api.deezer.com/track/2"), Ct));
 
@@ -101,7 +138,8 @@ public class DeezerRequestBudgetTests
     [Fact]
     public async Task Piege16_ClientDeezer_BudgetEpuise_EstIndisponible_PasUneException_NiUnSansExtrait()
     {
-        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(1)));
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(Permits)));
+        await UseUpAllButOneAsync(budget);
         var ok = StubHttpHandler.Returning(HttpStatusCode.OK, """{"id":1,"preview":"https://cdn.example/a.mp3"}""");
         using var invoker = Invoker(budget, ok);
         using var http = new HttpClient(new HandlerChain(invoker)) { BaseAddress = new Uri("https://api.deezer.com") };
@@ -109,6 +147,7 @@ public class DeezerRequestBudgetTests
         var client = new DeezerClient(http, logger);
 
         var first = await client.GetPreviewAsync(1, Ct);
+        FillQueue(budget);
         var second = await client.GetPreviewAsync(2, Ct);
 
         Assert.IsType<PreviewLookup.Found>(first);
@@ -120,12 +159,14 @@ public class DeezerRequestBudgetTests
     [Fact]
     public async Task Piege16_ChaquePort_BudgetEpuise_RendIndisponible_SansJournalNiException()
     {
-        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(1)));
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(Permits)));
         using var invoker = Invoker(budget, StubHttpHandler.Returning(HttpStatusCode.OK, "{}"));
         using var http = new HttpClient(new HandlerChain(invoker)) { BaseAddress = new Uri("https://api.deezer.com") };
         var logger = new CapturingLogger<DeezerClient>();
         var client = new DeezerClient(http, logger);
+        await UseUpAllButOneAsync(budget);
         Assert.True(await budget.TryAcquireAsync(Ct));
+        FillQueue(budget);
 
         Assert.IsType<SearchLookup.Unavailable>(await client.SearchAsync("daft punk", 10, Ct));
         Assert.IsType<AlbumLookup.Unavailable>(await client.GetAlbumAsync(1, Ct));

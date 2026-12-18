@@ -1,7 +1,7 @@
 /**
  * Le décor du Nouvel An : la veille (31 décembre) puis du 1er au 5 janvier inclus, d'après la date du téléphone du joueur, chaque année.
  * Passé le 5, tout disparaît seul, sans déploiement. Pour le retirer pour de bon : supprimer `ui/new-year`, puis ses usages
- * (`BrandComponent`, `HomePage` et `home/data-access/new-year-burst.ts`).
+ * (`BrandComponent` et `HomePage`).
  */
 export type NewYearPhase = 'eve' | 'year';
 
@@ -16,6 +16,11 @@ export function newYearSeason(now: Date): NewYearSeason | null {
   if (now.getMonth() === 11 && day === 31) return { phase: 'eve', year: now.getFullYear() };
   if (now.getMonth() === 0 && day <= 5) return { phase: 'year', year: now.getFullYear() };
   return null;
+}
+
+/** Les gerbes ne partent que les 1er et 2 janvier ; du 3 au 5, la pastille qui alterne reste seule. */
+export function burstsAllowed(now: Date): boolean {
+  return now.getMonth() === 0 && now.getDate() <= 2;
 }
 
 /**

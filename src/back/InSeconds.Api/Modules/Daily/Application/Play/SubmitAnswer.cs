@@ -119,17 +119,19 @@ public static class SubmitAnswerEndpoint
         var challenge = attempt.Loaded.Challenge;
         var info = attempt.Track!;
         var outcome = Answer(request, attempt, matcher).Outcome!;
+        // La seconde tentative suit les règles figées du défi, pas les réglages du moment.
+        var round = rules.For(challenge);
 
         // Piège 51 : une réponse non complète n'est ni notée ni révélée : le joueur a une seconde tentative, et sait ce qui est trouvé (jamais la bonne réponse).
-        if (session.CanOfferRetry(rules.RetryEnabled, request.ListenedSeconds, string.IsNullOrWhiteSpace(request.Artist) && string.IsNullOrWhiteSpace(request.Title), outcome.FoundBoth))
+        if (session.CanOfferRetry(round.RetryEnabled, request.ListenedSeconds, string.IsNullOrWhiteSpace(request.Artist) && string.IsNullOrWhiteSpace(request.Title), outcome.FoundBoth))
         {
             session.RecordFailedAttempt(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
             metrics.RetryOffered();
             return SubmitAnswerResponse.RetryOffered(request.ListenedSeconds, outcome.ArtistCorrect, outcome.TitleCorrect);
         }
 
-        var isRetry = rules.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;
-        var scoring = rules.Scoring;
+        var isRetry = round.RetryEnabled && session.FailedAttemptsOfCurrentTrack > 0;
+        var scoring = round.Scoring;
         var score = scoring.Score(outcome, isRetry);
         // Les autres joueurs, avant celui-ci : la révélation montre « en combien de temps ils ont trouvé ».
         var prior = await queries.GetPriorAnswerStatsAsync(challenge.Id, request.Position, ct);

@@ -30,6 +30,12 @@ public sealed class EfDailyQueries(InSecondsDbContext db) : IDailyQueries
         return new TodayRow(challenge.Id, challenge.TracksCount, session?.Status, session?.AnswerCount ?? 0, streak);
     }
 
+    public async Task<ChallengeRulesSnapshot?> GetRulesOfDayAsync(DateOnly day, CancellationToken ct)
+    {
+        var challenge = await db.Set<DailyChallenge>().AsNoTracking().FirstOrDefaultAsync(c => c.Date == day, ct);
+        return challenge?.Rules;
+    }
+
     public async Task<PriorAnswerStats> GetPriorAnswerStatsAsync(int challengeId, int position, CancellationToken ct)
     {
         var answers = ChallengeAnswers.Of(db, challengeId, completedOnly: false).Where(a => a.Position == position);

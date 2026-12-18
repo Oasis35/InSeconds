@@ -7,14 +7,12 @@ import { HowItWorksTileComponent } from '../../../core/shell/how-it-works-tile/h
 import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { InstallLineComponent } from '../../../core/shell/install-line/install-line.component';
 import { SoundLinkComponent } from '../../../core/shell/sound-link/sound-link.component';
-import { StoragePort } from '../../../core/storage/storage.port';
 import { SoundService } from '../../../core/sound/sound.service';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
-import { newYearNow } from '../../../ui/new-year/new-year';
+import { burstsAllowed, newYearNow } from '../../../ui/new-year/new-year';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { HOME_CHALLENGE } from '../../data-access/home-challenge';
-import { burstDay, takeNewYearBurst } from '../../data-access/new-year-burst';
 
 /**
  * L'accueil (`/`), neutre : l'en-tête, la carte du défi (`HOME_CHALLENGE`, fournie par le domaine du défi) et les cartes des autres domaines
@@ -77,17 +75,12 @@ import { burstDay, takeNewYearBurst } from '../../data-access/new-year-burst';
 export class HomePage {
   protected readonly challenge = inject(HOME_CHALLENGE);
   protected readonly sounds = inject(SoundService);
-  /** Les gerbes du Nouvel An : une fois par jour, décidé à l'ouverture de l'accueil (jamais au prérendu). */
-  protected readonly newYearBurst = this.newYearBurstDay(inject(StoragePort));
+  /** Les gerbes du Nouvel An : à chaque affichage de l'accueil les 1er et 2 janvier, décidé à l'ouverture (jamais au prérendu, rien de gardé). */
+  protected readonly newYearBurst = newYearNow()?.phase === 'year' && burstsAllowed(new Date());
   protected readonly phase = this.challenge.phase;
   /** Aucune partie terminée (invité compris) : la tuile « Comment ça marche ? » est proposée ; `null` tant que l'état du joueur n'est pas lu. */
   protected readonly newcomer = computed(() => this.challenge.gamesPlayed() === 0);
   private readonly lead = viewChild<HomeModeEntriesComponent>('lead');
   /** Une carte de tête d'un autre mode est posée : le résultat du défi n'est plus la tuile du moment. */
   protected readonly leading = computed(() => this.lead()?.hasLeadingEntry() ?? false);
-
-  /** Les gerbes ne partent que du 1er au 5 janvier (pas la veille, où les barres du logo clignotent), une fois par jour. */
-  private newYearBurstDay(storage: StoragePort): boolean {
-    return newYearNow()?.phase === 'year' && takeNewYearBurst(storage, burstDay(new Date()));
-  }
 }

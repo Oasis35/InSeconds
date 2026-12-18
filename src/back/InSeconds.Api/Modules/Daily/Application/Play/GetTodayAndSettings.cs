@@ -9,8 +9,8 @@ namespace InSeconds.Api.Modules.Daily.Application;
 public sealed record DurationScoreResponse(decimal Seconds, int Score);
 
 /// <summary>
-/// Les réglages publics du défi du jour, lus à chaud. <paramref name="RetryScorePercent"/> : le score de la seconde tentative en pourcentage de la première
-/// (0 : pas de seconde tentative).
+/// Les réglages publics du défi du jour, lus à chaud, sauf la seconde tentative et les indices : ceux-là sont les règles figées du défi du jour (ou, sans défi,
+/// celles qu'aura le prochain). <paramref name="RetryScorePercent"/> : le score de la seconde tentative en pourcentage de la première (0 : pas de seconde tentative).
 /// </summary>
 public sealed record DailySettingsResponse(
     int TracksPerChallenge,
@@ -26,18 +26,19 @@ public static class GetDailySettingsEndpoint
 {
     /// <summary><c>GET /api/daily/settings</c> : public.</summary>
     [WolverineGet("/api/daily/settings", OperationId = "getDailySettings")]
-    public static DailySettingsResponse Get(DailyRules rules)
+    public static async Task<DailySettingsResponse> Get(DailyRules rules, IDailyQueries queries, IGameCalendar calendar, CancellationToken ct)
     {
         var options = rules.Options;
+        var round = rules.For(await queries.GetRulesOfDayAsync(calendar.Today, ct));
         return new DailySettingsResponse(
             options.EffectiveTracksPerChallenge,
             rules.AllowedDurations,
             options.EffectiveDurationScores.Select(d => new DurationScoreResponse(d.Seconds, d.Score)).ToList(),
             options.StreakFreezeEveryDays,
             options.StreakFreezeMax,
-            rules.RetryScorePercent,
-            rules.HintsPerChallenge,
-            rules.HintUnlockSeconds);
+            round.RetryScorePercent,
+            round.HintsPerChallenge,
+            round.HintUnlockSeconds);
     }
 }
 

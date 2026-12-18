@@ -50,8 +50,26 @@ export const SETTING_DOMAINS: readonly { readonly id: string; readonly groups: r
   { id: 'catalogue', groups: ['contributions', 'votes', 'suggestions', 'suggestionIndex', 'clips'] },
   { id: 'game', groups: ['daily', 'hints', 'streaks'] },
   { id: 'social', groups: ['social'] },
-  { id: 'playlists', groups: ['playlists', 'spotify'] },
+  { id: 'playlists', groups: ['playlists'] },
 ];
+
+/**
+ * Les réglages dont le changement a un effet qui ne se défait pas, ou qui ne vaut qu'à partir du prochain défi : la confirmation le dit en plus.
+ * Clé du réglage (chemin complet) vers la clé de traduction de l'avertissement.
+ */
+export const SETTING_WARNINGS: Readonly<Record<string, string>> = {
+  'Playlists:PurgeAfterDays': 'admin.settings.warning.purge',
+  'Daily:RetryScorePercent': 'admin.settings.warning.nextChallenge',
+  'Daily:HintsPerChallenge': 'admin.settings.warning.nextChallenge',
+  'Daily:HintUnlockDurationsSeconds': 'admin.settings.warning.nextChallenge',
+  'Catalogue:Youtube:Enabled': 'admin.settings.warning.youtube',
+  'Catalogue:SuggestionIndex:Enabled': 'admin.settings.warning.suggestionIndex',
+};
+
+/** La clé de traduction de l'avertissement à ajouter à la confirmation d'un réglage, ou `null`. */
+export function warningKeyOf(settingKey: string): string | null {
+  return SETTING_WARNINGS[settingKey] ?? null;
+}
 
 /** Un domaine de l'écran : ses rubriques non vides. */
 export interface HotSettingDomain {

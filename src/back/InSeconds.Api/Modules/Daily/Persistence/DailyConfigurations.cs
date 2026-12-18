@@ -15,7 +15,14 @@ internal sealed class DailyChallengeConfiguration : IEntityTypeConfiguration<Dai
 
     public void Configure(EntityTypeBuilder<DailyChallenge> builder)
     {
-        builder.ToTable("challenges", DbSchemas.Daily);
+        builder.ToTable("challenges", DbSchemas.Daily, t =>
+        {
+            // Les règles figées : toutes vides (défi d'avant leur ajout) ou toutes pleines, et dans les bornes des réglages.
+            t.HasCheckConstraint("ck_challenges_rules_together", "(retry_score_percent IS NULL) = (hints_per_challenge IS NULL) AND (retry_score_percent IS NULL) = (hint_unlock_seconds IS NULL)");
+            t.HasCheckConstraint("ck_challenges_retry_score_percent", "retry_score_percent IS NULL OR retry_score_percent BETWEEN 0 AND 100");
+            t.HasCheckConstraint("ck_challenges_hints_per_challenge", "hints_per_challenge IS NULL OR hints_per_challenge BETWEEN 0 AND 5");
+            t.HasCheckConstraint("ck_challenges_hint_unlock_seconds", "hint_unlock_seconds IS NULL OR cardinality(hint_unlock_seconds) BETWEEN 1 AND 4");
+        });
         builder.HasKey(c => c.Id);
         // Identifiant tiré d'une séquence dès l'ajout : le compte rendu de la génération le porte avant l'enregistrement.
         builder.Property(c => c.Id).UseHiLo("challenges_hilo", DbSchemas.Daily);
@@ -23,6 +30,11 @@ internal sealed class DailyChallengeConfiguration : IEntityTypeConfiguration<Dai
         builder.HasIndex(c => c.Date).IsUnique().HasDatabaseName(DateIndex);
         // origin : 1 nocturne, 2 à la volée, 3 admin ; vide pour l'historique repris.
         builder.Property(c => c.Origin).HasConversion<short?>();
+        // Règles figées à la génération (ChallengeRulesSnapshot) ; la vue `Rules` n'est pas une colonne.
+        builder.Property(c => c.RetryScorePercent).HasColumnType("smallint");
+        builder.Property(c => c.HintsPerChallenge).HasColumnType("smallint");
+        builder.Property(c => c.HintUnlockSeconds).HasColumnType("numeric(4,2)[]");
+        builder.Ignore(c => c.Rules);
         builder.HasMany(c => c.Tracks).WithOne().HasForeignKey(t => t.ChallengeId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(c => c.Tracks).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

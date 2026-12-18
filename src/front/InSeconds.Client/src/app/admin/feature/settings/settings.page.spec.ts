@@ -25,8 +25,8 @@ describe('SettingsPage', () => {
     return { settings, confirm, fixture, element };
   }
 
-  async function change(element: HTMLElement, fixture: { detectChanges(): void; whenStable(): Promise<unknown> }, value: string) {
-    const line = element.querySelector<HTMLElement>('[data-setting="Daily:RetryScorePercent"]')!;
+  async function change(element: HTMLElement, fixture: { detectChanges(): void; whenStable(): Promise<unknown> }, value: string, key = 'Daily:RetryScorePercent') {
+    const line = element.querySelector<HTMLElement>(`[data-setting="${key}"]`)!;
     const input = line.querySelector('input')!;
     input.value = value;
     input.dispatchEvent(new Event('input'));
@@ -60,6 +60,16 @@ describe('SettingsPage', () => {
     await change(element, fixture, '40');
 
     expect(confirm.mock.calls[0][0].body).toContain('admin.settings.confirmBody');
+  });
+
+  it('un réglage qui ne vaut qu\'à partir du prochain défi ajoute son avertissement à la confirmation, pas un réglage ordinaire', async () => {
+    const { element, fixture, confirm } = await render();
+
+    await change(element, fixture, '40');
+    await change(element, fixture, '6', 'Daily:TracksPerChallenge');
+
+    expect(confirm.mock.calls[0][0].body).toContain('admin.settings.warning.nextChallenge');
+    expect(confirm.mock.calls[1][0].body).not.toContain('admin.settings.warning');
   });
 
   it('confirmation refusée : rien n\'est enregistré', async () => {

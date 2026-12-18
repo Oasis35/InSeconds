@@ -79,19 +79,23 @@ describe('HomePage', () => {
 
   const bursts = (el: HTMLElement) => el.querySelector('app-brand')?.getAttribute('data-bursts');
 
-  it('Nouvel An : des gerbes à la première ouverture du jour, pas à la seconde', () => {
-    vi.useFakeTimers({ now: new Date('2027-01-02T10:00:00') });
-    localStorage.clear();
+  it.each([
+    ['le 1er janvier', '2027-01-01T10:00:00'],
+    ['le 2 janvier', '2027-01-02T10:00:00'],
+  ])('Nouvel An, %s : des gerbes à chaque affichage de l\'accueil', (_label, now) => {
+    vi.useFakeTimers({ now: new Date(now) });
     expect(bursts(render('play').el)).toBe('true');
     TestBed.resetTestingModule();
-    expect(bursts(render('play').el)).toBe('false');
+    expect(bursts(render('play').el)).toBe('true');
   });
 
-  it('la veille du Nouvel An et hors saison : jamais de gerbes', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00') });
-    expect(bursts(render('play').el)).toBe('false');
-    TestBed.resetTestingModule();
-    vi.setSystemTime(new Date('2027-01-06T10:00:00'));
+  it.each([
+    ['la veille du Nouvel An', '2026-12-31T10:00:00'],
+    ['le 3 janvier (la saison court, plus de gerbes)', '2027-01-03T10:00:00'],
+    ['le 5 janvier', '2027-01-05T10:00:00'],
+    ['hors saison', '2027-01-06T10:00:00'],
+  ])('%s : jamais de gerbes', (_label, now) => {
+    vi.useFakeTimers({ now: new Date(now) });
     expect(bursts(render('play').el)).toBe('false');
   });
 

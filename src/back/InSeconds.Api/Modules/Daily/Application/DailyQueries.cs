@@ -16,6 +16,11 @@ public interface IDailyQueries
     /// <summary>Le défi de ce jour et, si un joueur est donné, sa partie et sa série ; rien s'il n'y a pas de défi.</summary>
     Task<TodayRow?> GetTodayAsync(DateOnly day, Guid? playerId, CancellationToken ct);
 
+    /// <summary>
+    /// Les règles figées du défi de ce jour : <c>null</c> sans défi, ou pour un défi d'avant leur ajout (les réglages en vigueur s'appliquent alors).
+    /// </summary>
+    Task<ChallengeRulesSnapshot?> GetRulesOfDayAsync(DateOnly day, CancellationToken ct);
+
     /// <summary>Ce que les autres joueurs ont répondu sur ce morceau du défi (toutes les parties, quel que soit leur état).</summary>
     Task<PriorAnswerStats> GetPriorAnswerStatsAsync(int challengeId, int position, CancellationToken ct);
 }

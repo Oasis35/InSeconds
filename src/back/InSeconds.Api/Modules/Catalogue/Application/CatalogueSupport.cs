@@ -136,7 +136,8 @@ public sealed class RefreshOptions
     [HotSetting(Group = "refresh", Min = 1, Max = 100, Effective = nameof(EffectiveBatchSize))]
     public int BatchSize { get; set; } = 10;
 
-    [HotSetting(Group = "refresh", Min = 0, Max = 60)]
+    // 0,5 s à l'écran : sans pause, un lot de 100 morceaux épuiserait le budget Deezer (les tests et le SQL peuvent descendre à 0).
+    [HotSetting(Group = "refresh", Min = 0.5, Max = 60)]
     public TimeSpan BatchDelay { get; set; } = TimeSpan.FromSeconds(1.5);
 
     /// <summary>Ce qui s'applique : un lot d'au moins un morceau.</summary>

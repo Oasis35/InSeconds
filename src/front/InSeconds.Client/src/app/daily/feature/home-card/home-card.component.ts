@@ -13,7 +13,7 @@ import { WeekReviewNotice } from '../../data-access/week-review-notice';
 import { WeekReviewStore } from '../../data-access/week-review.store';
 import { isMonday, showWeekCard } from '../../domain/week-review';
 import { WeekReviewCardComponent } from '../../ui/week-review-card/week-review-card.component';
-import { formatGameDate } from '../../domain/archive';
+import { formatGameDate, gameDayTile } from '../../domain/archive';
 import { DailyGuestTileComponent } from '../../ui/guest-tile/daily-guest-tile.component';
 import { HomeAbandonedCardComponent } from '../../ui/home-abandoned-card/home-abandoned-card.component';
 import { HomeChallengeCardComponent } from '../../ui/home-challenge-card/home-challenge-card.component';
@@ -45,6 +45,7 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
         <div class="screen-enter flex flex-col gap-3" data-testid="home-v4">
           <app-home-challenge-card
             [dateLabel]="dateLabel()"
+            [dayTile]="dayTile()"
             [trackCount]="store.peekTracksCount()"
             [streak]="store.pillStreak()"
             [bestScore]="store.bestScore()"
@@ -68,6 +69,7 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
         <div class="screen-enter flex flex-col gap-3" data-testid="home-v4">
           <app-home-challenge-card
             [dateLabel]="dateLabel()"
+            [dayTile]="dayTile()"
             [trackCount]="store.peekTracksCount()"
             [streak]="store.pillStreak()"
             [linked]="store.linked()"
@@ -189,7 +191,9 @@ export class DailyHomeCardComponent implements OnInit {
   protected readonly screen = computed(() => (this.launcher.starting() ? 'loading' : this.store.screen()));
 
   protected readonly dateLabel = computed(() => formatGameDate(todayUtc(new Date()), this.language.current(), 'weekday'));
-  /** Le temps qu'il reste pour jouer le défi, dit à côté du score à battre (« plus que 6 h »). */
+  /** La tuile du jour de la carte du défi : « ven. » et « 18 ». */
+  protected readonly dayTile = computed(() => gameDayTile(todayUtc(new Date()), this.language.current()));
+  /** Le temps qu'il reste pour jouer le défi, en cyan dans la ligne d'état de la carte (« 6 h restantes »). */
   protected readonly remaining = computed(() => timeLeft(secondsUntilMidnightUtc(new Date())));
 
   /** « La semaine dernière » : le lundi seulement, pour un compte qui a joué la semaine passée et n'a pas fermé la carte. */

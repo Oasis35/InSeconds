@@ -4,7 +4,7 @@ import { errorMessageKey } from '../../../core/errors/error-messages';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { HotSettingsStore } from '../../data-access/hot-settings.store';
-import { HotSettingValue, numbersText } from '../../domain/hot-settings';
+import { HotSettingValue, numbersText, warningKeyOf } from '../../domain/hot-settings';
 import { HotSettingChange, HotSettingFeedback, HotSettingsListComponent } from '../../ui/settings/hot-settings-list/hot-settings-list.component';
 
 /**
@@ -42,11 +42,12 @@ export class SettingsPage {
 
   /** Confirme, enregistre, puis dit ce qui s'est passé ; le serveur recontrôle les bornes et la cohérence. */
   protected async change({ setting, value }: HotSettingChange): Promise<void> {
+    const warningKey = warningKeyOf(setting.key);
     const confirmed = await this.modal.confirm({
       title: this.translate.instant('admin.settings.confirmTitle'),
       body: this.translate.instant('admin.settings.confirmBody', {
         label: this.translate.instant(setting.labelKey), from: this.valueText(setting.value), to: this.valueText(value),
-      }),
+      }) + (warningKey === null ? '' : `\n\n${this.translate.instant(warningKey)}`),
       confirmLabel: this.translate.instant('admin.settings.confirmYes'),
       cancelLabel: this.translate.instant('admin.settings.confirmNo'),
     });
