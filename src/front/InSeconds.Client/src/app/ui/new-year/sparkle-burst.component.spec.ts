@@ -1,6 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { SparkleBurstComponent } from './sparkle-burst.component';
 
+/** Monte la gerbe sous une horloge factice et laisse passer ce délai. */
+function run(ms: number): HTMLElement {
+  vi.useFakeTimers();
+  const fixture = TestBed.createComponent(SparkleBurstComponent);
+  fixture.detectChanges();
+  vi.advanceTimersByTime(ms);
+  fixture.detectChanges();
+  return fixture.nativeElement as HTMLElement;
+}
+
 describe('SparkleBurstComponent', () => {
   afterEach(() => vi.useRealTimers());
 
@@ -21,25 +31,17 @@ describe('SparkleBurstComponent', () => {
   });
 
   it('place chaque gerbe dans le ciel autour du logo, avec une taille et un tour tirés au hasard', () => {
-    vi.useFakeTimers();
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    const fixture = TestBed.createComponent(SparkleBurstComponent);
-    fixture.detectChanges();
-    vi.advanceTimersByTime(900);
-    fixture.detectChanges();
-    const transform = ((fixture.nativeElement as HTMLElement).querySelector('.shot') as HTMLElement).style.transform;
+    const element = run(900);
+    const transform = (element.querySelector('.shot') as HTMLElement).style.transform;
     expect(transform).toContain('translate(0px, 28px)');
     expect(transform).toContain('rotate(45deg)');
     expect(transform).toContain('scale(1.2)');
   });
 
   it('s\'arrête après vingt-quatre gerbes', () => {
-    vi.useFakeTimers();
-    const fixture = TestBed.createComponent(SparkleBurstComponent);
-    fixture.detectChanges();
-    vi.advanceTimersByTime(60_000);
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.sp')).toHaveLength(0);
+    const element = run(60_000);
+    expect(element.querySelectorAll('.sp')).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -87,19 +87,13 @@ describe('HomePage', () => {
     expect(bursts(render('play').el)).toBe('false');
   });
 
-  it('du 3 au 5 janvier : la saison court encore, mais plus de gerbes', () => {
-    vi.useFakeTimers({ now: new Date('2027-01-03T10:00:00') });
-    expect(bursts(render('play').el)).toBe('false');
-    TestBed.resetTestingModule();
-    vi.setSystemTime(new Date('2027-01-05T10:00:00'));
-    expect(bursts(render('play').el)).toBe('false');
-  });
-
-  it('la veille du Nouvel An et hors saison : jamais de gerbes', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00') });
-    expect(bursts(render('play').el)).toBe('false');
-    TestBed.resetTestingModule();
-    vi.setSystemTime(new Date('2027-01-06T10:00:00'));
+  it.each([
+    ['la veille du Nouvel An', '2026-12-31T10:00:00'],
+    ['le 3 janvier (la saison court, plus de gerbes)', '2027-01-03T10:00:00'],
+    ['le 5 janvier', '2027-01-05T10:00:00'],
+    ['hors saison', '2027-01-06T10:00:00'],
+  ])('%s : jamais de gerbes', (_label, now) => {
+    vi.useFakeTimers({ now: new Date(now) });
     expect(bursts(render('play').el)).toBe('false');
   });
 
