@@ -27,9 +27,9 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       <div class="flex items-center gap-3.5">
         @if (dayTile(); as tile) {
           <!-- La tuile du jour : la date en toutes lettres pour les lecteurs d'écran. -->
-          <div class="flex size-13 shrink-0 flex-col items-center justify-center rounded-xl" role="img" [attr.aria-label]="dateLabel()" data-testid="welcome-date"
+          <div class="flex size-13 shrink-0 flex-col items-center justify-center rounded-(--radius-button)" role="img" [attr.aria-label]="dateLabel()" data-testid="welcome-date"
             style="border:1px solid rgb(var(--rgb-accent-3) / 0.6);background:rgb(var(--rgb-accent-3) / 0.12);color:var(--color-accent-3)">
-            <span class="text-[11px] leading-none" style="color:var(--text-muted)" aria-hidden="true">{{ tile.weekday }}</span>
+            <span class="text-xs leading-none" style="color:var(--text-muted)" aria-hidden="true">{{ tile.weekday }}</span>
             <b class="text-[22px] leading-[1.1] font-extrabold" style="font-family:var(--font-score)" aria-hidden="true">{{ tile.day }}</b>
           </div>
         }

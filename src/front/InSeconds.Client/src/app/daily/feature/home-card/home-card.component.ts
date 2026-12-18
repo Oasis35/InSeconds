@@ -193,7 +193,7 @@ export class DailyHomeCardComponent implements OnInit {
   protected readonly dateLabel = computed(() => formatGameDate(todayUtc(new Date()), this.language.current(), 'weekday'));
   /** La tuile du jour de la carte du défi : « ven. » et « 18 ». */
   protected readonly dayTile = computed(() => gameDayTile(todayUtc(new Date()), this.language.current()));
-  /** Le temps qu'il reste pour jouer le défi, dit à côté du score à battre (« plus que 6 h »). */
+  /** Le temps qu'il reste pour jouer le défi, en cyan à droite de la rangée de chiffres de la carte (« 6 h restantes »). */
   protected readonly remaining = computed(() => timeLeft(secondsUntilMidnightUtc(new Date())));
 
   /** « La semaine dernière » : le lundi seulement, pour un compte qui a joué la semaine passée et n'a pas fermé la carte. */
