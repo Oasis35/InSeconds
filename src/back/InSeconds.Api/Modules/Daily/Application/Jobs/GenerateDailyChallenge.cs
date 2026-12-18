@@ -57,6 +57,7 @@ public static class GenerateDailyChallengeHandler
         IDailyTrackUsage usage,
         ITrackSelector selector,
         IOptionsMonitor<DailyOptions> options,
+        DailyRules rules,
         ILogger<GenerateDailyChallenge> logger,
         CancellationToken ct)
     {
@@ -84,7 +85,8 @@ public static class GenerateDailyChallengeHandler
             return new GenerateChallengeResult(GenerationOutcome.PoolInsufficient, day, null, 0, selection.EligibleCount, requested);
         }
 
-        var challenge = DailyChallenge.Create(day, command.Origin, selection.TrackIds);
+        // Les règles de la seconde tentative et des indices se figent ici : un réglage changé ensuite ne vaut que pour le défi suivant.
+        var challenge = DailyChallenge.Create(day, command.Origin, selection.TrackIds, rules.Snapshot());
         await store.AddAsync(challenge, ct);
         await store.PurgeForcedTracksBeforeAsync(day, ct);
 

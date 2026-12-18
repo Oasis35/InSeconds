@@ -114,11 +114,11 @@ public class HintTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task StockBaisseEnCoursDeJournee_LaRepriseNeRendJamaisUnStockNegatif()
+    public async Task StockFigeSousCeQuiEstPris_LaRepriseNeRendJamaisUnStockNegatif()
     {
         await _alice.ListenAsync(_session, 1, 3);
         await _alice.HintAsync(_session, 1);
-        await _game.SetSettingAsync("Daily:HintsPerChallenge", "0");
+        await _game.Api.ExecuteAsync("UPDATE daily.challenges SET hints_per_challenge = 0");
 
         var resumed = await _alice.StartAsync();
 
@@ -232,8 +232,36 @@ public class HintTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ReglageAZero_AucunIndice()
+    public async Task StockFigeAZero_AucunIndice()
     {
+        await _game.Api.ExecuteAsync("UPDATE daily.challenges SET hints_per_challenge = 0");
+        await _alice.ListenAsync(_session, 1, 3);
+
+        var response = await _alice.HintAsync(_session, 1);
+
+        Assert.Equal("daily.hint_limit_reached", await CodeOfAsync(response));
+    }
+
+    [Fact]
+    public async Task UnReglageChange_NeTouchePasLeDefiDuJour_NiLesPartiesCommencees()
+    {
+        await _game.SetSettingAsync("Daily:HintsPerChallenge", "0");
+        await _game.SetSettingAsync("Daily:HintUnlockDurationsSeconds", "[8, 9, 10, 11]");
+        await _alice.ListenAsync(_session, 1, 3);
+
+        var hint = await ReadAsync(await _alice.HintAsync(_session, 1));
+        var settings = (await _game.Api.CreateClient().GetFromJsonAsync<DailySettingsResponse>("/api/daily/settings", TestContext.Current.CancellationToken))!;
+
+        // Le défi a figé 2 indices et les seuils [1, 3, 5, 10] : le niveau 2 s'ouvre à 3 s, il reste un indice.
+        Assert.Equal((2, 1), (hint.Level, hint.HintsRemaining));
+        Assert.Equal(2, settings.HintsPerChallenge);
+        Assert.Equal([1m, 3m, 5m, 10m], settings.HintUnlockSeconds);
+    }
+
+    [Fact]
+    public async Task UnDefiSansReglesFigees_SuitLesReglagesEnVigueur()
+    {
+        await _game.Api.ExecuteAsync("UPDATE daily.challenges SET hints_per_challenge = NULL, retry_score_percent = NULL, hint_unlock_seconds = NULL");
         await _game.SetSettingAsync("Daily:HintsPerChallenge", "0");
         await _alice.ListenAsync(_session, 1, 3);
 
@@ -241,6 +269,23 @@ public class HintTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal("daily.hint_limit_reached", await CodeOfAsync(response));
     }
+
+    [Fact]
+    public async Task LeDefiSuivant_PrendLesReglagesChanges_PasCeluiDuJour()
+    {
+        await _game.SetSettingAsync("Daily:HintsPerChallenge", "4");
+        await _game.SetSettingAsync("Daily:RetryScorePercent", "50");
+        await _game.SetSettingAsync("Daily:HintUnlockDurationsSeconds", "[2, 4, 6, 8]");
+
+        await _game.GenerateAsync(Today.AddDays(1));
+
+        Assert.Equal("4|50|{2.00,4.00,6.00,8.00}", await FrozenTextAsync(Today.AddDays(1)));
+        Assert.Equal("2|70|{1.00,3.00,5.00,10.00}", await FrozenTextAsync(Today));
+    }
+
+    private Task<string?> FrozenTextAsync(DateOnly day) =>
+        _game.Api.ScalarAsync<string>(
+            $"SELECT hints_per_challenge || '|' || retry_score_percent || '|' || hint_unlock_seconds::text FROM daily.challenges WHERE date = '{day:yyyy-MM-dd}'");
 
     [Fact]
     public async Task LesReglagesPublics_LesExposent()

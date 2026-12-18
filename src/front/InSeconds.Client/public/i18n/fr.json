@@ -1151,8 +1151,7 @@
       "confirmNo": "Annuler",
       "warning": {
         "purge": "Les défis sans partie depuis plus de ce délai seront supprimés avec leurs parties à la purge de la nuit, sans retour possible.",
-        "liveRules": "S'applique aussi aux parties déjà commencées aujourd'hui : les scores d'une même journée ne seront plus tous calculés pareil.",
-        "liveHints": "S'applique aussi aux parties déjà commencées aujourd'hui : le stock et le niveau des indices changent en cours de journée.",
+        "nextChallenge": "Prend effet au prochain défi, généré à minuit UTC : le défi du jour et les parties commencées gardent les règles d'avant.",
         "youtube": "S'il est fermé plus de 30 jours, les clips ne sont plus revérifiés, ce que YouTube exige avant 30 jours.",
         "suggestionIndex": "S'il est fermé, toute la recherche de réponses repasse par Deezer : plus d'appels sur le quota partagé."
       },

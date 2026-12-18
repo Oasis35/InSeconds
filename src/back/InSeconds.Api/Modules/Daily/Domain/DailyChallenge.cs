@@ -36,13 +36,24 @@ public sealed class DailyChallenge
     /// <summary>Vide pour les plus anciens défis, d'origine inconnue.</summary>
     public ChallengeOrigin? Origin { get; private set; }
 
+    // Les règles figées à la génération (colonnes toutes vides ou toutes pleines) : voir ChallengeRulesSnapshot.
+    public short? RetryScorePercent { get; private set; }
+
+    public short? HintsPerChallenge { get; private set; }
+
+    public decimal[]? HintUnlockSeconds { get; private set; }
+
+    /// <summary>Les règles figées de ce défi ; vide pour un défi d'avant leur ajout (les réglages en vigueur s'appliquent alors).</summary>
+    public ChallengeRulesSnapshot? Rules =>
+        RetryScorePercent is { } retry && HintsPerChallenge is { } hints && HintUnlockSeconds is { } unlocks ? new(retry, hints, unlocks) : null;
+
     /// <summary>Les morceaux, par position (de 1 à N).</summary>
     public IReadOnlyList<ChallengeTrack> Tracks => _tracks;
 
     /// <summary>La graine d'un jour : son numéro, pour que tout le monde joue le même défi.</summary>
     public static int SeedOf(DateOnly day) => day.DayNumber;
 
-    public static DailyChallenge Create(DateOnly date, ChallengeOrigin origin, IReadOnlyList<int> trackIds)
+    public static DailyChallenge Create(DateOnly date, ChallengeOrigin origin, IReadOnlyList<int> trackIds, ChallengeRulesSnapshot? rules = null)
     {
         if (trackIds.Count == 0)
             throw new ArgumentException("Un défi a au moins un morceau.", nameof(trackIds));
@@ -50,6 +61,7 @@ public sealed class DailyChallenge
             throw new ArgumentException("Un morceau ne figure qu'une fois dans un défi.", nameof(trackIds));
 
         var challenge = new DailyChallenge { Date = date, Seed = SeedOf(date), Origin = origin };
+        challenge.FreezeRules(rules);
         for (var i = 0; i < trackIds.Count; i++)
             challenge._tracks.Add(new ChallengeTrack((short)(i + 1), trackIds[i]));
         return challenge;
@@ -71,9 +83,9 @@ public sealed class DailyChallenge
 
     /// <summary>
     /// Refait tout le défi avec ces morceaux (réparation par l'admin, **avant** que personne n'ait joué). Le défi garde son identifiant, sa date
-    /// et sa graine ; le nombre de morceaux suit le tirage.
+    /// et sa graine ; le nombre de morceaux suit le tirage. Les règles se refont avec lui (personne n'a joué : rien ne change sous une partie).
     /// </summary>
-    public void ReplaceAllTracks(IReadOnlyList<int> trackIds)
+    public void ReplaceAllTracks(IReadOnlyList<int> trackIds, ChallengeRulesSnapshot? rules = null)
     {
         if (trackIds.Count == 0)
             throw new ArgumentException("Un défi a au moins un morceau.", nameof(trackIds));
@@ -86,6 +98,15 @@ public sealed class DailyChallenge
         for (var i = _tracks.Count; i < trackIds.Count; i++)
             _tracks.Add(new ChallengeTrack((short)(i + 1), trackIds[i]));
         Origin = ChallengeOrigin.Admin;
+        if (rules is not null)
+            FreezeRules(rules);
+    }
+
+    private void FreezeRules(ChallengeRulesSnapshot? rules)
+    {
+        RetryScorePercent = (short?)rules?.RetryScorePercent;
+        HintsPerChallenge = (short?)rules?.HintsPerChallenge;
+        HintUnlockSeconds = rules is null ? null : [.. rules.HintUnlockSeconds];
     }
 }
 

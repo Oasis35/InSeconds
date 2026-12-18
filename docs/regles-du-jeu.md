@@ -173,8 +173,8 @@ Tous relus à chaud (`IOptionsMonitor`), sans redémarrage. L'API refuse de dém
 | `Daily:TrackCooldownPoolPercent` | `75` (de 10 à 90) | ✅ Back (part du pool jouable en cooldown, modifiable dans la page Réglages de l'admin ; le délai avant qu'un morceau déjà joué redevienne tirable s'en déduit : ⌊ jouables × part ÷ morceaux par défi ⌋ jours, recalculé à chaque tirage) |
 | `Daily:StreakFreezeEveryDays` / `StreakFreezeMax` / `StreakLostNudgeMinDays` | `7` / `2` / `2` | ✅ Back (gel de série, cf. § Série) |
 | `Catalogue:CoverUrlTemplate` | URL Deezer | ✅ Back (reconstruction des pochettes depuis leur hash) |
-| `Daily:RetryScorePercent` | `70` (de 0 à 100) | ✅ Back (score de la seconde tentative ; 0 = pas de seconde tentative), exposé aux réglages publics |
-| `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin |
-| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin (une rangée de champs en secondes, de 0,01 à 99,99 chacun ; la liste s'écrit en entier et doit croître) |
+| `Daily:RetryScorePercent` | `70` (de 0 à 100) | ✅ Back (score de la seconde tentative ; 0 = pas de seconde tentative), exposé aux réglages publics ; figé à la génération du défi (un changement vaut dès le défi suivant) |
+| `Daily:HintsPerChallenge` | `2` (de 0 à 5) | ✅ Back (indices pour tout le défi, 0 = aucun), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin ; figé à la génération du défi (un changement vaut dès le défi suivant) |
+| `Daily:HintUnlockDurationsSeconds` | `[1,3,5,10]` | ✅ Back (durée d'écoute qui ouvre chaque niveau d'indice : de 1 à 4 valeurs positives et croissantes), exposé aux réglages publics, modifiable depuis la page Réglages de l'admin (une rangée de champs en secondes, de 0,01 à 99,99 chacun ; la liste s'écrit en entier et doit croître) ; figé à la génération du défi (un changement vaut dès le défi suivant) |
 
 Mécanisme de chargement : [`CLAUDE.md`](../CLAUDE.md) (§ Réglages) et [`.claude/rules/back/reglages.md`](../.claude/rules/back/reglages.md).

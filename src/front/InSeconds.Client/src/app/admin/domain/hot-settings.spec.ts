@@ -31,10 +31,10 @@ describe('hot-settings', () => {
     expect(ranged).not.toContain('spotify');
   });
 
-  it('les réglages qui ne se défont pas ou qui touchent des parties en cours portent un avertissement, pas les autres', () => {
+  it('les réglages qui ne se défont pas ou qui ne valent qu\'à partir du prochain défi portent un avertissement, pas les autres', () => {
     expect(warningKeyOf('Playlists:PurgeAfterDays')).toBe('admin.settings.warning.purge');
-    expect(warningKeyOf('Daily:RetryScorePercent')).toBe('admin.settings.warning.liveRules');
-    expect(warningKeyOf('Daily:HintsPerChallenge')).toBe('admin.settings.warning.liveHints');
+    expect(warningKeyOf('Daily:RetryScorePercent')).toBe('admin.settings.warning.nextChallenge');
+    expect(warningKeyOf('Daily:HintsPerChallenge')).toBe('admin.settings.warning.nextChallenge');
     expect(warningKeyOf('Catalogue:Youtube:Enabled')).toBe('admin.settings.warning.youtube');
     expect(warningKeyOf('Daily:TracksPerChallenge')).toBeNull();
   });

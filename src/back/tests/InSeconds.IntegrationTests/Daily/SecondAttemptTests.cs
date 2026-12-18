@@ -178,13 +178,26 @@ public class SecondAttemptTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ReglageAZero_PasDeSecondeTentative_LaCorrectionEstImmediate()
+    public async Task SecondeTentativeFigeeAZero_LaCorrectionEstImmediate()
     {
-        await _game.SetSettingAsync("Daily:RetryScorePercent", "0");
+        await _game.Api.ExecuteAsync("UPDATE daily.challenges SET retry_score_percent = 0");
 
         var answer = await ReadAsync(await _alice.AnswerAsync(_session, 1, 2, $"Artiste {_trackId}", "Yyyy"));
 
         Assert.Equal((false, true, false, 275), (answer.Retry, answer.ArtistCorrect, answer.TitleCorrect, answer.Score));
+    }
+
+    [Fact]
+    public async Task UnReglageChange_NeTouchePasLeDefiDuJour_LaSecondeTentativeGardeSonScore()
+    {
+        await _game.SetSettingAsync("Daily:RetryScorePercent", "0");
+
+        var first = await ReadAsync(await _alice.AnswerAsync(_session, 1, 2, $"Artiste {_trackId}", "Yyyy"));
+        var settings = (await _game.Api.CreateClient().GetFromJsonAsync<DailySettingsResponse>("/api/daily/settings", TestContext.Current.CancellationToken))!;
+
+        // Le défi a figé 70 % : la réponse partielle offre encore une seconde tentative, et les réglages publics disent 70.
+        Assert.True(first.Retry);
+        Assert.Equal(70, settings.RetryScorePercent);
     }
 
     [Fact]

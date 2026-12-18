@@ -68,6 +68,7 @@ public static class StartSessionEndpoint
         IDailyTrackUsage usage,
         ITrackSelector selector,
         IOptionsMonitor<DailyOptions> options,
+        [NotBody] DailyRules rules,
         IGameCalendar calendar,
         ILogger<GenerateDailyChallenge> generationLogger,
         CancellationToken ct)
@@ -83,7 +84,7 @@ public static class StartSessionEndpoint
         {
             DailyLog.GeneratingOnTheFly(generationLogger, today);
             var generated = await GenerateDailyChallengeHandler.Handle(
-                new GenerateDailyChallenge(today, ChallengeOrigin.OnTheFly), store, tracks, usage, selector, options, generationLogger, ct);
+                new GenerateDailyChallenge(today, ChallengeOrigin.OnTheFly), store, tracks, usage, selector, options, rules, generationLogger, ct);
             if (generated.Outcome != GenerationOutcome.PoolInsufficient)
                 challenge = await store.FindChallengeAsync(today, ct);
         }
@@ -129,6 +130,8 @@ public static class StartSessionEndpoint
     {
         var challenge = context.Challenge!;
         var playerId = context.PlayerId;
+        // Les indices suivent les règles figées du défi, pas les réglages du moment.
+        var round = rules.For(challenge);
 
         var resuming = context.Session is not null;
         var session = context.Session ?? DailySession.Start(playerId, challenge.Id, calendar.Now);
@@ -154,7 +157,7 @@ public static class StartSessionEndpoint
         {
             DailyLog.SessionStarted(logger, session.Id, playerId, challenge.Id);
             metrics.SessionStarted();
-            return new StartSessionResponse(session.Id, slots, StreakResponse.From(view), false, 1, [], null, rules.HintsPerChallenge);
+            return new StartSessionResponse(session.Id, slots, StreakResponse.From(view), false, 1, [], null, round.HintsPerChallenge);
         }
 
         DailyLog.SessionResumed(logger, session.Id, playerId, session.AnsweredCount);
@@ -166,12 +169,12 @@ public static class StartSessionEndpoint
         }).ToList();
 
         return new StartSessionResponse(
-            session.Id, slots, StreakResponse.From(view), true, session.NextPosition, completed, CurrentTrackOf(session, positions, infos, rules),
-            Math.Max(0, rules.HintsPerChallenge - session.HintsUsed));
+            session.Id, slots, StreakResponse.From(view), true, session.NextPosition, completed, CurrentTrackOf(session, positions, infos, round),
+            Math.Max(0, round.HintsPerChallenge - session.HintsUsed));
     }
 
     private static CurrentTrackState? CurrentTrackOf(
-        DailySession session, IReadOnlyList<ChallengeTrack> positions, IReadOnlyDictionary<int, TrackInfo> infos, DailyRules rules)
+        DailySession session, IReadOnlyList<ChallengeTrack> positions, IReadOnlyDictionary<int, TrackInfo> infos, ChallengeRules rules)
     {
         if (session.CurrentPosition != session.NextPosition)
             return null;

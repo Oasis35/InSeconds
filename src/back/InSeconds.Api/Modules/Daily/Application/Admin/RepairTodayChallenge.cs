@@ -74,9 +74,9 @@ public static class GenerateTodayChallengeEndpoint
     /// </summary>
     public static async Task<GenerateTodayContext> LoadAsync(
         IDailyStore store, ITrackDirectory tracks, IDailyTrackUsage usage, ITrackSelector selector, IOptionsMonitor<DailyOptions> options,
-        IGameCalendar calendar, ILogger<GenerateDailyChallenge> logger, CancellationToken ct) =>
+        [NotBody] DailyRules rules, IGameCalendar calendar, ILogger<GenerateDailyChallenge> logger, CancellationToken ct) =>
         new(await GenerateDailyChallengeHandler.Handle(
-            new GenerateDailyChallenge(calendar.Today, ChallengeOrigin.Admin), store, tracks, usage, selector, options, logger, ct));
+            new GenerateDailyChallenge(calendar.Today, ChallengeOrigin.Admin), store, tracks, usage, selector, options, rules, logger, ct));
 
     public static ProblemDetails Validate(GenerateTodayContext context) => context.Result.Outcome switch
     {
@@ -197,9 +197,9 @@ public static class RegenerateTodayChallengeEndpoint
     [EmptyResponse]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public static void Post([NotBody] RepairContext context, ILogger<GenerateDailyChallenge> logger)
+    public static void Post([NotBody] RepairContext context, [NotBody] DailyRules rules, ILogger<GenerateDailyChallenge> logger)
     {
-        context.Challenge!.ReplaceAllTracks(context.Selection!.TrackIds);
+        context.Challenge!.ReplaceAllTracks(context.Selection!.TrackIds, rules.Snapshot());
         DailyLog.TodayChallengeRegeneratedByAdmin(logger, context.Selection.TrackIds.Count);
     }
 }

@@ -57,6 +57,15 @@ public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<Da
     /// <summary>Le joueur a-t-il droit à une seconde tentative après une réponse non complète ?</summary>
     public bool RetryEnabled => RetryScorePercent > 0;
 
+    /// <summary>Les règles en vigueur, à figer dans le défi qu'on génère.</summary>
+    public ChallengeRulesSnapshot Snapshot() => new(RetryScorePercent, HintsPerChallenge, HintUnlockSeconds);
+
+    /// <summary>Les règles d'un défi : ses règles figées, ou les réglages en vigueur pour un défi d'avant leur ajout.</summary>
+    public ChallengeRules For(DailyChallenge challenge) => new(this, challenge.Rules);
+
+    /// <summary>Les règles d'un défi dont on ne connaît que les règles figées (vides : les réglages en vigueur).</summary>
+    public ChallengeRules For(ChallengeRulesSnapshot? snapshot) => new(this, snapshot);
+
     /// <summary>
     /// Vrai si ce problème (vide : aucun) est nouveau et doit être journalisé. Un problème réglé efface la mémoire : s'il revient, il est
     /// de nouveau signalé.
