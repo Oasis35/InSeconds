@@ -54,14 +54,14 @@ export const SETTING_DOMAINS: readonly { readonly id: string; readonly groups: r
 ];
 
 /**
- * Les réglages dont le changement a un effet qui ne se défait pas ou qui touche des parties déjà commencées : la confirmation le dit en plus.
+ * Les réglages dont le changement a un effet qui ne se défait pas, ou qui ne vaut qu'à partir du prochain défi : la confirmation le dit en plus.
  * Clé du réglage (chemin complet) vers la clé de traduction de l'avertissement.
  */
 export const SETTING_WARNINGS: Readonly<Record<string, string>> = {
   'Playlists:PurgeAfterDays': 'admin.settings.warning.purge',
-  'Daily:RetryScorePercent': 'admin.settings.warning.liveRules',
-  'Daily:HintsPerChallenge': 'admin.settings.warning.liveHints',
-  'Daily:HintUnlockDurationsSeconds': 'admin.settings.warning.liveHints',
+  'Daily:RetryScorePercent': 'admin.settings.warning.nextChallenge',
+  'Daily:HintsPerChallenge': 'admin.settings.warning.nextChallenge',
+  'Daily:HintUnlockDurationsSeconds': 'admin.settings.warning.nextChallenge',
   'Catalogue:Youtube:Enabled': 'admin.settings.warning.youtube',
   'Catalogue:SuggestionIndex:Enabled': 'admin.settings.warning.suggestionIndex',
 };

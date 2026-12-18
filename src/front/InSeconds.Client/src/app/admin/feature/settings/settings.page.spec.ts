@@ -62,13 +62,13 @@ describe('SettingsPage', () => {
     expect(confirm.mock.calls[0][0].body).toContain('admin.settings.confirmBody');
   });
 
-  it('un réglage qui touche des parties en cours ajoute son avertissement à la confirmation, pas un réglage ordinaire', async () => {
+  it('un réglage qui ne vaut qu\'à partir du prochain défi ajoute son avertissement à la confirmation, pas un réglage ordinaire', async () => {
     const { element, fixture, confirm } = await render();
 
     await change(element, fixture, '40');
     await change(element, fixture, '6', 'Daily:TracksPerChallenge');
 
-    expect(confirm.mock.calls[0][0].body).toContain('admin.settings.warning.liveRules');
+    expect(confirm.mock.calls[0][0].body).toContain('admin.settings.warning.nextChallenge');
     expect(confirm.mock.calls[1][0].body).not.toContain('admin.settings.warning');
   });
 

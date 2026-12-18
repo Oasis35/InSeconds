@@ -67,11 +67,12 @@ public static class RequestHintEndpoint
             return DailyProblems.TrackNotFound();
 
         var session = attempt.Loaded.Session;
+        var round = rules.For(attempt.Loaded.Challenge);
         if (session.HintLevelOfCurrentTrack > 0)
             return WolverineContinue.NoProblems;
-        if (rules.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds) == 0)
+        if (round.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds) == 0)
             return DailyProblems.HintLocked();
-        return session.CanTakeHint(rules.HintsPerChallenge) ? WolverineContinue.NoProblems : DailyProblems.HintLimitReached();
+        return session.CanTakeHint(round.HintsPerChallenge) ? WolverineContinue.NoProblems : DailyProblems.HintLimitReached();
     }
 
     /// <summary>
@@ -90,14 +91,15 @@ public static class RequestHintEndpoint
         RequestHint request, HintAttempt attempt, DailyRules rules, DailyMetrics metrics, ILogger<HintResponse> logger)
     {
         var session = attempt.Loaded.Session;
+        var round = rules.For(attempt.Loaded.Challenge);
         if (session.HintLevelOfCurrentTrack == 0)
         {
-            var level = rules.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds);
-            session.TakeHint(level, rules.HintsPerChallenge);
+            var level = round.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds);
+            session.TakeHint(level, round.HintsPerChallenge);
             DailyLog.HintTaken(logger, level, session.PlayerId, session.Id, request.Position);
             metrics.HintTaken(level);
         }
 
-        return HintResponse.Of(session.HintLevelOfCurrentTrack, attempt.Track!, rules.HintsPerChallenge - session.HintsUsed);
+        return HintResponse.Of(session.HintLevelOfCurrentTrack, attempt.Track!, round.HintsPerChallenge - session.HintsUsed);
     }
 }

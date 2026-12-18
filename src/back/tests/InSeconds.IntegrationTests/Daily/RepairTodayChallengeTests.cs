@@ -178,6 +178,19 @@ public class RepairTodayChallengeTests(PostgresFixture postgres) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Regenerer_RefigeLesReglesDuMoment_AvantPersonneNAJoue()
+    {
+        await _game.GenerateAsync();
+        await _game.SetSettingAsync("Daily:HintsPerChallenge", "4");
+        await _game.SetSettingAsync("Daily:RetryScorePercent", "50");
+
+        var response = await PostAsync("regenerate");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal("4|50", await _game.Api.ScalarAsync<string>("SELECT hints_per_challenge || '|' || retry_score_percent FROM daily.challenges"));
+    }
+
+    [Fact]
     public async Task Regenerer_ApresUneBaisseDeTracksPerChallenge_LeDefiSuitLeNouveauNombre()
     {
         await _game.GenerateAsync();

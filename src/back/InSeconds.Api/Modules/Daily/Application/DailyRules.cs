@@ -6,6 +6,12 @@ namespace InSeconds.Api.Modules.Daily.Application;
 
 /// <summary>
 /// Les règles du défi du jour, lues **à chaque appel** dans les réglages (relus à chaud) : paliers, barème, gels.
+/// <para>
+/// **La seconde tentative et les indices ne se lisent pas ici pour un défi** : <see cref="RetryScorePercent"/>, <see cref="HintsPerChallenge"/>,
+/// <see cref="HintUnlockSeconds"/>, <see cref="HintLevelAt"/>, <see cref="RetryEnabled"/> et <see cref="Scoring"/> rendent les réglages en vigueur
+/// (<see cref="IRoundRules"/> les exige, le Blind test maison les lit ainsi). Le défi les a figés à sa génération : tout code du Daily passe par
+/// <see cref="For(DailyChallenge)"/>, sinon un réglage changé en cours de journée toucherait les parties commencées.
+/// </para>
 /// </summary>
 public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<DailyRules> logger) : IRoundRules
 {
@@ -56,6 +62,15 @@ public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<Da
 
     /// <summary>Le joueur a-t-il droit à une seconde tentative après une réponse non complète ?</summary>
     public bool RetryEnabled => RetryScorePercent > 0;
+
+    /// <summary>Les règles en vigueur, à figer dans le défi qu'on génère.</summary>
+    public ChallengeRulesSnapshot Snapshot() => new(RetryScorePercent, HintsPerChallenge, HintUnlockSeconds);
+
+    /// <summary>Les règles d'un défi : ses règles figées, ou les réglages en vigueur pour un défi d'avant leur ajout.</summary>
+    public ChallengeRules For(DailyChallenge challenge) => new(this, challenge.Rules);
+
+    /// <summary>Les règles d'un défi dont on ne connaît que les règles figées (vides : les réglages en vigueur).</summary>
+    public ChallengeRules For(ChallengeRulesSnapshot? snapshot) => new(this, snapshot);
 
     /// <summary>
     /// Vrai si ce problème (vide : aucun) est nouveau et doit être journalisé. Un problème réglé efface la mémoire : s'il revient, il est

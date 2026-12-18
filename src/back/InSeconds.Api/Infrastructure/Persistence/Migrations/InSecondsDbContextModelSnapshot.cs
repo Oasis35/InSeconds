@@ -764,9 +764,21 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.PrimitiveCollection<decimal[]>("HintUnlockSeconds")
+                        .HasColumnType("numeric(4,2)[]")
+                        .HasColumnName("hint_unlock_seconds");
+
+                    b.Property<short?>("HintsPerChallenge")
+                        .HasColumnType("smallint")
+                        .HasColumnName("hints_per_challenge");
+
                     b.Property<short?>("Origin")
                         .HasColumnType("smallint")
                         .HasColumnName("origin");
+
+                    b.Property<short?>("RetryScorePercent")
+                        .HasColumnType("smallint")
+                        .HasColumnName("retry_score_percent");
 
                     b.Property<int>("Seed")
                         .HasColumnType("integer")
@@ -779,7 +791,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_challenges_date");
 
-                    b.ToTable("challenges", "daily");
+                    b.ToTable("challenges", "daily", t =>
+                        {
+                            t.HasCheckConstraint("ck_challenges_hint_unlock_seconds", "hint_unlock_seconds IS NULL OR cardinality(hint_unlock_seconds) BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_challenges_hints_per_challenge", "hints_per_challenge IS NULL OR hints_per_challenge BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("ck_challenges_retry_score_percent", "retry_score_percent IS NULL OR retry_score_percent BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_challenges_rules_together", "(retry_score_percent IS NULL) = (hints_per_challenge IS NULL) AND (retry_score_percent IS NULL) = (hint_unlock_seconds IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.DailySession", b =>

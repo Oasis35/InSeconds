@@ -85,7 +85,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var startContext = await InSeconds.Api.Modules.Daily.Application.StartSessionEndpoint.LoadAsync(claimsCurrentPlayer, efDailyStore, efTrackDirectory, dailyTrackUsage, _trackSelector, _optionsMonitorOfDailyOptions, _gameCalendar, _loggerOfGenerateDailyChallenge, httpContext.RequestAborted).ConfigureAwait(false);
+                var startContext = await InSeconds.Api.Modules.Daily.Application.StartSessionEndpoint.LoadAsync(claimsCurrentPlayer, efDailyStore, efTrackDirectory, dailyTrackUsage, _trackSelector, _optionsMonitorOfDailyOptions, _dailyRules, _gameCalendar, _loggerOfGenerateDailyChallenge, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Daily.Application.StartSessionEndpoint.Validate(startContext);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
