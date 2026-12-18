@@ -3,16 +3,19 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { enterHomeCard } from '../../../ui/motion/motion';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
+import { GameDayTile } from '../../domain/archive';
 import { HomeLine, ReturnRecap, VALUE_MARKER, homeLine, splitPhrase } from '../../domain/home-line';
 import { Streak, isStreakProtected, pluralKey } from '../../domain/streak';
 import { StreakIconComponent } from '../streak-icon/streak-icon.component';
 import { StreakPillComponent } from '../streak-pill/streak-pill.component';
 
 /**
- * La carte du défi du jour sur l'accueil de la V4, tant qu'il reste à jouer : le bloc de l'accueil d'avant, centré (la date, « Blind test du jour »,
- * le nombre de morceaux, le chiffre à battre : le record du joueur en orange, sinon la médiane d'hier en violet), « plus que 6 h », « Commencer »,
- * puis le relevé de série dans la carte.
- * Une partie en pause (`completedCount`) remplace « Commencer » par « Reprendre » et propose « Abandonner » en lien discret. Le défi à jouer est la prochaine action : contour orange comme le bouton.
+ * La carte du défi du jour sur l'accueil de la V4, tant qu'il reste à jouer : la tuile du jour (jour de la semaine et numéro, en ambre : c'est le jour
+ * du joueur) à côté de « Blind test du jour » et du nombre de morceaux ; une ligne qui donne le motif de jouer (la règle en une phrase pour qui n'a fini
+ * aucune partie, la phrase du jour d'un habitué, rien sinon) ; une rangée de chiffres (le record du joueur en ambre, sinon la médiane d'hier en violet, à
+ * gauche ; le temps qu'il reste en cyan, à droite) ; « Commencer », puis le relevé de série dans la carte.
+ * Une partie en pause (`completedCount`) remplace la ligne et la rangée par l'avancement, « Commencer » par « Reprendre », et propose « Abandonner »
+ * en lien discret. Le défi à jouer est la prochaine action : contour orange comme le bouton.
  */
 @Component({
   selector: 'app-home-challenge-card',
@@ -20,61 +23,71 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <!-- Le bloc de l'accueil d'avant la V4 (date, titre, nombre de morceaux, chiffre à battre), centré, dans la tuile de focus. -->
-    <section class="tube-amber rounded-(--radius-card) px-5 pt-7 pb-3 flex flex-col text-center" data-testid="home-challenge"
-      style="background:var(--bg-surface)">
-      <div class="flex flex-col items-center">
-        @if (habit()) {
-          <!-- L'habitué : la date et le nombre de morceaux sur une ligne, puis une phrase sur lui ; son libellé de bouton y répond. -->
-          <p class="text-sm first-letter:uppercase" style="color:var(--text-muted)" data-testid="welcome-date">
-            {{ dateLabel() }}<span aria-hidden="true"> · </span>{{ 'daily.welcome.subtitle' | translate: { count: trackCount() } }}
-          </p>
-          <h2 class="mt-1 text-[27px] font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.welcome.title' | translate: { count: trackCount() } }}</h2>
-          @if (line(); as l) {
-            @let parts = split(l.phraseKey | translate: { value: marker });
-            <p class="mt-4 max-w-72 text-[18px] font-bold leading-snug" style="color:var(--text-hi)" data-testid="home-line">
-              {{ parts.before }}@if (parts.hasValue) {<b class="tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ l.kind === 'eve' || l.kind === 'week' ? l.value : (l.value | appPoints) }}</b>}{{ parts.after }}
-            </p>
-          }
-        } @else {
-        @if (dateLabel()) {
-          <p class="text-sm first-letter:uppercase" style="color:var(--text-muted)" data-testid="welcome-date">{{ dateLabel() }}</p>
+    <section class="tube-amber rounded-(--radius-card) px-5 pt-5 pb-3 flex flex-col" data-testid="home-challenge" style="background:var(--bg-surface)">
+      <div class="flex items-center gap-3.5">
+        @if (dayTile(); as tile) {
+          <!-- La tuile du jour : la date en toutes lettres pour les lecteurs d'écran. -->
+          <div class="flex size-13 shrink-0 flex-col items-center justify-center rounded-xl" role="img" [attr.aria-label]="dateLabel()" data-testid="welcome-date"
+            style="border:1px solid rgb(var(--rgb-accent-3) / 0.6);background:rgb(var(--rgb-accent-3) / 0.12);color:var(--color-accent-3)">
+            <span class="text-[11px] leading-none" style="color:var(--text-muted)" aria-hidden="true">{{ tile.weekday }}</span>
+            <b class="text-[22px] leading-[1.1] font-extrabold" style="font-family:var(--font-score)" aria-hidden="true">{{ tile.day }}</b>
+          </div>
         }
-        <h2 class="mt-1.5 text-3xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">
-          {{ (paused() ? 'gameplay.resume.title' : 'daily.welcome.title') | translate: { count: trackCount() } }}
-        </h2>
-        @if (paused()) {
-          <p class="mt-2.5 text-[15px]" style="color:var(--text-light)" data-testid="home-paused-progress">
-            {{ progressKey() | translate: { done: completedCount(), total: trackCount() } }}
-          </p>
-        } @else {
-          <p class="mt-2.5 text-[15px]" style="color:var(--text-light)">{{ 'daily.welcome.subtitle' | translate: { count: trackCount() } }}</p>
-          @if (firstGame()) {
-            <!-- Qui n'a jamais joué lit la règle en une phrase, rien de plus. -->
-            <p class="mt-1.5 max-w-72 text-sm leading-snug" style="color:var(--text-muted)" data-testid="welcome-how-to">{{ 'daily.welcome.howTo' | translate }}</p>
-          }
-          @if (bestScore() !== null) {
-            <!-- Le record du joueur (orange : c'est lui) ; jamais le meilleur score des autres, qui découragerait. -->
-            <p class="mt-4.5 flex items-baseline gap-2 text-sm" style="color:var(--text-muted)" data-testid="welcome-record">
-              {{ 'daily.welcome.record' | translate }}
-              <b class="text-[17px] font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</b>
+        <div class="min-w-0 text-left">
+          <h2 class="text-xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">
+            {{ (paused() ? 'gameplay.resume.title' : 'daily.welcome.title') | translate: { count: trackCount() } }}
+          </h2>
+          @if (paused()) {
+            <p class="mt-1 text-sm" style="color:var(--text-muted)" data-testid="home-paused-progress">
+              {{ progressKey() | translate: { done: completedCount(), total: trackCount() } }}
             </p>
-          } @else if (yesterdayMedian() !== null) {
-            <!-- La médiane d'hier (violet : les autres joueurs), pour qui n'a pas encore de record. -->
-            <p class="mt-4.5 flex items-baseline gap-2 text-sm" style="color:var(--text-muted)" data-testid="welcome-target">
-              {{ 'daily.welcome.target' | translate }}
-              <b class="text-[17px] font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b>
-            </p>
+          } @else {
+            <p class="mt-1 text-sm" style="color:var(--text-muted)">{{ 'daily.homeCard.tracks' | translate: { count: trackCount() } }}</p>
           }
-          @if (remaining(); as left) {
-            <p class="mt-1.5 text-[13px]" style="color:var(--text-muted)" data-testid="home-remaining">
-              {{ (left.unit === 'hours' ? 'daily.home.remainingHours' : 'daily.home.remainingMinutes') | translate: { n: left.value } }}
-            </p>
-          }
-        }
-        }
+        </div>
       </div>
-      <button appButton type="button" size="lg" [block]="true" class="mt-7" (click)="startGame.emit()" data-testid="home-start">
+
+      @if (!paused()) {
+        @if (line(); as l) {
+          <!-- L'habitué : la phrase du jour sur lui, dont le chiffre est en ambre (c'est lui) ; son libellé de bouton y répond. -->
+          @let parts = split(l.phraseKey | translate: { value: marker });
+          <p class="mx-auto mt-4 max-w-72 text-center text-[18px] font-bold leading-snug" style="color:var(--text-hi)" data-testid="home-line">
+            {{ parts.before }}@if (parts.hasValue) {<b class="tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ l.kind === 'eve' || l.kind === 'week' ? l.value : (l.value | appPoints) }}</b>}{{ parts.after }}
+          </p>
+        } @else if (firstGame()) {
+          <!-- Qui n'a jamais joué lit la règle en une phrase, rien de plus. -->
+          <p class="mx-auto mt-4 max-w-72 text-center text-base font-bold leading-snug" style="color:var(--text-hi)" data-testid="welcome-how-to">{{ 'daily.homeCard.rule' | translate }}</p>
+        }
+
+        @if (bestScore() !== null || yesterdayMedian() !== null || remaining()) {
+          <div class="mt-4 flex items-end justify-between gap-3 border-t pt-3" style="border-color:rgb(var(--rgb-text) / 0.1)">
+            @if (bestScore() !== null) {
+              <!-- Le record du joueur (ambre : c'est lui) ; jamais le meilleur score des autres, qui découragerait. -->
+              <div data-testid="welcome-record">
+                <p class="text-xs" style="color:var(--text-muted)">{{ 'daily.welcome.record' | translate }}</p>
+                <p class="text-[30px] leading-none font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</p>
+              </div>
+            } @else if (yesterdayMedian() !== null) {
+              <!-- La médiane d'hier (violet : les autres joueurs), pour qui n'a pas encore de record. -->
+              <div data-testid="welcome-target">
+                <p class="text-xs" style="color:var(--text-muted)">{{ 'daily.homeCard.target' | translate }}</p>
+                <p class="text-[30px] leading-none font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</p>
+              </div>
+            }
+            @if (remaining(); as left) {
+              <!-- Le temps qu'il reste : un compte à rebours, en cyan (le temps), au tube du compte à rebours de la carte du résultat. -->
+              <div class="ml-auto text-right" data-testid="home-remaining">
+                <p class="text-[26px] leading-none font-semibold tabular-nums" style="font-family:var(--font-clock);color:var(--core-cyan);text-shadow:0 0 2px rgb(var(--rgb-accent-2)),0 0 9px rgb(var(--rgb-accent-2) / 0.6)">
+                  {{ (left.unit === 'hours' ? 'daily.homeCard.leftHours' : 'daily.homeCard.leftMinutes') | translate: { n: left.value } }}
+                </p>
+                <p class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ (left.value === 1 ? 'daily.homeCard.left.one' : 'daily.homeCard.left.other') | translate }}</p>
+              </div>
+            }
+          </div>
+        }
+      }
+
+      <button appButton type="button" size="lg" [block]="true" class="mt-4" (click)="startGame.emit()" data-testid="home-start">
         {{ buttonKey() | translate }}
       </button>
       @if (paused()) {
@@ -113,13 +126,15 @@ export class HomeChallengeCardComponent {
   readonly yesterdayMedian = input<number | null>(null);
   /** Le temps qu'il reste pour jouer le défi, `null` tant qu'il n'est pas calculé. */
   readonly remaining = input<{ readonly unit: 'hours' | 'minutes'; readonly value: number } | null>(null);
-  /** De quoi accueillir un habitué (compte avec assez de parties) : la phrase et le libellé du bouton changent, la carte se resserre. */
+  /** De quoi accueillir un habitué (compte avec assez de parties) : la phrase et le libellé du bouton changent. */
   readonly recap = input<ReturnRecap | null>(null);
-  /** La date du jour de jeu, en haut à droite de la carte. */
+  /** La date du jour de jeu en toutes lettres : lue par les lecteurs d'écran sur la tuile du jour. */
   readonly dateLabel = input('');
+  /** Le jour de la semaine et le numéro du jour de jeu, pour la tuile du jour ; `null` : pas de tuile. */
+  readonly dayTile = input<GameDayTile | null>(null);
   /** Les morceaux déjà joués d'une partie en pause ; `null` : pas de partie en cours (la carte propose « Commencer »). */
   readonly completedCount = input<number | null>(null);
-  /** Aucune partie finie : la règle en une phrase sous le nombre de morceaux. */
+  /** Aucune partie finie : la règle en une phrase sous le titre. */
   readonly firstGame = input(false);
   readonly abandonLoading = input(false);
   readonly startGame = output<void>();

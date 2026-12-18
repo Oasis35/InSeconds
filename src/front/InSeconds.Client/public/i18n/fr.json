@@ -1659,19 +1659,27 @@
       "done": "Défi du jour",
       "abandonedScore": "partie abandonnée",
       "abandonedNoPlayTitle": "Défi abandonné",
-      "abandonedNoPlay": "Tu n'as pas joué le défi d'aujourd'hui. Ta série n'est pas touchée.",
-      "remainingHours": "plus que {{ n }} h",
-      "remainingMinutes": "plus que {{ n }} min"
+      "abandonedNoPlay": "Tu n'as pas joué le défi d'aujourd'hui. Ta série n'est pas touchée."
     },
     "welcome": {
       "title": "Blind test du jour",
       "subtitle": "{{ count }} morceaux à deviner",
-      "howTo": "Trouve l’artiste et le titre. Moins tu écoutes, plus tu marques.",
       "start": "Commencer",
       "loginCta": "Créer un compte",
       "loginHint": "Pour garder ta série sur tous tes appareils.",
       "record": "Ton record",
       "target": "Score à battre"
+    },
+    "homeCard": {
+      "tracks": "{{ count }} morceaux",
+      "rule": "Chaque seconde d’écoute te coûte des points.",
+      "target": "À battre",
+      "leftHours": "{{ n }} h",
+      "leftMinutes": "{{ n }} min",
+      "left": {
+        "one": "restante",
+        "other": "restantes"
+      }
     },
     "resume": {
       "warningBody": "Cette partie ne pourra pas être reprise. Ta série sera remise à zéro.",
@@ -1888,61 +1896,61 @@
       "splitNote": "Le trait violet : la part des joueurs."
     },
     "homeLine": {
-      "default": "Oreilles prêtes ?",
+      "default": "Commencer",
       "eve": {
         "0": {
-          "phrase": "Plus qu’une partie pour {{ value }} jours de série.",
-          "button": "Je fonce !"
+          "phrase": "Joue aujourd’hui et ça fait {{ value }} jours d’affilée.",
+          "button": "Je joue"
         },
         "1": {
-          "phrase": "{{ value }} jours de série, c’est aujourd’hui.",
-          "button": "C’est parti !"
+          "phrase": "{{ value }} jours de série à la clé. Aucune pression.",
+          "button": "Aucune pression"
         }
       },
       "record": {
         "0": {
-          "phrase": "Hier, tu as frôlé ton record de {{ value }}.",
-          "button": "Battre mon record"
+          "phrase": "Hier, il t’a manqué un rien pour ton record de {{ value }}.",
+          "button": "Je retente"
         },
         "1": {
-          "phrase": "Ton record de {{ value }} n’a plus qu’à tomber.",
-          "button": "Je le bats !"
+          "phrase": "Ton record de {{ value }} a eu chaud hier.",
+          "button": "Je le chasse"
         }
       },
       "above": {
         "0": {
-          "phrase": "Hier, {{ value }} : bien au-dessus de ta moyenne.",
-          "button": "Même chose ?"
+          "phrase": "Hier, {{ value }}. C’est nettement plus que d’habitude.",
+          "button": "Encore ?"
         },
         "1": {
-          "phrase": "{{ value }} hier, tu étais en forme.",
-          "button": "Je confirme !"
+          "phrase": "{{ value }} hier. Tu étais inspiré, ou chanceux.",
+          "button": "On vérifie"
         }
       },
       "below": {
         "0": {
-          "phrase": "Hier, {{ value }} : sous ta moyenne.",
-          "button": "Revanche !"
+          "phrase": "Hier, {{ value }}. Ça arrive, on n’en parle plus.",
+          "button": "On oublie"
         },
         "1": {
-          "phrase": "{{ value }} hier, ça arrive à tout le monde.",
-          "button": "Je me rattrape"
+          "phrase": "{{ value }} hier, ce n’était pas ton jour. Celui-ci est neuf.",
+          "button": "Je repars à zéro"
         }
       },
       "week": {
         "0": {
           "phrase": {
-            "one": "{{ value }} trouvé au premier palier cette semaine.",
-            "other": "{{ value }} trouvés au premier palier cette semaine."
+            "one": "{{ value }} morceau reconnu à la première écoute cette semaine.",
+            "other": "{{ value }} morceaux reconnus à la première écoute cette semaine."
           },
-          "button": "Toujours vif ?"
+          "button": "Encore un ?"
         },
         "1": {
           "phrase": {
-            "one": "Cette semaine, {{ value }} trouvé dès le premier palier.",
-            "other": "Cette semaine, {{ value }} trouvés dès le premier palier."
+            "one": "Cette semaine, {{ value }} morceau deviné dès le premier palier.",
+            "other": "Cette semaine, {{ value }} morceaux devinés dès le premier palier."
           },
-          "button": "On continue !"
+          "button": "Je continue"
         }
       }
     },

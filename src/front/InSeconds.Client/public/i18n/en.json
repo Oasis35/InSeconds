@@ -1659,19 +1659,27 @@
       "done": "Daily challenge",
       "abandonedScore": "abandoned game",
       "abandonedNoPlayTitle": "Challenge abandoned",
-      "abandonedNoPlay": "You didn't play today's challenge. Your streak is untouched.",
-      "remainingHours": "{{ n }} h left",
-      "remainingMinutes": "{{ n }} min left"
+      "abandonedNoPlay": "You didn't play today's challenge. Your streak is untouched."
     },
     "welcome": {
       "title": "Today's blind test",
       "subtitle": "{{ count }} tracks to guess",
-      "howTo": "Name the artist and the title. The less you listen, the more you score.",
       "start": "Start",
       "loginCta": "Create an account",
       "loginHint": "To keep your streak across all your devices.",
       "record": "Your best",
       "target": "Score to beat"
+    },
+    "homeCard": {
+      "tracks": "{{ count }} tracks",
+      "rule": "Every second of listening costs you points.",
+      "target": "To beat",
+      "leftHours": "{{ n }} h",
+      "leftMinutes": "{{ n }} min",
+      "left": {
+        "one": "left",
+        "other": "left"
+      }
     },
     "resume": {
       "warningBody": "This game can't be resumed. Your streak will be reset.",
@@ -1888,61 +1896,61 @@
       "splitNote": "The purple mark: the players' share."
     },
     "homeLine": {
-      "default": "Ears ready?",
+      "default": "Start",
       "eve": {
         "0": {
-          "phrase": "One more game for a {{ value }}-day streak.",
-          "button": "Let’s go!"
+          "phrase": "Play today and that’s {{ value }} days in a row.",
+          "button": "I’m in"
         },
         "1": {
-          "phrase": "{{ value }}-day streak: it’s today.",
-          "button": "Here we go!"
+          "phrase": "A {{ value }}-day streak is on the line. No pressure.",
+          "button": "No pressure"
         }
       },
       "record": {
         "0": {
-          "phrase": "Yesterday you nearly beat your {{ value }} record.",
-          "button": "Beat my record"
+          "phrase": "Yesterday you missed your {{ value }} record by a hair.",
+          "button": "Try again"
         },
         "1": {
-          "phrase": "Your {{ value }} record is ready to fall.",
-          "button": "I’ll beat it!"
+          "phrase": "Your {{ value }} record had a scare yesterday.",
+          "button": "Hunt it down"
         }
       },
       "above": {
         "0": {
-          "phrase": "Yesterday, {{ value }}: well above your average.",
-          "button": "Same again?"
+          "phrase": "Yesterday, {{ value }}. Well above your usual.",
+          "button": "Again?"
         },
         "1": {
-          "phrase": "{{ value }} yesterday, you were on fire.",
-          "button": "I’ll confirm!"
+          "phrase": "{{ value }} yesterday. Inspired, or lucky.",
+          "button": "Let’s check"
         }
       },
       "below": {
         "0": {
-          "phrase": "Yesterday, {{ value }}: under your average.",
-          "button": "Rematch!"
+          "phrase": "Yesterday, {{ value }}. It happens, we won’t mention it.",
+          "button": "Forget it"
         },
         "1": {
-          "phrase": "{{ value }} yesterday, it happens.",
-          "button": "Catch up"
+          "phrase": "{{ value }} yesterday, not your day. Today is a fresh one.",
+          "button": "Fresh start"
         }
       },
       "week": {
         "0": {
           "phrase": {
-            "one": "{{ value }} found at the first step this week.",
-            "other": "{{ value }} found at the first step this week."
+            "one": "{{ value }} track guessed at the first step this week.",
+            "other": "{{ value }} tracks guessed at the first step this week."
           },
-          "button": "Still that sharp?"
+          "button": "Another one?"
         },
         "1": {
           "phrase": {
-            "one": "This week, {{ value }} found right at the first step.",
-            "other": "This week, {{ value }} found right at the first step."
+            "one": "This week, {{ value }} track guessed right at the first step.",
+            "other": "This week, {{ value }} tracks guessed right at the first step."
           },
-          "button": "Keep going!"
+          "button": "Keep going"
         }
       }
     },
