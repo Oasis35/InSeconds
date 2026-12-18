@@ -40,7 +40,7 @@ public static class DeezerHotSettings
         [nameof(DeezerOptions.RequestsPerWindow)] = new HotSettingAttribute
         {
             Group = "deezer",
-            Min = 1,
+            Min = DeezerOptions.MinRequestsPerWindow,
             Max = 1000,
             Effective = nameof(DeezerOptions.EffectiveRequestsPerWindow),
         },
@@ -48,7 +48,7 @@ public static class DeezerHotSettings
         [nameof(DeezerOptions.MaxQueuedRequests)] = new HotSettingAttribute
         {
             Group = "deezer",
-            Min = 0,
+            Min = DeezerOptions.MinMaxQueuedRequests,
             Max = 200,
             Effective = nameof(DeezerOptions.EffectiveMaxQueuedRequests),
         },

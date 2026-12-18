@@ -52,24 +52,29 @@ public sealed class DeezerOptions
     /// </summary>
     public bool RequestBudgetEnabled { get; set; } = true;
 
-    /// <summary>Appels autorisés par fenêtre (35 sur 5 s en prod : une marge sous le plafond de Deezer ; le staging en a bien moins). Relu à chaud ; hors bornes : le défaut.</summary>
+    /// <summary>Appels autorisés par fenêtre (35 sur 5 s en prod : une marge sous le plafond de Deezer ; le staging en a bien moins ; au moins <see cref="MinRequestsPerWindow"/> : en dessous, la recherche et le jeu s'étouffent). Relu à chaud ; hors bornes : le défaut.</summary>
     public int RequestsPerWindow { get; set; } = DefaultRequestsPerWindow;
 
     /// <summary>Durée de la fenêtre, en secondes (1 à 60). Relu à chaud ; hors bornes : le défaut.</summary>
     public int RequestWindowSeconds { get; set; } = DefaultRequestWindowSeconds;
 
-    /// <summary>Appels qui attendent leur tour quand le budget est épuisé (0 à 200) ; au-delà, l'appel échoue tout de suite. Relu à chaud ; hors bornes : le défaut.</summary>
+    /// <summary>
+    /// Appels qui attendent leur tour quand le budget est épuisé (<see cref="MinMaxQueuedRequests"/> à 200) ; au-delà, l'appel échoue tout de suite. Une file vide
+    /// ferait échouer le moindre pic. Relu à chaud ; hors bornes : le défaut.
+    /// </summary>
     public int MaxQueuedRequests { get; set; } = DefaultMaxQueuedRequests;
 
     public const int DefaultRequestsPerWindow = 35;
     public const int DefaultRequestWindowSeconds = 5;
     public const int DefaultMaxQueuedRequests = 14;
+    public const int MinRequestsPerWindow = 5;
+    public const int MinMaxQueuedRequests = 5;
 
-    public int EffectiveRequestsPerWindow => RequestsPerWindow is >= 1 and <= 1000 ? RequestsPerWindow : DefaultRequestsPerWindow;
+    public int EffectiveRequestsPerWindow => RequestsPerWindow is >= MinRequestsPerWindow and <= 1000 ? RequestsPerWindow : DefaultRequestsPerWindow;
 
     public int EffectiveRequestWindowSeconds => RequestWindowSeconds is >= 1 and <= 60 ? RequestWindowSeconds : DefaultRequestWindowSeconds;
 
-    public int EffectiveMaxQueuedRequests => MaxQueuedRequests is >= 0 and <= 200 ? MaxQueuedRequests : DefaultMaxQueuedRequests;
+    public int EffectiveMaxQueuedRequests => MaxQueuedRequests is >= MinMaxQueuedRequests and <= 200 ? MaxQueuedRequests : DefaultMaxQueuedRequests;
 
     /// <summary>Garder en mémoire les adresses d'extrait déjà demandées (<see cref="PreviewUrlCache"/>). Relu à chaud : <c>false</c> revient à un appel Deezer par demande.</summary>
     public bool PreviewCacheEnabled { get; set; } = true;

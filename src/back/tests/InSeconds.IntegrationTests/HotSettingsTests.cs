@@ -122,15 +122,18 @@ public class HotSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         var budget = api.Services.GetRequiredService<DeezerRequestBudget>();
         var ct = TestContext.Current.CancellationToken;
 
-        // Une file de zéro puis un appel par fenêtre : le premier passe, le second est refusé tout de suite.
-        await SetAsync(api, "Deezer:MaxQueuedRequests", 0);
-        await SetAsync(api, "Deezer:RequestsPerWindow", 1);
-        Assert.True(await budget.TryAcquireAsync(ct));
+        // Le plus petit budget et la plus petite file : les appels de la fenêtre passent, ceux de la file attendent, le suivant est refusé tout de suite.
+        await SetAsync(api, "Deezer:MaxQueuedRequests", DeezerOptions.MinMaxQueuedRequests);
+        await SetAsync(api, "Deezer:RequestsPerWindow", DeezerOptions.MinRequestsPerWindow);
+        for (var i = 0; i < DeezerOptions.MinRequestsPerWindow; i++)
+            Assert.True(await budget.TryAcquireAsync(ct));
+        var queued = Enumerable.Range(0, DeezerOptions.MinMaxQueuedRequests).Select(_ => budget.TryAcquireAsync(ct).AsTask()).ToList();
         Assert.False(await budget.TryAcquireAsync(ct));
 
-        // Un budget plus large remplace le limiteur épuisé, sans redémarrage.
-        await SetAsync(api, "Deezer:RequestsPerWindow", 5);
+        // Un budget plus large remplace le limiteur épuisé, sans redémarrage ; ceux de la file passent quand l'ancien se libère.
+        await SetAsync(api, "Deezer:RequestsPerWindow", DeezerOptions.MinRequestsPerWindow * 2);
         Assert.True(await budget.TryAcquireAsync(ct));
+        Assert.All(await Task.WhenAll(queued).WaitAsync(TimeSpan.FromSeconds(30), ct), Assert.True);
     }
 
     private static Task<HttpResponseMessage> PostFromForeignOriginAsync(HttpClient client)
