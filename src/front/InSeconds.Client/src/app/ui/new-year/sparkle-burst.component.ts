@@ -1,14 +1,34 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 
-/** Délais entre deux gerbes : irréguliers mais fixes (pas de hasard : le rendu se teste), la série reprend en boucle. */
-const GAPS_MS = [1200, 2100, 1500, 2400, 1700, 1900];
-/** Une gerbe vit 1,7 s ; la série s'arrête après ce nombre de gerbes (une dizaine de secondes) : un clin d'œil, pas une boucle sans fin. */
-const SHOTS = 5;
-const LIFETIME_MS = 1700;
-const SPOKES = Array.from({ length: 12 }, (_, i) => ({ angle: i * 30, reach: 16 + (i % 2) * 7, tone: i % 3 }));
+/** Délai entre deux gerbes : tiré au hasard dans cette fourchette, pour que le rythme ne soit jamais le même. */
+const GAP_MIN_MS = 450;
+const GAP_MAX_MS = 1300;
+/** Chaque gerbe éclate ailleurs, autour de son parent : décalage tiré dans ce ciel (en px), taille et tour de la gerbe au hasard. */
+const SKY_X = 130;
+const SKY_Y_UP = 14;
+const SKY_Y_DOWN = 70;
+/** Une gerbe vit 2,2 s ; la série s'arrête après ce nombre de gerbes (une vingtaine de secondes) : de vrais bouquets, pas une boucle sans fin. */
+const SHOTS = 24;
+const LIFETIME_MS = 2200;
+const SPOKES = Array.from({ length: 20 }, (_, i) => ({ angle: i * 18, reach: 22 + (i % 3) * 9, tone: i % 3 }));
+
+interface Shot {
+  readonly id: number;
+  readonly transform: string;
+}
+
+function randomBetween(min: number, max: number): number {
+  return min + Math.random() * (max - min);
+}
+
+function randomTransform(): string {
+  const x = randomBetween(-SKY_X, SKY_X);
+  const y = randomBetween(-SKY_Y_UP, SKY_Y_DOWN);
+  return `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) rotate(${randomBetween(0, 90).toFixed(0)}deg) scale(${randomBetween(0.8, 1.6).toFixed(2)})`;
+}
 
 /**
- * Une petite gerbe d'étincelles (douze traits qui partent du centre de son parent, ambre et clair), à intervalles irréguliers pendant
+ * Une petite gerbe d'étincelles (vingt traits qui partent du centre de son parent, ambre et clair), à intervalles irréguliers pendant
  * une dizaine de secondes. Que des transformations CSS ; coupée quand le téléphone demande moins de mouvement.
  */
 @Component({
@@ -16,8 +36,8 @@ const SPOKES = Array.from({ length: 12 }, (_, i) => ({ angle: i * 30, reach: 16 
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'data-testid': 'sparkle-burst', 'aria-hidden': 'true', class: 'absolute inset-0 pointer-events-none' },
   template: `
-    @for (shot of shots(); track shot) {
-      <span class="shot">
+    @for (shot of shots(); track shot.id) {
+      <span class="shot" [style.transform]="shot.transform">
         @for (spoke of spokes; track spoke.angle) {
           <i class="sp" [attr.data-tone]="spoke.tone" [style.--a.deg]="spoke.angle" [style.--r.px]="spoke.reach"></i>
         }
@@ -28,8 +48,8 @@ const SPOKES = Array.from({ length: 12 }, (_, i) => ({ angle: i * 30, reach: 16 
     :host { display: block; overflow: visible; }
     .shot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
     .sp {
-      position: absolute; left: -1px; top: 0; width: 2px; height: 7px; border-radius: 1px; opacity: 0;
-      transform-origin: 50% 0; animation: spark 1.5s cubic-bezier(0.15, 0.7, 0.3, 1) 1 forwards;
+      position: absolute; left: -1px; top: 0; width: 2px; height: 9px; border-radius: 1px; opacity: 0;
+      transform-origin: 50% 0; animation: spark 2s cubic-bezier(0.15, 0.7, 0.3, 1) 1 forwards;
     }
     .sp[data-tone='0'] { background: var(--core-orange); }
     .sp[data-tone='1'] { background: rgb(var(--rgb-accent-3)); }
@@ -48,7 +68,7 @@ export class SparkleBurstComponent implements OnInit {
   readonly startAfterMs = input(900);
 
   protected readonly spokes = SPOKES;
-  protected readonly shots = signal<number[]>([]);
+  protected readonly shots = signal<Shot[]>([]);
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private count = 0;
 
@@ -62,9 +82,10 @@ export class SparkleBurstComponent implements OnInit {
 
   private fire(): void {
     const id = this.count++;
-    this.shots.update((shots) => [...shots, id]);
-    this.later(() => this.shots.update((shots) => shots.filter((shot) => shot !== id)), LIFETIME_MS);
-    if (this.count < SHOTS) this.later(() => this.fire(), GAPS_MS[this.count % GAPS_MS.length]);
+    const shot: Shot = { id, transform: randomTransform() };
+    this.shots.update((shots) => [...shots, shot]);
+    this.later(() => this.shots.update((shots) => shots.filter((s) => s.id !== id)), LIFETIME_MS);
+    if (this.count < SHOTS) this.later(() => this.fire(), randomBetween(GAP_MIN_MS, GAP_MAX_MS));
   }
 
   private later(action: () => void, ms: number): void {

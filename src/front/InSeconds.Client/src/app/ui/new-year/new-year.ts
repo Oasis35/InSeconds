@@ -18,6 +18,11 @@ export function newYearSeason(now: Date): NewYearSeason | null {
   return null;
 }
 
+/** Les gerbes ne partent que les 1er et 2 janvier ; du 3 au 5, la pastille qui alterne reste seule. */
+export function burstsAllowed(now: Date): boolean {
+  return now.getMonth() === 0 && now.getDate() <= 2;
+}
+
 /**
  * La saison est-elle ouverte maintenant ? Jamais au prérendu (pas de `window` : le HTML statique ne porte pas la date du build) :
  * les composants l'évaluent une fois dans le navigateur, à l'ouverture de la page.

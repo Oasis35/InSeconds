@@ -1,4 +1,17 @@
-import { newYearSeason } from './new-year';
+import { burstsAllowed, newYearSeason } from './new-year';
+
+describe('burstsAllowed', () => {
+  it('autorise les gerbes les 1er et 2 janvier seulement', () => {
+    expect(burstsAllowed(new Date('2027-01-01T09:00:00'))).toBe(true);
+    expect(burstsAllowed(new Date('2027-01-02T23:59:59'))).toBe(true);
+    expect(burstsAllowed(new Date('2027-01-03T00:00:00'))).toBe(false);
+    expect(burstsAllowed(new Date('2027-01-05T12:00:00'))).toBe(false);
+  });
+
+  it('jamais la veille, où les barres du logo clignotent', () => {
+    expect(burstsAllowed(new Date('2026-12-31T22:00:00'))).toBe(false);
+  });
+});
 
 describe('newYearSeason', () => {
   it('ouvre la veille : le 31 décembre, avec l\'année qui finit', () => {
