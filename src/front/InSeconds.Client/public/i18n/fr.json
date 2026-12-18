@@ -1679,6 +1679,10 @@
       "left": {
         "one": "restante",
         "other": "restantes"
+      },
+      "ready": {
+        "0": "Les morceaux du jour sont prêts.",
+        "1": "Nouveau jour, nouveaux morceaux à trouver."
       }
     },
     "resume": {

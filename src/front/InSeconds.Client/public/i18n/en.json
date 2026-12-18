@@ -1679,6 +1679,10 @@
       "left": {
         "one": "left",
         "other": "left"
+      },
+      "ready": {
+        "0": "Today’s tracks are ready.",
+        "1": "New day, new tracks to find."
       }
     },
     "resume": {
