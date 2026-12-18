@@ -45,7 +45,7 @@ public sealed class SpotifyOptions
     public string Address { get; set; } = DefaultAddress;
 
     /// <summary>Le délai d'une lecture, en secondes (de 1 à 60) ; autre chose : défaut.</summary>
-    [HotSetting(Group = "spotify", Min = 1, Max = 60, Effective = nameof(EffectiveTimeoutSeconds))]
+    [NotHotSetting("délai technique d'une lecture de page, réglé en SQL")]
     public int TimeoutSeconds { get; set; } = DefaultTimeoutSeconds;
 
     public Uri EffectiveAddress() =>

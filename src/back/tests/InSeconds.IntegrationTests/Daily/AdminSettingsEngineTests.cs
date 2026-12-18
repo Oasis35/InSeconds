@@ -59,7 +59,7 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
         var all = (await _game.App.Admin().GetFromJsonAsync<HotSettingsResponse>(Route, Ct))!.Settings;
 
         Assert.Equal(
-            ["clips", "contributions", "daily", "deezer", "hints", "playlists", "refresh", "social", "spotify", "streaks", "suggestionIndex", "suggestions", "votes", "waveform"],
+            ["clips", "contributions", "daily", "deezer", "hints", "playlists", "refresh", "social", "streaks", "suggestionIndex", "suggestions", "votes", "waveform"],
             all.Select(s => s.Group).Distinct().Order(StringComparer.Ordinal));
         var keys = all.Select(s => s.Key).ToList();
         Assert.Contains("Social:MaxMembersPerGroup", keys);
@@ -94,6 +94,30 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(0L, await RowsAsync());
+    }
+
+    [Fact]
+    public async Task LaPurgeDesDefisSurPlaylist_NeDescendPasSousTrenteJours()
+    {
+        var response = await PutAsync("Playlists:PurgeAfterDays", "29");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0L, await RowsAsync());
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync("Playlists:PurgeAfterDays", "30")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Deezer:RequestBudgetEnabled")]
+    [InlineData("Deezer:PreviewCacheEnabled")]
+    [InlineData("Deezer:RequestWindowSeconds")]
+    [InlineData("Playlists:RefreshSpacingMs")]
+    [InlineData("Catalogue:Spotify:TimeoutSeconds")]
+    public async Task LesReglagesTechniques_NeSontNiListesNiModifiablesParLEcran(string key)
+    {
+        var keys = (await _game.App.Admin().GetFromJsonAsync<HotSettingsResponse>(Route, Ct))!.Settings.Select(s => s.Key).ToList();
+
+        Assert.DoesNotContain(key, keys);
+        Assert.Equal(HttpStatusCode.NotFound, (await PutAsync(key, "1")).StatusCode);
     }
 
     [Fact]

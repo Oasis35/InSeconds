@@ -1149,6 +1149,12 @@
       "confirmBody": "{{ label }} goes from {{ from }} to {{ to }}. This applies to all players, right away or from the next challenge.",
       "confirmYes": "Change",
       "confirmNo": "Cancel",
+      "warning": {
+        "purge": "Challenges without a game for longer than this will be deleted with their games at the night purge, and it cannot be undone.",
+        "liveRules": "This also applies to games already started today: scores for the same day will no longer all be computed the same way.",
+        "youtube": "Closed for more than 30 days, this switch stops the re-checking of clips, which YouTube requires within 30 days.",
+        "suggestionIndex": "Closed, all answer search goes back through Deezer: more calls on the shared quota."
+      },
       "domain": {
         "deezer": "Deezer",
         "catalogue": "Catalogue",
@@ -1168,7 +1174,6 @@
         "suggestionIndex": "Answer suggestion index",
         "suggestions": "Suggestions",
         "votes": "Votes",
-        "spotify": "Spotify reading",
         "playlists": "Home blind test",
         "social": "Groups",
         "deezer": "Deezer"
@@ -2420,12 +2425,6 @@
           "label": "Minimum votes for a result",
           "help": "Below this, the admin screen shows no result. The vote is only a hint: nothing enters the pool without the admin's click."
         }
-      },
-      "Spotify": {
-        "TimeoutSeconds": {
-          "label": "Read timeout (s)",
-          "help": "Timeout when reading a playlist's Spotify page (1 to 60 s)."
-        }
       }
     },
     "Playlists": {
@@ -2443,31 +2442,7 @@
       },
       "PurgeAfterDays": {
         "label": "Purge after (days)",
-        "help": "Days without a game after which a challenge is deleted."
-      },
-      "MaxPlaylistTracksRead": {
-        "label": "Tracks read per playlist",
-        "help": "Tracks read at Deezer in a playlist (10 to 1200)."
-      },
-      "RefreshOnOpenAfterSeconds": {
-        "label": "Re-check after (s)",
-        "help": "Opening \"Your playlists\" re-reads in the background playlists last checked longer ago than this; 0: no check. Keep it under 60 s (the screen heartbeat), up to 60."
-      },
-      "WarmOnOpenMax": {
-        "label": "Playlists warmed on open",
-        "help": "Playlists whose full read is also warmed when their cache has expired; 0: none."
-      },
-      "RefreshOnOpenMax": {
-        "label": "Playlists checked on open",
-        "help": "Playlists checked at most each time the list opens, oldest first."
-      },
-      "RefreshQueueMax": {
-        "label": "Pending checks at most",
-        "help": "Beyond this, none are queued; they will be redone on a later opening."
-      },
-      "RefreshSpacingMs": {
-        "label": "Pause between checks (ms)",
-        "help": "The Deezer quota is shared with the other tasks."
+        "help": "Days without a game after which a challenge is deleted, with its games, and it cannot be undone (30 to 365)."
       },
       "GroupChallengeDays": {
         "label": "Group challenge length (days)",
@@ -2501,29 +2476,17 @@
         "label": "Stale playlist kept (days)",
         "help": "Days a stale playlist stays in the database to be served as a last resort; 0: never."
       },
-      "RequestBudgetEnabled": {
-        "label": "Request budget on",
-        "help": "Switch for the Deezer API request budget. Only turn it off if you are blocked: it protects the shared IP from a ban."
-      },
       "RequestsPerWindow": {
         "label": "Calls per window",
         "help": "Calls allowed per window; Deezer caps at 50 requests per 5 s per IP, shared with staging."
-      },
-      "RequestWindowSeconds": {
-        "label": "Window length (s)",
-        "help": "Length of the request budget window (1 to 60 s)."
       },
       "MaxQueuedRequests": {
         "label": "Queued calls at most",
         "help": "Calls waiting their turn when the budget is spent; beyond this, the call fails at once."
       },
-      "PreviewCacheEnabled": {
-        "label": "Preview address cache",
-        "help": "Off: one Deezer call per preview request."
-      },
       "PreviewMinRemainingMinutes": {
         "label": "Minimum address validity (min)",
-        "help": "Minimum remaining validity of a kept address (1 to 14; they last 15 min)."
+        "help": "Minimum remaining validity of a kept address (1 to 12; they last 15 min). The higher it is, the shorter an address is kept."
       }
     }
   },

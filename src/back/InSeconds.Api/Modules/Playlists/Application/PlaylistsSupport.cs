@@ -39,12 +39,15 @@ public sealed class PlaylistsOptions
     [HotSetting(Group = "playlists", Min = 0, Max = 100, Effective = nameof(EffectiveSmallPlaylistTracks))]
     public int SmallPlaylistTracks { get; set; } = DefaultSmallPlaylistTracks;
 
-    /// <summary>Jours sans partie après lesquels un défi est supprimé (de 7 à 365).</summary>
-    [HotSetting(Group = "playlists", Min = 7, Max = 365, Effective = nameof(EffectivePurgeAfterDays))]
+    /// <summary>
+    /// Jours sans partie après lesquels un défi est supprimé, avec ses parties (de 30 à 365) : sans retour, une valeur trop basse efface les défis de
+    /// tous les joueurs à la purge de la nuit suivante, d'où le plancher.
+    /// </summary>
+    [HotSetting(Group = "playlists", Min = 30, Max = 365, Effective = nameof(EffectivePurgeAfterDays))]
     public int PurgeAfterDays { get; set; } = DefaultPurgeAfterDays;
 
     /// <summary>Morceaux lus chez Deezer dans une playlist, dans son ordre, par pages (de 10 à 1200, le plafond dur du client Deezer).</summary>
-    [HotSetting(Group = "playlists", Min = 10, Max = 1200, Effective = nameof(EffectiveMaxPlaylistTracksRead))]
+    [NotHotSetting("plafond technique du client Deezer, réglé en SQL")]
     public int MaxPlaylistTracksRead { get; set; } = DefaultMaxPlaylistTracksRead;
 
     /// <summary>
@@ -52,23 +55,23 @@ public sealed class PlaylistsOptions
     /// playlists Deezer dont la dernière vérification date de plus de ce nombre de secondes (de 0 à 86400 ; 0 : plus aucune vérification, la liste n'affiche que ce qu'un
     /// tirage a lu). Doit rester sous le battement du front (60 s) pour qu'un battement vérifie à chaque fois.
     /// </summary>
-    [HotSetting(Group = "playlists", Min = 0, Max = 60, Effective = nameof(EffectiveRefreshOnOpenAfterSeconds))]
+    [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
     public int RefreshOnOpenAfterSeconds { get; set; } = DefaultRefreshOnOpenAfterSeconds;
 
     /// <summary>Playlists dont la lecture complète est aussi réchauffée à l'ouverture quand leur cache a expiré : les plus récemment jouées (de 0 à 10 ; 0 : aucune, seule la vérification légère part).</summary>
-    [HotSetting(Group = "playlists", Min = 0, Max = 10, Effective = nameof(EffectiveWarmOnOpenMax))]
+    [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
     public int WarmOnOpenMax { get; set; } = DefaultWarmOnOpenMax;
 
     /// <summary>Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord (de 1 à 20).</summary>
-    [HotSetting(Group = "playlists", Min = 1, Max = 20, Effective = nameof(EffectiveRefreshOnOpenMax))]
+    [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
     public int RefreshOnOpenMax { get; set; } = DefaultRefreshOnOpenMax;
 
     /// <summary>Vérifications en attente au plus dans toute l'API (de 10 à 2000) : au-delà, on n'en met plus en file, elles seront refaites à une prochaine ouverture.</summary>
-    [HotSetting(Group = "playlists", Min = 10, Max = 2000, Effective = nameof(EffectiveRefreshQueueMax))]
+    [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
     public int RefreshQueueMax { get; set; } = DefaultRefreshQueueMax;
 
     /// <summary>Pause entre deux vérifications (de 50 à 2000 ms) : le quota de Deezer est partagé avec les autres tâches.</summary>
-    [HotSetting(Group = "playlists", Min = 50, Max = 2000, Effective = nameof(EffectiveRefreshSpacingMs))]
+    [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
     public int RefreshSpacingMs { get; set; } = DefaultRefreshSpacingMs;
 
     /// <summary>
@@ -82,7 +85,7 @@ public sealed class PlaylistsOptions
     public int EffectiveTracksPerChallenge => InRange(TracksPerChallenge, 1, 10, DefaultTracksPerChallenge);
     public int EffectiveMaxChallengesPerPlayer => InRange(MaxChallengesPerPlayer, 1, 500, DefaultMaxChallengesPerPlayer);
     public int EffectiveSmallPlaylistTracks => InRange(SmallPlaylistTracks, 0, 100, DefaultSmallPlaylistTracks);
-    public int EffectivePurgeAfterDays => InRange(PurgeAfterDays, 7, 365, DefaultPurgeAfterDays);
+    public int EffectivePurgeAfterDays => InRange(PurgeAfterDays, 30, 365, DefaultPurgeAfterDays);
     public int EffectiveMaxPlaylistTracksRead => InRange(MaxPlaylistTracksRead, 10, 1200, DefaultMaxPlaylistTracksRead);
     public int EffectiveRefreshOnOpenAfterSeconds => InRange(RefreshOnOpenAfterSeconds, 0, 86400, DefaultRefreshOnOpenAfterSeconds);
     public int EffectiveWarmOnOpenMax => InRange(WarmOnOpenMax, 0, 10, DefaultWarmOnOpenMax);

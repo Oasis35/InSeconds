@@ -36,7 +36,7 @@ public static class DeezerHotSettings
             Max = 90,
             Effective = nameof(DeezerOptions.EffectiveCacheStaleDays),
         },
-        [nameof(DeezerOptions.RequestBudgetEnabled)] = new HotSettingAttribute { Group = "deezer" },
+        [nameof(DeezerOptions.RequestBudgetEnabled)] = new NotHotSettingAttribute("le filet de tout le quota Deezer (piège 16) : réglé en SQL, jamais à l'écran"),
         [nameof(DeezerOptions.RequestsPerWindow)] = new HotSettingAttribute
         {
             Group = "deezer",
@@ -44,13 +44,7 @@ public static class DeezerHotSettings
             Max = 1000,
             Effective = nameof(DeezerOptions.EffectiveRequestsPerWindow),
         },
-        [nameof(DeezerOptions.RequestWindowSeconds)] = new HotSettingAttribute
-        {
-            Group = "deezer",
-            Min = 1,
-            Max = 60,
-            Effective = nameof(DeezerOptions.EffectiveRequestWindowSeconds),
-        },
+        [nameof(DeezerOptions.RequestWindowSeconds)] = new NotHotSettingAttribute("la fenêtre de 5 s de Deezer (le plafond de la cohérence s'y calcule) : réglée en SQL"),
         [nameof(DeezerOptions.MaxQueuedRequests)] = new HotSettingAttribute
         {
             Group = "deezer",
@@ -58,12 +52,13 @@ public static class DeezerHotSettings
             Max = 200,
             Effective = nameof(DeezerOptions.EffectiveMaxQueuedRequests),
         },
-        [nameof(DeezerOptions.PreviewCacheEnabled)] = new HotSettingAttribute { Group = "deezer" },
+        [nameof(DeezerOptions.PreviewCacheEnabled)] = new NotHotSettingAttribute("couper la mémoire des adresses d'extrait renvoie chaque lecture à Deezer (piège 14) : réglé en SQL"),
+        // Au-delà de 12, l'adresse est gardée moins d'une minute : le cache ne sert plus et chaque lecture repart chez Deezer.
         [nameof(DeezerOptions.PreviewMinRemainingMinutes)] = new HotSettingAttribute
         {
             Group = "deezer",
             Min = 1,
-            Max = 14,
+            Max = 12,
             Effective = nameof(DeezerOptions.EffectivePreviewMinRemainingMinutes),
         },
     };

@@ -182,7 +182,7 @@ public static class StartSessionEndpoint
         // Un morceau disparu du catalogue depuis la prise ne bloque pas la reprise : la partie reprend sans rappeler l'indice.
         var track = positions.FirstOrDefault(t => t.Position == session.NextPosition);
         var hint = session.HintLevelOfCurrentTrack is > 0 and var level && track is not null && infos.TryGetValue(track.TrackId, out var info)
-            ? HintResponse.Of(level, info, rules.HintsPerChallenge - session.HintsUsed)
+            ? HintResponse.Of(level, info, Math.Max(0, rules.HintsPerChallenge - session.HintsUsed))
             : null;
         return new CurrentTrackState(
             session.NextPosition, round.ListenedSeconds, session.FailedAttemptsOfCurrentTrack, retry && session.CurrentArtistFound, retry && session.CurrentTitleFound, hint);
