@@ -1,7 +1,7 @@
 /**
  * Le décor du Nouvel An : la veille (31 décembre) puis du 1er au 5 janvier inclus, d'après la date du téléphone du joueur, chaque année.
  * Passé le 5, tout disparaît seul, sans déploiement. Pour le retirer pour de bon : supprimer `ui/new-year`, puis ses usages
- * (`BrandComponent`, `HomePage` et `home/data-access/new-year-burst.ts`).
+ * (`BrandComponent` et `HomePage`).
  */
 export type NewYearPhase = 'eve' | 'year';
 

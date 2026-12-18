@@ -79,12 +79,14 @@ describe('HomePage', () => {
 
   const bursts = (el: HTMLElement) => el.querySelector('app-brand')?.getAttribute('data-bursts');
 
-  it('Nouvel An : des gerbes à la première ouverture du jour, pas à la seconde', () => {
-    vi.useFakeTimers({ now: new Date('2027-01-02T10:00:00') });
-    localStorage.clear();
+  it.each([
+    ['le 1er janvier', '2027-01-01T10:00:00'],
+    ['le 2 janvier', '2027-01-02T10:00:00'],
+  ])('Nouvel An, %s : des gerbes à chaque affichage de l\'accueil', (_label, now) => {
+    vi.useFakeTimers({ now: new Date(now) });
     expect(bursts(render('play').el)).toBe('true');
     TestBed.resetTestingModule();
-    expect(bursts(render('play').el)).toBe('false');
+    expect(bursts(render('play').el)).toBe('true');
   });
 
   it.each([
