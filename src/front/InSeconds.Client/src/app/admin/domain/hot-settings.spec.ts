@@ -1,4 +1,6 @@
-import { HotSetting, draftOf, groupByDomain, groupHotSettings, isModified, matchesQuery, numbersText, parseDraft, parseNumber, sameValue } from './hot-settings';
+import {
+  HotSetting, SETTING_DOMAINS, draftOf, groupByDomain, groupHotSettings, isModified, matchesQuery, numbersText, parseDraft, parseNumber, sameValue, warningKeyOf,
+} from './hot-settings';
 
 const integer = (over: Partial<HotSetting> = {}): HotSetting => ({
   key: 'Daily:RetryScorePercent', group: 'daily', kind: 'integer', isList: false, value: 70, default: 70, min: 0, max: 100,
@@ -20,6 +22,21 @@ describe('hot-settings', () => {
     expect(domains.map(d => d.id)).toEqual(['catalogue', 'game', 'other']);
     expect(domains[1].groups.map(g => g.id)).toEqual(['daily', 'hints', 'streaks']);
     expect(domains[2].groups.map(g => g.id)).toEqual(['zzz']);
+  });
+
+  it('aucune rubrique n\'est rangée deux fois, et celle de Spotify (plus aucun réglage à l\'écran) n\'existe plus', () => {
+    const ranged = SETTING_DOMAINS.flatMap(d => d.groups);
+
+    expect(new Set(ranged).size).toBe(ranged.length);
+    expect(ranged).not.toContain('spotify');
+  });
+
+  it('les réglages qui ne se défont pas ou qui touchent des parties en cours portent un avertissement, pas les autres', () => {
+    expect(warningKeyOf('Playlists:PurgeAfterDays')).toBe('admin.settings.warning.purge');
+    expect(warningKeyOf('Daily:RetryScorePercent')).toBe('admin.settings.warning.liveRules');
+    expect(warningKeyOf('Daily:HintsPerChallenge')).toBe('admin.settings.warning.liveHints');
+    expect(warningKeyOf('Catalogue:Youtube:Enabled')).toBe('admin.settings.warning.youtube');
+    expect(warningKeyOf('Daily:TracksPerChallenge')).toBeNull();
   });
 
   it('range par rubrique, dans l\'ordre de première apparition', () => {

@@ -22,7 +22,7 @@ Choix de Clément : onglets de domaine (17/12/2026).
 
 ## Design
 **Domaines** (contrôle segmenté, dans la page, sous la recherche sur téléphone) :
-Deezer (Deezer, Contrôle de nuit, Formes d'onde) ; Catalogue (Contributeurs, Votes, Suggestions, Index des suggestions, Clips YouTube) ; Jeu (Défi du jour, Indices, Série et gels) ; Social (Groupes) ; Playlists (Blind test maison, Lecture Spotify). « Tous » (filtre) ou une recherche affiche tout. Une rubrique inconnue va dans « Autres ». L'appartenance rubrique -> domaine vit dans `domain/hot-settings.ts` (pur, testé).
+Deezer (Deezer, Contrôle de nuit, Formes d'onde) ; Catalogue (Contributeurs, Votes, Suggestions, Index des suggestions, Clips YouTube) ; Jeu (Défi du jour, Indices, Série et gels) ; Social (Groupes) ; Playlists (Blind test maison). « Tous » (filtre) ou une recherche affiche tout. Une rubrique inconnue va dans « Autres ». L'appartenance rubrique -> domaine vit dans `domain/hot-settings.ts` (pur, testé).
 
 **PC (`lg`, 1024 px)** : le plafond `max-w-5xl` de `settings.page.ts` saute, largeur fluide plafonnée vers 1600 px. Cartes en CSS multi-colonnes (`columns-1`, 2 dès `lg`, 3 dès `2xl`), `break-inside: avoid`. Rubriques ouvertes par défaut, repliables.
 

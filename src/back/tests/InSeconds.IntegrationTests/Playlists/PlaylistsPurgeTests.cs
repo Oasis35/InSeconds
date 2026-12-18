@@ -91,8 +91,8 @@ public class PlaylistsPurgeTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task LaDureeSuitLeReglage_PurgeAfterDays()
     {
         var alice = await _game.NewPlayerAsync("Alice");
-        await CreateChallengeAsync(alice.Id, "now() - interval '10 days'", null);
-        await _game.SetSettingAsync("Playlists:PurgeAfterDays", "7");
+        await CreateChallengeAsync(alice.Id, "now() - interval '40 days'", null);
+        await _game.SetSettingAsync("Playlists:PurgeAfterDays", "30");
 
         Assert.Equal(1, (await RunAsync())["challenges"]);
     }

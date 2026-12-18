@@ -11,8 +11,9 @@ DELETE FROM players.account_permissions p USING players.accounts c
 
 -- Les réglages que la configuration du staging fixe (appsettings.Staging.json) : une valeur écrite en prod par l'écran Réglages ne doit pas la remplacer
 -- (même IP et même quota Deezer que la prod, piège 16 ; pas de calcul de forme d'onde au staging). La base l'emporte sur le fichier de configuration.
+-- `Deezer:PreviewCacheEnabled` n'y est pas fixé, mais une prod qui l'aurait coupé (en SQL) renverrait chaque lecture du staging chez Deezer : même quota.
 DELETE FROM infra.settings
- WHERE key IN ('Deezer:RequestBudgetEnabled', 'Deezer:RequestsPerWindow', 'Deezer:RequestWindowSeconds', 'Deezer:MaxQueuedRequests', 'Catalogue:Waveform:ComputeOnAdd');
+ WHERE key IN ('Deezer:RequestBudgetEnabled', 'Deezer:RequestsPerWindow', 'Deezer:RequestWindowSeconds', 'Deezer:MaxQueuedRequests', 'Deezer:PreviewCacheEnabled', 'Catalogue:Waveform:ComputeOnAdd');
 
 UPDATE players.accounts
    SET email = 'player-' || player_id || '@example.invalid',

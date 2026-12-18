@@ -1149,6 +1149,13 @@
       "confirmBody": "{{ label }} passe de {{ from }} à {{ to }}. Cela s'applique à tous les joueurs, tout de suite ou dès le prochain défi.",
       "confirmYes": "Changer",
       "confirmNo": "Annuler",
+      "warning": {
+        "purge": "Les défis sans partie depuis plus de ce délai seront supprimés avec leurs parties à la purge de la nuit, sans retour possible.",
+        "liveRules": "S'applique aussi aux parties déjà commencées aujourd'hui : les scores d'une même journée ne seront plus tous calculés pareil.",
+        "liveHints": "S'applique aussi aux parties déjà commencées aujourd'hui : le stock et le niveau des indices changent en cours de journée.",
+        "youtube": "S'il est fermé plus de 30 jours, les clips ne sont plus revérifiés, ce que YouTube exige avant 30 jours.",
+        "suggestionIndex": "S'il est fermé, toute la recherche de réponses repasse par Deezer : plus d'appels sur le quota partagé."
+      },
       "domain": {
         "deezer": "Deezer",
         "catalogue": "Catalogue",
@@ -1168,7 +1175,6 @@
         "suggestionIndex": "Index des suggestions de réponse",
         "suggestions": "Suggestions",
         "votes": "Votes",
-        "spotify": "Lecture Spotify",
         "playlists": "Blind test maison",
         "social": "Groupes",
         "deezer": "Deezer"
@@ -2420,12 +2426,6 @@
           "label": "Voix minimales pour un résultat",
           "help": "En dessous, l'écran de l'admin ne montre pas de résultat. Le vote n'est qu'un indice : rien n'entre dans le pool sans le clic de l'admin."
         }
-      },
-      "Spotify": {
-        "TimeoutSeconds": {
-          "label": "Délai d'une lecture (s)",
-          "help": "Délai d'une lecture de la page Spotify d'une playlist (1 à 60 s)."
-        }
       }
     },
     "Playlists": {
@@ -2443,31 +2443,7 @@
       },
       "PurgeAfterDays": {
         "label": "Purge après (jours)",
-        "help": "Jours sans partie après lesquels un défi est supprimé."
-      },
-      "MaxPlaylistTracksRead": {
-        "label": "Morceaux lus par playlist",
-        "help": "Morceaux lus chez Deezer dans une playlist (10 à 1200)."
-      },
-      "RefreshOnOpenAfterSeconds": {
-        "label": "Revérification après (s)",
-        "help": "Ouvrir « Tes playlists » relit en arrière-plan les playlists vérifiées il y a plus de ce délai ; 0 : aucune vérification. À garder sous 60 s (le battement de l'écran), jusqu'à 60."
-      },
-      "WarmOnOpenMax": {
-        "label": "Playlists réchauffées à l'ouverture",
-        "help": "Playlists dont la lecture complète est aussi réchauffée quand leur cache a expiré ; 0 : aucune."
-      },
-      "RefreshOnOpenMax": {
-        "label": "Playlists vérifiées à l'ouverture",
-        "help": "Playlists vérifiées au plus à chaque ouverture de la liste, les plus anciennes d'abord."
-      },
-      "RefreshQueueMax": {
-        "label": "Vérifications en attente au plus",
-        "help": "Au-delà, on n'en met plus en file ; elles seront refaites à une prochaine ouverture."
-      },
-      "RefreshSpacingMs": {
-        "label": "Pause entre deux vérifications (ms)",
-        "help": "Le quota de Deezer est partagé avec les autres tâches."
+        "help": "Jours sans partie après lesquels un défi est supprimé, avec ses parties, sans retour possible (30 à 365)."
       },
       "GroupChallengeDays": {
         "label": "Durée d'un défi de groupe (jours)",
@@ -2501,29 +2477,17 @@
         "label": "Playlist périmée gardée (jours)",
         "help": "Jours pendant lesquels une playlist périmée reste en base pour être servie en dernier recours ; 0 : jamais."
       },
-      "RequestBudgetEnabled": {
-        "label": "Budget d'appels actif",
-        "help": "Interrupteur du budget d'appels à l'API de Deezer. À ne couper qu'en cas de blocage : il protège l'IP partagée d'un bannissement."
-      },
       "RequestsPerWindow": {
         "label": "Appels par fenêtre",
         "help": "Appels autorisés par fenêtre ; Deezer plafonne à 50 requêtes par 5 s et par IP, partagée avec le staging."
-      },
-      "RequestWindowSeconds": {
-        "label": "Durée de la fenêtre (s)",
-        "help": "Durée de la fenêtre du budget d'appels (1 à 60 s)."
       },
       "MaxQueuedRequests": {
         "label": "Appels en attente au plus",
         "help": "Appels qui attendent leur tour quand le budget est épuisé ; au-delà, l'appel échoue tout de suite."
       },
-      "PreviewCacheEnabled": {
-        "label": "Cache des adresses d'extrait",
-        "help": "Fermé : un appel Deezer par demande d'extrait."
-      },
       "PreviewMinRemainingMinutes": {
         "label": "Validité minimale d'une adresse (min)",
-        "help": "Validité restante minimale d'une adresse gardée (1 à 14 ; elles valent 15 min)."
+        "help": "Validité restante minimale d'une adresse gardée (1 à 12 ; elles valent 15 min). Plus la valeur est haute, moins longtemps l'adresse est gardée."
       }
     }
   },
