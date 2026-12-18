@@ -50,7 +50,7 @@ export class NewYearBadgeComponent implements OnInit {
   readonly year = input.required<number>();
   /** L'accueil anime la pastille ; les autres écrans la gardent fixe. */
   readonly lively = input(false);
-  /** Les gerbes de la journée (1er jour d'ouverture de l'accueil, décidé par la page). */
+  /** Les gerbes de la journée (à chaque affichage de l'accueil les 1er et 2 janvier, décidé par la page). */
   readonly bursts = input(false);
 
   protected readonly greeting = signal(false);
