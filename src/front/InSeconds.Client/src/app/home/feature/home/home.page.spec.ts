@@ -87,6 +87,14 @@ describe('HomePage', () => {
     expect(bursts(render('play').el)).toBe('false');
   });
 
+  it('du 3 au 5 janvier : la saison court encore, mais plus de gerbes', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-03T10:00:00') });
+    expect(bursts(render('play').el)).toBe('false');
+    TestBed.resetTestingModule();
+    vi.setSystemTime(new Date('2027-01-05T10:00:00'));
+    expect(bursts(render('play').el)).toBe('false');
+  });
+
   it('la veille du Nouvel An et hors saison : jamais de gerbes', () => {
     vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00') });
     expect(bursts(render('play').el)).toBe('false');

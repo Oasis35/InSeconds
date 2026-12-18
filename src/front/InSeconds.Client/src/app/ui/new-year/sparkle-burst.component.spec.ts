@@ -20,6 +20,19 @@ describe('SparkleBurstComponent', () => {
     expect(element.querySelectorAll('.shot').length).toBeLessThanOrEqual(4);
   });
 
+  it('place chaque gerbe dans le ciel autour du logo, avec une taille et un tour tirés au hasard', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const fixture = TestBed.createComponent(SparkleBurstComponent);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(900);
+    fixture.detectChanges();
+    const transform = ((fixture.nativeElement as HTMLElement).querySelector('.shot') as HTMLElement).style.transform;
+    expect(transform).toContain('translate(0px, 28px)');
+    expect(transform).toContain('rotate(45deg)');
+    expect(transform).toContain('scale(1.2)');
+  });
+
   it('s\'arrête après vingt-quatre gerbes', () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(SparkleBurstComponent);

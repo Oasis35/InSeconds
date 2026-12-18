@@ -28,7 +28,7 @@ function randomTransform(): string {
 }
 
 /**
- * Une petite gerbe d'étincelles (douze traits qui partent du centre de son parent, ambre et clair), à intervalles irréguliers pendant
+ * Une petite gerbe d'étincelles (vingt traits qui partent du centre de son parent, ambre et clair), à intervalles irréguliers pendant
  * une dizaine de secondes. Que des transformations CSS ; coupée quand le téléphone demande moins de mouvement.
  */
 @Component({
