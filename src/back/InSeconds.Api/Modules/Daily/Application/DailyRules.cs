@@ -6,6 +6,12 @@ namespace InSeconds.Api.Modules.Daily.Application;
 
 /// <summary>
 /// Les règles du défi du jour, lues **à chaque appel** dans les réglages (relus à chaud) : paliers, barème, gels.
+/// <para>
+/// **La seconde tentative et les indices ne se lisent pas ici pour un défi** : <see cref="RetryScorePercent"/>, <see cref="HintsPerChallenge"/>,
+/// <see cref="HintUnlockSeconds"/>, <see cref="HintLevelAt"/>, <see cref="RetryEnabled"/> et <see cref="Scoring"/> rendent les réglages en vigueur
+/// (<see cref="IRoundRules"/> les exige, le Blind test maison les lit ainsi). Le défi les a figés à sa génération : tout code du Daily passe par
+/// <see cref="For(DailyChallenge)"/>, sinon un réglage changé en cours de journée toucherait les parties commencées.
+/// </para>
 /// </summary>
 public sealed class DailyRules(IOptionsMonitor<DailyOptions> options, ILogger<DailyRules> logger) : IRoundRules
 {

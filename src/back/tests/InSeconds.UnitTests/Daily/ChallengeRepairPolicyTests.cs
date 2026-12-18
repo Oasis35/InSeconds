@@ -53,15 +53,30 @@ public class ChallengeRepairPolicyTests
         Assert.Throws<ArgumentException>(() => challenge.ReplaceTrack(2, 30));
     }
 
+    private static readonly ChallengeRulesSnapshot Rules = new(70, 2, [1m, 3m, 5m, 10m]);
+
+    [Fact]
+    public void ReplaceAllTracks_RefigeLesReglesDuMomentEtLeDefiLesGardeSurUnSimpleRemplacement()
+    {
+        var challenge = DailyChallenge.Create(new DateOnly(2026, 10, 5), ChallengeOrigin.Nightly, [10, 20, 30], new ChallengeRulesSnapshot(50, 1, [2m]));
+
+        challenge.ReplaceTrack(2, 99);
+        Assert.Equal((50, 1), (challenge.Rules!.RetryScorePercent, challenge.Rules.HintsPerChallenge));
+
+        challenge.ReplaceAllTracks([1, 2, 3], Rules);
+        Assert.Equal((70, 2), (challenge.Rules!.RetryScorePercent, challenge.Rules.HintsPerChallenge));
+        Assert.Throws<ArgumentNullException>(() => challenge.ReplaceAllTracks([1, 2, 3], null!));
+    }
+
     [Fact]
     public void ReplaceAllTracks_SuitLeNombreDuTirage()
     {
         var challenge = DailyChallenge.Create(new DateOnly(2026, 10, 5), ChallengeOrigin.Nightly, [10, 20, 30]);
 
-        challenge.ReplaceAllTracks([1, 2, 3, 4]);
+        challenge.ReplaceAllTracks([1, 2, 3, 4], Rules);
         Assert.Equal([1, 2, 3, 4], challenge.Tracks.OrderBy(t => t.Position).Select(t => t.TrackId));
 
-        challenge.ReplaceAllTracks([7, 8]);
+        challenge.ReplaceAllTracks([7, 8], Rules);
         Assert.Equal([7, 8], challenge.Tracks.OrderBy(t => t.Position).Select(t => t.TrackId));
     }
 }

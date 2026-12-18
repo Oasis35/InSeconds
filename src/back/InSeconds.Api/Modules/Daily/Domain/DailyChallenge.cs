@@ -85,8 +85,9 @@ public sealed class DailyChallenge
     /// Refait tout le défi avec ces morceaux (réparation par l'admin, **avant** que personne n'ait joué). Le défi garde son identifiant, sa date
     /// et sa graine ; le nombre de morceaux suit le tirage. Les règles se refont avec lui (personne n'a joué : rien ne change sous une partie).
     /// </summary>
-    public void ReplaceAllTracks(IReadOnlyList<int> trackIds, ChallengeRulesSnapshot? rules = null)
+    public void ReplaceAllTracks(IReadOnlyList<int> trackIds, ChallengeRulesSnapshot rules)
     {
+        ArgumentNullException.ThrowIfNull(rules);
         if (trackIds.Count == 0)
             throw new ArgumentException("Un défi a au moins un morceau.", nameof(trackIds));
         if (trackIds.Distinct().Count() != trackIds.Count)
@@ -98,8 +99,7 @@ public sealed class DailyChallenge
         for (var i = _tracks.Count; i < trackIds.Count; i++)
             _tracks.Add(new ChallengeTrack((short)(i + 1), trackIds[i]));
         Origin = ChallengeOrigin.Admin;
-        if (rules is not null)
-            FreezeRules(rules);
+        FreezeRules(rules);
     }
 
     private void FreezeRules(ChallengeRulesSnapshot? rules)
