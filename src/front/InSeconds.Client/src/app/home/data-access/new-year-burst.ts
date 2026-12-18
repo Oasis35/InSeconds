@@ -9,7 +9,7 @@ export function burstDay(now: Date): string {
 }
 
 /**
- * Les gerbes du Nouvel An partent **une fois par jour** (du 1er au 5 janvier), à la première ouverture de l'accueil ce jour-là : le jour est noté
+ * Les gerbes du Nouvel An partent **une fois par jour** (les 1er et 2 janvier, `burstsAllowed`), à la première ouverture de l'accueil ce jour-là : le jour est noté
  * dans le stockage local dès qu'elles sont tirées. À la page de n'appeler cette fonction que les jours de gerbes (pas la veille, pas hors saison).
  */
 export function takeNewYearBurst(storage: StoragePort, day: string): boolean {

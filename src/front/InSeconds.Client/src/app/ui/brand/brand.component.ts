@@ -26,9 +26,9 @@ import { SparkleBurstComponent } from '../new-year/sparkle-burst.component';
     .brand-slash { position: relative; }
     .santa-hat { position: absolute; left: 34%; top: -14px; transform: rotate(14deg); }
     /* La veille du Nouvel An : les deux barres s'allument en alternance, comme un compte à rebours. */
-    .blink-a { animation: slash-blink 1.6s steps(1, end) infinite; }
-    .blink-b { animation: slash-blink 1.6s steps(1, end) infinite -0.8s; }
-    @keyframes slash-blink { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+    .blink-a { animation: slash-blink 3.2s ease-in-out infinite; }
+    .blink-b { animation: slash-blink 3.2s ease-in-out infinite -1.6s; }
+    @keyframes slash-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
     :host-context(.no-anim) .blink-a, :host-context(.no-anim) .blink-b { animation: none; }
     @media (prefers-reduced-motion: reduce) { .blink-a, .blink-b { animation: none; } }
   `,

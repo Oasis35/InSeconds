@@ -11,7 +11,7 @@ import { StoragePort } from '../../../core/storage/storage.port';
 import { SoundService } from '../../../core/sound/sound.service';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
-import { newYearNow } from '../../../ui/new-year/new-year';
+import { burstsAllowed, newYearNow } from '../../../ui/new-year/new-year';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { HOME_CHALLENGE } from '../../data-access/home-challenge';
 import { burstDay, takeNewYearBurst } from '../../data-access/new-year-burst';
@@ -86,8 +86,9 @@ export class HomePage {
   /** Une carte de tête d'un autre mode est posée : le résultat du défi n'est plus la tuile du moment. */
   protected readonly leading = computed(() => this.lead()?.hasLeadingEntry() ?? false);
 
-  /** Les gerbes ne partent que du 1er au 5 janvier (pas la veille, où les barres du logo clignotent), une fois par jour. */
+  /** Les gerbes ne partent que les 1er et 2 janvier (pas la veille, où les barres du logo clignotent), une fois par jour. */
   private newYearBurstDay(storage: StoragePort): boolean {
-    return newYearNow()?.phase === 'year' && takeNewYearBurst(storage, burstDay(new Date()));
+    const now = new Date();
+    return newYearNow()?.phase === 'year' && burstsAllowed(now) && takeNewYearBurst(storage, burstDay(now));
   }
 }

@@ -35,7 +35,7 @@ describe('NewYearBadgeComponent', () => {
     expect(element.querySelector('[data-testid="new-year-year"]')?.classList.contains('on')).toBe(true);
     expect(element.querySelector('[data-testid="new-year-greeting"]')).not.toBeNull();
 
-    vi.advanceTimersByTime(2600);
+    vi.advanceTimersByTime(4200);
     fixture.detectChanges();
     expect(element.querySelector('[data-testid="new-year-greeting"]')?.classList.contains('on')).toBe(true);
     expect(element.querySelector('[data-testid="new-year-year"]')?.classList.contains('on')).toBe(false);

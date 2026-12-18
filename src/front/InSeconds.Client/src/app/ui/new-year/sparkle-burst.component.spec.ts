@@ -4,7 +4,7 @@ import { SparkleBurstComponent } from './sparkle-burst.component';
 describe('SparkleBurstComponent', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('tire une gerbe de douze traits après son délai, puis la retire', () => {
+  it('tire une gerbe de vingt traits après son délai, puis la retire', () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(SparkleBurstComponent);
     fixture.detectChanges();
@@ -13,14 +13,14 @@ describe('SparkleBurstComponent', () => {
 
     vi.advanceTimersByTime(900);
     fixture.detectChanges();
-    expect(element.querySelectorAll('.sp')).toHaveLength(12);
+    expect(element.querySelectorAll('.sp')).toHaveLength(20);
 
-    vi.advanceTimersByTime(1700);
+    vi.advanceTimersByTime(5000);
     fixture.detectChanges();
-    expect(element.querySelectorAll('.shot').length).toBeLessThanOrEqual(1);
+    expect(element.querySelectorAll('.shot').length).toBeLessThanOrEqual(4);
   });
 
-  it('s\'arrête après cinq gerbes', () => {
+  it('s\'arrête après vingt-quatre gerbes', () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(SparkleBurstComponent);
     fixture.detectChanges();
