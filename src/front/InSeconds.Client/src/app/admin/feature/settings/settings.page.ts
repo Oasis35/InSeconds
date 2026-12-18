@@ -47,7 +47,7 @@ export class SettingsPage {
       title: this.translate.instant('admin.settings.confirmTitle'),
       body: this.translate.instant('admin.settings.confirmBody', {
         label: this.translate.instant(setting.labelKey), from: this.valueText(setting.value), to: this.valueText(value),
-      }) + (warningKey === null ? '' : ` ${this.translate.instant(warningKey)}`),
+      }) + (warningKey === null ? '' : `\n\n${this.translate.instant(warningKey)}`),
       confirmLabel: this.translate.instant('admin.settings.confirmYes'),
       cancelLabel: this.translate.instant('admin.settings.confirmNo'),
     });

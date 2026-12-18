@@ -107,6 +107,23 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("Catalogue:Refresh:BatchDelay", "0.4", false)]
+    [InlineData("Catalogue:Refresh:BatchDelay", "0.5", true)]
+    [InlineData("Deezer:PreviewMinRemainingMinutes", "13", false)]
+    [InlineData("Deezer:PreviewMinRemainingMinutes", "12", true)]
+    public async Task LesBornesResserrees_DeLEcran_SontRefuseesEtAcceptees(string key, string json, bool accepted)
+    {
+        var response = await PutAsync(key, json);
+
+        Assert.Equal(accepted ? HttpStatusCode.OK : HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Playlists:RefreshOnOpenAfterSeconds")]
+    [InlineData("Playlists:RefreshOnOpenMax")]
+    [InlineData("Playlists:RefreshQueueMax")]
+    [InlineData("Playlists:WarmOnOpenMax")]
+    [InlineData("Playlists:MaxPlaylistTracksRead")]
     [InlineData("Deezer:RequestBudgetEnabled")]
     [InlineData("Deezer:PreviewCacheEnabled")]
     [InlineData("Deezer:RequestWindowSeconds")]

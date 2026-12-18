@@ -1152,8 +1152,9 @@
       "warning": {
         "purge": "Challenges without a game for longer than this will be deleted with their games at the night purge, and it cannot be undone.",
         "liveRules": "This also applies to games already started today: scores for the same day will no longer all be computed the same way.",
-        "youtube": "Closed for more than 30 days, this switch stops the re-checking of clips, which YouTube requires within 30 days.",
-        "suggestionIndex": "Closed, all answer search goes back through Deezer: more calls on the shared quota."
+        "liveHints": "This also applies to games already started today: the hint stock and levels change during the day.",
+        "youtube": "If it stays closed for more than 30 days, clips are no longer re-checked, which YouTube requires within 30 days.",
+        "suggestionIndex": "If it is closed, all answer search goes back through Deezer: more calls on the shared quota."
       },
       "domain": {
         "deezer": "Deezer",

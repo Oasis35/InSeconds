@@ -114,6 +114,19 @@ public class HintTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StockBaisseEnCoursDeJournee_LaRepriseNeRendJamaisUnStockNegatif()
+    {
+        await _alice.ListenAsync(_session, 1, 3);
+        await _alice.HintAsync(_session, 1);
+        await _game.SetSettingAsync("Daily:HintsPerChallenge", "0");
+
+        var resumed = await _alice.StartAsync();
+
+        Assert.Equal(0, resumed.HintsRemaining);
+        Assert.Equal(0, resumed.CurrentTrack!.Hint!.HintsRemaining);
+    }
+
+    [Fact]
     public async Task Piege31_AuDemarrage_RienNEstRevele_AvantLeClic()
     {
         await _alice.ListenAsync(_session, 1, 3);

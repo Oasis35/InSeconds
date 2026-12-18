@@ -1152,8 +1152,9 @@
       "warning": {
         "purge": "Les défis sans partie depuis plus de ce délai seront supprimés avec leurs parties à la purge de la nuit, sans retour possible.",
         "liveRules": "S'applique aussi aux parties déjà commencées aujourd'hui : les scores d'une même journée ne seront plus tous calculés pareil.",
-        "youtube": "Fermé plus de 30 jours, cet interrupteur arrête la revérification des clips, que YouTube exige avant 30 jours.",
-        "suggestionIndex": "Fermé, toute la recherche de réponses repasse par Deezer : plus d'appels sur le quota partagé."
+        "liveHints": "S'applique aussi aux parties déjà commencées aujourd'hui : le stock et le niveau des indices changent en cours de journée.",
+        "youtube": "S'il est fermé plus de 30 jours, les clips ne sont plus revérifiés, ce que YouTube exige avant 30 jours.",
+        "suggestionIndex": "S'il est fermé, toute la recherche de réponses repasse par Deezer : plus d'appels sur le quota partagé."
       },
       "domain": {
         "deezer": "Deezer",
