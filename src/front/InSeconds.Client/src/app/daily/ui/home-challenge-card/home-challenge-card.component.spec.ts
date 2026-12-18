@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Streak } from '../../domain/streak';
 import { HomeChallengeCardComponent } from './home-challenge-card.component';
 
@@ -45,12 +45,19 @@ describe('HomeChallengeCardComponent', () => {
     expect(q('welcome-target')).toBeNull();
   });
 
-  it('sans record : la médiane d’hier ; sans rien : aucune ligne, ni rangée de chiffres', () => {
+  it('sans record : la médiane d’hier ; sans rien : aucune ligne, ni ligne d’état', () => {
     expect(render({ yesterdayMedian: 1840 }).q('welcome-target')?.textContent).toMatch(/1\s840/);
     const empty = render();
     expect(empty.q('welcome-record')).toBeNull();
     expect(empty.q('welcome-target')).toBeNull();
-    expect(empty.element.querySelector('.border-t')).toBeNull();
+    expect(empty.q('home-status')).toBeNull();
+  });
+
+  it('le record (ou la médiane) et le temps qui reste tiennent sur une seule ligne d’état', () => {
+    const { q } = render({ bestScore: 5000, remaining: { unit: 'hours', value: 6 } });
+    const status = q('home-status');
+    expect(status?.contains(q('welcome-record'))).toBe(true);
+    expect(status?.contains(q('home-remaining'))).toBe(true);
   });
 
   it('la tuile du jour porte le jour et le numéro, et la date en toutes lettres pour les lecteurs d’écran', () => {
@@ -97,10 +104,31 @@ describe('HomeChallengeCardComponent', () => {
     expect(render().q('home-abandon')).toBeNull();
   });
 
+  describe('une phrase au-dessus du bouton', () => {
+    const phrases = (q: (id: string) => Element | null) => ['home-line', 'welcome-how-to', 'home-ready'].filter(id => q(id) !== null);
+
+    it('toujours une, et une seule, quand la partie est à jouer', () => {
+      expect(phrases(render({ firstGame: true }).q)).toEqual(['welcome-how-to']);
+      expect(phrases(render().q)).toEqual(['home-ready']);
+      expect(phrases(render({ recap: { yesterdayScore: 2300, averageScore: 2000, weekGames: 6, weekFirstStepFound: 0 } }).q)).toEqual(['home-line']);
+      expect(phrases(render({ recap: { yesterdayScore: 2000, averageScore: 2000, weekGames: 6, weekFirstStepFound: 0 } }).q)).toEqual(['home-ready']);
+    });
+
+    it('la phrase simple a ses deux variantes dans les traductions', () => {
+      expect(render().q('home-ready')?.textContent).toMatch(/daily\.homeCard\.ready\.[01]/);
+    });
+
+    it('partie en pause : ni phrase ni ligne d\'état, l\'avancement est dans l\'en-tête', () => {
+      const { q } = render({ completedCount: 2, bestScore: 5000, remaining: { unit: 'hours', value: 6 } });
+      expect(phrases(q.bind(null))).toEqual([]);
+      expect(q('home-status')).toBeNull();
+    });
+  });
+
   describe('accueil d\'un habitué', () => {
     const RECAP = { yesterdayScore: 2300, averageScore: 2000, weekGames: 6, weekFirstStepFound: 0 };
 
-    it('une phrase sur lui, et le libellé du bouton y répond ; son record et le temps restant sont dans la rangée du bas', () => {
+    it('une phrase sur lui, et le libellé du bouton y répond ; son record et le temps restant sont dans la ligne d’état', () => {
       const { q } = render({ recap: RECAP, remaining: { unit: 'hours', value: 5 }, bestScore: 4000 });
       expect(q('home-line')?.textContent).toContain('daily.homeLine.above');
       expect(q('home-start')?.textContent).toContain('daily.homeLine.above');
@@ -110,6 +138,26 @@ describe('HomeChallengeCardComponent', () => {
 
     it('la règle ne s\'affiche pas pour un habitué', () => {
       expect(render({ recap: RECAP }).q('welcome-how-to')).toBeNull();
+    });
+
+    it('le chiffre d\'un mauvais hier n\'est pas mis en ambre, celui d\'un bon hier si', () => {
+      const valueColor = (yesterdayScore: number): string => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+        const translate = TestBed.inject(TranslateService);
+        const phrase = { '0': { phrase: '§ hier' }, '1': { phrase: '§ hier' } };
+        translate.setTranslation('fr', { daily: { homeLine: { below: phrase, above: phrase } } });
+        translate.use('fr');
+        const fixture = TestBed.createComponent(HomeChallengeCardComponent);
+        fixture.componentRef.setInput('trackCount', 5);
+        fixture.componentRef.setInput('linked', true);
+        fixture.componentRef.setInput('recap', { ...RECAP, yesterdayScore, averageScore: 2000 });
+        fixture.detectChanges();
+        const value = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="home-line"] b') as HTMLElement;
+        return value.style.color;
+      };
+      expect(valueColor(900)).toContain('--text-hi');
+      expect(valueColor(3000)).toContain('--color-accent-3');
     });
 
     it('rien à dire : le libellé par défaut, sans phrase', () => {

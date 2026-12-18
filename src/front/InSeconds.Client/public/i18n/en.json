@@ -1679,6 +1679,10 @@
       "left": {
         "one": "left",
         "other": "left"
+      },
+      "ready": {
+        "0": "Every second of listening costs you points.",
+        "1": "Not sure? Listen longer, but it costs points."
       }
     },
     "resume": {
