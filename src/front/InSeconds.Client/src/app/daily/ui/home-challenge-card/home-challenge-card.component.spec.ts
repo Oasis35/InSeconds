@@ -33,10 +33,10 @@ describe('HomeChallengeCardComponent', () => {
     expect(render().q('home-challenge')?.classList).toContain('tube-amber');
   });
 
-  it('le bloc de l\'accueil d\'avant : « Blind test du jour » puis le nombre de morceaux', () => {
+  it('« Blind test du jour » puis le nombre de morceaux, en texte', () => {
     const { element } = render();
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('daily.welcome.title');
-    expect(element.textContent).toContain('daily.welcome.subtitle');
+    expect(element.textContent).toContain('daily.homeCard.tracks');
   });
 
   it('le record du joueur passe avant la médiane des autres', () => {
@@ -45,25 +45,35 @@ describe('HomeChallengeCardComponent', () => {
     expect(q('welcome-target')).toBeNull();
   });
 
-  it('sans record : la médiane d’hier ; sans rien : aucune ligne', () => {
+  it('sans record : la médiane d’hier ; sans rien : aucune ligne, ni rangée de chiffres', () => {
     expect(render({ yesterdayMedian: 1840 }).q('welcome-target')?.textContent).toMatch(/1\s840/);
     const empty = render();
     expect(empty.q('welcome-record')).toBeNull();
     expect(empty.q('welcome-target')).toBeNull();
+    expect(empty.element.querySelector('.border-t')).toBeNull();
   });
 
-  it('sans temps donné : pas de « plus que » ; la date est dans la carte', () => {
+  it('la tuile du jour porte le jour et le numéro, et la date en toutes lettres pour les lecteurs d’écran', () => {
+    const { q } = render({ dateLabel: 'vendredi 18 décembre', dayTile: { weekday: 'ven.', day: '18' } });
+    expect(q('welcome-date')?.textContent).toContain('ven.');
+    expect(q('welcome-date')?.textContent).toContain('18');
+    expect(q('welcome-date')?.getAttribute('aria-label')).toBe('vendredi 18 décembre');
+    expect(render().q('welcome-date')).toBeNull();
+  });
+
+  it('sans temps donné : pas de compte à rebours', () => {
     expect(render().q('home-remaining')).toBeNull();
-    expect(render({ dateLabel: 'vendredi 13 novembre' }).q('welcome-date')?.textContent).toContain('vendredi 13 novembre');
   });
 
-  it('le temps qui reste : en heures, en minutes sous une heure', () => {
-    expect(render({ remaining: { unit: 'hours', value: 6 } }).q('home-remaining')?.textContent).toContain('daily.home.remainingHours');
-    expect(render({ remaining: { unit: 'minutes', value: 40 } }).q('home-remaining')?.textContent).toContain('daily.home.remainingMinutes');
+  it('le temps qui reste : en heures, en minutes sous une heure, « restante » au singulier', () => {
+    expect(render({ remaining: { unit: 'hours', value: 6 } }).q('home-remaining')?.textContent).toContain('daily.homeCard.leftHours');
+    expect(render({ remaining: { unit: 'minutes', value: 40 } }).q('home-remaining')?.textContent).toContain('daily.homeCard.leftMinutes');
+    expect(render({ remaining: { unit: 'hours', value: 6 } }).q('home-remaining')?.textContent).toContain('daily.homeCard.left.other');
+    expect(render({ remaining: { unit: 'minutes', value: 1 } }).q('home-remaining')?.textContent).toContain('daily.homeCard.left.one');
   });
 
   it('la règle en une phrase, seulement pour qui n’a jamais joué', () => {
-    expect(render({ firstGame: true }).q('welcome-how-to')?.textContent).toContain('daily.welcome.howTo');
+    expect(render({ firstGame: true }).q('welcome-how-to')?.textContent).toContain('daily.homeCard.rule');
     expect(render().q('welcome-how-to')).toBeNull();
     expect(render({ firstGame: true, completedCount: 2 }).q('welcome-how-to')).toBeNull();
   });
@@ -90,12 +100,16 @@ describe('HomeChallengeCardComponent', () => {
   describe('accueil d\'un habitué', () => {
     const RECAP = { yesterdayScore: 2300, averageScore: 2000, weekGames: 6, weekFirstStepFound: 0 };
 
-    it('une phrase sur lui, et le libellé du bouton y répond ; plus de « plus que 5 h » ni de score à battre', () => {
+    it('une phrase sur lui, et le libellé du bouton y répond ; son record et le temps restant sont dans la rangée du bas', () => {
       const { q } = render({ recap: RECAP, remaining: { unit: 'hours', value: 5 }, bestScore: 4000 });
       expect(q('home-line')?.textContent).toContain('daily.homeLine.above');
       expect(q('home-start')?.textContent).toContain('daily.homeLine.above');
-      expect(q('home-remaining')).toBeNull();
-      expect(q('welcome-record')).toBeNull();
+      expect(q('home-remaining')).not.toBeNull();
+      expect(q('welcome-record')?.textContent).toMatch(/4\s000/);
+    });
+
+    it('la règle ne s\'affiche pas pour un habitué', () => {
+      expect(render({ recap: RECAP }).q('welcome-how-to')).toBeNull();
     });
 
     it('rien à dire : le libellé par défaut, sans phrase', () => {

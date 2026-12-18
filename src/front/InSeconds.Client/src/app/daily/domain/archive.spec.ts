@@ -1,4 +1,4 @@
-import { ArchiveDay, ArchiveTrack, artistsSummary, formatGameDate, isDateText, mostMissedPosition } from './archive';
+import { ArchiveDay, ArchiveTrack, artistsSummary, formatGameDate, gameDayTile, isDateText, mostMissedPosition } from './archive';
 
 const ARCHIVE_TRACK = (position: number, over: Partial<ArchiveTrack> = {}): ArchiveTrack => ({
   position, artist: `Artiste ${position}`, title: `Titre ${position}`, releaseYear: null, deezerTrackId: position, coverUrl: null,
@@ -40,5 +40,11 @@ describe('archive (domaine)', () => {
     expect(formatGameDate('2026-10-21', 'fr')).toBe('21 octobre 2026');
     expect(formatGameDate('2026-10-21', 'fr', 'weekday')).toBe('mercredi 21 octobre');
     expect(formatGameDate('2026-10-21', 'en')).toBe('21 October 2026');
+  });
+
+  it('la tuile du jour : le jour de la semaine abrégé et le numéro, dans la langue, en UTC', () => {
+    expect(gameDayTile('2026-12-18', 'fr')).toEqual({ weekday: 'ven.', day: '18' });
+    expect(gameDayTile('2026-12-18', 'en')).toEqual({ weekday: 'Fri', day: '18' });
+    expect(gameDayTile('2026-01-01', 'fr').day).toBe('1');
   });
 });
