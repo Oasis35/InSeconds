@@ -111,6 +111,10 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
     [InlineData("Catalogue:Refresh:BatchDelay", "0.5", true)]
     [InlineData("Deezer:PreviewMinRemainingMinutes", "13", false)]
     [InlineData("Deezer:PreviewMinRemainingMinutes", "12", true)]
+    [InlineData("Deezer:RequestsPerWindow", "4", false)]
+    [InlineData("Deezer:RequestsPerWindow", "5", true)]
+    [InlineData("Deezer:MaxQueuedRequests", "4", false)]
+    [InlineData("Deezer:MaxQueuedRequests", "5", true)]
     public async Task LesBornesResserrees_DeLEcran_SontRefuseesEtAcceptees(string key, string json, bool accepted)
     {
         var response = await PutAsync(key, json);

@@ -82,20 +82,23 @@ public class DeezerMetricsTests : IDisposable
     [Fact]
     public async Task Budget_CompteChaqueIssue_PasseEnFileOuRefuse()
     {
-        var options = new DeezerOptions { RequestsPerWindow = 1, MaxQueuedRequests = 1, RequestWindowSeconds = 1 };
+        const int permits = DeezerOptions.MinRequestsPerWindow;
+        const int queue = DeezerOptions.MinMaxQueuedRequests;
+        var options = new DeezerOptions { RequestsPerWindow = permits, MaxQueuedRequests = queue, RequestWindowSeconds = 2 };
         using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(options), _metrics);
 
-        Assert.True(await budget.TryAcquireAsync(Ct));
-        var queued = budget.TryAcquireAsync(Ct).AsTask();
+        for (var i = 0; i < permits; i++)
+            Assert.True(await budget.TryAcquireAsync(Ct));
+        var queued = Enumerable.Range(0, queue).Select(_ => budget.TryAcquireAsync(Ct).AsTask()).ToList();
         Assert.False(await budget.TryAcquireAsync(Ct));
-        Assert.True(await queued.WaitAsync(TimeSpan.FromSeconds(5), Ct));
+        Assert.All(await Task.WhenAll(queued).WaitAsync(TimeSpan.FromSeconds(10), Ct), Assert.True);
 
-        Assert.Equal(1, Count(DeezerMetrics.RequestsName, DeezerMetrics.Passed));
-        Assert.Equal(1, Count(DeezerMetrics.RequestsName, DeezerMetrics.Queued));
+        Assert.Equal(permits, Count(DeezerMetrics.RequestsName, DeezerMetrics.Passed));
+        Assert.Equal(queue, Count(DeezerMetrics.RequestsName, DeezerMetrics.Queued));
         Assert.Equal(1, Count(DeezerMetrics.RequestsName, DeezerMetrics.Refused));
-        // L'attente de l'appel mis en file est mesurée, et elle seule.
+        // L'attente des appels mis en file est mesurée, et elle seule : une mesure par appel en file.
         lock (_measurements)
-            Assert.Single(_measurements, m => m.Instrument == DeezerMetrics.BudgetWaitName);
+            Assert.Equal(queue, _measurements.Count(m => m.Instrument == DeezerMetrics.BudgetWaitName));
     }
 
     [Fact]
