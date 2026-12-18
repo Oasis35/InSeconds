@@ -1681,8 +1681,8 @@
         "other": "restantes"
       },
       "ready": {
-        "0": "Les morceaux du jour sont prêts.",
-        "1": "Nouveau jour, nouveaux morceaux à trouver."
+        "0": "Chaque seconde d’écoute te coûte des points.",
+        "1": "Un doute ? Écoute plus longtemps, mais ça coûte des points."
       }
     },
     "resume": {

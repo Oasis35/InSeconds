@@ -53,17 +53,17 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           <div class="mt-4 border-t pt-3 text-center text-[15px]" style="border-color:rgb(var(--rgb-text) / 0.1);color:var(--text-muted)" data-testid="home-status">
             @if (bestScore() !== null) {
               <!-- Le record du joueur (ambre : c'est lui) ; jamais le meilleur score des autres, qui découragerait. -->
-              <span data-testid="welcome-record">{{ 'daily.welcome.record' | translate }} <b class="font-bold tabular-nums" style="color:var(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</b></span>
+              <span class="whitespace-nowrap" data-testid="welcome-record">{{ 'daily.welcome.record' | translate }} <b class="font-bold tabular-nums" style="color:var(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</b></span>
             } @else if (yesterdayMedian() !== null) {
               <!-- La médiane d'hier (violet : les autres joueurs), pour qui n'a pas encore de record. -->
-              <span data-testid="welcome-target">{{ 'daily.homeCard.target' | translate }} <b class="font-bold tabular-nums" style="color:var(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b></span>
+              <span class="whitespace-nowrap" data-testid="welcome-target">{{ 'daily.homeCard.target' | translate }} <b class="font-bold tabular-nums" style="color:var(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b></span>
             }
             @if (remaining(); as left) {
               @if (hasScore()) {
                 <span class="mx-2.5" style="color:rgb(var(--rgb-text) / 0.4)" aria-hidden="true">·</span>
               }
               <!-- Le temps qu'il reste : un compte à rebours, en cyan (le temps), au tube du compte à rebours de la carte du résultat. -->
-              <span data-testid="home-remaining">
+              <span class="whitespace-nowrap" data-testid="home-remaining">
                 <b class="text-[17px] font-semibold tabular-nums" style="font-family:var(--font-clock);color:var(--core-cyan);text-shadow:0 0 2px rgb(var(--rgb-accent-2)),0 0 9px rgb(var(--rgb-accent-2) / 0.6)">{{ (left.unit === 'hours' ? 'daily.homeCard.leftHours' : 'daily.homeCard.leftMinutes') | translate: { n: left.value } }}</b>
                 {{ (left.value === 1 ? 'daily.homeCard.left.one' : 'daily.homeCard.left.other') | translate }}
               </span>
@@ -143,7 +143,7 @@ export class HomeChallengeCardComponent {
   /** L'accueil d'un habitué : seulement pour la partie à jouer, jamais pour une partie en pause ni un premier jeu. */
   protected readonly habit = computed(() => this.recap() !== null && !this.paused() && !this.firstGame());
   protected readonly line = computed<HomeLine | null>(() =>
-    this.habit() ? homeLine({ recap: this.recap(), bestScore: this.bestScore(), streak: this.streak(), today: new Date().toISOString().slice(0, 10) }) : null);
+    this.habit() ? homeLine({ recap: this.recap(), bestScore: this.bestScore(), streak: this.streak(), today: this.today() }) : null);
   protected readonly buttonKey = computed(() => {
     if (this.paused()) return 'gameplay.resume.resume';
     const lineKey = this.line()?.buttonKey;
@@ -151,10 +151,12 @@ export class HomeChallengeCardComponent {
     return this.habit() ? 'daily.homeLine.default' : 'daily.welcome.start';
   });
 
+  /** Le jour de jeu (`aaaa-mm-jj`, UTC). */
+  private readonly today = computed(() => new Date().toISOString().slice(0, 10));
   /** Un chiffre à montrer à côté du temps : le record, sinon la médiane d'hier. */
   protected readonly hasScore = computed(() => this.bestScore() !== null || this.yesterdayMedian() !== null);
   /** La phrase simple d'un joueur qui n'a ni règle à lire ni situation à dire : une variante par jour de jeu. */
-  protected readonly readyKey = computed(() => `daily.homeCard.ready.${dayVariant(new Date().toISOString().slice(0, 10))}`);
+  protected readonly readyKey = computed(() => `daily.homeCard.ready.${dayVariant(this.today())}`);
   protected readonly paused = computed(() => this.completedCount() !== null);
   protected readonly progressKey = computed(() => `gameplay.resume.progress.${(this.completedCount() ?? 0) <= 1 ? 'one' : 'other'}`);
   protected readonly isProtected = computed(() => isStreakProtected(this.streak(), this.linked()));

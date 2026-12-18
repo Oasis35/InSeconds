@@ -45,7 +45,7 @@ describe('HomeChallengeCardComponent', () => {
     expect(q('welcome-target')).toBeNull();
   });
 
-  it('sans record : la médiane d’hier ; sans rien : aucune ligne, ni rangée de chiffres', () => {
+  it('sans record : la médiane d’hier ; sans rien : aucune ligne, ni ligne d’état', () => {
     expect(render({ yesterdayMedian: 1840 }).q('welcome-target')?.textContent).toMatch(/1\s840/);
     const empty = render();
     expect(empty.q('welcome-record')).toBeNull();
@@ -128,7 +128,7 @@ describe('HomeChallengeCardComponent', () => {
   describe('accueil d\'un habitué', () => {
     const RECAP = { yesterdayScore: 2300, averageScore: 2000, weekGames: 6, weekFirstStepFound: 0 };
 
-    it('une phrase sur lui, et le libellé du bouton y répond ; son record et le temps restant sont dans la rangée du bas', () => {
+    it('une phrase sur lui, et le libellé du bouton y répond ; son record et le temps restant sont dans la ligne d’état', () => {
       const { q } = render({ recap: RECAP, remaining: { unit: 'hours', value: 5 }, bestScore: 4000 });
       expect(q('home-line')?.textContent).toContain('daily.homeLine.above');
       expect(q('home-start')?.textContent).toContain('daily.homeLine.above');
