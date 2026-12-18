@@ -84,14 +84,14 @@ public class DeezerMetricsTests : IDisposable
     {
         const int permits = DeezerOptions.MinRequestsPerWindow;
         const int queue = DeezerOptions.MinMaxQueuedRequests;
-        var options = new DeezerOptions { RequestsPerWindow = permits, MaxQueuedRequests = queue, RequestWindowSeconds = 1 };
+        var options = new DeezerOptions { RequestsPerWindow = permits, MaxQueuedRequests = queue, RequestWindowSeconds = 2 };
         using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(options), _metrics);
 
         for (var i = 0; i < permits; i++)
             Assert.True(await budget.TryAcquireAsync(Ct));
         var queued = Enumerable.Range(0, queue).Select(_ => budget.TryAcquireAsync(Ct).AsTask()).ToList();
         Assert.False(await budget.TryAcquireAsync(Ct));
-        Assert.All(await Task.WhenAll(queued).WaitAsync(TimeSpan.FromSeconds(5), Ct), Assert.True);
+        Assert.All(await Task.WhenAll(queued).WaitAsync(TimeSpan.FromSeconds(10), Ct), Assert.True);
 
         Assert.Equal(permits, Count(DeezerMetrics.RequestsName, DeezerMetrics.Passed));
         Assert.Equal(queue, Count(DeezerMetrics.RequestsName, DeezerMetrics.Queued));

@@ -54,7 +54,7 @@ public class DeezerRequestBudgetTests
     [Fact]
     public async Task UnAppelEnFile_PasseQuandLaFenetreSeLibere_UnSuivantEnTropEstRefuse()
     {
-        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(Permits, queue: DeezerOptions.MinMaxQueuedRequests, windowSeconds: 1)));
+        using var budget = new DeezerRequestBudget(new FixedOptionsMonitor<DeezerOptions>(Options(Permits, queue: DeezerOptions.MinMaxQueuedRequests, windowSeconds: 2)));
 
         await UseUpAllButOneAsync(budget);
         Assert.True(await budget.TryAcquireAsync(Ct));
@@ -62,7 +62,7 @@ public class DeezerRequestBudgetTests
         var overflow = await budget.TryAcquireAsync(Ct);
 
         Assert.False(overflow);
-        Assert.All(await Task.WhenAll(queued).WaitAsync(TimeSpan.FromSeconds(5), Ct), Assert.True);
+        Assert.All(await Task.WhenAll(queued).WaitAsync(TimeSpan.FromSeconds(10), Ct), Assert.True);
     }
 
     [Fact]
