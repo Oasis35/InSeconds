@@ -9,6 +9,17 @@
 - [ ] **Fin de la reprise des anciens cookies** (#237, vers le 14/01/2027) - `legacy_tokens`, `LegacyCookieTransitionMiddleware`, anciennes clés Data Protection non chiffrées
 - [ ] **Petites dettes du front** - clés i18n de l'admin qui ne servent plus ; formats de date numériques qui ne suivent pas la langue
 
+## Playlists : rafraîchissement universel
+
+Étude du 20/12/2026, rien codé tant que Clément n'a pas donné son go. Aujourd'hui seules les playlists Deezer pures sont vérifiées, réchauffées et comptées ; Spotify et les playlists faites à la main n'ont rien, et l'extrait d'un titre n'est jamais revérifié titre par titre.
+
+- [ ] **A1 Pool normalisé** - état jouable / muet / inconnu de chaque titre, contrôle des extraits d'un pool stocké dans la file existante (`playlist_pool_additions` : `preview_state`, `preview_checked_at`), tirage qui écarte les muets sans appeler Deezer, muet vu au jeu marqué
+- [ ] **A2 Port et vérification universels** - registre d'adaptateurs de source (Deezer, Spotify), empreinte Spotify par une lecture de page, plus de filtre sur la source dans la réservation et le réchauffage, `GET /api/playlists/mine` étendu (jouables, muets, annoncés ; « nouveaux » en jouables)
+- [ ] **A3 Ordonnanceur** - fraîcheur adaptative par playlist, budget et interrupteur par adaptateur, compteurs par origine au tableau Grafana « Activité »
+- [ ] **A4 Front** - « N jouables sur M » pour toutes les origines, pastille et panneau des titres sans extrait
+- [ ] **A5 Cache de la liste Spotify convertie** - le ▶ d'une playlist Spotify n'attend plus la conversion
+- [ ] Ajouter un service (YouTube Music, Tidal) = un adaptateur de lecture, l'apparieur Deezer est partagé
+
 ## Rétention & engagement
 
 > Inspiré des mécaniques Wordle / Heardle / NYT Connections. Priorité décroissante.
