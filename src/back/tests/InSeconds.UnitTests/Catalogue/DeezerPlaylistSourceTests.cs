@@ -74,17 +74,30 @@ public class DeezerPlaylistSourceTests
     }
 
     [Fact]
-    public async Task Read_ATrackTheListSaysPlayable_ButHasASubstitution_IsReplacedInPlace_WithItsMarker()
+    public async Task Read_ATrackTheListSaysPlayable_KeepsItsOriginal_EvenWithAnActiveSubstitution()
     {
-        // Le jeu a vu muet un titre que la liste en cache disait jouable : son remplacement prend sa place, au même rang.
+        // L'extrait de l'original est revenu : la liste le donne avec extrait, l'original passe avant le remplacement.
         var lists = new FakeLists { Tracks = [Track(1), Track(2), Track(3)] };
         var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 22) } };
 
         var found = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
 
-        Assert.Equal([1L, 22L, 3L], found.Tracks.Select(t => t.DeezerTrackId));
-        Assert.Equal(new TrackSubstitution(2, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion), found.Tracks[1].Substitution);
-        Assert.Null(found.Tracks[0].Substitution);
+        Assert.Equal([1L, 2L, 3L], found.Tracks.Select(t => t.DeezerTrackId));
+        Assert.All(found.Tracks, t => Assert.Null(t.Substitution));
+        Assert.Equal(0, substitutions.ApplyCalls);
+    }
+
+    [Fact]
+    public async Task Read_AMutedTrackWithASubstitution_IsReplacedAtTheEnd_WithItsMarker()
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null), Track(3)] };
+        var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 22) } };
+
+        var found = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal([1L, 3L, 22L], found.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal(new TrackSubstitution(2, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion), found.Tracks[2].Substitution);
+        Assert.Equal(1, substitutions.ApplyCalls);
     }
 
     private sealed class FakeSubstitutions : ITrackSubstitutions

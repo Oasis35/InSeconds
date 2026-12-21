@@ -150,18 +150,18 @@ public sealed class DeezerPlaylistSource(
     }
 
     /// <summary>
-    /// La playlist telle que les modes la tirent : chaque titre qui a une version jouable (<see cref="ITrackSubstitutions"/>, réglage ouvert) est remplacé par elle (muet de la
-    /// liste, ou titre que la liste disait jouable et que le jeu a vu muet depuis), sans doublon avec un jouable de la liste, et ne compte plus parmi les muets ; les muets qui
-    /// n'en ont pas sont mis en file pour qu'on en cherche une en arrière-plan. Rien ici n'attend Deezer : seulement la table des remplacements, en base (le ▶ d'une liste en cache reste instantané).
+    /// La playlist telle que les modes la tirent : seul un titre que la liste donne **sans extrait** est remplacé par sa version jouable (<see cref="ITrackSubstitutions"/>, réglage
+    /// ouvert), sans doublon avec un jouable de la liste, et ne compte plus parmi les muets ; ceux qui n'en ont pas sont mis en file pour qu'on en cherche une en arrière-plan.
+    /// **L'original passe avant** : un titre que la liste donne avec extrait n'est jamais remplacé, même s'il l'a déjà été (son extrait est revenu : on reprend l'original).
+    /// Rien ici n'attend Deezer : seulement la table des remplacements, en base (le ▶ d'une liste en cache reste instantané), et aucune lecture quand rien n'est muet.
     /// </summary>
     private async Task<PlaylistContent> ToContentAsync(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks, CancellationToken ct)
     {
         var content = ToContent(info, tracks);
-        if (substitutions is null)
+        if (substitutions is null || content.Silent is not { Count: > 0 } silent)
             return content;
 
-        var silent = content.Silent ?? [];
-        var applied = await substitutions.ApplyAsync([.. content.Tracks.Concat(silent).Select(t => t.DeezerTrackId)], ct);
+        var applied = await substitutions.ApplyAsync([.. silent.Select(t => t.DeezerTrackId)], ct);
         var silentIds = silent.Select(t => t.DeezerTrackId).ToHashSet();
         var pending = tracks
             .Where(t => silentIds.Contains(t.DeezerTrackId) && !applied.ContainsKey(t.DeezerTrackId))
@@ -173,13 +173,13 @@ public sealed class DeezerPlaylistSource(
         if (applied.Count == 0)
             return content;
 
-        var replaced = PlaylistSubstitutions.Replace(content.Tracks, applied);
-        var present = replaced.Select(t => t.DeezerTrackId).ToHashSet();
-        replaced.AddRange(silent
+        var present = content.Tracks.Select(t => t.DeezerTrackId).ToHashSet();
+        var replacements = silent
             .Where(t => applied.ContainsKey(t.DeezerTrackId))
             .Select(t => applied[t.DeezerTrackId].ToPlaylistTrack())
-            .Where(t => present.Add(t.DeezerTrackId)));
-        return content with { Tracks = replaced, Silent = [.. silent.Where(t => !applied.ContainsKey(t.DeezerTrackId))] };
+            .Where(t => present.Add(t.DeezerTrackId))
+            .ToList();
+        return content with { Tracks = [.. content.Tracks, .. replacements], Silent = [.. silent.Where(t => !applied.ContainsKey(t.DeezerTrackId))] };
     }
 
     private PlaylistContent ToContent(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks)
