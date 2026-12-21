@@ -231,7 +231,7 @@ public static class PoolPreviewChecks
         var now = time.GetUtcNow();
         await pool.RecordPreviewStatesAsync(check.CreatorId, playlistId, playable, silent, unanswered, now, now - RecheckAfter + RetryAfter, ct);
         await challenges.NoteSilentTracksAsync(check.CreatorId, playlistId, silent, playable, now, ct);
-        // Les nouveaux muets du pool : une version jouable est cherchée en arrière-plan (réglage fermé : rien).
+        // Les nouveaux muets du pool : une version jouable est cherchée en arrière-plan.
         if (silent.Count > 0)
         {
             var rows = await pool.ListAsync(check.CreatorId, playlistId, ct);

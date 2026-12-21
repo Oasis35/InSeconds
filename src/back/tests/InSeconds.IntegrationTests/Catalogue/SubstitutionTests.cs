@@ -98,6 +98,48 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Piege16_DeezerSansReponseAuMilieuDesLots_ArreteToutLaBoucle()
+    {
+        await StartAsync(new Dictionary<string, string>
+        {
+            ["Catalogue:Substitution:MaxPerBackgroundRun"] = "2",
+            ["Catalogue:Substitution:BatchPauseSeconds"] = "0",
+        });
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+        _finder.UnavailableFromCall = 3;
+        var muets = Enumerable.Range(0, 6).Select(i => Muet with { OriginalDeezerTrackId = 100 + i }).ToList();
+
+        await InScope(async sp =>
+        {
+            await ResolveSubstitutionsHandler.Handle(
+                new ResolveSubstitutions(muets, SubstitutionOrigin.HandMade), sp.GetRequiredService<SubstitutionResolver>(),
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct);
+            return 0;
+        });
+
+        Assert.Equal(3, _finder.Calls);
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task LesLotsParDefaut_TraitentPlusDeCentTitresSansPlafond()
+    {
+        await StartAsync(new Dictionary<string, string> { ["Catalogue:Substitution:BatchPauseSeconds"] = "0" });
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+        var muets = Enumerable.Range(0, 250).Select(i => Muet with { OriginalDeezerTrackId = 1000 + i }).ToList();
+
+        await InScope(async sp =>
+        {
+            await ResolveSubstitutionsHandler.Handle(
+                new ResolveSubstitutions(muets, SubstitutionOrigin.HandMade), sp.GetRequiredService<SubstitutionResolver>(),
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct);
+            return 0;
+        });
+
+        Assert.Equal(250, _finder.Calls);
+    }
+
+    [Fact]
     public async Task Piege16_DeezerSansReponse_NeCreeRienEtArreteLePassage()
     {
         _finder.Answer = new PlayableVersionLookup.Unavailable();
@@ -321,9 +363,14 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
 
         public int Calls { get; private set; }
 
+        /// <summary>À partir de cet appel (1 pour le premier), Deezer ne répond plus ; 0 : toujours <see cref="Answer"/>.</summary>
+        public int UnavailableFromCall { get; set; }
+
         public Task<PlayableVersionLookup> FindAsync(PlayableVersionQuery original, CancellationToken ct = default)
         {
             Calls++;
+            if (UnavailableFromCall > 0 && Calls >= UnavailableFromCall)
+                return Task.FromResult<PlayableVersionLookup>(new PlayableVersionLookup.Unavailable());
             return Task.FromResult(Answer);
         }
     }

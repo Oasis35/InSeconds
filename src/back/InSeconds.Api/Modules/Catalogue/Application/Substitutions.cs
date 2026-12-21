@@ -159,14 +159,18 @@ public static class ResolveSubstitutionsHandler
     public static async Task Handle(ResolveSubstitutions message, SubstitutionResolver resolver, IOptionsMonitor<SubstitutionOptions> options, CancellationToken ct)
     {
         var pending = message.Requests;
+        var previousLeft = int.MaxValue;
         while (true)
         {
             var settings = options.CurrentValue;
             var batch = settings.EffectiveMaxPerBackgroundRun;
             var result = await resolver.ResolveAsync(pending, message.Origin, batch, ct);
             // Chaque lot relit la table et la mémoire des « sans version » : les titres déjà traités n'y repassent pas.
-            if (result.Unavailable || result.Left == 0 || result.Handled == 0)
+            // Garde-fou : un lot qui ne fait pas baisser le reste (la mémoire des « sans version » vidée, un ajout refusé par la base) arrête la boucle, jamais de tour de plus pour rien.
+            if (result.Unavailable || result.Left == 0 || result.Handled == 0 || result.Left >= previousLeft)
                 return;
+
+            previousLeft = result.Left;
 
             if (settings.EffectiveBatchPauseSeconds > 0)
                 await Task.Delay(TimeSpan.FromSeconds(settings.EffectiveBatchPauseSeconds), ct);
