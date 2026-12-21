@@ -220,7 +220,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
         long[] silentIds = [.. silent], playableIds = [.. playable];
         var mine = db.Set<ChallengeTrack>().Where(t => db.Set<Challenge>().Any(c => c.Id == t.ChallengeId && c.CreatorId == creatorId && c.PlaylistId == playlistId));
         if (silentIds.Length > 0)
-            await mine.Where(t => silentIds.Contains(t.DeezerTrackId)).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, now), ct);
+            await mine.Where(t => silentIds.Contains(t.DeezerTrackId) && t.SilentNotedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, now), ct);
         if (playableIds.Length > 0)
             await mine.Where(t => playableIds.Contains(t.DeezerTrackId) && t.SilentNotedAt != null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
     }

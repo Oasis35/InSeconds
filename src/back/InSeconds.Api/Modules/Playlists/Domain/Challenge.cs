@@ -169,7 +169,7 @@ public sealed class ChallengeTrack
     public string? CoverUrl { get; private set; }
 
     /// <summary>
-    /// Quand Deezer a dit pour la dernière fois que ce morceau n'a plus d'extrait ; <c>null</c> s'il n'a jamais été noté muet, ou s'il est redevenu jouable. Ne bloque rien (le défi
+    /// Quand Deezer a dit pour la première fois (depuis qu'il était jouable) que ce morceau n'a plus d'extrait ; <c>null</c> s'il n'a jamais été noté muet, ou s'il est redevenu jouable. Ne bloque rien (le défi
     /// est figé, le joueur passe le titre) : sert seulement à prévenir le créateur.
     /// </summary>
     public DateTimeOffset? SilentNotedAt { get; private set; }
@@ -287,7 +287,7 @@ public interface IChallengeStore
     Task<PlaylistProgress> ProgressOfCreatorAsync(Guid creatorId, long playlistId, int excludedChallengeId, CancellationToken ct);
 
     /// <summary>
-    /// Note l'état des extraits dans les défis de ce créateur sur cette playlist : <paramref name="silent"/> (Deezer dit sans extrait) reçoivent la date, <paramref name="playable"/>
+    /// Note l'état des extraits dans les défis de ce créateur sur cette playlist : <paramref name="silent"/> (Deezer dit sans extrait) reçoivent la date (celle de la première fois : elle n'est pas réécrite), <paramref name="playable"/>
     /// (une adresse est revenue) la perdent. Un morceau sur lequel Deezer n'a pas répondu n'est dans aucune des deux listes (piège 16). Écriture immédiate.
     /// </summary>
     Task NoteSilentTracksAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> playable, DateTimeOffset now, CancellationToken ct);
