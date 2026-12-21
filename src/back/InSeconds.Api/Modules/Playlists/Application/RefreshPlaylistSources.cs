@@ -64,7 +64,7 @@ public static class PlaylistRefreshClaims
     public static async Task<IReadOnlyList<long>> ClaimAsync(
         IReadOnlyCollection<long> playlistIds, int max, IPlaylistSourceStore sources, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
     {
-        if (!rules.RefreshEnabled || playlistIds.Count == 0)
+        if (playlistIds.Count == 0)
             return [];
         var granted = backlog.TryReserve(max, rules.RefreshQueueMax);
         if (granted == 0)
@@ -113,14 +113,6 @@ public static class RefreshPlaylistSourceHandler
             }
 
             var origin = command.OriginReference is null ? PlaylistsMetrics.Deezer : PlaylistsMetrics.Spotify;
-            // L'interrupteur d'une source fermé : rien n'est lu, la ligne est libérée et reprendra quand il rouvrira ; les autres sources ne sont pas touchées.
-            if (command.OriginReference is not null && !rules.SpotifyRefreshEnabled)
-            {
-                await store.RecordUnavailableAsync(command.PlaylistId, time.GetUtcNow() + rules.SpotifyRefreshMinInterval, ct);
-                metrics.SourceChecked(origin, PlaylistsMetrics.Skipped);
-                return;
-            }
-
             var known = (await store.FindAsync([command.PlaylistId], ct)).GetValueOrDefault(command.PlaylistId);
             // Les compteurs jouables et muets d'une playlist jamais comptée sont complétés à cette occasion : « N jouables sur M » doit être vrai pour toutes.
             var needCounts = known?.PlayableTracks is null;
@@ -195,7 +187,7 @@ public static class PoolPreviewChecks
         Guid creatorId, IReadOnlyCollection<long> playlistIds, int max, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time,
         CancellationToken ct, IReadOnlySet<long>? spotifyPlaylistIds = null)
     {
-        if (!rules.RefreshEnabled || playlistIds.Count == 0)
+        if (playlistIds.Count == 0)
             return [];
         var now = time.GetUtcNow();
         List<RefreshPlaylistSource> messages = [];
