@@ -13,7 +13,8 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 /// recherches, toute la lecture est <see cref="PlaylistReading.Unavailable"/> plutôt qu'une playlist amputée à tort (piège 16).
 /// </summary>
 public sealed class SpotifyPlaylistSource(
-    ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time) : IPlaylistSourceAdapter
+    ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
+    ConvertedPlaylistCache? converted = null) : IPlaylistSourceAdapter
 {
     /// <summary>Au-delà de cette part de recherches sans réponse de Deezer, la conversion n'est pas fiable : on réessaiera plus tard.</summary>
     private const double MaxUnavailableShare = 0.2;
@@ -75,12 +76,23 @@ public sealed class SpotifyPlaylistSource(
         }
     }
 
+    /// <summary>
+    /// Une conversion déjà faite pour la même page (même empreinte des morceaux) est rendue telle quelle, sans une recherche chez Deezer ; sinon la liste est convertie, puis gardée
+    /// à la place de la précédente. L'attente d'une place (<see cref="ConversionGate"/>) ne vaut que pour une vraie conversion.
+    /// </summary>
     private async Task<PlaylistReading> ConvertAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
     {
+        var fingerprint = Fingerprint(playlist);
+        if (converted is not null && await converted.GetAsync(playlist.Id, maxTracks, ct) is { } hit && hit.Fingerprint == fingerprint)
+            return new PlaylistReading.Found(hit.Content);
+
         await ConversionGate.WaitAsync(ct);
         try
         {
-            return await ConvertGatedAsync(playlist, maxTracks, ct);
+            var (reading, complete) = await ConvertGatedAsync(playlist, maxTracks, ct);
+            if (converted is not null && complete && reading is PlaylistReading.Found done)
+                await converted.SetAsync(playlist.Id, maxTracks, new ConvertedPlaylistCache.Entry(fingerprint, done.Playlist), ct);
+            return reading;
         }
         finally
         {
@@ -88,7 +100,22 @@ public sealed class SpotifyPlaylistSource(
         }
     }
 
-    private async Task<PlaylistReading> ConvertGatedAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
+    public async Task<PlaylistReading> ReadInputCachedAsync(string input, int maxTracks, CancellationToken ct) =>
+        SpotifyPlaylistLink.TryGetId(input) is { } id ? await ReadCachedAsync(id, maxTracks, ct) : new PlaylistReading.NotAPlaylist();
+
+    /// <summary>
+    /// La dernière conversion connue, **même périmée**, sans appeler ni Spotify ni Deezer : le ▶ d'une playlist déjà lue part tout de suite ; la vérification en file la remet à jour
+    /// à côté quand la page a changé. Sans rien de gardé, la lecture ordinaire.
+    /// </summary>
+    public async Task<PlaylistReading> ReadCachedAsync(string spotifyId, int maxTracks, CancellationToken ct)
+    {
+        if (converted is not null && await converted.GetStaleAsync(spotifyId, Math.Min(maxTracks, SpotifyEmbedClient.EmbedLimit), ct) is { } hit)
+            return new PlaylistReading.Found(hit.Content);
+        return await ReadAsync(spotifyId, maxTracks, ct);
+    }
+
+    /// <summary>La conversion, et si elle est **complète** : aucune recherche chez Deezer sans réponse (piège 16). Une conversion partielle se rend mais ne se garde pas.</summary>
+    private async Task<(PlaylistReading Reading, bool Complete)> ConvertGatedAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)
     {
         var wanted = playlist.Tracks.Take(maxTracks).ToList();
         var settings = refresh.CurrentValue;
@@ -115,7 +142,7 @@ public sealed class SpotifyPlaylistSource(
         }
 
         if (wanted.Count > 0 && unavailable > wanted.Count * MaxUnavailableShare)
-            return new PlaylistReading.Unavailable();
+            return (new PlaylistReading.Unavailable(), false);
 
         var cover = catalogue.CurrentValue;
         var playable = matched
@@ -124,8 +151,8 @@ public sealed class SpotifyPlaylistSource(
             .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), cover.CoverUrl(t.CoverHash)))
             .ToList();
         // L'image de la playlist : son adresse seulement (serveur d'images de Spotify, jamais l'image), montrée en petit comme celle d'une playlist Deezer.
-        return new PlaylistReading.Found(new PlaylistContent(
-            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: playlist.CoverUrl, Origin: new PlaylistOrigin(SpotifyPlaylistLink.CanonicalLink(playlist.Id)), SourceTracks: wanted.Count, LostTracks: lost));
+        return (new PlaylistReading.Found(new PlaylistContent(
+            SpotifyPlaylistLink.StableId(playlist.Id), playlist.Title, wanted.Count, playable, CoverUrl: playlist.CoverUrl, Origin: new PlaylistOrigin(SpotifyPlaylistLink.CanonicalLink(playlist.Id)), SourceTracks: wanted.Count, LostTracks: lost)), unavailable == 0);
     }
 
     private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)

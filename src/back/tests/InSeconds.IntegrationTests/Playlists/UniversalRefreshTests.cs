@@ -173,4 +173,18 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Empty(_source.Forgotten);
     }
+
+    [Fact]
+    public async Task LeTirageDUneSpotify_LitLaDerniereListeConnue_SansLireLaSource()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
+        var created = (await (await CreateAsync(alice, SpotifyLink)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        var response = await alice.Client.PostAsync($"/api/playlists/{created.Code}/redraw", null, Ct);
+
+        // Comme une playlist Deezer : le ▶ passe par la lecture « sans attendre » (le cache de la liste convertie), jamais par la lecture ordinaire.
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Equal((1, 1), (_source.Reads, _source.CachedReads));
+    }
 }

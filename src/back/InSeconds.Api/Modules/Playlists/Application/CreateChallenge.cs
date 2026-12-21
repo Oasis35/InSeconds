@@ -229,9 +229,8 @@ public static class RedrawPlaylistChallengeEndpoint
 
         // Le ▶ n'attend jamais Deezer pour la fraîcheur : il tire dans la dernière liste connue (le cache, même périmé). La vérification en file qui la remet à jour
         // à côté se met en file dans Post, une fois le tirage accepté : un refus ne réserve rien. Les battements de l'écran la gardent à jour avant le clic.
-        var deezerPlaylist = challenge.OriginReference is null && challenge.PlaylistId > 0;
         return await ChallengeCreationFlow.LoadAsync(
-            playerId, challenge.SourceInput, permissions, store, additions, source, rules, ct, allowStale: rules.RefreshEnabled && deezerPlaylist);
+            playerId, challenge.SourceInput, permissions, store, additions, source, rules, ct, allowStale: rules.RefreshEnabled);
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
