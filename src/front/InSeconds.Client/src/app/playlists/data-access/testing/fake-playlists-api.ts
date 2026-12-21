@@ -2,7 +2,7 @@ import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../../doma
 import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
 import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
-import { AddOutcome, CreateOutcome, PlaylistsApi, PlaylistsRefusal, SearchOutcome } from '../playlists.api';
+import { AddOutcome, CreateOutcome, EditOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
@@ -104,14 +104,14 @@ export class FakePlaylistsApi {
 
   /** La liste d'une playlist faite à la main (`null` : illisible) et le résultat de l'enregistrement. */
   poolOutcome: HandMadePool | null = null;
-  editOutcome: { readonly kind: 'ok' | PlaylistsRefusal | 'error' } = { kind: 'ok' };
+  editOutcome: EditOutcome = { kind: 'ok' };
 
   handMadePool(code: string): Promise<HandMadePool | null> {
     this.calls.push(`pool:${code}`);
     return Promise.resolve(this.poolOutcome);
   }
 
-  editHandMadePool(code: string, title: string, deezerTrackIds: readonly number[]): Promise<{ readonly kind: 'ok' | PlaylistsRefusal | 'error' }> {
+  editHandMadePool(code: string, title: string, deezerTrackIds: readonly number[]): Promise<EditOutcome> {
     this.calls.push(`edit:${code}:${title.trim()}:${deezerTrackIds.join(',')}`);
     return Promise.resolve(this.editOutcome);
   }

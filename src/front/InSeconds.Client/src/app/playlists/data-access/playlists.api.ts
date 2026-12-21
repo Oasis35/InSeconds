@@ -22,6 +22,9 @@ export type SearchOutcome =
   | { readonly kind: 'ok'; readonly hits: readonly SearchHit[] }
   | { readonly kind: 'deezer_unavailable' | 'too_many_requests' | 'error' };
 
+/** L'enregistrement de la liste d'une playlist faite à la main : réussi, refusé pour une raison connue, ou en erreur. */
+export type EditOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
+
 /** L'ajout d'un morceau retrouvé au pool : réussi, ou refusé pour une raison que l'écran dit. */
 export type AddOutcome = { readonly kind: 'ok' | 'track_not_playable' | 'additions_limit_reached' | 'deezer_unavailable' | 'too_many_requests' | 'error' };
 
@@ -57,7 +60,7 @@ export class PlaylistsApi {
   }
 
   /** Remplace toute la liste d'une playlist faite à la main (et son nom si `title` n'est pas vide) ; les défis déjà envoyés ne changent pas. */
-  async editHandMadePool(code: string, title: string, deezerTrackIds: readonly number[]): Promise<{ readonly kind: 'ok' | PlaylistsRefusal | 'error' }> {
+  async editHandMadePool(code: string, title: string, deezerTrackIds: readonly number[]): Promise<EditOutcome> {
     const name = title.trim();
     try {
       await firstValueFrom(this.client.editHandMadePool(code, { title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] }));
