@@ -17,7 +17,7 @@ import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
 import { GroupAlert, blockAlerts, followedAlerts, hasAnyNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
-import { MyPlaylist, relativeDays } from '../../domain/my-playlists';
+import { MyPlaylist, staleAgo } from '../../domain/my-playlists';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
@@ -86,7 +86,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
             @for (playlist of recent(); track playlist.code) {
               <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)"
                                 [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [outline]="true"
-                                [seen]="playlist.seenTracks ?? 0" [playable]="playlist.playableTracks ?? null" [fresh]="playlist.newTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
+                                [seen]="playlist.seenTracks ?? 0" [playable]="playlist.playableTracks ?? null" [fresh]="playlist.newTracks ?? null" [currentPlayable]="playlist.currentPlayableTracks ?? null" [silent]="playlist.silentTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
             }
           </div>
           @if (adding()) {
@@ -295,7 +295,7 @@ export class PlaylistsHomeEntryComponent {
   }
 
   protected agoOf(playlist: MyPlaylist): string {
-    return relativeDays(playlist.lastActivityAt, new Date(), this.language.current());
+    return staleAgo(playlist.lastActivityAt, new Date(), this.language.current());
   }
 
   protected stateOf(playlist: MyPlaylist): PlaylistRowState {
