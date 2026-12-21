@@ -632,7 +632,10 @@ jobs:
           found=0
           while IFS= read -r file; do
             [ -z "$file" ] && continue
-            case "$file" in *.Designer.cs | *ModelSnapshot.cs) continue ;; esac
+            case "$file" in
+              *.Designer.cs | *ModelSnapshot.cs) continue ;;
+              *) ;;
+            esac
             # Up() seulement (les DropTable de Down() sont le retour arrière), toutes lignes, sans tenir compte de la casse : le SQL brut
             # d'un `migrationBuilder.Sql("""…""")` s'étend sur plusieurs lignes.
             lines=$(git show "HEAD:$file" | awk '/override void Up\(/ {up=1} /override void Down\(/ {up=0} up && tolower($0) ~ /droptable|dropcolumn|dropschema|dropforeignkey|dropprimarykey|deletedata|delete +from|truncate +|drop +(table|column|schema)/ {printf "%d ", NR}')
