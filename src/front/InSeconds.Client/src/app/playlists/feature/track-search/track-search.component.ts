@@ -28,11 +28,11 @@ type SearchState = 'idle' | 'loading' | 'done' | 'failed';
   template: `
     <form class="flex gap-2" (submit)="$event.preventDefault(); search()">
       <input type="text" class="app-input min-w-0 flex-1" [attr.aria-label]="'playlists.compose.searchLabel' | translate" [placeholder]="'playlists.compose.placeholder' | translate"
-             autocomplete="off" spellcheck="false" maxlength="100" data-testid="search-query" [value]="query()" (input)="query.set($any($event.target).value)" />
-      <button appButton type="submit" variant="neutral" [disabled]="state() === 'loading'" data-testid="search-submit">{{ 'playlists.compose.search' | translate }}</button>
+             autocomplete="off" spellcheck="false" maxlength="100" [attr.data-testid]="prefix() + '-query'" [value]="query()" (input)="query.set($any($event.target).value)" />
+      <button appButton type="submit" variant="neutral" [disabled]="state() === 'loading'" [attr.data-testid]="prefix() + '-search'">{{ 'playlists.compose.search' | translate }}</button>
     </form>
     @if (error(); as key) {
-      <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert" data-testid="search-error">{{ key | translate }}</p>
+      <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert" [attr.data-testid]="prefix() + '-error'">{{ key | translate }}</p>
     }
     @switch (state()) {
       @case ('loading') {
@@ -40,21 +40,21 @@ type SearchState = 'idle' | 'loading' | 'done' | 'failed';
       }
       @case ('done') {
         @if (hits().length === 0) {
-          <p class="mt-3 text-sm" style="color:var(--text-muted)" data-testid="search-empty">{{ 'playlists.compose.empty' | translate }}</p>
+          <p class="mt-3 text-sm" style="color:var(--text-muted)" [attr.data-testid]="prefix() + '-empty'">{{ 'playlists.compose.empty' | translate }}</p>
         } @else {
           <ul class="mt-2">
             @for (hit of hits(); track hit.deezerTrackId) {
-              <li class="flex items-center gap-2 py-2" style="border-top:1px solid var(--border-medium)" data-testid="search-hit">
-                <app-preview-play-button [playing]="player.playingKey() === key(hit)" data-testid="search-listen"
+              <li class="flex items-center gap-2 py-2" style="border-top:1px solid var(--border-medium)" [attr.data-testid]="prefix() + '-hit'">
+                <app-preview-play-button [playing]="player.playingKey() === key(hit)" [attr.data-testid]="prefix() + '-listen'"
                                          [label]="(player.playingKey() === key(hit) ? 'playlists.compose.pause' : 'playlists.compose.listen') | translate" (toggled)="listen(hit)" />
                 <span class="min-w-0 flex-1 text-left">
                   <span class="block truncate text-[15px]" style="color:var(--text-hi)">{{ hit.title }}</span>
                   <span class="block truncate text-sm" style="color:var(--text-muted)">{{ hit.artist }}</span>
                 </span>
                 @if (excluded().has(hit.deezerTrackId)) {
-                  <span class="shrink-0 px-2 text-sm" style="color:var(--text-muted)" data-testid="search-added">{{ 'playlists.compose.added' | translate }}</span>
+                  <span class="shrink-0 px-2 text-sm" style="color:var(--text-muted)" [attr.data-testid]="prefix() + '-added'">{{ 'playlists.compose.added' | translate }}</span>
                 } @else {
-                  <button appButton type="button" variant="neutral" [disabled]="disabled()" data-testid="search-pick" (click)="pick(hit)">{{ actionLabel() | translate }}</button>
+                  <button appButton type="button" variant="neutral" [disabled]="disabled()" [attr.data-testid]="prefix() + '-' + pickName()" (click)="pick(hit)">{{ actionLabel() | translate }}</button>
                 }
               </li>
             }
@@ -76,6 +76,9 @@ export class TrackSearchComponent implements OnInit {
   readonly actionLabel = input('playlists.compose.add');
   /** Les boutons sont éteints (liste pleine). */
   readonly disabled = input(false);
+  /** Le début des `data-testid` (`compose-query`, `compose-hit`…) et le nom de celui du bouton de chaque résultat. */
+  readonly prefix = input('search');
+  readonly pickName = input('pick');
   readonly picked = output<SearchHit>();
 
   protected readonly query = signal('');
