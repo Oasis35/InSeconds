@@ -1561,9 +1561,17 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("gone");
 
+                    b.Property<int?>("PlayableTracks")
+                        .HasColumnType("integer")
+                        .HasColumnName("playable_tracks");
+
                     b.Property<DateTimeOffset?>("RefreshClaimedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refresh_claimed_at");
+
+                    b.Property<int?>("SilentTracks")
+                        .HasColumnType("integer")
+                        .HasColumnName("silent_tracks");
 
                     b.HasKey("PlaylistId")
                         .HasName("pk_playlist_sources");
@@ -1609,6 +1617,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("display_title");
 
+                    b.Property<DateTimeOffset?>("PreviewCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("preview_checked_at");
+
+                    b.Property<short>("PreviewState")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("preview_state");
+
                     b.Property<string>("SourceKey")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1624,7 +1642,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("CreatorId", "PlaylistId", "DeezerTrackId")
                         .HasName("pk_playlist_pool_additions");
 
-                    b.ToTable("playlist_pool_additions", "playlists");
+                    b.ToTable("playlist_pool_additions", "playlists", t =>
+                        {
+                            t.HasCheckConstraint("ck_playlist_pool_additions_preview_state", "preview_state IN (0, 1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>

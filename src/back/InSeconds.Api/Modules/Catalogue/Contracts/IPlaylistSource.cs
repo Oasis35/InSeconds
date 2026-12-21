@@ -130,9 +130,10 @@ public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Tit
 /// <param name="SourceTracks">Combien de morceaux la lecture de Spotify a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="Checksum">L'empreinte que Deezer donne de la playlist (elle change quand la playlist est modifiée) ; <c>null</c> sans empreinte, et pour une playlist convertie.</param>
+/// <param name="Silent">Les morceaux que Deezer annonce sans extrait (muets), sans doublon : jamais tirés, mais comptés (« N jouables sur M »). <c>null</c> quand la source ne les distingue pas (playlist convertie, faite à la main).</param>
 public sealed record PlaylistContent(
     long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, PlaylistOrigin? Origin = null,
-    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null)
+    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null)
 {
     /// <summary>Le nombre de morceaux qu'un service converti (Spotify) rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
     public const int ConversionTrackLimit = 100;

@@ -45,6 +45,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
@@ -62,7 +63,7 @@ namespace Internal.Generated.WolverineHandlers
 
             try
             {
-                var myPlaylistsLoaded = await InSeconds.Api.Modules.Playlists.Application.MyPlaylistsEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPlaylistSourceStore, _playlistsRules, _playlistRefreshBacklog, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var myPlaylistsLoaded = await InSeconds.Api.Modules.Playlists.Application.MyPlaylistsEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerPermissions, efChallengeStore, efPlaylistSourceStore, efPoolAdditionStore, _playlistsRules, _playlistRefreshBacklog, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.MyPlaylistsEndpoint.Validate(myPlaylistsLoaded);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

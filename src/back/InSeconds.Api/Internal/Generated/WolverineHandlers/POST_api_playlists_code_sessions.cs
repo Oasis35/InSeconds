@@ -44,6 +44,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlaylistPlayQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistPlayQueries(inSecondsDbContext);
+            var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efPlaySessionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaySessionStore(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
@@ -69,7 +70,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var startPlayContext = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.LoadAsync(code, claimsCurrentPlayer, efChallengeStore, efPlaySessionStore, playlistSource, httpContext.RequestAborted).ConfigureAwait(false);
+                var startPlayContext = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.LoadAsync(code, claimsCurrentPlayer, efChallengeStore, efPlaySessionStore, playlistSource, efPoolAdditionStore, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Validate(startPlayContext);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))

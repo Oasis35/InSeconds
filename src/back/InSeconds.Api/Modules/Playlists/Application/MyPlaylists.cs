@@ -31,13 +31,15 @@ public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playl
 /// <param name="Infos">Ce que l'on sait de ses playlists Deezer (taille, accessibilité).</param>
 /// <param name="Claimed">Les playlists Deezer dont la vérification vient d'être mise en file.</param>
 /// <param name="Warm">Parmi elles, celles dont le cache est aussi réchauffé (les plus récemment jouées, <c>Playlists:WarmOnOpenMax</c>).</param>
+/// <param name="PoolChecks">Les vérifications d'extraits mises en file pour les pools stockés chez nous (playlist faite à la main, morceaux retrouvés d'une playlist Spotify).</param>
 public sealed record MyPlaylistsLoaded(
-    bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null);
+    bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null,
+    IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null);
 
 public static class MyPlaylistsEndpoint
 {
     public static async Task<MyPlaylistsLoaded> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, PlaylistsRules rules,
+        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, PlaylistsRules rules,
         PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
@@ -55,7 +57,11 @@ public static class MyPlaylistsEndpoint
         // Les plus récemment jouées (les lignes viennent de la plus active) : leur liste est aussi relue si son cache a expiré, avant que le joueur n'appuie sur ▶.
         var warm = rows.Where(r => r.Kind == "deezer").Take(rules.WarmOnOpenMax).Select(r => r.PlaylistId).ToHashSet();
 
-        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm);
+        // Les pools stockés chez nous : les extraits jamais vérifiés ou vérifiés il y a longtemps (un titre devenu muet n'est plus tiré, un redevenu jouable revient).
+        var poolIds = rows.Where(r => r.Kind is "hand" or "spotify").Select(r => r.PlaylistId).ToList();
+        var poolChecks = await PoolPreviewChecks.ClaimAsync(playerId, poolIds, rules.RefreshOnOpenMax, pool, rules, backlog, time, ct);
+
+        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks);
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
@@ -95,6 +101,8 @@ public static class MyPlaylistsEndpoint
         var messages = new OutgoingMessages();
         foreach (var id in loaded.Claimed)
             messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true));
+        foreach (var check in loaded.PoolChecks ?? [])
+            messages.Add(check);
         return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count), messages);
     }
 }
