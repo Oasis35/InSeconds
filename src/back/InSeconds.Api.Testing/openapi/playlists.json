@@ -1224,6 +1224,70 @@
         }
       }
     },
+    "/api/admin/playlists/{id}/refresh": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "refreshAdminPlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/{code}/sessions": {
       "post": {
         "tags": [
@@ -3347,6 +3411,9 @@
     },
     {
       "name": "GetAdminPlaylistEndpoint"
+    },
+    {
+      "name": "RefreshAdminPlaylistEndpoint"
     },
     {
       "name": "StartPlaylistSessionEndpoint"

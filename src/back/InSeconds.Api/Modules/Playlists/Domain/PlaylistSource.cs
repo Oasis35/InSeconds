@@ -84,6 +84,12 @@ public interface IPlaylistSourceStore
     /// </summary>
     Task<IReadOnlyList<long>> ClaimStaleAsync(IReadOnlyCollection<long> playlistIds, DateTimeOffset staleBefore, DateTimeOffset now, int max, CancellationToken ct);
 
+    /// <summary>
+    /// Réserve la vérification d'une playlist à la demande de l'admin, sans attendre sa prochaine échéance : refusée (<c>false</c>) si elle a été vérifiée ou réservée après
+    /// <paramref name="notAfter"/> (la pause entre deux relances).
+    /// </summary>
+    Task<bool> ForceClaimAsync(long playlistId, DateTimeOffset now, DateTimeOffset notAfter, CancellationToken ct);
+
     /// <summary>Supprime les lignes dont plus aucun défi ne se sert (la purge des défis les laisse sans objet). Rend le nombre de lignes supprimées.</summary>
     Task<int> DeleteOrphansAsync(CancellationToken ct);
 }

@@ -6,12 +6,16 @@ import { PlaylistDetailComponent } from './playlist-detail.component';
 
 @Component({
   imports: [PlaylistDetailComponent],
-  template: `<app-playlist-detail [detail]="detail()" [errorKey]="errorKey()" (retry)="retries = retries + 1" />`,
+  template: `<app-playlist-detail [detail]="detail()" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (retry)="retries = retries + 1" />`,
 })
 class HostComponent {
   detail = signal<AdminPlaylistDetail | null>(null);
   errorKey = signal<string | null>(null);
   retries = 0;
+  refreshes = 0;
+  refreshing = signal(false);
+  refreshError = signal<string | null>(null);
+  queued = signal(false);
 }
 
 describe('PlaylistDetailComponent', () => {
@@ -55,5 +59,20 @@ describe('PlaylistDetailComponent', () => {
     }));
     fixture.detectChanges();
     expect(element.querySelector('[data-testid="pool-replacement"]')?.textContent).toContain('A2 · T2');
+  });
+
+  it('« Actualiser » émet la relance, se grise pendant qu\'elle court, et montre son refus', () => {
+    const { element, host, fixture, click } = renderHost(HostComponent);
+    host.detail.set(adminPlaylistDetail());
+    fixture.detectChanges();
+    click('detail-refresh');
+    expect(host.refreshes).toBe(1);
+    host.refreshing.set(true);
+    host.refreshError.set('errors.playlists.refresh_too_soon');
+    host.queued.set(true);
+    fixture.detectChanges();
+    expect((element.querySelector('[data-testid="detail-refresh"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(element.querySelector('[data-testid="detail-refresh-error"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="detail-refresh-queued"]')).not.toBeNull();
   });
 });

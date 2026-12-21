@@ -20,6 +20,11 @@ export class AdminPlaylistsApi {
     return (await firstValueFrom(this.client.listAdminPlaylists())).playlists.map(toPlaylist);
   }
 
+  /** Relance la vérification de cette seule playlist (mise en file côté serveur) ; 429 `playlists.refresh_too_soon`, 503 `playlists.refresh_busy`. */
+  async refresh(id: number): Promise<void> {
+    await firstValueFrom(this.client.refreshAdminPlaylist(id));
+  }
+
   /** La fiche d'une playlist (n'importe lequel de ses défis la désigne) ; 404 `playlists.challenge_not_found`. */
   async find(id: number): Promise<AdminPlaylistDetail> {
     const detail: AdminPlaylistDetailResponse = await firstValueFrom(this.client.getAdminPlaylist(id));

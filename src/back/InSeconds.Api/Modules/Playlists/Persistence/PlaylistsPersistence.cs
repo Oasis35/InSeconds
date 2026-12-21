@@ -404,6 +404,16 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
             """).ToListAsync(ct);
     }
 
+    public async Task<bool> ForceClaimAsync(long playlistId, DateTimeOffset now, DateTimeOffset notAfter, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO playlists.playlist_sources (playlist_id) VALUES ({playlistId}) ON CONFLICT (playlist_id) DO NOTHING", ct);
+        var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE playlists.playlist_sources SET refresh_claimed_at = {now}
+            WHERE playlist_id = {playlistId} AND checked_at <= {notAfter} AND (refresh_claimed_at IS NULL OR refresh_claimed_at <= {notAfter})
+            """, ct);
+        return claimed > 0;
+    }
+
     public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
         db.Set<PlaylistSource>().Where(s => !db.Set<Challenge>().Any(c => c.PlaylistId == s.PlaylistId)).ExecuteDeleteAsync(ct);
 }

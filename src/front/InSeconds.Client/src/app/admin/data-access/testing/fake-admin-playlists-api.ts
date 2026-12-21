@@ -22,6 +22,7 @@ export function adminPlaylistDetail(overrides: Partial<AdminPlaylistDetail> = {}
 function defaults() {
   return {
     list: vi.fn<() => Promise<AdminPlaylist[]>>(() => Promise.resolve([])),
+    refresh: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
     find: vi.fn<(id: number) => Promise<AdminPlaylistDetail>>(() => Promise.resolve(adminPlaylistDetail())),
   } satisfies Record<keyof AdminPlaylistsApi, unknown>;
 }

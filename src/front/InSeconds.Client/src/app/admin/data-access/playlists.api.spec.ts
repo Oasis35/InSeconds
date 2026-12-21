@@ -4,7 +4,7 @@ import { PlaylistsClient } from '../../api/playlists/api.generated';
 import { AdminPlaylistsApi } from './playlists.api';
 
 describe('AdminPlaylistsApi', () => {
-  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn() };
+  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn() };
   const raw = {
     id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
     lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
@@ -39,5 +39,11 @@ describe('AdminPlaylistsApi', () => {
     expect(client.getAdminPlaylist).toHaveBeenCalledWith(3);
     expect(detail.tracks[0]).toMatchObject({ state: 'replaced', substitution: 'same_isrc', silentNotedAt: null });
     expect(detail.pool[0]).toMatchObject({ state: 'unknown', addedAt: '2026-12-03T10:00:00.000Z', checkedAt: null, replacementArtist: null });
+  });
+
+  it('relance la vérification d\'une playlist', async () => {
+    client.refreshAdminPlaylist.mockReturnValue(of(undefined));
+    await create().refresh(7);
+    expect(client.refreshAdminPlaylist).toHaveBeenCalledWith(7);
   });
 });
