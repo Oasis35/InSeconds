@@ -9,8 +9,9 @@ namespace InSeconds.ArchitectureTests;
 /// tests de parcours (<c>PlayerDataLogsTests</c>…) lisent ce qui s'écrit sur les chemins qu'ils jouent ; celui-ci attrape un
 /// journal ajouté à l'écart, sur un chemin qu'aucun test ne joue.
 /// <para>
-/// Limite : c'est le nom qui est lu, pas la valeur. Une donnée personnelle passée sous un nom neutre (<c>value</c>) y
-/// échappe ; <c>gardien-rgpd</c> la relit.
+/// Limites : c'est le nom qui est lu, pas la valeur : une donnée personnelle passée sous un nom neutre (<c>value</c>) y
+/// échappe, et <c>gardien-rgpd</c> la relit. Les appels <c>LogXxx</c> ne sont lus que quand le gabarit suit le logger (ou une variable) :
+/// pas <c>LogWarning(1228, "…")</c>, <c>Log(LogLevel.X, …)</c>, les chaînes concaténées ni les chaînes brutes.
 /// </para>
 /// </summary>
 public partial class LogParameterRulesTests
@@ -24,7 +25,7 @@ public partial class LogParameterRulesTests
     ];
 
     /// <summary>Noms entiers interdits (« answeredCount » ou « answerCount » ne le sont pas : un nombre).</summary>
-    private static readonly string[] ForbiddenNames = ["answer", "answers"];
+    private static readonly string[] ForbiddenNames = ["answer", "answers", "query", "term", "text", "input", "search"];
 
     /// <summary>Noms qui contiennent un fragment sans rien de personnel, avec la raison.</summary>
     private static readonly Dictionary<string, string> Allowed = new(StringComparer.OrdinalIgnoreCase)
@@ -57,8 +58,8 @@ public partial class LogParameterRulesTests
 
             foreach (Match call in LogCallTemplate().Matches(text))
             {
-                foreach (Match slot in Placeholder().Matches(call.Groups["template"].Value).Where(m => IsForbidden(m.Groups["name"].Value)))
-                    offenders.Add($"{relative}:{LineOf(text, call.Index)} emplacement « {slot.Groups["name"].Value} » d'un gabarit de journal");
+                foreach (var name in Placeholder().Matches(call.Groups["template"].Value).SelectMany(m => Identifiers(m.Groups["name"].Value)).Where(IsForbidden))
+                    offenders.Add($"{relative}:{LineOf(text, call.Index)} emplacement « {name} » d'un gabarit de journal");
             }
         }
 
@@ -91,6 +92,10 @@ public partial class LogParameterRulesTests
         var call = LogCallTemplate().Match("logger.LogWarning(\"Refus pour {Pseudo} ({Count})\", pseudo, count);");
         Assert.True(call.Success);
         Assert.Equal(["Pseudo", "Count"], Placeholder().Matches(call.Groups["template"].Value).Select(m => m.Groups["name"].Value));
+
+        var interpolated = LogCallTemplate().Match("logger.LogWarning($\"Refus pour {request.Pseudo} et {GetEmail()}\");");
+        Assert.True(interpolated.Success);
+        Assert.Equal(["request", "Pseudo", "GetEmail"], Placeholder().Matches(interpolated.Groups["template"].Value).SelectMany(m => Identifiers(m.Groups["name"].Value)));
     }
 
     private static bool IsForbidden(string name)
@@ -116,8 +121,14 @@ public partial class LogParameterRulesTests
     [GeneratedRegex(@"\.Log(?:Information|Warning|Error|Debug|Critical|Trace)\(\s*(?:[A-Za-z_][\w.]*\s*,\s*)?\$?""(?<template>(?:[^""\\]|\\.)*)""")]
     private static partial Regex LogCallTemplate();
 
-    [GeneratedRegex(@"\{@?(?<name>\w+)(?:[:,][^}]*)?\}")]
+    /// <summary>Un emplacement <c>{Nom}</c>, ou une expression interpolée <c>{request.Pseudo}</c> : chaque identifiant est lu.</summary>
+    [GeneratedRegex(@"\{@?(?<name>[^}:,]+)(?:[:,][^}]*)?\}")]
     private static partial Regex Placeholder();
+
+    [GeneratedRegex(@"[A-Za-z_]\w*")]
+    private static partial Regex Identifier();
+
+    private static IEnumerable<string> Identifiers(string expression) => Identifier().Matches(expression).Select(m => m.Value);
 
     private static bool IsBuildOutput(string file) =>
         file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)

@@ -610,7 +610,8 @@ jobs:
   migrations-destructives:
     name: "Garde-fous : migrations destructives"
     runs-on: ubuntu-latest
-    if: github.ref != 'refs/heads/main'
+    needs: changes
+    if: github.ref != 'refs/heads/main' && needs.changes.outputs.back == 'true'
     timeout-minutes: 5
     steps:
       - name: Checkout
@@ -632,8 +633,9 @@ jobs:
           while IFS= read -r file; do
             [ -z "$file" ] && continue
             case "$file" in *.Designer.cs | *ModelSnapshot.cs) continue ;; esac
-            # Up() seulement : les DropTable de Down() sont le retour arrière, pas la migration.
-            lines=$(git show "HEAD:$file" | awk '/override void Up\(/ {up=1} /override void Down\(/ {up=0} up && /DropTable|DropColumn|DropSchema|DropForeignKey|\.Sql\(.*(DELETE|TRUNCATE|DROP)/ {printf "%d ", NR}')
+            # Up() seulement (les DropTable de Down() sont le retour arrière), toutes lignes, sans tenir compte de la casse : le SQL brut
+            # d'un `migrationBuilder.Sql("""…""")` s'étend sur plusieurs lignes.
+            lines=$(git show "HEAD:$file" | awk '/override void Up\(/ {up=1} /override void Down\(/ {up=0} up && tolower($0) ~ /droptable|dropcolumn|dropschema|dropforeignkey|dropprimarykey|deletedata|delete +from|truncate +|drop +(table|column|schema)/ {printf "%d ", NR}')
             if [ -n "$lines" ]; then
               echo "::warning file=$file::Migration destructive (lignes $lines) dans $where : vérifier une sauvegarde récente et vérifiée avant de la déployer (irréversible)."
               echo "- \`$file\` (lignes $lines)" >> "$GITHUB_STEP_SUMMARY"

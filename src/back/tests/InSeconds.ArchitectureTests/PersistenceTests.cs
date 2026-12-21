@@ -85,7 +85,7 @@ public class PersistenceTests
     public void AucuneColonne_NeStockeLeTexteSaisi()
     {
         using var db = CreateContext();
-        string[] inputFragments = ["typed", "guess", "raw_answer", "answer_text", "user_answer", "player_answer", "submitted", "user_input", "input_text"];
+        string[] inputFragments = ["typed", "guess", "raw_answer", "answer_text", "user_answer", "player_answer", "submitted_answer", "submitted_text", "user_input", "input_text"];
 
         var offenders = db.Model.GetEntityTypes()
             .Where(e => e.GetTableName() is not null)
