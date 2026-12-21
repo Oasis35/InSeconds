@@ -118,6 +118,9 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           }
         }
         @if (canRedraw()) {
+          @if (silentCount() > 0) {
+            <p class="text-center text-sm leading-snug" style="color:var(--color-warn)" data-testid="play-silent">{{ (silentCount() === 1 ? 'playlists.end.silentOne' : 'playlists.end.silentMany') | translate: { count: silentCount() } }}</p>
+          }
           @if (progress(); as p) {
             <div class="flex flex-col gap-2 text-center" data-testid="play-progress">
               <p class="text-sm leading-snug" style="color:var(--text-light)">
@@ -168,6 +171,8 @@ export class PlayEndComponent {
   readonly fastest = input<FastestFind | null>(null);
   /** Le joueur est le créateur : « Tirer 5 autres » lui est ouvert. */
   readonly canRedraw = input(false);
+  /** Combien de morceaux du défi n'avaient plus d'extrait et ont été passés (le créateur en est averti, jamais un ami). */
+  readonly silentCount = input(0);
   /** Un invité qui finit un défi qui n'est pas le sien : « Créer un compte pour garder tes parties » sous « Jouer le défi du jour ». */
   readonly accountNudge = input(false);
   /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami ou sans donnée. */

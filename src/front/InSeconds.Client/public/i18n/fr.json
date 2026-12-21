@@ -2035,6 +2035,9 @@
   },
   "playlists": {
     "mine": {
+      "sentSilentOne": "⚠ 1 titre sauté chez tes amis",
+      "sentSilentOther": "⚠ {{count}} titres sautés chez tes amis",
+      "sentSilentHelp": "{{count}} titres de ton dernier défi n'ont plus d'extrait. Que faire ?",
       "edit": "Modifier la liste de {{title}}",
       "title": "Rejouer",
       "all": "Toutes",
@@ -2236,6 +2239,8 @@
       "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant.",
       "seen": "titres vus",
       "record": "ton record",
+      "silentOne": "1 titre de ce défi n'avait plus d'extrait chez Deezer : il a été passé. Un nouveau tirage en prend un autre.",
+      "silentMany": "{{ count }} titres de ce défi n'avaient plus d'extrait chez Deezer : ils ont été passés. Un nouveau tirage en prend d'autres.",
       "again": "Encore 5 morceaux"
     },
     "source": {
@@ -2249,6 +2254,12 @@
       "low": {
         "title": "Peu de morceaux retrouvés",
         "body": "{{ found }} morceaux sur {{ read }} existent chez Deezer. Tu retrouveras vite les mêmes."
+      },
+      "sentSilent": {
+        "title": "Des titres sont sautés chez tes amis",
+        "body": "{{count}} titre(s) de ton dernier défi n'ont plus d'extrait chez Deezer : tes amis les passent et jouent les autres. Un nouveau tirage en prend d'autres.",
+        "redraw": "Tirer 5 autres",
+        "edit": "Modifier la playlist"
       },
       "silent": {
         "title": "Titres sans extrait",

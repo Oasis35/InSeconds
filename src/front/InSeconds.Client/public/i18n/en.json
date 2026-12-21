@@ -2035,6 +2035,9 @@
   },
   "playlists": {
     "mine": {
+      "sentSilentOne": "⚠ 1 track skipped for your friends",
+      "sentSilentOther": "⚠ {{count}} tracks skipped for your friends",
+      "sentSilentHelp": "{{count}} tracks of your last challenge no longer have a preview. What now?",
       "edit": "Edit the list of {{title}}",
       "title": "Play again",
       "all": "All",
@@ -2236,6 +2239,8 @@
       "redrawFailed": "The new draw failed. Try again in a moment.",
       "seen": "tracks heard",
       "record": "your best",
+      "silentOne": "1 track in this challenge no longer had a preview on Deezer: it was skipped. A new draw picks another one.",
+      "silentMany": "{{ count }} tracks in this challenge no longer had a preview on Deezer: they were skipped. A new draw picks others.",
       "again": "5 more tracks"
     },
     "source": {
@@ -2249,6 +2254,12 @@
       "low": {
         "title": "Few tracks found",
         "body": "{{ found }} tracks out of {{ read }} exist on Deezer. You will soon get the same ones again."
+      },
+      "sentSilent": {
+        "title": "Some tracks are skipped for your friends",
+        "body": "{{count}} track(s) of your last challenge no longer have a preview on Deezer: your friends skip them and play the others. A new draw picks others.",
+        "redraw": "Draw 5 more",
+        "edit": "Edit the playlist"
       },
       "silent": {
         "title": "Tracks without a preview",

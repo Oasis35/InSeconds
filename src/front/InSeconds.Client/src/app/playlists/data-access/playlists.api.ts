@@ -208,6 +208,6 @@ function toMyPlaylist(row: MyPlaylistResponse): MyPlaylist {
     code: row.code, title: row.title, coverUrl: row.coverUrl ?? null, kind, lastActivityAt: new Date(row.lastActivityAt),
     announcedTracks: row.announcedTracks ?? null, truncatedAt: row.truncatedAt ?? null, gone: row.gone ?? false,
     seenTracks: row.seenTracks ?? 0, playableTracks: row.playableTracks ?? null, newTracks: row.newTracks ?? null,
-    currentPlayableTracks: row.currentPlayableTracks ?? null, silentTracks: row.silentTracks ?? null,
+    currentPlayableTracks: row.currentPlayableTracks ?? null, silentTracks: row.silentTracks ?? null, sentSilentTracks: row.sentSilentTracks ?? 0,
   };
 }

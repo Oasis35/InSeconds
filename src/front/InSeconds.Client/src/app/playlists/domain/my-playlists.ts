@@ -25,6 +25,8 @@ export interface MyPlaylist {
   readonly currentPlayableTracks?: number | null;
   /** Les titres muets (sans extrait chez Deezer : jamais tirés) ; `null` : pas encore lue. */
   readonly silentTracks?: number | null;
+  /** Les titres du dernier défi envoyé qui n'ont plus d'extrait chez Deezer (ils sont sautés pour les amis) ; 0 : rien à dire. */
+  readonly sentSilentTracks?: number;
 }
 
 /** Ce que rend la liste : les playlists, et combien de vérifications silencieuses sont parties (la liste se relit une fois quand il y en a). */
