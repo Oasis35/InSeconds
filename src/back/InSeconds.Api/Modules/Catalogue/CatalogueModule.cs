@@ -65,6 +65,7 @@ public static class CatalogueModule
         })
         // Le journal HTTP de la plateforme écrit l'adresse complète de chaque appel : retiré, quel que soit le niveau de journalisation (piège 36).
         .RemoveAllLoggers();
+        services.AddScoped<ConvertedPlaylistCache>();
         services.AddScoped<SpotifyPlaylistSource>();
         services.AddScoped<IPlaylistSourceAdapter>(p => p.GetRequiredService<DeezerPlaylistSource>());
         services.AddScoped<IPlaylistSourceAdapter>(p => p.GetRequiredService<SpotifyPlaylistSource>());

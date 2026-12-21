@@ -395,4 +395,133 @@ public class SpotifyPlaylistTests
     [InlineData("zzzzzzzzzzzzzzzzzzzzzz")]
     public void StableId_EstToujoursNegatif_JamaisCeluiD_UnePlaylistDeezer(string spotifyId) =>
         Assert.True(SpotifyPlaylistLink.StableId(spotifyId) < 0);
+
+    private sealed class MemoryCacheStore : IPlaylistCacheStore
+    {
+        public Dictionary<string, string> Rows { get; } = [];
+
+        public bool Expired { get; set; }
+
+        public Task<StoredCacheEntry?> GetAsync(string key, TimeSpan sliding, TimeSpan max, CancellationToken ct = default) =>
+            Task.FromResult(!Expired && Rows.TryGetValue(key, out var json) ? new StoredCacheEntry(json, TimeSpan.Zero) : null);
+
+        public Task<StoredCacheEntry?> GetStaleAsync(string key, TimeSpan max, TimeSpan stale, CancellationToken ct = default) =>
+            Task.FromResult(Rows.TryGetValue(key, out var json) ? new StoredCacheEntry(json, TimeSpan.Zero) : null);
+
+        public Task SetAsync(string key, string json, TimeSpan sliding, TimeSpan max, CancellationToken ct = default)
+        {
+            Rows[key] = json;
+            return Task.CompletedTask;
+        }
+
+        public Task ClearAsync(CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task RemoveByPrefixAsync(string keyPrefix, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private static SearchLookup AnswerAll(string q) =>
+        new SearchLookup.Found([Deezer(Math.Abs(q.GetHashCode(StringComparison.Ordinal)), "Artiste", q["Artiste ".Length..])]);
+
+    private static SpotifyPlaylistSource CachedSource(SpotifyLookup reply, FakeSearch search, MemoryCacheStore store, out FakeSpotify spotify)
+    {
+        spotify = new FakeSpotify(reply);
+        return new SpotifyPlaylistSource(
+            spotify, new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
+            new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
+            TimeProvider.System, new ConvertedPlaylistCache(new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), store));
+    }
+
+    [Fact]
+    public async Task Cache_UnePageInchangee_NeReconvertitJamais_UnePageModifieeSi()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        var first = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        var callsAfterFirst = search.Calls;
+
+        // Même page : aucune recherche chez Deezer, le même résultat.
+        var again = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        Assert.Equal(callsAfterFirst, search.Calls);
+        Assert.Equal(first.Tracks.Select(t => t.DeezerTrackId), again.Tracks.Select(t => t.DeezerTrackId));
+
+        // Page modifiée (un morceau de plus) : la conversion est refaite, et remplace la précédente.
+        var changed = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(5), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        Assert.True(search.Calls > callsAfterFirst);
+        Assert.Equal(5, changed.Tracks.Count);
+    }
+
+    [Fact]
+    public async Task Cache_LeTirage_RendLaDerniereListeMemePerimee_SansAppelerSpotifyNiDeezer()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
+        var calls = search.Calls;
+        store.Expired = true;
+
+        var source = CachedSource(new SpotifyLookup.Unavailable(), search, store, out var spotify);
+        var reading = await source.ReadCachedAsync(Id, 100, CancellationToken.None);
+
+        Assert.Equal(4, Assert.IsType<PlaylistReading.Found>(reading).Playlist.Tracks.Count);
+        Assert.Null(spotify.AskedId);
+        Assert.Equal(calls, search.Calls);
+    }
+
+    [Fact]
+    public async Task Cache_SansRienDeGarde_LeTirageLitCommeAvant()
+    {
+        var spotifySource = CachedSource(Playlist(3), new FakeSearch(AnswerAll), new MemoryCacheStore(), out var spotify);
+
+        var reading = await spotifySource.ReadCachedAsync(Id, 100, CancellationToken.None);
+
+        Assert.Equal(3, Assert.IsType<PlaylistReading.Found>(reading).Playlist.Tracks.Count);
+        Assert.Equal(Id, spotify.AskedId);
+    }
+
+    [Fact]
+    public async Task Cache_NeGardeQueDesMetadonneesPubliques_Piege47()
+    {
+        var store = new MemoryCacheStore();
+        await CachedSource(Playlist(2), new FakeSearch(AnswerAll), store, out _).ReadAsync(Id, 100, CancellationToken.None);
+
+        var json = Assert.Single(store.Rows).Value;
+
+        Assert.DoesNotContain("previewUrl", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(".mp3", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Cache_UneConversionPartielle_ParcePanneDeDeezer_NEstPasGardee_Piege16()
+    {
+        var store = new MemoryCacheStore();
+        // Une recherche sur dix ne répond pas (sous les 20 % : la lecture est rendue, mais incomplète).
+        var search = new FakeSearch(q => q.EndsWith("Titre 3", StringComparison.Ordinal) ? new SearchLookup.Unavailable() : AnswerAll(q));
+        var first = await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
+        Assert.IsType<PlaylistReading.Found>(first);
+        Assert.Empty(store.Rows);
+
+        // La lecture suivante refait les recherches, au lieu de garder pour longtemps une liste amputée.
+        var calls = search.Calls;
+        await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
+        Assert.True(search.Calls > calls);
+    }
+
+    [Fact]
+    public async Task Cache_Expire_MemePage_ReconvertitEtUneLigneIllisibleVautAbsent()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        await CachedSource(Playlist(3), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
+        var calls = search.Calls;
+        store.Expired = true;
+
+        await CachedSource(Playlist(3), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
+        Assert.True(search.Calls > calls);
+
+        store.Expired = false;
+        foreach (var key in store.Rows.Keys.ToList())
+            store.Rows[key] = "{pas du json";
+        var reading = await CachedSource(Playlist(3), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
+        Assert.IsType<PlaylistReading.Found>(reading);
+    }
 }

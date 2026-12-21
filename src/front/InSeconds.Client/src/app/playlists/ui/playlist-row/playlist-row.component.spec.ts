@@ -108,4 +108,57 @@ describe('PlaylistRowComponent', () => {
   it('avec `accent`, le ▶ est plein, même si `outline` est aussi donné', () => {
     expect(render({ accent: true, outline: true }).button.style.background).toContain('var(--color-accent-3)');
   });
+
+  it.each(['deezer', 'spotify', 'hand'])('dit « N jouables sur M » pour l\'origine %s dès que le serveur a compté', kind => {
+    const { el } = render({ kind, announced: 30, currentPlayable: 24, ago: '' });
+
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`playlists.mine.kind.${kind} · playlists.mine.playable`);
+  });
+
+  it('ne parle d\'ancienneté que quand elle est dite', () => {
+    const { el } = render({ kind: 'deezer', announced: 30, currentPlayable: 24, ago: 'il y a 2 mois' });
+
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent).toContain('il y a 2 mois');
+  });
+
+  it('signale les titres sans extrait par une pastille ambre qui ouvre l\'explication, sans fenêtre de blocage', () => {
+    const { fixture, el } = render({ announced: 30, currentPlayable: 20, silent: 10, silentChip: true });
+    const explained = vi.fn();
+    fixture.componentInstance.silentExplained.subscribe(explained);
+
+    const chip = el.querySelector<HTMLButtonElement>('[data-testid="row-silent"]')!;
+    expect(chip.textContent).toContain('⚠');
+    chip.click();
+
+    expect(explained).toHaveBeenCalledOnce();
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(false);
+  });
+
+  it('ne montre pas la pastille pour quelques titres sans extrait', () => {
+    expect(render({ announced: 200, currentPlayable: 198, silent: 2, silentChip: true }).el.querySelector('[data-testid="row-silent"]')).toBeNull();
+  });
+
+  it('ne montre pas la pastille quand l\'écran ne sait pas l\'expliquer', () => {
+    expect(render({ announced: 30, currentPlayable: 20, silent: 10 }).el.querySelector('[data-testid="row-silent"]')).toBeNull();
+  });
+
+  it('dit discrètement qu\'une source ne répond pas, sans rendre la playlist injouable', () => {
+    const { el, button } = render({ state: 'down' });
+
+    expect(el.querySelector<HTMLElement>('[data-testid="row-meta"]')?.style.color).toBe('var(--text-muted)');
+    expect(button.disabled).toBe(false);
+  });
+
+  it('une playlist déjà jouée dit sa progression sur les jouables d\'aujourd\'hui', () => {
+    const { el } = render({ seen: 10, playable: 20, currentPlayable: 40, announced: 45, ago: '' });
+
+    expect(el.querySelector('[data-testid="row-meta"]')?.textContent?.trim()).toBe('playlists.mine.seen');
+  });
+
+  it('cumule la pastille des titres sans extrait et celle des playlists trop longues', () => {
+    const { el } = render({ truncatedAt: 1200, announced: 1500, silent: 10, silentChip: true });
+
+    expect(el.querySelector('[data-testid="row-silent"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="row-capped"]')).not.toBeNull();
+  });
 });
