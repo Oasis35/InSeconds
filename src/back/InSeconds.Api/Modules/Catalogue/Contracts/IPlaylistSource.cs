@@ -44,10 +44,10 @@ public interface IPlaylistSource
     Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct);
 
     /// <summary>
-    /// Ce que Deezer dit aujourd'hui de cette playlist (son nombre de morceaux annoncé, ou qu'elle n'existe plus ou n'est plus publique), **sans passer par le cache** :
+    /// Ce que le service d'origine dit aujourd'hui de cette playlist (son nombre de morceaux annoncé et son empreinte, ou qu'elle n'existe plus ou n'est plus publique), **sans passer par un cache** ; <paramref name="originReference"/> est l'origine gardée par le défi (<see cref="PlaylistOrigin"/>), <c>null</c> pour une playlist Deezer :
     /// un seul appel, sans lire les morceaux. Sert à garder à jour la taille et l'accessibilité d'une playlist déjà utilisée.
     /// </summary>
-    Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct);
+    Task<PlaylistCheck> CheckAsync(long playlistId, string? originReference, CancellationToken ct);
 
     /// <summary>
     /// Oublie ce que le cache sait de cette playlist, pour que sa prochaine lecture se fasse chez Deezer. <paramref name="maxTracks"/> est la limite de la

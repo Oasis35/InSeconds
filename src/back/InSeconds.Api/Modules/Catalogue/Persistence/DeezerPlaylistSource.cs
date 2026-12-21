@@ -17,7 +17,7 @@ public sealed class DeezerPlaylistSource(
     ITrackMetadataSource tracks,
     IShortLinkResolver shortLinks,
     IPreviewProvider previews,
-    IOptionsMonitor<CatalogueOptions> options) : IPlaylistSource
+    IOptionsMonitor<CatalogueOptions> options) : IPlaylistSource, IPlaylistSourceAdapter
 {
     /// <summary>Le plafond de lecture : une playlist plus longue est lue jusqu'à là, dans l'ordre de Deezer.</summary>
     internal const int MaxTracksCap = DeezerClient.MaxPlaylistTracks;
@@ -123,7 +123,17 @@ public sealed class DeezerPlaylistSource(
         }
     }
 
-    public async Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct) =>
+    public bool IsFallback => true;
+
+    public bool Handles(string input) => true;
+
+    public bool HandlesOrigin(string? originReference) => originReference is null;
+
+    public Task<PlaylistReading> ReadInputAsync(string input, int maxTracks, CancellationToken ct) => ReadAsync(input, maxTracks, ct);
+
+    public Task<PlaylistReading> ReadInputCachedAsync(string input, int maxTracks, CancellationToken ct) => ReadCachedAsync(input, maxTracks, ct);
+
+    public async Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, string? originReference, CancellationToken ct) =>
         await rawLists.GetPlaylistInfoAsync(deezerPlaylistId, ct) switch
         {
             PlaylistInfoLookup.Found found => new PlaylistCheck.Found(found.Playlist.TrackCount, found.Playlist.Checksum),

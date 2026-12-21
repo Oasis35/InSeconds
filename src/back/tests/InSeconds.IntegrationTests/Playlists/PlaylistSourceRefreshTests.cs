@@ -251,7 +251,7 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task UneSpotifyEtUneFaiteALaMain_NeSontJamaisVerifiees()
+    public async Task UneSpotifyEstVerifiee_UneFaiteALaMainNeLEstJamais_ElleNAQueSonPool()
     {
         var alice = await NewTesterAsync("Alice");
         _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Ma verte", 20, 25);
@@ -261,9 +261,11 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
 
         var mine = await MineAsync(alice);
 
-        Assert.Equal(0, mine.Refreshing);
-        Assert.Empty(_deezer.Checked);
-        Assert.All(mine.Playlists, p => Assert.Null(p.AnnouncedTracks));
+        // Seule la Spotify est mise en file (par son origine) ; la playlist faite à la main n'a pas de source à vérifier, seulement les extraits de son pool.
+        Assert.Equal(1, mine.Refreshing);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        Assert.Equal(["https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM"], _deezer.CheckedOrigins);
+        Assert.Equal(6, mine.Playlists.Single(p => p.Kind == "hand").AnnouncedTracks);
     }
 
     [Fact]

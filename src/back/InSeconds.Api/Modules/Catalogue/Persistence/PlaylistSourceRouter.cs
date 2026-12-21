@@ -1,32 +1,31 @@
 using InSeconds.Api.Modules.Catalogue.Contracts;
-using InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 
 namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
 /// <summary>
-/// Aiguille la lecture d'une playlist : un lien Spotify (<see cref="SpotifyPlaylistLink"/>) est lu chez Spotify puis converti en morceaux Deezer
-/// (<see cref="SpotifyPlaylistSource"/>), tout le reste est une playlist Deezer (<see cref="DeezerPlaylistSource"/>). Les adresses d'extrait sont toujours celles de Deezer.
+/// Le registre des adaptateurs de source (<see cref="IPlaylistSourceAdapter"/>) : une lecture ou une vérification va à l'adaptateur qui reconnaît le texte collé ou l'origine
+/// gardée (Spotify), sinon à celui de repli (Deezer). Les adresses d'extrait, la recherche et la lecture d'un morceau sont toujours celles de Deezer.
 /// </summary>
-public sealed class PlaylistSourceRouter(DeezerPlaylistSource deezer, SpotifyPlaylistSource spotify) : IPlaylistSource
+public sealed class PlaylistSourceRouter(IEnumerable<IPlaylistSourceAdapter> adapters, DeezerPlaylistSource deezer) : IPlaylistSource
 {
-    public async Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
+    private readonly IReadOnlyList<IPlaylistSourceAdapter> _adapters = [.. adapters];
+
+    private IPlaylistSourceAdapter ForInput(string input) => _adapters.FirstOrDefault(a => !a.IsFallback && a.Handles(input)) ?? deezer;
+
+    private IPlaylistSourceAdapter ForOrigin(string? originReference) => _adapters.FirstOrDefault(a => !a.IsFallback && a.HandlesOrigin(originReference)) ?? deezer;
+
+    public Task<PlaylistReading> ReadAsync(string input, int maxTracks, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
-
-        if (!SpotifyPlaylistLink.LooksLikeSpotify(input))
-            return await deezer.ReadAsync(input, maxTracks, ct);
-
-        return SpotifyPlaylistLink.TryGetId(input) is { } id ? await spotify.ReadAsync(id, maxTracks, ct) : new PlaylistReading.NotAPlaylist();
+        return ForInput(input).ReadInputAsync(input, maxTracks, ct);
     }
 
-    public async Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct)
+    public Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
-
-        // Spotify n'a pas de cache de lecture : il se relit comme d'habitude.
-        return SpotifyPlaylistLink.LooksLikeSpotify(input) ? await ReadAsync(input, maxTracks, ct) : await deezer.ReadCachedAsync(input, maxTracks, ct);
+        return ForInput(input).ReadInputCachedAsync(input, maxTracks, ct);
     }
 
     public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => deezer.RefreshAsync(deezerPlaylistId, maxTracks, force, ct);
@@ -38,7 +37,8 @@ public sealed class PlaylistSourceRouter(DeezerPlaylistSource deezer, SpotifyPla
 
     public Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct) => deezer.GetTrackAsync(deezerTrackId, ct);
 
-    public Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct) => deezer.CheckAsync(deezerPlaylistId, ct);
+    public Task<PlaylistCheck> CheckAsync(long playlistId, string? originReference, CancellationToken ct) =>
+        ForOrigin(originReference).CheckAsync(playlistId, originReference, ct);
 
     public Task ForgetAsync(long deezerPlaylistId, int maxTracks, CancellationToken ct) => deezer.ForgetAsync(deezerPlaylistId, maxTracks, ct);
 }

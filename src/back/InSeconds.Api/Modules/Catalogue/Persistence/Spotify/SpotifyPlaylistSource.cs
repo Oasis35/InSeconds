@@ -7,13 +7,13 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 
 /// <summary>
 /// Lit une playlist Spotify publique (<see cref="ISpotifyPlaylists"/>) et en bâtit une playlist **Deezer** : chaque morceau est cherché chez Deezer
-/// (<see cref="SpotifyMatching"/>), seuls ceux qui y existent avec un extrait sont jouables. Spotify ne sert qu'à lister des noms : le son et les pochettes restent ceux de
+/// (<see cref="DeezerMatching"/>), seuls ceux qui y existent avec un extrait sont jouables. Spotify ne sert qu'à lister des noms : le son et les pochettes restent ceux de
 /// Deezer (piège 47). Les recherches sont espacées par lots (<see cref="RefreshOptions"/> : le quota de Deezer est partagé, ~50 requêtes / 5 s) et gardées par
 /// <see cref="CachedTrackSearch"/> : un nouveau tirage ne les refait pas. Un morceau sur lequel Deezer n'a pas répondu n'est pas « perdu » : si la panne touche trop de
 /// recherches, toute la lecture est <see cref="PlaylistReading.Unavailable"/> plutôt qu'une playlist amputée à tort (piège 16).
 /// </summary>
 public sealed class SpotifyPlaylistSource(
-    ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time)
+    ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time) : IPlaylistSourceAdapter
 {
     /// <summary>Au-delà de cette part de recherches sans réponse de Deezer, la conversion n'est pas fiable : on réessaiera plus tard.</summary>
     private const double MaxUnavailableShare = 0.2;
@@ -27,6 +27,38 @@ public sealed class SpotifyPlaylistSource(
     public const int MaxConcurrentConversions = 2;
 
     private static readonly SemaphoreSlim ConversionGate = new(MaxConcurrentConversions, MaxConcurrentConversions);
+
+    public bool IsFallback => false;
+
+    public bool Handles(string input) => SpotifyPlaylistLink.LooksLikeSpotify(input);
+
+    public bool HandlesOrigin(string? originReference) => originReference is not null && SpotifyPlaylistLink.TryGetId(originReference) is not null;
+
+    public async Task<PlaylistReading> ReadInputAsync(string input, int maxTracks, CancellationToken ct) =>
+        SpotifyPlaylistLink.TryGetId(input) is { } id ? await ReadAsync(id, maxTracks, ct) : new PlaylistReading.NotAPlaylist();
+
+    /// <summary>
+    /// L'état d'aujourd'hui de la playlist par **une seule lecture de page** (jamais les recherches chez Deezer de la conversion) : le nombre de morceaux lus (100 au plus : l'embed
+    /// ne rend rien au-delà) et une empreinte de leurs artistes et titres, qui change quand un morceau est ajouté, retiré ou remplacé. Une page illisible ne conclut rien (piège 16).
+    /// </summary>
+    public async Task<PlaylistCheck> CheckAsync(long playlistId, string? originReference, CancellationToken ct)
+    {
+        if (originReference is null || SpotifyPlaylistLink.TryGetId(originReference) is not { } id)
+            return new PlaylistCheck.Unavailable();
+        return await spotify.ReadFreshAsync(id, ct) switch
+        {
+            SpotifyLookup.Found found => new PlaylistCheck.Found(found.Playlist.Tracks.Count, Fingerprint(found.Playlist)),
+            SpotifyLookup.NotFound => new PlaylistCheck.NotFound(),
+            _ => new PlaylistCheck.Unavailable(),
+        };
+    }
+
+    /// <summary>Une empreinte de 32 caractères des morceaux de la liste, dans l'ordre (jamais gardée avec le texte de Spotify : seul le haché l'est).</summary>
+    public static string Fingerprint(SpotifyPlaylist playlist)
+    {
+        var text = string.Join('\n', playlist.Tracks.Select(t => t.Artist.Trim().ToLowerInvariant() + '\t' + t.Title.Trim().ToLowerInvariant()));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..32].ToLowerInvariant();
+    }
 
     public async Task<PlaylistReading> ReadAsync(string spotifyId, int maxTracks, CancellationToken ct)
     {
@@ -98,10 +130,11 @@ public sealed class SpotifyPlaylistSource(
 
     private async Task<(DeezerTrack? Track, bool Failed)> SearchOneAsync(SpotifyTrack wanted, CancellationToken ct)
     {
-        var lookup = await search.SearchAsync(SpotifyMatching.Query(wanted), ResultsPerSearch, ct);
+        var source = new SourceTrack(wanted.Artist, wanted.Title);
+        var lookup = await search.SearchAsync(DeezerMatching.Query(source), ResultsPerSearch, ct);
         return lookup switch
         {
-            SearchLookup.Found found => (SpotifyMatching.Pick(wanted, found.Tracks), false),
+            SearchLookup.Found found => (DeezerMatching.Pick(source, found.Tracks), false),
             _ => (null, true),
         };
     }

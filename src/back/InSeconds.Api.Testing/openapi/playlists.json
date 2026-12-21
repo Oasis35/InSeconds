@@ -2075,6 +2075,20 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "currentPlayableTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "silentTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
