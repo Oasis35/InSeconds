@@ -21,10 +21,11 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="PlayableTracks">Combien de morceaux jouables elle avait à son dernier tirage (le « sur N » de « N / M vus ») ; <c>null</c> si inconnu.</param>
 /// <param name="NewTracks">Combien de titres **jouables** de plus que ceux de son dernier tirage ; <c>null</c> s'il n'y en a pas de nouveau (ou si on ne peut pas le dire).</param>
 /// <param name="CurrentPlayableTracks">Combien de titres jouables (avec extrait) la playlist a aujourd'hui, d'après la dernière lecture (Deezer, Spotify converti) ou l'état de son pool (faite à la main) ; <c>null</c> tant qu'on ne l'a pas lue.</param>
+/// <param name="SentSilentTracks">Combien de titres du défi le plus récent de cette playlist (celui qu'on a envoyé) Deezer a dit sans extrait : les joueurs le passent. 0 s'il n'y en a pas.</param>
 /// <param name="SilentTracks">Combien de titres sont muets (sans extrait chez Deezer : jamais tirés) ; <c>null</c> tant qu'on ne l'a pas lue.</param>
 public sealed record MyPlaylistResponse(
     string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int? AnnouncedTracks = null, int? TruncatedAt = null, bool Gone = false,
-    int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null, int? CurrentPlayableTracks = null, int? SilentTracks = null);
+    int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null, int? CurrentPlayableTracks = null, int? SilentTracks = null, int SentSilentTracks = 0);
 
 /// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
 public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0);
@@ -106,7 +107,7 @@ public static class MyPlaylistsEndpoint
             }
             return new MyPlaylistResponse(
                 r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt, announced, r.Kind == "deezer" && announced > rules.MaxPlaylistTracksRead ? rules.MaxPlaylistTracksRead : null, info?.Gone ?? false,
-                r.SeenTracks, r.PlayableTracks, fresh, currentPlayable, silent);
+                r.SeenTracks, r.PlayableTracks, fresh, currentPlayable, silent, r.SentSilentTracks);
         }).ToList();
 
         var messages = new OutgoingMessages();

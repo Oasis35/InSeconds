@@ -71,7 +71,7 @@ public static class GetPlaylistPreviewsEndpoint
         if (challenge is null)
             return new PreviewsLoad(null, null);
         var previews = await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
-        await SilentPreviews.NoteAsync(challenge, previews, pool, time, ct);
+        await SilentPreviews.NoteAsync(challenge, previews, pool, store, time, ct);
         return new PreviewsLoad(challenge, previews);
     }
 
@@ -104,13 +104,18 @@ public static class SilentPreviews
     /// Marque muets, dans le pool du créateur (playlist faite à la main, ou morceaux retrouvés d'une playlist Spotify), les morceaux du défi que Deezer dit sans extrait. Un morceau sur
     /// lequel Deezer n'a pas répondu n'est jamais marqué (piège 16). Sans effet pour une playlist Deezer pure, qui n'a pas de pool stocké.
     /// </summary>
-    public static async Task NoteAsync(Challenge challenge, PlaylistPreviews previews, IPoolAdditionStore pool, TimeProvider time, CancellationToken ct)
+    public static async Task NoteAsync(Challenge challenge, PlaylistPreviews previews, IPoolAdditionStore pool, IChallengeStore challenges, TimeProvider time, CancellationToken ct)
     {
         // Une réponse incomplète fait refuser la requête (503) et la transaction de l'endpoint avec elle (cette écriture y participe) : rien n'est noté, la prochaine ouverture le fera.
-        if (previews.Unavailable.Count > 0 || (!challenge.HandMade && challenge.OriginReference is null))
+        if (previews.Unavailable.Count > 0)
             return;
-        var silent = challenge.Tracks.Select(t => t.DeezerTrackId).Where(id => !previews.Urls.ContainsKey(id) && !previews.Unavailable.Contains(id)).ToList();
-        if (silent.Count > 0)
-            await pool.MarkSilentAsync(challenge.CreatorId, challenge.PlaylistId, silent, time.GetUtcNow(), ct);
+        var ids = challenge.Tracks.Select(t => t.DeezerTrackId).ToList();
+        var silent = ids.Where(id => !previews.Urls.ContainsKey(id)).ToList();
+        var playable = ids.Where(previews.Urls.ContainsKey).ToList();
+        var now = time.GetUtcNow();
+        // Le défi lui-même porte la date, pour toute source : c'est ce qui permet de prévenir le créateur d'un titre muet dans un défi envoyé.
+        await challenges.NoteSilentTracksAsync(challenge.CreatorId, challenge.PlaylistId, silent, playable, now, ct);
+        if (silent.Count > 0 && (challenge.HandMade || challenge.OriginReference is not null))
+            await pool.MarkSilentAsync(challenge.CreatorId, challenge.PlaylistId, silent, now, ct);
     }
 }

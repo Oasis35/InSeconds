@@ -2089,6 +2089,11 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "sentSilentTracks": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
