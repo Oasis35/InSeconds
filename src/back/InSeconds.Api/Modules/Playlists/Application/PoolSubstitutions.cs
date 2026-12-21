@@ -32,6 +32,35 @@ public static class PoolSubstitutions
     }
 
     /// <summary>
+    /// Les compteurs « jouables et muets » d'un pool, **après remplacements** : un muet qui a une version jouable n'est plus muet (et sa version, si elle n'est pas déjà dans le pool,
+    /// compte parmi les jouables), comme au tirage. Lecture seule de la table (réglage fermé : les compteurs tels quels).
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<long, PoolCounts>> AdjustCountsAsync(
+        IReadOnlyDictionary<long, PoolCounts> counts, Guid creatorId, IPoolAdditionStore pool, ITrackSubstitutions substitutions, CancellationToken ct)
+    {
+        var pools = await pool.ListPoolsWithSilentAsync(creatorId, ct);
+        if (pools.Count == 0)
+            return counts;
+
+        var applied = await substitutions.ApplyAsync([.. pools.Values.SelectMany(p => p.Silent).Distinct()], ct);
+        if (applied.Count == 0)
+            return counts;
+
+        var adjusted = counts.ToDictionary(c => c.Key, c => c.Value);
+        foreach (var (playlistId, members) in pools)
+        {
+            var replaced = members.Silent.Where(applied.ContainsKey).ToList();
+            if (replaced.Count == 0 || !adjusted.TryGetValue(playlistId, out var current))
+                continue;
+            var present = members.Drawable.ToHashSet();
+            var gained = replaced.Select(id => applied[id].ReplacementDeezerTrackId).Where(present.Add).Count();
+            adjusted[playlistId] = new PoolCounts(current.Playable + gained, Math.Max(0, current.Silent - replaced.Count));
+        }
+
+        return adjusted;
+    }
+
+    /// <summary>
     /// Met en file la recherche d'une version jouable pour des morceaux qui viennent d'être vus muets (ceux d'un défi, ou du pool d'un créateur). Sans effet réglage fermé.
     /// </summary>
     public static Task QueueAsync(IEnumerable<SubstitutionRequest> silent, SubstitutionOrigin origin, ITrackSubstitutions substitutions, CancellationToken ct)

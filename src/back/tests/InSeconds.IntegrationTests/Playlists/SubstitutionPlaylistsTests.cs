@@ -281,6 +281,56 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal(0, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks WHERE challenge_id = 2 AND deezer_track_id > 5"));
     }
 
+    private static async Task<MyPlaylistResponse> MineAsync(Gamer alice) =>
+        Assert.Single((await alice.Client.GetFromJsonAsync<MyPlaylistsResponse>("/api/playlists/mine", Ct))!.Playlists);
+
+    [Fact]
+    public async Task TesPlaylists_NeCompteQueLesMuetsSansVersionJouable()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        await CreateAsync(alice, 7);
+        await MakeSilentAsync(1, 2, 3);
+        await AddSubstitutionAsync(1, 101);
+        await AddSubstitutionAsync(2, 102);
+
+        var mine = await MineAsync(alice);
+
+        // Quatre jouables et deux versions jouables : six ; un seul muet reste sans solution (« Que faire ? » ne parle que de lui).
+        Assert.Equal(6, mine.CurrentPlayableTracks);
+        Assert.Equal(1, mine.SilentTracks);
+    }
+
+    [Fact]
+    public async Task TesPlaylists_UneVersionDejaDansLePool_NeCompteQueUneFois()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        await CreateAsync(alice, 7);
+        await MakeSilentAsync(1);
+        await AddSubstitutionAsync(1, 5);
+
+        var mine = await MineAsync(alice);
+
+        Assert.Equal(6, mine.CurrentPlayableTracks);
+        Assert.Equal(0, mine.SilentTracks);
+    }
+
+    [Fact]
+    public async Task ReglageFerme_TesPlaylists_GardeSesCompteurs()
+    {
+        await StartAsync(enabled: false);
+        var alice = await NewTesterAsync("Alice");
+        await CreateAsync(alice, 7);
+        await MakeSilentAsync(1, 2, 3);
+        await AddSubstitutionAsync(1, 101);
+
+        var mine = await MineAsync(alice);
+
+        Assert.Equal(4, mine.CurrentPlayableTracks);
+        Assert.Equal(3, mine.SilentTracks);
+    }
+
     [Fact]
     public async Task UnePartieEnCours_NeChangeJamaisDeMorceau()
     {
