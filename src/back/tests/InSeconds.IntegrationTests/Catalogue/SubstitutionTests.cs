@@ -120,6 +120,38 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnTitreSansVersion_NEstPasCherchePendant24h_PuisOui()
+    {
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+        await ResolveAsync(Muet);
+        await ResolveAsync(Muet);
+        await InScope(async sp =>
+        {
+            await sp.GetRequiredService<ITrackSubstitutions>().QueueAsync([Muet], SubstitutionOrigin.DeezerPlaylist, Ct);
+            return 0;
+        });
+
+        Assert.Equal(1, _finder.Calls);
+
+        _app.Time.Advance(TimeSpan.FromHours(25));
+        await ResolveAsync(Muet);
+
+        Assert.Equal(2, _finder.Calls);
+    }
+
+    [Fact]
+    public async Task Piege16_UnePanneDeDeezer_NEstJamaisNoteCommeSansVersion()
+    {
+        _finder.Answer = new PlayableVersionLookup.Unavailable();
+        await ResolveAsync(Muet);
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+
+        await ResolveAsync(Muet);
+
+        Assert.Equal(2, _finder.Calls);
+    }
+
+    [Fact]
     public async Task UnCoupleRefuse_NEstJamaisRepropose_EtResteEnBase()
     {
         _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.CloseVersion);

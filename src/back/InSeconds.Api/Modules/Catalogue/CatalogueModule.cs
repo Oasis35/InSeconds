@@ -50,6 +50,7 @@ public static class CatalogueModule
         services.AddScoped<ICandidateStore, EfCandidateStore>();
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
         services.AddScoped<ISubstitutionStore, EfSubstitutionStore>();
+        services.AddSingleton<SubstitutionAttempts>();
         services.AddScoped<SubstitutionResolver>();
         services.AddScoped<ITrackSubstitutions, TrackSubstitutions>();
         // L'index local des suggestions prend sa propre portée à chaque appel : singleton, jamais dans la transaction d'une route.

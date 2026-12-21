@@ -51,16 +51,50 @@ public sealed class SubstitutionOptions
     public int EffectiveDormantDays => DormantDays is >= 7 and <= 730 ? DormantDays : DefaultDormantDays;
 }
 
+/// <summary>
+/// La mémoire (en processus, 24 h, bornée) des titres cherchés sans trouver de version jouable : sans elle, chaque lecture d'une playlist remettrait en file la
+/// même recherche, un appel du quota Deezer partagé à chaque fois (piège 16). Jamais une panne de Deezer : seule une réponse « sans version » s'y note. Rien n'est
+/// écrit en base ; un redémarrage l'oublie, le titre est alors cherché une fois de plus.
+/// </summary>
+public sealed class SubstitutionAttempts(TimeProvider time)
+{
+    public static readonly TimeSpan Retention = TimeSpan.FromHours(24);
+
+    /// <summary>Au-delà, les entrées périmées sont retirées, puis, s'il en reste trop, tout est oublié (une borne dure, jamais une fuite).</summary>
+    public const int MaxEntries = 20_000;
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, DateTimeOffset> _none = new();
+
+    public bool RecentlyNone(long originalDeezerTrackId) =>
+        _none.TryGetValue(originalDeezerTrackId, out var at) && time.GetUtcNow() - at < Retention;
+
+    public void NoteNone(long originalDeezerTrackId)
+    {
+        var now = time.GetUtcNow();
+        if (_none.Count >= MaxEntries)
+        {
+            foreach (var (id, at) in _none)
+                if (now - at >= Retention)
+                    _none.TryRemove(id, out _);
+            if (_none.Count >= MaxEntries)
+                _none.Clear();
+        }
+
+        _none[originalDeezerTrackId] = now;
+    }
+}
+
 /// <summary>Ce qu'un passage de recherche a donné. <see cref="Left"/> : titres laissés pour plus tard parce que Deezer n'a pas répondu.</summary>
 public sealed record SubstitutionRunResult(int Resolved, int None, int Left);
 
 /// <summary>
 /// La recherche d'une version jouable pour des titres muets, au plus <c>max</c> à la fois, un par un. Chaque remplacement trouvé est enregistré tout de
 /// suite. Deezer sans réponse (quota, panne) arrête le passage : rien n'est créé, refusé ni supprimé (piège 16) et les titres restants sont cherchés plus tard.
-/// Aucune ligne pour « sans version » : un titre sans solution sera cherché de nouveau à la prochaine mise en file.
+/// Aucune ligne pour « sans version » : le titre est noté 24 h en mémoire (<see cref="SubstitutionAttempts"/>), puis cherché de nouveau.
 /// </summary>
 public sealed class SubstitutionResolver(
-    IPlayableVersionFinder finder, ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, ILogger<SubstitutionResolver> logger)
+    IPlayableVersionFinder finder, ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, SubstitutionAttempts attempts,
+    ILogger<SubstitutionResolver> logger)
 {
     public async Task<SubstitutionRunResult> ResolveAsync(IReadOnlyList<SubstitutionRequest> allRequests, SubstitutionOrigin origin, int max, CancellationToken ct)
     {
@@ -68,7 +102,7 @@ public sealed class SubstitutionResolver(
         // un autre remplaçant, et un même titre en file deux fois ne coûte qu'un appel).
         var distinct = allRequests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
         var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var requests = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId)).ToList();
+        var requests = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).ToList();
         var tolerance = options.CurrentValue.EffectiveDurationToleranceSeconds;
         int resolved = 0, none = 0, handled = 0;
         foreach (var request in requests.Take(Math.Max(0, max)))
@@ -93,6 +127,7 @@ public sealed class SubstitutionResolver(
                     break;
                 case PlayableVersionLookup.NoneFound:
                     none++;
+                    attempts.NoteNone(request.OriginalDeezerTrackId);
                     break;
                 default:
                     var left = requests.Count - handled + 1;
@@ -124,7 +159,8 @@ public static class ResolveSubstitutionsHandler
 }
 
 /// <summary>Le contrat <see cref="ITrackSubstitutions"/> : lecture de la table, mise en file de la recherche, refus d'un couple.</summary>
-public sealed class TrackSubstitutions(ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, IMessageBus bus, ILogger<TrackSubstitutions> logger)
+public sealed class TrackSubstitutions(
+    ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, IMessageBus bus, SubstitutionAttempts attempts, ILogger<TrackSubstitutions> logger)
     : ITrackSubstitutions
 {
     public async Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
@@ -148,7 +184,7 @@ public sealed class TrackSubstitutions(ISubstitutionStore store, IOptionsMonitor
 
         var distinct = requests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
         var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var todo = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId)).Take(settings.EffectiveMaxPerBackgroundRun).ToList();
+        var todo = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).Take(settings.EffectiveMaxPerBackgroundRun).ToList();
         if (todo.Count == 0)
             return;
 
