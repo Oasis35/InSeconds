@@ -231,6 +231,34 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
   });
 
+  test('un testeur modifie sa playlist à la main : retire un titre, enregistre, et la liste suit', async ({ page, api }) => {
+    const playerId = await loginAsPlayer(page, 'testeur-edition@e2e.test', 'TesteurEdition');
+    await api.grantPermission(playerId, 'players.tester');
+    await page.goto('/playlists/new');
+    await page.getByTestId('new-challenge-compose').click();
+    await page.getByTestId('compose-query').fill('maison-test');
+    await page.getByTestId('compose-search').click();
+    await expect(page.getByTestId('compose-hit')).toHaveCount(6);
+    for (let i = 0; i < 6; i++) await page.getByTestId('compose-add').first().click();
+    await page.getByTestId('compose-title').fill('A modifier E2E');
+    await page.getByTestId('compose-create').click();
+    await expect(page.getByTestId('challenge-ready')).toBeVisible();
+
+    await page.goto('/playlists/new');
+    await page.getByTestId('row-edit').first().click();
+    await expect(page.getByTestId('edit-track')).toHaveCount(6);
+    await expect(page.getByTestId('edit-save')).toBeDisabled();
+    await page.getByTestId('edit-remove').first().click();
+    await expect(page.getByTestId('edit-track')).toHaveCount(5);
+    await page.getByTestId('edit-title').fill('Modifiée E2E');
+    await page.getByTestId('edit-save').click();
+
+    await expect(page).toHaveURL(/\/playlists\/new$/);
+    await page.getByTestId('row-edit').first().click();
+    await expect(page.getByTestId('edit-track')).toHaveCount(5);
+    await expect(page.getByTestId('edit-title')).toHaveValue('Modifiée E2E');
+  });
+
   test('un testeur colle un lien Spotify, retrouve un morceau perdu à la main et le compte monte', async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'testeur-spotify@e2e.test', 'TesteurSpotify');
     await api.grantPermission(playerId, 'players.tester');
