@@ -2050,7 +2050,10 @@
       "allSeen": "Tout vu",
       "fresh": { "one": "+1 nouveau titre", "other": "+{{ count }} nouveaux titres" },
       "count": "{{ count }} titres",
-      "cappedHelp": "{{ count }} titres : seuls les {{ limit }} premiers sont lus. Pourquoi ?"
+      "cappedHelp": "{{ count }} titres : seuls les {{ limit }} premiers sont lus. Pourquoi ?",
+      "playable": "{{ playable }} jouables sur {{ total }}",
+      "silentChip": "{{ count }} sans extrait",
+      "silentHelp": "{{ count }} titres sans extrait ne sont jamais tirés. Pourquoi ?"
     },
     "groupAlert": {
       "label": "Défi de groupe",
@@ -2218,6 +2221,10 @@
       "low": {
         "title": "Peu de morceaux retrouvés",
         "body": "{{ found }} morceaux sur {{ read }} existent chez Deezer. Tu retrouveras vite les mêmes."
+      },
+      "silent": {
+        "title": "Titres sans extrait",
+        "body": "{{ silent }} titres de cette playlist n'ont pas d'extrait de 30 secondes chez Deezer : ils ne sont jamais tirés. La playlist reste jouable avec les autres."
       },
       "capped": {
         "title": "Playlist très longue",
