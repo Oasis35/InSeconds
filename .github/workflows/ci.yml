@@ -587,8 +587,6 @@ jobs:
       contents: read
       actions: write
     timeout-minutes: 10
-    env:
-      VPS_HOST: ${{ secrets.VPS_HOST }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -606,13 +604,16 @@ jobs:
           fi
           status=0
           clement='Clément <clement.rageau@gmail.com>'
+          # Committer « GitHub » accepté : un commit fait par l'interface (suggestion appliquée, édition web) a Clément pour auteur.
+          github='GitHub <noreply@github.com>'
+          log=$(git log --no-merges --format='%H|%an <%ae>|%cn <%ce>' "$base..HEAD")
           while IFS='|' read -r sha author committer; do
             [ -z "$sha" ] && continue
-            if [ "$author" != "$clement" ] || [ "$committer" != "$clement" ]; then
+            if [ "$author" != "$clement" ] || { [ "$committer" != "$clement" ] && [ "$committer" != "$github" ]; }; then
               echo "::error::Commit ${sha:0:8} : author '$author' et committer '$committer', attendu '$clement' (variables GIT_AUTHOR_* et GIT_COMMITTER_* sur la commande git commit)."
               status=1
             fi
-          done < <(git log --no-merges --format='%H|%an <%ae>|%cn <%ce>' "$base..HEAD")
+          done <<< "$log"
           if git log --no-merges --format=%B "$base..HEAD" | grep -qiE '^co-authored-by:'; then
             echo "::error::Une ligne Co-Authored-By figure dans un message de commit (interdite)."
             status=1
@@ -632,6 +633,8 @@ jobs:
           fi
 
       - name: Adresse du VPS absente du dépôt
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
         run: |
           if [ -z "$VPS_HOST" ]; then
             echo "::notice::Secret VPS_HOST indisponible : contrôle sauté."
