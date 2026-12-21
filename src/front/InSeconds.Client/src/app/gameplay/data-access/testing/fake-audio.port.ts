@@ -50,6 +50,11 @@ export class FakeAudioPort extends AudioPort {
     };
   }
 
+  pause(): void {
+    this.calls.push('pause');
+    if (this._state() === 'playing') this._state.set('finished');
+  }
+
   stop(): void {
     this.calls.push('stop');
     this._position.set(0);

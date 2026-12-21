@@ -176,6 +176,11 @@ export const DailyRoundStore = signalStore(
     let disposed = false;
 
     return {
+      /** Le navigateur va demander « Quitter ? » : la page se fige, pas le son, qui dépasserait le palier (#980). */
+      pauseAudio(): void {
+        round.pauseAudio();
+      },
+
       /** Appelé à la destruction de la page : un `begin()` en vol s'arrête avant de lancer un morceau. */
       dispose(): void {
         disposed = true;

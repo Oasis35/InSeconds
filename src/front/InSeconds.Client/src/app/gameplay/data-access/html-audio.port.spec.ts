@@ -266,6 +266,35 @@ describe('HtmlAudioPort', () => {
     expect(port.state()).toBe('error');
   });
 
+  it('pause coupe le son tout de suite, garde l\'extrait et ↺ le rejoue (page figée par « Quitter ? », #980)', async () => {
+    await loaded();
+    port.playUntil(1);
+    await sleep(100);
+    port.pause();
+    expect(port.state()).toBe('finished');
+    expect(element.paused).toBe(true);
+    const stoppedAt = element.currentTime;
+
+    await sleep(300);
+    expect(element.currentTime).toBe(stoppedAt);
+    expect(element.getAttribute('src')).not.toBeNull();
+
+    port.replay(0.5);
+    expect(port.state()).toBe('playing');
+    await until('finished');
+    expect(port.position()).toBe(0.5);
+  });
+
+  it('pause pendant le chargement abandonne la lecture demandée', async () => {
+    port.load(tone);
+    port.playUntil(0.5);
+    port.pause();
+    await until('ready');
+    await sleep(200);
+    expect(port.state()).toBe('ready');
+    expect(element.paused).toBe(true);
+  });
+
   it('stop coupe le son et revient au repos, sans réveil tardif', async () => {
     await loaded();
     port.playUntil(0.4);
