@@ -60,7 +60,7 @@ public static class CreateHandMadePlaylistEndpoint
         return creation with { Refusal = refusal };
     }
 
-    private static async Task<PlaylistTrackLookup[]> LookUpAsync(IReadOnlyList<long> ids, IPlaylistSource source, CancellationToken ct)
+    internal static async Task<PlaylistTrackLookup[]> LookUpAsync(IReadOnlyList<long> ids, IPlaylistSource source, CancellationToken ct)
     {
         using var gate = new SemaphoreSlim(Parallelism);
         return await Task.WhenAll(ids.Select(async id =>

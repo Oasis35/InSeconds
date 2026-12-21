@@ -281,10 +281,11 @@ export function withTrackRound() {
         // La touche lecture / pause du clavier ou d'un casque fait comme le bouton ↺ (#519) : rejoue le palier en cours,
         // jamais au-delà ; sans effet hors de l'écoute (réponse envoyée, révélation).
         const releasePlayPauseKey = audio.onPlayPauseKey(() => store.replay());
-        // Le store disparu, plus personne n'écoute : le son s'arrête, la touche revient au navigateur.
+        // Le store disparu, plus personne n'écoute : le son s'arrête, la touche revient au navigateur. La manche est oubliée
+        // aussi (`reset`) : une adresse d'extrait renouvelée trop tard relançait sinon le son hors de la manche (issue 981).
         inject(DestroyRef).onDestroy(() => {
           releasePlayPauseKey();
-          audio.stop();
+          store.reset();
         });
         // Le lecteur parle, la manche suit (chargement, lecture, palier joué, erreur). Un premier
         // échec de lecture relance une fois depuis une adresse fraîche (piège 14).

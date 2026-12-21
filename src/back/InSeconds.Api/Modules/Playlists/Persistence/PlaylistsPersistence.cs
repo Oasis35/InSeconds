@@ -225,6 +225,9 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
             await mine.Where(t => playableIds.Contains(t.DeezerTrackId) && t.SilentNotedAt != null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
     }
 
+    public async Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct) =>
+        await db.Set<Challenge>().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId).ExecuteUpdateAsync(s => s.SetProperty(c => c.PlaylistTitle, title), ct);
+
     public Task<Challenge?> FindByCodeAsync(string code, CancellationToken ct) =>
         db.Set<Challenge>().Include(c => c.Tracks).FirstOrDefaultAsync(c => c.Code == code, ct);
 
@@ -421,6 +424,12 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
                 WHERE creator_id = {creatorId} AND playlist_id = {playlistId} AND deezer_track_id = ANY({unansweredIds})
                 """, ct);
         }
+    }
+
+    public async Task DeleteExceptAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> keep, CancellationToken ct)
+    {
+        long[] keepIds = [.. keep];
+        await db.Set<PoolAddition>().Where(a => a.CreatorId == creatorId && a.PlaylistId == playlistId && !keepIds.Contains(a.DeezerTrackId)).ExecuteDeleteAsync(ct);
     }
 
     public Task MarkSilentAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> deezerTrackIds, DateTimeOffset now, CancellationToken ct)

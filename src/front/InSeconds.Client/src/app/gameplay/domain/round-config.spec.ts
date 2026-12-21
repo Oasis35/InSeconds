@@ -8,13 +8,14 @@ const SETTINGS: RoundSettings = {
 
 const REFRESH = () => Promise.resolve('https://cdn.test/fresh.mp3');
 
-function build(over: { previewUrl?: string | null; resumed?: ResumedRound | null } = {}) {
+function build(over: { previewUrl?: string | null; resumed?: ResumedRound | null; deviceListenedSeconds?: number } = {}) {
   return roundConfigOf({
     position: 3,
     previewUrl: over.previewUrl === undefined ? 'https://cdn.test/3.mp3' : over.previewUrl,
     waveform: { waveformInBrowser: true },
     settings: SETTINGS,
     resumed: over.resumed ?? null,
+    deviceListenedSeconds: over.deviceListenedSeconds ?? 0,
     refreshPreviewUrl: REFRESH,
   });
 }
@@ -42,7 +43,7 @@ describe('roundConfigOf', () => {
 
   it('la forme d\'onde est celle que le mode donne', () => {
     expect(build().waveformInBrowser).toBe(true);
-    const fromApi = roundConfigOf({ position: 1, previewUrl: 'x', waveform: { waveform: 'AAEC' }, settings: SETTINGS, resumed: null, refreshPreviewUrl: REFRESH });
+    const fromApi = roundConfigOf({ position: 1, previewUrl: 'x', waveform: { waveform: 'AAEC' }, settings: SETTINGS, resumed: null, deviceListenedSeconds: 0, refreshPreviewUrl: REFRESH });
     expect(fromApi.waveform).toBe('AAEC');
     expect(fromApi.waveformInBrowser).toBeUndefined();
   });
@@ -58,6 +59,19 @@ describe('roundConfigOf', () => {
 
     expect(build({ resumed }).listenedFloor).toBe(5);
     expect(build({ resumed: { ...resumed, listenedSeconds: 0 } }).listenedFloor).toBeNull();
+  });
+
+  it('piège 35 : une écoute que le serveur n\'a pas reçue compte aussi, la plus longue des deux gagne', () => {
+    const resumed: ResumedRound = { listenedSeconds: 1, failedAttempts: 0, artistFound: false, titleFound: false };
+
+    expect(build({ resumed: null, deviceListenedSeconds: 1 }).listenedFloor).toBe(1);
+    expect(build({ resumed, deviceListenedSeconds: 5 }).listenedFloor).toBe(5);
+    expect(build({ resumed: { ...resumed, listenedSeconds: 5 }, deviceListenedSeconds: 1 }).listenedFloor).toBe(5);
+    expect(build({ resumed: null, deviceListenedSeconds: 0 }).listenedFloor).toBeNull();
+  });
+
+  it('une écoute de l\'appareil au-delà du dernier palier laisse ce palier jouable', () => {
+    expect(build({ deviceListenedSeconds: 30 }).listenedFloor).toBe(5);
   });
 
   it('piège 51 : une reprise à la seconde tentative rend ce qui était juste', () => {
