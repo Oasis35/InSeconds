@@ -1,5 +1,5 @@
 // Cohérence de la doc : ce que CLAUDE.md, les règles par chemin et docs/ citent existe encore.
-// Lancé par le job `forme` de la CI (toujours joué : la doc ne lance aucun autre job) et à la main :
+// Lancé par le job `doc-coherence` de la CI (toujours joué : la doc ne lance aucun autre job) et à la main :
 //   node .github/scripts/check-doc-coherence.mjs
 // Contrôles : tests nommés (classes xUnit, `PiegeNN_…`, specs front), chemins et liens relatifs cités, globs `paths` des
 // règles (une règle dont le glob ne correspond plus à rien n'est jamais chargée), numéro du prochain piège.
@@ -99,7 +99,9 @@ export function check({ files, read }) {
 
   for (const file of files.filter((f) => f.startsWith('.claude/rules/') && f.endsWith('.md'))) {
     const front = /^---\n([\s\S]*?)\n---/.exec(read(file));
-    const globs = front ? [...front[1].matchAll(/^\s*-\s*"?([^"\n]+?)"?\s*$/gm)].map((g) => g[1]) : [];
+    // Seulement les éléments de la liste sous `paths:` (guillemets simples ou doubles retirés), pas un autre champ en liste.
+    const block = front ? /^paths:\s*\n((?:[ \t]+-[^\n]*\n?)+)/m.exec(`${front[1]}\n`) : null;
+    const globs = block ? [...block[1].matchAll(/^[ \t]+-\s*["']?([^"'\n]+?)["']?\s*$/gm)].map((g) => g[1]) : [];
     if (globs.length === 0) {
       errors.push(`${file}:1 aucun glob \`paths\` : la règle ne serait jamais chargée`);
       continue;
@@ -114,10 +116,13 @@ export function check({ files, read }) {
     const text = read('CLAUDE.md');
     const section = /## Pièges connus([\s\S]*?)(?=\n## )/.exec(text);
     const next = /le prochain piège prend le (\d+)/.exec(text);
-    if (section && next) {
+    if (!section || !next) {
+      errors.push('CLAUDE.md:1 section « ## Pièges connus » suivie d\'une autre section, ou phrase « le prochain piège prend le N », introuvable : contrôle du numéro impossible');
+    } else {
+      // Un numéro absent est un piège retiré, jamais repris : le prochain dépasse le dernier, sans être forcément le suivant.
       const numbers = [...section[1].matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
-      const expected = Math.max(...numbers) + 1;
-      if (Number(next[1]) !== expected) errors.push(`CLAUDE.md:${lineOf(text, next.index)} « le prochain piège prend le ${next[1]} » mais le dernier est le ${expected - 1}`);
+      const last = Math.max(...numbers);
+      if (Number(next[1]) <= last) errors.push(`CLAUDE.md:${lineOf(text, next.index)} « le prochain piège prend le ${next[1]} » mais le piège ${last} existe déjà`);
     }
   }
 

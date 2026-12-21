@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check, globToRegExp } from './check-doc-coherence.mjs';
 
+const PIEGES = '\n## Pièges connus\n\n1. un\n\nle prochain piège prend le 2.\n\n## Suite\n';
+
 function run(tree) {
   return check({ files: Object.keys(tree), read: (f) => tree[f] });
 }
@@ -25,7 +27,7 @@ test('une doc dont toutes les citations existent est cohérente', () => {
 test('une classe de test, un test nommé, une spec, un chemin ou un lien introuvable sont signalés', () => {
   const tree = {
     ...BASE,
-    'CLAUDE.md': '`BarTests`\n`Piege99_Absent`\n`absent.spec.ts`\n`docs/absent.md`\n[x](docs/absent.md)\n',
+    'CLAUDE.md': '`BarTests`\n`Piege99_Absent`\n`absent.spec.ts`\n`docs/absent.md`\n[x](docs/absent.md)\n' + PIEGES,
   };
   const errors = run(tree);
   assert.equal(errors.length, 5);
@@ -39,7 +41,7 @@ test('une classe de test, un test nommé, une spec, un chemin ou un lien introuv
 test('un nom de projet de tests, un chemin générique, un fichier .env et un bloc de code ne sont pas vérifiés', () => {
   const tree = {
     ...BASE,
-    'CLAUDE.md': '`ArchitectureTests` `src/back/<x>/y` `src/front/**/z` `deploy/caddy/.env`\n```\n`docs/absent.md`\n```\n',
+    'CLAUDE.md': '`ArchitectureTests` `src/back/<x>/y` `src/front/**/z` `deploy/caddy/.env`\n```\n`docs/absent.md`\n```\n' + PIEGES,
   };
   assert.deepEqual(run(tree), []);
 });
@@ -62,11 +64,27 @@ test("un glob `paths` qui ne correspond à rien, ou l'absence de glob, est signa
   assert.match(errors[1], /sans\.md:1 aucun glob/);
 });
 
-test('le numéro du prochain piège suit le dernier piège', () => {
-  const tree = { ...BASE, 'CLAUDE.md': '## Pièges connus\n\n1. un\n7. sept\n\nle prochain piège prend le 9.\n\n## Suite\n' };
-  const errors = run(tree);
+test('le numéro du prochain piège dépasse le dernier piège (un piège retiré laisse un trou)', () => {
+  const doc = (next) => ({ ...BASE, 'CLAUDE.md': `## Pièges connus\n\n1. un\n7. sept\n\nle prochain piège prend le ${next}.\n\n## Suite\n` });
+  assert.deepEqual(run(doc(8)), []);
+  assert.deepEqual(run(doc(9)), []);
+  const errors = run(doc(7));
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /prend le 9 » mais le dernier est le 7/);
+  assert.match(errors[0], /prend le 7 » mais le piège 7 existe déjà/);
+});
+
+test('une section ou une phrase introuvable est signalée, pas sautée', () => {
+  const errors = run({ ...BASE, 'CLAUDE.md': '## Pièges connus\n\n1. un\n' });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /contrôle du numéro impossible/);
+});
+
+test('les globs paths : guillemets simples, autres champs en liste ignorés', () => {
+  const tree = {
+    ...BASE,
+    '.claude/rules/a.md': "---\ntools:\n  - Read\npaths:\n  - 'src/back/tests/**'\n---\n# a\n",
+  };
+  assert.deepEqual(run(tree), []);
 });
 
 test('globToRegExp : ** traverse les dossiers, * reste dans un dossier', () => {
