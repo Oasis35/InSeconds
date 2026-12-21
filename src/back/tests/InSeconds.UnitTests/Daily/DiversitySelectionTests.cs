@@ -5,7 +5,7 @@ using InSeconds.Api.Modules.Gameplay.Domain;
 namespace InSeconds.UnitTests.Daily;
 
 /// <summary>
-/// La diversité du tirage (piège 59) : un seul morceau par artiste, par genre et par décennie ; si le pool ne le permet pas, le genre se lâche
+/// La diversité du tirage (piège 60) : un seul morceau par artiste, par genre et par décennie ; si le pool ne le permet pas, le genre se lâche
 /// d'abord, puis la décennie, l'artiste en dernier recours ; le tirage reste déterministe et ne tombe jamais.
 /// </summary>
 public class DiversitySelectionTests
@@ -31,7 +31,7 @@ public class DiversitySelectionTests
         ids.Select(id => key(traits[id])).Distinct().Count();
 
     [Fact]
-    public void Piege59_PoolVarie_UnSeulMorceauParArtisteGenreEtDecennie_SurToutesLesGraines()
+    public void Piege60_PoolVarie_UnSeulMorceauParArtisteGenreEtDecennie_SurToutesLesGraines()
     {
         var traits = Pool(120, artists: 40, genres: 12, decades: 8);
 
@@ -180,6 +180,10 @@ public class DiversitySelectionTests
     [Theory]
     [InlineData("Daft Punk feat. Pharrell Williams", new[] { "daftpunk", "pharrellwilliams" })]
     [InlineData("Simon & Garfunkel", new[] { "simon", "garfunkel" })]
+    [InlineData("Of Monsters and Men", new[] { "ofmonstersandmen" })]
+    [InlineData("Florence + the Machine", new[] { "florencethemachine" })]
+    [InlineData("AC/DC", new[] { "acdc" })]
+    [InlineData("Calvin Harris ft. Rihanna", new[] { "calvinharris", "rihanna" })]
     [InlineData("Beyoncé", new[] { "beyonce" })]
     [InlineData("Måneskin, Iggy Pop", new[] { "maneskin", "iggypop" })]
     [InlineData("  ", new string[0])]

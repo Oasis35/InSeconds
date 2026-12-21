@@ -43,14 +43,14 @@ public readonly record struct DiversityRules(bool Artist, bool Genre, bool Decad
 public sealed record TrackTraits(int Id, IReadOnlySet<string> Artists, IReadOnlySet<string> Genres, int? Decade)
 {
     private static readonly Regex ArtistSeparators = new(
-        @"\s+(?:feat\.?|ft\.?|featuring|with|avec|vs\.?|x|et|and)\s+|\s*[,&+;]\s*",
+        @"\s+(?:feat\.?|ft\.?|featuring)\s+|\s*[,&;]\s*",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     public static TrackTraits From(int id, string artist, IEnumerable<string> genres, int? releaseYear) =>
         new(id, ArtistKeys(artist), genres.Select(g => g.Trim().ToLowerInvariant()).Where(g => g.Length > 0).ToHashSet(),
             releaseYear is { } y and > 0 ? y / 10 * 10 : null);
 
-    /// <summary>Les artistes d'un nom brut : casse, accents et espaces ignorés, coupé sur « feat », « & », virgule, « x »…</summary>
+    /// <summary>Les artistes d'un nom brut : casse, accents et espaces ignorés, coupé sur « feat », « ft », « & », virgule et point-virgule (« Of Monsters and Men » ou « Florence + the Machine » restent entiers)</summary>
     public static IReadOnlySet<string> ArtistKeys(string artist)
     {
         var keys = new HashSet<string>();
