@@ -45,5 +45,6 @@ public static class PoolSubstitutions
 
     /// <summary>Le remplaçant tel que le tirage le lit. Pas de pochette : le remplacement n'en garde aucune (piège 47).</summary>
     public static PlaylistTrack ToTrack(SubstitutionInfo info) =>
-        new(info.ReplacementDeezerTrackId, info.ReplacementArtist, info.ReplacementTitle, TrackTitles.CleanDisplayTitle(info.ReplacementTitle), null);
+        new(info.ReplacementDeezerTrackId, info.ReplacementArtist, info.ReplacementTitle, TrackTitles.CleanDisplayTitle(info.ReplacementTitle), null,
+            new TrackSubstitution(info.OriginalDeezerTrackId, info.Kind));
 }

@@ -14,7 +14,9 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
 /// </summary>
 public sealed class SpotifyPlaylistSource(
     ISpotifyPlaylists spotify, CachedTrackSearch search, IOptionsMonitor<CatalogueOptions> catalogue, IOptionsMonitor<RefreshOptions> refresh, TimeProvider time,
-    ConvertedPlaylistCache? converted = null) : IPlaylistSourceAdapter
+    ConvertedPlaylistCache? converted = null,
+    // Facultatif pour les constructions à la main des tests (sans remplacement) ; le conteneur le fournit toujours (CatalogueModule).
+    ITrackSubstitutions? substitutions = null) : IPlaylistSourceAdapter
 {
     /// <summary>Au-delà de cette part de recherches sans réponse de Deezer, la conversion n'est pas fiable : on réessaiera plus tard.</summary>
     private const double MaxUnavailableShare = 0.2;
@@ -68,7 +70,7 @@ public sealed class SpotifyPlaylistSource(
             case SpotifyLookup.NotFound:
                 return new PlaylistReading.NotFound();
             case SpotifyLookup.Found found:
-                return await ConvertAsync(found.Playlist, Math.Min(maxTracks, SpotifyEmbedClient.EmbedLimit), ct);
+                return await WithSubstitutionsAsync(await ConvertAsync(found.Playlist, Math.Min(maxTracks, SpotifyEmbedClient.EmbedLimit), ct), ct);
             case SpotifyLookup.Unavailable:
                 return new PlaylistReading.SpotifyUnavailable();
             default:
@@ -110,9 +112,16 @@ public sealed class SpotifyPlaylistSource(
     public async Task<PlaylistReading> ReadCachedAsync(string spotifyId, int maxTracks, CancellationToken ct)
     {
         if (converted is not null && await converted.GetStaleAsync(spotifyId, Math.Min(maxTracks, SpotifyEmbedClient.EmbedLimit), ct) is { } hit)
-            return new PlaylistReading.Found(hit.Content);
+            return await WithSubstitutionsAsync(new PlaylistReading.Found(hit.Content), ct);
         return await ReadAsync(spotifyId, maxTracks, ct);
     }
+
+    /// <summary>
+    /// Les remplacements d'extraits appliqués **après** le cache de la conversion, qui n'est jamais réécrit : ce qui est gardé reste la conversion brute, un remplacement refusé joue
+    /// donc tout de suite. Réglage fermé : la lecture telle quelle.
+    /// </summary>
+    private async Task<PlaylistReading> WithSubstitutionsAsync(PlaylistReading reading, CancellationToken ct) =>
+        substitutions is not null && reading is PlaylistReading.Found found ? new PlaylistReading.Found(await PlaylistSubstitutions.ApplyAsync(found.Playlist, substitutions, ct)) : reading;
 
     /// <summary>La conversion, et si elle est **complète** : aucune recherche chez Deezer sans réponse (piège 16). Une conversion partielle se rend mais ne se garde pas.</summary>
     private async Task<(PlaylistReading Reading, bool Complete)> ConvertGatedAsync(SpotifyPlaylist playlist, int maxTracks, CancellationToken ct)

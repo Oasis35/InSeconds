@@ -148,6 +148,8 @@ public sealed class ChallengeTrack
         Title = Cut(track.Title, TextLength);
         DisplayTitle = Cut(track.DisplayTitle, TextLength);
         CoverUrl = track.CoverUrl is { Length: <= CoverUrlLength } url ? url : null;
+        Substitution = track.Substitution?.Kind;
+        SubstitutedFromTrackId = track.Substitution?.OriginalDeezerTrackId;
     }
 
     public int ChallengeId { get; private set; }
@@ -173,6 +175,15 @@ public sealed class ChallengeTrack
     /// est figé, le joueur passe le titre) : sert seulement à prévenir le créateur.
     /// </summary>
     public DateTimeOffset? SilentNotedAt { get; private set; }
+
+    /// <summary>
+    /// Ce morceau est la version jouable d'un titre sans extrait (<see cref="SubstitutionKind.SameIsrc"/>, ou une version proche) ; <c>null</c> sinon. Posé au tirage, ou quand
+    /// un défi déjà envoyé échange son titre muet contre elle. **Jamais rendu avant la réponse du joueur** (piège 31) : seuls les écrans de réponse le liront (chantier B5).
+    /// </summary>
+    public SubstitutionKind? Substitution { get; private set; }
+
+    /// <summary>Avec <see cref="Substitution"/> : l'identifiant Deezer du titre remplacé (le premier, si le remplaçant a lui-même été remplacé).</summary>
+    public long? SubstitutedFromTrackId { get; private set; }
 
     private static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
 }
@@ -291,6 +302,13 @@ public interface IChallengeStore
     /// (une adresse est revenue) la perdent. Un morceau sur lequel Deezer n'a pas répondu n'est dans aucune des deux listes (piège 16). Écriture immédiate.
     /// </summary>
     Task NoteSilentTracksAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> playable, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>
+    /// Échange, dans ce défi déjà envoyé, chaque titre muet qui a une version jouable contre elle (identifiant, artiste, titre, pochette vidée, type du remplacement, date de muet effacée).
+    /// **Rien ne change si une partie est en cours sur ce défi** (une partie en cours ne change jamais de morceau), ni pour un remplaçant déjà dans le défi. Rend le nombre de titres échangés.
+    /// Écriture immédiate.
+    /// </summary>
+    Task<int> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct);
 
     /// <summary>Renomme tous les défis de ce créateur sur cette playlist (le nom est cosmétique : aucun morceau ne change). Écriture immédiate.</summary>
     Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct);
