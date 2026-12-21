@@ -1173,6 +1173,7 @@
         "contributions": "Contributors",
         "clips": "YouTube clips",
         "suggestionIndex": "Answer suggestion index",
+        "substitution": "Preview replacement",
         "suggestions": "Suggestions",
         "votes": "Votes",
         "playlists": "Home blind test",
@@ -2429,6 +2430,28 @@
         "CheckIntervalDays": {
           "label": "Clip re-check (days)",
           "help": "Age from which a rated clip is re-checked at YouTube (1 to 28)."
+        }
+      },
+      "Substitution": {
+        "Enabled": {
+          "label": "Replacement open",
+          "help": "Off: a track without a preview is neither searched nor replaced. Rejecting a replacement always works."
+        },
+        "MaxInlinePerRead": {
+          "label": "Searches during a read",
+          "help": "Playable-version searches done at most while a playlist is read (1 to 200); the rest goes to the background."
+        },
+        "DurationToleranceSeconds": {
+          "label": "Accepted duration gap (s)",
+          "help": "Duration gap accepted between the original and a close version (1 to 60 seconds)."
+        },
+        "MaxPerBackgroundRun": {
+          "label": "Tracks searched per message",
+          "help": "Safeguard: each search takes one call of the shared Deezer quota (1 to 500)."
+        },
+        "DormantDays": {
+          "label": "Dormant replacement (days)",
+          "help": "A replacement no playlist has read for this long is purged at night (7 to 730); a rejected replacement is kept."
         }
       },
       "SuggestionIndex": {

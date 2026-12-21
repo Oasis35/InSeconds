@@ -174,6 +174,46 @@ internal sealed class FollowedPlaylistConfiguration : IEntityTypeConfiguration<F
     }
 }
 
+internal sealed class DeezerSubstitutionConfiguration : IEntityTypeConfiguration<DeezerSubstitution>
+{
+    /// <summary>Un couple (original, remplaçant) n'existe qu'une fois : un couple refusé n'est jamais reproposé.</summary>
+    public const string PairIndex = "ix_deezer_substitutions_pair";
+
+    /// <summary>Un original n'a qu'un remplacement actif à la fois.</summary>
+    public const string ActiveOriginalIndex = "ix_deezer_substitutions_active_original";
+
+    public const string DormantIndex = "ix_deezer_substitutions_status_last_read_at";
+
+    public void Configure(EntityTypeBuilder<DeezerSubstitution> builder)
+    {
+        builder.ToTable("deezer_substitutions", DbSchemas.Catalogue, table =>
+        {
+            table.HasCheckConstraint("ck_deezer_substitutions_kind", "kind IN (1, 2)");
+            table.HasCheckConstraint("ck_deezer_substitutions_status", "status IN (0, 1)");
+            table.HasCheckConstraint("ck_deezer_substitutions_origin", "origin IN (1, 2, 3, 4)");
+            table.HasCheckConstraint("ck_deezer_substitutions_distinct", "original_deezer_track_id <> replacement_deezer_track_id");
+        });
+        builder.HasKey(s => s.Id).HasName("pk_deezer_substitutions");
+        // Insérée par SQL direct (la recherche n'est jamais sous la transaction d'un handler) : identité de la base, pas HiLo.
+        builder.Property(s => s.Id).UseIdentityByDefaultColumn();
+        builder.Property(s => s.OriginalDeezerTrackId).IsRequired();
+        builder.Property(s => s.ReplacementDeezerTrackId).IsRequired();
+        builder.Property(s => s.OriginalArtist).IsRequired().HasMaxLength(DeezerSubstitution.MaxTextLength);
+        builder.Property(s => s.OriginalTitle).IsRequired().HasMaxLength(DeezerSubstitution.MaxTextLength);
+        builder.Property(s => s.ReplacementArtist).IsRequired().HasMaxLength(DeezerSubstitution.MaxTextLength);
+        builder.Property(s => s.ReplacementTitle).IsRequired().HasMaxLength(DeezerSubstitution.MaxTextLength);
+        builder.Property(s => s.Isrc).HasMaxLength(DeezerSubstitution.IsrcLength);
+        builder.Property(s => s.Kind).HasConversion<short>();
+        builder.Property(s => s.Origin).HasConversion<short>();
+        builder.Property(s => s.Status).HasConversion<short>();
+        builder.Property(s => s.CreatedAt).IsRequired();
+        builder.Property(s => s.LastReadAt).IsRequired();
+        builder.HasIndex(s => new { s.OriginalDeezerTrackId, s.ReplacementDeezerTrackId }).IsUnique().HasDatabaseName(PairIndex);
+        builder.HasIndex(s => s.OriginalDeezerTrackId).IsUnique().HasFilter("status = 0").HasDatabaseName(ActiveOriginalIndex);
+        builder.HasIndex(s => new { s.Status, s.LastReadAt }).HasDatabaseName(DormantIndex);
+    }
+}
+
 internal sealed class AnswerSuggestionConfiguration : IEntityTypeConfiguration<AnswerSuggestion>
 {
     /// <summary>Index sur la date de dernier passage : la purge nocturne la parcourt.</summary>

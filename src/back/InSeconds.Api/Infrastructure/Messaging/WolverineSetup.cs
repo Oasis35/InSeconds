@@ -64,6 +64,8 @@ public static class WolverineSetup
         // Une vérification de playlist à la fois, en mémoire : perdue au redémarrage sans conséquence, la liste « Tes playlists » la remet en file.
         opts.LocalQueueFor<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource>().Sequential().BufferedInMemory();
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();
+        // La recherche d'une version jouable appelle Deezer (même quota, piège 16) : jamais deux messages à la fois.
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions>().Sequential();
 
         opts.CodeGeneration.TypeLoadMode = TypeLoadModeFor(environment);
         // En test, rien n'est écrit dans Internal/Generated : seuls les handlers propres aux tests y sont compilés.
@@ -80,6 +82,7 @@ public static class WolverineSetup
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IAlbumSource>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.ITrackListSource>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IArtistLookup>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IPlayableVersionFinder>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.IShortLinkResolver>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Deezer.CachedTrackSearch>();
         // Idem pour YouTube : client HTTP typé dont les tests remplacent le transport.

@@ -1,0 +1,308 @@
+using InSeconds.Api.Modules.Catalogue.Application;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Catalogue.Domain;
+using InSeconds.Deezer;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Wolverine;
+using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
+using ContractKind = InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind;
+
+namespace InSeconds.IntegrationTests.Catalogue;
+
+/// <summary>
+/// Les remplacements d'extraits (<c>catalogue.deezer_substitutions</c>, <see cref="ITrackSubstitutions"/>) : table neutre, lecture seule, mise en file, refus
+/// d'un couple (jamais reproposé) et purge des lignes dormantes. Le chercheur de version est un faux : Deezer n'est pas en jeu ici.
+/// </summary>
+public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private static readonly SubstitutionRequest Muet = new(100, "Daft Punk", "One More Time", 320);
+
+    private CatalogueApi _app = null!;
+    private ScriptedFinder _finder = null!;
+
+    public async ValueTask InitializeAsync() => await StartAsync(enabled: true);
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    private async Task StartAsync(bool enabled)
+    {
+        if (_app is not null)
+            await _app.DisposeAsync();
+
+        _finder = new ScriptedFinder();
+        _app = CatalogueApi.Create(
+            await postgres.CreateDatabaseAsync(),
+            new Dictionary<string, string> { ["Catalogue:Substitution:Enabled"] = enabled ? "true" : "false" },
+            services => services.Replace(ServiceDescriptor.Singleton<IPlayableVersionFinder>(_finder)));
+        _ = _app.Api.Server;
+    }
+
+    private static DeezerTrack Replacement(long id = 200, string? isrc = "FRZ039800212") =>
+        new(id, "Daft Punk", "One More Time", "https://p/x.mp3", null, 2001, 500, 77, 12, 321, isrc);
+
+    private async Task<T> InScope<T>(Func<IServiceProvider, Task<T>> action)
+    {
+        await using var scope = _app.Api.Services.CreateAsyncScope();
+        return await action(scope.ServiceProvider);
+    }
+
+    private async Task<bool> ResolveAsync(params SubstitutionRequest[] requests) =>
+        await InScope(async sp =>
+        {
+            var result = await sp.GetRequiredService<SubstitutionResolver>().ResolveAsync(requests, SubstitutionOrigin.HandMade, 100, Ct);
+            return result.Resolved > 0;
+        });
+
+    private Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(params long[] ids) =>
+        InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().ApplyAsync(ids, Ct));
+
+    [Fact]
+    public async Task UnRemplacementTrouve_EstEnregistre_AvecLesMetadonneesDesDeux()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.SameIsrc);
+
+        Assert.True(await ResolveAsync(Muet with { Isrc = "FRZ039800212" }));
+
+        var applied = await ApplyAsync(100, 101);
+        var info = Assert.Single(applied).Value;
+        Assert.Equal(100, info.OriginalDeezerTrackId);
+        Assert.Equal(200, info.ReplacementDeezerTrackId);
+        Assert.Equal(ContractKind.SameIsrc, info.Kind);
+        Assert.Equal(77, info.ReplacementAlbumId);
+        Assert.Equal("Daft Punk", await _app.Api.ScalarAsync<string>("SELECT original_artist FROM catalogue.deezer_substitutions"));
+        Assert.Equal(3, await _app.Api.ScalarAsync<short>("SELECT origin FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task ReglageFerme_AppliqueRien_CherchePas_MaisRefuseToujours()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        await StartAsync(enabled: false);
+        await _app.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES (100, 'A', 'T', 200, 'A', 'T', 2, 3, 0, now(), now())
+            """);
+
+        Assert.Empty(await ApplyAsync(100));
+        await InScope(async sp =>
+        {
+            await sp.GetRequiredService<ITrackSubstitutions>().QueueAsync([Muet with { OriginalDeezerTrackId = 555 }], SubstitutionOrigin.HandMade, Ct);
+            return 0;
+        });
+        Assert.Equal(0, _finder.Calls);
+        Assert.True(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().RejectAsync(100, Ct)));
+        Assert.Equal(1, await _app.Api.ScalarAsync<short>("SELECT status FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task Piege16_DeezerSansReponse_NeCreeRienEtArreteLePassage()
+    {
+        _finder.Answer = new PlayableVersionLookup.Unavailable();
+
+        var result = await InScope(sp => sp.GetRequiredService<SubstitutionResolver>().ResolveAsync(
+            [Muet, Muet with { OriginalDeezerTrackId = 101 }, Muet with { OriginalDeezerTrackId = 102 }], SubstitutionOrigin.DeezerPlaylist, 100, Ct));
+
+        Assert.Equal(new SubstitutionRunResult(0, 0, 3), result);
+        Assert.Equal(1, _finder.Calls);
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task SansVersion_NEcritAucuneLigne()
+    {
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+
+        Assert.False(await ResolveAsync(Muet));
+
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task UnTitreSansVersion_NEstPasCherchePendant24h_PuisOui()
+    {
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+        await ResolveAsync(Muet);
+        await ResolveAsync(Muet);
+        await InScope(async sp =>
+        {
+            await sp.GetRequiredService<ITrackSubstitutions>().QueueAsync([Muet], SubstitutionOrigin.DeezerPlaylist, Ct);
+            return 0;
+        });
+
+        Assert.Equal(1, _finder.Calls);
+
+        _app.Time.Advance(TimeSpan.FromHours(25));
+        await ResolveAsync(Muet);
+
+        Assert.Equal(2, _finder.Calls);
+    }
+
+    [Fact]
+    public async Task Piege16_UnePanneDeDeezer_NEstJamaisNoteCommeSansVersion()
+    {
+        _finder.Answer = new PlayableVersionLookup.Unavailable();
+        await ResolveAsync(Muet);
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+
+        await ResolveAsync(Muet);
+
+        Assert.Equal(2, _finder.Calls);
+    }
+
+    [Fact]
+    public async Task UnCoupleRefuse_NEstJamaisRepropose_EtResteEnBase()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        Assert.True(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().RejectAsync(100, Ct)));
+
+        // Le chercheur retrouve le même remplaçant : le couple refusé n'est pas reproposé, et l'original n'est plus mis en file.
+        Assert.False(await ResolveAsync(Muet));
+        await InScope(async sp =>
+        {
+            await sp.GetRequiredService<ITrackSubstitutions>().QueueAsync([Muet], SubstitutionOrigin.HandMade, Ct);
+            return 0;
+        });
+
+        Assert.Empty(await ApplyAsync(100));
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions WHERE status = 1 AND rejected_at IS NOT NULL"));
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+        Assert.False(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().RejectAsync(100, Ct)));
+    }
+
+    [Fact]
+    public async Task UnOriginal_NAQuUnRemplacementActif()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(200), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(300), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+
+        Assert.False(await ResolveAsync(Muet));
+
+        Assert.Equal(200, Assert.Single(await ApplyAsync(100)).Value.ReplacementDeezerTrackId);
+    }
+
+    [Fact]
+    public async Task MettreEnFile_EnvoieLesTitresSansLigne_JamaisCeuxQuiEnOntUne()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        var callsBefore = _finder.Calls;
+
+        await InScope(async sp =>
+        {
+            await sp.GetRequiredService<ITrackSubstitutions>().QueueAsync(
+                [Muet, Muet with { OriginalDeezerTrackId = 101 }, Muet with { OriginalDeezerTrackId = 101 }], SubstitutionOrigin.SpotifyPlaylist, Ct);
+            return 0;
+        });
+
+        // Le message part en arrière-plan : seul le titre sans ligne est cherché (le 100 en a une, le 101 est demandé deux fois et cherché une seule).
+        for (var i = 0; i < 100 && await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 101") == 0; i++)
+            await Task.Delay(100, Ct);
+
+        Assert.Equal(1, _finder.Calls - callsBefore);
+        Assert.Equal(2, await _app.Api.ScalarAsync<short>("SELECT origin FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 101"));
+    }
+
+    [Fact]
+    public async Task ApplyAsync_NeTientAJourLaLecture_QueUneFoisParJour()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.SameIsrc);
+        await ResolveAsync(Muet);
+        await _app.Api.ExecuteAsync("UPDATE catalogue.deezer_substitutions SET last_read_at = '2020-01-01T00:00:00Z'");
+
+        await ApplyAsync(100);
+        var first = await _app.Api.ScalarAsync<DateTime>("SELECT last_read_at FROM catalogue.deezer_substitutions");
+        _app.Time.Advance(TimeSpan.FromHours(2));
+        await ApplyAsync(100);
+        var second = await _app.Api.ScalarAsync<DateTime>("SELECT last_read_at FROM catalogue.deezer_substitutions");
+
+        Assert.True(first > new DateTime(2020, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public async Task LaPurge_SupprimeLesActifsDormants_GardeLesRecentsEtLesRefuses()
+    {
+        await _app.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES
+              (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01'),
+              (2, 'A', 'T', 12, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-10-01'),
+              (3, 'A', 'T', 13, 'A', 'T', 2, 1, 1, '2025-01-01', '2025-01-01')
+            """);
+
+        var purged = await InScope(sp => sp.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeDormantSubstitutions(), Ct));
+
+        Assert.Equal(1, purged);
+        Assert.Equal("2,3", await _app.Api.ScalarAsync<string>("SELECT string_agg(original_deezer_track_id::text, ',' ORDER BY original_deezer_track_id) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task UnTitreRefuseEntreLaMiseEnFileEtLeTraitement_NEstPlusCherche()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(200), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        Assert.True(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().RejectAsync(100, Ct)));
+        var callsBefore = _finder.Calls;
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(300), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+
+        var result = await InScope(sp => sp.GetRequiredService<SubstitutionResolver>().ResolveAsync([Muet, Muet], SubstitutionOrigin.HandMade, 100, Ct));
+
+        Assert.Equal(new SubstitutionRunResult(0, 0, 0), result);
+        Assert.Equal(callsBefore, _finder.Calls);
+        Assert.Empty(await ApplyAsync(100));
+    }
+
+    [Fact]
+    public async Task LaTacheDeNuit_PurgeLesDormants_EtLeDitDansSonCompteRendu()
+    {
+        await _app.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01')
+            """);
+
+        var report = await InScope(async sp =>
+            (IDictionary<string, object?>)(await new PurgeSuggestionIndexJob(sp.GetRequiredService<IMessageBus>()).RunAsync(Ct))!);
+
+        Assert.Equal(1, report["dormantSubstitutions"]);
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task ReglageFerme_LaPurgeNeSupprimeRien()
+    {
+        await StartAsync(enabled: false);
+        await _app.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01')
+            """);
+
+        var purged = await InScope(sp => sp.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeDormantSubstitutions(), Ct));
+
+        Assert.Equal(0, purged);
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Theory]
+    [InlineData("INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at) VALUES (5, 'A', 'T', 5, 'A', 'T', 1, 1, 0, now(), now())")]
+    [InlineData("INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at) VALUES (5, 'A', 'T', 6, 'A', 'T', 3, 1, 0, now(), now())")]
+    public async Task LaBaseRefuse_UnCoupleIncoherent(string sql) =>
+        await Assert.ThrowsAnyAsync<Exception>(() => _app.Api.ExecuteAsync(sql));
+
+    /// <summary>Un chercheur de version qui répond ce qu'on lui dit, sans Deezer.</summary>
+    private sealed class ScriptedFinder : IPlayableVersionFinder
+    {
+        public PlayableVersionLookup Answer { get; set; } = new PlayableVersionLookup.NoneFound();
+
+        public int Calls { get; private set; }
+
+        public Task<PlayableVersionLookup> FindAsync(PlayableVersionQuery original, CancellationToken ct = default)
+        {
+            Calls++;
+            return Task.FromResult(Answer);
+        }
+    }
+}

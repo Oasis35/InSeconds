@@ -264,9 +264,10 @@ public class CandidateClipsTests(PostgresFixture postgres) : IAsyncLifetime
             ["youtube_checked_at", "youtube_search_attempts", "youtube_state", "youtube_video_id"],
             columns.Where(c => c.Contains("youtube", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
 
-        // La durée de Deezer (tâche 1) est une donnée de Deezer : elle n'entre pas dans cette garde.
+        // La durée de Deezer (tâche 1, et celles des deux morceaux d'un remplacement d'extrait) est une donnée de Deezer : elle n'entre pas dans cette garde.
+        string[] deezerDurations = ["duration_seconds", "original_duration_seconds", "replacement_duration_seconds"];
         var suspect = (await ColumnsAsync("catalogue", null))
-            .Where(c => c != "duration_seconds")
+            .Where(c => !deezerDurations.Contains(c))
             .Where(c => c.Contains("views", StringComparison.Ordinal) || c.Contains("view_count", StringComparison.Ordinal) || c.Contains("channel", StringComparison.Ordinal)
                 || c.Contains("duration", StringComparison.Ordinal) || c.Contains("video_title", StringComparison.Ordinal)
                 || c.Contains("youtube_title", StringComparison.Ordinal))
