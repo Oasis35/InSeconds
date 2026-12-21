@@ -29,6 +29,10 @@ public static class PurgeDormantSubstitutionsHandler
     public static async Task<int> Handle(
         PurgeDormantSubstitutions command, ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, ILogger<PurgeDormantSubstitutions> logger, CancellationToken ct)
     {
+        // Réglage fermé : aucun mode ne lit (donc ne rafraîchit `last_read_at`), la purge attendrait 90 jours pour effacer des lignes que rien n'a pu lire.
+        if (!options.CurrentValue.Enabled)
+            return 0;
+
         var purged = await store.PurgeDormantAsync(time.GetUtcNow().AddDays(-options.CurrentValue.EffectiveDormantDays), ct);
         CatalogueLog.SubstitutionsPurged(logger, purged);
         return purged;

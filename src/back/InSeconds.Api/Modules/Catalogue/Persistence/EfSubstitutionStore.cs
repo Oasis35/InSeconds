@@ -43,6 +43,7 @@ public sealed class EfSubstitutionStore(InSecondsDbContext db) : ISubstitutionSt
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.LastReadAt, now), ct);
     }
 
+    // Les transitions (actif vers refusé, date de lecture) vivent ici, en SQL direct : elles n'appellent rien d'externe mais restent hors de la transaction d'un handler, comme l'insertion.
     public async Task<bool> RejectAsync(long originalId, DateTimeOffset now, CancellationToken ct) =>
         await db.Set<DeezerSubstitution>().Where(s => s.Status == SubstitutionStatus.Active && s.OriginalDeezerTrackId == originalId)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, SubstitutionStatus.Rejected).SetProperty(s => s.RejectedAt, now), ct) > 0;

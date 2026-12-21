@@ -62,8 +62,13 @@ public sealed record SubstitutionRunResult(int Resolved, int None, int Left);
 public sealed class SubstitutionResolver(
     IPlayableVersionFinder finder, ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, ILogger<SubstitutionResolver> logger)
 {
-    public async Task<SubstitutionRunResult> ResolveAsync(IReadOnlyList<SubstitutionRequest> requests, SubstitutionOrigin origin, int max, CancellationToken ct)
+    public async Task<SubstitutionRunResult> ResolveAsync(IReadOnlyList<SubstitutionRequest> allRequests, SubstitutionOrigin origin, int max, CancellationToken ct)
     {
+        // Relu au moment de traiter : un titre mis en file puis remplacé ou refusé entre-temps n'est plus cherché (un refus n'est jamais contourné par
+        // un autre remplaçant, et un même titre en file deux fois ne coûte qu'un appel).
+        var distinct = allRequests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
+        var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
+        var requests = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId)).ToList();
         var tolerance = options.CurrentValue.EffectiveDurationToleranceSeconds;
         int resolved = 0, none = 0, handled = 0;
         foreach (var request in requests.Take(Math.Max(0, max)))

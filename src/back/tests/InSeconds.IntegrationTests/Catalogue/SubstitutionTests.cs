@@ -208,6 +208,52 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("2,3", await _app.Api.ScalarAsync<string>("SELECT string_agg(original_deezer_track_id::text, ',' ORDER BY original_deezer_track_id) FROM catalogue.deezer_substitutions"));
     }
 
+    [Fact]
+    public async Task UnTitreRefuseEntreLaMiseEnFileEtLeTraitement_NEstPlusCherche()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(200), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        Assert.True(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().RejectAsync(100, Ct)));
+        var callsBefore = _finder.Calls;
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(300), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+
+        var result = await InScope(sp => sp.GetRequiredService<SubstitutionResolver>().ResolveAsync([Muet, Muet], SubstitutionOrigin.HandMade, 100, Ct));
+
+        Assert.Equal(new SubstitutionRunResult(0, 0, 0), result);
+        Assert.Equal(callsBefore, _finder.Calls);
+        Assert.Empty(await ApplyAsync(100));
+    }
+
+    [Fact]
+    public async Task LaTacheDeNuit_PurgeLesDormants_EtLeDitDansSonCompteRendu()
+    {
+        await _app.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01')
+            """);
+
+        var report = await InScope(async sp =>
+            (IDictionary<string, object?>)(await new PurgeSuggestionIndexJob(sp.GetRequiredService<IMessageBus>()).RunAsync(Ct))!);
+
+        Assert.Equal(1, report["dormantSubstitutions"]);
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task ReglageFerme_LaPurgeNeSupprimeRien()
+    {
+        await StartAsync(enabled: false);
+        await _app.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01')
+            """);
+
+        var purged = await InScope(sp => sp.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeDormantSubstitutions(), Ct));
+
+        Assert.Equal(0, purged);
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
     [Theory]
     [InlineData("INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at) VALUES (5, 'A', 'T', 5, 'A', 'T', 1, 1, 0, now(), now())")]
     [InlineData("INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at) VALUES (5, 'A', 'T', 6, 'A', 'T', 3, 1, 0, now(), now())")]
