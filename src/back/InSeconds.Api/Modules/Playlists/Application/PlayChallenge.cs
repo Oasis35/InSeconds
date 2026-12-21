@@ -65,13 +65,13 @@ public sealed record PreviewsLoad(Challenge? Challenge, PlaylistPreviews? Previe
 public static class GetPlaylistPreviewsEndpoint
 {
     public static async Task<PreviewsLoad> LoadAsync(
-        string code, IChallengeStore store, IPlaylistSource source, IPoolAdditionStore pool, TimeProvider time, CancellationToken ct)
+        string code, IChallengeStore store, IPlaylistSource source, IPoolAdditionStore pool, ITrackSubstitutions substitutions, TimeProvider time, CancellationToken ct)
     {
         var challenge = await GetPlaylistChallengeEndpoint.LoadAsync(code, store, ct);
         if (challenge is null)
             return new PreviewsLoad(null, null);
         var previews = await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
-        await SilentPreviews.NoteAsync(challenge, previews, pool, store, time, ct);
+        await SilentPreviews.NoteAsync(challenge, previews, pool, store, substitutions, time, ct);
         return new PreviewsLoad(challenge, previews);
     }
 
@@ -104,7 +104,8 @@ public static class SilentPreviews
     /// Marque muets, dans le pool du créateur (playlist faite à la main, ou morceaux retrouvés d'une playlist Spotify), les morceaux du défi que Deezer dit sans extrait. Un morceau sur
     /// lequel Deezer n'a pas répondu n'est jamais marqué (piège 16). Sans effet pour une playlist Deezer pure, qui n'a pas de pool stocké.
     /// </summary>
-    public static async Task NoteAsync(Challenge challenge, PlaylistPreviews previews, IPoolAdditionStore pool, IChallengeStore challenges, TimeProvider time, CancellationToken ct)
+    public static async Task NoteAsync(
+        Challenge challenge, PlaylistPreviews previews, IPoolAdditionStore pool, IChallengeStore challenges, ITrackSubstitutions substitutions, TimeProvider time, CancellationToken ct)
     {
         // Une réponse incomplète fait refuser la requête (503) et la transaction de l'endpoint avec elle (cette écriture y participe) : rien n'est noté, la prochaine ouverture le fera.
         if (previews.Unavailable.Count > 0)
@@ -117,5 +118,9 @@ public static class SilentPreviews
         await challenges.NoteSilentTracksAsync(challenge.CreatorId, challenge.PlaylistId, silent, playable, now, ct);
         if (silent.Count > 0 && (challenge.HandMade || challenge.OriginReference is not null))
             await pool.MarkSilentAsync(challenge.CreatorId, challenge.PlaylistId, silent, now, ct);
+        // Un titre vu muet au jeu : on lui cherche une version jouable en arrière-plan (la partie en cours ne change jamais de morceau, le prochain tirage en profite).
+        await PoolSubstitutions.QueueAsync(
+            challenge.Tracks.Where(t => silent.Contains(t.DeezerTrackId)).Select(t => new SubstitutionRequest(t.DeezerTrackId, t.Artist, t.Title)),
+            PoolSubstitutions.OriginOf(challenge), substitutions, ct);
     }
 }

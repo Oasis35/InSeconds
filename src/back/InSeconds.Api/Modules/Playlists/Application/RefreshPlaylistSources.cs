@@ -100,14 +100,14 @@ public static class RefreshPlaylistSourceHandler
     // Pas de transaction Wolverine : l'appel à Deezer et la pause qui suit ne doivent pas retenir une connexion ; les écritures du store partent tout de suite.
     [NonTransactional]
     public static async Task Handle(
-        RefreshPlaylistSource command, IPlaylistSource source, IPlaylistSourceStore store, IPoolAdditionStore pool, IChallengeStore challenges, PlaylistsRules rules, PlaylistRefreshBacklog backlog,
-        PlaylistsMetrics metrics, TimeProvider time, ILogger<RefreshPlaylistSource> logger, CancellationToken ct)
+        RefreshPlaylistSource command, IPlaylistSource source, IPlaylistSourceStore store, IPoolAdditionStore pool, IChallengeStore challenges, ITrackSubstitutions substitutions,
+        PlaylistsRules rules, PlaylistRefreshBacklog backlog, PlaylistsMetrics metrics, TimeProvider time, ILogger<RefreshPlaylistSource> logger, CancellationToken ct)
     {
         try
         {
             if (command.Pool is { } poolCheck)
             {
-                await PoolPreviewChecks.CheckAsync(command.PlaylistId, poolCheck, source, pool, challenges, metrics, time, ct);
+                await PoolPreviewChecks.CheckAsync(command.PlaylistId, poolCheck, source, pool, challenges, substitutions, metrics, time, ct);
                 await Task.Delay(rules.RefreshSpacing, time, ct);
                 return;
             }
@@ -228,7 +228,8 @@ public static class PoolPreviewChecks
     /// ni « pas de réponse » : Deezer a dit qu'il n'a pas d'extrait, le morceau est muet ; pas de réponse : rien ne change (piège 16), il reviendra dans <see cref="RetryAfter"/>.
     /// </summary>
     public static async Task CheckAsync(
-        long playlistId, PoolPreviewCheck check, IPlaylistSource source, IPoolAdditionStore pool, IChallengeStore challenges, PlaylistsMetrics metrics, TimeProvider time, CancellationToken ct)
+        long playlistId, PoolPreviewCheck check, IPlaylistSource source, IPoolAdditionStore pool, IChallengeStore challenges, ITrackSubstitutions substitutions, PlaylistsMetrics metrics,
+        TimeProvider time, CancellationToken ct)
     {
         var previews = await source.GetPreviewUrlsAsync(check.TrackIds, ct);
         var playable = check.TrackIds.Where(previews.Urls.ContainsKey).ToList();
@@ -237,6 +238,15 @@ public static class PoolPreviewChecks
         var now = time.GetUtcNow();
         await pool.RecordPreviewStatesAsync(check.CreatorId, playlistId, playable, silent, unanswered, now, now - RecheckAfter + RetryAfter, ct);
         await challenges.NoteSilentTracksAsync(check.CreatorId, playlistId, silent, playable, now, ct);
+        // Les nouveaux muets du pool : une version jouable est cherchée en arrière-plan (réglage fermé : rien).
+        if (silent.Count > 0)
+        {
+            var rows = await pool.ListAsync(check.CreatorId, playlistId, ct);
+            await PoolSubstitutions.QueueAsync(
+                rows.Where(r => silent.Contains(r.DeezerTrackId)).Select(r => new SubstitutionRequest(r.DeezerTrackId, r.Artist, r.Title)),
+                SubstitutionOrigin.HandMade, substitutions, ct);
+        }
+
         metrics.PoolPreviews(PlaylistsMetrics.Playable, playable.Count);
         metrics.PoolPreviews(PlaylistsMetrics.Silent, silent.Count);
         metrics.PoolPreviews(PlaylistsMetrics.Unanswered, unanswered.Count);
