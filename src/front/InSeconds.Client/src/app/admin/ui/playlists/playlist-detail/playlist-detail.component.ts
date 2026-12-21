@@ -36,10 +36,12 @@ import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.compo
       </dl>
 
       <div class="grid grid-cols-4 gap-1.5" data-testid="detail-counters">
-        <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)"><b class="block text-base tabular-nums">{{ d.playlist.announced ?? '-' }}</b><small style="color:var(--text-muted)">{{ 'admin.playlists.detail.announced' | translate }}</small></div>
-        <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)"><b class="block text-base tabular-nums">{{ d.playlist.playable ?? '-' }}</b><small style="color:var(--text-muted)">{{ 'admin.playlists.detail.playable' | translate }}</small></div>
-        <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)"><b class="block text-base tabular-nums" [style.color]="(d.playlist.silent ?? 0) > 0 ? 'var(--color-fail)' : null">{{ d.playlist.silent ?? '-' }}</b><small style="color:var(--text-muted)">{{ 'admin.playlists.detail.silent' | translate }}</small></div>
-        <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)"><b class="block text-base tabular-nums">{{ d.playlist.replaced }}</b><small style="color:var(--text-muted)">{{ 'admin.playlists.detail.replaced' | translate }}</small></div>
+        @for (counter of counters(d.playlist); track counter.key) {
+          <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)">
+            <b class="block text-base tabular-nums" [style.color]="counter.alert ? 'var(--color-fail)' : null">{{ counter.value ?? '-' }}</b>
+            <small style="color:var(--text-muted)">{{ 'admin.playlists.detail.' + counter.key | translate }}</small>
+          </div>
+        }
       </div>
 
       <section class="flex flex-col gap-1">
@@ -48,7 +50,7 @@ import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.compo
           @for (track of d.tracks; track track.position) {
             <li class="flex items-center justify-between gap-2 py-2 text-sm" style="border-top:1px solid var(--border-subtle)">
               <span class="min-w-0"><span class="block truncate">{{ track.title }}</span><span class="block truncate text-xs" style="color:var(--text-muted)">{{ track.artist }}</span></span>
-              <span class="shrink-0 text-xs font-semibold" [style.color]="track.state === 'silent' ? 'var(--color-fail)' : track.state === 'replaced' ? 'var(--color-warn)' : 'var(--text-muted)'">
+              <span class="shrink-0 text-xs font-semibold" [style.color]="tone(track.state)">
                 {{ 'admin.playlists.trackState.' + track.state | translate }}
                 @if (track.substitution) { · {{ 'admin.playlists.substitution.' + track.substitution | translate }} }
               </span>
@@ -65,7 +67,7 @@ import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.compo
               <li class="flex flex-col gap-0.5 py-2 text-sm" style="border-top:1px solid var(--border-subtle)">
                 <span class="flex items-center justify-between gap-2">
                   <span class="min-w-0 truncate">{{ track.artist }} · {{ track.title }}</span>
-                  <span class="shrink-0 text-xs font-semibold" [style.color]="track.state === 'silent' ? 'var(--color-fail)' : track.state === 'replaced' ? 'var(--color-warn)' : 'var(--text-muted)'">{{ 'admin.playlists.poolState.' + track.state | translate }}</span>
+                  <span class="shrink-0 text-xs font-semibold" [style.color]="tone(track.state)">{{ 'admin.playlists.poolState.' + track.state | translate }}</span>
                 </span>
                 @if (track.state === 'replaced') {
                   <span class="text-xs truncate" style="color:var(--text-muted)" data-testid="pool-replacement">
@@ -92,4 +94,19 @@ export class PlaylistDetailComponent {
   readonly errorKey = input<string | null>(null);
   readonly traceId = input<string | null>(null);
   readonly retry = output();
+
+  /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge. */
+  /** La couleur de l'état d'un morceau : muet en rouge, remplacé en jaune, le reste en sourdine. */
+  protected tone(state: string): string {
+    return state === 'silent' ? 'var(--color-fail)' : state === 'replaced' ? 'var(--color-warn)' : 'var(--text-muted)';
+  }
+
+  protected counters(p: AdminPlaylistDetail['playlist']): readonly { key: string; value: number | null; alert: boolean }[] {
+    return [
+      { key: 'announced', value: p.announced, alert: false },
+      { key: 'playable', value: p.playable, alert: false },
+      { key: 'silent', value: p.silent, alert: (p.silent ?? 0) > 0 },
+      { key: 'replaced', value: p.replaced, alert: false },
+    ];
+  }
 }

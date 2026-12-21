@@ -44,14 +44,14 @@ import { injectDetailParam } from '../detail/detail-param';
             @for (view of views; track view) {
               <button type="button" data-testid="view-chip" (click)="store.setView(view)" [attr.aria-pressed]="store.filters().view === view"
                 class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
-                [style.border]="store.filters().view === view ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'" [style.color]="store.filters().view === view ? 'var(--text-hi)' : 'var(--text-muted)'">
+                [style.border]="chipBorder(store.filters().view === view)" [style.color]="chipColor(store.filters().view === view)">
                 {{ 'admin.playlists.view.' + view | translate }}@if (view === 'problems' && store.problemCount() > 0) { <span class="tabular-nums"> · {{ store.problemCount() }}</span> }
               </button>
             }
             @for (origin of origins; track origin) {
               <button type="button" data-testid="origin-chip" (click)="store.setOrigin(store.filters().origin === origin ? 'all' : origin)" [attr.aria-pressed]="store.filters().origin === origin"
                 class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
-                [style.border]="store.filters().origin === origin ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'" [style.color]="store.filters().origin === origin ? 'var(--text-hi)' : 'var(--text-muted)'">
+                [style.border]="chipBorder(store.filters().origin === origin)" [style.color]="chipColor(store.filters().origin === origin)">
                 {{ 'admin.playlists.kind.' + origin | translate }}
               </button>
             }
@@ -115,6 +115,14 @@ export class PlaylistsPage {
   protected readonly detail = injectDetailParam('playlist');
   protected readonly views: readonly AdminPlaylistView[] = ['all', 'problems', 'neverPlayed', 'stale'];
   protected readonly origins: readonly AdminPlaylistKind[] = ['deezer', 'spotify', 'hand'];
+  protected chipBorder(active: boolean): string {
+    return active ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)';
+  }
+
+  protected chipColor(active: boolean): string {
+    return active ? 'var(--text-hi)' : 'var(--text-muted)';
+  }
+
   protected readonly ownersOpen = signal(false);
   protected readonly selected = computed(() => {
     const value = this.detail.value();
