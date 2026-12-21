@@ -179,6 +179,156 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal(3, await _game.Api.ScalarAsync<short>($"SELECT origin FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = {silent}"));
     }
 
+    private async Task<long> FirstTrackOfFirstChallengeAsync() =>
+        await _game.Api.ScalarAsync<long>(
+            "SELECT deezer_track_id FROM playlists.playlist_challenge_tracks WHERE challenge_id = (SELECT min(id) FROM playlists.playlist_challenges) ORDER BY position LIMIT 1");
+
+    [Fact]
+    public async Task UnDefiDejaEnvoye_EchangeSonTitreMuetContreSaVersionJouable()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 10);
+        var muet = await FirstTrackOfFirstChallengeAsync();
+        await AddSubstitutionAsync(muet, 900);
+        _source.WithoutPreview.Add(muet);
+
+        Assert.Equal(HttpStatusCode.OK, (await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct)).StatusCode);
+
+        // La ligne du défi porte la version jouable, son type et le titre remplacé ; la date de muet est effacée.
+        Assert.Equal(900, await FirstTrackOfFirstChallengeAsync());
+        Assert.Equal(2, await _game.Api.ScalarAsync<short>("SELECT substitution FROM playlists.playlist_challenge_tracks WHERE deezer_track_id = 900"));
+        Assert.Equal(muet, await _game.Api.ScalarAsync<long>("SELECT substituted_from_track_id FROM playlists.playlist_challenge_tracks WHERE deezer_track_id = 900"));
+        Assert.Equal(0, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks WHERE deezer_track_id = 900 AND silent_noted_at IS NOT NULL"));
+        Assert.Null(await _game.Api.ScalarAsync<string>("SELECT cover_url FROM playlists.playlist_challenge_tracks WHERE deezer_track_id = 900"));
+    }
+
+    private Task<string> ChallengeTrackIdsAsync(int challengeId) =>
+        _game.Api.ScalarAsync<string>($"SELECT string_agg(deezer_track_id::text, ',' ORDER BY position) FROM playlists.playlist_challenge_tracks WHERE challenge_id = {challengeId}")!;
+
+    [Fact]
+    public async Task UnRemplacantDejaDansLeDefi_NEstPasEchange_LeTitreResteMuet()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 10);
+        var ids = (await ChallengeTrackIdsAsync(1)).Split(',').Select(long.Parse).ToList();
+        await AddSubstitutionAsync(ids[0], ids[1]);
+        _source.WithoutPreview.Add(ids[0]);
+
+        await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct);
+
+        Assert.Equal(string.Join(',', ids), await ChallengeTrackIdsAsync(1));
+        // Il reste noté muet : le créateur en est prévenu.
+        Assert.Equal(1, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM playlists.playlist_challenge_tracks WHERE deezer_track_id = {ids[0]} AND silent_noted_at IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task UnRemplacantQuiEstLuiMemeRemplace_GardeLePremierTitreDOrigine()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 10);
+        var first = await FirstTrackOfFirstChallengeAsync();
+        await _game.Api.ExecuteAsync($"UPDATE playlists.playlist_challenge_tracks SET deezer_track_id = 900, substitution = 2, substituted_from_track_id = {first} WHERE challenge_id = 1 AND position = 1");
+        await AddSubstitutionAsync(900, 901);
+        _source.WithoutPreview.Add(900);
+
+        await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct);
+
+        Assert.Equal(901, await FirstTrackOfFirstChallengeAsync());
+        Assert.Equal(first, await _game.Api.ScalarAsync<long>("SELECT substituted_from_track_id FROM playlists.playlist_challenge_tracks WHERE challenge_id = 1 AND position = 1"));
+    }
+
+    [Fact]
+    public async Task Piege31_LesReponsesPubliquesNeDisentRienDuRemplacement()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 10);
+        var muet = await FirstTrackOfFirstChallengeAsync();
+        await AddSubstitutionAsync(muet, 900);
+        _source.WithoutPreview.Add(muet);
+
+        var previews = await (await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct)).Content.ReadAsStringAsync(Ct);
+        var again = await (await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct)).Content.ReadAsStringAsync(Ct);
+        var pub = await (await _game.Api.CreateClient().GetAsync($"/api/playlists/{created.Code}", Ct)).Content.ReadAsStringAsync(Ct);
+        var started = await (await alice.Client.PostAsync($"/api/playlists/{created.Code}/sessions", null, Ct)).Content.ReadAsStringAsync(Ct);
+
+        foreach (var body in new[] { previews, again, pub, started })
+        {
+            Assert.DoesNotContain("substitut", body, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("substituted", body, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task UnePlaylistQuiRetrecit_LeDefiDejaTireGardeSesTitres_LeNouveauTireSurLesRestants()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        _source.Reading = ScriptedPlaylistSource.Found("Playlist", 6);
+        var created = (await (await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("123456"), Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        var before = await ChallengeTrackIdsAsync(1);
+        // Le titre 6 sort de la playlist.
+        _source.Reading = ScriptedPlaylistSource.Found("Playlist", 5);
+
+        Assert.Equal((long)HttpStatusCode.OK, await RedrawStatusAsync(alice, created.Code));
+
+        // Le défi déjà tiré garde ses cinq titres et reste jouable ; le nouveau ne tire que sur les cinq restants.
+        Assert.Equal(before, await ChallengeTrackIdsAsync(1));
+        Assert.Equal(HttpStatusCode.OK, (await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct)).StatusCode);
+        Assert.Equal(0, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks WHERE challenge_id = 2 AND deezer_track_id > 5"));
+    }
+
+    [Fact]
+    public async Task UnePartieEnCours_NeChangeJamaisDeMorceau()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 10);
+        var muet = await FirstTrackOfFirstChallengeAsync();
+        Assert.Equal(HttpStatusCode.OK, (await alice.Client.PostAsync($"/api/playlists/{created.Code}/sessions", null, Ct)).StatusCode);
+        await AddSubstitutionAsync(muet, 900);
+        _source.WithoutPreview.Add(muet);
+
+        await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct);
+
+        Assert.Equal(muet, await FirstTrackOfFirstChallengeAsync());
+        Assert.Equal(0, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks WHERE substitution IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task ReglageFerme_UnDefiEnvoye_NEchangeRien()
+    {
+        await StartAsync(enabled: false);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 10);
+        var muet = await FirstTrackOfFirstChallengeAsync();
+        await AddSubstitutionAsync(muet, 900);
+        _source.WithoutPreview.Add(muet);
+
+        await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct);
+
+        Assert.Equal(muet, await FirstTrackOfFirstChallengeAsync());
+    }
+
+    [Fact]
+    public async Task UnNouveauTirage_ECritLeTypeDuRemplacementEtLeTitreRemplace()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 5);
+        await MakeSilentAsync(1);
+        await AddSubstitutionAsync(1, 101);
+
+        Assert.Equal((long)HttpStatusCode.OK, await RedrawStatusAsync(alice, created.Code));
+
+        Assert.Equal(2, await _game.Api.ScalarAsync<short>("SELECT substitution FROM playlists.playlist_challenge_tracks WHERE deezer_track_id = 101"));
+        Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT substituted_from_track_id FROM playlists.playlist_challenge_tracks WHERE deezer_track_id = 101"));
+        Assert.Equal(0, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks WHERE deezer_track_id <> 101 AND substitution IS NOT NULL"));
+    }
+
     [Fact]
     public async Task Piege16_UnMorceauSansReponseDeDeezer_NEstPasMisEnFile()
     {

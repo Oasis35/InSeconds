@@ -118,7 +118,11 @@ public sealed record LostTrack(string Artist, string Title);
 /// <param name="Title">Titre brut de Deezer, référence de correction.</param>
 /// <param name="DisplayTitle">Titre montré au joueur (sans parenthèses ni crochets, <see cref="TrackTitles.CleanDisplayTitle"/>).</param>
 /// <param name="CoverUrl">Adresse de la pochette, reconstruite avec <c>Catalogue:CoverUrlTemplate</c> ; vide si Deezer n'en donne pas.</param>
-public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Title, string DisplayTitle, string? CoverUrl);
+/// <param name="Substitution">Si ce morceau est la version jouable d'un autre (remplacement d'extrait), lequel et de quel type ; <c>null</c> sinon. Jamais montré avant la réponse du joueur (piège 31).</param>
+public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Title, string DisplayTitle, string? CoverUrl, TrackSubstitution? Substitution = null);
+
+/// <summary>Ce morceau remplace <paramref name="OriginalDeezerTrackId"/>, un titre sans extrait, par une version jouable du <paramref name="Kind"/> dit.</summary>
+public sealed record TrackSubstitution(long OriginalDeezerTrackId, SubstitutionKind Kind);
 
 /// <summary>Une playlist lue chez Deezer : son titre et ses morceaux jouables, sans doublon, dans l'ordre de Deezer.</summary>
 /// <param name="PlaylistId">L'identifiant chez Deezer.</param>

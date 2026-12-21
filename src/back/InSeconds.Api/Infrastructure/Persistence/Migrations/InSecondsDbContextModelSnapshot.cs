@@ -1458,6 +1458,14 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("silent_noted_at");
 
+                    b.Property<long?>("SubstitutedFromTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("substituted_from_track_id");
+
+                    b.Property<short?>("Substitution")
+                        .HasColumnType("smallint")
+                        .HasColumnName("substitution");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1467,7 +1475,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("ChallengeId", "Position")
                         .HasName("pk_playlist_challenge_tracks");
 
-                    b.ToTable("playlist_challenge_tracks", "playlists");
+                    b.ToTable("playlist_challenge_tracks", "playlists", t =>
+                        {
+                            t.HasCheckConstraint("ck_playlist_challenge_tracks_substituted_from", "(substitution IS NULL) = (substituted_from_track_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_playlist_challenge_tracks_substitution", "substitution IN (1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.GroupChallenge", b =>

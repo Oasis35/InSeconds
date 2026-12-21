@@ -422,13 +422,81 @@ public class SpotifyPlaylistTests
     private static SearchLookup AnswerAll(string q) =>
         new SearchLookup.Found([Deezer(Math.Abs(q.GetHashCode(StringComparison.Ordinal)), "Artiste", q["Artiste ".Length..])]);
 
-    private static SpotifyPlaylistSource CachedSource(SpotifyLookup reply, FakeSearch search, MemoryCacheStore store, out FakeSpotify spotify)
+    private static SpotifyPlaylistSource CachedSource(
+        SpotifyLookup reply, FakeSearch search, MemoryCacheStore store, out FakeSpotify spotify, ITrackSubstitutions? substitutions = null)
     {
         spotify = new FakeSpotify(reply);
         return new SpotifyPlaylistSource(
             spotify, new CachedTrackSearch(search, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()), new FixedOptionsMonitor<RefreshOptions>(new RefreshOptions { BatchSize = 3, BatchDelay = TimeSpan.Zero }),
-            TimeProvider.System, new ConvertedPlaylistCache(new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), store));
+            TimeProvider.System, new ConvertedPlaylistCache(new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), store), substitutions);
+    }
+
+    private sealed class OneSubstitution(long original, long replacement) : ITrackSubstitutions
+    {
+        public Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<long, SubstitutionInfo>>(ids.Contains(original)
+                ? new Dictionary<long, SubstitutionInfo> { [original] = new(original, replacement, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion, "Artiste", "Version jouable", 7, 200) }
+                : new Dictionary<long, SubstitutionInfo>());
+
+        public Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.CompletedTask;
+
+        public Task<bool> RejectAsync(long originalDeezerTrackId, CancellationToken ct) => Task.FromResult(false);
+    }
+
+    [Fact]
+    public async Task Substitution_AppliqueeApresLeCache_QuiResteLaConversionBrute()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        var raw = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        var victim = raw.Tracks[1].DeezerTrackId;
+        var calls = search.Calls;
+
+        var replaced = Assert.IsType<PlaylistReading.Found>(
+            await CachedSource(Playlist(4), search, store, out _, new OneSubstitution(victim, 987654)).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+
+        // Le remplaçant prend la place de l'original, avec son marqueur ; aucune recherche de plus, le cache n'est pas réécrit.
+        Assert.Equal(raw.Tracks.Select(t => t.DeezerTrackId == victim ? 987654 : t.DeezerTrackId), replaced.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal(new TrackSubstitution(victim, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion), replaced.Tracks[1].Substitution);
+        Assert.Null(replaced.Tracks[0].Substitution);
+        Assert.Equal(calls, search.Calls);
+        var rawAgain = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        Assert.Equal(raw.Tracks.Select(t => t.DeezerTrackId), rawAgain.Tracks.Select(t => t.DeezerTrackId));
+    }
+
+    [Fact]
+    public async Task Substitution_UnRemplacantDejaDansLaListe_NEstPasAjouteDeuxFois_LeNatifGagne()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        var raw = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        var victim = raw.Tracks[0].DeezerTrackId;
+        var native = raw.Tracks[2].DeezerTrackId;
+
+        var replaced = Assert.IsType<PlaylistReading.Found>(
+            await CachedSource(Playlist(4), search, store, out _, new OneSubstitution(victim, native)).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+
+        // L'original disparaît, le natif garde sa place et reste sans marqueur : un titre n'apparaît qu'une fois.
+        Assert.Equal(3, replaced.Tracks.Count);
+        Assert.Single(replaced.Tracks, t => t.DeezerTrackId == native);
+        Assert.All(replaced.Tracks, t => Assert.Null(t.Substitution));
+    }
+
+    [Fact]
+    public async Task Substitution_LeTirageSansAttendre_Applique_LaDerniereListeMemePerimee()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        var raw = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        var victim = raw.Tracks[0].DeezerTrackId;
+        store.Expired = true;
+
+        var source = CachedSource(new SpotifyLookup.Unavailable(), search, store, out var spotify, new OneSubstitution(victim, 987654));
+        var reading = Assert.IsType<PlaylistReading.Found>(await source.ReadCachedAsync(Id, 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal(987654, reading.Tracks[0].DeezerTrackId);
+        Assert.Null(spotify.AskedId);
     }
 
     [Fact]

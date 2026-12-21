@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
@@ -46,12 +47,17 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
 {
     public void Configure(EntityTypeBuilder<ChallengeTrack> builder)
     {
-        builder.ToTable("playlist_challenge_tracks", DbSchemas.Playlists);
+        builder.ToTable("playlist_challenge_tracks", DbSchemas.Playlists, table =>
+        {
+            table.HasCheckConstraint("ck_playlist_challenge_tracks_substitution", "substitution IN (1, 2)");
+            table.HasCheckConstraint("ck_playlist_challenge_tracks_substituted_from", "(substitution IS NULL) = (substituted_from_track_id IS NULL)");
+        });
         builder.HasKey(t => new { t.ChallengeId, t.Position });
         builder.Property(t => t.Artist).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.Title).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.DisplayTitle).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.CoverUrl).HasMaxLength(ChallengeTrack.CoverUrlLength);
+        builder.Property(t => t.Substitution).HasConversion<short?>();
     }
 }
 
@@ -223,6 +229,40 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
             await mine.Where(t => silentIds.Contains(t.DeezerTrackId) && t.SilentNotedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, now), ct);
         if (playableIds.Length > 0)
             await mine.Where(t => playableIds.Contains(t.DeezerTrackId) && t.SilentNotedAt != null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
+    }
+
+    public async Task<IReadOnlySet<long>> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct)
+    {
+        if (substitutions.Count == 0 || await db.Set<PlaySession>().AnyAsync(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending, ct))
+            return new HashSet<long>();
+
+        var present = await db.Set<ChallengeTrack>().Where(t => t.ChallengeId == challengeId).Select(t => t.DeezerTrackId).ToListAsync(ct);
+        var presentIds = present.ToHashSet();
+        var swapped = new HashSet<long>();
+        foreach (var info in substitutions.Where(s => presentIds.Contains(s.OriginalDeezerTrackId) && !presentIds.Contains(s.ReplacementDeezerTrackId)))
+        {
+            var original = info.OriginalDeezerTrackId;
+            var title = TrackTitles.CleanDisplayTitle(info.ReplacementTitle);
+            // La garde « aucune partie en cours » est dans l'UPDATE même : une partie démarrée entre la vérification et l'écriture ne voit jamais son morceau changer.
+            var rows = await db.Set<ChallengeTrack>()
+                .Where(t => t.ChallengeId == challengeId && t.DeezerTrackId == original
+                    && !db.Set<PlaySession>().Any(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending))
+                .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.DeezerTrackId, info.ReplacementDeezerTrackId)
+                    .SetProperty(t => t.Artist, ChallengeTrack.Cut(info.ReplacementArtist, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.Title, ChallengeTrack.Cut(info.ReplacementTitle, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.DisplayTitle, ChallengeTrack.Cut(title, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.CoverUrl, (string?)null)
+                    .SetProperty(t => t.Substitution, (SubstitutionKind?)info.Kind)
+                    .SetProperty(t => t.SubstitutedFromTrackId, t => t.SubstitutedFromTrackId ?? original)
+                    .SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
+            if (rows > 0)
+                swapped.Add(original);
+            presentIds.Remove(original);
+            presentIds.Add(info.ReplacementDeezerTrackId);
+        }
+
+        return swapped;
     }
 
     public async Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct) =>
