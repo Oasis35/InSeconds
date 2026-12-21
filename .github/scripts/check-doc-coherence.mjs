@@ -1,0 +1,205 @@
+// Cohérence de la doc : ce que CLAUDE.md, les règles par chemin et docs/ citent existe encore.
+// Lancé par le job `doc-coherence` de la CI (toujours joué : la doc ne lance aucun autre job) et à la main (il lit l'arbre de travail,
+// sans `git`, en ignorant `.git`, `node_modules`, `bin`, `obj`, `.angular`, `dist`) :
+//   node .github/scripts/check-doc-coherence.mjs
+// Contrôles : tests nommés (classes xUnit, `PiegeNN_…`, specs front), chemins et liens relatifs cités, globs `paths` des
+// règles (une règle dont le glob ne correspond plus à rien n'est jamais chargée), numéro du prochain piège.
+// Hors périmètre : docs/historique/ et docs/superpowers/ (récits datés), les chemins génériques (`*`, `<x>`, `…`) et les
+// fichiers `.env*` (hors dépôt).
+
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOTS = ['src/back', 'src/front', 'docs', 'deploy', '.claude', '.github'];
+const CLASS_TOKEN = /^[A-Z]\w*Tests?$/;
+const PIEGE_TOKEN = /^Piege\d+_\w+$/;
+const SPEC_TOKEN = /^[a-z0-9][a-z0-9.-]*\.spec\.ts$/;
+const SKIPPED_DIRECTORIES = new Set(['.git', 'node_modules', 'bin', 'obj', '.angular', 'dist', 'coverage', 'playwright-report', 'test-results']);
+
+export function isDocFile(file) {
+  if (file.startsWith('docs/historique/') || file.startsWith('docs/superpowers/')) return false;
+  if (!file.endsWith('.md')) return false;
+  return (
+    file === 'CLAUDE.md' ||
+    file === 'README.md' ||
+    file === 'README.fr.md' ||
+    /^src\/(back|front)\/CLAUDE\.md$/.test(file) ||
+    file.startsWith('.claude/rules/') ||
+    file.startsWith('docs/')
+  );
+}
+
+export function globToRegExp(glob) {
+  let out = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*' && glob[i + 1] === '*') {
+      if (glob[i + 2] === '/') {
+        out += '(?:.*/)?';
+        i += 2;
+      } else {
+        out += '.*';
+        i += 1;
+      }
+    } else if (c === '*') out += '[^/]*';
+    else if (c === '?') out += '[^/]';
+    else if (c === '{') out += '(?:';
+    else if (c === '}') out += ')';
+    else if (c === ',') out += '|';
+    else out += c.replace(/[.+^$()|[\]\\]/g, String.raw`\$&`);
+  }
+  return new RegExp(`^${out}$`);
+}
+
+const lineOf = (text, index) => text.slice(0, index).split('\n').length;
+
+/** Les blocs ``` (commandes, exemples) ne citent pas de fichier à vérifier : blanchis, les numéros de ligne restent. */
+function stripCode(text) {
+  const parts = text.split('```');
+  return parts.map((part, i) => (i % 2 === 1 ? part.replace(/[^\n]/g, ' ') : part)).join('   ');
+}
+
+/** Le contexte d'un contrôle : les fichiers, leur contenu et de quoi signaler une erreur. */
+function makeContext({ files, read }) {
+  const fileSet = new Set(files);
+  const csText = files.filter((f) => f.endsWith('.cs') && f.includes('/tests/')).map((f) => read(f)).join('\n');
+  return {
+    files,
+    read,
+    errors: [],
+    csText,
+    specNames: new Set(files.filter((f) => f.endsWith('.spec.ts')).map((f) => path.posix.basename(f))),
+    has: (p) => fileSet.has(p),
+    exists: (p) => fileSet.has(p) || files.some((f) => f.startsWith(`${p}/`)),
+  };
+}
+
+const fail = (ctx, file, text, index, message) => ctx.errors.push(`${file}:${lineOf(text, index)} ${message}`);
+
+/** Un texte entre accents graves cité par la doc : classe de test, test nommé, spec ou chemin. */
+function checkToken(ctx, file, text, match) {
+  const token = match[1].trim();
+  if (CLASS_TOKEN.test(token)) {
+    const isProject = ctx.exists(`src/back/tests/InSeconds.${token}`);
+    if (!isProject && !new RegExp(String.raw`\b(class|record)\s+${token}\b`).test(ctx.csText)) fail(ctx, file, text, match.index, `classe de test introuvable : ${token}`);
+  } else if (PIEGE_TOKEN.test(token)) {
+    if (!new RegExp(String.raw`\b${token}\b`).test(ctx.csText)) fail(ctx, file, text, match.index, `test nommé introuvable : ${token}`);
+  } else if (SPEC_TOKEN.test(token)) {
+    if (!ctx.specNames.has(token)) fail(ctx, file, text, match.index, `spec front introuvable : ${token}`);
+  } else if (ROOTS.some((r) => token === r || token.startsWith(`${r}/`)) && !/[\s*<>{}$|…]/.test(token)) {
+    const target = token.replace(/:\d+(-\d+)?$/, '').replace(/\/$/, '');
+    // Les fichiers `.env*` ne sont pas dans le dépôt (secrets du VPS) : cités, jamais vérifiables.
+    if (!path.posix.basename(target).startsWith('.env') && !ctx.exists(target)) fail(ctx, file, text, match.index, `chemin introuvable : ${token}`);
+  }
+}
+
+/** Les liens Markdown `[texte](cible)` d'un texte, sans expression régulière à retour arrière : `{ index, link }`. */
+export function markdownLinks(text) {
+  const links = [];
+  let from = text.indexOf('](');
+  while (from >= 0) {
+    const lineStart = text.lastIndexOf('\n', from) + 1;
+    const close = text.indexOf(')', from + 2);
+    const link = close < 0 ? '' : text.slice(from + 2, close);
+    if (text.lastIndexOf('[', from) >= lineStart && link.length > 0 && !/\s/.test(link)) links.push({ index: from, link });
+    from = text.indexOf('](', from + 2);
+  }
+  return links;
+}
+
+function checkLink(ctx, file, text, match) {
+  const link = match.link;
+  if (/^[a-z]+:/i.test(link) || link.startsWith('#')) return;
+  const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), link.split('#')[0])).replace(/\/$/, '');
+  if (target && !ctx.exists(target)) fail(ctx, file, text, match.index, `lien relatif cassé : ${link}`);
+}
+
+function checkCitations(ctx) {
+  for (const file of ctx.files.filter(isDocFile)) {
+    const text = stripCode(ctx.read(file));
+    for (const m of text.matchAll(/`([^`\n]+)`/g)) checkToken(ctx, file, text, m);
+    for (const m of markdownLinks(text)) checkLink(ctx, file, text, m);
+  }
+}
+
+/** Les globs de la liste sous `paths:` du front matter (guillemets simples ou doubles retirés), pas ceux d'un autre champ. */
+export function pathGlobs(text) {
+  if (!text.startsWith('---\n')) return [];
+  const end = text.indexOf('\n---', 4);
+  if (end < 0) return [];
+  const globs = [];
+  let inPaths = false;
+  for (const line of text.slice(4, end).split('\n')) {
+    if (/^\S/.test(line)) inPaths = line.trimEnd() === 'paths:';
+    else if (inPaths && line.trimStart().startsWith('-')) globs.push(line.trimStart().slice(1).trim().replace(/^["']|["']$/g, ''));
+  }
+  return globs;
+}
+
+function checkRuleGlobs(ctx) {
+  for (const file of ctx.files.filter((f) => f.startsWith('.claude/rules/') && f.endsWith('.md'))) {
+    const globs = pathGlobs(ctx.read(file));
+    if (globs.length === 0) ctx.errors.push(`${file}:1 aucun glob \`paths\` : la règle ne serait jamais chargée`);
+    for (const glob of globs) {
+      const re = globToRegExp(glob);
+      if (!ctx.files.some((f) => re.test(f))) ctx.errors.push(`${file}:1 le glob \`paths\` ne correspond à aucun fichier : ${glob}`);
+    }
+  }
+}
+
+/** Les numéros des pièges listés sous `## Pièges connus`, jusqu'à la section suivante. */
+function piegeNumbers(text) {
+  const start = text.indexOf('## Pièges connus');
+  if (start < 0) return null;
+  const end = text.indexOf('\n## ', start + 1);
+  if (end < 0) return null;
+  return [...text.slice(start, end).matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
+}
+
+function checkNextPiege(ctx) {
+  if (!ctx.has('CLAUDE.md')) return;
+  const text = ctx.read('CLAUDE.md');
+  const numbers = piegeNumbers(text);
+  const next = /le prochain piège prend le (\d+)/.exec(text);
+  if (!numbers || !next) {
+    ctx.errors.push("CLAUDE.md:1 section « ## Pièges connus » suivie d'une autre section, ou phrase « le prochain piège prend le N », introuvable : contrôle du numéro impossible");
+    return;
+  }
+  // Un numéro absent est un piège retiré, jamais repris : le prochain dépasse le dernier, sans être forcément le suivant.
+  const last = Math.max(...numbers);
+  if (Number(next[1]) <= last) ctx.errors.push(`CLAUDE.md:${lineOf(text, next.index)} « le prochain piège prend le ${next[1]} » mais le piège ${last} existe déjà`);
+}
+
+/** @param {{ files: string[], read: (file: string) => string }} input */
+export function check(input) {
+  const ctx = makeContext(input);
+  checkCitations(ctx);
+  checkRuleGlobs(ctx);
+  checkNextPiege(ctx);
+  return ctx.errors;
+}
+
+function* filesIn(directory, root) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!SKIPPED_DIRECTORIES.has(entry.name)) yield* filesIn(path.join(directory, entry.name), root);
+    } else {
+      yield path.relative(root, path.join(directory, entry.name)).split(path.sep).join('/');
+    }
+  }
+}
+
+function main() {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const files = [...filesIn(root, root)];
+  const errors = check({ files, read: (f) => readFileSync(path.join(root, f), 'utf8') });
+  if (errors.length > 0) {
+    for (const e of errors) console.error(`::error::${e}`);
+    console.error(`${errors.length} incohérence(s) dans la doc.`);
+    process.exit(1);
+  }
+  console.log('Doc cohérente.');
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
