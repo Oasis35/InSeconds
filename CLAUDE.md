@@ -11,7 +11,7 @@ InSeconds est un blind test musical quotidien. Chaque jour (jour UTC), tout le m
 | `.claude/rules/**/*.md` | le savoir d'un module, d'un domaine ou du déploiement (invariants, pièges, où regarder), avec leurs `paths` | seulement quand on lit un fichier qui correspond |
 | [`docs/`](docs/README.md) | règles du jeu, exploitation, conformité, décisions | à la demande |
 
-Une règle vit à un seul endroit : ailleurs, on y renvoie. Ces fichiers décrivent le code tel qu'il est, sans historique (git le garde ; `docs/historique/` résume les grands chantiers). Une PR qui change une règle ou un piège met à jour le fichier qui le porte.
+Une règle vit à un seul endroit : ailleurs, on y renvoie. Ces fichiers décrivent le code tel qu'il est, sans historique (git le garde ; `docs/historique/` résume les grands chantiers). Une PR qui change une règle ou un piège met à jour le fichier qui le porte ; le job CI `doc-coherence` refuse une citation devenue fausse (test, spec, chemin, lien, glob `paths`, numéro du prochain piège).
 
 ## Stack
 
@@ -169,7 +169,7 @@ Sous-agents (`.claude/agents/`, lecture seule) : `relecteur-pr` **avant de sorti
 `.github/workflows/ci.yml` (push sur toutes les branches). Détail des jobs, des durées et de Dependabot : [`docs/exploitation/ci.md`](docs/exploitation/ci.md).
 
 - **« CI OK »** est le seul check exigé ; **tout nouveau job doit entrer dans ses `needs`**. `deploy` et `deploy-staging` l'attendent.
-- Seuls tournent les jobs des zones touchées par rapport à `env/staging` (back, front, E2E et clients pour l'un ou l'autre, rien pour la doc et `.claude/`), tout sur `main` et `env/staging`. Sur une branche de travail, le premier job en échec annule le run, et chaque push annule le run précédent : regrouper les corrections et laisser un run aller au bout avant de dire « CI verte ».
+- Seuls tournent les jobs des zones touchées par rapport à `env/staging` (back, front, E2E et clients pour l'un ou l'autre, rien pour la doc et `.claude/`, hors le job `doc-coherence` qui tourne toujours), tout sur `main` et `env/staging`. Sur une branche de travail, le premier job en échec annule le run, et chaque push annule le run précédent : regrouper les corrections et laisser un run aller au bout avant de dire « CI verte ».
 - Les tests d'intégration sont répartis en quatre jobs par dossier (`GROUP_1` à `GROUP_3` dans `ci.yml`, le reste au quatrième) : renommer un de ces dossiers casse le job.
 - Avant de pousser : migration EF générée après un changement d'entité, code Wolverine régénéré, clients NSwag régénérés, `npm run build` et `npm run lint:arch` verts. Une erreur de format ou de lint se corrige en local, jamais en désactivant un check. Les avertissements SonarCloud se traitent dans la même PR (un fichier généré s'exclut dans l'UI SonarCloud).
 - **Bumps Angular** : tous les `@angular/*` et `@ngrx/signals` dans la même PR (piège 15).

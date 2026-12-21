@@ -23,8 +23,8 @@ concurrency:
 jobs:
   # Les zones que la branche change par rapport à env/staging choisissent les jobs : `back` (src/back, deploy : les tests
   # du back lisent les scripts SQL et de sauvegarde du VPS) pour back et back-checks, `front` (src/front) pour front
-  # et nginx-headers, l'un ou l'autre pour e2e et api-clients. La doc (*.md, docs/) et .claude/ (hooks et agents,
-  # sans CI) ne lancent rien ; tout autre fichier (.github, compose…) lance tout. Toujours tout sur main et env/staging
+  # et nginx-headers, l'un ou l'autre pour e2e et api-clients. La doc (*.md, docs/) et .claude/ (hooks et agents)
+  # ne lancent aucun job de zone (`doc-coherence` tourne toujours) ; tout autre fichier (.github, compose…) lance tout. Toujours tout sur main et env/staging
   # (déploiement). La comparaison porte sur toute la branche, pas sur le dernier push : un run annulé (cancel-in-progress)
   # ne laisse jamais du code non testé derrière un commit qui touche une autre zone. `--no-renames` : un fichier renommé compte aussi par
   # son ancien chemin (sinon un script de deploy/ rangé dans docs/ ne lancerait plus les tests qui le lisaient).
@@ -195,6 +195,33 @@ jobs:
       - name: Build image and verify headers
         working-directory: src/front/InSeconds.Client
         run: bash scripts/check-nginx-headers.sh
+
+      - name: Stop the run on failure
+        if: failure() && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging'
+        uses: ./.github/actions/stop-run
+
+  # La doc ne lance aucun job de zone : ce job-ci, toujours joué, vérifie que ce que CLAUDE.md, les règles par chemin et
+  # docs/ citent existe (classes de test, `PiegeNN_…`, specs, chemins, liens, globs `paths`) et que le numéro du prochain
+  # piège suit le dernier. Le script et ses tests : .github/scripts/check-doc-coherence.*.
+  doc-coherence:
+    name: "Garde-fous : cohérence de la doc"
+    runs-on: ubuntu-latest
+    # actions: write : arrêt du run au premier échec (.github/actions/stop-run).
+    permissions:
+      contents: read
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Tests du script
+        run: node --test .github/scripts/check-doc-coherence.test.mjs
+
+      - name: Citations de la doc
+        run: node .github/scripts/check-doc-coherence.mjs
 
       - name: Stop the run on failure
         if: failure() && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging'
@@ -585,6 +612,7 @@ jobs:
       - changes
       - playwright-image
       - front
+      - doc-coherence
       - nginx-headers
       - api-clients
       - back
