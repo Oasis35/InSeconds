@@ -588,6 +588,7 @@ jobs:
       - nginx-headers
       - api-clients
       - back
+      - migrations-destructives
       - back-checks
       - e2e
     steps:
@@ -600,6 +601,49 @@ jobs:
           if [ -n "$failed" ]; then
             echo "::error::Jobs en échec ou annulés : $(echo $failed)"
             exit 1
+          fi
+
+  # Une migration qui supprime des données (table, colonne, schéma, DELETE, TRUNCATE) ne se défait pas : la promotion doit
+  # d'abord s'assurer d'une sauvegarde récente et vérifiée (`deploy/infra/backup-verify.sh`, `infra.backup_runs`). Ce job ne
+  # bloque jamais : il signale, dans le run et son résumé, les migrations ajoutées par rapport à `main` (sur env/staging, donc
+  # sur la promotion) ou par rapport à env/staging (branche de travail), pour que ce rappel ne repose pas sur la mémoire.
+  migrations-destructives:
+    name: "Garde-fous : migrations destructives"
+    runs-on: ubuntu-latest
+    if: github.ref != 'refs/heads/main'
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Migrations qui suppriment des données
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/env/staging ]; then
+            base=$(git merge-base origin/main HEAD)
+            where="la promotion vers main"
+          else
+            base=$(git merge-base origin/env/staging HEAD)
+            where="cette branche"
+          fi
+          found=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in *.Designer.cs | *ModelSnapshot.cs) continue ;; esac
+            # Up() seulement : les DropTable de Down() sont le retour arrière, pas la migration.
+            lines=$(git show "HEAD:$file" | awk '/override void Up\(/ {up=1} /override void Down\(/ {up=0} up && /DropTable|DropColumn|DropSchema|DropForeignKey|\.Sql\(.*(DELETE|TRUNCATE|DROP)/ {printf "%d ", NR}')
+            if [ -n "$lines" ]; then
+              echo "::warning file=$file::Migration destructive (lignes $lines) dans $where : vérifier une sauvegarde récente et vérifiée avant de la déployer (irréversible)."
+              echo "- \`$file\` (lignes $lines)" >> "$GITHUB_STEP_SUMMARY"
+              found=1
+            fi
+          done < <(git diff --name-only --diff-filter=A "$base" HEAD -- 'src/back/**/Migrations/*.cs')
+          if [ "$found" = 1 ]; then
+            { echo ""; echo "Migrations destructives dans $where : sauvegarde à vérifier avant le déploiement."; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Aucune migration destructive dans $where."
           fi
 
   deploy:

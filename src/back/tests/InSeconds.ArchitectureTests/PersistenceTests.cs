@@ -76,6 +76,26 @@ public class PersistenceTests
         Assert.Empty(offenders);
     }
 
+    /// <summary>
+    /// Le texte saisi par un joueur n'est jamais stocké (CLAUDE.md racine, « Modèle de données » : artiste et titre sont corrigés, seuls les
+    /// verdicts et les scores restent). Aucune colonne ne porte un nom qui annonce une saisie ; une exception se justifie ici.
+    /// Limite : c'est le nom qui est lu, pas le contenu d'une colonne <c>text</c> au nom neutre (<c>gardien-rgpd</c> la relit).
+    /// </summary>
+    [Fact]
+    public void AucuneColonne_NeStockeLeTexteSaisi()
+    {
+        using var db = CreateContext();
+        string[] inputFragments = ["typed", "guess", "raw_answer", "answer_text", "user_answer", "player_answer", "submitted", "user_input", "input_text"];
+
+        var offenders = db.Model.GetEntityTypes()
+            .Where(e => e.GetTableName() is not null)
+            .SelectMany(e => e.GetProperties().Select(p => (Table: e.GetTableName()!, Column: p.GetColumnName())))
+            .Where(x => inputFragments.Any(f => x.Column.Contains(f, StringComparison.Ordinal)))
+            .Select(x => $"{x.Table}.{x.Column}");
+
+        Assert.Empty(offenders);
+    }
+
     /// <summary>Des ports nommés par l'intention (<c>IPlayerStore</c>…), jamais un repository générique.</summary>
     [Fact]
     public void AucunRepositoryGenerique()

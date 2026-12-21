@@ -118,7 +118,7 @@ Base `inseconds` en prod, `inseconds_staging` au staging, un schéma par module,
 - **L'usage d'un morceau** (dernière date, nombre, cooldown) n'est pas stocké : il se calcule sur les `challenge_tracks`. Cooldown du Daily = ⌊ morceaux jouables × `Daily:TrackCooldownPoolPercent` ÷ `Daily:TracksPerChallenge` ⌋ jours.
 - **Statistiques** : un jour terminé (la veille et avant) est figé dans `challenge_day_stats` par `daily-close-day` à 0 h 05 UTC ; seul le jour même reste calculé en direct (piège 18).
 - **« Abandonnée »** = clic sur « Abandonner » ; **« expirée »** = laissée en cours sur un défi passé.
-- **Une partie par joueur et par défi** ; artiste et titre corrigés séparément ; **le texte saisi n'est jamais stocké**.
+- **Une partie par joueur et par défi** ; artiste et titre corrigés séparément ; **le texte saisi n'est jamais stocké** (`PersistenceTests` refuse une colonne au nom de saisie).
 - **Migrations EF** appliquées au démarrage (`DatabaseStartupService`) ou par `--migrate-only` (déploiement). Toute nouvelle table avec `player_id` entre dans l'effacement (piège 48).
 
 ## Commandes courantes
@@ -247,7 +247,7 @@ Une ligne par surface ; le détail fonctionnel est dans la doc citée, les libel
 - **Compte** (`/account/**`) : lien magique, pseudo, changement d'email, appareils, « Tes données » (export, suppression). [`docs/conformite/rgpd.md`](docs/conformite/rgpd.md).
 - **Admin** (`/admin/**`, droit `players.admin`), trois domaines : **Pilotage** (Jour : le jour choisi au calendrier de la date, ses joueurs et morceaux, le recalcul des stats d'un jour figé ou de tous, le tableau des défis du mois, et la réparation du défi du jour (générer, remplacer un morceau, tout refaire) ; Jeu ; Système : alertes, panneau technique ; Réglages : tout ce que les modules annoncent modifiable à chaud, rangé par rubrique), **Contenu** (Morceaux, Thèmes, À valider, Sources), **Communauté** (Joueurs, Audience, Groupes), plus le pied de menu (identifiant du navigateur et déconnexion) et une recherche globale (joueurs, groupes, morceaux) côté navigateur. `.claude/rules/front/admin.md`.
 - **Transverse** : FR/EN, PWA (nouvelle version appliquée à un moment sûr ; proposition d'installation sur téléphone : ligne d'accueil après la 2e partie, entrée du Profil), overlay « Service indisponible », pages `/legal` et `/privacy`, page `/how-it-works` (« Comment ça marche » : une phrase d'accueil, trois étapes avec le barème par défaut recopié dans la page, puis six questions repliées ; prérendue, indexable et dans le sitemap ; entrée par une petite tuile sous la carte du défi tant que le joueur n'a terminé aucune partie, et par « Règles » dans la ligne du bas), anciennes adresses redirigées en gardant la query string.
-- **Observabilité** : OpenTelemetry vers Grafana Cloud **en prod seulement** ; **jamais d'email, de pseudo, de réponse saisie, de cookie ni d'`Authorization` dans la télémétrie** (testé). Tableaux dans `deploy/grafana/` : renommer une métrique ou un texte de journal qu'ils lisent les vide.
+- **Observabilité** : OpenTelemetry vers Grafana Cloud **en prod seulement** ; **jamais d'email, de pseudo, de réponse saisie, de cookie ni d'`Authorization` dans la télémétrie** (testé : `LogParameterRulesTests` refuse un paramètre ou un emplacement de journal qui porte un tel nom, `PlayerDataLogsTests` lit les journaux d'un parcours complet). Tableaux dans `deploy/grafana/` : renommer une métrique ou un texte de journal qu'ils lisent les vide.
 
 ## Reste à faire et décisions
 
