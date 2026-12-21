@@ -17,7 +17,7 @@ public sealed record RefreshPlaylistSource(long PlaylistId, bool Warm = false, P
 /// Vérifier les extraits du pool d'une playlist stocké chez nous (faite à la main, ou les morceaux retrouvés d'une playlist Spotify) : <paramref name="TrackIds"/> sont les
 /// morceaux déjà réservés (<see cref="IPoolAdditionStore.ClaimPreviewChecksAsync"/>) du créateur <paramref name="CreatorId"/>. Même file que les vérifications Deezer : un appel à la fois.
 /// </summary>
-public sealed record PoolPreviewCheck(Guid CreatorId, IReadOnlyList<long> TrackIds);
+public sealed record PoolPreviewCheck(Guid CreatorId, IReadOnlyList<long> TrackIds, SubstitutionOrigin Origin = SubstitutionOrigin.HandMade);
 
 /// <summary>
 /// Le nombre de vérifications en attente dans toute l'API (mémoire, perdu au redémarrage sans conséquence : la liste remet en file à sa prochaine ouverture).
@@ -193,7 +193,7 @@ public static class PoolPreviewChecks
     /// </summary>
     public static async Task<IReadOnlyList<RefreshPlaylistSource>> ClaimAsync(
         Guid creatorId, IReadOnlyCollection<long> playlistIds, int max, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time,
-        CancellationToken ct)
+        CancellationToken ct, IReadOnlySet<long>? spotifyPlaylistIds = null)
     {
         if (!rules.RefreshEnabled || playlistIds.Count == 0)
             return [];
@@ -217,7 +217,8 @@ public static class PoolPreviewChecks
             if (ids.Count == 0)
                 backlog.Release();
             else
-                messages.Add(new RefreshPlaylistSource(playlistId, Pool: new PoolPreviewCheck(creatorId, ids)));
+                messages.Add(new RefreshPlaylistSource(
+                    playlistId, Pool: new PoolPreviewCheck(creatorId, ids, spotifyPlaylistIds?.Contains(playlistId) == true ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.HandMade)));
         }
 
         return messages;
@@ -244,7 +245,7 @@ public static class PoolPreviewChecks
             var rows = await pool.ListAsync(check.CreatorId, playlistId, ct);
             await PoolSubstitutions.QueueAsync(
                 rows.Where(r => silent.Contains(r.DeezerTrackId)).Select(r => new SubstitutionRequest(r.DeezerTrackId, r.Artist, r.Title)),
-                SubstitutionOrigin.HandMade, substitutions, ct);
+                check.Origin, substitutions, ct);
         }
 
         metrics.PoolPreviews(PlaylistsMetrics.Playable, playable.Count);

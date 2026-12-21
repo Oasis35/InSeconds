@@ -84,6 +84,46 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task RefuserUnRemplacement_RetablitLEtatDAvant_AuTirageSuivant()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        var created = await CreateAsync(alice, 7);
+        await MakeSilentAsync(1, 2, 3);
+        await AddSubstitutionAsync(1, 101);
+        await AddSubstitutionAsync(2, 102);
+        Assert.Equal((long)HttpStatusCode.OK, await RedrawStatusAsync(alice, created.Code));
+
+        // Refusés dans l'admin : les deux titres redeviennent muets, il ne reste que quatre jouables.
+        await _game.Api.ExecuteAsync("UPDATE catalogue.deezer_substitutions SET status = 1, rejected_at = now() WHERE original_deezer_track_id IN (1, 2)");
+
+        Assert.Equal((long)HttpStatusCode.Conflict, await RedrawStatusAsync(alice, created.Code));
+    }
+
+    [Fact]
+    public async Task LaVerificationDuPool_MetEnFileLesNouveauxMuets_AvecLOrigineDuPool()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        await CreateAsync(alice, 8);
+        _source.WithoutPreview.Add(2);
+        _finder.Answer = new PlayableVersionLookup.Found(
+            new DeezerTrack(902, "Trouvé 2", "Version", "https://p/x.mp3", null, null, 1, 5, null, 200, null), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        _game.Time.Advance(PoolPreviewChecks.RecheckAfter + TimeSpan.FromMinutes(1));
+
+        await alice.Client.GetAsync("/api/playlists/mine", Ct);
+
+        for (var i = 0; i < 200 && await _game.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2") == 0; i++)
+        {
+            _game.Time.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.Equal(902, await _game.Api.ScalarAsync<long>("SELECT replacement_deezer_track_id FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2"));
+        Assert.Equal(3, await _game.Api.ScalarAsync<short>("SELECT origin FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2"));
+    }
+
+    [Fact]
     public async Task LeRemplacantDUnMuet_AppartientAuTirage_PasLeMuet()
     {
         await StartAsync(enabled: true);

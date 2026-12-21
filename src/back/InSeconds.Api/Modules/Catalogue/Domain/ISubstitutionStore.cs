@@ -9,6 +9,9 @@ public interface ISubstitutionStore
     /// <summary>Les originaux qui ont déjà une ligne, active ou refusée : ils ne sont pas cherchés de nouveau.</summary>
     Task<IReadOnlySet<long>> FindKnownOriginalsAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
 
+    /// <summary>Parmi ces identifiants, ceux qui sont déjà la version jouable d'un autre titre (remplacement actif) : on ne leur cherche pas de remplaçant, pour ne jamais former de chaîne A, B, C.</summary>
+    Task<IReadOnlySet<long>> FindActiveReplacementsAsync(IReadOnlyCollection<long> ids, CancellationToken ct);
+
     /// <summary>
     /// Ajoute le remplacement, sauf si le couple existe déjà (refusé compris : jamais reproposé) ou si l'original a déjà un remplacement actif.
     /// Rend vrai s'il a été ajouté.

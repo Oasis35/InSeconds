@@ -173,6 +173,26 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnRemplacant_NEstJamaisCherchePourLuiMeme_AucuneChaine()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(200), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        var callsBefore = _finder.Calls;
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(300), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+
+        // Le remplaçant 200 est lui-même vu muet : il n'a pas de remplaçant à son tour (le refus de 100 vers 200 le remettrait en jeu).
+        Assert.False(await ResolveAsync(Muet with { OriginalDeezerTrackId = 200 }));
+        await InScope(async sp =>
+        {
+            await sp.GetRequiredService<ITrackSubstitutions>().QueueAsync([Muet with { OriginalDeezerTrackId = 200 }], SubstitutionOrigin.HandMade, Ct);
+            return 0;
+        });
+
+        Assert.Equal(callsBefore, _finder.Calls);
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
     public async Task UnOriginal_NAQuUnRemplacementActif()
     {
         _finder.Answer = new PlayableVersionLookup.Found(Replacement(200), InSeconds.Deezer.SubstitutionKind.CloseVersion);

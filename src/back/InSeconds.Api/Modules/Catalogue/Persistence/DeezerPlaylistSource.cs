@@ -18,6 +18,7 @@ public sealed class DeezerPlaylistSource(
     IShortLinkResolver shortLinks,
     IPreviewProvider previews,
     IOptionsMonitor<CatalogueOptions> options,
+    // Facultatif pour les constructions à la main des tests (sans remplacement) ; le conteneur le fournit toujours (CatalogueModule).
     ITrackSubstitutions? substitutions = null) : IPlaylistSource, IPlaylistSourceAdapter
 {
     /// <summary>Le plafond de lecture : une playlist plus longue est lue jusqu'à là, dans l'ordre de Deezer.</summary>

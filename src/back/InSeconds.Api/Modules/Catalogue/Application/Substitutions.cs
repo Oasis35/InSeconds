@@ -102,7 +102,8 @@ public sealed class SubstitutionResolver(
         // un autre remplaçant, et un même titre en file deux fois ne coûte qu'un appel).
         var distinct = allRequests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
         var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var requests = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).ToList();
+        var replacements = await store.FindActiveReplacementsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
+        var requests = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !replacements.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).ToList();
         var tolerance = options.CurrentValue.EffectiveDurationToleranceSeconds;
         int resolved = 0, none = 0, handled = 0;
         foreach (var request in requests.Take(Math.Max(0, max)))
@@ -184,7 +185,8 @@ public sealed class TrackSubstitutions(
 
         var distinct = requests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
         var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var todo = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).Take(settings.EffectiveMaxPerBackgroundRun).ToList();
+        var replacements = await store.FindActiveReplacementsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
+        var todo = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !replacements.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).Take(settings.EffectiveMaxPerBackgroundRun).ToList();
         if (todo.Count == 0)
             return;
 
