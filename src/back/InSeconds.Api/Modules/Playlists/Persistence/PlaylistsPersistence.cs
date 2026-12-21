@@ -214,6 +214,17 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
 
     public void Add(Challenge challenge) => db.Set<Challenge>().Add(challenge);
 
+    public async Task NoteSilentTracksAsync(
+        Guid creatorId, long playlistId, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> playable, DateTimeOffset now, CancellationToken ct)
+    {
+        long[] silentIds = [.. silent], playableIds = [.. playable];
+        var mine = db.Set<ChallengeTrack>().Where(t => db.Set<Challenge>().Any(c => c.Id == t.ChallengeId && c.CreatorId == creatorId && c.PlaylistId == playlistId));
+        if (silentIds.Length > 0)
+            await mine.Where(t => silentIds.Contains(t.DeezerTrackId) && t.SilentNotedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, now), ct);
+        if (playableIds.Length > 0)
+            await mine.Where(t => playableIds.Contains(t.DeezerTrackId) && t.SilentNotedAt != null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
+    }
+
     public async Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct) =>
         await db.Set<Challenge>().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId).ExecuteUpdateAsync(s => s.SetProperty(c => c.PlaylistTitle, title), ct);
 
@@ -254,6 +265,10 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
             .SelectMany(c => c.Tracks.Select(t => new { c.PlaylistId, t.DeezerTrackId }))
             .Distinct().ToListAsync(ct))
             .GroupBy(x => x.PlaylistId).ToDictionary(g => g.Key, g => g.Count());
+        // Les titres muets du défi le plus récent de chaque playlist (celui de la ligne : « Tirer 5 autres » en crée un autre, et l'alerte tombe d'elle-même).
+        var latestIds = challenges.GroupBy(c => c.PlaylistId).Select(g => g.MaxBy(c => c.CreatedAt)!.Id).ToList();
+        var silentByChallenge = (await db.Set<ChallengeTrack>().AsNoTracking().Where(t => latestIds.Contains(t.ChallengeId) && t.SilentNotedAt != null)
+            .Select(t => t.ChallengeId).ToListAsync(ct)).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
         return [.. challenges.GroupBy(c => c.PlaylistId)
             .Select(g =>
             {
@@ -261,7 +276,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
                 return new MyPlaylistRow(
                     g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity,
-                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks, latest.OriginReference);
+                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks, latest.OriginReference, silentByChallenge.GetValueOrDefault(latest.Id));
             })
             .OrderByDescending(r => r.LastActivityAt)];
     }

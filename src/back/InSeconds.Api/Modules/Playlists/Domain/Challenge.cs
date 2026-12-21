@@ -168,6 +168,12 @@ public sealed class ChallengeTrack
 
     public string? CoverUrl { get; private set; }
 
+    /// <summary>
+    /// Quand Deezer a dit pour la première fois (depuis qu'il était jouable) que ce morceau n'a plus d'extrait ; <c>null</c> s'il n'a jamais été noté muet, ou s'il est redevenu jouable. Ne bloque rien (le défi
+    /// est figé, le joueur passe le titre) : sert seulement à prévenir le créateur.
+    /// </summary>
+    public DateTimeOffset? SilentNotedAt { get; private set; }
+
     private static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
 }
 
@@ -235,7 +241,7 @@ public static class ChallengeDraw
 /// <param name="OriginReference">L'origine gardée par son défi le plus récent (le lien Spotify canonique) ; <c>null</c> pour Deezer et pour une playlist faite à la main.</param>
 public sealed record MyPlaylistRow(
     long PlaylistId, string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int SeenTracks = 0, int? PlayableTracks = null,
-    int? AnnouncedAtDraw = null, string? OriginReference = null);
+    int? AnnouncedAtDraw = null, string? OriginReference = null, int SentSilentTracks = 0);
 
 /// <summary>Où en est ce créateur sur une playlist, pour la fin de sa partie : combien de morceaux il a vus, et son meilleur score avant celle-ci.</summary>
 /// <param name="SeenTracks">Les morceaux distincts qu'il a déjà tirés sur la playlist (le défi en cours compris).</param>
@@ -279,6 +285,12 @@ public interface IChallengeStore
     /// ce score et de celui de la partie qui se termine).
     /// </summary>
     Task<PlaylistProgress> ProgressOfCreatorAsync(Guid creatorId, long playlistId, int excludedChallengeId, CancellationToken ct);
+
+    /// <summary>
+    /// Note l'état des extraits dans les défis de ce créateur sur cette playlist : <paramref name="silent"/> (Deezer dit sans extrait) reçoivent la date (celle de la première fois : elle n'est pas réécrite), <paramref name="playable"/>
+    /// (une adresse est revenue) la perdent. Un morceau sur lequel Deezer n'a pas répondu n'est dans aucune des deux listes (piège 16). Écriture immédiate.
+    /// </summary>
+    Task NoteSilentTracksAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> playable, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Renomme tous les défis de ce créateur sur cette playlist (le nom est cosmétique : aucun morceau ne change). Écriture immédiate.</summary>
     Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct);
