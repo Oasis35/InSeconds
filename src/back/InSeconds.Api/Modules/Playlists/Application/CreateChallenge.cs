@@ -159,7 +159,7 @@ public static class ChallengeCreationFlow
         if (sources is not null && !creation.HandMade)
             await sources.RecordReadAsync(
                 playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Silent is null && playlist.LostTracks is null ? null : playlist.Tracks.Count,
-                playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), ct);
+                playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
@@ -256,7 +256,7 @@ public static class RedrawPlaylistChallengeEndpoint
     {
         var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
         // Le tirage est accepté : la vérification de la playlist (une seule, si la dernière date de plus de RefreshAfter) part à côté, et réchauffe son cache.
-        if (rules.RefreshEnabled && !creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { } playlist)
+        if (rules.RefreshEnabled && !creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { } playlist && (playlist.Origin is null || rules.SpotifyRefreshEnabled))
         {
             foreach (var id in await PlaylistRefreshClaims.ClaimAsync([playlist.PlaylistId], 1, sources, rules, backlog, time, ct))
                 await bus.PublishAsync(new RefreshPlaylistSource(id, Warm: playlist.Origin is null, OriginReference: playlist.Origin?.Reference));

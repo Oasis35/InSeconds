@@ -1561,6 +1561,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("gone");
 
+                    b.Property<DateTimeOffset?>("NextCheckAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_check_at");
+
                     b.Property<int?>("PlayableTracks")
                         .HasColumnType("integer")
                         .HasColumnName("playable_tracks");
@@ -1572,6 +1576,12 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.Property<int?>("SilentTracks")
                         .HasColumnType("integer")
                         .HasColumnName("silent_tracks");
+
+                    b.Property<int>("UnchangedStreak")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("unchanged_streak");
 
                     b.HasKey("PlaylistId")
                         .HasName("pk_playlist_sources");
