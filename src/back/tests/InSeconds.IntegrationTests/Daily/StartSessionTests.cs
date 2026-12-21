@@ -40,9 +40,9 @@ public class StartSessionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.False(first.IsResuming);
         Assert.Equal(1, first.NextPosition);
         Assert.Equal([1, 2, 3, 4, 5], first.Tracks.Select(t => t.Position));
-        Assert.All(first.Tracks, t => Assert.StartsWith("http", t.PreviewUrl));
+        Assert.StartsWith("http", first.Tracks.Single(t => t.Position == 1).PreviewUrl);
         Assert.NotEqual(first.SessionId, second.SessionId);
-        Assert.Equal(first.Tracks.Select(t => t.PreviewUrl), second.Tracks.Select(t => t.PreviewUrl));
+        Assert.Equal(first.Tracks.Select(t => t.Position), second.Tracks.Select(t => t.Position));
         // Le défi est généré par le secours à la volée, marqué comme tel, et une seule fois.
         Assert.Equal(1, await _game.App.ChallengeCountAsync());
         Assert.Equal((short)InSeconds.Api.Modules.Daily.Domain.ChallengeOrigin.OnTheFly, await _game.App.OriginOfAsync(Today));
@@ -132,6 +132,8 @@ public class StartSessionTests(PostgresFixture postgres) : IAsyncLifetime
         // Les seules propriétés d'un morceau : sa position, son extrait et sa forme d'onde (une silhouette n'identifie pas le morceau).
         var tracks = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("tracks");
         Assert.All(tracks.EnumerateArray(), t => Assert.Equal(["position", "previewUrl", "waveform"], t.EnumerateObject().Select(p => p.Name)));
+        // Une adresse mène à l'extrait entier : seule celle du morceau en cours part (piège 59).
+        Assert.Equal([1], tracks.EnumerateArray().Where(t => t.GetProperty("previewUrl").ValueKind == System.Text.Json.JsonValueKind.String).Select(t => t.GetProperty("position").GetInt32()));
     }
 
     [Fact]
@@ -169,16 +171,54 @@ public class StartSessionTests(PostgresFixture postgres) : IAsyncLifetime
     [Theory]
     [InlineData(9_000_000_001L)] // Deezer répond « pas d'extrait »
     [InlineData(7_000_000_001L)] // Deezer répond « quota dépassé » : l'état est inconnu, le joueur peut passer
-    public async Task Demarrer_MorceauSansExtraitUtilisable_AdresseVide_LesAutresGardentLeur(long deezerId)
+    public async Task Demarrer_MorceauSansExtraitUtilisable_AdresseVide_LeSuivantGardeLaSienne(long deezerId)
     {
         await _game.App.AddChallengeAsync(Today, 1, 2, 3, 4, 5);
         await _game.Api.ExecuteAsync($"UPDATE catalogue.tracks SET deezer_track_id = {deezerId} WHERE id = 3");
         var alice = await _game.NewPlayerAsync();
+        var started = await alice.StartAsync();
+        await alice.AnswerCorrectlyAsync(started.SessionId, 1, 1);
+        var beforeThird = await alice.AnswerCorrectlyAsync(started.SessionId, 2, 1);
 
+        // « Pas d'extrait » est une réponse déterminée (adresse vide) ; « Deezer n'a pas répondu » ne conclut rien (null, le front redemande, piège 16).
+        // La réponse qui précède le morceau 3 le dit, la reprise aussi, et les autres morceaux n'ont rien.
+        var expected = deezerId == 9_000_000_001L ? "" : null;
+        Assert.Equal(expected, beforeThird.NextPreviewUrl);
+        var resumed = await alice.StartAsync();
+
+        Assert.Equal(3, resumed.NextPosition);
+        Assert.Equal(expected, resumed.Tracks.Single(t => t.Position == 3).PreviewUrl);
+        Assert.All(resumed.Tracks.Where(t => t.Position != 3), t => Assert.Null(t.PreviewUrl));
+    }
+
+    [Fact]
+    public async Task Piege59_Reprendre_NeDonneQueLeMorceauEnCours()
+    {
+        var alice = await _game.NewPlayerAsync();
+        var started = await alice.StartAsync();
+        await alice.AnswerCorrectlyAsync(started.SessionId, 1, 1);
+        await alice.AnswerCorrectlyAsync(started.SessionId, 2, 1);
+
+        var resumed = await alice.StartAsync();
+
+        Assert.True(resumed.IsResuming);
+        Assert.Equal(3, resumed.NextPosition);
+        Assert.StartsWith("http", resumed.Tracks.Single(t => t.Position == 3).PreviewUrl);
+        Assert.All(resumed.Tracks.Where(t => t.Position != 3), t => Assert.Null(t.PreviewUrl));
+    }
+
+    [Fact]
+    public async Task Piege59_LaReponseDonneLExtraitDuMorceauSuivant_JamaisApresLeDernier()
+    {
+        var alice = await _game.NewPlayerAsync();
         var started = await alice.StartAsync();
 
-        Assert.Equal("", started.Tracks.Single(t => t.Position == 3).PreviewUrl);
-        Assert.All(started.Tracks.Where(t => t.Position != 3), t => Assert.StartsWith("http", t.PreviewUrl));
+        var first = await alice.AnswerCorrectlyAsync(started.SessionId, 1, 1);
+        var last = await alice.FinishAsync(started.SessionId, fromPosition: 2);
+
+        Assert.StartsWith("http", first.NextPreviewUrl);
+        Assert.True(last.Completed);
+        Assert.Null(last.NextPreviewUrl);
     }
 
     [Fact]

@@ -49,7 +49,7 @@ public class DailyEdgeCasesTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Piege14_ChaqueDemarrage_RedemandeLesExtraitsADeezer_QuandLaMemoireDesAdressesEstCoupee()
+    public async Task Piege14_ChaqueDemarrage_RedemandeLExtraitADeezer_QuandLaMemoireDesAdressesEstCoupee()
     {
         var (alice, bob) = (await _game.NewPlayerAsync("Alice"), await _game.NewPlayerAsync("Bob"));
         var before = _game.Api.FakeDeezer.Requests.Count;
@@ -59,9 +59,9 @@ public class DailyEdgeCasesTests(PostgresFixture postgres) : IAsyncLifetime
         await bob.StartAsync();
         var bobRequests = _game.Api.FakeDeezer.Requests.Skip(before + aliceRequests.Count).Order().ToList();
 
-        // Le démarrage d'Alice demande l'extrait de chacun des morceaux du défi ; celui de Bob, sur le même défi, redemande exactement les mêmes : une
+        // Le démarrage d'Alice ne demande que l'extrait du morceau en cours (piège 59) ; celui de Bob, sur le même défi, redemande exactement le même : une
         // adresse signée ne se garde pas sans sa date d'expiration (la mémoire des adresses est coupée par ApiFactory ; ses règles sont dans PreviewUrlCacheTests).
-        Assert.Equal((await _game.App.TracksOfAsync(Today)).Count, aliceRequests.Count);
+        Assert.Single(aliceRequests);
         Assert.All(aliceRequests, request => Assert.Contains("/track/", request, StringComparison.Ordinal));
         Assert.Equal(aliceRequests, bobRequests);
     }

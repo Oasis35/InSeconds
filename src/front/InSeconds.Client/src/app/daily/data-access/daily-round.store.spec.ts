@@ -421,6 +421,54 @@ describe('DailyRoundStore', () => {
     });
   });
 
+  describe('l\'extrait d\'un morceau n\'est donné qu\'au moment de le jouer (#983)', () => {
+    it('le morceau suivant se lance avec l\'adresse rendue par la réponse, sans redemande', async () => {
+      await startGame();
+      api.nextPreviewUrl = 'https://cdn.example/suivant.mp3';
+      api.calls.length = 0;
+
+      await store.submit(submissionOf(1));
+      store.nextTrack();
+
+      expect(api.calls).not.toContain('start');
+      expect(audio.calls.some(call => call.startsWith('load https://cdn.example/suivant.mp3'))).toBe(true);
+    });
+
+    it('sans adresse dans la réponse (Deezer n\'a pas répondu), elle se redemande avant de lancer le morceau suivant', async () => {
+      await startGame();
+      api.nextPreviewUrl = null;
+      api.calls.length = 0;
+
+      await store.submit(submissionOf(1));
+      await flush();
+      store.nextTrack();
+      await flush();
+
+      expect(api.calls).toContain('start');
+      expect(audio.calls.some(call => call.startsWith('load https://cdn.example/2.mp3'))).toBe(true);
+    });
+  });
+
+  describe('adresse du morceau suivant introuvable (#983)', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('Deezer ne répond pas : trois essais, puis le morceau se passe comme un morceau sans extrait', async () => {
+      await startGame();
+      api.nextPreviewUrl = null;
+      api.start = new Error('Deezer indisponible');
+      await store.submit(submissionOf(1));
+      await flush();
+      api.calls.length = 0;
+      vi.useFakeTimers();
+
+      store.nextTrack();
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(api.calls.filter(call => call === 'start')).toHaveLength(3);
+      expect(round.round()?.phase).toBe('no-preview');
+    });
+  });
+
   describe('abandon', () => {
     it("en cours de partie : la partie est abandonnée, le son coupé, l'accueil dit « déjà joué »", async () => {
       await startGame();

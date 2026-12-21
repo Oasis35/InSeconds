@@ -2584,6 +2584,7 @@ export interface SubmitAnswerResponse {
     notFoundCount: number;
     completed: boolean;
     retry?: boolean;
+    nextPreviewUrl?: string | undefined;
 
     [key: string]: any;
 }
@@ -2652,7 +2653,7 @@ export interface TodayStatsResponse {
 
 export interface TrackSlot {
     position: number;
-    previewUrl: string;
+    previewUrl: string | undefined;
     waveform?: string | undefined;
 
     [key: string]: any;

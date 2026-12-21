@@ -42,10 +42,14 @@ export interface DurationScoreSetting {
   readonly score: number;
 }
 
-/** Un morceau à jouer : sa position, et son extrait (vide si Deezer n'en a pas). Ni nom ni pochette avant la réponse (piège 31). */
+/**
+ * Un morceau à jouer : sa position, et son extrait. Ni nom ni pochette avant la réponse (piège 31). L'adresse d'un extrait mène à l'extrait entier :
+ * le serveur ne donne que celle du morceau en cours, celle du suivant arrive avec la réponse.
+ */
 export interface TrackSlot {
   readonly position: number;
-  readonly previewUrl: string;
+  /** `null` : pas encore donnée (morceau à venir) ; vide : Deezer n'a pas d'extrait, le joueur passe le morceau. */
+  readonly previewUrl: string | null;
   /** La forme de l'extrait calculée par l'API (blob en base64) ; `null` si elle n'est pas prête : le navigateur calcule la sienne. */
   readonly waveform?: string | null;
 }
@@ -113,7 +117,7 @@ export interface AnswerToSend {
 
 /** Ce que le serveur répond à une réponse : le morceau corrigé, ou une seconde tentative (rien n'est compté, seul ce qui est juste est dit). */
 export type SubmitOutcome =
-  | { readonly kind: 'answered'; readonly answered: AnsweredTrack }
+  | { readonly kind: 'answered'; readonly answered: AnsweredTrack; readonly nextPreviewUrl: string | null }
   | { readonly kind: 'retry'; readonly artistFound: boolean; readonly titleFound: boolean };
 
 /** Les chiffres d'un morceau pour la liste de résultats (récap, « déjà joué »). */

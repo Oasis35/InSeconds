@@ -38,6 +38,10 @@ interface RoundState {
   hintError: HintError | null;
 }
 
+/** Les demandes de l'extrait d'un morceau dont l'adresse n'est pas arrivée avec la réponse précédente, et leur écart. */
+const PREVIEW_ATTEMPTS = 3;
+const PREVIEW_RETRY_DELAY_MS = 500;
+
 const initialState: RoundState = {
   phase: 'starting',
   settings: null,
@@ -118,8 +122,35 @@ export const DailyRoundStore = signalStore(
       return roundConfigOf({ position, previewUrl: slot?.previewUrl, waveform: { waveform: slot?.waveform ?? null }, settings, resumed, deviceListenedSeconds: sync.unreceivedSeconds(position), refreshPreviewUrl: () => refreshPreview(position) });
     };
 
+    /** Redemande l'adresse jusqu'à trois fois (Deezer peut répondre tard) ; si elle manque encore, le morceau se passe comme un morceau sans extrait. */
+    const fetchPreview = async (position: number): Promise<void> => {
+      for (let attempt = 0; attempt < PREVIEW_ATTEMPTS; attempt++) {
+        try {
+          await refreshPreview(position);
+          return;
+        } catch {
+          await new Promise(resolve => setTimeout(resolve, PREVIEW_RETRY_DELAY_MS));
+        }
+      }
+    };
+
+    /** Donne l'extrait d'un morceau à venir au morceau de cette position, sans toucher aux autres. */
+    const setPreviewUrl = (position: number, previewUrl: string | null) =>
+      patchState(store, { tracks: store.tracks().map(t => (t.position === position ? { ...t, previewUrl } : t)) });
+
     /** Lance la manche d'un morceau. Appelé après un clic du joueur, jamais autrement. */
     const startTrack = (position: number, resumed: ResumedTrack | null) => {
+      const settings = store.settings();
+      if (!settings) return;
+      // Le serveur ne donne l'adresse d'un morceau qu'avec la réponse au précédent : si elle manque (Deezer n'a pas répondu), on la redemande d'abord.
+      if (store.tracks().find(t => t.position === position)?.previewUrl === null) {
+        void fetchPreview(position).then(() => launchTrack(position, resumed));
+        return;
+      }
+      launchTrack(position, resumed);
+    };
+
+    const launchTrack = (position: number, resumed: ResumedTrack | null) => {
       const settings = store.settings();
       if (!settings) return;
       sync.forget(position);
@@ -299,6 +330,11 @@ export const DailyRoundStore = signalStore(
           });
           sync.answered(submission.trackId, submission.listenedSeconds);
           applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);
+          if (outcome.kind === 'answered' && submission.trackId < store.trackCount()) {
+            // L'extrait du morceau suivant arrive avec la réponse (piège 31) ; sans lui, il se redemande en arrière-plan pendant la révélation.
+            setPreviewUrl(submission.trackId + 1, outcome.nextPreviewUrl);
+            if (outcome.nextPreviewUrl === null) void refreshPreview(submission.trackId + 1).catch(() => undefined);
+          }
           return 'playing';
         } catch (error) {
           // Minuit est passé en pleine manche : « Réessayer » referait le même refus sans fin, la manche s'arrête.
