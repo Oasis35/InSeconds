@@ -88,7 +88,7 @@ public class DeezerPlaylistSourceTests
     }
 
     [Fact]
-    public async Task Read_WhenOnlyTheMutedTrackIsLookedUp_TheReplacementKeepsItsPlace_AndItsMarker()
+    public async Task Read_AMutedTrackWithASubstitution_IsReplacedAtTheEnd_WithItsMarker()
     {
         var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null), Track(3)] };
         var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 22) } };
