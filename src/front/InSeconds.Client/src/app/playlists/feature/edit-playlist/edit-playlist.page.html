@@ -33,7 +33,7 @@
                   <span class="block truncate text-sm" style="color:var(--text-muted)">{{ track.artist }}@if (track.silent) { · {{ 'playlists.edit.silent' | translate }} }</span>
                 </span>
                 @if (track.silent) {
-                  <button appButton type="button" variant="neutral" data-testid="edit-replace" (click)="replace(track)">{{ 'playlists.edit.replace.button' | translate }}</button>
+                  <button appButton type="button" variant="neutral" size="sm" data-testid="edit-replace" (click)="replace(track)">{{ 'playlists.edit.replace.button' | translate }}</button>
                 }
                 <button type="button" class="flex shrink-0 items-center justify-center" style="width:44px;height:44px;color:var(--text-muted)" data-testid="edit-remove"
                         [attr.aria-label]="'playlists.compose.remove' | translate" (click)="remove(track)">
@@ -50,7 +50,7 @@
         </section>
 
         @if (error(); as key) {
-          <p class="text-sm" style="color:var(--color-warn)" role="alert" data-testid="edit-error">{{ key | translate }}</p>
+          <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="edit-error">{{ key | translate }}</p>
         }
         <button appButton type="button" size="lg" [block]="true" [disabled]="!canSave()" data-testid="edit-save" (click)="save()">
           {{ (busy() ? 'playlists.edit.saving' : error() ? 'playlists.edit.retry' : 'playlists.edit.save') | translate: { added: diff().added, removed: diff().removed } }}

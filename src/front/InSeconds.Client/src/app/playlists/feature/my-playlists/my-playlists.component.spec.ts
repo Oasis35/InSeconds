@@ -57,6 +57,18 @@ describe('MyPlaylistsComponent', () => {
     expect(sheets).toEqual([{ announced: new Intl.NumberFormat('fr-FR').format(1500), limit: new Intl.NumberFormat('fr-FR').format(1200) }]);
   });
 
+  it('le crayon n\'apparaît que sur une playlist faite à la main et ouvre son écran d\'édition', async () => {
+    const [deezer, hand] = many(2);
+    const { el, settle, navigate } = render([deezer, { ...hand, kind: 'hand', code: 'HAND1' }]);
+
+    const pencils = el.querySelectorAll<HTMLElement>('[data-testid="row-edit"]');
+    expect(pencils).toHaveLength(1);
+    pencils[0].click();
+    await settle();
+
+    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
+  });
+
   it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {
     const { play, navigate } = render(many(2));
 
