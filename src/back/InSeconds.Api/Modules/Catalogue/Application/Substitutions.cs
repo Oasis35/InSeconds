@@ -20,7 +20,8 @@ public sealed class SubstitutionOptions
     public const int DefaultMaxInlinePerRead = 40;
     public const int DefaultDurationToleranceSeconds = PlayableVersionFinder.DefaultDurationToleranceSeconds;
     public const int DefaultMaxPerBackgroundRun = 100;
-    public const int DefaultDormantDays = 90;
+    /// <summary>730 jours (le maximum) tant qu'on mesure la robustesse des remplacements : on ne nettoie pas pour l'instant. À redescendre (90) une fois le système rodé.</summary>
+    public const int DefaultDormantDays = 730;
 
     /// <summary>Interrupteur, fermé jusqu'à la recette au staging : fermé, ni recherche ni remplacement appliqué (refuser un couple marche toujours).</summary>
     [HotSetting(Group = "substitution")]
