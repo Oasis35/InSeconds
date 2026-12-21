@@ -65,7 +65,8 @@ public static class MyPlaylistsEndpoint
 
         // Les pools stockés chez nous : les extraits jamais vérifiés ou vérifiés il y a longtemps (un titre devenu muet n'est plus tiré, un redevenu jouable revient).
         var poolIds = rows.Where(r => r.Kind is "hand" or "spotify").Select(r => r.PlaylistId).ToList();
-        var poolChecks = await PoolPreviewChecks.ClaimAsync(playerId, poolIds, rules.RefreshOnOpenMax, pool, rules, backlog, time, ct);
+        var spotifyIds = rows.Where(r => r.Kind == "spotify").Select(r => r.PlaylistId).ToHashSet();
+        var poolChecks = await PoolPreviewChecks.ClaimAsync(playerId, poolIds, rules.RefreshOnOpenMax, pool, rules, backlog, time, ct, spotifyIds);
 
         var poolCounts = await pool.CountByPlaylistAsync(playerId, ct);
 

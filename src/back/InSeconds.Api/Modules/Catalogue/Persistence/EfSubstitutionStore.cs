@@ -18,6 +18,12 @@ public sealed class EfSubstitutionStore(InSecondsDbContext db) : ISubstitutionSt
             : (await db.Set<DeezerSubstitution>().AsNoTracking().Where(s => originalIds.Contains(s.OriginalDeezerTrackId))
                 .Select(s => s.OriginalDeezerTrackId).Distinct().ToListAsync(ct)).ToHashSet();
 
+    public async Task<IReadOnlySet<long>> FindActiveReplacementsAsync(IReadOnlyCollection<long> ids, CancellationToken ct) =>
+        ids.Count == 0
+            ? new HashSet<long>()
+            : (await db.Set<DeezerSubstitution>().AsNoTracking().Where(s => s.Status == SubstitutionStatus.Active && ids.Contains(s.ReplacementDeezerTrackId))
+                .Select(s => s.ReplacementDeezerTrackId).Distinct().ToListAsync(ct)).ToHashSet();
+
     // Insertion directe, sans SaveChanges : un conflit (couple déjà connu, refusé compris, ou original déjà remplacé) n'est pas une erreur.
     public async Task<bool> AddIfAbsentAsync(DeezerSubstitution s, CancellationToken ct) =>
         await db.Database.ExecuteSqlInterpolatedAsync($"""
