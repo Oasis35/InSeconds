@@ -1,11 +1,13 @@
 // Conventions du front que rien ne contrôlait (src/front/CLAUDE.md, § Conventions) : complète `sheriff verify` dans `npm run lint:arch`.
-//  - tout composant est en `OnPush` ;
+//  - chaque `@Component` est en `OnPush` ;
 //  - aucune couleur en hexadécimal dans un template (`var(--…)` : une couleur = un sens, `.claude/rules/front/direction-artistique.md`) ;
-//  - un `.spec.ts` pour tout composant : les composants qui n'en avaient pas à l'introduction de ce contrôle sont listés dans
-//    `components-without-spec.json` (cliquet : un composant de plus sans spec échoue, et un composant de la liste qui en a
-//    reçu une doit en sortir) ;
+//  - un `.spec.ts` pour tout composant (fichier de `@Component` nommé `.component`, `.page`, `.dialog` ou `.sheet`) : ceux qui n'en
+//    avaient pas à l'introduction de ce contrôle sont listés dans `components-without-spec.json` (cliquet : un composant de plus
+//    sans spec échoue, et un composant de la liste qui en a reçu une doit en sortir) ;
 //  - les modales passent par `ModalService` : seuls `ui/modal/modal.service.ts` et `core/version/version.service.ts` (dialogue
-//    système de mise à jour, hors domaine) injectent le `Dialog` du CDK.
+//    système de mise à jour, hors domaine) importent le `Dialog` du CDK (`DialogRef` et `DIALOG_DATA`, eux, se lisent partout).
+// Limites : l'hexadécimal n'est lu que dans les attributs `style`, `fill`, `stroke`, `stop-color`, `[style.x]` et `[attr.fill|stroke|stop-color]`
+// (pas `[style]` ni `[ngStyle]`, pas les `styles:` d'un composant) ; `url(#id)` n'est pas une couleur.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,10 +15,14 @@ import { fileURLToPath } from 'node:url';
 const APP = fileURLToPath(new URL('../src/app/', import.meta.url));
 const BASELINE = fileURLToPath(new URL('./components-without-spec.json', import.meta.url));
 
-export const DIALOG_INJECTORS = ['ui/modal/modal.service.ts', 'core/version/version.service.ts'];
+export const DIALOG_IMPORTERS = ['ui/modal/modal.service.ts', 'core/version/version.service.ts'];
 
-// Un hexadécimal dans un attribut de couleur d'un template (style, fill, stroke, stop-color, [style.x], [attr.fill]).
-const HEX_IN_TEMPLATE = /(?:\bstyle|\bfill|\bstroke|\bstop-color|\[style\.[\w.-]+\]|\[attr\.(?:fill|stroke|stop-color)\])\s*=\s*(?:"[^"]*#[0-9a-fA-F]{3,8}\b[^"]*"|'[^']*#[0-9a-fA-F]{3,8}\b[^']*')/;
+const HEX_COLOR = String.raw`(?<!url\()#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b`;
+const HEX_IN_TEMPLATE = new RegExp(
+  String.raw`(?:\bstyle|\bfill|\bstroke|\bstop-color|\[style\.[\w.-]+\]|\[attr\.(?:fill|stroke|stop-color)\])\s*=\s*(?:"[^"]*${HEX_COLOR}[^"]*"|'[^']*${HEX_COLOR}[^']*')`,
+);
+const CDK_DIALOG_IMPORT = /import\s*\{[^}]*\bDialog\b[^}]*\}\s*from\s*['"]@angular\/cdk\/dialog['"]/;
+const COMPONENT_FILE = /\.(component|page|dialog|sheet)\.ts$/;
 
 function* filesIn(dir) {
   for (const entry of readdirSync(dir)) {
@@ -25,6 +31,8 @@ function* filesIn(dir) {
     else yield path;
   }
 }
+
+const count = (text, pattern) => (text.match(pattern) ?? []).length;
 
 /**
  * @param {{ path: string, text: string }[]} files fichiers de `src/app` (chemins relatifs, séparateur `/`)
@@ -37,17 +45,19 @@ export function findViolations(files, baseline) {
 
   for (const { path, text } of files) {
     if (path.endsWith('.spec.ts')) continue;
+    const components = path.endsWith('.ts') ? count(text, /@Component\(/g) : 0;
 
-    if (path.endsWith('.ts') && /@Component\(/.test(text) && !text.includes('ChangeDetectionStrategy.OnPush')) {
-      violations.push(`${path} : composant sans ChangeDetectionStrategy.OnPush`);
+    // Un `@Component` de plus que de `changeDetection: ChangeDetectionStrategy.OnPush` : un composant n'est pas en OnPush.
+    if (components > count(text, /changeDetection\s*:\s*ChangeDetectionStrategy\.OnPush/g)) {
+      violations.push(`${path} : composant sans changeDetection: ChangeDetectionStrategy.OnPush`);
     }
     if ((path.endsWith('.html') || path.endsWith('.ts')) && HEX_IN_TEMPLATE.test(text)) {
       violations.push(`${path} : couleur en hexadécimal dans un template (utiliser var(--…))`);
     }
-    if (path.endsWith('.ts') && /inject\(\s*Dialog\s*\)/.test(text) && !DIALOG_INJECTORS.includes(path)) {
-      violations.push(`${path} : Dialog du CDK injecté hors de ModalService (passer par ModalService)`);
+    if (path.endsWith('.ts') && CDK_DIALOG_IMPORT.test(text) && !DIALOG_IMPORTERS.includes(path)) {
+      violations.push(`${path} : Dialog du CDK importé hors de ModalService (passer par ModalService)`);
     }
-    if (path.endsWith('.component.ts') && !paths.has(path.replace(/\.ts$/, '.spec.ts')) && !baseline.includes(path)) {
+    if (components > 0 && COMPONENT_FILE.test(path) && !paths.has(path.replace(/\.ts$/, '.spec.ts')) && !baseline.includes(path)) {
       violations.push(`${path} : composant sans .spec.ts`);
     }
   }

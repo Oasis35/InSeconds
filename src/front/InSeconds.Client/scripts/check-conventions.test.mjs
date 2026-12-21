@@ -11,7 +11,23 @@ test('un composant en OnPush avec son spec est conforme', () => {
 
 test('un composant sans OnPush est refusé', () => {
   const files = [{ path: 'a/x.component.ts', text: '@Component({ template: "" }) export class X {}' }, { path: 'a/x.component.spec.ts', text: '' }];
-  assert.deepEqual(findViolations(files, []), ['a/x.component.ts : composant sans ChangeDetectionStrategy.OnPush']);
+  assert.deepEqual(findViolations(files, []), ['a/x.component.ts : composant sans changeDetection: ChangeDetectionStrategy.OnPush']);
+});
+
+test('deux composants dans un fichier dont un seul est en OnPush : refusé ; un commentaire ne suffit pas', () => {
+  const two = component() + '@Component({ template: "" }) export class Y {}';
+  assert.equal(findViolations([{ path: 'a/x.component.ts', text: two }, { path: 'a/x.component.spec.ts', text: '' }], []).length, 1);
+  const commented = '// ChangeDetectionStrategy.OnPush\n@Component({ template: "" }) export class Z {}';
+  assert.equal(findViolations([{ path: 'a/z.component.ts', text: commented }, { path: 'a/z.component.spec.ts', text: '' }], []).length, 1);
+});
+
+test('une page, un dialogue ou une feuille avec @Component ont aussi besoin d\'un spec', () => {
+  assert.deepEqual(findViolations([{ path: 'a/x.page.ts', text: component() }], []), ['a/x.page.ts : composant sans .spec.ts']);
+  assert.deepEqual(findViolations([{ path: 'a/guard.ts', text: 'export const g = 1;' }], []), []);
+});
+
+test('url(#id) dans un fill n\'est pas une couleur', () => {
+  assert.deepEqual(findViolations([{ path: 'a/x.html', text: '<path fill="url(#fade)"/>' }], []), []);
 });
 
 test('un hexadécimal dans un attribut de couleur est refusé, une référence de template ou un var(--) non', () => {
@@ -33,9 +49,9 @@ test('la liste se vide : un composant devenu testé ou disparu doit en sortir', 
   assert.match(findViolations([], ['a/gone.component.ts'])[0], /introuvable/);
 });
 
-test('le Dialog du CDK ne s\'injecte que dans ModalService et le service de version', () => {
-  const text = "private readonly dialog = inject(Dialog);";
+test('le Dialog du CDK ne s\'importe que dans ModalService et le service de version', () => {
+  const text = "import { Dialog, DialogRef } from '@angular/cdk/dialog';";
   assert.equal(findViolations([{ path: 'admin/feature/x.ts', text }], []).length, 1);
   assert.deepEqual(findViolations([{ path: 'ui/modal/modal.service.ts', text }, { path: 'core/version/version.service.ts', text }], []), []);
-  assert.deepEqual(findViolations([{ path: 'a.ts', text: 'inject<DialogRef<boolean>>(DialogRef)' }], []), []);
+  assert.deepEqual(findViolations([{ path: 'a.ts', text: "import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';" }], []), []);
 });
