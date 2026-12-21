@@ -52,6 +52,12 @@ public interface ITrackSubstitutions
     /// Les remplacements actifs des identifiants demandés, par identifiant d'origine ; un identifiant sans remplacement est absent. Lecture : aucun appel
     /// à Deezer, aucun remplacement créé ni changé (seule la date de dernière lecture, qui protège de la purge des lignes dormantes, est tenue à jour).
     /// </summary>
+    /// <summary>
+    /// La même lecture qu'<see cref="ApplyAsync"/> **sans rien écrire** : elle ne touche pas la date de dernière lecture, donc ne retarde pas la purge des remplacements dormants.
+    /// Pour un écran de consultation (l'admin), qui ne joue rien.
+    /// </summary>
+    Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
+
     Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
 
     /// <summary>

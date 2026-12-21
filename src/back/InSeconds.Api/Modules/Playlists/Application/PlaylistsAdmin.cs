@@ -22,11 +22,11 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="CheckedAt">La dernière vérification : celle de la source (Deezer, Spotify) ou, pour une playlist faite à la main, celle des extraits de son pool ; <c>null</c> si jamais faite.</param>
 /// <param name="NextCheckAt">La prochaine vérification prévue de la source ; <c>null</c> pour une playlist faite à la main.</param>
 /// <param name="Gone">Le service d'origine ne trouve plus la playlist.</param>
-/// <param name="Unresponsive">La source n'a pas répondu depuis plus de 24 h (la vérification échoue ou n'a pas lieu).</param>
-/// <param name="Problem">Au moins un muet sans solution, une playlist disparue ou une source sans réponse.</param>
+/// <param name="Stale">La dernière vérification de la source date de plus de 24 h : rien ne la relit hors des visites de son créateur, ce n'est donc qu'une information.</param>
+/// <param name="Problem">Au moins un muet sans solution, ou une playlist disparue.</param>
 public sealed record AdminPlaylistResponse(
     int Id, string Title, string Kind, string? CreatorPseudo, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, DateTimeOffset LastActivityAt, int Challenges, int Sessions, int Finished, int Abandoned,
-    int? Announced, int? Playable, int? Silent, int Replaced, int SentSilent, DateTimeOffset? CheckedAt, DateTimeOffset? NextCheckAt, bool Gone, bool Unresponsive, bool Problem);
+    int? Announced, int? Playable, int? Silent, int Replaced, int SentSilent, DateTimeOffset? CheckedAt, DateTimeOffset? NextCheckAt, bool Gone, bool Stale, bool Problem);
 
 public sealed record AdminPlaylistsResponse(IReadOnlyList<AdminPlaylistResponse> Playlists);
 
@@ -51,12 +51,12 @@ internal static class AdminPlaylistsSteps
     public const int MaxRows = 1000;
 
     public static async Task<AdminPlaylistsLoaded> LoadAsync(
-        IReadOnlyList<AdminPlaylistRow> rows, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, CancellationToken ct)
+        IReadOnlyList<AdminPlaylistRow> rows, IReadOnlyDictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot> pools, IPlaylistSourceStore sources, ITrackSubstitutions substitutions,
+        CancellationToken ct)
     {
         var infos = await sources.FindAsync([.. rows.Where(r => r.Kind is "deezer" or "spotify").Select(r => r.PlaylistId).Distinct()], ct);
-        var pools = await queries.ListPoolsAsync(ct);
-        // Les muets d'un pool qui ont une version jouable n'en sont plus : la même lecture de la table que « Tes playlists ».
-        var applied = await substitutions.ApplyAsync([.. pools.Values.SelectMany(p => p.Members.Silent).Distinct()], ct);
+        // Les muets d'un pool qui ont une version jouable n'en sont plus : la même lecture de la table que « Tes playlists », mais **sans rien écrire** (PeekAsync : pas de date de lecture touchée).
+        var applied = await substitutions.PeekAsync([.. pools.Values.SelectMany(p => p.Members.Silent).Distinct()], ct);
         return new AdminPlaylistsLoaded(rows, infos, pools, applied);
     }
 
@@ -71,10 +71,9 @@ internal static class AdminPlaylistsSteps
 
         var checkedAt = info?.CheckedAt ?? snapshot?.LastCheckedAt;
         var gone = info?.Gone ?? false;
-        var unresponsive = info is not null && !gone && now - info.CheckedAt > RefreshCadence.Absence;
         return new AdminPlaylistResponse(
             row.ChallengeId, row.Title, row.Kind, pseudos.GetValueOrDefault(row.CreatorId), row.CreatedAt, row.LastPlayedAt, row.LastActivityAt, row.Challenges, row.Sessions, row.Finished, row.Abandoned,
-            announced, playable, silent, row.Replaced, row.SentSilent, checkedAt, info?.NextCheckAt, gone, unresponsive, gone || unresponsive || silent is > 0);
+            announced, playable, silent, row.Replaced, row.SentSilent, checkedAt, info?.NextCheckAt, gone, PlaylistHealth.IsStale(info, now), PlaylistHealth.IsProblem(gone, silent));
     }
 }
 
@@ -82,7 +81,7 @@ public static class ListAdminPlaylistsEndpoint
 {
     public static async Task<AdminPlaylistsLoaded> LoadAsync(
         IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, CancellationToken ct) =>
-        await AdminPlaylistsSteps.LoadAsync(await queries.ListAsync(AdminPlaylistsSteps.MaxRows, ct), queries, sources, substitutions, ct);
+        await AdminPlaylistsSteps.LoadAsync(await queries.ListAsync(AdminPlaylistsSteps.MaxRows, ct), await queries.ListPoolsAsync(ct), sources, substitutions, ct);
 
     /// <summary>
     /// <c>GET /api/admin/playlists</c> : les playlists déposées par les joueurs (une ligne par créateur et playlist, la plus récemment active d'abord, mille au plus),
@@ -106,8 +105,15 @@ public static class GetAdminPlaylistEndpoint
         var detail = await queries.FindAsync(id, ct);
         if (detail is null)
             return new Loaded(null, null);
-        var context = await AdminPlaylistsSteps.LoadAsync([detail.Row], queries, sources, substitutions, ct);
-        // Les titres muets du pool de cette playlist ont peut-être une version jouable : lue ici pour la fiche seule.
+        // Le pool de ce créateur sur cette playlist, lu avec la fiche : rien d'un autre créateur n'est chargé.
+        var pool = new Dictionary<(Guid, long), AdminPoolSnapshot>
+        {
+            [(detail.Row.CreatorId, detail.Row.PlaylistId)] = new(
+                new PoolMembers(
+                    [.. detail.Pool.Where(p => p.State != PreviewState.Silent).Select(p => p.DeezerTrackId)], [.. detail.Pool.Where(p => p.State == PreviewState.Silent).Select(p => p.DeezerTrackId)]),
+                detail.Pool.Max(p => p.CheckedAt)),
+        };
+        var context = await AdminPlaylistsSteps.LoadAsync([detail.Row], detail.Pool.Count == 0 ? new Dictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot>() : pool, sources, substitutions, ct);
         return new Loaded(detail, context);
     }
 
@@ -119,13 +125,12 @@ public static class GetAdminPlaylistEndpoint
     /// </summary>
     [WolverineGet("/api/admin/playlists/{id}", OperationId = "getAdminPlaylist")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public static async Task<AdminPlaylistDetailResponse> Get([NotBody] Loaded loaded, IPlayerDirectory players, ITrackSubstitutions substitutions, TimeProvider time, CancellationToken ct)
+    public static async Task<AdminPlaylistDetailResponse> Get([NotBody] Loaded loaded, IPlayerDirectory players, TimeProvider time, CancellationToken ct)
     {
         var detail = loaded.Detail!;
         var pseudos = await players.GetPseudosAsync([detail.Row.CreatorId], ct);
         var summary = AdminPlaylistsSteps.ToResponse(detail.Row, loaded.Context!, pseudos, time.GetUtcNow());
-        var silentIds = detail.Pool.Where(p => p.State == PreviewState.Silent).Select(p => p.DeezerTrackId).Distinct().ToList();
-        var applied = silentIds.Count == 0 ? new Dictionary<long, SubstitutionInfo>() : await substitutions.ApplyAsync(silentIds, ct);
+        var applied = loaded.Context!.Applied;
 
         var tracks = detail.Tracks.Select(t => new AdminChallengeTrackResponse(
             t.Position, t.Artist, t.Title, t.Substitution is not null ? "replaced" : t.SilentNotedAt is not null ? "silent" : "playable", KindName(t.Substitution), t.SilentNotedAt)).ToList();

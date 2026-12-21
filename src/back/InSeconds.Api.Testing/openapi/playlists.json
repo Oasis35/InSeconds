@@ -1962,7 +1962,7 @@
           "checkedAt",
           "nextCheckAt",
           "gone",
-          "unresponsive",
+          "stale",
           "problem"
         ],
         "type": "object",
@@ -2060,7 +2060,7 @@
           "gone": {
             "type": "boolean"
           },
-          "unresponsive": {
+          "stale": {
             "type": "boolean"
           },
           "problem": {

@@ -141,7 +141,7 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UneSourceSansReponseDepuisPlusDe24h_EstSignalee_UneDisparue_AussiPiege16()
+    public async Task UneSourceNonVerifieeDepuisPlusDe24h_EstSignaleeCommeAncienne_MaisPasCommeUnProbleme_UneDisparue_SiPiege16()
     {
         var alice = await NewTesterAsync("Alice");
         var bob = await NewTesterAsync("Bob");
@@ -153,14 +153,63 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
 
         var rows = await ListAsync();
 
+        // Personne ne revérifie une playlist hors des visites de son créateur : une date ancienne n'est pas une panne.
         var stale = rows.Single(r => r.CreatorPseudo == "Alice");
-        Assert.True(stale.Unresponsive);
-        Assert.True(stale.Problem);
+        Assert.True(stale.Stale);
+        Assert.False(stale.Problem);
         Assert.False(stale.Gone);
         var gone = rows.Single(r => r.CreatorPseudo == "Bob");
         Assert.True(gone.Gone);
         Assert.True(gone.Problem);
-        Assert.False(gone.Unresponsive);
+        Assert.False(gone.Stale);
+    }
+
+    [Fact]
+    public async Task UnePlaylistSpotifyConvertie_AvecSesMuetsPerdus_AMemesChiffresQueTesPlaylists()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Soirée", found: 8, read: 10);
+        await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM"), Ct);
+
+        var mine = Assert.Single((await (await alice.Client.GetAsync("/api/playlists/mine", Ct)).Content.ReadFromJsonAsync<MyPlaylistsResponse>(Ct))!.Playlists);
+        var admin = Assert.Single(await ListAsync());
+
+        Assert.Equal("spotify", admin.Kind);
+        Assert.Equal(mine.AnnouncedTracks, admin.Announced);
+        Assert.Equal(mine.CurrentPlayableTracks, admin.Playable);
+        Assert.Equal(mine.SilentTracks, admin.Silent);
+    }
+
+    [Fact]
+    public async Task UnePlaylistSansSourceLue_NAPasDeDateDeVerification_NiDeProbleme()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice);
+        await _game.Api.ExecuteAsync("DELETE FROM playlists.playlist_sources");
+
+        var row = Assert.Single(await ListAsync());
+
+        Assert.Null(row.CheckedAt);
+        Assert.Null(row.NextCheckAt);
+        Assert.False(row.Stale);
+        Assert.False(row.Problem);
+    }
+
+    [Fact]
+    public async Task LaLecture_NeToucheJamaisLaDateDeLectureDesRemplacements()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateHandMadeAsync(alice, 7);
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_pool_additions SET preview_state = 2 WHERE deezer_track_id = 1");
+        await AddSubstitutionAsync(1, 101);
+        await _game.Api.ExecuteAsync("UPDATE catalogue.deezer_substitutions SET last_read_at = now() - interval '10 days'");
+        var before = await _game.Api.ScalarAsync<DateTime>("SELECT last_read_at FROM catalogue.deezer_substitutions");
+        var id = (await ListAsync()).Single().Id;
+
+        await _game.App.Admin().GetAsync($"/api/admin/playlists/{id}", Ct);
+        await ListAsync();
+
+        Assert.Equal(before, await _game.Api.ScalarAsync<DateTime>("SELECT last_read_at FROM catalogue.deezer_substitutions"));
     }
 
     [Fact]
