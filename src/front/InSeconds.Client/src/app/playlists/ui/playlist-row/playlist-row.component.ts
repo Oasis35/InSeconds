@@ -61,6 +61,12 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
                 data-testid="row-capped" (click)="explained.emit()">⚠&#xFE0E; {{ 'playlists.mine.count' | translate: { count: countText() } }}</button>
       }
     </span>
+    @if (editable() && state() === 'ready') {
+      <button type="button" class="flex shrink-0 items-center justify-center" style="width:44px;height:44px;color:var(--text-muted)"
+              [attr.aria-label]="'playlists.mine.edit' | translate: { title: title() }" data-testid="row-edit" (click)="edited.emit()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+      </button>
+    }
     <button type="button" class="flex shrink-0 items-center justify-center rounded-full disabled:opacity-40" style="width:48px;height:48px"
             [style.background]="accent() && state() === 'ready' ? 'var(--color-accent-3)' : 'transparent'"
             [style.color]="accent() && state() === 'ready' ? 'var(--text-on-orange)' : outline() && state() === 'ready' ? 'var(--color-accent-3)' : 'var(--text-light)'"
@@ -102,7 +108,11 @@ export class PlaylistRowComponent {
   readonly silent = input<number | null>(null);
   /** Montrer la pastille ambre des titres sans extrait (l'écran qui la montre sait aussi l'expliquer). */
   readonly silentChip = input(false);
+  /** Le crayon : la liste d'une playlist faite à la main se modifie. */
+  readonly editable = input(false);
   readonly played = output<void>();
+  /** Un appui sur le crayon : l'écran ouvre la modification de la liste. */
+  readonly edited = output<void>();
   /** Un appui sur la pastille ambre : l'écran explique que ces titres ne sont jamais tirés. */
   readonly silentExplained = output<void>();
   /** Un appui sur la pastille ⚠ : l'écran explique pourquoi seuls les premiers titres sont lus. */

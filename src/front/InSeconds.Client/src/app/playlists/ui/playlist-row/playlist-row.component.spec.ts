@@ -161,4 +161,17 @@ describe('PlaylistRowComponent', () => {
     expect(el.querySelector('[data-testid="row-silent"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="row-capped"]')).not.toBeNull();
   });
+
+  it('montre le crayon seulement si la liste se modifie, et l\'annonce à l\'appui', () => {
+    const { fixture, el } = render({ kind: 'hand' });
+    expect(el.querySelector('[data-testid="row-edit"]')).toBeNull();
+
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+    let edited = 0;
+    fixture.componentInstance.edited.subscribe(() => edited++);
+    el.querySelector<HTMLButtonElement>('[data-testid="row-edit"]')!.click();
+
+    expect(edited).toBe(1);
+  });
 });

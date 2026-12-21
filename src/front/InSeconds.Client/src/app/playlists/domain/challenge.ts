@@ -88,3 +88,30 @@ export const HAND_MADE_MIN = 5;
 export const HAND_MADE_MAX = 50;
 /** Longueur maximale du nom facultatif (borne du serveur). */
 export const HAND_MADE_TITLE_MAX = 100;
+
+/** Un titre de la liste d'une playlist faite à la main ; `silent` : Deezer n'a pas (ou plus) d'extrait, il n'est jamais tiré. */
+export interface PoolTrack {
+  readonly deezerTrackId: number;
+  readonly artist: string;
+  readonly title: string;
+  readonly silent: boolean;
+}
+
+/** La liste d'une playlist faite à la main, telle que le créateur la modifie. */
+export interface HandMadePool {
+  readonly title: string;
+  readonly tracks: readonly PoolTrack[];
+}
+
+/** Ce qui change entre la liste d'origine et la liste modifiée : titres ajoutés et titres retirés (un remplacement compte un de chaque). */
+export function poolDiff(original: readonly PoolTrack[], current: readonly PoolTrack[]): { readonly added: number; readonly removed: number } {
+  const before = new Set(original.map(t => t.deezerTrackId));
+  const after = new Set(current.map(t => t.deezerTrackId));
+  return { added: current.filter(t => !before.has(t.deezerTrackId)).length, removed: original.filter(t => !after.has(t.deezerTrackId)).length };
+}
+
+/** Remplace `lost` par `hit` à sa place dans la liste (écrase : aucun historique) ; la liste est rendue telle quelle si `hit` y est déjà ou si `lost` n'y est plus. */
+export function replaceTrack(list: readonly PoolTrack[], lostId: number, hit: SearchHit): readonly PoolTrack[] {
+  if (list.some(t => t.deezerTrackId === hit.deezerTrackId) || !list.some(t => t.deezerTrackId === lostId)) return list;
+  return list.map(t => (t.deezerTrackId === lostId ? { deezerTrackId: hit.deezerTrackId, artist: hit.artist, title: hit.title, silent: false } : t));
+}

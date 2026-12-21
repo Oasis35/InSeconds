@@ -2035,6 +2035,7 @@
   },
   "playlists": {
     "mine": {
+      "edit": "Edit the list of {{title}}",
       "title": "Play again",
       "all": "All",
       "issues": "To fix ({{count}})",
@@ -2123,6 +2124,32 @@
       "cancel": "Back to home",
       "accountRequired": "Creating a challenge on your playlist needs an account.",
       "createAccount": "Create an account"
+    },
+    "edit": {
+      "title": "Edit your playlist",
+      "loading": "Loading…",
+      "loadFailed": "This playlist couldn't be opened. Try again in a moment.",
+      "count": "{{count}} tracks ({{min}} to {{max}})",
+      "silent": "no preview",
+      "silentNote": "{{count}} without a preview: they are never drawn. Replace or remove them.",
+      "addTitle": "Add tracks",
+      "save": "Save · +{{added}} −{{removed}}",
+      "saving": "Saving…",
+      "retry": "Try again · +{{added}} −{{removed}}",
+      "saveFailed": "Saving didn't work. Your list is kept: try again.",
+      "back": "Back",
+      "replace": {
+        "button": "Replace",
+        "title": "Replace this track",
+        "lost": "\"{{title}}\" by {{artist}} has no preview on Deezer. Look for another version.",
+        "pick": "Pick"
+      },
+      "leave": {
+        "title": "Leave without saving?",
+        "body": "Your changes will be lost.",
+        "confirm": "Leave",
+        "cancel": "Stay"
+      }
     },
     "compose": {
       "title": "Build your playlist",
