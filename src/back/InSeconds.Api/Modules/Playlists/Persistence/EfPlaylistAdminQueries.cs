@@ -1,0 +1,73 @@
+using InSeconds.Api.Modules.Playlists.Domain;
+using InSeconds.Api.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace InSeconds.Api.Modules.Playlists.Persistence;
+
+public sealed class EfPlaylistAdminQueries(InSecondsDbContext db) : IPlaylistAdminQueries
+{
+    public async Task<IReadOnlyList<AdminPlaylistRow>> ListAsync(int max, CancellationToken ct)
+    {
+        var rows = await RowsAsync(null, ct);
+        return [.. rows.OrderByDescending(r => r.LastActivityAt).Take(max)];
+    }
+
+    public async Task<AdminPlaylistDetail?> FindAsync(int challengeId, CancellationToken ct)
+    {
+        var key = await db.Set<Challenge>().AsNoTracking().Where(c => c.Id == challengeId).Select(c => new { c.CreatorId, c.PlaylistId }).FirstOrDefaultAsync(ct);
+        if (key is null)
+            return null;
+        var row = (await RowsAsync(key.PlaylistId, ct)).Single(r => r.CreatorId == key.CreatorId);
+        var tracks = await db.Set<ChallengeTrack>().AsNoTracking().Where(t => t.ChallengeId == row.ChallengeId).OrderBy(t => t.Position)
+            .Select(t => new AdminChallengeTrack(t.Position, t.DeezerTrackId, t.Artist, t.Title, t.Substitution, t.SubstitutedFromTrackId, t.SilentNotedAt))
+            .ToListAsync(ct);
+        var pool = await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == key.CreatorId && a.PlaylistId == key.PlaylistId)
+            .OrderBy(a => a.AddedAt).ThenBy(a => a.DeezerTrackId)
+            .Select(a => new AdminPoolTrack(a.DeezerTrackId, a.Artist, a.Title, a.PreviewState, a.AddedAt, a.PreviewCheckedAt))
+            .ToListAsync(ct);
+        return new AdminPlaylistDetail(row, tracks, pool);
+    }
+
+    public async Task<IReadOnlyDictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot>> ListPoolsAsync(CancellationToken ct)
+    {
+        var rows = await db.Set<PoolAddition>().AsNoTracking()
+            .Select(a => new { a.CreatorId, a.PlaylistId, a.DeezerTrackId, a.PreviewState, a.PreviewCheckedAt })
+            .ToListAsync(ct);
+        return rows.GroupBy(r => (r.CreatorId, r.PlaylistId)).ToDictionary(
+            g => g.Key,
+            g => new AdminPoolSnapshot(
+                new PoolMembers([.. g.Where(r => r.PreviewState != PreviewState.Silent).Select(r => r.DeezerTrackId)], [.. g.Where(r => r.PreviewState == PreviewState.Silent).Select(r => r.DeezerTrackId)]),
+                g.Max(r => r.PreviewCheckedAt)));
+    }
+
+    // Les défis, regroupés par créateur et playlist ; restreint à une playlist pour la fiche.
+    private async Task<List<AdminPlaylistRow>> RowsAsync(long? playlistId, CancellationToken ct)
+    {
+        var challenges = await db.Set<Challenge>().AsNoTracking().Where(c => playlistId == null || c.PlaylistId == playlistId)
+            .Select(c => new { c.Id, c.CreatorId, c.PlaylistId, c.PlaylistTitle, c.HandMade, c.OriginReference, c.CreatedAt, c.LastPlayedAt, c.PlayableTracks, c.AnnouncedTracks })
+            .ToListAsync(ct);
+        var ids = challenges.Select(c => c.Id).ToList();
+        var sessions = (await db.Set<PlaySession>().AsNoTracking().Where(s => ids.Contains(s.ChallengeId))
+                .GroupBy(s => s.ChallengeId)
+                .Select(g => new { ChallengeId = g.Key, Started = g.Count(), Finished = g.Count(s => s.Status == PlayStatus.Completed), Abandoned = g.Count(s => s.Status == PlayStatus.Abandoned) })
+                .ToListAsync(ct))
+            .ToDictionary(s => s.ChallengeId);
+        var latestIds = challenges.GroupBy(c => (c.CreatorId, c.PlaylistId)).Select(g => g.MaxBy(c => c.CreatedAt)!.Id).ToList();
+        var tracks = (await db.Set<ChallengeTrack>().AsNoTracking().Where(t => latestIds.Contains(t.ChallengeId))
+                .GroupBy(t => t.ChallengeId)
+                .Select(g => new { ChallengeId = g.Key, Replaced = g.Count(t => t.Substitution != null), Silent = g.Count(t => t.SilentNotedAt != null) })
+                .ToListAsync(ct))
+            .ToDictionary(t => t.ChallengeId);
+
+        return [.. challenges.GroupBy(c => (c.CreatorId, c.PlaylistId)).Select(g =>
+        {
+            var latest = g.MaxBy(c => c.CreatedAt)!;
+            var counts = g.Select(c => sessions.GetValueOrDefault(c.Id)).Where(s => s is not null).ToList();
+            var lastTracks = tracks.GetValueOrDefault(latest.Id);
+            return new AdminPlaylistRow(
+                latest.Id, latest.CreatorId, latest.PlaylistId, latest.PlaylistTitle, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer",
+                g.Min(c => c.CreatedAt), g.Max(c => c.LastPlayedAt), g.Max(c => c.LastPlayedAt ?? c.CreatedAt), g.Count(), counts.Sum(s => s!.Started), counts.Sum(s => s!.Finished), counts.Sum(s => s!.Abandoned),
+                latest.PlayableTracks, latest.AnnouncedTracks, lastTracks?.Replaced ?? 0, lastTracks?.Silent ?? 0);
+        })];
+    }
+}

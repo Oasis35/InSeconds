@@ -8,8 +8,10 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["abandonPlaylistSession", "addPlaylistTrack", "createHandMadePlaylistChallenge", "createPlaylistChallenge", "editHandMadePool", "endPlaylistGroupChallenge", "getHandMadePool", "getMyPlaylists", "getPlaylistChallenge", "getPlaylistCreatorGroups", "getPlaylistGroupChallengeDetail", "getPlaylistGroupChallenges", "getPlaylistPreviews", "openPlaylistGroupChallenge", "redrawPlaylistChallenge", "requestPlaylistHint", "searchHandMadeTracks", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
-        Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.StartsWith("/api/playlists", path, StringComparison.Ordinal));
+        Assert.Equal(["abandonPlaylistSession", "addPlaylistTrack", "createHandMadePlaylistChallenge", "createPlaylistChallenge", "editHandMadePool", "endPlaylistGroupChallenge", "getAdminPlaylist", "getHandMadePool", "getMyPlaylists", "getPlaylistChallenge", "getPlaylistCreatorGroups", "getPlaylistGroupChallengeDetail", "getPlaylistGroupChallenges", "getPlaylistPreviews", "listAdminPlaylists", "openPlaylistGroupChallenge", "redrawPlaylistChallenge", "requestPlaylistHint", "searchHandMadeTracks", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
+        // Les routes du jeu, plus l'écran Playlists de l'admin (`/api/admin/playlists`, en lecture seule).
+        Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.True(path.StartsWith("/api/playlists", StringComparison.Ordinal) || path.StartsWith("/api/admin/playlists", StringComparison.Ordinal)));
+        Assert.NotNull(Operation(document, "getAdminPlaylist")["responses"]!["404"]);
     }
 
     [Fact]

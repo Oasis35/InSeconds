@@ -1153,6 +1153,77 @@
         }
       }
     },
+    "/api/admin/playlists": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "listAdminPlaylists",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylistsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/playlists/{id}": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getAdminPlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylistDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/{code}/sessions": {
       "post": {
         "tags": [
@@ -1803,6 +1874,264 @@
           },
           "sourceTitle": {
             "type": "string"
+          }
+        }
+      },
+      "AdminChallengeTrackResponse": {
+        "required": [
+          "position",
+          "artist",
+          "title",
+          "state",
+          "substitution",
+          "silentNotedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "substitution": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "silentNotedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminPlaylistDetailResponse": {
+        "required": [
+          "playlist",
+          "tracks",
+          "pool"
+        ],
+        "type": "object",
+        "properties": {
+          "playlist": {
+            "$ref": "#/components/schemas/AdminPlaylistResponse"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminChallengeTrackResponse"
+            }
+          },
+          "pool": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPoolTrackResponse"
+            }
+          }
+        }
+      },
+      "AdminPlaylistResponse": {
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "creatorPseudo",
+          "createdAt",
+          "lastPlayedAt",
+          "lastActivityAt",
+          "challenges",
+          "sessions",
+          "finished",
+          "abandoned",
+          "announced",
+          "playable",
+          "silent",
+          "replaced",
+          "sentSilent",
+          "checkedAt",
+          "nextCheckAt",
+          "gone",
+          "unresponsive",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "creatorPseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastPlayedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "challenges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "abandoned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "announced": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playable": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "silent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "replaced": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentSilent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextCheckAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "gone": {
+            "type": "boolean"
+          },
+          "unresponsive": {
+            "type": "boolean"
+          },
+          "problem": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminPlaylistsResponse": {
+        "required": [
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlaylistResponse"
+            }
+          }
+        }
+      },
+      "AdminPoolTrackResponse": {
+        "required": [
+          "artist",
+          "title",
+          "state",
+          "addedAt",
+          "checkedAt",
+          "replacementArtist",
+          "replacementTitle",
+          "replacementKind"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "replacementArtist": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacementTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacementKind": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3012,6 +3341,12 @@
     },
     {
       "name": "GetPlaylistPreviewsEndpoint"
+    },
+    {
+      "name": "ListAdminPlaylistsEndpoint"
+    },
+    {
+      "name": "GetAdminPlaylistEndpoint"
     },
     {
       "name": "StartPlaylistSessionEndpoint"

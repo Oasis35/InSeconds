@@ -29,6 +29,7 @@ public static class PlaylistsModule
         services.AddSingleton<PlaylistRefreshBacklog>();
         services.AddSingleton<PlaylistsMetrics>();
         services.AddHostedService<Infrastructure.Observability.EagerSingleton<PlaylistsMetrics>>();
+        services.AddScoped<IPlaylistAdminQueries, EfPlaylistAdminQueries>();
         services.AddScoped<IPlaySessionStore, EfPlaySessionStore>();
         services.AddScoped<IPlaylistPlayQueries, EfPlaylistPlayQueries>();
         // Les défis sans partie depuis 90 jours. N'appelle pas Deezer : tourne aussi au staging.
