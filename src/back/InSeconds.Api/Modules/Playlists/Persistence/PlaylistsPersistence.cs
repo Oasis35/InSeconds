@@ -433,6 +433,17 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
             .Select(g => new { PlaylistId = g.Key, Playable = g.Count(a => a.PreviewState != PreviewState.Silent), Silent = g.Count(a => a.PreviewState == PreviewState.Silent) })
             .ToDictionaryAsync(x => x.PlaylistId, x => new PoolCounts(x.Playable, x.Silent), ct);
 
+    public async Task<IReadOnlyDictionary<long, PoolMembers>> ListPoolsWithSilentAsync(Guid creatorId, CancellationToken ct)
+    {
+        var rows = await db.Set<PoolAddition>().AsNoTracking()
+            .Where(a => a.CreatorId == creatorId
+                && db.Set<PoolAddition>().Any(s => s.CreatorId == creatorId && s.PlaylistId == a.PlaylistId && s.PreviewState == PreviewState.Silent))
+            .Select(a => new { a.PlaylistId, a.DeezerTrackId, Silent = a.PreviewState == PreviewState.Silent })
+            .ToListAsync(ct);
+        return rows.GroupBy(r => r.PlaylistId).ToDictionary(
+            g => g.Key, g => new PoolMembers([.. g.Where(r => !r.Silent).Select(r => r.DeezerTrackId)], [.. g.Where(r => r.Silent).Select(r => r.DeezerTrackId)]));
+    }
+
     // Une seule instruction : les morceaux jamais vérifiés ou vérifiés avant la limite sont réservés d'un coup (FOR UPDATE SKIP LOCKED : une autre ouverture ne les prend pas).
     public async Task<IReadOnlyList<long>> ClaimPreviewChecksAsync(Guid creatorId, long playlistId, DateTimeOffset staleBefore, DateTimeOffset now, CancellationToken ct) =>
         await db.Database.SqlQuery<long>($"""
