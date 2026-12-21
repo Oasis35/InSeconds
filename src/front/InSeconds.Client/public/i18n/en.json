@@ -1117,6 +1117,7 @@
         "restoreNever": "No restore check has ever succeeded",
         "jobError": "Task failed: {{ subject }}",
         "jobWarn": "Task to watch: {{ subject }}",
+        "diversityRelaxed": "Daily challenge drawn without all diversity rules (artist, genre, decade)",
         "jobLate": "Task not run for more than 26 h: {{ subject }}",
         "ciFailure": "CI failing: {{ subject }}",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"

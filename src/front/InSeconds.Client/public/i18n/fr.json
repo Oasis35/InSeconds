@@ -1117,6 +1117,7 @@
         "restoreNever": "Aucun contrôle de restauration n'a jamais réussi",
         "jobError": "Tâche en échec : {{ subject }}",
         "jobWarn": "Tâche à surveiller : {{ subject }}",
+        "diversityRelaxed": "Défi du jour tiré sans toutes les règles de diversité (artiste, genre, décennie)",
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
         "ciFailure": "CI en échec : {{ subject }}",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
