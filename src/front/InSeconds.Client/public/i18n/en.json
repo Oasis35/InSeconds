@@ -2050,7 +2050,10 @@
       "allSeen": "All heard",
       "fresh": { "one": "+1 new track", "other": "+{{ count }} new tracks" },
       "count": "{{ count }} tracks",
-      "cappedHelp": "{{ count }} tracks: only the first {{ limit }} are read. Why?"
+      "cappedHelp": "{{ count }} tracks: only the first {{ limit }} are read. Why?",
+      "playable": "{{ playable }} playable of {{ total }}",
+      "silentChip": "{{ count }} without a preview",
+      "silentHelp": "{{ count }} tracks without a preview are never drawn. Why?"
     },
     "groupAlert": {
       "label": "Group challenge",
@@ -2218,6 +2221,10 @@
       "low": {
         "title": "Few tracks found",
         "body": "{{ found }} tracks out of {{ read }} exist on Deezer. You will soon get the same ones again."
+      },
+      "silent": {
+        "title": "Tracks without a preview",
+        "body": "{{ silent }} tracks in this playlist have no 30-second preview on Deezer: they are never drawn. The playlist stays playable with the others."
       },
       "capped": {
         "title": "Very long playlist",

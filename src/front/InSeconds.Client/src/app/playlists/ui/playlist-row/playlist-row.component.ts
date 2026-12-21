@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { PlaylistKind } from '../../domain/my-playlists';
+import { PlaylistKind, shouldFlagSilent } from '../../domain/my-playlists';
 import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.component';
 
 /** Où en est la ligne : prête à jouer, en cours de lecture chez la source, disparue, ou source qui ne répond pas (à réessayer). */
@@ -24,16 +24,16 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
     }
     <span class="min-w-0 flex-1">
       <span class="line-clamp-2 break-words text-[15px] font-semibold leading-tight" style="color:var(--text-hi)" data-testid="row-title">{{ title() }}</span>
-      <span class="block text-xs" [style.color]="state() === 'gone' || state() === 'down' ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="row-meta">
+      <span class="block text-xs" [style.color]="state() === 'gone' ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="row-meta">
         @switch (state()) {
           @case ('loading') { {{ 'playlists.mine.loading' | translate }} }
           @case ('gone') { {{ 'playlists.mine.gone' | translate }} }
           @case ('down') { {{ 'playlists.mine.down' | translate }} }
           @default {
             @if (seenLabel(); as seen) {
-              {{ seen.key | translate: seen.params }} · {{ ago() }}
+              {{ seen.key | translate: seen.params }}@if (ago()) { · {{ ago() }} }
             } @else {
-              {{ ('playlists.mine.kind.' + kind()) | translate }}@if (announced() !== null && !truncatedAt()) { · {{ 'playlists.mine.count' | translate: { count: countText() } }} } · {{ ago() }}
+              {{ ('playlists.mine.kind.' + kind()) | translate }}@if (playableLabel(); as playable) { · {{ playable.key | translate: playable.params }} } @else if (announced() !== null && !truncatedAt()) { · {{ 'playlists.mine.count' | translate: { count: countText() } }} }@if (ago()) { · {{ ago() }} }
             }
           }
         }
@@ -47,6 +47,12 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
         <span class="mt-1.5 inline-flex min-h-7 items-center rounded-full px-2.5 text-xs" style="color:var(--text-hi);border:1px solid var(--text-hi)" data-testid="row-fresh">
           {{ (count === 1 ? 'playlists.mine.fresh.one' : 'playlists.mine.fresh.other') | translate: { count: count } }}
         </span>
+      }
+      @if (silentChip() && flagSilent() && state() === 'ready') {
+        <button type="button" class="mt-1 mr-1.5 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"
+                style="color:var(--color-warn);border:1px solid var(--color-warn);background:transparent"
+                [attr.aria-label]="'playlists.mine.silentHelp' | translate: { count: silentText() }"
+                data-testid="row-silent" (click)="silentExplained.emit()">⚠&#xFE0E; {{ 'playlists.mine.silentChip' | translate: { count: silentText() } }}</button>
       }
       @if (truncatedAt() && state() === 'ready') {
         <button type="button" class="mt-1 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"
@@ -91,21 +97,39 @@ export class PlaylistRowComponent {
   readonly fresh = input<number | null>(null);
   /** La langue pour écrire le nombre de titres (« 1 500 » / « 1,500 »). */
   readonly locale = input('fr-FR');
+  /** Les titres jouables que la playlist a aujourd'hui (`null` : pas encore lue) et ceux sans extrait : de quoi dire « 24 jouables sur 30 » et signaler les muets. */
+  readonly currentPlayable = input<number | null>(null);
+  readonly silent = input<number | null>(null);
+  /** Montrer la pastille ambre des titres sans extrait (l'écran qui la montre sait aussi l'expliquer). */
+  readonly silentChip = input(false);
   readonly played = output<void>();
+  /** Un appui sur la pastille ambre : l'écran explique que ces titres ne sont jamais tirés. */
+  readonly silentExplained = output<void>();
   /** Un appui sur la pastille ⚠ : l'écran explique pourquoi seuls les premiers titres sont lus. */
   readonly explained = output<void>();
 
   protected readonly countText = computed(() => new Intl.NumberFormat(this.locale()).format(this.announced() ?? 0));
+  protected readonly silentText = computed(() => new Intl.NumberFormat(this.locale()).format(this.silent() ?? 0));
+  protected readonly flagSilent = computed(() => shouldFlagSilent(this.silent(), this.announced()));
+
+  /** « 24 jouables sur 30 » pour toute origine dès que le serveur a compté ; `null` sinon (le nombre de titres d'avant). */
+  protected readonly playableLabel = computed(() => {
+    const playable = this.currentPlayable();
+    const total = this.announced();
+    if (playable === null || total === null || this.truncatedAt()) return null;
+    const format = new Intl.NumberFormat(this.locale());
+    return { key: 'playlists.mine.playable', params: { playable: format.format(playable), total: format.format(Math.max(total, playable)) } };
+  });
 
   /** La part vue, de 0 à 100 ; `null` sans progression à dire (aucun morceau vu, ou taille inconnue). */
   protected readonly percent = computed(() => {
-    const total = this.playable();
+    const total = this.currentPlayable() ?? this.playable();
     return total && total > 0 && this.seen() > 0 ? Math.min(100, Math.round((this.seen() / total) * 100)) : null;
   });
 
   /** La ligne « 45 / 87 vus » (ou « Tout vu »), à traduire par le gabarit : `null` sans progression à dire. */
   protected readonly seenLabel = computed(() => {
-    const total = this.playable();
+    const total = this.currentPlayable() ?? this.playable();
     if (!total || total <= 0 || this.seen() <= 0) return null;
     const seen = Math.min(this.seen(), total);
     const format = new Intl.NumberFormat(this.locale());

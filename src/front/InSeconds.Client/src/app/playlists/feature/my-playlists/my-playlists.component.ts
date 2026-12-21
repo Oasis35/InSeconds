@@ -5,8 +5,9 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import { GroupNews } from '../../data-access/group-news';
 import { RepairMemory } from '../../data-access/repair-memory';
 import { GroupAlert, GroupSeen, hasAnyNews, pendingAlerts } from '../../domain/group-alert';
-import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
+import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, staleAgo } from '../../domain/my-playlists';
 import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
+import { SilentTracksData, SilentTracksSheetComponent } from '../../ui/silent-tracks-sheet/silent-tracks-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
@@ -99,7 +100,7 @@ export class MyPlaylistsComponent {
   }
 
   protected agoOf(playlist: MyPlaylist): string {
-    return relativeDays(playlist.lastActivityAt, new Date(), this.language.current());
+    return staleAgo(playlist.lastActivityAt, new Date(), this.language.current());
   }
 
   protected readonly locale = computed(() => (this.language.current() === 'en' ? 'en-GB' : 'fr-FR'));
@@ -115,6 +116,15 @@ export class MyPlaylistsComponent {
     if (playlist.announcedTracks === null || playlist.truncatedAt === null) return;
     this.modal.openSheet<void, CappedPlaylistData, CappedPlaylistSheetComponent>(CappedPlaylistSheetComponent, {
       data: { announced: new Intl.NumberFormat(this.locale()).format(playlist.announcedTracks), limit: new Intl.NumberFormat(this.locale()).format(playlist.truncatedAt) },
+      injector: this.injector,
+    });
+  }
+
+  /** La pastille ambre : ces titres n'ont pas d'extrait, ils ne sont jamais tirés. */
+  protected explainSilent(playlist: MyPlaylist): void {
+    if (!playlist.silentTracks) return;
+    this.modal.openSheet<void, SilentTracksData, SilentTracksSheetComponent>(SilentTracksSheetComponent, {
+      data: { silent: new Intl.NumberFormat(this.locale()).format(playlist.silentTracks) },
       injector: this.injector,
     });
   }
