@@ -115,9 +115,12 @@ export class FakeDailyApi {
     return this.result(this.start);
   }
 
+  /** Vrai : l'écoute n'arrive plus au serveur (hors réseau). */
+  listeningDown = false;
+
   updateListening(sessionId: number, position: number, seconds: number): Promise<void> {
     this.calls.push(`listening ${sessionId}/${position}/${seconds}`);
-    return Promise.resolve();
+    return this.listeningDown ? Promise.reject(new Error('réseau')) : Promise.resolve();
   }
 
   /** Combien de prochaines réponses le serveur refuse en offrant une seconde tentative (rien n'est compté ni révélé). */

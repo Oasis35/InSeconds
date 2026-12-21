@@ -113,6 +113,7 @@ export const PlaylistPlayStore = signalStore(
   withMethods((store, api = inject(PlaylistPlayApi), playlists = inject(PlaylistsApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), sounds = inject(SoundService)) => {
     // L'écoute et les indices se suivent au serveur dans l'ordre : le serveur garde le maximum vu (piège 35).
     const sync = createRoundSync({
+      mode: 'playlists',
       isPlaying: () => store.phase() === 'playing', sessionId: () => store.sessionId(), position: () => store.position(), hasHint: () => store.hint() !== null,
       hintLoading: () => store.hintLoading(), sendListening: (position, seconds) => api.updateListening(store.sessionId(), position, seconds),
       requestHint: position => api.requestHint(store.sessionId(), position), patch: state => patchState(store, state),
@@ -141,6 +142,7 @@ export const PlaylistPlayStore = signalStore(
         waveform: { waveformInBrowser: true },
         settings: challenge.settings,
         resumed,
+        deviceListenedSeconds: sync.unreceivedSeconds(position),
         refreshPreviewUrl: () => refreshPreview(position),
       });
 
@@ -159,6 +161,7 @@ export const PlaylistPlayStore = signalStore(
       if (play.isCompleted) {
         // Une partie déjà finie : pas de manche, la fin se lit avec ses réponses.
         round.reset();
+        sync.closed();
         patchState(store, { phase: 'ended', position: store.trackCount() });
         return;
       }
@@ -245,6 +248,7 @@ export const PlaylistPlayStore = signalStore(
           const outcome = await api.submitAnswer(store.sessionId(), submission);
           // La partie a été close (« Abandonner ») pendant l'envoi : plus de manche à révéler.
           if (store.phase() !== 'playing') return;
+          sync.answered(submission.trackId, submission.listenedSeconds);
           applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);
           if (outcome.kind === 'answered' && outcome.standing) patchState(store, { standing: outcome.standing });
         } catch {
@@ -266,10 +270,12 @@ export const PlaylistPlayStore = signalStore(
           const outcome = challenge ? await api.start(challenge.code) : null;
           if (disposed || outcome?.kind !== 'ok' || !outcome.play.isCompleted) return false;
           round.reset();
+          sync.closed();
           patchState(store, { results: outcome.play.answers, standing: outcome.play.standing, phase: 'ended', position: store.trackCount() });
           return true;
         }
         round.reset();
+        sync.closed();
         patchState(store, { phase: 'ended', position: store.trackCount() });
         return true;
       },
