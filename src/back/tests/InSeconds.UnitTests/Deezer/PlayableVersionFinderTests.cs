@@ -1,0 +1,275 @@
+using System.Net;
+using System.Text;
+using InSeconds.Deezer;
+using InSeconds.UnitTests.Support;
+
+namespace InSeconds.UnitTests.Deezer;
+
+/// <summary>Le chercheur de version jouable : l'ISRC d'abord, puis artiste et titre sous garde-fous ; une panne n'est jamais « sans version » (piège 16).</summary>
+public class PlayableVersionFinderTests
+{
+    private const string Preview = "https://cdnt-preview.dzcdn.net/a.mp3?hdnea=exp=1";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static DeezerTrack Track(long id, string artist = "Daft Punk", string title = "One More Time", string? preview = Preview, int? duration = 320, int? rank = 100, string? isrc = null) =>
+        new(id, artist, title, preview, null, null, rank, 1, null, duration, isrc);
+
+    private static PlayableVersionQuery Original(string? isrc = null, int? duration = 320, string title = "One More Time") =>
+        new(1, "Daft Punk", title, duration, isrc);
+
+    private static PlayableVersionFinder Finder(FakeIsrc? isrc = null, FakeSearch? search = null) =>
+        new(isrc ?? new FakeIsrc(new TrackMetadataLookup.NotFound()), search ?? new FakeSearch(new SearchLookup.Found([])));
+
+    [Fact]
+    public async Task MemeIsrc_RendLeMemeEnregistrement_SansRecherche()
+    {
+        var isrc = new FakeIsrc(new TrackMetadataLookup.Found(Track(2, isrc: "FRZ039800212")));
+        var search = new FakeSearch(new SearchLookup.Found([]));
+
+        var lookup = await Finder(isrc, search).FindAsync(Original("frz039800212"), Ct);
+
+        var found = Assert.IsType<PlayableVersionLookup.Found>(lookup);
+        Assert.Equal(2, found.Track.DeezerTrackId);
+        Assert.Equal(SubstitutionKind.SameIsrc, found.Kind);
+        Assert.Equal("FRZ039800212", isrc.LastIsrc);
+        Assert.Equal(0, search.Calls);
+    }
+
+    [Fact]
+    public async Task SansIsrc_JamaisMemeIsrc_RechercheSeulement()
+    {
+        var isrc = new FakeIsrc(new TrackMetadataLookup.Found(Track(2)));
+        var search = new FakeSearch(new SearchLookup.Found([Track(3)]));
+
+        var lookup = await Finder(isrc, search).FindAsync(Original(isrc: null), Ct);
+
+        Assert.Equal(0, isrc.Calls);
+        Assert.Equal(SubstitutionKind.CloseVersion, Assert.IsType<PlayableVersionLookup.Found>(lookup).Kind);
+    }
+
+    [Theory]
+    [InlineData("pas un isrc")]
+    [InlineData("FRZ03980021")]
+    public async Task IsrcMalForme_NAppellePasDeezerParIsrc(string bad)
+    {
+        var isrc = new FakeIsrc(new TrackMetadataLookup.Found(Track(2)));
+
+        await Finder(isrc).FindAsync(Original(bad), Ct);
+
+        Assert.Equal(0, isrc.Calls);
+    }
+
+    [Fact]
+    public async Task MemeIsrcSansExtrait_OuMemeIdentifiant_RepliSurLaRecherche()
+    {
+        var unplayable = new FakeIsrc(new TrackMetadataLookup.Found(Track(2, preview: null)));
+        var itself = new FakeIsrc(new TrackMetadataLookup.Found(Track(1)));
+        var search = new FakeSearch(new SearchLookup.Found([Track(3)]));
+
+        Assert.Equal(3, Assert.IsType<PlayableVersionLookup.Found>(await Finder(unplayable, search).FindAsync(Original("FRZ039800212"), Ct)).Track.DeezerTrackId);
+        Assert.Equal(3, Assert.IsType<PlayableVersionLookup.Found>(await Finder(itself, search).FindAsync(Original("FRZ039800212"), Ct)).Track.DeezerTrackId);
+    }
+
+    [Fact]
+    public async Task Piege16_IsrcIndisponible_Indisponible_PasSansVersion_EtPasDeRecherche()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(3)]));
+
+        var lookup = await Finder(new FakeIsrc(new TrackMetadataLookup.Unavailable()), search).FindAsync(Original("FRZ039800212"), Ct);
+
+        Assert.IsType<PlayableVersionLookup.Unavailable>(lookup);
+        Assert.Equal(0, search.Calls);
+    }
+
+    [Fact]
+    public async Task Piege16_RechercheIndisponible_Indisponible_PasSansVersion() =>
+        Assert.IsType<PlayableVersionLookup.Unavailable>(await Finder(search: new FakeSearch(new SearchLookup.Unavailable())).FindAsync(Original(), Ct));
+
+    [Fact]
+    public async Task RechercheSansCandidat_SansVersion() =>
+        Assert.IsType<PlayableVersionLookup.NoneFound>(await Finder().FindAsync(Original(), Ct));
+
+    [Fact]
+    public async Task Piege36_LaRequeteNePorteQueArtisteEtTitre_SansGuillemetInterne()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([]));
+
+        await Finder(search: search).FindAsync(new PlayableVersionQuery(1, "Guns \"N\" Roses", "Don't Cry"), Ct);
+
+        Assert.Equal("artist:\"Guns  N  Roses\" track:\"Don't Cry\"", search.LastQuery);
+        Assert.Equal(25, search.LastLimit);
+    }
+
+    // ---------- Garde-fous de la version proche ----------
+
+    [Theory]
+    [InlineData("Daft Punk", "One More Time", 320, true)]
+    [InlineData("daft punk", "ONE MORE TIME", 315, true)]
+    [InlineData("Daft Punk", "One More Time", 331, false)] // durée hors des 10 s
+    [InlineData("Daft Punk", "One More Time", 330, true)] // pile à la tolérance
+    [InlineData("Daft Punk", "One More Time (Remastered 2011)", 320, false)] // remaster
+    [InlineData("Daft Punk", "One More Time - Remastered", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Live)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Sped Up)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Karaoke Version)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Acoustic)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Tribute to Daft Punk)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Radio Remix)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Radio Edit)", 320, true)] // « edit » n'est pas un mot exclu
+    [InlineData("Daft Punks", "One More Time", 320, false)] // artiste différent
+    [InlineData("Daft Punk", "One More Time Again", 320, false)] // autre titre
+    [InlineData("Daft Punk", "Alive 2007", 320, false)]
+    public void Garde_fous_de_la_version_proche(string artist, string title, int duration, bool accepted) =>
+        Assert.Equal(accepted, PlayableVersionFinder.IsCloseVersion(Original(), Track(2, artist, title, duration: duration)));
+
+    [Fact]
+    public void LOriginalQuiPorteLeMot_LeCandidatPeutLePorter()
+    {
+        var original = Original(title: "Song (Live at Wembley)");
+
+        Assert.True(PlayableVersionFinder.IsCloseVersion(original, Track(2, title: "Song (Live)")));
+        Assert.False(PlayableVersionFinder.IsCloseVersion(original, Track(2, title: "Song (Live) (Remix)")));
+    }
+
+    [Fact]
+    public void MotDansUnAutreMot_NeCompte_Pas()
+    {
+        // « alive » contient « live » mais n'est pas le mot.
+        Assert.True(PlayableVersionFinder.IsCloseVersion(Original(title: "Alive"), Track(2, title: "Alive")));
+        Assert.True(PlayableVersionFinder.IsCloseVersion(Original(title: "Deliver Us"), Track(2, title: "Deliver Us")));
+    }
+
+    [Fact]
+    public void DureeInconnueChezLOriginal_PasJugeeSurLaDuree_InconnueChezLeCandidat_Refusee()
+    {
+        Assert.True(PlayableVersionFinder.IsCloseVersion(Original(duration: null), Track(2, duration: 10)));
+        Assert.False(PlayableVersionFinder.IsCloseVersion(Original(), Track(2, duration: null)));
+    }
+
+    [Fact]
+    public void LaToleranceDeLaRequeteEstRespectee() =>
+        Assert.False(PlayableVersionFinder.IsCloseVersion(Original() with { DurationToleranceSeconds = 2 }, Track(2, duration: 324)));
+
+    [Fact]
+    public async Task PlusieursCandidats_LaDureeLaPlusProche_PuisLeRang()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([
+            Track(2, duration: 328, rank: 900), Track(3, duration: 321, rank: 10), Track(4, duration: 321, rank: 500),
+            Track(5, preview: null, duration: 320, rank: 999), Track(1, duration: 320, rank: 999)]));
+
+        var lookup = await Finder(search: search).FindAsync(Original(), Ct);
+
+        Assert.Equal(4, Assert.IsType<PlayableVersionLookup.Found>(lookup).Track.DeezerTrackId);
+    }
+
+    [Fact]
+    public async Task ArtisteOuTitreVide_SansVersion_SansAppel()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(3)]));
+
+        Assert.IsType<PlayableVersionLookup.NoneFound>(await Finder(search: search).FindAsync(new PlayableVersionQuery(1, " ", "T"), Ct));
+        Assert.Equal(0, search.Calls);
+    }
+
+    // ---------- Client : lecture par ISRC et champ isrc ----------
+
+    [Fact]
+    public async Task Client_LitLIsrcDuMorceau_EtLeNormalise()
+    {
+        var client = ClientFor("""{"id":9,"title":"T","artist":{"id":1,"name":"A"},"isrc":" frz039800212 ","duration":200}""");
+
+        var lookup = Assert.IsType<TrackMetadataLookup.Found>(await client.GetTrackAsync(9, Ct));
+
+        Assert.Equal("FRZ039800212", lookup.Track.Isrc);
+    }
+
+    [Fact]
+    public async Task Client_IsrcIllisible_Vide() =>
+        Assert.Null(Assert.IsType<TrackMetadataLookup.Found>(await ClientFor("""{"id":9,"title":"T","artist":{"name":"A"},"isrc":"zzz"}""").GetTrackAsync(9, Ct)).Track.Isrc);
+
+    [Fact]
+    public async Task Client_LectureParIsrc_RendLIdentifiantDeLaReponse()
+    {
+        var handler = Json("""{"id":77,"title":"T","artist":{"name":"A"},"preview":"https://p/x.mp3","isrc":"FRZ039800212"}""");
+
+        var lookup = await new DeezerClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.deezer.com") }, new CapturingLogger<DeezerClient>())
+            .GetTrackByIsrcAsync("frz039800212", Ct);
+
+        Assert.Equal("/track/isrc:FRZ039800212", handler.LastRequest!.RequestUri!.PathAndQuery);
+        Assert.Equal(77, Assert.IsType<TrackMetadataLookup.Found>(lookup).Track.DeezerTrackId);
+    }
+
+    [Fact]
+    public async Task Client_IsrcMalForme_NAppellePas_EtRendNonTrouve()
+    {
+        var handler = Json("{}");
+
+        var lookup = await new DeezerClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.deezer.com") }, new CapturingLogger<DeezerClient>())
+            .GetTrackByIsrcAsync("../etc", Ct);
+
+        Assert.IsType<TrackMetadataLookup.NotFound>(lookup);
+        Assert.Null(handler.LastRequest);
+    }
+
+    [Theory]
+    [InlineData("""{"error":{"type":"DataException","message":"no data","code":800}}""", typeof(TrackMetadataLookup.NotFound))]
+    [InlineData("""{"error":{"type":"Exception","message":"Quota limit exceeded","code":4}}""", typeof(TrackMetadataLookup.Unavailable))]
+    [InlineData("""{"error":{"type":"Exception","message":"Service busy","code":700}}""", typeof(TrackMetadataLookup.Unavailable))]
+    [InlineData("{}", typeof(TrackMetadataLookup.Unavailable))]
+    public async Task Piege16_Client_LectureParIsrc_800ToutSeulEstNonTrouve(string body, Type expected)
+    {
+        var lookup = await new DeezerClient(new HttpClient(Json(body)) { BaseAddress = new Uri("https://api.deezer.com") }, new CapturingLogger<DeezerClient>())
+            .GetTrackByIsrcAsync("FRZ039800212", Ct);
+
+        Assert.IsType(expected, lookup);
+    }
+
+    [Fact]
+    public async Task Client_LectureParIsrc_ErreurHttp_Indisponible()
+    {
+        var handler = new StubHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)));
+
+        var lookup = await new DeezerClient(new HttpClient(handler) { BaseAddress = new Uri("https://api.deezer.com") }, new CapturingLogger<DeezerClient>())
+            .GetTrackByIsrcAsync("FRZ039800212", Ct);
+
+        Assert.IsType<TrackMetadataLookup.Unavailable>(lookup);
+    }
+
+    private static DeezerClient ClientFor(string body) =>
+        new(new HttpClient(Json(body)) { BaseAddress = new Uri("https://api.deezer.com") }, new CapturingLogger<DeezerClient>());
+
+    private static StubHttpHandler Json(string body) =>
+        new((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") }));
+
+    private sealed class FakeIsrc(TrackMetadataLookup answer) : ITrackIsrcLookup
+    {
+        public int Calls { get; private set; }
+
+        public string? LastIsrc { get; private set; }
+
+        public Task<TrackMetadataLookup> GetTrackByIsrcAsync(string isrc, CancellationToken ct = default)
+        {
+            Calls++;
+            LastIsrc = isrc;
+            return Task.FromResult(answer);
+        }
+    }
+
+    private sealed class FakeSearch(SearchLookup answer) : ITrackSearch
+    {
+        public int Calls { get; private set; }
+
+        public string? LastQuery { get; private set; }
+
+        public int LastLimit { get; private set; }
+
+        public Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
+        {
+            Calls++;
+            LastQuery = query;
+            LastLimit = limit;
+            return Task.FromResult(answer);
+        }
+    }
+}

@@ -3,10 +3,11 @@ namespace InSeconds.Deezer;
 /// <summary>
 /// Un morceau tel que Deezer le décrit. <see cref="Rank"/> est le rang Deezer (popularité), qui sert aux
 /// tranches de notoriété ; <see cref="PreviewUrl"/> est vide quand Deezer n'a pas d'extrait. <see cref="ArtistId"/> est
-/// l'artiste chez Deezer (de quoi lire ses fans par <see cref="IArtistLookup"/>), vide quand la réponse ne le donne pas. <see cref="DurationSeconds"/> est la durée du morceau entier (pas de l'extrait), vide quand la réponse ne la donne pas.
+/// l'artiste chez Deezer (de quoi lire ses fans par <see cref="IArtistLookup"/>), vide quand la réponse ne le donne pas. <see cref="DurationSeconds"/> est la durée du morceau entier (pas de l'extrait), vide quand la réponse ne la donne pas. <see cref="Isrc"/> est le code de l'enregistrement
+/// (12 caractères, majuscules), vide quand la réponse ne le donne pas : deux morceaux de même ISRC sont le même enregistrement.
 /// </summary>
 public sealed record DeezerTrack(
-    long DeezerTrackId, string Artist, string Title, string? PreviewUrl, string? CoverHash, int? ReleaseYear, int? Rank, long? AlbumId, long? ArtistId = null, int? DurationSeconds = null);
+    long DeezerTrackId, string Artist, string Title, string? PreviewUrl, string? CoverHash, int? ReleaseYear, int? Rank, long? AlbumId, long? ArtistId = null, int? DurationSeconds = null, string? Isrc = null);
 
 /// <summary>Un genre musical de Deezer (identifiant et nom). Un album peut en avoir plusieurs, ou aucun.</summary>
 public sealed record DeezerGenre(long Id, string Name);
@@ -226,4 +227,51 @@ public abstract record ShortLinkLookup
 public interface IShortLinkResolver
 {
     Task<ShortLinkLookup> ResolvePlaylistAsync(string shortLink, CancellationToken ct = default);
+}
+
+/// <summary>Un morceau par son ISRC (<c>/track/isrc:…</c>), avec les mêmes trois cas que <see cref="TrackMetadataLookup"/> : 800 est <see cref="TrackMetadataLookup.NotFound"/>, tout autre échec <see cref="TrackMetadataLookup.Unavailable"/>.</summary>
+public interface ITrackIsrcLookup
+{
+    /// <summary>Le morceau que Deezer associe à cet ISRC, avec son propre identifiant (pas un identifiant demandé). Un code qui n'a pas la forme d'un ISRC n'appelle pas Deezer : <see cref="TrackMetadataLookup.NotFound"/>.</summary>
+    Task<TrackMetadataLookup> GetTrackByIsrcAsync(string isrc, CancellationToken ct = default);
+}
+
+/// <summary>Le lien entre un morceau sans extrait et sa version jouable : le même enregistrement (même ISRC), ou une version proche choisie par les garde-fous.</summary>
+public enum SubstitutionKind
+{
+    /// <summary>Même ISRC : le même enregistrement, sous un autre identifiant Deezer.</summary>
+    SameIsrc = 1,
+
+    /// <summary>Même artiste, même titre, durée proche, sans « live », « remix »… que l'original n'a pas : une version que le joueur reconnaît, jamais certaine.</summary>
+    CloseVersion = 2,
+}
+
+/// <summary>
+/// Le morceau dont on cherche une version jouable. <see cref="Isrc"/> est facultatif (une playlist Spotify n'en donne pas : jamais « même ISRC » dans ce cas) ;
+/// <see cref="DurationSeconds"/> est la durée du morceau entier, vide quand elle est inconnue (la version proche n'est alors pas jugée sur la durée).
+/// </summary>
+public sealed record PlayableVersionQuery(
+    long? OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null, int DurationToleranceSeconds = PlayableVersionFinder.DefaultDurationToleranceSeconds);
+
+/// <summary>Résultat de la recherche d'une version jouable : « il n'y en a pas » (<see cref="NoneFound"/>) n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>, piège 16).</summary>
+public abstract record PlayableVersionLookup
+{
+    private PlayableVersionLookup()
+    {
+    }
+
+    /// <summary>Une version jouable (extrait présent) : <paramref name="Track"/> porte son identifiant, son extrait, son album et son ISRC.</summary>
+    public sealed record Found(DeezerTrack Track, SubstitutionKind Kind) : PlayableVersionLookup;
+
+    /// <summary>Réponse déterminée : Deezer a répondu et aucune version ne passe les garde-fous.</summary>
+    public sealed record NoneFound : PlayableVersionLookup;
+
+    /// <summary>Pas de réponse exploitable (quota, panne) : on ne conclut rien, jamais « sans version ».</summary>
+    public sealed record Unavailable : PlayableVersionLookup;
+}
+
+/// <summary>Cherche, pour un titre Deezer sans extrait, une version jouable du même enregistrement : l'ISRC d'abord, puis artiste et titre.</summary>
+public interface IPlayableVersionFinder
+{
+    Task<PlayableVersionLookup> FindAsync(PlayableVersionQuery original, CancellationToken ct = default);
 }

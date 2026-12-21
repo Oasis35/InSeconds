@@ -18,6 +18,13 @@ public sealed class DeezerMetrics
     public const string RequestsName = "inseconds.deezer.requests";
     public const string BudgetWaitName = "inseconds.deezer.budget_wait";
     public const string PreviewCacheName = "inseconds.deezer.preview_cache";
+    public const string SubstitutionName = "inseconds.deezer.substitution";
+
+    /// <summary>Étiquette <c>result</c> d'une recherche de version jouable : même ISRC, version proche, aucune version, ou Deezer n'a pas répondu.</summary>
+    public const string SameIsrc = "same_isrc";
+    public const string CloseVersion = "close_version";
+    public const string NoneFound = "none";
+    public const string Unavailable = "unavailable";
 
     /// <summary>Étiquette <c>outcome</c> d'un appel à l'API : parti tout de suite, parti après avoir attendu dans la file, ou refusé (budget épuisé).</summary>
     public const string Passed = "passed";
@@ -39,6 +46,7 @@ public sealed class DeezerMetrics
     private readonly Counter<long> _requests;
     private readonly Histogram<double> _budgetWait;
     private readonly Counter<long> _previewCache;
+    private readonly Counter<long> _substitution;
 
     public DeezerMetrics(IMeterFactory meterFactory)
     {
@@ -48,6 +56,7 @@ public sealed class DeezerMetrics
         _budgetWait = meter.CreateHistogram<double>(BudgetWaitName, unit: "s", description: "Attente dans la file du budget d'appels, pour les appels qui ont attendu.",
             advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = WaitBuckets });
         _previewCache = meter.CreateCounter<long>(PreviewCacheName, description: "Demandes d'adresse d'extrait : hit, joined, miss, puis stored ou not_kept après un miss.");
+        _substitution = meter.CreateCounter<long>(SubstitutionName, description: "Recherches d'une version jouable d'un titre sans extrait : same_isrc, close_version, none, unavailable.");
 
         // Chaque série existe à zéro dès le démarrage : sans cela, `increase()` de Prometheus ne compte pas la première valeur de chaque démarrage
         // (un premier refus passerait inaperçu dans le tableau Grafana).
@@ -55,6 +64,8 @@ public sealed class DeezerMetrics
             _requests.Add(0, new KeyValuePair<string, object?>("outcome", outcome));
         foreach (var result in new[] { Hit, Joined, Miss, Stored, NotKept })
             _previewCache.Add(0, new KeyValuePair<string, object?>("result", result));
+        foreach (var result in new[] { SameIsrc, CloseVersion, NoneFound, Unavailable })
+            _substitution.Add(0, new KeyValuePair<string, object?>("result", result));
     }
 
     public void Request(string outcome) => _requests.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
@@ -62,4 +73,6 @@ public sealed class DeezerMetrics
     public void BudgetWait(TimeSpan waited) => _budgetWait.Record(waited.TotalSeconds);
 
     public void PreviewCache(string result) => _previewCache.Add(1, new KeyValuePair<string, object?>("result", result));
+
+    public void Substitution(string result) => _substitution.Add(1, new KeyValuePair<string, object?>("result", result));
 }
