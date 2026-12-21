@@ -1,7 +1,7 @@
 // node --test .github/scripts/check-doc-coherence.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { check, globToRegExp } from './check-doc-coherence.mjs';
+import { check, globToRegExp, markdownLinks } from './check-doc-coherence.mjs';
 
 const PIEGES = '\n## Pièges connus\n\n1. un\n\nle prochain piège prend le 2.\n\n## Suite\n';
 
@@ -92,4 +92,9 @@ test('globToRegExp : ** traverse les dossiers, * reste dans un dossier', () => {
   assert.ok(globToRegExp('a/**/b').test('a/b'));
   assert.ok(!globToRegExp('a/*.ts').test('a/b/c.ts'));
   assert.ok(globToRegExp('scripts/e2e-*').test('scripts/e2e-shard.mjs'));
+});
+
+test('markdownLinks : lit les liens sur une ligne, ignore ce qui n\'en est pas un', () => {
+  const links = markdownLinks('voir [a](docs/a.md) et [b](https://x.y/z) \n](orphelin) ou [c](avec espace) ou [d](\n');
+  assert.deepEqual(links.map((l) => l.link), ['docs/a.md', 'https://x.y/z']);
 });

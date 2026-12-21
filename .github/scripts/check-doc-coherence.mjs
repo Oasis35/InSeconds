@@ -94,8 +94,22 @@ function checkToken(ctx, file, text, match) {
   }
 }
 
+/** Les liens Markdown `[texte](cible)` d'un texte, sans expression régulière à retour arrière : `{ index, link }`. */
+export function markdownLinks(text) {
+  const links = [];
+  let from = text.indexOf('](');
+  while (from >= 0) {
+    const lineStart = text.lastIndexOf('\n', from) + 1;
+    const close = text.indexOf(')', from + 2);
+    const link = close < 0 ? '' : text.slice(from + 2, close);
+    if (text.lastIndexOf('[', from) >= lineStart && link.length > 0 && !/\s/.test(link)) links.push({ index: from, link });
+    from = text.indexOf('](', from + 2);
+  }
+  return links;
+}
+
 function checkLink(ctx, file, text, match) {
-  const link = match[1];
+  const link = match.link;
   if (/^[a-z]+:/i.test(link) || link.startsWith('#')) return;
   const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), link.split('#')[0])).replace(/\/$/, '');
   if (target && !ctx.exists(target)) fail(ctx, file, text, match.index, `lien relatif cassé : ${link}`);
@@ -105,7 +119,7 @@ function checkCitations(ctx) {
   for (const file of ctx.files.filter(isDocFile)) {
     const text = stripCode(ctx.read(file));
     for (const m of text.matchAll(/`([^`\n]+)`/g)) checkToken(ctx, file, text, m);
-    for (const m of text.matchAll(/\[[^\]\n]*\]\(([^)\s]+)\)/g)) checkLink(ctx, file, text, m);
+    for (const m of markdownLinks(text)) checkLink(ctx, file, text, m);
   }
 }
 
