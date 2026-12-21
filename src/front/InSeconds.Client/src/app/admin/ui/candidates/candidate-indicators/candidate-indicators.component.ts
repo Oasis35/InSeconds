@@ -1,7 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
+import { formatCompact } from '../../../../ui/format/format-compact';
 import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
 import { Candidate, DataSource, hasDeezerPill, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
 import { ClipPresentation, VideoDetail, VideoFlow, clipPresentation } from '../../../domain/videos';
@@ -23,7 +24,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
   template: `
     <button type="button" class="max-lg:hidden lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
 
-      <span class="hidden lg:flex lg:w-[26rem] lg:shrink-0 items-center justify-start gap-2">
+      <span class="hidden lg:flex lg:w-72 xl:w-[26rem] lg:shrink-0 items-center justify-start gap-2">
         @if (!open()) {
           <ng-container [ngTemplateOutlet]="deezerPill" [ngTemplateOutletContext]="{ suffix: '' }" />
           <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
@@ -105,19 +106,19 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
     }
     <ng-template #deezerPill let-suffix="suffix">
       @if (hasDeezerPill()) {
-        <span class="inline-flex items-center gap-2 h-8 px-2.5 max-w-full rounded-lg" style="background:rgb(var(--rgb-violet) / 0.16)" [attr.data-testid]="'candidate-data-deezer' + suffix">
+        <span class="inline-flex items-center gap-2 h-8 px-2.5 max-w-full rounded-lg" style="background:rgb(var(--rgb-violet) / 0.14)" [title]="deezerTitle()" [attr.data-testid]="'candidate-data-deezer' + suffix">
           <span class="block w-5 h-5 overflow-hidden shrink-0 lg:hidden"><img src="logos/deezer.svg" alt="" aria-hidden="true" class="block h-5 w-auto max-w-none" /></span>
           <img src="logos/deezer.svg" alt="" aria-hidden="true" class="hidden lg:block h-5 w-auto shrink-0" [attr.data-testid]="'source-logo-deezer' + suffix" />
-          <span class="sr-only">{{ 'admin.candidates.dataSource.deezer' | translate }}</span>
-          <span class="text-sm tabular-nums whitespace-nowrap flex items-center gap-1.5" style="color:var(--text-hi)">
+          <span class="sr-only">{{ deezerTitle() }}</span>
+          <span class="text-sm tabular-nums whitespace-nowrap flex items-center gap-1.5" style="color:var(--text-hi)" aria-hidden="true">
             @if (candidate().rank !== null) {
-              <span [attr.data-testid]="'candidate-rank' + suffix" [attr.aria-label]="('admin.candidates.indicator.rank' | translate) + ' ' + (candidate().rank! | appCompact)">#{{ candidate().rank! | appCompact }}</span>
+              <span [attr.data-testid]="'candidate-rank' + suffix">#{{ candidate().rank! | appCompact }}</span>
             }
             @if (candidate().rank !== null && candidate().artistFans !== null) {
               <span style="color:var(--text-muted)" aria-hidden="true">·</span>
             }
             @if (candidate().artistFans !== null) {
-              <span class="inline-flex items-center gap-1" [attr.data-testid]="'candidate-fans' + suffix" [attr.aria-label]="('admin.candidates.indicator.fans' | translate) + ' ' + (candidate().artistFans! | appCompact)">
+              <span class="inline-flex items-center gap-1" [attr.data-testid]="'candidate-fans' + suffix">
                 <svg class="w-3.5 h-3.5 shrink-0" style="color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>{{ candidate().artistFans! | appCompact }}
               </span>
             }
@@ -156,6 +157,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
   `,
 })
 export class CandidateIndicatorsComponent {
+  private readonly translate = inject(TranslateService);
   readonly candidate = input.required<Candidate>();
   /** La bande est dépliée : le panneau de détails apparaît sous la ligne. */
   readonly open = input(false);
@@ -185,6 +187,15 @@ export class CandidateIndicatorsComponent {
   protected readonly expandable = computed(() => isExpandable(this.candidate(), this.videosConfigured()));
   /** Rang ou fans Deezer connus : la gélule Deezer de la ligne (rien sinon). */
   protected readonly hasDeezerPill = computed(() => hasDeezerPill(this.candidate()));
+  /** Le nom accessible et l'infobulle de la gélule Deezer : « Deezer, Rang 845 k, Fans 4,1 M », sans ce que Deezer ne donne pas. */
+  protected readonly deezerTitle = computed(() => {
+    const c = this.candidate();
+    const lang = this.translate.getCurrentLang() ?? 'fr';
+    const parts = [this.translate.instant('admin.candidates.dataSource.deezer')];
+    if (c.rank !== null) parts.push(`${this.translate.instant('admin.candidates.indicator.rank')} ${formatCompact(c.rank, lang)}`);
+    if (c.artistFans !== null) parts.push(`${this.translate.instant('admin.candidates.indicator.fans')} ${formatCompact(c.artistFans, lang)}`);
+    return parts.join(', ');
+  });
   protected readonly inVote = computed(() => isInVote(this.candidate()));
 
   /** Ce que dit YouTube de ce candidat (`clipPresentation`, partagé avec le bloc du panneau et la bande) ; `null` : rien de YouTube. */

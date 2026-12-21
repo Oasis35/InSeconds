@@ -36,6 +36,16 @@ describe('CandidateIndicatorsComponent', () => {
     expect(fansOnly.q('candidate-fans')).not.toBeNull();
 
     TestBed.resetTestingModule();
+    const rankOnly = render(candidate({ rank: 845_000, artistFans: null, youtubeState: null, youtubeVideoId: null }), false, { videosConfigured: false });
+    expect(rankOnly.q('candidate-data-deezer-row')!.textContent).not.toContain('·');
+    expect(rankOnly.q('candidate-fans-row')).toBeNull();
+    expect(rankOnly.q('candidate-pills-row')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    const zeroFans = render(candidate({ rank: null, artistFans: 0 }));
+    expect(zeroFans.q('candidate-fans')!.textContent!.trim()).toBe('0');
+
+    TestBed.resetTestingModule();
     const none = render(candidate({ rank: null, artistFans: null }));
     expect(none.lines()).toEqual([]);
   });
@@ -210,7 +220,7 @@ describe('CandidateIndicatorsComponent', () => {
       const { q, el } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
 
       expect(q('candidate-pills-row')!.className).toContain('lg:hidden');
-      expect(q('candidate-indicators')!.querySelector('[class*="lg:w-[26rem]"]')).not.toBeNull();
+      expect(q('candidate-indicators')!.querySelector('[class*="lg:w-72"]')).not.toBeNull();
       expect(el.querySelectorAll('button')).toHaveLength(2);
     });
 
