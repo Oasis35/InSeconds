@@ -44,8 +44,7 @@ public sealed record SubstitutionRequest(long OriginalDeezerTrackId, string Arti
 
 /// <summary>
 /// Les remplacements d'extraits : la correspondance « identifiant d'origine, identifiant jouable » (<c>catalogue.deezer_substitutions</c>), neutre à
-/// toute origine. Réglage <c>Catalogue:Substitution:Enabled</c> fermé : <see cref="ApplyAsync"/> rend rien et <see cref="QueueAsync"/> ne fait rien
-/// (<see cref="RejectAsync"/> marche toujours).
+/// toute origine. Toujours actif : aucun interrupteur (le mode playlist est réservé au droit testeur).
 /// </summary>
 public interface ITrackSubstitutions
 {
@@ -56,7 +55,7 @@ public interface ITrackSubstitutions
     Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
 
     /// <summary>
-    /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (au plus <c>MaxPerBackgroundRun</c> par message, un message à la
+    /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (tous les titres, traités par lots de <c>MaxPerBackgroundRun</c> ; un message à la
     /// fois). Un titre qui a déjà une ligne (remplacé, ou refusé) n'est pas cherché de nouveau.
     /// </summary>
     Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);

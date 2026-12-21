@@ -26,11 +26,11 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
 
     public ValueTask DisposeAsync() => _game?.DisposeAsync() ?? ValueTask.CompletedTask;
 
-    private async Task StartAsync(bool enabled)
+    private async Task StartAsync()
     {
         _game = await GameApi.CreateAsync(
             await postgres.CreateDatabaseAsync(), tracks: 0,
-            settings: new Dictionary<string, string> { ["Catalogue:Substitution:Enabled"] = enabled ? "true" : "false" },
+            settings: new Dictionary<string, string>(),
             services =>
             {
                 services.RemoveAll<IPlaylistSource>();
@@ -67,7 +67,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task UnePlaylistFaiteALaMain_NeRetrecitPas_QuandLesMuetsOntUneVersionJouable()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 7);
         // Trois muets sur sept : quatre jouables seulement, donc refusé sans remplacement ; avec leurs versions jouables, le pool reste à sept.
@@ -86,7 +86,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task RefuserUnRemplacement_RetablitLEtatDAvant_AuTirageSuivant()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 7);
         await MakeSilentAsync(1, 2, 3);
@@ -103,7 +103,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task LaVerificationDuPool_MetEnFileLesNouveauxMuets_AvecLOrigineDuPool()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         await CreateAsync(alice, 8);
         _source.WithoutPreview.Add(2);
@@ -126,7 +126,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task LeRemplacantDUnMuet_AppartientAuTirage_PasLeMuet()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 5);
         await MakeSilentAsync(1);
@@ -142,26 +142,9 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task ReglageFerme_LeNouveauTirageNeVoitAucunRemplacement()
-    {
-        await StartAsync(enabled: false);
-        var alice = await NewTesterAsync("Alice");
-        var created = await CreateAsync(alice, 7);
-        await MakeSilentAsync(1, 2, 3);
-        await AddSubstitutionAsync(1, 101);
-        await AddSubstitutionAsync(2, 102);
-        await AddSubstitutionAsync(3, 103);
-
-        var response = await alice.Client.PostAsync($"/api/playlists/{created.Code}/redraw", null, Ct);
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("playlists.not_enough_tracks", (await response.Content.ReadFromJsonAsync<ProblemDetails>(Ct))!.Extensions["code"]!.ToString());
-    }
-
-    [Fact]
     public async Task UnMuetVuAuJeu_EstMisEnFile_EtSaVersionJouableApparaitEnBase()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 10);
         var tracks = await _game.Api.ScalarAsync<string>(
@@ -186,7 +169,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task UnDefiDejaEnvoye_EchangeSonTitreMuetContreSaVersionJouable()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 10);
         var muet = await FirstTrackOfFirstChallengeAsync();
@@ -209,7 +192,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task UnRemplacantDejaDansLeDefi_NEstPasEchange_LeTitreResteMuet()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 10);
         var ids = (await ChallengeTrackIdsAsync(1)).Split(',').Select(long.Parse).ToList();
@@ -226,7 +209,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task UnRemplacantQuiEstLuiMemeRemplace_GardeLePremierTitreDOrigine()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 10);
         var first = await FirstTrackOfFirstChallengeAsync();
@@ -243,7 +226,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task Piege31_LesReponsesPubliquesNeDisentRienDuRemplacement()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 10);
         var muet = await FirstTrackOfFirstChallengeAsync();
@@ -265,7 +248,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task UnePlaylistQuiRetrecit_LeDefiDejaTireGardeSesTitres_LeNouveauTireSurLesRestants()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         _source.Reading = ScriptedPlaylistSource.Found("Playlist", 6);
         var created = (await (await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("123456"), Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
@@ -287,7 +270,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task TesPlaylists_NeCompteQueLesMuetsSansVersionJouable()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         await CreateAsync(alice, 7);
         await MakeSilentAsync(1, 2, 3);
@@ -304,7 +287,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task TesPlaylists_UneVersionDejaDansLePool_NeCompteQueUneFois()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         await CreateAsync(alice, 7);
         await MakeSilentAsync(1);
@@ -319,7 +302,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task TesPlaylists_DeuxMuetsQuiPartagentLaMemeVersion_NeComptentQuUneJouable()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         await CreateAsync(alice, 7);
         await MakeSilentAsync(1, 2);
@@ -337,24 +320,9 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task ReglageFerme_TesPlaylists_GardeSesCompteurs()
-    {
-        await StartAsync(enabled: false);
-        var alice = await NewTesterAsync("Alice");
-        await CreateAsync(alice, 7);
-        await MakeSilentAsync(1, 2, 3);
-        await AddSubstitutionAsync(1, 101);
-
-        var mine = await MineAsync(alice);
-
-        Assert.Equal(4, mine.CurrentPlayableTracks);
-        Assert.Equal(3, mine.SilentTracks);
-    }
-
-    [Fact]
     public async Task UnePartieEnCours_NeChangeJamaisDeMorceau()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 10);
         var muet = await FirstTrackOfFirstChallengeAsync();
@@ -369,24 +337,9 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task ReglageFerme_UnDefiEnvoye_NEchangeRien()
-    {
-        await StartAsync(enabled: false);
-        var alice = await NewTesterAsync("Alice");
-        var created = await CreateAsync(alice, 10);
-        var muet = await FirstTrackOfFirstChallengeAsync();
-        await AddSubstitutionAsync(muet, 900);
-        _source.WithoutPreview.Add(muet);
-
-        await alice.Client.GetAsync($"/api/playlists/{created.Code}/previews", Ct);
-
-        Assert.Equal(muet, await FirstTrackOfFirstChallengeAsync());
-    }
-
-    [Fact]
     public async Task UnNouveauTirage_ECritLeTypeDuRemplacementEtLeTitreRemplace()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 5);
         await MakeSilentAsync(1);
@@ -402,7 +355,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     [Fact]
     public async Task Piege16_UnMorceauSansReponseDeDeezer_NEstPasMisEnFile()
     {
-        await StartAsync(enabled: true);
+        await StartAsync();
         var alice = await NewTesterAsync("Alice");
         var created = await CreateAsync(alice, 10);
         _source.UnavailablePreview.Add(3);

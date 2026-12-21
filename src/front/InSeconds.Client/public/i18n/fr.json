@@ -2434,21 +2434,21 @@
         }
       },
       "Substitution": {
-        "Enabled": {
-          "label": "Remplacement ouvert",
-          "help": "Fermé : un titre sans extrait n'est ni cherché ni remplacé. Refuser un remplacement marche toujours."
-        },
         "MaxInlinePerRead": {
           "label": "Recherches pendant une lecture",
-          "help": "Recherches de version jouable faites au plus pendant la lecture d'une playlist (1 à 200) ; le reste va en arrière-plan."
+          "help": "Recherches de version jouable faites au plus pendant la lecture d'une playlist (à partir de 1) ; le reste va en arrière-plan."
         },
         "DurationToleranceSeconds": {
           "label": "Écart de durée toléré (s)",
           "help": "Écart de durée accepté entre l'original et une version proche (1 à 60 secondes)."
         },
         "MaxPerBackgroundRun": {
-          "label": "Titres cherchés par message",
-          "help": "Garde-fou : chaque recherche prend un appel du quota Deezer partagé (1 à 500)."
+          "label": "Titres cherchés par lot",
+          "help": "Taille d'un lot de recherches en arrière-plan (à partir de 1) : les lots s'enchaînent seuls, chaque recherche prend un appel du quota Deezer partagé."
+        },
+        "BatchPauseSeconds": {
+          "label": "Pause entre deux lots (s)",
+          "help": "Pause entre deux lots de recherches, pour laisser passer le jeu sur le quota Deezer partagé (à partir de 0)."
         },
         "DormantDays": {
           "label": "Remplacement dormant (jours)",

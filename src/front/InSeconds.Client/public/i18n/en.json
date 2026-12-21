@@ -2434,21 +2434,21 @@
         }
       },
       "Substitution": {
-        "Enabled": {
-          "label": "Replacement open",
-          "help": "Off: a track without a preview is neither searched nor replaced. Rejecting a replacement always works."
-        },
         "MaxInlinePerRead": {
           "label": "Searches during a read",
-          "help": "Playable-version searches done at most while a playlist is read (1 to 200); the rest goes to the background."
+          "help": "Playable-version searches done at most while a playlist is read (from 1); the rest goes to the background."
         },
         "DurationToleranceSeconds": {
           "label": "Accepted duration gap (s)",
           "help": "Duration gap accepted between the original and a close version (1 to 60 seconds)."
         },
         "MaxPerBackgroundRun": {
-          "label": "Tracks searched per message",
-          "help": "Safeguard: each search takes one call of the shared Deezer quota (1 to 500)."
+          "label": "Tracks searched per batch",
+          "help": "Size of a background search batch (from 1): batches chain on their own, each search takes one call of the shared Deezer quota."
+        },
+        "BatchPauseSeconds": {
+          "label": "Pause between batches (s)",
+          "help": "Pause between two search batches, to let the game through on the shared Deezer quota (from 0)."
         },
         "DormantDays": {
           "label": "Dormant replacement (days)",
