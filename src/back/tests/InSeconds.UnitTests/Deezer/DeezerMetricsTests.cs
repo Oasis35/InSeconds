@@ -50,6 +50,34 @@ public class DeezerMetricsTests : IDisposable
         new(new DeezerCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions()), TimeProvider.System, _metrics, logger);
 
     [Fact]
+    public async Task Substitution_UneSerieParIssue()
+    {
+        var found = new DeezerTrack(2, "A", "T", "https://p/x.mp3", null, null, 1, 1);
+        async Task Run(ITrackIsrcLookup isrc, ITrackSearch search, string? code = null) =>
+            await new PlayableVersionFinder(isrc, search, _metrics).FindAsync(new PlayableVersionQuery(1, "A", "T", null, code), Ct);
+
+        await Run(new Isrc(new TrackMetadataLookup.Found(found)), new Search(new SearchLookup.Found([])), "FRZ039800212");
+        await Run(new Isrc(new TrackMetadataLookup.NotFound()), new Search(new SearchLookup.Found([found])));
+        await Run(new Isrc(new TrackMetadataLookup.NotFound()), new Search(new SearchLookup.Found([])));
+        await Run(new Isrc(new TrackMetadataLookup.NotFound()), new Search(new SearchLookup.Unavailable()));
+
+        Assert.Equal(1, Count(DeezerMetrics.SubstitutionName, DeezerMetrics.SameIsrc));
+        Assert.Equal(1, Count(DeezerMetrics.SubstitutionName, DeezerMetrics.CloseVersion));
+        Assert.Equal(1, Count(DeezerMetrics.SubstitutionName, DeezerMetrics.NoneFound));
+        Assert.Equal(1, Count(DeezerMetrics.SubstitutionName, DeezerMetrics.Unavailable));
+    }
+
+    private sealed class Isrc(TrackMetadataLookup answer) : ITrackIsrcLookup
+    {
+        public Task<TrackMetadataLookup> GetTrackByIsrcAsync(string isrc, CancellationToken ct = default) => Task.FromResult(answer);
+    }
+
+    private sealed class Search(SearchLookup answer) : ITrackSearch
+    {
+        public Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default) => Task.FromResult(answer);
+    }
+
+    [Fact]
     public void ChaqueSerieExisteAZeroDesLeDemarrage_PourQueLePremierEvenementSoitCompte()
     {
         using var factory = new RecordingMeterFactory();

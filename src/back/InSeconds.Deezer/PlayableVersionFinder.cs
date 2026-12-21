@@ -1,0 +1,134 @@
+using System.Globalization;
+using System.Text;
+
+namespace InSeconds.Deezer;
+
+/// <summary>
+/// Cherche une version jouable d'un titre Deezer sans extrait. Deux étapes, au plus deux appels (tous par le budget d'appels, piège 16) :
+/// l'ISRC de l'original (le même enregistrement sous un autre identifiant), puis une recherche artiste et titre filtrée par des garde-fous.
+/// Jamais de texte cherché dans un journal (piège 36). Une panne n'est jamais « sans version » (piège 16) : seule une réponse de Deezer
+/// sans candidat qui passe les garde-fous rend <see cref="PlayableVersionLookup.NoneFound"/>.
+/// </summary>
+/// <remarks>
+/// Garde-fous de la version proche : même artiste, même titre (sans parenthèses ni suffixe « - … »), durée à <see cref="PlayableVersionQuery.DurationToleranceSeconds"/>
+/// secondes près quand celle de l'original est connue, et aucun des mots de <see cref="MarkerWords"/> dans le titre du candidat que le titre de l'original n'a pas
+/// aussi (une reprise « live » d'un titre « live » reste permise). Plusieurs candidats : la durée la plus proche, puis le meilleur rang.
+/// </remarks>
+public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSearch search, DeezerMetrics? metrics = null) : IPlayableVersionFinder
+{
+    public const int DefaultDurationToleranceSeconds = 10;
+
+    /// <summary>Résultats demandés à la recherche : assez pour retrouver une version parmi les remix et les lives, sans alourdir la réponse.</summary>
+    internal const int SearchLimit = 25;
+
+    /// <summary>Les mots qui font une autre version (testés sur le titre normalisé, mots entiers) ; « sped up » est cherché en deux mots.</summary>
+    internal static readonly string[] MarkerWords = ["live", "remix", "remaster", "remastered", "acoustic", "sped up", "karaoke", "tribute", "instrumental", "cover", "demo", "unplugged", "piano"];
+
+    public async Task<PlayableVersionLookup> FindAsync(PlayableVersionQuery original, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        var result = await FindCoreAsync(original, ct);
+        metrics?.Substitution(result switch
+        {
+            PlayableVersionLookup.Found { Kind: SubstitutionKind.SameIsrc } => DeezerMetrics.SameIsrc,
+            PlayableVersionLookup.Found => DeezerMetrics.CloseVersion,
+            PlayableVersionLookup.NoneFound => DeezerMetrics.NoneFound,
+            _ => DeezerMetrics.Unavailable,
+        });
+        return result;
+    }
+
+    private async Task<PlayableVersionLookup> FindCoreAsync(PlayableVersionQuery original, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(original.Artist) || string.IsNullOrWhiteSpace(original.Title))
+            return new PlayableVersionLookup.NoneFound();
+
+        // 1. Le même enregistrement. Sans ISRC (Spotify n'en donne pas), jamais « même ISRC ».
+        if (DeezerClient.CleanIsrc(original.Isrc) is { } isrc)
+        {
+            switch (await isrcLookup.GetTrackByIsrcAsync(isrc, ct))
+            {
+                case TrackMetadataLookup.Found { Track: var same } when IsPlayable(same) && same.DeezerTrackId != original.OriginalDeezerTrackId:
+                    return new PlayableVersionLookup.Found(same, SubstitutionKind.SameIsrc);
+                case TrackMetadataLookup.Unavailable:
+                    return new PlayableVersionLookup.Unavailable();
+            }
+        }
+
+        // 2. Une version proche, par artiste et titre.
+        var query = $"artist:\"{Clean(original.Artist)}\" track:\"{Clean(original.Title)}\"";
+        if (await search.SearchAsync(query, SearchLimit, ct) is not SearchLookup.Found found)
+            return new PlayableVersionLookup.Unavailable();
+
+        var best = found.Tracks
+            .Where(t => IsPlayable(t) && t.DeezerTrackId != original.OriginalDeezerTrackId && IsCloseVersion(original, t))
+            .OrderBy(t => original.DurationSeconds is { } d && t.DurationSeconds is { } td ? Math.Abs(td - d) : 0)
+            .ThenByDescending(t => t.Rank ?? 0)
+            .FirstOrDefault();
+
+        return best is null ? new PlayableVersionLookup.NoneFound() : new PlayableVersionLookup.Found(best, SubstitutionKind.CloseVersion);
+    }
+
+    private static bool IsPlayable(DeezerTrack track) => !string.IsNullOrEmpty(track.PreviewUrl);
+
+    internal static bool IsCloseVersion(PlayableVersionQuery original, DeezerTrack candidate)
+    {
+        if (Normalize(candidate.Artist) != Normalize(original.Artist))
+            return false;
+
+        if (CoreTitle(candidate.Title) != CoreTitle(original.Title))
+            return false;
+
+        // Un mot de version que l'original ne porte pas (« remix », « live »… dans le titre complet, parenthèses comprises) en fait une autre version.
+        var originalWords = Normalize(original.Title);
+        var candidateWords = Normalize(candidate.Title);
+        if (MarkerWords.Any(marker => ContainsWord(candidateWords, marker) && !ContainsWord(originalWords, marker)))
+            return false;
+
+        // La durée : sans durée chez l'original, rien à comparer ; sans durée chez le candidat alors qu'on en attend une, on ne conclut pas.
+        if (original.DurationSeconds is { } duration)
+            return candidate.DurationSeconds is { } candidateDuration && Math.Abs(candidateDuration - duration) <= original.DurationToleranceSeconds;
+
+        return true;
+    }
+
+    /// <summary>Le titre sans « (…) », « [...] » ni suffixe « - … », normalisé : « Song (Remastered 2011) » et « Song - Live » ont le même cœur que « Song ».</summary>
+    internal static string CoreTitle(string title)
+    {
+        var sb = new StringBuilder(title.Length);
+        var depth = 0;
+        foreach (var c in title)
+        {
+            if (c is '(' or '[')
+                depth++;
+            else if (c is ')' or ']')
+                depth = Math.Max(0, depth - 1);
+            else if (depth == 0)
+                sb.Append(c);
+        }
+
+        var text = sb.ToString();
+        var dash = text.IndexOf(" - ", StringComparison.Ordinal);
+        return Normalize(dash > 0 ? text[..dash] : text);
+    }
+
+    /// <summary>Minuscules, sans accents, sans ponctuation, espaces simples : de quoi comparer deux noms écrits à la main.</summary>
+    internal static string Normalize(string text)
+    {
+        var sb = new StringBuilder(text.Length);
+        foreach (var c in text.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+
+            sb.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
+        }
+
+        return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private static bool ContainsWord(string normalizedText, string word) => $" {normalizedText} ".Contains($" {word} ", StringComparison.Ordinal);
+
+    /// <summary>Le nom sans guillemet (qui casserait la requête avancée de Deezer).</summary>
+    private static string Clean(string text) => text.Replace("\"", " ").Trim();
+}

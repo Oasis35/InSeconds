@@ -88,4 +88,12 @@ internal static partial class DeezerLog
     [LoggerMessage(EventId = 1229, Level = LogLevel.Warning,
         Message = "Une adresse d'extrait Deezer n'a pas de date d'expiration lisible : elle n'est pas gardée en mémoire. Le format des adresses a peut-être changé (un seul message par démarrage).")]
     public static partial void PreviewWithoutExpiry(ILogger logger);
+
+    [LoggerMessage(EventId = 1252, Level = LogLevel.Warning,
+        Message = "Deezer a renvoyé une erreur pour une lecture par ISRC : code {DeezerCode} ({DeezerMessage}).")]
+    public static partial void IsrcError(ILogger logger, int deezerCode, string? deezerMessage);
+
+    [LoggerMessage(EventId = 1253, Level = LogLevel.Warning,
+        Message = "Échec de la lecture Deezer par ISRC.")]
+    public static partial void IsrcRequestFailed(ILogger logger, Exception? exception);
 }
