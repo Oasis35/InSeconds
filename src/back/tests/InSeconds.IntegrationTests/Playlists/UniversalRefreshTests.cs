@@ -62,7 +62,7 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
         _source.Check = new PlaylistCheck.Found(10, "aaa");
         await CreateAsync(alice, SpotifyLink);
-        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
 
         // Première vérification : la ligne n'a pas d'empreinte connue, la taille est la même : rien ne change, aucune relecture de la conversion.
         await MineAsync(alice);
@@ -80,7 +80,7 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
         _source.Check = new PlaylistCheck.Found(10, "aaa");
         await CreateAsync(alice, SpotifyLink);
-        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
         await MineAsync(alice);
         await WaitForAsync(() => _source.Checked.Count == 1);
         await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NOT NULL").GetAwaiter().GetResult() == 0);
@@ -88,7 +88,7 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         // Un morceau est remplacé à taille égale (l'empreinte change) : la conversion est relue.
         _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 9, read: 12);
         _source.Check = new PlaylistCheck.Found(12, "bbb");
-        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
         await MineAsync(alice);
         await WaitForAsync(() => _source.Reads == 2);
         await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE playable_tracks = 9").GetAwaiter().GetResult() == 1);
@@ -104,7 +104,7 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
         _source.Check = new PlaylistCheck.Found(10, "aaa");
         await CreateAsync(alice, SpotifyLink);
-        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
         _source.Check = new PlaylistCheck.Unavailable();
 
         await MineAsync(alice);
@@ -165,7 +165,7 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
         await CreateAsync(alice, SpotifyLink);
         _source.Check = new PlaylistCheck.NotFound();
-        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
 
         await MineAsync(alice);
         await WaitForAsync(() => _source.Checked.Count == 1);

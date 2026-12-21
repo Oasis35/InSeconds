@@ -12,14 +12,16 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class RefreshPlaylistSourceHandler1134584136 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog _playlistRefreshBacklog;
+        private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistsMetrics _playlistsMetrics;
         private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistsRules _playlistsRules;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource> _loggerForMessage;
         private readonly System.TimeProvider _timeProvider;
 
-        public RefreshPlaylistSourceHandler1134584136(InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog playlistRefreshBacklog, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource> loggerForMessage, System.TimeProvider timeProvider)
+        public RefreshPlaylistSourceHandler1134584136(InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog playlistRefreshBacklog, InSeconds.Api.Modules.Playlists.Application.PlaylistsMetrics playlistsMetrics, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource> loggerForMessage, System.TimeProvider timeProvider)
         {
             _playlistRefreshBacklog = playlistRefreshBacklog;
+            _playlistsMetrics = playlistsMetrics;
             _playlistsRules = playlistsRules;
             _serviceScopeFactory = serviceScopeFactory;
             _loggerForMessage = loggerForMessage;
@@ -43,7 +45,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSourceHandler");
             
             // The actual message execution
-            await InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSourceHandler.Handle(refreshPlaylistSource, playlistSource, efPlaylistSourceStore, efPoolAdditionStore, _playlistsRules, _playlistRefreshBacklog, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
+            await InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSourceHandler.Handle(refreshPlaylistSource, playlistSource, efPlaylistSourceStore, efPoolAdditionStore, _playlistsRules, _playlistRefreshBacklog, _playlistsMetrics, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
         }
     }
 

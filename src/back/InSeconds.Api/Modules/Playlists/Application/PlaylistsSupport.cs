@@ -26,6 +26,9 @@ public sealed class PlaylistsOptions
     public const int DefaultRefreshQueueMax = 200;
     public const int DefaultRefreshSpacingMs = 150;
     public const int DefaultGroupChallengeDays = 2;
+    public const int DefaultRefreshMaxIntervalSeconds = 3600;
+    public const bool DefaultSpotifyRefreshEnabled = true;
+    public const int DefaultSpotifyRefreshMinIntervalSeconds = 900;
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
     [HotSetting(Group = "playlists", Min = 1, Max = 10, Effective = nameof(EffectiveTracksPerChallenge))]
@@ -81,6 +84,21 @@ public sealed class PlaylistsOptions
     [HotSetting(Group = "playlists", Min = 1, Max = 14, Effective = nameof(EffectiveGroupChallengeDays))]
     public int GroupChallengeDays { get; set; } = DefaultGroupChallengeDays;
 
+    /// <summary>
+    /// Le plafond de la fraîcheur adaptative (de 60 à 86400 s) : une playlist inchangée est vérifiée à <see cref="RefreshOnOpenAfterSeconds"/>, puis 2 min, 10 min et ce plafond (1 h) ; un changement
+    /// ou une longue absence la remet à la cadence de départ. Un plafond égal à la cadence de départ la rend constante.
+    /// </summary>
+    [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
+    public int RefreshMaxIntervalSeconds { get; set; } = DefaultRefreshMaxIntervalSeconds;
+
+    /// <summary>Interrupteur des vérifications des playlists Spotify (une lecture de page chez Spotify par playlist et par intervalle) : fermé, aucune page n'est lue, les autres sources continuent.</summary>
+    [NotHotSetting("budget des lectures de page chez Spotify, réglé en SQL")]
+    public bool SpotifyRefreshEnabled { get; set; } = DefaultSpotifyRefreshEnabled;
+
+    /// <summary>Délai minimal entre deux lectures de la page Spotify d'une même playlist (de 60 à 86400 s) : Spotify n'est pas une API, ses pages ne se lisent pas à la cadence de Deezer.</summary>
+    [NotHotSetting("budget des lectures de page chez Spotify, réglé en SQL")]
+    public int SpotifyRefreshMinIntervalSeconds { get; set; } = DefaultSpotifyRefreshMinIntervalSeconds;
+
     // Ce qui s'applique : une valeur hors bornes (écrite à la main en base) retombe sur le défaut, sans empêcher le jeu.
     public int EffectiveTracksPerChallenge => InRange(TracksPerChallenge, 1, 10, DefaultTracksPerChallenge);
     public int EffectiveMaxChallengesPerPlayer => InRange(MaxChallengesPerPlayer, 1, 500, DefaultMaxChallengesPerPlayer);
@@ -93,6 +111,8 @@ public sealed class PlaylistsOptions
     public int EffectiveRefreshQueueMax => InRange(RefreshQueueMax, 10, 2000, DefaultRefreshQueueMax);
     public int EffectiveRefreshSpacingMs => InRange(RefreshSpacingMs, 50, 2000, DefaultRefreshSpacingMs);
     public int EffectiveGroupChallengeDays => InRange(GroupChallengeDays, 1, 14, DefaultGroupChallengeDays);
+    public int EffectiveRefreshMaxIntervalSeconds => InRange(RefreshMaxIntervalSeconds, 60, 86400, DefaultRefreshMaxIntervalSeconds);
+    public int EffectiveSpotifyRefreshMinIntervalSeconds => InRange(SpotifyRefreshMinIntervalSeconds, 60, 86400, DefaultSpotifyRefreshMinIntervalSeconds);
 
     private static int InRange(int value, int min, int max, int fallback) => value >= min && value <= max ? value : fallback;
 }
@@ -127,6 +147,12 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     public int RefreshQueueMax => options.CurrentValue.EffectiveRefreshQueueMax;
 
     public int GroupChallengeDays => options.CurrentValue.EffectiveGroupChallengeDays;
+
+    public TimeSpan RefreshMaxInterval => TimeSpan.FromSeconds(options.CurrentValue.EffectiveRefreshMaxIntervalSeconds);
+
+    public bool SpotifyRefreshEnabled => options.CurrentValue.SpotifyRefreshEnabled;
+
+    public TimeSpan SpotifyRefreshMinInterval => TimeSpan.FromSeconds(options.CurrentValue.EffectiveSpotifyRefreshMinIntervalSeconds);
 
     public TimeSpan RefreshSpacing => TimeSpan.FromMilliseconds(options.CurrentValue.EffectiveRefreshSpacingMs);
 
