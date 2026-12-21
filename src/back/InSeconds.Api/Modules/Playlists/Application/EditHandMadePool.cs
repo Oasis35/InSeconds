@@ -72,7 +72,7 @@ public static class GetHandMadePoolEndpoint
             [.. loaded.Existing.Select(a => new HandMadePoolTrackResponse(a.DeezerTrackId, a.Artist, a.Title, a.PreviewState == PreviewState.Silent))]);
 }
 
-/// <summary>La liste complète d'une playlist faite à la main après l'édition : les identifiants Deezer des morceaux (de 5 à 50) et, si on le change, un nom.</summary>
+/// <summary>La liste complète d'une playlist faite à la main après l'édition : les identifiants Deezer des morceaux (50 au plus, au moins le minimum de jouables) et, si on le change, un nom.</summary>
 public sealed record EditHandMadePool(string? Title, IReadOnlyList<long> DeezerTrackIds);
 
 public sealed class EditHandMadePoolValidator : AbstractValidator<EditHandMadePool>
@@ -82,16 +82,13 @@ public sealed class EditHandMadePoolValidator : AbstractValidator<EditHandMadePo
         RuleFor(x => x.Title).MaximumLength(Challenge.PlaylistTitleLength);
         RuleFor(x => x.DeezerTrackIds).NotNull().Must(ids => ids is { Count: > 0 and <= CreateHandMadePlaylistValidator.MaxTracks })
             .WithMessage($"Entre 1 et {CreateHandMadePlaylistValidator.MaxTracks} morceaux.");
-        RuleForEach(x => x.DeezerTrackIds).GreaterThan(0);
-        RuleFor(x => x.DeezerTrackIds).Must(ids => ids.Distinct().Count() == ids.Count).WithMessage("Un morceau ne compte qu'une fois.");
+        RuleFor(x => x.DeezerTrackIds).Must(ids => ids.Distinct().Count() == ids.Count).When(x => x.DeezerTrackIds is not null).WithMessage("Un morceau ne compte qu'une fois.");
+        RuleForEach(x => x.DeezerTrackIds).GreaterThan(0).When(x => x.DeezerTrackIds is not null);
     }
 }
 
 public static class EditHandMadePoolEndpoint
 {
-    /// <summary>Combien de morceaux nouveaux on vérifie chez Deezer en même temps.</summary>
-    private const int Parallelism = 5;
-
     public static async Task<HandMadeEdit> LoadAsync(
         string code, EditHandMadePool request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
         IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
@@ -109,24 +106,7 @@ public static class EditHandMadePoolEndpoint
         // Un morceau déjà dans la liste garde son état et ne coûte aucun appel chez Deezer : seuls les nouveaux sont lus.
         var known = existing.Select(a => a.DeezerTrackId).ToHashSet();
         var added = request.DeezerTrackIds.Where(id => !known.Contains(id)).ToList();
-        return edit with { Existing = existing, Lookups = await LookUpAsync(added, source, ct) };
-    }
-
-    private static async Task<PlaylistTrackLookup[]> LookUpAsync(IReadOnlyList<long> ids, IPlaylistSource source, CancellationToken ct)
-    {
-        using var gate = new SemaphoreSlim(Parallelism);
-        return await Task.WhenAll(ids.Select(async id =>
-        {
-            await gate.WaitAsync(ct);
-            try
-            {
-                return await source.GetTrackAsync(id, ct);
-            }
-            finally
-            {
-                gate.Release();
-            }
-        }));
+        return edit with { Existing = existing, Lookups = await CreateHandMadePlaylistEndpoint.LookUpAsync(added, source, ct) };
     }
 
     public static ProblemDetails Validate(EditHandMadePool request, HandMadeEdit loaded, PlaylistsRules rules)
@@ -144,7 +124,7 @@ public static class EditHandMadePoolEndpoint
     }
 
     /// <summary>
-    /// <c>PUT /api/playlists/{code}/pool</c> : remplace la liste d'une playlist composée à la main (de 5 à 50 morceaux, un nom facultatif), réservé à son créateur
+    /// <c>PUT /api/playlists/{code}/pool</c> : remplace la liste d'une playlist composée à la main (jusqu'à 50 morceaux, au moins le minimum de jouables, un nom facultatif), réservé à son créateur
     /// (droit testeur). Un morceau resté dans la liste garde son état ; un morceau retiré (un sans extrait qu'on remplace, par exemple) disparaît sans trace ; seuls
     /// les morceaux nouveaux sont vérifiés chez Deezer. Les défis déjà tirés ne changent pas (ni leurs morceaux, ni leurs parties) : la liste compte pour les prochains
     /// « Tirer 5 autres ». Un nouveau nom s'applique à tous les défis de la playlist. 400, 403 <c>playlists.not_allowed</c>, 404 <c>playlists.challenge_not_found</c>, 409
