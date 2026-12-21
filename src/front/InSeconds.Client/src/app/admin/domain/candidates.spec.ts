@@ -109,7 +109,7 @@ describe('candidats', () => {
   });
 
   describe('togglesFromTitle', () => {
-    const none = { rank: null, youtubeVideoId: null, youtubeState: null } as const;
+    const none = { rank: null, artistFans: null, youtubeVideoId: null, youtubeState: null } as const;
     it('le titre déplie une carte lue sans vidéo retenue, quand YouTube est branché', () => {
       expect(togglesFromTitle(candidate(none), true)).toBe(true);
       expect(togglesFromTitle(candidate({ ...none, youtubeState: 'cleared' }), true)).toBe(true);
@@ -122,8 +122,11 @@ describe('candidats', () => {
       expect(togglesFromTitle(candidate({ ...none, artistFoundPercent: 40 }), true)).toBe(true);
     });
 
-    it('jamais quand la pastille YouTube est là, ni sans détail à déplier, ni sur un morceau pas lu', () => {
-      expect(togglesFromTitle(candidate({ ...none, artistFans: 5, playlistCount: null, proposalCount: 0, inVote: false }), false)).toBe(false);
+    it('jamais quand une pastille (YouTube ou Deezer) est là, ni sans détail à déplier, ni sur un morceau pas lu', () => {
+      expect(togglesFromTitle(candidate({ ...none, playlistCount: null, proposalCount: 0, inVote: false, artistFoundPercent: null }), false)).toBe(false);
+      // La gélule Deezer (rang ou fans) est un bouton : le titre n'a plus à l'être.
+      expect(togglesFromTitle(candidate({ ...none, inVote: true, artistFans: 5 }), false)).toBe(false);
+      expect(togglesFromTitle(candidate({ ...none, inVote: true, rank: 900 }), true)).toBe(false);
       expect(togglesFromTitle(candidate({ ...none, inVote: true, youtubeState: 'missing' }), true)).toBe(false);
       expect(togglesFromTitle(candidate({ ...none, youtubeState: 'missing' }), true)).toBe(false);
       expect(togglesFromTitle(candidate({ ...none, youtubeVideoId: 'abc', youtubeState: 'found' }), true)).toBe(false);

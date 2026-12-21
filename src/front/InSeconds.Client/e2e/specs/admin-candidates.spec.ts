@@ -49,17 +49,18 @@ test.describe('Admin - sas À valider', () => {
     const row = rowOf(page, 'E2E Track 6000001');
 
     await expect(row.getByTestId('candidate-source')).toBeVisible();
-    // Rien de Deezer ni de « nos joueurs » sur la ligne repliée : tout est dans le détail.
-    await expect(row.getByTestId('candidate-rank')).toHaveCount(0);
-    await expect(row.getByTestId('candidate-data-deezer')).toHaveCount(0);
-    await expect(row.getByTestId('candidate-fans')).toHaveCount(0);
+    // La gélule Deezer (rang, fans) est sur la ligne repliée ; rien de « nos joueurs » : c'est dans le détail.
+    await expect(row.getByTestId('candidate-data-deezer')).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId('candidate-rank')).toBeVisible();
+    await expect(row.getByTestId('candidate-fans')).toBeVisible();
     // Aucun joueur n'a répondu sur les morceaux de cet artiste au pool : ni taux, ni vote.
     await expect(row.getByTestId('candidate-found')).toHaveCount(0);
     await expect(row.getByTestId('candidate-vote-summary')).toHaveCount(0);
 
-    // Le détail se déplie au toucher de la bande et dit le rang, sans changer la hauteur de la ligne repliée.
+    // Le détail se déplie au toucher de la bande, la gélule Deezer s'efface et la tuile du détail dit le rang.
     await expect(row.getByTestId('candidate-details')).toHaveCount(0);
     await row.getByTestId('candidate-indicators').click();
+    await expect(row.getByTestId('candidate-data-deezer')).toHaveCount(0);
     await expect(row.getByTestId('candidate-rank')).toBeVisible();
   });
 
@@ -92,9 +93,10 @@ test.describe('Admin - sas À valider', () => {
     await page.goto('/admin/a-valider');
     await expect(page.getByTestId('candidates-view-todo')).toBeVisible({ timeout: 30_000 });
     const row = rowOf(page, 'E2E Track 6000001');
-    // Sous lg, la pastille Deezer est cachée : les fans se lisent sous le titre, et Au vote / Écarter sont dans le menu « ⋯ ».
-    await expect(row.getByTestId('candidate-fans-line')).toBeVisible({ timeout: 30_000 });
-    await expect(row.getByTestId('candidate-data-deezer')).toHaveCount(0);
+    // Sous lg, la gélule Deezer est sur la seconde rangée (suffixe -row), plus de fans sous le titre, et Au vote / Écarter sont dans le menu « ⋯ ».
+    await expect(row.getByTestId('candidate-data-deezer-row')).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId('candidate-fans-row')).toBeVisible();
+    await expect(row.getByTestId('candidate-fans-line')).toHaveCount(0);
     await expect(row.getByTestId('candidate-dismiss')).toBeHidden();
     await row.getByTestId('candidate-more').click();
     await expect(row.getByTestId('candidate-menu-vote')).toBeVisible();

@@ -13,8 +13,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
 
 /**
  * La liste du sas « À valider » : une ligne par candidat, **sur une seule rangée** (la hauteur d'une ligne ne grandit pas avec les données). Au milieu,
- * le titre, l'artiste suivi de l'origine du candidat (« via Deezer », « proposé par pseudo », « ajout manuel », puis, au téléphone, la priorité et les fans
- * Deezer) et ce qui empêche l'ajout le cas échéant ; puis la **bande d'indicateurs** (`CandidateIndicatorsComponent` : « nos joueurs » et Deezer, dépliables
+ * le titre, l'artiste suivi de l'origine du candidat (« via Deezer », « proposé par pseudo », « ajout manuel », puis, au téléphone, la priorité) et ce qui empêche l'ajout le cas échéant ; puis la **bande d'indicateurs** (`CandidateIndicatorsComponent` : « nos joueurs » et Deezer, dépliables
  * en détails sous la ligne). Sur PC, de gauche à droite : la case à cocher (on ne coche que ce qu'on peut ajouter), le ▶ qui écoute un extrait tout frais
  * **dans la ligne** (à la place de la pochette : aucune image de Deezer n'est montrée ni gardée), « Ajouter » (nommé), puis Au vote ou Retirer et Écarter
  * en boutons icônes de 44 px, le texte, la bande et la priorité. Au téléphone : la case, le ▶, le texte, la pastille, « + » et un menu « ⋯ »
@@ -99,7 +98,7 @@ type RowAction = 'add' | 'dismiss' | 'restore' | 'vote' | 'withdraw';
     <ng-template #titleBlock let-c="c">
             @if (c.status === 'ready') {
               <span class="text-sm line-clamp-2 lg:line-clamp-1" style="color:var(--text-hi)">{{ c.title }}</span>
-              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="xl:hidden"> · {{ c.priority }}</span> }@if (c.artistFans !== null) { <span class="lg:hidden" data-testid="candidate-fans-line"> · <span class="inline-block w-3.5 h-3.5 overflow-hidden align-[-2px]"><img src="logos/deezer.svg" alt="Deezer" class="block h-3.5 w-auto max-w-none" /></span> {{ c.artistFans | appCompact }}</span> }</span>
+              <span class="truncate text-xs" style="color:var(--text-muted)">{{ c.artist }}@if (c.releaseYear !== null) { · <span data-testid="candidate-year-line">{{ c.releaseYear }}</span>} · <span data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>@if (c.priority) { <span class="xl:hidden"> · {{ c.priority }}</span> }</span>
             } @else {
               <span class="truncate text-sm" style="color:var(--text-muted)">{{ c.deezerTrackId }}</span>
               <span class="truncate text-xs" style="color:var(--text-muted)" data-testid="candidate-source">{{ originKey(c) | translate: { pseudo: c.proposedBy } }}</span>

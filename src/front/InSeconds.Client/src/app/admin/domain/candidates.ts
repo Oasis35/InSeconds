@@ -103,14 +103,18 @@ export function isExpandable(candidate: Candidate, videosConfigured = false): bo
 }
 
 /**
- * Le dépliage passe par le titre quand la ligne n'a pas de pastille YouTube à toucher : la bande est cachée sur PC comme sur téléphone sans elle (aucune vidéo retenue,
- * ou YouTube fermé). Sans cela rien ne déplierait une carte qui a un détail (vote, taux, rang, proposants, bloc YouTube pour coller un lien). Le titre devient le bouton,
+ * Le dépliage passe par le titre quand la ligne n'a aucune pastille (YouTube ni Deezer) à toucher : la bande est cachée sur PC comme sur téléphone sans elle (aucune vidéo retenue ou YouTube fermé, et ni rang ni fans Deezer). Sans cela rien ne déplierait une carte qui a un détail (vote, taux, rang, proposants, bloc YouTube pour coller un lien). Le titre devient le bouton,
  * sans ligne ni colonne de plus.
  */
 export function togglesFromTitle(candidate: Candidate, videosConfigured = false): boolean {
-  if (candidate.status !== 'ready' || !isExpandable(candidate, videosConfigured)) return false;
+  if (candidate.status !== 'ready' || !isExpandable(candidate, videosConfigured) || hasDeezerPill(candidate)) return false;
   const pill = clipPresentation(candidate, { configured: videosConfigured, video: null, pending: false, unavailable: false });
   return pill === null || pill === 'none';
+}
+
+/** La ligne a une gélule Deezer : le rang ou les fans de l'artiste sont connus. */
+export function hasDeezerPill(candidate: Candidate): boolean {
+  return candidate.rank !== null || candidate.artistFans !== null;
 }
 
 /** La carte a de quoi montrer une bande : au moins une source avec une donnée. */

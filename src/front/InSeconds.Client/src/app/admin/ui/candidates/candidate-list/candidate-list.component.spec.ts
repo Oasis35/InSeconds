@@ -90,11 +90,11 @@ describe('CandidateListComponent', () => {
     expect(dismissed.rows()[0].querySelector('[data-testid="candidate-data-contributors"]')).toBeNull();
   });
 
-  it('la ligne ne montre aucune pastille de donnée (nos joueurs, Deezer) : seule celle de YouTube a sa place', () => {
+  it('la ligne ne montre pas « nos joueurs » : seule la gélule Deezer (rang, fans) a sa place avec celle de YouTube', () => {
     const { rows } = render([candidate({ id: 1, inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, artistFans: 4_100_000, rank: 500_000 })]);
 
-    expect(rows()[0].querySelectorAll('[data-testid^="candidate-data-"]')).toHaveLength(0);
-    for (const id of ['candidate-vote-summary', 'candidate-found', 'candidate-rank-chip', 'candidate-fans', 'source-logo-deezer'])
+    expect(Array.from(rows()[0].querySelectorAll('[data-testid^="candidate-data-"]')).map(l => l.getAttribute('data-testid'))).toEqual(['candidate-data-deezer', 'candidate-data-deezer-row']);
+    for (const id of ['candidate-vote-summary', 'candidate-found', 'candidate-rank-chip'])
       expect(rows()[0].querySelector(`[data-testid="${id}"]`)).toBeNull();
   });
 
@@ -348,11 +348,12 @@ describe('CandidateListComponent', () => {
     expect(rows()[0].querySelector('[data-testid="candidate-more"]')!.closest('app-candidate-row-menu')!.className).toContain('lg:hidden');
   });
 
-  it('dit les fans Deezer sous le titre (téléphone), jamais en zéro quand Deezer n\'a pas répondu', () => {
-    const { rows } = render([candidate({ id: 1, artistFans: 2_000 }), candidate({ id: 2, artistFans: null })]);
+  it('plus de fans Deezer sous le titre : ils sont dans la gélule Deezer, jamais en zéro quand Deezer n\'a pas répondu', () => {
+    const { rows } = render([candidate({ id: 1, artistFans: 2_000 }), candidate({ id: 2, artistFans: null, rank: null })]);
 
-    expect(rows()[0].querySelector('[data-testid="candidate-fans-line"]')).not.toBeNull();
-    expect(rows()[1].querySelector('[data-testid="candidate-fans-line"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-fans-line"]')).toBeNull();
+    expect(rows()[0].querySelector('[data-testid="candidate-fans"]')).not.toBeNull();
+    expect(rows()[1].querySelector('[data-testid="candidate-data-deezer"]')).toBeNull();
   });
 
   it('les écartés n\'ont pas de menu « ⋯ » : seul « Remettre » reste', () => {
@@ -380,7 +381,7 @@ describe('CandidateListComponent', () => {
 
     expect(toggle.tagName).toBe('BUTTON');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('[data-testid="candidate-youtube-row"]')).toBeNull();
+    expect(el.querySelector('[data-testid="candidate-pills-row"]')).toBeNull();
     toggle.click();
     fixture.detectChanges();
 
@@ -393,7 +394,7 @@ describe('CandidateListComponent', () => {
     expect(withBand.el.querySelector('[data-testid="candidate-title-toggle"]')).toBeNull();
 
     TestBed.resetTestingModule();
-    const noPill = render([candidate({ id: 7, artistFoundPercent: 30, youtubeVideoId: null, youtubeState: null })], [], false, { videosConfigured: false });
+    const noPill = render([candidate({ id: 7, rank: null, artistFans: null, artistFoundPercent: 30, youtubeVideoId: null, youtubeState: null })], [], false, { videosConfigured: false });
     expect(noPill.el.querySelector('[data-testid="candidate-title-toggle"]')).not.toBeNull();
 
     TestBed.resetTestingModule();
