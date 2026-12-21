@@ -51,7 +51,7 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
       @if (sentSilent() > 0 && state() === 'ready') {
         <button type="button" class="mt-1 mr-1.5 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"
                 style="color:var(--color-warn);border:1px solid var(--color-warn);background:transparent"
-                [attr.aria-label]="'playlists.mine.sentSilentHelp' | translate: { count: sentSilent() }"
+                [attr.aria-label]="'playlists.mine.sentSilentHelp' | translate"
                 data-testid="row-sent-silent" (click)="sentSilentExplained.emit()">⚠&#xFE0E; {{ (sentSilent() === 1 ? 'playlists.mine.sentSilentOne' : 'playlists.mine.sentSilentOther') | translate: { count: sentSilent() } }}</button>
       } @else if (silentChip() && flagSilent() && state() === 'ready') {
         <button type="button" class="mt-1 mr-1.5 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"

@@ -83,6 +83,22 @@ describe('MyPlaylistsComponent', () => {
     expect(api.calls).toEqual(['redraw:C1']);
   });
 
+  it('« Modifier la playlist » ouvre l\'édition d\'une playlist à la main ; fermer le panneau sans choisir ne fait rien', async () => {
+    const [playlist] = many(1);
+    const { el, settle, navigate } = render([{ ...playlist, kind: 'hand', code: 'HAND1', sentSilentTracks: 1 }]);
+
+    sheetAnswer = undefined;
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(api.calls).toEqual([]);
+
+    sheetAnswer = 'edit';
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
+    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
+  });
+
   it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {
     const { play, navigate } = render(many(2));
 

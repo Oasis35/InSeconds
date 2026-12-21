@@ -24,7 +24,7 @@ export type SentSilentChoice = 'redraw' | 'edit';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-frame [title]="'playlists.warn.sentSilent.title' | translate">
-      <p data-testid="sent-silent-body">{{ 'playlists.warn.sentSilent.body' | translate: { count: data.count } }}</p>
+      <p data-testid="sent-silent-body">{{ (data.count === 1 ? 'playlists.warn.sentSilent.bodyOne' : 'playlists.warn.sentSilent.bodyOther') | translate: { count: data.count } }}</p>
       <div modalActions class="flex flex-col gap-3 pt-5">
         <button appButton type="button" [block]="true" cdkFocusInitial data-testid="sent-silent-redraw" (click)="ref.close('redraw')">{{ 'playlists.warn.sentSilent.redraw' | translate }}</button>
         @if (data.hand) {

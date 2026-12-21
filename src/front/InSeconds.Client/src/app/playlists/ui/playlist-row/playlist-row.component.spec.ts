@@ -186,6 +186,11 @@ describe('PlaylistRowComponent', () => {
     el.querySelector<HTMLButtonElement>('[data-testid="row-sent-silent"]')!.click();
 
     expect(el.querySelector('[data-testid="row-silent"]')).toBeNull();
+    expect(el.querySelector('[data-testid="row-sent-silent"]')?.textContent).toContain('playlists.mine.sentSilentOther');
     expect(explained).toBe(1);
+
+    fixture.componentRef.setInput('sentSilent', 0);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="row-sent-silent"]')).toBeNull();
   });
 });

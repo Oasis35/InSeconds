@@ -2035,9 +2035,9 @@
   },
   "playlists": {
     "mine": {
-      "sentSilentOne": "⚠ 1 titre sauté chez tes amis",
-      "sentSilentOther": "⚠ {{count}} titres sautés chez tes amis",
-      "sentSilentHelp": "{{count}} titres de ton dernier défi n'ont plus d'extrait. Que faire ?",
+      "sentSilentOne": "1 titre sauté chez tes amis",
+      "sentSilentOther": "{{count}} titres sautés chez tes amis",
+      "sentSilentHelp": "Des titres de ton dernier défi n'ont plus d'extrait. Que faire ?",
       "edit": "Modifier la liste de {{title}}",
       "title": "Rejouer",
       "all": "Toutes",
@@ -2257,7 +2257,8 @@
       },
       "sentSilent": {
         "title": "Des titres sont sautés chez tes amis",
-        "body": "{{count}} titre(s) de ton dernier défi n'ont plus d'extrait chez Deezer : tes amis les passent et jouent les autres. Un nouveau tirage en prend d'autres.",
+        "bodyOne": "1 titre de ton dernier défi n'a plus d'extrait chez Deezer : tes amis le passent et jouent les autres. Un nouveau tirage en prend un autre.",
+        "bodyOther": "{{count}} titres de ton dernier défi n'ont plus d'extrait chez Deezer : tes amis les passent et jouent les autres. Un nouveau tirage en prend d'autres.",
         "redraw": "Tirer 5 autres",
         "edit": "Modifier la playlist"
       },
