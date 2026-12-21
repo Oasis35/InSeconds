@@ -31,27 +31,33 @@ public static class ForcedTrackSelection
     /// toujours les mêmes places. Le pool est insuffisant dans les mêmes cas qu'un tirage sans imposé.
     /// </summary>
     public static TrackSelection Select(
-        ITrackSelector selector, IReadOnlyList<int> playable, IReadOnlySet<int> inCooldown, IReadOnlyCollection<int> forced, int count, int seed)
+        ITrackSelector selector, IReadOnlyList<int> playable, IReadOnlySet<int> inCooldown, IReadOnlyCollection<int> forced, int count, int seed,
+        IReadOnlyDictionary<int, TrackTraits>? traits = null)
     {
+        traits ??= new Dictionary<int, TrackTraits>();
         var playableSet = playable.ToHashSet();
         var kept = forced.Distinct().Where(id => playableSet.Contains(id) && !inCooldown.Contains(id)).Order().Take(count).ToList();
         if (kept.Count == 0)
-            return selector.Select(playable, inCooldown, count, seed);
+            return selector.SelectDiverse(playable, inCooldown, count, seed, traits, []);
 
         var eligibleCount = playableSet.Count(id => !inCooldown.Contains(id));
         if (eligibleCount < count)
             return new TrackSelection([], eligibleCount, count);
 
         var drawn = Array.Empty<int>() as IReadOnlyList<int>;
+        var relaxation = DiversityRelaxation.Strict;
         if (kept.Count < count)
         {
             var blocked = new HashSet<int>(inCooldown);
             blocked.UnionWith(kept);
-            drawn = selector.Select(playable, blocked, count - kept.Count, seed).TrackIds;
+            // Les imposés comptent pour les règles de diversité, sans jamais être refusés : le tirage s'adapte à eux.
+            var completion = selector.SelectDiverse(playable, blocked, count - kept.Count, seed, traits, kept);
+            drawn = completion.TrackIds;
+            relaxation = completion.Relaxation;
         }
 
         var all = kept.Concat(drawn).ToList();
         var ordered = selector.Select(all, new HashSet<int>(), all.Count, seed + 1).TrackIds;
-        return new TrackSelection(ordered, eligibleCount, count);
+        return new TrackSelection(ordered, eligibleCount, count, relaxation);
     }
 }

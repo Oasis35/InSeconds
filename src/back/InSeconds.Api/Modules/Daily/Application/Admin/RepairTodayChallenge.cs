@@ -119,8 +119,12 @@ public static class ReplaceTodayTrackEndpoint
         if (ChallengeRepairPolicy.CanReplace(position, used) != RepairRefusal.None)
             return new RepairContext(challenge, used, null);
 
-        var selection = selector.Select(
-            await tracks.ListPlayableIdsAsync(ct), await usage.GetTracksInCooldownAsync(today, ct), 1, DailyChallenge.SeedOf(today) + position);
+        var playable = await tracks.ListPlayableIdsAsync(ct);
+        var inCooldown = await usage.GetTracksInCooldownAsync(today, ct);
+        // Les quatre autres morceaux du défi comptent pour les règles de diversité du remplaçant.
+        var others = challenge.Tracks.Where(t => t.Position != position).Select(t => t.TrackId).ToList();
+        var traits = await DiversityTraitsLoader.LoadAsync(tracks, playable, inCooldown, others, ct);
+        var selection = selector.SelectDiverse(playable, inCooldown, 1, DailyChallenge.SeedOf(today) + position, traits, others);
         return new RepairContext(challenge, used, selection);
     }
 
@@ -173,9 +177,11 @@ public static class RegenerateTodayChallengeEndpoint
         if (ChallengeRepairPolicy.CanRegenerate(used) != RepairRefusal.None)
             return new RepairContext(challenge, used, null);
 
-        var selection = selector.Select(
-            await tracks.ListPlayableIdsAsync(ct), await usage.GetTracksInCooldownAsync(today, ct),
-            options.CurrentValue.EffectiveTracksPerChallenge, DailyChallenge.SeedOf(today));
+        var playable = await tracks.ListPlayableIdsAsync(ct);
+        var inCooldown = await usage.GetTracksInCooldownAsync(today, ct);
+        var traits = await DiversityTraitsLoader.LoadAsync(tracks, playable, inCooldown, [], ct);
+        var selection = selector.SelectDiverse(
+            playable, inCooldown, options.CurrentValue.EffectiveTracksPerChallenge, DailyChallenge.SeedOf(today), traits, []);
         return new RepairContext(challenge, used, selection);
     }
 

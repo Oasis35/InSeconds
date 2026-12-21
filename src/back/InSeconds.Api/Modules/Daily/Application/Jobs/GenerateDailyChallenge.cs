@@ -33,8 +33,9 @@ public enum GenerationOutcome
 /// <param name="TrackCount">Les morceaux du défi (0 si le pool est insuffisant).</param>
 /// <param name="EligibleCount">Les morceaux que le tirage pouvait choisir (renseigné quand le défi vient d'être tiré).</param>
 /// <param name="Requested">Les morceaux demandés par <c>Daily:TracksPerChallenge</c>.</param>
+/// <param name="Relaxation">Les règles de diversité lâchées pour tirer ce défi (<see cref="DiversityRelaxation"/>, 0 : aucune).</param>
 public sealed record GenerateChallengeResult(
-    GenerationOutcome Outcome, DateOnly Day, int? ChallengeId, int TrackCount, int EligibleCount, int Requested)
+    GenerationOutcome Outcome, DateOnly Day, int? ChallengeId, int TrackCount, int EligibleCount, int Requested, int Relaxation = 0)
 {
     /// <summary>Le compte rendu d'une tâche (Hangfire le garde, <c>GET /api/admin/jobs/last-runs</c> le rend).</summary>
     public Dictionary<string, object?> ToReport() => new()
@@ -43,6 +44,8 @@ public sealed record GenerateChallengeResult(
         ["date"] = Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
         ["challengeId"] = ChallengeId,
         ["tracks"] = TrackCount,
+        // Lu par le panneau Système de l'admin : plus de 0, le tirage a dû lâcher une règle de diversité (alerte « ! »).
+        ["relaxation"] = Relaxation,
     };
 }
 
@@ -78,7 +81,8 @@ public static class GenerateDailyChallengeHandler
         var candidates = await tracks.ListPlayableIdsAsync(ct);
         var inCooldown = await usage.GetTracksInCooldownAsync(day, ct);
         var forced = await store.GetForcedTrackIdsAsync(day, ct);
-        var selection = ForcedTrackSelection.Select(selector, candidates, inCooldown, forced, requested, DailyChallenge.SeedOf(day));
+        var traits = await DiversityTraitsLoader.LoadAsync(tracks, candidates, inCooldown, forced, ct);
+        var selection = ForcedTrackSelection.Select(selector, candidates, inCooldown, forced, requested, DailyChallenge.SeedOf(day), traits);
         if (!selection.IsSufficient)
         {
             DailyLog.PoolInsufficient(logger, selection.EligibleCount, requested, day);
@@ -90,12 +94,34 @@ public static class GenerateDailyChallengeHandler
         await store.AddAsync(challenge, ct);
         await store.PurgeForcedTracksBeforeAsync(day, ct);
 
+        if (selection.Relaxation != DiversityRelaxation.Strict)
+            LogRelaxation(logger, day, selection, inCooldown, forced, challenge, traits);
+
         var lost = forced.Count(id => !selection.TrackIds.Contains(id));
         if (lost > 0)
             DailyLog.ForcedTracksReplaced(logger, lost, forced.Count, day);
 
         DailyLog.ChallengeGenerated(logger, day, challenge.Tracks.Count, command.Origin);
-        return new GenerateChallengeResult(GenerationOutcome.Created, day, challenge.Id, challenge.Tracks.Count, selection.EligibleCount, requested);
+        return new GenerateChallengeResult(
+            GenerationOutcome.Created, day, challenge.Id, challenge.Tracks.Count, selection.EligibleCount, requested, (int)selection.Relaxation);
+    }
+
+    /// <summary>
+    /// Le détail du journal 1321 : quelles règles ont sauté et pourquoi (le pool ne laissait pas assez de variété). Seulement des nombres et
+    /// des noms de règles : ni artiste, ni titre, ni genre nommé.
+    /// </summary>
+    private static void LogRelaxation(
+        ILogger logger, DateOnly day, TrackSelection selection, IReadOnlySet<int> inCooldown, IReadOnlyCollection<int> forced,
+        DailyChallenge challenge, IReadOnlyDictionary<int, TrackTraits> traits)
+    {
+        var eligible = traits.Values.Where(t => !inCooldown.Contains(t.Id)).ToList();
+        var active = DiversityRules.For(selection.Relaxation);
+        var rules = string.Join(", ", new[] { active.Genre ? null : "genre", active.Decade ? null : "décennie", active.Artist ? null : "artiste" }
+            .OfType<string>());
+        var imposed = challenge.Tracks.Count(t => forced.Contains(t.TrackId));
+        DailyLog.DiversityRelaxed(
+            logger, day, rules, eligible.Count, eligible.SelectMany(t => t.Artists).Distinct().Count(),
+            eligible.SelectMany(t => t.Genres).Distinct().Count(), eligible.Where(t => t.Decade is not null).Select(t => t.Decade).Distinct().Count(), imposed);
     }
 }
 
@@ -138,6 +164,11 @@ internal static partial class DailyLog
     [LoggerMessage(EventId = 1315, Level = LogLevel.Warning,
         Message = "{Lost} morceau(x) imposé(s) sur {Forced} absent(s) du défi du {Day} (cooldown, désactivé, sans extrait ou au-delà du nombre de morceaux du défi).")]
     public static partial void ForcedTracksReplaced(ILogger logger, int lost, int forced, DateOnly day);
+
+    [LoggerMessage(EventId = 1321, Level = LogLevel.Warning,
+        Message = "Défi du {Day} tiré sans toutes les règles de diversité, lâchées : {Rules}. Pool tirable : {Eligible} morceaux, {Artists} artistes, {Genres} genres, {Decades} décennies ; {Forced} imposé(s) par l'admin.")]
+    public static partial void DiversityRelaxed(
+        ILogger logger, DateOnly day, string rules, int eligible, int artists, int genres, int decades, int forced);
 
     [LoggerMessage(EventId = 1301, Level = LogLevel.Information,
         Message = "Défi du {Day} déjà présent, génération ignorée.")]

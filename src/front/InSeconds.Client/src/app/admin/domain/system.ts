@@ -122,7 +122,16 @@ export function jobTone(run: JobLastRun | undefined): JobTone {
   if (run.state === 'failed' || run.state === 'retry_scheduled') return run.errorCode === POOL_INSUFFICIENT_CODE ? 'warn' : 'error';
   if (youtubeSwitchedOff(run.result)) return 'off';
   const failed = run.result?.['failed'];
-  return typeof failed === 'number' && failed > 0 ? 'warn' : 'ok';
+  return (typeof failed === 'number' && failed > 0) || diversityRelaxed(run.result) ? 'warn' : 'ok';
+}
+
+/**
+ * Le défi du jour a dû lâcher une règle de diversité (un seul morceau par artiste, par genre, par décennie) : `daily-generate-challenge`
+ * rend `relaxation` > 0 dans son compte rendu (1 genre, 2 genre et décennie, 3 aucune règle). La ligne reste jusqu'à la nuit suivante.
+ */
+export function diversityRelaxed(result: JobLastRun['result']): boolean {
+  const relaxation = result?.['relaxation'];
+  return typeof relaxation === 'number' && relaxation > 0;
 }
 
 /** `catalogue-youtube-clips` passe sans rien faire quand les interrupteurs YouTube sont fermés : ses deux étapes rendent `enabled: 0`. */
@@ -136,6 +145,8 @@ export interface NightlyJob {
   readonly id: string;
   readonly tone: JobTone;
   readonly at: string | null;
+  /** Le tirage du défi a lâché une règle de diversité : l'alerte le dit à la place du « à surveiller » générique. */
+  readonly diversityRelaxed?: boolean;
 }
 
 /**
@@ -147,7 +158,7 @@ export function nightlyJobs(runs: readonly JobLastRun[], now: Date | null = null
     const run = runs.find(r => r.id === id);
     let tone = jobTone(run);
     if (now && expected.includes(id) && isLate(tone, run?.at ?? null, now)) tone = 'late';
-    return { id, tone, at: run?.at ?? null };
+    return { id, tone, at: run?.at ?? null, ...(diversityRelaxed(run?.result ?? null) ? { diversityRelaxed: true } : {}) };
   });
 }
 
@@ -287,7 +298,11 @@ export function alertList({ verdict, apiDown, backup, restoreTest, backupExpecte
     ...(apiDown ? [{ key: 'apiDown' }] : []),
     ...backupAlertOf('backup', backup, expected),
     ...backupAlertOf('restore', restoreTest, expected),
-    ...jobs.flatMap(job => { const key = JOB_ALERT_KEY[job.tone]; return key ? [{ key, subject: job.id }] : []; }),
+    ...jobs.flatMap(job => {
+      if (job.diversityRelaxed && job.tone === 'warn') return [{ key: 'diversityRelaxed' }];
+      const key = JOB_ALERT_KEY[job.tone];
+      return key ? [{ key, subject: job.id }] : [];
+    }),
     ...ci.flatMap(run => (run?.state === 'failure' ? [{ key: 'ciFailure', subject: run.branch }] : [])),
     ...(nextChallenge?.kind === 'insufficient' ? [{ key: 'nextChallengeInsufficient' }] : []),
   ];
