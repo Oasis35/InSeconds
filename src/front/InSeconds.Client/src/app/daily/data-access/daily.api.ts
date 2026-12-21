@@ -96,7 +96,7 @@ export class DailyApi {
       retry({ count: SUBMIT_RETRIES, delay: error => (isRetryable(error) ? timer(SUBMIT_RETRY_DELAY_MS) : throwError(() => error)) }),
     );
     const response = await firstValueFrom(request);
-    return response.retry ? { kind: 'retry', artistFound: response.artistCorrect, titleFound: response.titleCorrect } : { kind: 'answered', answered: toAnswered(answer.position, response) };
+    return response.retry ? { kind: 'retry', artistFound: response.artistCorrect, titleFound: response.titleCorrect } : { kind: 'answered', answered: toAnswered(answer.position, response), nextPreviewUrl: response.nextPreviewUrl ?? null };
   }
 
   async abandon(sessionId: number): Promise<void> {
@@ -279,7 +279,7 @@ function toResumed(a: ResumedAnswer): AnsweredTrack {
 function toSession(r: StartSessionResponse): StartedSession {
   return {
     sessionId: r.sessionId,
-    tracks: r.tracks.map(t => ({ position: t.position, previewUrl: t.previewUrl, waveform: t.waveform ?? null })),
+    tracks: r.tracks.map(t => ({ position: t.position, previewUrl: t.previewUrl ?? null, waveform: t.waveform ?? null })),
     streak: toStreak(r.streak),
     isResuming: r.isResuming,
     nextPosition: r.nextPosition,

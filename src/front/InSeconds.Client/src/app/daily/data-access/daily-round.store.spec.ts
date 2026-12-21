@@ -421,6 +421,34 @@ describe('DailyRoundStore', () => {
     });
   });
 
+  describe('l\'extrait d\'un morceau n\'est donné qu\'au moment de le jouer (#983)', () => {
+    it('le morceau suivant se lance avec l\'adresse rendue par la réponse, sans redemande', async () => {
+      await startGame();
+      api.nextPreviewUrl = 'https://cdn.example/suivant.mp3';
+      api.calls.length = 0;
+
+      await store.submit(submissionOf(1));
+      store.nextTrack();
+
+      expect(api.calls).not.toContain('start');
+      expect(audio.calls.some(call => call.startsWith('load https://cdn.example/suivant.mp3'))).toBe(true);
+    });
+
+    it('sans adresse dans la réponse (Deezer n\'a pas répondu), elle se redemande avant de lancer le morceau suivant', async () => {
+      await startGame();
+      api.nextPreviewUrl = null;
+      api.calls.length = 0;
+
+      await store.submit(submissionOf(1));
+      await flush();
+      store.nextTrack();
+      await flush();
+
+      expect(api.calls).toContain('start');
+      expect(audio.calls.some(call => call.startsWith('load https://cdn.example/2.mp3'))).toBe(true);
+    });
+  });
+
   describe('abandon', () => {
     it("en cours de partie : la partie est abandonnée, le son coupé, l'accueil dit « déjà joué »", async () => {
       await startGame();

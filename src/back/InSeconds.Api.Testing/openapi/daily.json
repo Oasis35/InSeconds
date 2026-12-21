@@ -3388,6 +3388,12 @@
           "retry": {
             "type": "boolean",
             "default": false
+          },
+          "nextPreviewUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3669,7 +3675,10 @@
             "format": "int32"
           },
           "previewUrl": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "waveform": {
             "type": [
