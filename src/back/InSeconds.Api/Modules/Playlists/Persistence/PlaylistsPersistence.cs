@@ -90,6 +90,8 @@ internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<Pla
         builder.Property(s => s.Checksum).HasMaxLength(64);
         builder.Property(s => s.PlayableTracks);
         builder.Property(s => s.SilentTracks);
+        builder.Property(s => s.UnchangedStreak).HasDefaultValue(0);
+        builder.Property(s => s.NextCheckAt);
         // Pour trouver les plus anciennes à vérifier.
         builder.HasIndex(s => s.CheckedAt);
     }
@@ -289,7 +291,7 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
 {
     public async Task<IReadOnlyDictionary<long, PlaylistSourceInfo>> FindAsync(IReadOnlyCollection<long> playlistIds, CancellationToken ct) =>
         await db.Set<PlaylistSource>().AsNoTracking().Where(s => playlistIds.Contains(s.PlaylistId))
-            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum, s.PlayableTracks, s.SilentTracks))
+            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum, s.PlayableTracks, s.SilentTracks, s.UnchangedStreak))
             .ToDictionaryAsync(s => s.PlaylistId, ct);
 
     // Une ligne neuve (lue chez Deezer à l'instant, puisque personne ne l'avait lue) ; une ligne qui existe ne bouge pas, ni sa date ni sa taille : une lecture servie par le cache
@@ -299,20 +301,25 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
             UPDATE playlists.playlist_sources SET playable_tracks = {playableTracks}, silent_tracks = {silentTracks} WHERE playlist_id = {playlistId}
             """, ct);
 
-    public Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, int? playableTracks, int? silentTracks, DateTimeOffset now, CancellationToken ct) =>
+    public Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, int? playableTracks, int? silentTracks, DateTimeOffset now, DateTimeOffset nextCheckAt, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checksum, playable_tracks, silent_tracks, checked_at)
-            VALUES ({playlistId}, {announcedTracks}, {checksum}, {playableTracks}, {silentTracks}, {now})
+            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checksum, playable_tracks, silent_tracks, checked_at, next_check_at)
+            VALUES ({playlistId}, {announcedTracks}, {checksum}, {playableTracks}, {silentTracks}, {now}, {nextCheckAt})
             ON CONFLICT (playlist_id) DO UPDATE
             SET announced_tracks = COALESCE(playlist_sources.announced_tracks, EXCLUDED.announced_tracks), checksum = COALESCE(playlist_sources.checksum, EXCLUDED.checksum),
                 playable_tracks = COALESCE(playlist_sources.playable_tracks, EXCLUDED.playable_tracks), silent_tracks = COALESCE(playlist_sources.silent_tracks, EXCLUDED.silent_tracks)
             """, ct);
 
-    public Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct) =>
+    public Task RecordUnavailableAsync(long playlistId, DateTimeOffset retryAt, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE playlists.playlist_sources SET next_check_at = {retryAt}, refresh_claimed_at = NULL WHERE playlist_id = {playlistId}
+            """, ct);
+
+    public Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, int unchangedStreak, DateTimeOffset nextCheckAt, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE playlists.playlist_sources
             SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checksum = COALESCE({checksum}, checksum), checked_at = {now},
-                gone = {announcedTracks is null}, refresh_claimed_at = NULL
+                gone = {announcedTracks is null}, refresh_claimed_at = NULL, unchanged_streak = {unchangedStreak}, next_check_at = {nextCheckAt}
             WHERE playlist_id = {playlistId}
             """, ct);
 
@@ -331,8 +338,8 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
         return await db.Database.SqlQuery<long>($"""
             WITH picked AS (
                 SELECT playlist_id FROM playlists.playlist_sources
-                WHERE playlist_id = ANY({ids}) AND checked_at < {staleBefore} AND (refresh_claimed_at IS NULL OR refresh_claimed_at < {staleBefore})
-                ORDER BY checked_at LIMIT {max} FOR UPDATE SKIP LOCKED)
+                WHERE playlist_id = ANY({ids}) AND (next_check_at IS NULL OR next_check_at <= {now}) AND (refresh_claimed_at IS NULL OR refresh_claimed_at < {staleBefore})
+                ORDER BY COALESCE(next_check_at, checked_at) LIMIT {max} FOR UPDATE SKIP LOCKED)
             UPDATE playlists.playlist_sources s SET refresh_claimed_at = {now}
             FROM picked WHERE s.playlist_id = picked.playlist_id
             RETURNING s.playlist_id AS "Value"

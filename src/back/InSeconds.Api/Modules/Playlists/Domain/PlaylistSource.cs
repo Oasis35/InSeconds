@@ -28,6 +28,12 @@ public sealed class PlaylistSource
     /// <summary>Deezer a dit que la playlist n'existe plus (ou n'est plus publique). Une vérification qui la retrouve efface la marque.</summary>
     public bool Gone { get; private set; }
 
+    /// <summary>Combien de vérifications de suite n'ont rien changé (de 0 à <see cref="RefreshCadence.MaxStreak"/>) : plus il est haut, plus la vérification suivante est lointaine.</summary>
+    public int UnchangedStreak { get; private set; }
+
+    /// <summary>La date avant laquelle la playlist n'est pas revérifiée ; <c>null</c> : à vérifier dès qu'on la regarde (ligne neuve ou d'avant la cadence adaptative).</summary>
+    public DateTimeOffset? NextCheckAt { get; private set; }
+
     /// <summary>Combien de morceaux jouables (avec extrait) la dernière lecture a trouvés ; <c>null</c> tant qu'on ne l'a pas lue.</summary>
     public int? PlayableTracks { get; private set; }
 
@@ -43,7 +49,7 @@ public sealed class PlaylistSource
 
 /// <summary>Ce que la liste montre d'une playlist Deezer.</summary>
 public sealed record PlaylistSourceInfo(
-    long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null, int? PlayableTracks = null, int? SilentTracks = null);
+    long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null, int? PlayableTracks = null, int? SilentTracks = null, int UnchangedStreak = 0);
 
 /// <summary>
 /// L'accès aux sources de playlists. Chaque écriture est une instruction SQL qui part tout de suite (<c>INSERT … ON CONFLICT</c>, <c>UPDATE</c>) : deux
@@ -59,16 +65,19 @@ public interface IPlaylistSourceStore
     /// la lecture vient donc de Deezer). Une ligne qui existe ne bouge pas, hors les valeurs encore vides : la lecture a pu venir du cache, donc d'une version
     /// périmée ; seule la vérification (<see cref="RecordCheckAsync"/>) dit l'état chez Deezer.
     /// </summary>
-    Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, int? playableTracks, int? silentTracks, DateTimeOffset now, CancellationToken ct);
+    Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, int? playableTracks, int? silentTracks, DateTimeOffset now, DateTimeOffset nextCheckAt, CancellationToken ct);
 
     /// <summary>La liste vient d'être relue chez Deezer (relecture en file) : le nombre de jouables et de muets qu'elle a rendus, écrit sans condition.</summary>
     Task RecordCountsAsync(long playlistId, int playableTracks, int silentTracks, CancellationToken ct);
 
     /// <summary>La vérification a répondu : la taille et l'empreinte (<c>null</c> pour la taille : Deezer dit qu'elle a disparu, les dernières valeurs sont gardées) et la date ; la file est libérée.</summary>
-    Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct);
+    Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, int unchangedStreak, DateTimeOffset nextCheckAt, CancellationToken ct);
+
+    /// <summary>La source n'a pas répondu : rien ne change (piège 16), la file est libérée et la vérification repart à <paramref name="retryAt"/>, sans bloquer les autres playlists.</summary>
+    Task RecordUnavailableAsync(long playlistId, DateTimeOffset retryAt, CancellationToken ct);
 
     /// <summary>
-    /// Parmi ces playlists, celles dont la dernière vérification date d'avant <paramref name="staleBefore"/> et qu'aucune vérification récente n'a déjà mises en
+    /// Parmi ces playlists, celles dont la prochaine vérification est due (<c>next_check_at</c> passé ou vide : fraîcheur adaptative, <see cref="RefreshCadence"/>) et qu'aucune réservation postérieure à <paramref name="staleBefore"/> n'a déjà mises en
     /// file : au plus <paramref name="max"/>, les plus anciennes d'abord, **réservées d'un coup** (<paramref name="now"/> en file). Une playlist sans ligne en
     /// reçoit une (jamais vérifiée). Deux ouvertures simultanées ne se partagent jamais la même playlist.
     /// </summary>

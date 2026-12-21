@@ -50,7 +50,7 @@ public static class MyPlaylistsEndpoint
 
         var rows = await store.PlaylistsOfCreatorAsync(playerId, ct);
         // Toute playlist lue chez un service (Deezer, Spotify) est vérifiée ; une playlist faite à la main n'a que son pool.
-        var sourceRows = rows.Where(r => r.Kind is "deezer" or "spotify").ToList();
+        var sourceRows = rows.Where(r => r.Kind == "deezer" || (r.Kind == "spotify" && rules.SpotifyRefreshEnabled)).ToList();
         var deezerIds = sourceRows.Select(r => r.PlaylistId).ToList();
         var origins = sourceRows.Where(r => r.OriginReference is not null).ToDictionary(r => r.PlaylistId, r => r.OriginReference!);
         var infos = await sources.FindAsync(deezerIds, ct);

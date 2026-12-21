@@ -257,7 +257,7 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Ma verte", 20, 25);
         await CreateAsync(alice, "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM");
         await alice.Client.PostAsJsonAsync("/api/playlists/custom", new CreateHandMadePlaylist("Ma soirée rock", [1, 2, 3, 4, 5, 6]), Ct);
-        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
 
         var mine = await MineAsync(alice);
 
