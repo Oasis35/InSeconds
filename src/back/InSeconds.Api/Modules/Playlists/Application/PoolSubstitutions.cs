@@ -25,10 +25,8 @@ public static class PoolSubstitutions
         if (pending.Count > 0)
             await substitutions.QueueAsync(pending, origin, ct);
 
-        return [.. silent
-            .Where(a => applied.ContainsKey(a.DeezerTrackId))
-            .Select(a => applied[a.DeezerTrackId].ToPlaylistTrack())
-            .DistinctBy(t => t.DeezerTrackId)];
+        var members = new PoolMembers([.. pool.Where(a => a.IsDrawable).Select(a => a.DeezerTrackId)], [.. silent.Select(a => a.DeezerTrackId)]);
+        return [.. PoolReplacements.Needed(members, applied).Select(info => info.ToPlaylistTrack())];
     }
 
     /// <summary>
@@ -49,12 +47,11 @@ public static class PoolSubstitutions
         var adjusted = counts.ToDictionary(c => c.Key, c => c.Value);
         foreach (var (playlistId, members) in pools)
         {
-            var replaced = members.Silent.Where(applied.ContainsKey).ToList();
-            if (replaced.Count == 0 || !adjusted.TryGetValue(playlistId, out var current))
+            var replaced = members.Silent.Count(applied.ContainsKey);
+            if (replaced == 0 || !adjusted.TryGetValue(playlistId, out var current))
                 continue;
-            var present = members.Drawable.ToHashSet();
-            var gained = replaced.Select(id => applied[id].ReplacementDeezerTrackId).Where(present.Add).Count();
-            adjusted[playlistId] = new PoolCounts(current.Playable + gained, Math.Max(0, current.Silent - replaced.Count));
+            // La même règle que le tirage : une version déjà au pool, ou choisie par deux muets, ne compte qu'une fois.
+            adjusted[playlistId] = new PoolCounts(current.Playable + PoolReplacements.Needed(members, applied).Count, Math.Max(0, current.Silent - replaced));
         }
 
         return adjusted;

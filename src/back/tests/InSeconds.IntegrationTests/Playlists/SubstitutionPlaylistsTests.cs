@@ -317,6 +317,26 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task TesPlaylists_DeuxMuetsQuiPartagentLaMemeVersion_NeComptentQuUneJouable()
+    {
+        await StartAsync(enabled: true);
+        var alice = await NewTesterAsync("Alice");
+        await CreateAsync(alice, 7);
+        await MakeSilentAsync(1, 2);
+        await AddSubstitutionAsync(1, 101);
+        await _game.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES (2, 'A', 'T', 101, 'A', 'T', 2, 3, 0, now(), now())
+            """);
+
+        var mine = await MineAsync(alice);
+
+        // Cinq jouables et une seule version (101) pour deux muets : six, comme le tirage qui n'ajoute 101 qu'une fois ; plus aucun muet.
+        Assert.Equal(6, mine.CurrentPlayableTracks);
+        Assert.Equal(0, mine.SilentTracks);
+    }
+
+    [Fact]
     public async Task ReglageFerme_TesPlaylists_GardeSesCompteurs()
     {
         await StartAsync(enabled: false);
