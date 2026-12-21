@@ -2,7 +2,9 @@ import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AudioStatus } from '../domain/track-round';
 import { ErrorReportingService } from '../../core/errors/error-reporting.service';
-import { HtmlAudioPort, resetSharedAudio, describeAudioError, describeStall, isSignatureExpired, probePreview } from './html-audio.port';
+import { isSignatureExpired } from '../domain/preview-signature';
+import { describeAudioError, describeStall, probePreview } from './audio-diagnostics';
+import { HtmlAudioPort, resetSharedAudio } from './html-audio.port';
 import { unlockSharedAudio } from './shared-audio';
 import { makeToneUrl } from './testing/wav';
 

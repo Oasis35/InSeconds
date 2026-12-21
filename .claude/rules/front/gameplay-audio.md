@@ -43,7 +43,7 @@ La manche d'un morceau (écouter, répondre, voir la réponse), faite pour être
 
 **Piège 14, côté front : adresse d'extrait expirée** - l'adresse signée vit 15 min et porte son expiration (`hdnea=exp=…`, lue par `domain/preview-signature.ts`). Si la `RoundConfig` fournit `refreshPreviewUrl` : (1) **avant de lancer un morceau**, une adresse qui expire dans moins de 90 s est renouvelée d'abord (`launchFresh`, `renewAndLaunch`), le joueur ne voit rien ; (2) le premier échec d'un morceau redemande seul une adresse et relance le palier, sans erreur (`recoverFromAudioError`) ; **une seule fois par morceau** quand la cause est inconnue, le second échec affiche « Réessayer / Passer » (jamais de boucle, piège 33), mais **jusqu'à trois fois** quand l'adresse qui a échoué était périmée (cause connue : une adresse neuve ne l'est pas). « Réessayer » déverrouille d'abord le son dans le clic puis recharge depuis une adresse fraîche. `refreshPreviewUrl` qui rend `null` (extrait retiré par Deezer) passe la manche en `no-preview` (« Passer » sans confirmation). Rien n'est remonté pour une adresse à la signature déjà passée (`isSignatureExpired`). Tests : `track-round.store.spec.ts`, E2E `audio-error.spec.ts`.
 
-Remontées du lecteur, jamais l'adresse de l'extrait : `AudioError: <chargement|lecture>, <cause>` (`describeAudioError`, avec le statut HTTP du CDN lu par `probePreview`) et `AudioStall:` (`describeStall`, diagnostic iPhone à retirer).
+Remontées du lecteur (`data-access/audio-diagnostics.ts`), jamais l'adresse de l'extrait : `AudioError: <chargement|lecture>, <cause>` (`describeAudioError`, avec le statut HTTP du CDN lu par `probePreview`) et `AudioStall:` (`describeStall`, diagnostic iPhone à retirer).
 
 ## La forme d'onde
 
