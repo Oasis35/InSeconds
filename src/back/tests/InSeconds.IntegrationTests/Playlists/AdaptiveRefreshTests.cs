@@ -148,25 +148,6 @@ public class AdaptiveRefreshTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UnInterrupteurSpotifyFerme_NeLitAucunePage_EtLesPlaylistsDeezerContinuent()
-    {
-        await StartAsync(new Dictionary<string, string> { ["Playlists:SpotifyRefreshEnabled"] = "false" });
-        var alice = await NewTesterAsync("Alice");
-        _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
-        await CreateAsync(alice, "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM");
-        _source.Reading = ScriptedPlaylistSource.Found("Soirée 90s", 20);
-        _source.Check = new PlaylistCheck.Found(20);
-        await CreateAsync(alice, Deezer);
-        _game.Time.Advance(TimeSpan.FromMinutes(20));
-
-        var mine = await MineAsync(alice);
-        await WaitForChecksAsync(1);
-
-        Assert.Equal(1, mine.Refreshing);
-        Assert.Equal([(string?)null], _source.CheckedOrigins);
-    }
-
-    [Fact]
     public async Task UneSpotify_EstLueAuPlusUneFoisParIntervalle()
     {
         await StartAsync();

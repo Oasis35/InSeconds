@@ -118,7 +118,7 @@ public sealed class SpotifyPlaylistSource(
 
     /// <summary>
     /// Les remplacements d'extraits appliqués **après** le cache de la conversion, qui n'est jamais réécrit : ce qui est gardé reste la conversion brute, un remplacement refusé joue
-    /// donc tout de suite. Réglage fermé : la lecture telle quelle.
+    /// donc tout de suite.
     /// </summary>
     private async Task<PlaylistReading> WithSubstitutionsAsync(PlaylistReading reading, CancellationToken ct) =>
         substitutions is not null && reading is PlaylistReading.Found found ? new PlaylistReading.Found(await PlaylistSubstitutions.ApplyAsync(found.Playlist, substitutions, ct)) : reading;

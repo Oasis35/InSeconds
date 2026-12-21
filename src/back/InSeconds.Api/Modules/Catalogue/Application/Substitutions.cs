@@ -10,8 +10,8 @@ using Wolverine.ErrorHandling;
 namespace InSeconds.Api.Modules.Catalogue.Application;
 
 /// <summary>
-/// Réglages du remplacement automatique des extraits (<c>Catalogue:Substitution:*</c>), relus à chaud (piège 58). Fermé (défaut), rien n'est cherché ni
-/// appliqué. Une valeur hors bornes retombe sur le défaut. Voir <c>.claude/rules/back/catalogue-deezer.md</c>.
+/// Réglages du remplacement automatique des extraits (<c>Catalogue:Substitution:*</c>), relus à chaud (piège 58). Toujours actif : aucun interrupteur
+/// (le mode playlist est déjà réservé au droit testeur). Une valeur hors bornes retombe sur le défaut. Voir <c>.claude/rules/back/catalogue-deezer.md</c>.
 /// </summary>
 public sealed class SubstitutionOptions
 {
@@ -20,34 +20,37 @@ public sealed class SubstitutionOptions
     public const int DefaultMaxInlinePerRead = 40;
     public const int DefaultDurationToleranceSeconds = PlayableVersionFinder.DefaultDurationToleranceSeconds;
     public const int DefaultMaxPerBackgroundRun = 100;
+    public const int DefaultBatchPauseSeconds = 2;
     /// <summary>730 jours (le maximum) tant qu'on mesure la robustesse des remplacements : on ne nettoie pas pour l'instant. À redescendre (90) une fois le système rodé.</summary>
     public const int DefaultDormantDays = 730;
 
-    /// <summary>Interrupteur, fermé jusqu'à la recette au staging : fermé, ni recherche ni remplacement appliqué (refuser un couple marche toujours).</summary>
-    [HotSetting(Group = "substitution")]
-    public bool Enabled { get; set; }
-
-    /// <summary>Recherches de version jouable faites au plus pendant la lecture d'une playlist (de 1 à 200) : au-delà, le reste va en arrière-plan. Lu par les modes (chantier B3).</summary>
-    [HotSetting(Group = "substitution", Min = 1, Max = 200, Effective = nameof(EffectiveMaxInlinePerRead))]
+    /// <summary>Recherches de version jouable faites au plus pendant la lecture d'une playlist (à partir de 1, sans plafond) : au-delà, le reste va en arrière-plan. Lu par les modes (chantier B3).</summary>
+    [HotSetting(Group = "substitution", Min = 1, Effective = nameof(EffectiveMaxInlinePerRead))]
     public int MaxInlinePerRead { get; set; } = DefaultMaxInlinePerRead;
 
     /// <summary>Écart de durée toléré entre l'original et une version proche, en secondes (de 1 à 60).</summary>
     [HotSetting(Group = "substitution", Min = 1, Max = 60, Effective = nameof(EffectiveDurationToleranceSeconds))]
     public int DurationToleranceSeconds { get; set; } = DefaultDurationToleranceSeconds;
 
-    /// <summary>Titres cherchés au plus par message en arrière-plan (de 1 à 500) : chaque recherche prend un appel du quota Deezer partagé.</summary>
-    [HotSetting(Group = "substitution", Min = 1, Max = 500, Effective = nameof(EffectiveMaxPerBackgroundRun))]
+    /// <summary>Titres cherchés au plus par lot en arrière-plan (à partir de 1, sans plafond) : les lots s'enchaînent tout seuls, séparés de <see cref="BatchPauseSeconds"/> ; chaque recherche prend un appel du quota Deezer partagé.</summary>
+    [HotSetting(Group = "substitution", Min = 1, Effective = nameof(EffectiveMaxPerBackgroundRun))]
     public int MaxPerBackgroundRun { get; set; } = DefaultMaxPerBackgroundRun;
+
+    /// <summary>Pause entre deux lots de recherches, en secondes (à partir de 0), pour laisser passer le jeu sur le quota Deezer partagé.</summary>
+    [HotSetting(Group = "substitution", Min = 0, Effective = nameof(EffectiveBatchPauseSeconds))]
+    public int BatchPauseSeconds { get; set; } = DefaultBatchPauseSeconds;
 
     /// <summary>Un remplacement actif que aucun mode n'a lu depuis ce nombre de jours est purgé la nuit (de 7 à 730) ; un couple refusé est gardé.</summary>
     [HotSetting(Group = "substitution", Min = 7, Max = 730, Effective = nameof(EffectiveDormantDays))]
     public int DormantDays { get; set; } = DefaultDormantDays;
 
-    public int EffectiveMaxInlinePerRead => MaxInlinePerRead is >= 1 and <= 200 ? MaxInlinePerRead : DefaultMaxInlinePerRead;
+    public int EffectiveMaxInlinePerRead => MaxInlinePerRead >= 1 ? MaxInlinePerRead : DefaultMaxInlinePerRead;
 
     public int EffectiveDurationToleranceSeconds => DurationToleranceSeconds is >= 1 and <= 60 ? DurationToleranceSeconds : DefaultDurationToleranceSeconds;
 
-    public int EffectiveMaxPerBackgroundRun => MaxPerBackgroundRun is >= 1 and <= 500 ? MaxPerBackgroundRun : DefaultMaxPerBackgroundRun;
+    public int EffectiveMaxPerBackgroundRun => MaxPerBackgroundRun >= 1 ? MaxPerBackgroundRun : DefaultMaxPerBackgroundRun;
+
+    public int EffectiveBatchPauseSeconds => BatchPauseSeconds >= 0 ? BatchPauseSeconds : DefaultBatchPauseSeconds;
 
     public int EffectiveDormantDays => DormantDays is >= 7 and <= 730 ? DormantDays : DefaultDormantDays;
 }
@@ -86,7 +89,7 @@ public sealed class SubstitutionAttempts(TimeProvider time)
 }
 
 /// <summary>Ce qu'un passage de recherche a donné. <see cref="Left"/> : titres laissés pour plus tard parce que Deezer n'a pas répondu.</summary>
-public sealed record SubstitutionRunResult(int Resolved, int None, int Left);
+public sealed record SubstitutionRunResult(int Resolved, int None, int Left, int Handled = 0, bool Unavailable = false);
 
 /// <summary>
 /// La recherche d'une version jouable pour des titres muets, au plus <c>max</c> à la fois, un par un. Chaque remplacement trouvé est enregistré tout de
@@ -134,11 +137,11 @@ public sealed class SubstitutionResolver(
                 default:
                     var left = requests.Count - handled + 1;
                     CatalogueLog.SubstitutionsUnavailable(logger, resolved, none, left);
-                    return new SubstitutionRunResult(resolved, none, left);
+                    return new SubstitutionRunResult(resolved, none, left, handled, Unavailable: true);
             }
         }
 
-        return new SubstitutionRunResult(resolved, none, Math.Max(0, requests.Count - handled));
+        return new SubstitutionRunResult(resolved, none, Math.Max(0, requests.Count - handled), handled);
     }
 }
 
@@ -147,27 +150,42 @@ public sealed record ResolveSubstitutions(IReadOnlyList<SubstitutionRequest> Req
 
 public static class ResolveSubstitutionsHandler
 {
-    // Aucun rejeu automatique : chaque recherche prend un appel du quota Deezer ; les titres non traités sont remis en file par la lecture suivante.
+    // Pas de rejeu Wolverine : chaque recherche prend un appel du quota Deezer. Les lots s'enchaînent ici, un lot après l'autre, avec une pause ; un Deezer sans
+    // réponse arrête tout (les titres restants sont remis en file par la lecture suivante, piège 16).
     public static void Configure(Wolverine.Runtime.Handlers.HandlerChain chain) => chain.OnAnyException().MoveToErrorQueue();
 
     // Pas de transaction Wolverine : les recherches appellent Deezer (plusieurs secondes), chaque remplacement s'enregistre tout de suite par le store.
     [NonTransactional]
     public static async Task Handle(ResolveSubstitutions message, SubstitutionResolver resolver, IOptionsMonitor<SubstitutionOptions> options, CancellationToken ct)
     {
-        var settings = options.CurrentValue;
-        if (settings.Enabled)
-            await resolver.ResolveAsync(message.Requests, message.Origin, settings.EffectiveMaxPerBackgroundRun, ct);
+        var pending = message.Requests;
+        var previousLeft = int.MaxValue;
+        while (true)
+        {
+            var settings = options.CurrentValue;
+            var batch = settings.EffectiveMaxPerBackgroundRun;
+            var result = await resolver.ResolveAsync(pending, message.Origin, batch, ct);
+            // Chaque lot relit la table et la mémoire des « sans version » : les titres déjà traités n'y repassent pas.
+            // Garde-fou : un lot qui ne fait pas baisser le reste (la mémoire des « sans version » vidée, un ajout refusé par la base) arrête la boucle, jamais de tour de plus pour rien.
+            if (result.Unavailable || result.Left == 0 || result.Handled == 0 || result.Left >= previousLeft)
+                return;
+
+            previousLeft = result.Left;
+
+            if (settings.EffectiveBatchPauseSeconds > 0)
+                await Task.Delay(TimeSpan.FromSeconds(settings.EffectiveBatchPauseSeconds), ct);
+        }
     }
 }
 
 /// <summary>Le contrat <see cref="ITrackSubstitutions"/> : lecture de la table, mise en file de la recherche, refus d'un couple.</summary>
 public sealed class TrackSubstitutions(
-    ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, IMessageBus bus, SubstitutionAttempts attempts, ILogger<TrackSubstitutions> logger)
+    ISubstitutionStore store, TimeProvider time, IMessageBus bus, SubstitutionAttempts attempts, ILogger<TrackSubstitutions> logger)
     : ITrackSubstitutions
 {
     public async Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
     {
-        if (!options.CurrentValue.Enabled || originalDeezerTrackIds.Count == 0)
+        if (originalDeezerTrackIds.Count == 0)
             return new Dictionary<long, SubstitutionInfo>();
 
         var ids = originalDeezerTrackIds.Distinct().ToList();
@@ -180,14 +198,13 @@ public sealed class TrackSubstitutions(
 
     public async Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
     {
-        var settings = options.CurrentValue;
-        if (!settings.Enabled || requests.Count == 0)
+        if (requests.Count == 0)
             return;
 
         var distinct = requests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
         var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
         var replacements = await store.FindActiveReplacementsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var todo = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !replacements.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).Take(settings.EffectiveMaxPerBackgroundRun).ToList();
+        var todo = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !replacements.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).ToList();
         if (todo.Count == 0)
             return;
 

@@ -27,7 +27,6 @@ public sealed class PlaylistsOptions
     public const int DefaultRefreshSpacingMs = 150;
     public const int DefaultGroupChallengeDays = 2;
     public const int DefaultRefreshMaxIntervalSeconds = 3600;
-    public const bool DefaultSpotifyRefreshEnabled = true;
     public const int DefaultSpotifyRefreshMinIntervalSeconds = 900;
 
     /// <summary>Morceaux tirés par défi (de 1 à 10) ; une playlist doit en offrir au moins autant de jouables.</summary>
@@ -55,8 +54,7 @@ public sealed class PlaylistsOptions
 
     /// <summary>
     /// Ouvrir « Tes playlists » (et chaque battement de l'écran, toutes les 60 s) ou tirer de nouveau relit en arrière-plan l'empreinte, la taille et l'accessibilité des
-    /// playlists Deezer dont la dernière vérification date de plus de ce nombre de secondes (de 0 à 86400 ; 0 : plus aucune vérification, la liste n'affiche que ce qu'un
-    /// tirage a lu). Doit rester sous le battement du front (60 s) pour qu'un battement vérifie à chaque fois.
+    /// playlists Deezer dont la dernière vérification date de plus de ce nombre de secondes (de 1 à 86400). Doit rester sous le battement du front (60 s) pour qu'un battement vérifie à chaque fois.
     /// </summary>
     [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
     public int RefreshOnOpenAfterSeconds { get; set; } = DefaultRefreshOnOpenAfterSeconds;
@@ -91,10 +89,6 @@ public sealed class PlaylistsOptions
     [NotHotSetting("cadence des vérifications chez Deezer (quota partagé), réglée en SQL")]
     public int RefreshMaxIntervalSeconds { get; set; } = DefaultRefreshMaxIntervalSeconds;
 
-    /// <summary>Interrupteur des vérifications des playlists Spotify (une lecture de page chez Spotify par playlist et par intervalle) : fermé, aucune page n'est lue, les autres sources continuent.</summary>
-    [NotHotSetting("budget des lectures de page chez Spotify, réglé en SQL")]
-    public bool SpotifyRefreshEnabled { get; set; } = DefaultSpotifyRefreshEnabled;
-
     /// <summary>Délai minimal entre deux lectures de la page Spotify d'une même playlist (de 60 à 86400 s) : Spotify n'est pas une API, ses pages ne se lisent pas à la cadence de Deezer.</summary>
     [NotHotSetting("budget des lectures de page chez Spotify, réglé en SQL")]
     public int SpotifyRefreshMinIntervalSeconds { get; set; } = DefaultSpotifyRefreshMinIntervalSeconds;
@@ -105,7 +99,7 @@ public sealed class PlaylistsOptions
     public int EffectiveSmallPlaylistTracks => InRange(SmallPlaylistTracks, 0, 100, DefaultSmallPlaylistTracks);
     public int EffectivePurgeAfterDays => InRange(PurgeAfterDays, 30, 365, DefaultPurgeAfterDays);
     public int EffectiveMaxPlaylistTracksRead => InRange(MaxPlaylistTracksRead, 10, 1200, DefaultMaxPlaylistTracksRead);
-    public int EffectiveRefreshOnOpenAfterSeconds => InRange(RefreshOnOpenAfterSeconds, 0, 86400, DefaultRefreshOnOpenAfterSeconds);
+    public int EffectiveRefreshOnOpenAfterSeconds => InRange(RefreshOnOpenAfterSeconds, 1, 86400, DefaultRefreshOnOpenAfterSeconds);
     public int EffectiveWarmOnOpenMax => InRange(WarmOnOpenMax, 0, 10, DefaultWarmOnOpenMax);
     public int EffectiveRefreshOnOpenMax => InRange(RefreshOnOpenMax, 1, 20, DefaultRefreshOnOpenMax);
     public int EffectiveRefreshQueueMax => InRange(RefreshQueueMax, 10, 2000, DefaultRefreshQueueMax);
@@ -135,10 +129,8 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 
     public int MaxPlaylistTracksRead => options.CurrentValue.EffectiveMaxPlaylistTracksRead;
 
-    /// <summary>Le délai après lequel une playlist est « à revérifier » ; <see cref="TimeSpan.Zero"/> : aucune vérification (<see cref="RefreshEnabled"/> faux).</summary>
+    /// <summary>Le délai après lequel une playlist est « à revérifier ».</summary>
     public TimeSpan RefreshAfter => TimeSpan.FromSeconds(options.CurrentValue.EffectiveRefreshOnOpenAfterSeconds);
-
-    public bool RefreshEnabled => RefreshAfter > TimeSpan.Zero;
 
     public int RefreshOnOpenMax => options.CurrentValue.EffectiveRefreshOnOpenMax;
 
@@ -149,8 +141,6 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
     public int GroupChallengeDays => options.CurrentValue.EffectiveGroupChallengeDays;
 
     public TimeSpan RefreshMaxInterval => TimeSpan.FromSeconds(options.CurrentValue.EffectiveRefreshMaxIntervalSeconds);
-
-    public bool SpotifyRefreshEnabled => options.CurrentValue.SpotifyRefreshEnabled;
 
     public TimeSpan SpotifyRefreshMinInterval => TimeSpan.FromSeconds(options.CurrentValue.EffectiveSpotifyRefreshMinIntervalSeconds);
 

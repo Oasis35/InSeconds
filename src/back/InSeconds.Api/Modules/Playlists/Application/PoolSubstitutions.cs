@@ -5,7 +5,7 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 
 /// <summary>
 /// Les remplacements d'extraits (<see cref="ITrackSubstitutions"/>) vus du pool stocké (playlist faite à la main, morceaux retrouvés d'une playlist Spotify). Les
-/// lignes du pool gardent leur identifiant d'origine : « Refuser » rétablit l'état d'avant. Réglage fermé : rien n'est rendu, rien n'est mis en file.
+/// lignes du pool gardent leur identifiant d'origine : « Refuser » rétablit l'état d'avant.
 /// </summary>
 public static class PoolSubstitutions
 {
@@ -31,7 +31,7 @@ public static class PoolSubstitutions
 
     /// <summary>
     /// Les compteurs « jouables et muets » d'un pool, **après remplacements** : un muet qui a une version jouable n'est plus muet (et sa version, si elle n'est pas déjà dans le pool,
-    /// compte parmi les jouables), comme au tirage. Lecture seule de la table (réglage fermé : les compteurs tels quels).
+    /// compte parmi les jouables), comme au tirage. Lecture seule de la table.
     /// </summary>
     public static async Task<IReadOnlyDictionary<long, PoolCounts>> AdjustCountsAsync(
         IReadOnlyDictionary<long, PoolCounts> counts, Guid creatorId, IPoolAdditionStore pool, ITrackSubstitutions substitutions, CancellationToken ct)
@@ -58,7 +58,7 @@ public static class PoolSubstitutions
     }
 
     /// <summary>
-    /// Met en file la recherche d'une version jouable pour des morceaux qui viennent d'être vus muets (ceux d'un défi, ou du pool d'un créateur). Sans effet réglage fermé.
+    /// Met en file la recherche d'une version jouable pour des morceaux qui viennent d'être vus muets (ceux d'un défi, ou du pool d'un créateur).
     /// </summary>
     public static Task QueueAsync(IEnumerable<SubstitutionRequest> silent, SubstitutionOrigin origin, ITrackSubstitutions substitutions, CancellationToken ct)
     {

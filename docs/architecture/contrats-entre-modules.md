@@ -87,7 +87,7 @@ Partager un noyau ne veut pas dire lire ses tables. Un mode utilise Players et C
 ```
 
 - **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir l'email, les appareils ni le rôle admin.
-- **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`, `IPlaylistSource` (une playlist Deezer collée par un joueur : morceaux jouables seuls, rien n'est gardé), `ITrackSubstitutions` (la version jouable d'un titre Deezer sans extrait : appliquer en lot en lecture seule, mettre en file la recherche, refuser un couple ; réglage `Catalogue:Substitution:Enabled` fermé : rien n'est rendu ni cherché).
+- **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`, `IPlaylistSource` (une playlist Deezer collée par un joueur : morceaux jouables seuls, rien n'est gardé), `ITrackSubstitutions` (la version jouable d'un titre Deezer sans extrait : appliquer en lot en lecture seule, mettre en file la recherche, refuser un couple ; aucun interrupteur).
 - **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Social et Catalogue l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
 - **Le classement** : Social ne connaît aucun mode ; les scores du jour, de la semaine et d'un jour passé de chaque membre arrivent par `IMemberScoreSource`, que Daily implémente (un classement par mode, jamais une moyenne des modes). Un mode ne voit de Social que ses contrats.
 
