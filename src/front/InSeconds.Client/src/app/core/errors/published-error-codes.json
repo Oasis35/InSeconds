@@ -87,6 +87,7 @@
   "playlists.invalid_playlist",
   "playlists.limit_reached",
   "playlists.listened_duration_below_verified_minimum",
+  "playlists.not_a_hand_made_playlist",
   "playlists.not_a_spotify_playlist",
   "playlists.not_allowed",
   "playlists.not_enough_tracks",

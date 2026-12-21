@@ -135,6 +135,7 @@
       "hint_limit_reached": "You've used every hint for this challenge.",
       "spotify_unavailable": "Spotify isn't responding right now. Try again in a moment.",
       "not_a_spotify_playlist": "Finding tracks only makes sense for a Spotify playlist.",
+      "not_a_hand_made_playlist": "Only a hand-made playlist has a list you can edit.",
       "track_not_playable": "This track has no preview on Deezer: pick another one.",
       "additions_limit_reached": "You've already added the maximum number of tracks to this playlist."
     }

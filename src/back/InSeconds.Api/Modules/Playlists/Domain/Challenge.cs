@@ -280,6 +280,9 @@ public interface IChallengeStore
     /// </summary>
     Task<PlaylistProgress> ProgressOfCreatorAsync(Guid creatorId, long playlistId, int excludedChallengeId, CancellationToken ct);
 
+    /// <summary>Renomme tous les défis de ce créateur sur cette playlist (le nom est cosmétique : aucun morceau ne change). Écriture immédiate.</summary>
+    Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct);
+
     /// <summary>Combien de défis ce joueur a créés et qui existent encore (la limite par compte).</summary>
     Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct);
 
