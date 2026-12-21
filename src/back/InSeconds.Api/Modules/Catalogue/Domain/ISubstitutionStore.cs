@@ -1,0 +1,26 @@
+namespace InSeconds.Api.Modules.Catalogue.Domain;
+
+/// <summary>Les remplacements d'extraits. Les écritures partent tout de suite (SQL direct) : la recherche appelle Deezer, jamais sous la transaction d'un handler.</summary>
+public interface ISubstitutionStore
+{
+    /// <summary>Les remplacements actifs de ces originaux.</summary>
+    Task<IReadOnlyList<DeezerSubstitution>> FindActiveAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
+
+    /// <summary>Les originaux qui ont déjà une ligne, active ou refusée : ils ne sont pas cherchés de nouveau.</summary>
+    Task<IReadOnlySet<long>> FindKnownOriginalsAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
+
+    /// <summary>
+    /// Ajoute le remplacement, sauf si le couple existe déjà (refusé compris : jamais reproposé) ou si l'original a déjà un remplacement actif.
+    /// Rend vrai s'il a été ajouté.
+    /// </summary>
+    Task<bool> AddIfAbsentAsync(DeezerSubstitution substitution, CancellationToken ct);
+
+    /// <summary>Note la lecture de ces originaux, au plus une fois par jour et par ligne.</summary>
+    Task TouchReadAsync(IReadOnlyCollection<long> originalIds, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Refuse le remplacement actif de cet original (la ligne reste). Rend faux s'il n'y en avait pas.</summary>
+    Task<bool> RejectAsync(long originalId, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>Supprime les remplacements actifs pas lus depuis <paramref name="cutoff"/> ; un couple refusé est toujours gardé.</summary>
+    Task<int> PurgeDormantAsync(DateTimeOffset cutoff, CancellationToken ct);
+}

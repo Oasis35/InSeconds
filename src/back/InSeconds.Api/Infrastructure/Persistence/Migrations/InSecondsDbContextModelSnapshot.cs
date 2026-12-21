@@ -529,6 +529,115 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.DeezerSubstitution", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Isrc")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("isrc");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.Property<short>("Origin")
+                        .HasColumnType("smallint")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("OriginalArtist")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("original_artist");
+
+                    b.Property<long>("OriginalDeezerTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("original_deezer_track_id");
+
+                    b.Property<int?>("OriginalDurationSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("original_duration_seconds");
+
+                    b.Property<string>("OriginalTitle")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("original_title");
+
+                    b.Property<DateTimeOffset?>("RejectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rejected_at");
+
+                    b.Property<long?>("ReplacementAlbumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("replacement_album_id");
+
+                    b.Property<string>("ReplacementArtist")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("replacement_artist");
+
+                    b.Property<long>("ReplacementDeezerTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("replacement_deezer_track_id");
+
+                    b.Property<int?>("ReplacementDurationSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("replacement_duration_seconds");
+
+                    b.Property<string>("ReplacementTitle")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("replacement_title");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_deezer_substitutions");
+
+                    b.HasIndex("OriginalDeezerTrackId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_deezer_substitutions_active_original")
+                        .HasFilter("status = 0");
+
+                    b.HasIndex("OriginalDeezerTrackId", "ReplacementDeezerTrackId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_deezer_substitutions_pair");
+
+                    b.HasIndex("Status", "LastReadAt")
+                        .HasDatabaseName("ix_deezer_substitutions_status_last_read_at");
+
+                    b.ToTable("deezer_substitutions", "catalogue", t =>
+                        {
+                            t.HasCheckConstraint("ck_deezer_substitutions_distinct", "original_deezer_track_id <> replacement_deezer_track_id");
+
+                            t.HasCheckConstraint("ck_deezer_substitutions_kind", "kind IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_deezer_substitutions_origin", "origin IN (1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("ck_deezer_substitutions_status", "status IN (0, 1)");
+                        });
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.FollowedPlaylist", b =>
                 {
                     b.Property<long>("DeezerPlaylistId")

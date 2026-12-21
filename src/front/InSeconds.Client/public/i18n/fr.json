@@ -1173,6 +1173,7 @@
         "contributions": "Contributeurs",
         "clips": "Clips YouTube",
         "suggestionIndex": "Index des suggestions de réponse",
+        "substitution": "Remplacement des extraits",
         "suggestions": "Suggestions",
         "votes": "Votes",
         "playlists": "Blind test maison",
@@ -2429,6 +2430,28 @@
         "CheckIntervalDays": {
           "label": "Revérification d'un clip (jours)",
           "help": "Âge à partir duquel un clip noté est revérifié chez YouTube (1 à 28)."
+        }
+      },
+      "Substitution": {
+        "Enabled": {
+          "label": "Remplacement ouvert",
+          "help": "Fermé : un titre sans extrait n'est ni cherché ni remplacé. Refuser un remplacement marche toujours."
+        },
+        "MaxInlinePerRead": {
+          "label": "Recherches pendant une lecture",
+          "help": "Recherches de version jouable faites au plus pendant la lecture d'une playlist (1 à 200) ; le reste va en arrière-plan."
+        },
+        "DurationToleranceSeconds": {
+          "label": "Écart de durée toléré (s)",
+          "help": "Écart de durée accepté entre l'original et une version proche (1 à 60 secondes)."
+        },
+        "MaxPerBackgroundRun": {
+          "label": "Titres cherchés par message",
+          "help": "Garde-fou : chaque recherche prend un appel du quota Deezer partagé (1 à 500)."
+        },
+        "DormantDays": {
+          "label": "Remplacement dormant (jours)",
+          "help": "Un remplacement que plus aucune playlist ne lit depuis ce délai est purgé la nuit (7 à 730) ; un remplacement refusé est gardé."
         }
       },
       "SuggestionIndex": {

@@ -29,6 +29,7 @@ public static class CatalogueModule
         services.AddOptions<WaveformOptions>().BindConfiguration(WaveformOptions.Section);
         services.AddOptions<SuggestionIndexOptions>().BindConfiguration(SuggestionIndexOptions.Section);
         services.AddOptions<ClipSearchOptions>().BindConfiguration(ClipSearchOptions.Section);
+        services.AddOptions<SubstitutionOptions>().BindConfiguration(SubstitutionOptions.Section);
         // Les réglages que l'écran Réglages de l'admin peut modifier (annotations `[HotSetting]` des classes d'options).
         services.AddHotSettings<RefreshOptions>(RefreshOptions.Section);
         services.AddHotSettings<WaveformOptions>(WaveformOptions.Section);
@@ -38,6 +39,7 @@ public static class CatalogueModule
         services.AddSingleton<IHotSettingsCheck<SuggestionOptions>, SuggestionHotSettingsCheck>();
         services.AddHotSettings<SuggestionIndexOptions>(SuggestionIndexOptions.Section);
         services.AddHotSettings<ClipSearchOptions>(ClipSearchOptions.Section);
+        services.AddHotSettings<SubstitutionOptions>(SubstitutionOptions.Section);
         services.AddHotSettings<SpotifyOptions>(SpotifyOptions.Section);
         // La porte du quota YouTube vit en mémoire tant que l'API tourne ; le cache des vidéos (transitoire) n'est jamais injecté dans un singleton.
         services.AddSingleton<SearchQuotaGate>();
@@ -47,6 +49,9 @@ public static class CatalogueModule
         services.AddScoped<ICatalogueStore, EfCatalogueStore>();
         services.AddScoped<ICandidateStore, EfCandidateStore>();
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
+        services.AddScoped<ISubstitutionStore, EfSubstitutionStore>();
+        services.AddScoped<SubstitutionResolver>();
+        services.AddScoped<ITrackSubstitutions, TrackSubstitutions>();
         // L'index local des suggestions prend sa propre portée à chaque appel : singleton, jamais dans la transaction d'une route.
         services.AddSingleton<ISuggestionIndex, PostgresSuggestionIndex>();
         services.AddScoped<SuggestionSearch>();

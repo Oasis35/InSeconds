@@ -120,12 +120,12 @@ Une plage par module, jamais un identifiant réutilisé (les tableaux Grafana et
 | 11xx | `ClientErrorLog` | erreurs du front et rapports CSP |
 | 1120 | `OriginLog` | requête qui écrit depuis une origine inconnue (méthode, route masquée, origine tronquée ; `InSeconds.Api/Infrastructure/Security`) |
 | 1110 | `RateLimitLog` | requête refusée par une limite (la route seulement, `InSeconds.Infrastructure`) |
-| 1200 à 1209, 1230 à 1239, 1243 à 1245 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification) |
+| 1200 à 1209, 1230 à 1239, 1243 à 1249 | `CatalogueLog` | pool, candidats, formes d'onde, revérification des extraits, suggestions, propositions et voix des contributeurs, clips YouTube (recherche, revérification), remplacements d'extraits (1246 à 1249) |
 | 1210 à 1229, 1252, 1253 | `DeezerLog` | client Deezer (1228 : budget d'appels épuisé, 1229 : adresse d'extrait sans date d'expiration, 1252 et 1253 : lecture par ISRC) |
 | 1240 à 1242 | `YouTubeLog` | client YouTube |
 | 1800 à 1812 | `SocialLog` | groupes, classement |
 
-Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1246) ; un nouveau module prend une centaine libre (15xx à 17xx).
+Un nouvel identifiant prend le suivant de sa plage (le prochain du Catalogue : 1254) ; un nouveau module prend une centaine libre (15xx à 17xx).
 
 ## Document OpenAPI
 
