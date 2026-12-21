@@ -178,13 +178,16 @@ public class StartSessionTests(PostgresFixture postgres) : IAsyncLifetime
         var alice = await _game.NewPlayerAsync();
         var started = await alice.StartAsync();
         await alice.AnswerCorrectlyAsync(started.SessionId, 1, 1);
-        await alice.AnswerCorrectlyAsync(started.SessionId, 2, 1);
+        var beforeThird = await alice.AnswerCorrectlyAsync(started.SessionId, 2, 1);
 
-        // Le morceau 3 devient le morceau en cours : sa reprise le dit « sans extrait » (adresse vide), les autres n'ont rien.
+        // « Pas d'extrait » est une réponse déterminée (adresse vide) ; « Deezer n'a pas répondu » ne conclut rien (null, le front redemande, piège 16).
+        // La réponse qui précède le morceau 3 le dit, la reprise aussi, et les autres morceaux n'ont rien.
+        var expected = deezerId == 9_000_000_001L ? "" : null;
+        Assert.Equal(expected, beforeThird.NextPreviewUrl);
         var resumed = await alice.StartAsync();
 
         Assert.Equal(3, resumed.NextPosition);
-        Assert.Equal("", resumed.Tracks.Single(t => t.Position == 3).PreviewUrl);
+        Assert.Equal(expected, resumed.Tracks.Single(t => t.Position == 3).PreviewUrl);
         Assert.All(resumed.Tracks.Where(t => t.Position != 3), t => Assert.Null(t.PreviewUrl));
     }
 

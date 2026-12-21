@@ -177,13 +177,7 @@ public static class SubmitAnswerEndpoint
         if (next is null)
             return null;
         var infos = await directory.GetAsync([next.TrackId], ct);
-        var preview = await previews.GetAsync(infos[next.TrackId], ct);
-        return preview.Availability switch
-        {
-            PreviewAvailability.Available => preview.Url,
-            PreviewAvailability.Missing => string.Empty,
-            _ => null,
-        };
+        return PreviewUrls.Of(await previews.GetAsync(infos[next.TrackId], ct));
     }
 
     // Calculée sur la date du défi, jamais sur l'heure de la réponse (piège 18).

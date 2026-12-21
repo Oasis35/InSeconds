@@ -449,6 +449,26 @@ describe('DailyRoundStore', () => {
     });
   });
 
+  describe('adresse du morceau suivant introuvable (#983)', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('Deezer ne répond pas : trois essais, puis le morceau se passe comme un morceau sans extrait', async () => {
+      await startGame();
+      api.nextPreviewUrl = null;
+      api.start = new Error('Deezer indisponible');
+      await store.submit(submissionOf(1));
+      await flush();
+      api.calls.length = 0;
+      vi.useFakeTimers();
+
+      store.nextTrack();
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(api.calls.filter(call => call === 'start')).toHaveLength(3);
+      expect(round.round()?.phase).toBe('no-preview');
+    });
+  });
+
   describe('abandon', () => {
     it("en cours de partie : la partie est abandonnée, le son coupé, l'accueil dit « déjà joué »", async () => {
       await startGame();

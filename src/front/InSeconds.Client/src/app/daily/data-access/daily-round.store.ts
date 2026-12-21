@@ -38,6 +38,10 @@ interface RoundState {
   hintError: HintError | null;
 }
 
+/** Les demandes de l'extrait d'un morceau dont l'adresse n'est pas arrivée avec la réponse précédente, et leur écart. */
+const PREVIEW_ATTEMPTS = 3;
+const PREVIEW_RETRY_DELAY_MS = 500;
+
 const initialState: RoundState = {
   phase: 'starting',
   settings: null,
@@ -118,6 +122,18 @@ export const DailyRoundStore = signalStore(
       return roundConfigOf({ position, previewUrl: slot?.previewUrl, waveform: { waveform: slot?.waveform ?? null }, settings, resumed, deviceListenedSeconds: sync.unreceivedSeconds(position), refreshPreviewUrl: () => refreshPreview(position) });
     };
 
+    /** Redemande l'adresse jusqu'à trois fois (Deezer peut répondre tard) ; si elle manque encore, le morceau se passe comme un morceau sans extrait. */
+    const fetchPreview = async (position: number): Promise<void> => {
+      for (let attempt = 0; attempt < PREVIEW_ATTEMPTS; attempt++) {
+        try {
+          await refreshPreview(position);
+          return;
+        } catch {
+          await new Promise(resolve => setTimeout(resolve, PREVIEW_RETRY_DELAY_MS));
+        }
+      }
+    };
+
     /** Donne l'extrait d'un morceau à venir au morceau de cette position, sans toucher aux autres. */
     const setPreviewUrl = (position: number, previewUrl: string | null) =>
       patchState(store, { tracks: store.tracks().map(t => (t.position === position ? { ...t, previewUrl } : t)) });
@@ -128,10 +144,7 @@ export const DailyRoundStore = signalStore(
       if (!settings) return;
       // Le serveur ne donne l'adresse d'un morceau qu'avec la réponse au précédent : si elle manque (Deezer n'a pas répondu), on la redemande d'abord.
       if (store.tracks().find(t => t.position === position)?.previewUrl === null) {
-        void refreshPreview(position).then(
-          () => launchTrack(position, resumed),
-          () => launchTrack(position, resumed),
-        );
+        void fetchPreview(position).then(() => launchTrack(position, resumed));
         return;
       }
       launchTrack(position, resumed);

@@ -19,7 +19,7 @@ namespace InSeconds.Api.Modules.Daily.Application;
 /// <param name="PreviewUrl">
 /// L'extrait de 30 s, signée et périssable (piège 14), **seulement pour le morceau en cours** : une adresse mène à l'extrait entier, donc celle
 /// d'un morceau n'est donnée qu'au moment de le jouer, celle du suivant avec la réponse (<c>SubmitAnswerResponse.NextPreviewUrl</c>). <c>null</c> :
-/// pas encore donnée ; vide : Deezer n'en a pas, le joueur passe le morceau.
+/// pas encore donnée (ou Deezer n'a pas répondu : le front la redemande, piège 16) ; vide : Deezer n'en a pas, le joueur passe le morceau.
 /// </param>
 /// <param name="Waveform">
 /// La forme de l'extrait (barres et basses, blob versionné en base64, environ 2,7 Ko) calculée par l'API : le lecteur la dessine dès la première
@@ -27,6 +27,17 @@ namespace InSeconds.Api.Modules.Daily.Application;
 /// morceau (piège 31).
 /// </param>
 public sealed record TrackSlot(int Position, string? PreviewUrl, string? Waveform = null);
+
+/// <summary>Ce que Deezer dit de l'extrait d'un morceau, dit au front : l'adresse, vide si Deezer n'en a pas (réponse déterminée), <c>null</c> s'il n'a pas répondu (piège 16 : rien n'en est conclu, le front la redemande).</summary>
+public static class PreviewUrls
+{
+    public static string? Of(TrackPreview preview) => preview.Availability switch
+    {
+        PreviewAvailability.Available => preview.Url,
+        PreviewAvailability.Missing => string.Empty,
+        _ => null,
+    };
+}
 
 /// <summary>Une réponse déjà donnée, rendue à la reprise : le morceau est révélé, le joueur l'a répondu.</summary>
 public sealed record ResumedAnswer(
@@ -146,13 +157,13 @@ public static class StartSessionEndpoint
         var infos = await directory.GetAsync(positions.Select(t => t.TrackId).ToList(), ct);
         // Une adresse mène à l'extrait entier : seule celle du morceau en cours part (le premier sans réponse), les suivantes arrivent avec la réponse.
         var current = positions.First(t => t.Position == (resuming ? session.NextPosition : 1));
-        var previewUrls = await previews.GetUrlsAsync([infos[current.TrackId]], ct);
+        var currentPreview = PreviewUrls.Of(await previews.GetAsync(infos[current.TrackId], ct));
         // La forme d'un morceau sans extrait n'est jamais calculée : il n'y a alors rien à dessiner, le joueur passe le morceau.
         var shapes = await waveforms.GetAsync(positions.Select(t => t.TrackId).ToList(), ct);
         var slots = positions
             .Select(t => new TrackSlot(
                 t.Position,
-                t.TrackId == current.TrackId ? previewUrls.GetValueOrDefault(t.TrackId, string.Empty) : null,
+                t.TrackId == current.TrackId ? currentPreview : null,
                 shapes.TryGetValue(t.TrackId, out var shape) ? Convert.ToBase64String(shape) : null))
             .ToList();
 
