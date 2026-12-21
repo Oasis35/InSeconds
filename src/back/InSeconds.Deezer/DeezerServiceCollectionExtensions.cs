@@ -154,6 +154,7 @@ public static class DeezerServiceCollectionExtensions
         services.AddTransient<ITrackListSource>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<IArtistLookup>(sp => sp.GetRequiredService<DeezerClient>());
         services.AddTransient<ITrackIsrcLookup>(sp => sp.GetRequiredService<DeezerClient>());
+        // Le client brut, jamais la recherche en cache : la requête `artist:"…" track:"…"` est rarement répétée, et le résultat doit refléter les extraits d'aujourd'hui.
         services.AddTransient<IPlayableVersionFinder>(sp => new PlayableVersionFinder(
             sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerClient>(), sp.GetRequiredService<DeezerMetrics>()));
         services.AddTransient<ITrackSearch>(sp => sp.GetRequiredService<DeezerClient>());

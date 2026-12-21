@@ -115,6 +115,11 @@ public class PlayableVersionFinderTests
     [InlineData("Daft Punk", "One More Time (Karaoke Version)", 320, false)]
     [InlineData("Daft Punk", "One More Time (Acoustic)", 320, false)]
     [InlineData("Daft Punk", "One More Time (Tribute to Daft Punk)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Instrumental)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Cover)", 320, false)]
+    [InlineData("Daft Punk", "One More Time (Demo)", 320, false)]
+    [InlineData("Daft Punk", "One More Time - Unplugged", 320, false)]
+    [InlineData("Daft Punk", "One More Time - Piano Version", 320, false)]
     [InlineData("Daft Punk", "One More Time (Radio Remix)", 320, false)]
     [InlineData("Daft Punk", "One More Time (Radio Edit)", 320, true)] // « edit » n'est pas un mot exclu
     [InlineData("Daft Punks", "One More Time", 320, false)] // artiste différent

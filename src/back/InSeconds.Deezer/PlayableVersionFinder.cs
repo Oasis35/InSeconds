@@ -22,7 +22,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
     internal const int SearchLimit = 25;
 
     /// <summary>Les mots qui font une autre version (testés sur le titre normalisé, mots entiers) ; « sped up » est cherché en deux mots.</summary>
-    internal static readonly string[] MarkerWords = ["live", "remix", "remaster", "remastered", "acoustic", "sped up", "karaoke", "tribute"];
+    internal static readonly string[] MarkerWords = ["live", "remix", "remaster", "remastered", "acoustic", "sped up", "karaoke", "tribute", "instrumental", "cover", "demo", "unplugged", "piano"];
 
     public async Task<PlayableVersionLookup> FindAsync(PlayableVersionQuery original, CancellationToken ct = default)
     {
