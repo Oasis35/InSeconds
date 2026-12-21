@@ -242,6 +242,9 @@ public interface ICatalogueQueries
     /// <summary>Tous les morceaux du pool, par artiste puis titre.</summary>
     Task<IReadOnlyList<TrackRow>> ListTracksAsync(CancellationToken ct);
 
+    /// <summary>Les remplacements d'extraits **actifs**, du plus récent au plus ancien, au plus <paramref name="max"/> (lecture seule de l'admin).</summary>
+    Task<IReadOnlyList<SubstitutionListItem>> ListSubstitutionsAsync(int max, CancellationToken ct);
+
     /// <summary>Les thèmes de l'admin, par nom, chacun avec le nombre de morceaux qui l'ont.</summary>
     Task<IReadOnlyList<ThemeItem>> ListThemesAsync(CancellationToken ct);
 

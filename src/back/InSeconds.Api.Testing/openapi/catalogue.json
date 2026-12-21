@@ -1605,6 +1605,90 @@
         }
       }
     },
+    "/api/admin/catalogue/substitutions": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "listSubstitutions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SubstitutionListItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/previews/{deezerTrackId}": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "getSubstitutionPreview",
+        "parameters": [
+          {
+            "name": "deezerTrackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogue/themes": {
       "get": {
         "tags": [
@@ -3536,6 +3620,73 @@
           }
         }
       },
+      "SubstitutionListItem": {
+        "required": [
+          "id",
+          "originalDeezerTrackId",
+          "originalArtist",
+          "originalTitle",
+          "originalDurationSeconds",
+          "replacementDeezerTrackId",
+          "replacementArtist",
+          "replacementTitle",
+          "replacementDurationSeconds",
+          "kind",
+          "origin",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalDeezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalArtist": {
+            "type": "string"
+          },
+          "originalTitle": {
+            "type": "string"
+          },
+          "originalDurationSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "replacementDeezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "replacementArtist": {
+            "type": "string"
+          },
+          "replacementTitle": {
+            "type": "string"
+          },
+          "replacementDurationSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ThemeAssignment": {
         "required": [
           "themeId",
@@ -4164,6 +4315,12 @@
     },
     {
       "name": "RunSuggestionsEndpoint"
+    },
+    {
+      "name": "ListSubstitutionsEndpoint"
+    },
+    {
+      "name": "GetSubstitutionPreviewEndpoint"
     },
     {
       "name": "ListThemesEndpoint"

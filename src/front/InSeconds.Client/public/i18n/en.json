@@ -560,6 +560,7 @@
       "settings": "Settings",
       "candidates": "To review",
       "sources": "Sources",
+      "substitutions": "Replacements",
       "attention": "needs a look",
       "pool": "Tracks",
       "themes": "Themes",
@@ -1341,6 +1342,26 @@
     },
     "pageSize": {
       "label": "Per page"
+    },
+    "substitutions": {
+      "title": "Replacements",
+      "empty": "No replacement yet.",
+      "range": "{{ from }} to {{ to }} of {{ total }}",
+      "listen": "Listen to the replacement of {{ title }}",
+      "gap": "{{ gap }} s apart",
+      "sameRecording": "same recording",
+      "pagination": "Replacement pages",
+      "previous": "Previous",
+      "next": "Next",
+      "original": "Original (no preview)",
+      "replacement": "Replacement",
+      "openOriginal": "Open the original on Deezer",
+      "openReplacement": "Open the replacement on Deezer",
+      "type": "Type",
+      "originLabel": "Origin",
+      "since": "Since",
+      "kind": { "same_isrc": "Same recording", "close_version": "Close version" },
+      "origin": { "deezer_playlist": "Deezer playlist", "spotify_playlist": "Spotify playlist", "hand_made": "Hand-made playlist", "catalogue": "Catalogue" }
     },
     "themes": {
       "title": "Themes",

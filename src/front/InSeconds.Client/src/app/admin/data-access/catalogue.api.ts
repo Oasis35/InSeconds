@@ -7,6 +7,7 @@ import { toAppError } from '../../core/errors/app-error';
 import { Candidate, CandidatePriority, CandidateSort, CandidateSource, CandidateStatus } from '../domain/candidates';
 import { CandidateVideos, ClipState, VideoDetail, VideoOutcome, VideoRefusal } from '../domain/videos';
 import { CheckedPlaylist, FollowedPlaylist, Sources } from '../domain/sources';
+import { Substitution, SubstitutionKind, SubstitutionOrigin } from '../domain/substitutions';
 import { Contributor, ContributionsSummary, GivenVote, VoteChoice, VotesSummary, Proposal, ProposalOutcome } from '../domain/contributions';
 import { DeezerResult, ModeUsage, PoolTheme, PoolTrack, PreviewRecheckResult, PreviewState, ThemeAssignment } from '../domain/pool-track';
 
@@ -195,6 +196,22 @@ export class CatalogueApi {
   /** La fiche d'un contributeur : ses propositions comptées par décision, les 200 dernières datées. */
   async getContributor(playerId: string): Promise<Contributor> {
     return toContributor(await firstValueFrom(this.client.getContributor(playerId)));
+  }
+
+  /** Les remplacements d'extraits actifs, du plus récent au plus ancien (lecture seule). */
+  async listSubstitutions(): Promise<Substitution[]> {
+    return (await firstValueFrom(this.client.listSubstitutions())).map(s => ({
+      id: s.id,
+      originalDeezerTrackId: s.originalDeezerTrackId, originalArtist: s.originalArtist, originalTitle: s.originalTitle, originalDurationSeconds: s.originalDurationSeconds ?? null,
+      replacementDeezerTrackId: s.replacementDeezerTrackId, replacementArtist: s.replacementArtist, replacementTitle: s.replacementTitle,
+      replacementDurationSeconds: s.replacementDurationSeconds ?? null,
+      kind: s.kind as SubstitutionKind, origin: s.origin as SubstitutionOrigin, createdAt: new Date(s.createdAt),
+    }));
+  }
+
+  /** Une adresse d'extrait fraîche d'un titre d'un remplacement (elle expire en 15 min, piège 14 : demandée à chaque écoute). */
+  async substitutionPreviewUrl(deezerTrackId: number): Promise<string> {
+    return (await firstValueFrom(this.client.getSubstitutionPreview(deezerTrackId))).url;
   }
 
   async candidatePreviewUrl(id: number): Promise<string> {

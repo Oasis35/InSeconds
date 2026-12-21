@@ -10,7 +10,7 @@ describe('navigation de l\'admin', () => {
   it('trois domaines : Pilotage, Contenu, Communauté', () => {
     expect(ADMIN_DOMAINS.map(d => d.id)).toEqual(['pilotage', 'contenu', 'communaute']);
     expect(ADMIN_DOMAINS.map(d => d.sections.map(s => s.path))).toEqual([
-      ['dashboard', 'jeu', 'systeme', 'reglages'], ['a-valider', 'catalogue', 'themes', 'sources'], ['joueurs', 'audience', 'groupes'],
+      ['dashboard', 'jeu', 'systeme', 'reglages'], ['a-valider', 'catalogue', 'themes', 'sources', 'remplacements'], ['joueurs', 'audience', 'groupes'],
     ]);
   });
 
@@ -42,9 +42,10 @@ describe('navigation de l\'admin', () => {
     for (const name of LEGACY_TAB_NAMES) expect(paths, name).toContain(name);
   });
 
-  it('Sources est une page de Contenu comme les autres, la quatrième', () => {
-    expect(ADMIN_DOMAINS[1].sections.map(s => s.path)).toEqual(['a-valider', 'catalogue', 'themes', 'sources']);
+  it('Sources et Remplacements sont des pages de Contenu comme les autres', () => {
+    expect(ADMIN_DOMAINS[1].sections.map(s => s.path)).toEqual(['a-valider', 'catalogue', 'themes', 'sources', 'remplacements']);
     expect(sectionOfPage('sources')?.domain.id).toBe('contenu');
+    expect(sectionOfPage('remplacements')?.domain.id).toBe('contenu');
   });
 
   it('lit la page d\'une adresse, avec ou sans paramètres', () => {

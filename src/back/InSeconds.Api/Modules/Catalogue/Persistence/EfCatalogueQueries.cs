@@ -9,6 +9,34 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
 public sealed class EfCatalogueQueries(InSecondsDbContext db, TimeProvider time) : ICatalogueQueries
 {
+    public async Task<IReadOnlyList<SubstitutionListItem>> ListSubstitutionsAsync(int max, CancellationToken ct)
+    {
+        var rows = await db.Set<DeezerSubstitution>().AsNoTracking()
+            .Where(s => s.Status == SubstitutionStatus.Active)
+            .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
+            .Take(max)
+            .Select(s => new
+            {
+                s.Id,
+                s.OriginalDeezerTrackId,
+                s.OriginalArtist,
+                s.OriginalTitle,
+                s.OriginalDurationSeconds,
+                s.ReplacementDeezerTrackId,
+                s.ReplacementArtist,
+                s.ReplacementTitle,
+                s.ReplacementDurationSeconds,
+                s.Kind,
+                s.Origin,
+                s.CreatedAt,
+            })
+            .ToListAsync(ct);
+        return [.. rows.Select(r => new SubstitutionListItem(
+            r.Id, r.OriginalDeezerTrackId, r.OriginalArtist, r.OriginalTitle, r.OriginalDurationSeconds,
+            r.ReplacementDeezerTrackId, r.ReplacementArtist, r.ReplacementTitle, r.ReplacementDurationSeconds,
+            SubstitutionNames.KindName(r.Kind), SubstitutionNames.OriginName(r.Origin), r.CreatedAt))];
+    }
+
     public async Task<IReadOnlyList<TrackRow>> ListTracksAsync(CancellationToken ct) =>
         await db.Set<Track>().AsNoTracking()
             .OrderBy(t => t.Artist).ThenBy(t => t.Title).ThenBy(t => t.Id)
