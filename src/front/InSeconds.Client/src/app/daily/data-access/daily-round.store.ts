@@ -94,6 +94,7 @@ export const DailyRoundStore = signalStore(
   withMethods((store, api = inject(DailyApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), home = inject(HomeStore), sounds = inject(SoundService)) => {
     // L'écoute et les indices se suivent au serveur dans l'ordre : le serveur garde le maximum vu (piège 35).
     const sync = createRoundSync({
+      mode: 'daily',
       isPlaying: () => store.phase() === 'playing', sessionId: () => store.sessionId(), position: () => store.position(), hasHint: () => store.hint() !== null,
       hintLoading: () => store.hintLoading(), sendListening: (position, seconds) => api.updateListening(store.sessionId(), position, seconds),
       requestHint: position => api.requestHint(store.sessionId(), position), patch: state => patchState(store, state),
@@ -114,7 +115,7 @@ export const DailyRoundStore = signalStore(
     // Les règles de la manche (paliers, points en jeu, reprise, seconde tentative) sont celles de tous les modes : `roundConfigOf`.
     const configOf = (position: number, settings: DailySettings, resumed: ResumedTrack | null): RoundConfig => {
       const slot = store.tracks().find(t => t.position === position);
-      return roundConfigOf({ position, previewUrl: slot?.previewUrl, waveform: { waveform: slot?.waveform ?? null }, settings, resumed, refreshPreviewUrl: () => refreshPreview(position) });
+      return roundConfigOf({ position, previewUrl: slot?.previewUrl, waveform: { waveform: slot?.waveform ?? null }, settings, resumed, deviceListenedSeconds: sync.unreceivedSeconds(position), refreshPreviewUrl: () => refreshPreview(position) });
     };
 
     /** Lance la manche d'un morceau. Appelé après un clic du joueur, jamais autrement. */
@@ -153,6 +154,7 @@ export const DailyRoundStore = signalStore(
     /** La partie est finie ou abandonnée ailleurs, ou ici : plus rien à jouer, la manche et son son s'arrêtent. */
     const end = () => {
       round.reset();
+      sync.closed();
       patchState(store, { phase: 'ended' });
     };
 
@@ -290,6 +292,7 @@ export const DailyRoundStore = signalStore(
             artist: submission.artist,
             title: submission.title,
           });
+          sync.answered(submission.trackId, submission.listenedSeconds);
           applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);
           return 'playing';
         } catch (error) {
