@@ -185,7 +185,7 @@ public sealed class ChallengeTrack
     /// <summary>Avec <see cref="Substitution"/> : l'identifiant Deezer du titre remplacé (le premier, si le remplaçant a lui-même été remplacé).</summary>
     public long? SubstitutedFromTrackId { get; private set; }
 
-    private static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
+    internal static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
 }
 
 /// <summary>Le lien d'un défi : huit caractères sans ambiguïté (ni 0/O ni 1/I/L), tirés au hasard.</summary>
@@ -305,10 +305,10 @@ public interface IChallengeStore
 
     /// <summary>
     /// Échange, dans ce défi déjà envoyé, chaque titre muet qui a une version jouable contre elle (identifiant, artiste, titre, pochette vidée, type du remplacement, date de muet effacée).
-    /// **Rien ne change si une partie est en cours sur ce défi** (une partie en cours ne change jamais de morceau), ni pour un remplaçant déjà dans le défi. Rend le nombre de titres échangés.
+    /// **Rien ne change si une partie est en cours sur ce défi** (une partie en cours ne change jamais de morceau), ni pour un remplaçant déjà dans le défi. Rend les identifiants des titres échangés (les autres restent dans le défi).
     /// Écriture immédiate.
     /// </summary>
-    Task<int> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct);
+    Task<IReadOnlySet<long>> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct);
 
     /// <summary>Renomme tous les défis de ce créateur sur cette playlist (le nom est cosmétique : aucun morceau ne change). Écriture immédiate.</summary>
     Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct);

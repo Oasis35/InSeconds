@@ -9,14 +9,27 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence;
 /// </summary>
 internal static class PlaylistSubstitutions
 {
-    /// <summary>Le remplaçant tel que le tirage le lit : pas de pochette (le remplacement n'en garde aucune, piège 47), titre affiché nettoyé.</summary>
-    public static PlaylistTrack ToTrack(SubstitutionInfo info) =>
-        new(info.ReplacementDeezerTrackId, info.ReplacementArtist, info.ReplacementTitle, TrackTitles.CleanDisplayTitle(info.ReplacementTitle), null,
-            new TrackSubstitution(info.OriginalDeezerTrackId, info.Kind));
+    /// <summary>
+    /// Les morceaux avec leurs remplaçants à la place des originaux (même rang). **Le natif gagne** : un remplaçant déjà dans la liste n'est pas ajouté une seconde fois (ni
+    /// marqué), l'original est simplement retiré ; le premier d'un identifiant est gardé.
+    /// </summary>
+    public static List<PlaylistTrack> Replace(IReadOnlyList<PlaylistTrack> tracks, IReadOnlyDictionary<long, SubstitutionInfo> applied)
+    {
+        var seen = tracks.Where(t => !applied.ContainsKey(t.DeezerTrackId)).Select(t => t.DeezerTrackId).ToHashSet();
+        List<PlaylistTrack> result = [];
+        foreach (var track in tracks)
+        {
+            if (!applied.TryGetValue(track.DeezerTrackId, out var info))
+            {
+                if (result.All(t => t.DeezerTrackId != track.DeezerTrackId))
+                    result.Add(track);
+            }
+            else if (seen.Add(info.ReplacementDeezerTrackId))
+                result.Add(info.ToPlaylistTrack());
+        }
 
-    /// <summary>Les morceaux avec leurs remplaçants à la place des originaux (même rang), le premier d'un identifiant gardé.</summary>
-    public static List<PlaylistTrack> Replace(IReadOnlyList<PlaylistTrack> tracks, IReadOnlyDictionary<long, SubstitutionInfo> applied) =>
-        [.. tracks.Select(t => applied.TryGetValue(t.DeezerTrackId, out var info) ? ToTrack(info) : t).DistinctBy(t => t.DeezerTrackId)];
+        return result;
+    }
 
     /// <summary>Le contenu d'une playlist convertie (Spotify) après remplacement de ses morceaux ; les perdus ne changent pas (ils n'ont pas d'identifiant Deezer).</summary>
     public static async Task<PlaylistContent> ApplyAsync(PlaylistContent content, ITrackSubstitutions substitutions, CancellationToken ct)

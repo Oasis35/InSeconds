@@ -27,7 +27,7 @@ public static class PoolSubstitutions
 
         return [.. silent
             .Where(a => applied.ContainsKey(a.DeezerTrackId))
-            .Select(a => ToTrack(applied[a.DeezerTrackId]))
+            .Select(a => applied[a.DeezerTrackId].ToPlaylistTrack())
             .DistinctBy(t => t.DeezerTrackId)];
     }
 
@@ -42,9 +42,4 @@ public static class PoolSubstitutions
 
     public static SubstitutionOrigin OriginOf(Challenge challenge) =>
         challenge.HandMade ? SubstitutionOrigin.HandMade : challenge.OriginReference is not null ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.DeezerPlaylist;
-
-    /// <summary>Le remplaçant tel que le tirage le lit. Pas de pochette : le remplacement n'en garde aucune (piège 47).</summary>
-    public static PlaylistTrack ToTrack(SubstitutionInfo info) =>
-        new(info.ReplacementDeezerTrackId, info.ReplacementArtist, info.ReplacementTitle, TrackTitles.CleanDisplayTitle(info.ReplacementTitle), null,
-            new TrackSubstitution(info.OriginalDeezerTrackId, info.Kind));
 }

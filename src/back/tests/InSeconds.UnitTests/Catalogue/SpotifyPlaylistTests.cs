@@ -466,6 +466,24 @@ public class SpotifyPlaylistTests
     }
 
     [Fact]
+    public async Task Substitution_UnRemplacantDejaDansLaListe_NEstPasAjouteDeuxFois_LeNatifGagne()
+    {
+        var store = new MemoryCacheStore();
+        var search = new FakeSearch(AnswerAll);
+        var raw = Assert.IsType<PlaylistReading.Found>(await CachedSource(Playlist(4), search, store, out _).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+        var victim = raw.Tracks[0].DeezerTrackId;
+        var native = raw.Tracks[2].DeezerTrackId;
+
+        var replaced = Assert.IsType<PlaylistReading.Found>(
+            await CachedSource(Playlist(4), search, store, out _, new OneSubstitution(victim, native)).ReadAsync(Id, 100, CancellationToken.None)).Playlist;
+
+        // L'original disparaît, le natif garde sa place et reste sans marqueur : un titre n'apparaît qu'une fois.
+        Assert.Equal(3, replaced.Tracks.Count);
+        Assert.Single(replaced.Tracks, t => t.DeezerTrackId == native);
+        Assert.All(replaced.Tracks, t => Assert.Null(t.Substitution));
+    }
+
+    [Fact]
     public async Task Substitution_LeTirageSansAttendre_Applique_LaDerniereListeMemePerimee()
     {
         var store = new MemoryCacheStore();

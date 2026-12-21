@@ -231,36 +231,39 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
             await mine.Where(t => playableIds.Contains(t.DeezerTrackId) && t.SilentNotedAt != null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
     }
 
-    public async Task<int> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct)
+    public async Task<IReadOnlySet<long>> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct)
     {
         if (substitutions.Count == 0 || await db.Set<PlaySession>().AnyAsync(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending, ct))
-            return 0;
+            return new HashSet<long>();
 
         var present = await db.Set<ChallengeTrack>().Where(t => t.ChallengeId == challengeId).Select(t => t.DeezerTrackId).ToListAsync(ct);
         var presentIds = present.ToHashSet();
-        var swapped = 0;
+        var swapped = new HashSet<long>();
         foreach (var info in substitutions.Where(s => presentIds.Contains(s.OriginalDeezerTrackId) && !presentIds.Contains(s.ReplacementDeezerTrackId)))
         {
             var original = info.OriginalDeezerTrackId;
             var title = TrackTitles.CleanDisplayTitle(info.ReplacementTitle);
-            var rows = await db.Set<ChallengeTrack>().Where(t => t.ChallengeId == challengeId && t.DeezerTrackId == original).ExecuteUpdateAsync(
+            // La garde « aucune partie en cours » est dans l'UPDATE même : une partie démarrée entre la vérification et l'écriture ne voit jamais son morceau changer.
+            var rows = await db.Set<ChallengeTrack>()
+                .Where(t => t.ChallengeId == challengeId && t.DeezerTrackId == original
+                    && !db.Set<PlaySession>().Any(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending))
+                .ExecuteUpdateAsync(
                 s => s.SetProperty(t => t.DeezerTrackId, info.ReplacementDeezerTrackId)
-                    .SetProperty(t => t.Artist, Truncate(info.ReplacementArtist))
-                    .SetProperty(t => t.Title, Truncate(info.ReplacementTitle))
-                    .SetProperty(t => t.DisplayTitle, Truncate(title))
+                    .SetProperty(t => t.Artist, ChallengeTrack.Cut(info.ReplacementArtist, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.Title, ChallengeTrack.Cut(info.ReplacementTitle, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.DisplayTitle, ChallengeTrack.Cut(title, ChallengeTrack.TextLength))
                     .SetProperty(t => t.CoverUrl, (string?)null)
                     .SetProperty(t => t.Substitution, (SubstitutionKind?)info.Kind)
                     .SetProperty(t => t.SubstitutedFromTrackId, t => t.SubstitutedFromTrackId ?? original)
                     .SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
-            swapped += rows;
+            if (rows > 0)
+                swapped.Add(original);
             presentIds.Remove(original);
             presentIds.Add(info.ReplacementDeezerTrackId);
         }
 
         return swapped;
     }
-
-    private static string Truncate(string text) => text.Length > ChallengeTrack.TextLength ? text[..ChallengeTrack.TextLength] : text;
 
     public async Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct) =>
         await db.Set<Challenge>().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId).ExecuteUpdateAsync(s => s.SetProperty(c => c.PlaylistTitle, title), ct);

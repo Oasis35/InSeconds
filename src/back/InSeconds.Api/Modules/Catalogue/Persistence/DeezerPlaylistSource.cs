@@ -177,7 +177,7 @@ public sealed class DeezerPlaylistSource(
         var present = replaced.Select(t => t.DeezerTrackId).ToHashSet();
         replaced.AddRange(silent
             .Where(t => applied.ContainsKey(t.DeezerTrackId))
-            .Select(t => PlaylistSubstitutions.ToTrack(applied[t.DeezerTrackId]))
+            .Select(t => applied[t.DeezerTrackId].ToPlaylistTrack())
             .Where(t => present.Add(t.DeezerTrackId)));
         return content with { Tracks = replaced, Silent = [.. silent.Where(t => !applied.ContainsKey(t.DeezerTrackId))] };
     }

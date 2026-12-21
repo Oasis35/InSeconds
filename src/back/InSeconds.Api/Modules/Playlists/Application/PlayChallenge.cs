@@ -118,8 +118,11 @@ public static class SilentPreviews
         if (silent.Count > 0)
         {
             var applied = await substitutions.ApplyAsync(silent, ct);
-            if (applied.Count > 0 && await challenges.SubstituteTracksAsync(challenge.Id, [.. applied.Values], ct) > 0)
-                silent = [.. silent.Where(id => !applied.ContainsKey(id))];
+            // Seuls les titres réellement échangés sortent des muets : les autres (partie en cours, remplaçant déjà dans le défi) restent notés et marqués. La réponse de cet appel
+            // porte encore l'ancien identifiant (emplacement vide pour ce titre, une seule fois) : une partie en cours ne change jamais de morceau, les suivants entendent le remplaçant.
+            var swapped = applied.Count > 0 ? await challenges.SubstituteTracksAsync(challenge.Id, [.. applied.Values], ct) : new HashSet<long>();
+            if (swapped.Count > 0)
+                silent = [.. silent.Where(id => !swapped.Contains(id))];
         }
 
         // Le défi lui-même porte la date, pour toute source : c'est ce qui permet de prévenir le créateur d'un titre muet dans un défi envoyé.

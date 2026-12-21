@@ -28,6 +28,17 @@ public enum SubstitutionOrigin
 public sealed record SubstitutionInfo(
     long OriginalDeezerTrackId, long ReplacementDeezerTrackId, SubstitutionKind Kind, string ReplacementArtist, string ReplacementTitle, long? ReplacementAlbumId, int? ReplacementDurationSeconds);
 
+public static class SubstitutionInfoExtensions
+{
+    /// <summary>
+    /// Le remplaçant tel que le tirage le lit : titre affiché nettoyé, **pas de pochette** (le remplacement n'en garde aucune, piège 47), avec son marqueur. Le seul endroit
+    /// qui construit un morceau de remplacement : Catalogue (listes lues) et Playlists (pools stockés) s'en servent.
+    /// </summary>
+    public static PlaylistTrack ToPlaylistTrack(this SubstitutionInfo info) =>
+        new(info.ReplacementDeezerTrackId, info.ReplacementArtist, info.ReplacementTitle, TrackTitles.CleanDisplayTitle(info.ReplacementTitle), null,
+            new TrackSubstitution(info.OriginalDeezerTrackId, info.Kind));
+}
+
 /// <summary>Un titre muet dont on cherche une version jouable. <paramref name="Isrc"/> : facultatif (Spotify n'en donne pas).</summary>
 public sealed record SubstitutionRequest(long OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null);
 
