@@ -107,6 +107,9 @@ public interface IPoolAdditionStore
     /// <summary>Combien de morceaux jouables (ou jamais vérifiés) et muets ce créateur a dans le pool de chacune de ses playlists.</summary>
     Task<IReadOnlyDictionary<long, PoolCounts>> CountByPlaylistAsync(Guid creatorId, CancellationToken ct);
 
+    /// <summary>Pour chaque playlist de ce créateur qui a au moins un morceau muet dans son pool : les identifiants des morceaux qui se tirent et ceux des muets (de quoi voir lesquels ont une version jouable).</summary>
+    Task<IReadOnlyDictionary<long, PoolMembers>> ListPoolsWithSilentAsync(Guid creatorId, CancellationToken ct);
+
     /// <summary>
     /// Réserve la vérification des extraits du pool de ce créateur sur cette playlist : les morceaux jamais vérifiés ou vérifiés avant <paramref name="staleBefore"/>
     /// sont marqués vérifiés à <paramref name="now"/> d'un coup (une autre ouverture ne les remet pas en file) et leurs identifiants Deezer rendus.
@@ -142,3 +145,6 @@ public enum PreviewState
 
 /// <summary>Le pool d'une playlist : combien de morceaux se tirent (jouables ou jamais vérifiés) et combien sont muets.</summary>
 public sealed record PoolCounts(int Playable, int Silent);
+
+/// <summary>Les identifiants Deezer d'un pool : ceux qui se tirent (jouables ou jamais vérifiés) et les muets.</summary>
+public sealed record PoolMembers(IReadOnlyList<long> Drawable, IReadOnlyList<long> Silent);

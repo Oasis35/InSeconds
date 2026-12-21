@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Infrastructure.RateLimiting;
@@ -42,8 +43,8 @@ public sealed record MyPlaylistsLoaded(
 public static class MyPlaylistsEndpoint
 {
     public static async Task<MyPlaylistsLoaded> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, PlaylistsRules rules,
-        PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
+        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
+        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
@@ -68,7 +69,8 @@ public static class MyPlaylistsEndpoint
         var spotifyIds = rows.Where(r => r.Kind == "spotify").Select(r => r.PlaylistId).ToHashSet();
         var poolChecks = await PoolPreviewChecks.ClaimAsync(playerId, poolIds, rules.RefreshOnOpenMax, pool, rules, backlog, time, ct, spotifyIds);
 
-        var poolCounts = await pool.CountByPlaylistAsync(playerId, ct);
+        // Les muets qui ont une version jouable n'en sont plus : « Que faire ? » ne compte que ce qui reste sans solution.
+        var poolCounts = await PoolSubstitutions.AdjustCountsAsync(await pool.CountByPlaylistAsync(playerId, ct), playerId, pool, substitutions, ct);
 
         return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts);
     }
