@@ -243,15 +243,17 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(first, second);
     }
 
+    // Les dates en dur de ces tests sont lues contre l'horloge simulée de l'API (`CatalogueApi.Start`, le 5 octobre 2026), jamais contre l'horloge réelle : la purge
+    // retire ce qui est plus vieux que 730 jours avant elle, soit avant le 5 octobre 2024. Aucun de ces tests ne vieillit avec la date du jour.
     [Fact]
     public async Task LaPurge_SupprimeLesActifsDormants_GardeLesRecentsEtLesRefuses()
     {
         await _app.Api.ExecuteAsync("""
             INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
             VALUES
-              (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01'),
+              (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2024-01-01', '2024-01-01'),
               (2, 'A', 'T', 12, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-10-01'),
-              (3, 'A', 'T', 13, 'A', 'T', 2, 1, 1, '2025-01-01', '2025-01-01')
+              (3, 'A', 'T', 13, 'A', 'T', 2, 1, 1, '2023-01-01', '2023-01-01')
             """);
 
         var purged = await InScope(sp => sp.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeDormantSubstitutions(), Ct));
@@ -277,11 +279,25 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ParDefaut_UnRemplacementLuIlYADeuxMoisNEstPasPurge_LaConservationEstDeDeuxAns()
+    {
+        Assert.Equal(730, new SubstitutionOptions().EffectiveDormantDays);
+        await _app.Api.ExecuteAsync("""
+            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
+            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2025-01-01', '2025-01-01')
+            """);
+
+        var purged = await InScope(sp => sp.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeDormantSubstitutions(), Ct));
+
+        Assert.Equal(0, purged);
+    }
+
+    [Fact]
     public async Task LaTacheDeNuit_PurgeLesDormants_EtLeDitDansSonCompteRendu()
     {
         await _app.Api.ExecuteAsync("""
             INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
-            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01')
+            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2024-01-01', '2024-01-01')
             """);
 
         var report = await InScope(async sp =>
@@ -297,7 +313,7 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
         await StartAsync(enabled: false);
         await _app.Api.ExecuteAsync("""
             INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
-            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2026-01-01', '2026-01-01')
+            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2024-01-01', '2024-01-01')
             """);
 
         var purged = await InScope(sp => sp.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeDormantSubstitutions(), Ct));
