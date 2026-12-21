@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
@@ -109,7 +109,7 @@ import { injectDetailParam } from '../detail/detail-param';
     }
   `,
 })
-export class SubstitutionsPage {
+export class SubstitutionsPage implements OnInit {
   private readonly catalogue = inject(CatalogueApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -137,6 +137,9 @@ export class SubstitutionsPage {
   constructor() {
     const page = Number(this.route.snapshot.queryParamMap.get('page'));
     if (Number.isInteger(page) && page >= 1) this.page.set(page - 1);
+  }
+
+  ngOnInit(): void {
     void this.load();
   }
 
