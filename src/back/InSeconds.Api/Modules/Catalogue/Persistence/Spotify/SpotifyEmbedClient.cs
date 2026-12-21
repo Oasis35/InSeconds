@@ -63,6 +63,9 @@ public sealed class SpotifyOptions
 public interface ISpotifyPlaylists
 {
     Task<SpotifyLookup> ReadAsync(string playlistId, CancellationToken ct);
+
+    /// <summary>Relit la page **sans passer par la mémoire** (une vérification dit l'état d'aujourd'hui) ; par défaut, une lecture ordinaire.</summary>
+    Task<SpotifyLookup> ReadFreshAsync(string playlistId, CancellationToken ct) => ReadAsync(playlistId, ct);
 }
 
 /// <summary>
@@ -89,6 +92,12 @@ public sealed partial class SpotifyEmbedClient(HttpClient http, DeezerCache cach
         if (cache.Memory.TryGetValue(key, out SpotifyPlaylist? cached) && cached is not null)
             return new SpotifyLookup.Found(cached);
 
+        return await ReadFreshAsync(playlistId, ct);
+    }
+
+    public async Task<SpotifyLookup> ReadFreshAsync(string playlistId, CancellationToken ct)
+    {
+        var key = $"spotify:playlist:{playlistId}";
         var lookup = await FetchAsync(playlistId, ct);
         if (lookup is SpotifyLookup.Found found)
         {

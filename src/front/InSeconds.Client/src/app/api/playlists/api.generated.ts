@@ -1791,6 +1791,8 @@ export interface MyPlaylistResponse {
     seenTracks?: number;
     playableTracks?: number | undefined;
     newTracks?: number | undefined;
+    currentPlayableTracks?: number | undefined;
+    silentTracks?: number | undefined;
 
     [key: string]: any;
 }

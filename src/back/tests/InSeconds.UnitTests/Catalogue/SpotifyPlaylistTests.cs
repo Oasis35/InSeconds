@@ -125,7 +125,7 @@ public class SpotifyPlaylistTests
     [InlineData("Around the World - Remastered 2019", "Daft Punk, Autre", "Daft Punk Around the World")]
     [InlineData("Cœur (feat. X) [Radio Edit]", "Étienne Daho", "Étienne Daho Cœur")]
     public void Matching_TheQueryIsTheFirstArtistAndTheCleanTitle(string title, string artist, string expected) =>
-        Assert.Equal(expected, SpotifyMatching.Query(new SpotifyTrack(artist, title)));
+        Assert.Equal(expected, DeezerMatching.Query(new SourceTrack(artist, title)));
 
     private static DeezerTrack Deezer(long id, string artist, string title, string? preview = "https://cdn/x.mp3") =>
         new(id, artist, title, preview, "abc", null, null, null);
@@ -133,29 +133,29 @@ public class SpotifyPlaylistTests
     [Fact]
     public void Matching_ForgivesEditionsAccentsAndCase_ButNotAnotherSong()
     {
-        var wanted = new SpotifyTrack("Beyoncé", "Halo - Radio Edit");
+        var wanted = new SourceTrack("Beyoncé", "Halo - Radio Edit");
         var candidates = new[] { Deezer(1, "Beyonce", "Halo (Live)", null), Deezer(2, "Autre", "Halo"), Deezer(3, "BEYONCÉ", "Halo (Radio Edit)"), Deezer(4, "Beyoncé", "Haloween") };
 
-        Assert.Equal(3, SpotifyMatching.Pick(wanted, candidates)?.DeezerTrackId);
-        Assert.Null(SpotifyMatching.Pick(wanted, [Deezer(5, "Beyoncé", "Haloween"), Deezer(6, "Autre", "Halo")]));
+        Assert.Equal(3, DeezerMatching.Pick(wanted, candidates)?.DeezerTrackId);
+        Assert.Null(DeezerMatching.Pick(wanted, [Deezer(5, "Beyoncé", "Haloween"), Deezer(6, "Autre", "Halo")]));
     }
 
     [Fact]
     public void Matching_PrefersTheExactTitle_AndAnArtistWithoutLettersNeverMatchesEveryone()
     {
-        var wanted = new SpotifyTrack("Artiste", "Love");
+        var wanted = new SourceTrack("Artiste", "Love");
 
-        Assert.Equal(2, SpotifyMatching.Pick(wanted, [Deezer(1, "Artiste", "Love Story"), Deezer(2, "Artiste", "Love")])?.DeezerTrackId);
-        Assert.Null(SpotifyMatching.Pick(new SpotifyTrack("!!!", "Love"), [Deezer(3, "Quelqu'un", "Love")]));
+        Assert.Equal(2, DeezerMatching.Pick(wanted, [Deezer(1, "Artiste", "Love Story"), Deezer(2, "Artiste", "Love")])?.DeezerTrackId);
+        Assert.Null(DeezerMatching.Pick(new SourceTrack("!!!", "Love"), [Deezer(3, "Quelqu'un", "Love")]));
     }
 
     [Fact]
     public void Matching_ATrackWithoutAPreview_IsNeverPicked() =>
-        Assert.Null(SpotifyMatching.Pick(new SpotifyTrack("A", "B"), [Deezer(1, "A", "B", null)]));
+        Assert.Null(DeezerMatching.Pick(new SourceTrack("A", "B"), [Deezer(1, "A", "B", null)]));
 
     [Fact]
     public void Matching_AFeaturedArtistListedFirstByDeezer_StillMatches() =>
-        Assert.Equal(1, SpotifyMatching.Pick(new SpotifyTrack("Daft Punk, Pharrell Williams", "Get Lucky"), [Deezer(1, "Daft Punk", "Get Lucky")])?.DeezerTrackId);
+        Assert.Equal(1, DeezerMatching.Pick(new SourceTrack("Daft Punk, Pharrell Williams", "Get Lucky"), [Deezer(1, "Daft Punk", "Get Lucky")])?.DeezerTrackId);
 
     private sealed class FakeSpotify(SpotifyLookup reply) : ISpotifyPlaylists
     {
@@ -328,7 +328,7 @@ public class SpotifyPlaylistTests
             new EmptyLists(),
             new CachedTrackSearch(deezerSearch, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoMetadata(), new NoShortLinks(), new NoPreviews(),
             new FixedOptionsMonitor<CatalogueOptions>(new CatalogueOptions()));
-        var router = new PlaylistSourceRouter(deezer, spotifySource);
+        var router = new PlaylistSourceRouter([spotifySource, deezer], deezer);
 
         var fromSpotify = await router.ReadAsync("https://open.spotify.com/playlist/" + Id + "?si=x", 100, CancellationToken.None);
         var notAPlaylist = await router.ReadAsync("https://open.spotify.com/album/" + Id, 100, CancellationToken.None);
@@ -363,4 +363,36 @@ public class SpotifyPlaylistTests
     {
         public Task<TrackMetadataLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct = default) => Task.FromResult<TrackMetadataLookup>(new TrackMetadataLookup.NotFound());
     }
+
+    [Fact]
+    public async Task Check_UneSeuleLectureDePage_RendLaTailleEtUneEmpreinteQuiChangeQuandUnMorceauChange()
+    {
+        var search = new FakeSearch(_ => throw new InvalidOperationException("Une vérification ne cherche jamais chez Deezer."));
+        var same = await Source(Playlist(5), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None);
+        var again = await Source(Playlist(5), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None);
+        var other = await Source(Playlist(6), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None);
+
+        var first = Assert.IsType<PlaylistCheck.Found>(same);
+        Assert.Equal(5, first.AnnouncedTracks);
+        Assert.Equal(Assert.IsType<PlaylistCheck.Found>(again).Checksum, first.Checksum);
+        Assert.NotEqual(Assert.IsType<PlaylistCheck.Found>(other).Checksum, first.Checksum);
+        Assert.Equal(0, search.Calls);
+    }
+
+    [Fact]
+    public async Task Check_PageIllisible_OuIntrouvable_NeConclutPasPareil_Piege16()
+    {
+        var search = new FakeSearch(_ => new SearchLookup.Found([]));
+
+        Assert.IsType<PlaylistCheck.Unavailable>(await Source(new SpotifyLookup.Unavailable(), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None));
+        Assert.IsType<PlaylistCheck.NotFound>(await Source(new SpotifyLookup.NotFound(), search, out _).CheckAsync(1, "https://open.spotify.com/playlist/" + Id, CancellationToken.None));
+        Assert.IsType<PlaylistCheck.Unavailable>(await Source(Playlist(2), search, out _).CheckAsync(1, null, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("37i9dQZF1DX8a1tdzq5tbM")]
+    [InlineData("0000000000000000000000")]
+    [InlineData("zzzzzzzzzzzzzzzzzzzzzz")]
+    public void StableId_EstToujoursNegatif_JamaisCeluiD_UnePlaylistDeezer(string spotifyId) =>
+        Assert.True(SpotifyPlaylistLink.StableId(spotifyId) < 0);
 }

@@ -256,7 +256,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
                 return new MyPlaylistRow(
                     g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity,
-                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks);
+                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks, latest.OriginReference);
             })
             .OrderByDescending(r => r.LastActivityAt)];
     }
@@ -361,6 +361,12 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
     }
 
     public void Add(PoolAddition addition) => db.Set<PoolAddition>().Add(addition);
+
+    public async Task<IReadOnlyDictionary<long, PoolCounts>> CountByPlaylistAsync(Guid creatorId, CancellationToken ct) =>
+        await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == creatorId)
+            .GroupBy(a => a.PlaylistId)
+            .Select(g => new { PlaylistId = g.Key, Playable = g.Count(a => a.PreviewState != PreviewState.Silent), Silent = g.Count(a => a.PreviewState == PreviewState.Silent) })
+            .ToDictionaryAsync(x => x.PlaylistId, x => new PoolCounts(x.Playable, x.Silent), ct);
 
     // Une seule instruction : les morceaux jamais vérifiés ou vérifiés avant la limite sont réservés d'un coup (FOR UPDATE SKIP LOCKED : une autre ouverture ne les prend pas).
     public async Task<IReadOnlyList<long>> ClaimPreviewChecksAsync(Guid creatorId, long playlistId, DateTimeOffset staleBefore, DateTimeOffset now, CancellationToken ct) =>
