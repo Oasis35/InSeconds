@@ -48,7 +48,12 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
           {{ (count === 1 ? 'playlists.mine.fresh.one' : 'playlists.mine.fresh.other') | translate: { count: count } }}
         </span>
       }
-      @if (silentChip() && flagSilent() && state() === 'ready') {
+      @if (sentSilent() > 0 && state() === 'ready') {
+        <button type="button" class="mt-1 mr-1.5 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"
+                style="color:var(--color-warn);border:1px solid var(--color-warn);background:transparent"
+                [attr.aria-label]="'playlists.mine.sentSilentHelp' | translate"
+                data-testid="row-sent-silent" (click)="sentSilentExplained.emit()">⚠&#xFE0E; {{ (sentSilent() === 1 ? 'playlists.mine.sentSilentOne' : 'playlists.mine.sentSilentOther') | translate: { count: sentSilent() } }}</button>
+      } @else if (silentChip() && flagSilent() && state() === 'ready') {
         <button type="button" class="mt-1 mr-1.5 inline-flex min-h-10 items-center rounded-[10px] px-2.5 text-xs font-semibold"
                 style="color:var(--color-warn);border:1px solid var(--color-warn);background:transparent"
                 [attr.aria-label]="'playlists.mine.silentHelp' | translate: { count: silentText() }"
@@ -108,11 +113,15 @@ export class PlaylistRowComponent {
   readonly silent = input<number | null>(null);
   /** Montrer la pastille ambre des titres sans extrait (l'écran qui la montre sait aussi l'expliquer). */
   readonly silentChip = input(false);
+  /** Les titres du dernier défi envoyé qui n'ont plus d'extrait : la pastille ambre « sautés chez tes amis » remplace alors celle des titres muets de la playlist. */
+  readonly sentSilent = input(0);
   /** Le crayon : la liste d'une playlist faite à la main se modifie. */
   readonly editable = input(false);
   readonly played = output<void>();
   /** Un appui sur le crayon : l'écran ouvre la modification de la liste. */
   readonly edited = output<void>();
+  /** Un appui sur la pastille des titres sautés : l'écran propose un nouveau tirage (ou de modifier la liste). */
+  readonly sentSilentExplained = output<void>();
   /** Un appui sur la pastille ambre : l'écran explique que ces titres ne sont jamais tirés. */
   readonly silentExplained = output<void>();
   /** Un appui sur la pastille ⚠ : l'écran explique pourquoi seuls les premiers titres sont lus. */

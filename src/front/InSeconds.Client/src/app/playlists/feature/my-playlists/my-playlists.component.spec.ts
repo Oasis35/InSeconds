@@ -19,6 +19,7 @@ describe('MyPlaylistsComponent', () => {
   let opened: unknown[];
   let sheets: unknown[];
   let answer: boolean | undefined;
+  let sheetAnswer: string | undefined;
 
   function render(playlists: MyPlaylist[], alerts: GroupAlert[] = [], initialTab: 'playlists' | 'groups' = 'playlists', seen: string | null = null) {
     api = new FakePlaylistsApi();
@@ -27,7 +28,8 @@ describe('MyPlaylistsComponent', () => {
     opened = [];
     sheets = [];
     answer = true;
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(undefined) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    sheetAnswer = undefined;
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(sheetAnswer) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(MyPlaylistsComponent);
     fixture.componentRef.setInput('playlists', playlists);
@@ -66,6 +68,34 @@ describe('MyPlaylistsComponent', () => {
     pencils[0].click();
     await settle();
 
+    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
+  });
+
+  it('la pastille des titres sautés ouvre le panneau, et « Tirer 5 autres » relance un tirage', async () => {
+    const [playlist] = many(1);
+    const { el, settle } = render([{ ...playlist, sentSilentTracks: 2 }]);
+    sheetAnswer = 'redraw';
+
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
+
+    expect(sheets).toEqual([{ count: 2, hand: false }]);
+    expect(api.calls).toEqual(['redraw:C1']);
+  });
+
+  it('« Modifier la playlist » ouvre l\'édition d\'une playlist à la main ; fermer le panneau sans choisir ne fait rien', async () => {
+    const [playlist] = many(1);
+    const { el, settle, navigate } = render([{ ...playlist, kind: 'hand', code: 'HAND1', sentSilentTracks: 1 }]);
+
+    sheetAnswer = undefined;
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(api.calls).toEqual([]);
+
+    sheetAnswer = 'edit';
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
     expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
   });
 

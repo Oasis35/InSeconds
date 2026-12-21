@@ -174,4 +174,23 @@ describe('PlaylistRowComponent', () => {
 
     expect(edited).toBe(1);
   });
+
+  it('la pastille des titres sautés chez les amis remplace celle des titres muets et s\'explique à l\'appui', () => {
+    const { fixture, el } = render({ kind: 'deezer', silent: 40, announced: 100, silentChip: true });
+    expect(el.querySelector('[data-testid="row-silent"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('sentSilent', 2);
+    fixture.detectChanges();
+    let explained = 0;
+    fixture.componentInstance.sentSilentExplained.subscribe(() => explained++);
+    el.querySelector<HTMLButtonElement>('[data-testid="row-sent-silent"]')!.click();
+
+    expect(el.querySelector('[data-testid="row-silent"]')).toBeNull();
+    expect(el.querySelector('[data-testid="row-sent-silent"]')?.textContent).toContain('playlists.mine.sentSilentOther');
+    expect(explained).toBe(1);
+
+    fixture.componentRef.setInput('sentSilent', 0);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="row-sent-silent"]')).toBeNull();
+  });
 });

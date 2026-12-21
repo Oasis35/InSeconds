@@ -131,6 +131,23 @@ describe('PlayEndComponent', () => {
     expect(render({ standing: { rank: 1, total: 3 }, canRedraw: true, creatorScore: 4100 }).q('play-creator-score')).toBeNull();
   });
 
+  it('le créateur est averti des titres passés faute d\'extrait', () => {
+    const { fixture, q } = render({ canRedraw: true, silentCount: 1 });
+    expect(q('play-silent')?.textContent?.trim()).toBe('playlists.end.silentOne');
+
+    fixture.componentRef.setInput('silentCount', 2);
+    fixture.detectChanges();
+    expect(q('play-silent')?.textContent?.trim()).toBe('playlists.end.silentMany');
+
+    fixture.componentRef.setInput('silentCount', 0);
+    fixture.detectChanges();
+    expect(q('play-silent')).toBeNull();
+  });
+
+  it('un ami n\'est jamais averti des titres passés', () => {
+    expect(render({ canRedraw: false, silentCount: 2 }).q('play-silent')).toBeNull();
+  });
+
   it('le créateur lit « 50 / 87 titres vus · ton record » : le record est le plus grand du précédent et de cette partie', () => {
     const { fixture, q } = render({ canRedraw: true, progress: { seenTracks: 50, playableTracks: 87, previousBest: 3850 } });
 
