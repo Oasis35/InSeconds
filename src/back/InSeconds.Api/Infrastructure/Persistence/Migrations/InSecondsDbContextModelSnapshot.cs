@@ -1345,6 +1345,10 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("display_title");
 
+                    b.Property<DateTimeOffset?>("SilentNotedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("silent_noted_at");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
