@@ -1,5 +1,6 @@
-import { effect, untracked } from '@angular/core';
+import { effect, inject, untracked } from '@angular/core';
 import { HintError, HintOutcome, RoundHint } from '../domain/hint';
+import { ListeningMemory } from './listening-memory';
 import { TrackRoundStore } from './track-round.store';
 
 /**
@@ -87,6 +88,8 @@ export function followChosenListening(round: InstanceType<typeof TrackRoundStore
 
 /** Ce que la synchro d'une partie serveur lit de l'état du mode (ses signals) et ce qu'elle y écrit ; les deux stores l'ont tel quel. */
 export interface RoundSyncHost {
+  /** Le nom du mode : il range l'écoute gardée sur l'appareil (`ListeningMemory`). */
+  readonly mode: string;
   readonly isPlaying: () => boolean;
   readonly sessionId: () => number;
   readonly position: () => number;
@@ -99,17 +102,32 @@ export interface RoundSyncHost {
 
 /**
  * L'écoute et les indices d'une partie serveur, la même pour tous les modes : le palier choisi part au serveur (`syncListening`), l'indice se
- * prend au clic (`takeHint`) après que l'écoute est partie. Le mode fournit ses états et ses appels d'API.
+ * prend au clic (`takeHint`) après que l'écoute est partie. Le mode fournit ses états et ses appels d'API. À appeler dans un contexte d'injection.
  */
 export function createRoundSync(host: RoundSyncHost) {
-  const listening = new ListeningReporter(host.sendListening);
+  const memory = inject(ListeningMemory);
+  const listening = new ListeningReporter(async (position, seconds) => {
+    const sessionId = host.sessionId();
+    await host.sendListening(position, seconds);
+    memory.received(host.mode, { sessionId, position, seconds });
+  });
   return {
     /** Un morceau qui démarre : son écoute repart de zéro. */
     forget: (position: number) => listening.forget(position),
 
+    /** L'écoute de ce morceau que le serveur n'a pas reçue (page rechargée hors réseau), pour le plancher de la reprise ; 0 s'il n'y en a pas. */
+    unreceivedSeconds: (position: number) => memory.secondsOf(host.mode, host.sessionId(), position),
+
+    /** Une réponse acceptée porte sa durée : le serveur connaît l'écoute, même si son envoi à part avait échoué. */
+    answered: (position: number, seconds: number) => memory.received(host.mode, { sessionId: host.sessionId(), position, seconds }),
+
+    /** La partie est finie ou abandonnée : l'appareil n'a plus rien à en retenir. */
+    closed: () => memory.forgetGame(host.mode, host.sessionId()),
+
     /** Suit le palier choisi de la manche (appelé par le hook du store, jamais par un composant). */
     syncListening(position: number, seconds: number): void {
       if (!host.isPlaying() || host.sessionId() === 0 || position < 1 || !listening.isNew(position, seconds)) return;
+      memory.remember(host.mode, { sessionId: host.sessionId(), position, seconds });
       listening.report(position, seconds);
     },
 

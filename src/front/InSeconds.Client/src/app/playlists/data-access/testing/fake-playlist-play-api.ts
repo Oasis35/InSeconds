@@ -26,6 +26,8 @@ export class FakePlaylistPlayApi {
   submit: PlaySubmitOutcome | Error = { kind: 'answered', answered: PLAY_ANSWER(1), standing: null };
   hint: HintOutcome = { kind: 'error' };
   abandon = true;
+  /** Vrai : l'écoute n'arrive plus au serveur (hors réseau). */
+  listeningDown = false;
   readonly calls: string[] = [];
 }
 
@@ -35,7 +37,7 @@ export function provideFakePlaylistPlayApi(fake: FakePlaylistPlayApi) {
     useValue: {
       view: (code: string) => { fake.calls.push(`view:${code}`); return Promise.resolve(fake.view); },
       start: (code: string) => { fake.calls.push(`start:${code}`); return Promise.resolve(fake.start); },
-      updateListening: (sessionId: number, position: number, seconds: number) => { fake.calls.push(`listening:${sessionId}:${position}:${seconds}`); return Promise.resolve(); },
+      updateListening: (sessionId: number, position: number, seconds: number) => { fake.calls.push(`listening:${sessionId}:${position}:${seconds}`); return fake.listeningDown ? Promise.reject(new Error('réseau')) : Promise.resolve(); },
       abandon: (sessionId: number) => { fake.calls.push(`abandon:${sessionId}`); return Promise.resolve(fake.abandon); },
       requestHint: (sessionId: number, position: number) => { fake.calls.push(`hint:${sessionId}:${position}`); return Promise.resolve(fake.hint); },
       submitAnswer: (sessionId: number, submission: { trackId: number }) => {

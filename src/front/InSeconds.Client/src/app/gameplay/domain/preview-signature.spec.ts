@@ -15,6 +15,7 @@ describe('signature des adresses d\'extrait', () => {
     expect(isSignatureExpired(at(now - 1000), now)).toBe(true);
     expect(isSignatureExpired(at(now + 60_000), now)).toBe(false);
     expect(isSignatureExpired('https://cdn.example/a.mp3', now)).toBe(false);
+    expect(isSignatureExpired('blob:http://localhost/x', now)).toBe(false);
   });
 
   it('une adresse qui expire dans la marge (ou plus tôt) est à renouveler, pas une adresse encore longue ni sans date', () => {
