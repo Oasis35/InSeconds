@@ -33,7 +33,17 @@ export abstract class AudioPort {
   /** Joue tout l'extrait, depuis le début (après la révélation). */
   abstract playFull(): void;
 
-  /** Coupe le son et revient au repos. */
+  /**
+   * Coupe le son sans rien retirer : le palier est suspendu là où il en est (état `finished`, extrait gardé), et ↺ relit depuis le
+   * début. Appelé quand la page va peut-être se fermer (fenêtre « Quitter ? » du navigateur) : sa boucle d'arrêt est alors figée.
+   * Sans effet hors lecture, et une demande gardée pendant le chargement est abandonnée.
+   */
+  abstract pause(): void;
+
+  /**
+   * Coupe le son, retire l'extrait et revient au repos : la touche lecture du navigateur, à qui elle
+   * revient hors d'une manche, n'a plus rien à relancer.
+   */
   abstract stop(): void;
 
   /**

@@ -35,6 +35,11 @@ public sealed class SubmitAnswerValidator : AbstractValidator<SubmitAnswer>
 /// Ce que la réponse révèle une fois donnée : la correction, les points, le morceau (nom et lien Deezer, jamais envoyés avant), et ce qu'en ont fait les autres.
 /// </summary>
 /// <param name="Completed">C'était le dernier morceau : la partie est terminée, la série et les gels sont à jour.</param>
+/// <param name="NextPreviewUrl">
+/// L'extrait du morceau suivant, donné ici et pas avant (piège 31 sur la même ligne : une adresse mène à l'extrait entier). <c>null</c> : c'était le
+/// dernier morceau, une seconde tentative, ou Deezer n'a pas répondu (le front la redemande à la reprise de la partie) ; vide : Deezer n'a pas
+/// d'extrait pour lui, le joueur passera le morceau.
+/// </param>
 /// <param name="Retry">
 /// La réponse n'est pas complète et le joueur a droit à **une** seconde tentative, définitive : rien n'est enregistré ni révélé. Seuls
 /// <c>ArtistCorrect</c> et <c>TitleCorrect</c> disent ce qui est trouvé (pour que le joueur ne change pas ce qui était juste, piège 51) ; tous les
@@ -53,7 +58,8 @@ public sealed record SubmitAnswerResponse(
     IReadOnlyList<GuessBucketResponse> GuessTimeDistribution,
     int NotFoundCount,
     bool Completed,
-    bool Retry = false)
+    bool Retry = false,
+    string? NextPreviewUrl = null)
 {
     /// <summary>La réponse « retente » : ce qui est trouvé (artiste, titre), aucun morceau, aucun point (piège 51).</summary>
     public static SubmitAnswerResponse RetryOffered(decimal listenedSeconds, bool artistCorrect, bool titleCorrect) =>
@@ -107,6 +113,8 @@ public static class SubmitAnswerEndpoint
         AnswerAttempt attempt,
         IDailyStore store,
         IDailyQueries queries,
+        ITrackDirectory directory,
+        ITrackPreviews previews,
         IPlayerDirectory players,
         DailyRules rules,
         IAnswerMatcher matcher,
@@ -150,11 +158,26 @@ public static class SubmitAnswerEndpoint
         }
 
         var stats = TrackAnswerStats.Build(prior, outcome, rules.AllowedDurations);
+        var nextPreviewUrl = completed ? null : await NextPreviewUrlAsync(challenge, session.NextPosition, directory, previews, ct);
         return new SubmitAnswerResponse(
             outcome.ArtistCorrect, outcome.TitleCorrect, score, info.Artist, info.DisplayTitle, info.DeezerTrackId, info.CoverUrl, outcome.ListenedSeconds,
             stats.AverageSecondsWhenFound,
             stats.GuessTimeDistribution.Select(b => new GuessBucketResponse(b.Seconds, b.Count)).ToList(),
-            stats.NotFoundCount, completed);
+            stats.NotFoundCount, completed, NextPreviewUrl: nextPreviewUrl);
+    }
+
+    /// <summary>
+    /// L'extrait du morceau qui devient le morceau en cours. Une panne de Deezer ne fait jamais échouer la réponse, déjà notée : `null`, le
+    /// front redemande l'adresse (piège 16).
+    /// </summary>
+    private static async Task<string?> NextPreviewUrlAsync(
+        DailyChallenge challenge, int nextPosition, ITrackDirectory directory, ITrackPreviews previews, CancellationToken ct)
+    {
+        var next = challenge.Tracks.FirstOrDefault(t => t.Position == nextPosition);
+        if (next is null)
+            return null;
+        var infos = await directory.GetAsync([next.TrackId], ct);
+        return PreviewUrls.Of(await previews.GetAsync(infos[next.TrackId], ct));
     }
 
     // Calculée sur la date du défi, jamais sur l'heure de la réponse (piège 18).

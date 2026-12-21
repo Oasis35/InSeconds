@@ -2,10 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { SessionLoader } from '../../account/data-access/session-loader';
 import { FakeAudioPort, provideFakeAudio } from '../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-access/testing/fake-waveform.port';
+import { listeningKey } from '../../gameplay/data-access/listening-memory';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { provideSoundsAvailable } from '../../core/sound/sound-feature';
 import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
+import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
 import { DailyRoundStore } from './daily-round.store';
 import { HomeStore } from './home.store';
 import { ANSWERED, FakeDailyApi, SESSION, TODAY, provideFakeDailyApi } from './testing/fake-daily-api';
@@ -16,6 +18,7 @@ describe('DailyRoundStore', () => {
   let api: FakeDailyApi;
   let audio: FakeAudioPort;
   let sounds: FakeSoundPort;
+  let storage: MemoryStoragePort;
   let guestCreated: number;
   let store: InstanceType<typeof DailyRoundStore>;
   let home: InstanceType<typeof HomeStore>;
@@ -26,12 +29,20 @@ describe('DailyRoundStore', () => {
     audio = new FakeAudioPort();
     sounds = new FakeSoundPort();
     guestCreated = 0;
+    storage = new MemoryStoragePort();
+    openPage();
+  });
+
+  /** La page qui s'ouvre, ou se recharge : des stores neufs, le même serveur et le même stockage de l'appareil. */
+  function openPage(): void {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideFakeDailyApi(api),
         provideFakeAudio(audio),
         { provide: SoundPort, useValue: sounds },
         provideSoundsAvailable(),
+        { provide: StoragePort, useValue: storage },
         provideFakeWaveform(new FakeWaveformPort()),
         { provide: SessionLoader, useValue: { ensureGuest: async () => { guestCreated++; } } },
         TrackRoundStore,
@@ -42,7 +53,7 @@ describe('DailyRoundStore', () => {
     store = TestBed.inject(DailyRoundStore);
     home = TestBed.inject(HomeStore);
     round = TestBed.inject(TrackRoundStore);
-  });
+  }
 
   const submissionOf = (position: number, seconds = 1): RoundSubmission =>
     ({ trackId: position, listenedSeconds: seconds, wasExtended: false, artist: 'A', title: 'T' });
@@ -189,6 +200,45 @@ describe('DailyRoundStore', () => {
       TestBed.tick();
       await flush();
       expect(api.calls.filter(c => c.startsWith('listening'))).toEqual(['listening 11/1/0.5', 'listening 11/1/1']);
+    });
+
+    it("hors réseau, l'écoute reste due : la page rechargée reprend à ce palier, puis le dit au serveur (piège 35)", async () => {
+      api.listeningDown = true;
+      await startGame();
+      await flush();
+      round.listenMore();
+      TestBed.tick();
+      await flush();
+
+      // La page rechargée : le serveur n'a rien vu de l'écoute, il ne rend aucun morceau en cours.
+      api.listeningDown = false;
+      openPage();
+      api.calls.length = 0;
+      await startGame();
+      await flush();
+
+      expect(round.steps()).toEqual([1, 2, 5]);
+      expect(api.calls).toContain('listening 11/1/1');
+
+      // Le serveur l'a reçue : l'appareil n'a plus rien à retenir.
+      openPage();
+      await startGame();
+      expect(round.steps()).toEqual([0.5, 1, 2, 5]);
+    });
+
+    it.each([
+      ['la réponse acceptée porte la durée', async () => { await store.submit(submissionOf(1)); }],
+      ['la partie est abandonnée', async () => { await store.abandon(); }],
+    ])("l'écoute due ne reste pas sur l'appareil quand %s", async (_, finish) => {
+      api.listeningDown = true;
+      await startGame();
+      await flush();
+      expect(storage.get(listeningKey('daily'))).not.toBeNull();
+
+      await finish();
+
+      expect(storage.get(listeningKey('daily'))).toBeNull();
+      home.stopCountdown();
     });
 
     it("enregistre la réponse, la révèle et additionne les points", async () => {
@@ -368,6 +418,54 @@ describe('DailyRoundStore', () => {
       expect(home.screen()).toBe('done');
       expect(home.gamesPlayed()).toBe(4);
       home.stopCountdown();
+    });
+  });
+
+  describe('l\'extrait d\'un morceau n\'est donné qu\'au moment de le jouer (#983)', () => {
+    it('le morceau suivant se lance avec l\'adresse rendue par la réponse, sans redemande', async () => {
+      await startGame();
+      api.nextPreviewUrl = 'https://cdn.example/suivant.mp3';
+      api.calls.length = 0;
+
+      await store.submit(submissionOf(1));
+      store.nextTrack();
+
+      expect(api.calls).not.toContain('start');
+      expect(audio.calls.some(call => call.startsWith('load https://cdn.example/suivant.mp3'))).toBe(true);
+    });
+
+    it('sans adresse dans la réponse (Deezer n\'a pas répondu), elle se redemande avant de lancer le morceau suivant', async () => {
+      await startGame();
+      api.nextPreviewUrl = null;
+      api.calls.length = 0;
+
+      await store.submit(submissionOf(1));
+      await flush();
+      store.nextTrack();
+      await flush();
+
+      expect(api.calls).toContain('start');
+      expect(audio.calls.some(call => call.startsWith('load https://cdn.example/2.mp3'))).toBe(true);
+    });
+  });
+
+  describe('adresse du morceau suivant introuvable (#983)', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('Deezer ne répond pas : trois essais, puis le morceau se passe comme un morceau sans extrait', async () => {
+      await startGame();
+      api.nextPreviewUrl = null;
+      api.start = new Error('Deezer indisponible');
+      await store.submit(submissionOf(1));
+      await flush();
+      api.calls.length = 0;
+      vi.useFakeTimers();
+
+      store.nextTrack();
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(api.calls.filter(call => call === 'start')).toHaveLength(3);
+      expect(round.round()?.phase).toBe('no-preview');
     });
   });
 

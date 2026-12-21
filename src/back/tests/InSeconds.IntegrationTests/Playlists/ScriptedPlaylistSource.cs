@@ -73,12 +73,17 @@ internal sealed class ScriptedPlaylistSource : IPlaylistSource
 
     public List<long> Checked { get; } = [];
 
+    /// <summary>L'origine passée à chaque vérification (<c>null</c> pour une playlist Deezer), dans l'ordre.</summary>
+    public List<string?> CheckedOrigins { get; } = [];
+
     public List<long> Forgotten { get; } = [];
 
-    public Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct)
+    public Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, string? originReference, CancellationToken ct)
     {
         lock (Checked)
             Checked.Add(deezerPlaylistId);
+        lock (CheckedOrigins)
+            CheckedOrigins.Add(originReference);
         return Task.FromResult(Check);
     }
 

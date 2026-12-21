@@ -2,10 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { SessionLoader } from '../../account/data-access/session-loader';
 import { FakeAudioPort, provideFakeAudio } from '../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-access/testing/fake-waveform.port';
+import { listeningKey } from '../../gameplay/data-access/listening-memory';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { provideSoundsAvailable } from '../../core/sound/sound-feature';
 import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
+import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
 import { PlaylistPlayStore } from './playlist-play.store';
 import { FakePlaylistPlayApi, PLAY_ANSWER, PLAY_CHALLENGE, PLAY_STARTED, provideFakePlaylistPlayApi } from './testing/fake-playlist-play-api';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from './testing/fake-playlists-api';
@@ -17,6 +19,7 @@ describe('PlaylistPlayStore', () => {
   let playlists: FakePlaylistsApi;
   let sounds: FakeSoundPort;
   let guests: number;
+  let storage: MemoryStoragePort;
   let store: InstanceType<typeof PlaylistPlayStore>;
   let round: InstanceType<typeof TrackRoundStore>;
 
@@ -25,17 +28,25 @@ describe('PlaylistPlayStore', () => {
     playlists = new FakePlaylistsApi();
     sounds = new FakeSoundPort();
     guests = 0;
+    storage = new MemoryStoragePort();
+    openPage();
+  });
+
+  /** La page qui s'ouvre, ou se recharge : des stores neufs, le même serveur et le même stockage de l'appareil. */
+  function openPage(): void {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideFakePlaylistPlayApi(api), provideFakePlaylistsApi(playlists), provideFakeAudio(new FakeAudioPort()), provideFakeWaveform(new FakeWaveformPort()),
         { provide: SoundPort, useValue: sounds }, provideSoundsAvailable(),
+        { provide: StoragePort, useValue: storage },
         { provide: SessionLoader, useValue: { ensureGuest: async () => { guests++; } } },
         TrackRoundStore, PlaylistPlayStore,
       ],
     });
     store = TestBed.inject(PlaylistPlayStore);
     round = TestBed.inject(TrackRoundStore);
-  });
+  }
 
   const submissionOf = (position: number): RoundSubmission => ({ trackId: position, listenedSeconds: 1, wasExtended: false, artist: 'A', title: 'T' });
 
@@ -54,6 +65,12 @@ describe('PlaylistPlayStore', () => {
     expect(store.position()).toBe(1);
     expect(store.sessionId()).toBe(7);
     expect(api.calls.filter(c => c.startsWith('view:') || c.startsWith('start:'))).toEqual([]);
+  });
+
+  it('compte les morceaux sans extrait du défi (adresse vide), pour avertir le créateur', () => {
+    store.resume(PLAY_CHALLENGE, { ...PLAY_STARTED, tracks: [{ position: 1, previewUrl: 'https://cdn.example/p1.mp3' }, { position: 2, previewUrl: '' }, { position: 3, previewUrl: '' }] });
+
+    expect(store.silentCount()).toBe(2);
   });
 
   it('reprendre une partie déjà finie rend la fin', () => {
@@ -122,6 +139,47 @@ describe('PlaylistPlayStore', () => {
     expect(store.currentIndex()).toBe(1);
     expect(round.trackId()).toBe(2);
     expect(round.chosenSeconds()).toBeGreaterThanOrEqual(3);
+  });
+
+  it('hors réseau, l\'écoute reste due : la partie reprise repart de ce palier et le dit au serveur (piège 35)', async () => {
+    await store.load('ABCD2345');
+    api.listeningDown = true;
+    await store.begin();
+    TestBed.tick();
+    await flush();
+    const [first, second] = round.steps();
+    round.listenMore();
+    TestBed.tick();
+    await flush();
+    expect(round.chosenSeconds()).toBe(second);
+
+    api.listeningDown = false;
+    openPage();
+    api.calls.length = 0;
+    await store.load('ABCD2345');
+    await store.begin();
+    TestBed.tick();
+    await flush();
+
+    expect(round.steps()[0]).toBe(second);
+    expect(api.calls).toContain(`listening:7:1:${second}`);
+    expect(first).toBeLessThan(second);
+  });
+
+  it.each([
+    ['la réponse acceptée porte la durée', async () => { await store.submit(submissionOf(1)); }],
+    ['la partie est abandonnée', async () => { await store.abandon(); }],
+  ])('l\'écoute due ne reste pas sur l\'appareil quand %s', async (_, finish) => {
+    await store.load('ABCD2345');
+    api.listeningDown = true;
+    await store.begin();
+    TestBed.tick();
+    await flush();
+    expect(storage.get(listeningKey('playlists'))).not.toBeNull();
+
+    await finish();
+
+    expect(storage.get(listeningKey('playlists'))).toBeNull();
   });
 
   it('la réponse corrigée est révélée, compte au total et sonne ; « Morceau suivant » enchaîne puis finit', async () => {

@@ -2,13 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
 import { toAppError } from '../../core/errors/app-error';
-import { CreatedChallenge, LostTrack, SearchHit } from '../domain/challenge';
+import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../domain/challenge';
 import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
 import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
 /** Les refus que l'écran de création connaît : ils deviennent des issues, pas des erreurs. */
-const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found'] as const;
+const REFUSALS = ['not_allowed', 'invalid_playlist', 'playlist_not_found', 'not_enough_tracks', 'limit_reached', 'deezer_unavailable', 'spotify_unavailable', 'challenge_not_found', 'track_not_playable', 'group_not_found', 'group_challenge_active', 'group_challenge_not_found', 'not_a_hand_made_playlist'] as const;
 export type PlaylistsRefusal = (typeof REFUSALS)[number] | 'too_many_requests';
 
 /** Une création ou un nouveau tirage : réussi avec le défi, refusé pour une raison connue, ou en erreur. */
@@ -21,6 +21,9 @@ export type CreateOutcome =
 export type SearchOutcome =
   | { readonly kind: 'ok'; readonly hits: readonly SearchHit[] }
   | { readonly kind: 'deezer_unavailable' | 'too_many_requests' | 'error' };
+
+/** L'enregistrement de la liste d'une playlist faite à la main : réussi, refusé pour une raison connue, ou en erreur. */
+export type EditOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
 
 /** L'ajout d'un morceau retrouvé au pool : réussi, ou refusé pour une raison que l'écran dit. */
 export type AddOutcome = { readonly kind: 'ok' | 'track_not_playable' | 'additions_limit_reached' | 'deezer_unavailable' | 'too_many_requests' | 'error' };
@@ -44,6 +47,27 @@ export class PlaylistsApi {
   createHandMade(title: string, deezerTrackIds: readonly number[]): Promise<CreateOutcome> {
     const name = title.trim();
     return this.write(() => firstValueFrom(this.client.createHandMadePlaylistChallenge({ title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] })));
+  }
+
+  /** La liste d'une playlist faite à la main (pour la modifier), ou `null` si elle n'est pas lisible (pas la sienne, pas faite à la main, panne). */
+  async handMadePool(code: string): Promise<HandMadePool | null> {
+    try {
+      const response = await firstValueFrom(this.client.getHandMadePool(code));
+      return { title: response.title, tracks: response.tracks.map(t => ({ deezerTrackId: t.deezerTrackId, artist: t.artist, title: t.title, silent: t.silent })) };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Remplace toute la liste d'une playlist faite à la main (et son nom si `title` n'est pas vide) ; les défis déjà envoyés ne changent pas. */
+  async editHandMadePool(code: string, title: string, deezerTrackIds: readonly number[]): Promise<EditOutcome> {
+    const name = title.trim();
+    try {
+      await firstValueFrom(this.client.editHandMadePool(code, { title: name === '' ? undefined : name, deezerTrackIds: [...deezerTrackIds] }));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: (await refusalOf(error)) ?? 'error' };
+    }
   }
 
   /** Les défis de groupe du joueur (ses groupes seulement : ouverts, envoyés par lui, terminés depuis moins de 7 jours) ; `null` si la lecture échoue : le bloc reste caché. */
@@ -184,5 +208,6 @@ function toMyPlaylist(row: MyPlaylistResponse): MyPlaylist {
     code: row.code, title: row.title, coverUrl: row.coverUrl ?? null, kind, lastActivityAt: new Date(row.lastActivityAt),
     announcedTracks: row.announcedTracks ?? null, truncatedAt: row.truncatedAt ?? null, gone: row.gone ?? false,
     seenTracks: row.seenTracks ?? 0, playableTracks: row.playableTracks ?? null, newTracks: row.newTracks ?? null,
+    currentPlayableTracks: row.currentPlayableTracks ?? null, silentTracks: row.silentTracks ?? null, sentSilentTracks: row.sentSilentTracks ?? 0,
   };
 }

@@ -117,7 +117,7 @@ public static class StartPlaylistSessionEndpoint
     /// plus besoin d'extrait.
     /// </summary>
     public static async Task<StartPlayContext> LoadAsync(
-        string code, ICurrentPlayer current, IChallengeStore challenges, IPlaySessionStore sessions, IPlaylistSource source, CancellationToken ct)
+        string code, ICurrentPlayer current, IChallengeStore challenges, IPlaySessionStore sessions, IPlaylistSource source, IPoolAdditionStore pool, ITrackSubstitutions substitutions, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var challenge = await GetPlaylistChallengeEndpoint.LoadAsync(code, challenges, ct);
@@ -128,6 +128,9 @@ public static class StartPlaylistSessionEndpoint
         var previews = session is { IsOver: true }
             ? null
             : await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
+
+        if (previews is not null)
+            await SilentPreviews.NoteAsync(challenge, previews, pool, challenges, substitutions, time, ct);
 
         await sessions.LockPlayerStartAsync(playerId, ct);
         session = await sessions.FindAsync(playerId, challenge.Id, ct);

@@ -17,7 +17,9 @@ public sealed class DeezerPlaylistSource(
     ITrackMetadataSource tracks,
     IShortLinkResolver shortLinks,
     IPreviewProvider previews,
-    IOptionsMonitor<CatalogueOptions> options) : IPlaylistSource
+    IOptionsMonitor<CatalogueOptions> options,
+    // Facultatif pour les constructions à la main des tests (sans remplacement) ; le conteneur le fournit toujours (CatalogueModule).
+    ITrackSubstitutions? substitutions = null) : IPlaylistSource, IPlaylistSourceAdapter
 {
     /// <summary>Le plafond de lecture : une playlist plus longue est lue jusqu'à là, dans l'ordre de Deezer.</summary>
     internal const int MaxTracksCap = DeezerClient.MaxPlaylistTracks;
@@ -56,7 +58,7 @@ public sealed class DeezerPlaylistSource(
 
         // Ce que le cache sait, même périmé : le joueur n'attend pas Deezer. Rien en cache : la lecture ordinaire.
         return await lists.GetCachedPlaylistAsync(resolution.PlaylistId, Math.Min(maxTracks, MaxTracksCap), ct) is { } cached
-            ? new PlaylistReading.Found(ToContent(cached.Info, cached.Tracks))
+            ? new PlaylistReading.Found(await ToContentAsync(cached.Info, cached.Tracks, ct))
             : await ReadResolvedAsync(resolution.PlaylistId, maxTracks, ct);
     }
 
@@ -77,7 +79,7 @@ public sealed class DeezerPlaylistSource(
                 return await lists.GetPlaylistTracksAsync(playlistId, limit, ct) switch
                 {
                     TrackListLookup.NotFound => new PlaylistReading.NotFound(),
-                    TrackListLookup.Found found => new PlaylistReading.Found(ToContent(info.Playlist, found.Tracks)),
+                    TrackListLookup.Found found => new PlaylistReading.Found(await ToContentAsync(info.Playlist, found.Tracks, ct)),
                     _ => new PlaylistReading.Unavailable(),
                 };
             default:
@@ -123,7 +125,17 @@ public sealed class DeezerPlaylistSource(
         }
     }
 
-    public async Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct) =>
+    public bool IsFallback => true;
+
+    public bool Handles(string input) => true;
+
+    public bool HandlesOrigin(string? originReference) => originReference is null;
+
+    public Task<PlaylistReading> ReadInputAsync(string input, int maxTracks, CancellationToken ct) => ReadAsync(input, maxTracks, ct);
+
+    public Task<PlaylistReading> ReadInputCachedAsync(string input, int maxTracks, CancellationToken ct) => ReadCachedAsync(input, maxTracks, ct);
+
+    public async Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, string? originReference, CancellationToken ct) =>
         await rawLists.GetPlaylistInfoAsync(deezerPlaylistId, ct) switch
         {
             PlaylistInfoLookup.Found found => new PlaylistCheck.Found(found.Playlist.TrackCount, found.Playlist.Checksum),
@@ -137,14 +149,55 @@ public sealed class DeezerPlaylistSource(
         return lists.ForgetPlaylistAsync(deezerPlaylistId, Math.Min(maxTracks, MaxTracksCap), ct);
     }
 
+    /// <summary>
+    /// La playlist telle que les modes la tirent : seul un titre que la liste donne **sans extrait** est remplacé par sa version jouable (<see cref="ITrackSubstitutions"/>, réglage
+    /// ouvert), sans doublon avec un jouable de la liste, et ne compte plus parmi les muets ; ceux qui n'en ont pas sont mis en file pour qu'on en cherche une en arrière-plan.
+    /// **L'original passe avant** : un titre que la liste donne avec extrait n'est jamais remplacé, même s'il l'a déjà été (son extrait est revenu : on reprend l'original).
+    /// Rien ici n'attend Deezer : seulement la table des remplacements, en base (le ▶ d'une liste en cache reste instantané), et aucune lecture quand rien n'est muet.
+    /// </summary>
+    private async Task<PlaylistContent> ToContentAsync(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks, CancellationToken ct)
+    {
+        var content = ToContent(info, tracks);
+        if (substitutions is null || content.Silent is not { Count: > 0 } silent)
+            return content;
+
+        var applied = await substitutions.ApplyAsync([.. silent.Select(t => t.DeezerTrackId)], ct);
+        var silentIds = silent.Select(t => t.DeezerTrackId).ToHashSet();
+        var pending = tracks
+            .Where(t => silentIds.Contains(t.DeezerTrackId) && !applied.ContainsKey(t.DeezerTrackId))
+            .DistinctBy(t => t.DeezerTrackId)
+            .Select(t => new SubstitutionRequest(t.DeezerTrackId, t.Artist, t.Title, t.DurationSeconds, t.Isrc))
+            .ToList();
+        if (pending.Count > 0)
+            await substitutions.QueueAsync(pending, SubstitutionOrigin.DeezerPlaylist, ct);
+        if (applied.Count == 0)
+            return content;
+
+        var present = content.Tracks.Select(t => t.DeezerTrackId).ToHashSet();
+        var replacements = silent
+            .Where(t => applied.ContainsKey(t.DeezerTrackId))
+            .Select(t => applied[t.DeezerTrackId].ToPlaylistTrack())
+            .Where(t => present.Add(t.DeezerTrackId))
+            .ToList();
+        return content with { Tracks = [.. content.Tracks, .. replacements], Silent = [.. silent.Where(t => !applied.ContainsKey(t.DeezerTrackId))] };
+    }
+
     private PlaylistContent ToContent(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks)
     {
         var catalogue = options.CurrentValue;
+        PlaylistTrack toTrack(DeezerTrack t) => new(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash));
         var playable = tracks
             .Where(t => !string.IsNullOrEmpty(t.PreviewUrl))
             .DistinctBy(t => t.DeezerTrackId)
-            .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash)))
+            .Select(toTrack)
             .ToList();
-        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum);
+        var playableIds = playable.Select(t => t.DeezerTrackId).ToHashSet();
+        // Les muets : annoncés sans extrait, et jamais jouables sous un autre rang de la liste (doublon).
+        var silent = tracks
+            .Where(t => string.IsNullOrEmpty(t.PreviewUrl) && !playableIds.Contains(t.DeezerTrackId))
+            .DistinctBy(t => t.DeezerTrackId)
+            .Select(toTrack)
+            .ToList();
+        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum, Silent: silent);
     }
 }

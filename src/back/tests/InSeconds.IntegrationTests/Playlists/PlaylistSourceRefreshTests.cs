@@ -251,19 +251,21 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task UneSpotifyEtUneFaiteALaMain_NeSontJamaisVerifiees()
+    public async Task UneSpotifyEstVerifiee_UneFaiteALaMainNeLEstJamais_ElleNAQueSonPool()
     {
         var alice = await NewTesterAsync("Alice");
         _deezer.Reading = ScriptedPlaylistSource.FoundFromSpotify("Ma verte", 20, 25);
         await CreateAsync(alice, "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM");
         await alice.Client.PostAsJsonAsync("/api/playlists/custom", new CreateHandMadePlaylist("Ma soirée rock", [1, 2, 3, 4, 5, 6]), Ct);
-        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
 
         var mine = await MineAsync(alice);
 
-        Assert.Equal(0, mine.Refreshing);
-        Assert.Empty(_deezer.Checked);
-        Assert.All(mine.Playlists, p => Assert.Null(p.AnnouncedTracks));
+        // Seule la Spotify est mise en file (par son origine) ; la playlist faite à la main n'a pas de source à vérifier, seulement les extraits de son pool.
+        Assert.Equal(1, mine.Refreshing);
+        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        Assert.Equal(["https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM"], _deezer.CheckedOrigins);
+        Assert.Equal(6, mine.Playlists.Single(p => p.Kind == "hand").AnnouncedTracks);
     }
 
     [Fact]
@@ -286,8 +288,9 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         await WaitForAsync(() => _deezer.Checked.Count == 1);
         await WaitForAsync(() => _deezer.Refreshed.Count == 1);
 
-        // Aucune relecture complète au clic : un seul ReadAsync (la création), les tirages passent par la lecture « sans attendre Deezer ».
-        Assert.Equal((1, 2), (_deezer.Reads, _deezer.CachedReads));
+        // Aucune relecture complète au clic : un seul ReadAsync (la création), les tirages passent par la lecture « sans attendre Deezer » (deux tirages, plus la lecture du cache
+        // qui note combien de jouables et de muets la liste relue rend : aucun appel à Deezer).
+        Assert.Equal((1, 3), (_deezer.Reads, _deezer.CachedReads));
         Assert.Equal([(PlaylistId, false)], _deezer.Refreshed);
         Assert.Empty(_deezer.Forgotten);
     }

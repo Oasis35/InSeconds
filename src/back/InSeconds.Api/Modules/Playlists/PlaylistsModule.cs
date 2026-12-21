@@ -27,6 +27,8 @@ public static class PlaylistsModule
         services.AddScoped<IPlaylistSourceStore, EfPlaylistSourceStore>();
         // Les vérifications de playlists en attente, comptées dans toute l'API (plafonnées par Playlists:RefreshQueueMax).
         services.AddSingleton<PlaylistRefreshBacklog>();
+        services.AddSingleton<PlaylistsMetrics>();
+        services.AddHostedService<Infrastructure.Observability.EagerSingleton<PlaylistsMetrics>>();
         services.AddScoped<IPlaySessionStore, EfPlaySessionStore>();
         services.AddScoped<IPlaylistPlayQueries, EfPlaylistPlayQueries>();
         // Les défis sans partie depuis 90 jours. N'appelle pas Deezer : tourne aussi au staging.

@@ -24,6 +24,7 @@ InSeconds est un blind test musical : un défi du jour, le même pour tout le mo
 | Secrets : inventaire, rôle, renouvellement | [`exploitation/secrets.md`](exploitation/secrets.md) |
 | CI, SonarCloud, Dependabot, quand un job casse | [`exploitation/ci.md`](exploitation/ci.md) |
 | Accès SSH de secours | [`exploitation/acces-secours-ssh.md`](exploitation/acces-secours-ssh.md) |
+| Plan de reprise : que faire quand la prod, la base ou le VPS casse | [`exploitation/plan-de-reprise.md`](exploitation/plan-de-reprise.md) |
 | Postgres partagé, sauvegardes, contrôle de restauration | [`deploy/infra/README.md`](../deploy/infra/README.md) |
 | Caddy, filtre Cloudflare | [`deploy/caddy/README.md`](../deploy/caddy/README.md) |
 | Tableaux de bord Grafana | [`deploy/grafana/README.md`](../deploy/grafana/README.md) |

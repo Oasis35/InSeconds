@@ -38,6 +38,10 @@ interface RoundState {
   hintError: HintError | null;
 }
 
+/** Les demandes de l'extrait d'un morceau dont l'adresse n'est pas arrivée avec la réponse précédente, et leur écart. */
+const PREVIEW_ATTEMPTS = 3;
+const PREVIEW_RETRY_DELAY_MS = 500;
+
 const initialState: RoundState = {
   phase: 'starting',
   settings: null,
@@ -94,6 +98,7 @@ export const DailyRoundStore = signalStore(
   withMethods((store, api = inject(DailyApi), round = inject(TrackRoundStore), sessionLoader = inject(SessionLoader), home = inject(HomeStore), sounds = inject(SoundService)) => {
     // L'écoute et les indices se suivent au serveur dans l'ordre : le serveur garde le maximum vu (piège 35).
     const sync = createRoundSync({
+      mode: 'daily',
       isPlaying: () => store.phase() === 'playing', sessionId: () => store.sessionId(), position: () => store.position(), hasHint: () => store.hint() !== null,
       hintLoading: () => store.hintLoading(), sendListening: (position, seconds) => api.updateListening(store.sessionId(), position, seconds),
       requestHint: position => api.requestHint(store.sessionId(), position), patch: state => patchState(store, state),
@@ -114,11 +119,38 @@ export const DailyRoundStore = signalStore(
     // Les règles de la manche (paliers, points en jeu, reprise, seconde tentative) sont celles de tous les modes : `roundConfigOf`.
     const configOf = (position: number, settings: DailySettings, resumed: ResumedTrack | null): RoundConfig => {
       const slot = store.tracks().find(t => t.position === position);
-      return roundConfigOf({ position, previewUrl: slot?.previewUrl, waveform: { waveform: slot?.waveform ?? null }, settings, resumed, refreshPreviewUrl: () => refreshPreview(position) });
+      return roundConfigOf({ position, previewUrl: slot?.previewUrl, waveform: { waveform: slot?.waveform ?? null }, settings, resumed, deviceListenedSeconds: sync.unreceivedSeconds(position), refreshPreviewUrl: () => refreshPreview(position) });
     };
+
+    /** Redemande l'adresse jusqu'à trois fois (Deezer peut répondre tard) ; si elle manque encore, le morceau se passe comme un morceau sans extrait. */
+    const fetchPreview = async (position: number): Promise<void> => {
+      for (let attempt = 0; attempt < PREVIEW_ATTEMPTS; attempt++) {
+        try {
+          await refreshPreview(position);
+          return;
+        } catch {
+          await new Promise(resolve => setTimeout(resolve, PREVIEW_RETRY_DELAY_MS));
+        }
+      }
+    };
+
+    /** Donne l'extrait d'un morceau à venir au morceau de cette position, sans toucher aux autres. */
+    const setPreviewUrl = (position: number, previewUrl: string | null) =>
+      patchState(store, { tracks: store.tracks().map(t => (t.position === position ? { ...t, previewUrl } : t)) });
 
     /** Lance la manche d'un morceau. Appelé après un clic du joueur, jamais autrement. */
     const startTrack = (position: number, resumed: ResumedTrack | null) => {
+      const settings = store.settings();
+      if (!settings) return;
+      // Le serveur ne donne l'adresse d'un morceau qu'avec la réponse au précédent : si elle manque (Deezer n'a pas répondu), on la redemande d'abord.
+      if (store.tracks().find(t => t.position === position)?.previewUrl === null) {
+        void fetchPreview(position).then(() => launchTrack(position, resumed));
+        return;
+      }
+      launchTrack(position, resumed);
+    };
+
+    const launchTrack = (position: number, resumed: ResumedTrack | null) => {
       const settings = store.settings();
       if (!settings) return;
       sync.forget(position);
@@ -153,6 +185,7 @@ export const DailyRoundStore = signalStore(
     /** La partie est finie ou abandonnée ailleurs, ou ici : plus rien à jouer, la manche et son son s'arrêtent. */
     const end = () => {
       round.reset();
+      sync.closed();
       patchState(store, { phase: 'ended' });
     };
 
@@ -174,6 +207,11 @@ export const DailyRoundStore = signalStore(
     let disposed = false;
 
     return {
+      /** Le navigateur va demander « Quitter ? » : la page se fige, pas le son, qui dépasserait le palier (#980). */
+      pauseAudio(): void {
+        round.pauseAudio();
+      },
+
       /** Appelé à la destruction de la page : un `begin()` en vol s'arrête avant de lancer un morceau. */
       dispose(): void {
         disposed = true;
@@ -290,7 +328,13 @@ export const DailyRoundStore = signalStore(
             artist: submission.artist,
             title: submission.title,
           });
+          sync.answered(submission.trackId, submission.listenedSeconds);
           applyAnswerOutcome({ round, sounds, results: store.results, setResults: results => patchState(store, { results }) }, outcome);
+          if (outcome.kind === 'answered' && submission.trackId < store.trackCount()) {
+            // L'extrait du morceau suivant arrive avec la réponse (piège 31) ; sans lui, il se redemande en arrière-plan pendant la révélation.
+            setPreviewUrl(submission.trackId + 1, outcome.nextPreviewUrl);
+            if (outcome.nextPreviewUrl === null) void refreshPreview(submission.trackId + 1).catch(() => undefined);
+          }
           return 'playing';
         } catch (error) {
           // Minuit est passé en pleine manche : « Réessayer » referait le même refus sans fin, la manche s'arrête.

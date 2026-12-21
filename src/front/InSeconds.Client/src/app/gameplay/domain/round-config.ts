@@ -25,6 +25,8 @@ export interface RoundConfigInput {
   readonly settings: RoundSettings;
   /** Le morceau en cours d'une partie reprise, `null` pour un morceau qui démarre. */
   readonly resumed: ResumedRound | null;
+  /** L'écoute de ce morceau que l'appareil n'a pas pu dire au serveur (`ListeningMemory`), 0 s'il n'y en a pas. */
+  readonly deviceListenedSeconds: number;
   readonly refreshPreviewUrl: () => Promise<string | null>;
 }
 
@@ -34,13 +36,16 @@ export interface RoundConfigInput {
  */
 export function roundConfigOf(input: RoundConfigInput): RoundConfig {
   const { settings, resumed } = input;
+  // L'écoute de l'appareil se borne au dernier palier : au-delà, plus aucun palier ne serait jouable.
+  const deviceListened = Math.min(input.deviceListenedSeconds, Math.max(...settings.allowedDurationsSeconds));
+  const listened = Math.max(resumed?.listenedSeconds ?? 0, deviceListened);
   return {
     trackId: input.position,
     previewUrl: input.previewUrl || null,
     ...input.waveform,
     listen: { steps: settings.allowedDurationsSeconds, extendable: true, stake: (seconds, isRetry) => stakeAt(settings, seconds, isRetry) },
-    // Reprise : le plancher d'écoute du morceau en cours.
-    listenedFloor: resumed && resumed.listenedSeconds > 0 ? resumed.listenedSeconds : null,
+    // Reprise : le plancher d'écoute du morceau en cours, la plus longue écoute que le serveur ou l'appareil connaît (piège 35).
+    listenedFloor: listened > 0 ? listened : null,
     failedAttempts: resumed?.failedAttempts ?? 0,
     retryVerdict: resumed && resumed.failedAttempts > 0 ? { artistFound: resumed.artistFound, titleFound: resumed.titleFound } : null,
     refreshPreviewUrl: input.refreshPreviewUrl,

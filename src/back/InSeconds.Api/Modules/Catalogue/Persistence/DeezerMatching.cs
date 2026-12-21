@@ -3,14 +3,14 @@ using System.Text;
 using System.Text.RegularExpressions;
 using InSeconds.Deezer;
 
-namespace InSeconds.Api.Modules.Catalogue.Persistence.Spotify;
+namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
 /// <summary>
-/// Retrouver chez Deezer un morceau lu chez Spotify : on cherche « premier artiste + titre » et on garde le premier résultat jouable (avec un extrait) dont le titre et
+/// Retrouver chez Deezer un morceau lu chez un autre service (Spotify aujourd'hui, demain YouTube Music ou Tidal : le même apparieur) : on cherche « premier artiste + titre » et on garde le premier résultat jouable (avec un extrait) dont le titre et
 /// l'artiste correspondent. Les deux services n'écrivent pas pareil (« Remastered », « Radio Edit », accents, artistes multiples) : on compare sans accents,
 /// sans casse, sans ponctuation, sans parenthèses ni suffixe « - … ».
 /// </summary>
-public static partial class SpotifyMatching
+public static partial class DeezerMatching
 {
     [GeneratedRegex(@"[\(\[].*?[\)\]]")]
     private static partial Regex Brackets();
@@ -22,10 +22,10 @@ public static partial class SpotifyMatching
     private static partial Regex NotAlphanumeric();
 
     /// <summary>La requête envoyée à Deezer : le premier artiste et le titre nettoyé (un seul texte, jamais journalisé : piège 36).</summary>
-    public static string Query(SpotifyTrack track) => $"{FirstArtist(track.Artist)} {Clean(track.Title)}".Trim();
+    public static string Query(SourceTrack track) => $"{FirstArtist(track.Artist)} {Clean(track.Title)}".Trim();
 
     /// <summary>Le premier résultat de <paramref name="candidates"/> qui a un extrait et dont le titre et l'artiste correspondent, ou <c>null</c>.</summary>
-    public static DeezerTrack? Pick(SpotifyTrack wanted, IReadOnlyList<DeezerTrack> candidates)
+    public static DeezerTrack? Pick(SourceTrack wanted, IReadOnlyList<DeezerTrack> candidates)
     {
         var title = Normalize(wanted.Title);
         var artists = Normalize(wanted.Artist);
@@ -63,3 +63,6 @@ public static partial class SpotifyMatching
         return NotAlphanumeric().Replace(builder.ToString(), " ").Trim();
     }
 }
+
+/// <summary>Un morceau lu chez un autre service que Deezer : seulement ce qui sert à le chercher chez Deezer (l'artiste, ou les artistes séparés par des virgules, et le titre).</summary>
+public sealed record SourceTrack(string Artist, string Title);

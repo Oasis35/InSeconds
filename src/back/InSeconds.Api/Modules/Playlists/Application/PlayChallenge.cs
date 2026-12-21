@@ -64,12 +64,15 @@ public sealed record PreviewsLoad(Challenge? Challenge, PlaylistPreviews? Previe
 
 public static class GetPlaylistPreviewsEndpoint
 {
-    public static async Task<PreviewsLoad> LoadAsync(string code, IChallengeStore store, IPlaylistSource source, CancellationToken ct)
+    public static async Task<PreviewsLoad> LoadAsync(
+        string code, IChallengeStore store, IPlaylistSource source, IPoolAdditionStore pool, ITrackSubstitutions substitutions, TimeProvider time, CancellationToken ct)
     {
         var challenge = await GetPlaylistChallengeEndpoint.LoadAsync(code, store, ct);
         if (challenge is null)
             return new PreviewsLoad(null, null);
-        return new PreviewsLoad(challenge, await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct));
+        var previews = await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
+        await SilentPreviews.NoteAsync(challenge, previews, pool, store, substitutions, time, ct);
+        return new PreviewsLoad(challenge, previews);
     }
 
     /// <summary>Un morceau sur lequel Deezer n'a pas répondu n'est pas « sans extrait » (piège 16) : 503, le front redemande, le joueur ne passe rien.</summary>
@@ -92,4 +95,43 @@ public static class GetPlaylistPreviewsEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static PlaylistPreviewsResponse Get([NotBody] PreviewsLoad load) =>
         new([.. load.Challenge!.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackSlot(t.Position, load.Previews!.Urls.GetValueOrDefault(t.DeezerTrackId, string.Empty)))]);
+}
+
+/// <summary>Un muet vu au jeu : Deezer a répondu « sans extrait » pour un morceau du défi, on le note dans le pool pour qu'il ne soit plus tiré.</summary>
+public static class SilentPreviews
+{
+    /// <summary>
+    /// Marque muets, dans le pool du créateur (playlist faite à la main, ou morceaux retrouvés d'une playlist Spotify), les morceaux du défi que Deezer dit sans extrait. Un morceau sur
+    /// lequel Deezer n'a pas répondu n'est jamais marqué (piège 16). Sans effet pour une playlist Deezer pure, qui n'a pas de pool stocké.
+    /// </summary>
+    public static async Task NoteAsync(
+        Challenge challenge, PlaylistPreviews previews, IPoolAdditionStore pool, IChallengeStore challenges, ITrackSubstitutions substitutions, TimeProvider time, CancellationToken ct)
+    {
+        // Une réponse incomplète fait refuser la requête (503) et la transaction de l'endpoint avec elle (cette écriture y participe) : rien n'est noté, la prochaine ouverture le fera.
+        if (previews.Unavailable.Count > 0)
+            return;
+        var ids = challenge.Tracks.Select(t => t.DeezerTrackId).ToList();
+        var silent = ids.Where(id => !previews.Urls.ContainsKey(id)).ToList();
+        var playable = ids.Where(previews.Urls.ContainsKey).ToList();
+        var now = time.GetUtcNow();
+        // Un titre muet qui a désormais une version jouable est échangé dans ce défi (jamais pendant une partie en cours) : le défi envoyé se répare, ses prochains joueurs l'entendent.
+        if (silent.Count > 0)
+        {
+            var applied = await substitutions.ApplyAsync(silent, ct);
+            // Seuls les titres réellement échangés sortent des muets : les autres (partie en cours, remplaçant déjà dans le défi) restent notés et marqués. La réponse de cet appel
+            // porte encore l'ancien identifiant (emplacement vide pour ce titre, une seule fois) : une partie en cours ne change jamais de morceau, les suivants entendent le remplaçant.
+            var swapped = applied.Count > 0 ? await challenges.SubstituteTracksAsync(challenge.Id, [.. applied.Values], ct) : new HashSet<long>();
+            if (swapped.Count > 0)
+                silent = [.. silent.Where(id => !swapped.Contains(id))];
+        }
+
+        // Le défi lui-même porte la date, pour toute source : c'est ce qui permet de prévenir le créateur d'un titre muet dans un défi envoyé.
+        await challenges.NoteSilentTracksAsync(challenge.CreatorId, challenge.PlaylistId, silent, playable, now, ct);
+        if (silent.Count > 0 && (challenge.HandMade || challenge.OriginReference is not null))
+            await pool.MarkSilentAsync(challenge.CreatorId, challenge.PlaylistId, silent, now, ct);
+        // Un titre vu muet au jeu : on lui cherche une version jouable en arrière-plan (la partie en cours ne change jamais de morceau, le prochain tirage en profite).
+        await PoolSubstitutions.QueueAsync(
+            challenge.Tracks.Where(t => silent.Contains(t.DeezerTrackId)).Select(t => new SubstitutionRequest(t.DeezerTrackId, t.Artist, t.Title)),
+            PoolSubstitutions.OriginOf(challenge), substitutions, ct);
+    }
 }

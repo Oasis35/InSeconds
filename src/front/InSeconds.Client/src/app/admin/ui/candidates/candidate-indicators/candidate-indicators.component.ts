@@ -1,19 +1,20 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CompactPipe } from '../../../../ui/format/compact.pipe';
+import { formatCompact } from '../../../../ui/format/format-compact';
 import { FullNumberPipe } from '../../../../ui/format/full-number.pipe';
-import { Candidate, DataSource, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
+import { Candidate, DataSource, hasDeezerPill, isExpandable, isInVote, sourcesWithData, voteTotal } from '../../../domain/candidates';
 import { ClipPresentation, VideoDetail, VideoFlow, clipPresentation } from '../../../domain/videos';
 import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candidate-youtube-panel.component';
 
 /**
- * La bande d'indicateurs d'une ligne du sas : **la seule pastille YouTube** (logo, puis les vues ou l'état du clip), au téléphone sur une seconde rangée, sur PC dans la
- * colonne de la ligne. « Nos joueurs » (vote, taux « Trouvé ») et Deezer (rang, fans) ne sont plus sur la ligne : ils sont dans le détail.
+ * La bande d'indicateurs d'une ligne du sas : **deux pastilles**, Deezer (logo, rang, fans : seulement ceux que Deezer donne) puis YouTube (logo, puis les vues ou l'état du clip), au téléphone sur une seconde rangée, sur PC dans la
+ * colonne de la ligne. « Nos joueurs » (vote, taux « Trouvé ») ne sont plus sur la ligne : ils sont dans le détail. Dépliée, la ligne n'a plus ni l'une ni l'autre.
  *
  * Le toucher de la bande déplie un panneau de détails sous la ligne (barre et totaux du vote, proposant, réponses derrière le taux, rang Deezer, fans
  * et playlists suivies), avec le nom de chaque source, en trois colonnes sur PC. Le composant n'a pas de boîte à lui (`display: contents`) : la bande et le panneau sont des
- * cellules de la ligne de la liste. Dépliée, la ligne n'a plus la pastille YouTube (sa carte du détail la remplace) ; elle revient repliée.
+ * cellules de la ligne de la liste. Dépliée, la ligne n'a plus ses pastilles (les cartes du détail les remplacent) ; elles reviennent repliées.
  */
 @Component({
   selector: 'app-candidate-indicators',
@@ -23,16 +24,18 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
   template: `
     <button type="button" class="max-lg:hidden lg:col-start-5 min-h-11 flex items-center gap-1 lg:gap-2 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-indicators">
 
-      <span class="hidden lg:flex lg:w-52 lg:shrink-0 items-center justify-start">
+      <span class="hidden lg:flex lg:w-72 xl:w-[26rem] lg:shrink-0 items-center justify-start gap-2">
         @if (!open()) {
+          <ng-container [ngTemplateOutlet]="deezerPill" [ngTemplateOutletContext]="{ suffix: '' }" />
           <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '' }" />
         }
       </span>
       <span class="hidden lg:inline-flex shrink-0 w-4 xl:w-6 items-center justify-center text-base" style="color:var(--text-muted)" aria-hidden="true">@if (expandable()) { {{ open() ? '▴' : '▾' }} }</span>
     </button>
-    <!-- Téléphone : la pastille YouTube sur une seconde rangée. -->
-    @if (youtube() && !open()) {
-      <button type="button" class="col-start-2 col-span-4 row-start-2 justify-self-end max-w-full lg:hidden min-h-11 flex items-center justify-end text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-youtube-row">
+    <!-- Téléphone : les pastilles Deezer et YouTube sur une seconde rangée. -->
+    @if ((youtube() || hasDeezerPill()) && !open()) {
+      <button type="button" class="col-start-2 col-span-4 row-start-2 justify-self-end max-w-full lg:hidden min-h-11 flex flex-wrap items-center justify-end gap-1.5 text-left" [attr.aria-expanded]="expandable() ? open() : null" [disabled]="!expandable()" (click)="toggled.emit()" data-testid="candidate-pills-row">
+        <ng-container [ngTemplateOutlet]="deezerPill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
         <ng-container [ngTemplateOutlet]="youtubePill" [ngTemplateOutletContext]="{ suffix: '-row' }" />
       </button>
     }
@@ -101,6 +104,28 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
         }
       </div>
     }
+    <ng-template #deezerPill let-suffix="suffix">
+      @if (hasDeezerPill()) {
+        <span class="inline-flex items-center gap-2 h-8 px-2.5 max-w-full rounded-lg" style="background:rgb(var(--rgb-violet) / 0.14)" [title]="deezerTitle()" [attr.data-testid]="'candidate-data-deezer' + suffix">
+          <span class="block w-5 h-5 overflow-hidden shrink-0 lg:hidden"><img src="logos/deezer.svg" alt="" aria-hidden="true" class="block h-5 w-auto max-w-none" /></span>
+          <img src="logos/deezer.svg" alt="" aria-hidden="true" class="hidden lg:block h-5 w-auto shrink-0" [attr.data-testid]="'source-logo-deezer' + suffix" />
+          <span class="sr-only">{{ deezerTitle() }}</span>
+          <span class="text-sm tabular-nums whitespace-nowrap flex items-center gap-1.5" style="color:var(--text-hi)" aria-hidden="true">
+            @if (candidate().rank !== null) {
+              <span [attr.data-testid]="'candidate-rank' + suffix">#{{ candidate().rank! | appCompact }}</span>
+            }
+            @if (candidate().rank !== null && candidate().artistFans !== null) {
+              <span style="color:var(--text-muted)" aria-hidden="true">·</span>
+            }
+            @if (candidate().artistFans !== null) {
+              <span class="inline-flex items-center gap-1" [attr.data-testid]="'candidate-fans' + suffix">
+                <svg class="w-3.5 h-3.5 shrink-0" style="color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>{{ candidate().artistFans! | appCompact }}
+              </span>
+            }
+          </span>
+        </span>
+      }
+    </ng-template>
     <ng-template #youtubePill let-suffix="suffix">
       @if (youtube(); as state) {
         <span class="inline-flex items-center gap-2 h-8 px-2.5 max-w-full rounded-lg" style="background:rgb(var(--rgb-youtube) / 0.14)" [title]="youtubeTitleKey() | translate" [attr.data-testid]="testIdOf(state) + suffix" [attr.data-state]="state">
@@ -132,6 +157,7 @@ import { CandidateYoutubePanelComponent } from '../candidate-youtube-panel/candi
   `,
 })
 export class CandidateIndicatorsComponent {
+  private readonly translate = inject(TranslateService);
   readonly candidate = input.required<Candidate>();
   /** La bande est dépliée : le panneau de détails apparaît sous la ligne. */
   readonly open = input(false);
@@ -159,6 +185,17 @@ export class CandidateIndicatorsComponent {
   protected readonly total = computed(() => voteTotal(this.candidate().votes));
   /** Un détail à déplier existe (sinon la bande n'est qu'une lecture : pas de chevron, rien à toucher). */
   protected readonly expandable = computed(() => isExpandable(this.candidate(), this.videosConfigured()));
+  /** Rang ou fans Deezer connus : la gélule Deezer de la ligne (rien sinon). */
+  protected readonly hasDeezerPill = computed(() => hasDeezerPill(this.candidate()));
+  /** Le nom accessible et l'infobulle de la gélule Deezer : « Deezer, Rang 845 k, Fans 4,1 M », sans ce que Deezer ne donne pas. */
+  protected readonly deezerTitle = computed(() => {
+    const c = this.candidate();
+    const lang = this.translate.getCurrentLang() ?? 'fr';
+    const parts = [this.translate.instant('admin.candidates.dataSource.deezer')];
+    if (c.rank !== null) parts.push(`${this.translate.instant('admin.candidates.indicator.rank')} ${formatCompact(c.rank, lang)}`);
+    if (c.artistFans !== null) parts.push(`${this.translate.instant('admin.candidates.indicator.fans')} ${formatCompact(c.artistFans, lang)}`);
+    return parts.join(', ');
+  });
   protected readonly inVote = computed(() => isInVote(this.candidate()));
 
   /** Ce que dit YouTube de ce candidat (`clipPresentation`, partagé avec le bloc du panneau et la bande) ; `null` : rien de YouTube. */

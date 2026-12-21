@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Persistence;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
@@ -46,12 +47,17 @@ internal sealed class ChallengeTrackConfiguration : IEntityTypeConfiguration<Cha
 {
     public void Configure(EntityTypeBuilder<ChallengeTrack> builder)
     {
-        builder.ToTable("playlist_challenge_tracks", DbSchemas.Playlists);
+        builder.ToTable("playlist_challenge_tracks", DbSchemas.Playlists, table =>
+        {
+            table.HasCheckConstraint("ck_playlist_challenge_tracks_substitution", "substitution IN (1, 2)");
+            table.HasCheckConstraint("ck_playlist_challenge_tracks_substituted_from", "(substitution IS NULL) = (substituted_from_track_id IS NULL)");
+        });
         builder.HasKey(t => new { t.ChallengeId, t.Position });
         builder.Property(t => t.Artist).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.Title).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.DisplayTitle).HasMaxLength(ChallengeTrack.TextLength).IsRequired();
         builder.Property(t => t.CoverUrl).HasMaxLength(ChallengeTrack.CoverUrlLength);
+        builder.Property(t => t.Substitution).HasConversion<short?>();
     }
 }
 
@@ -88,6 +94,10 @@ internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<Pla
         builder.Property(s => s.CheckedAt).HasDefaultValueSql("'epoch'::timestamptz");
         builder.Property(s => s.Gone).HasDefaultValue(false);
         builder.Property(s => s.Checksum).HasMaxLength(64);
+        builder.Property(s => s.PlayableTracks);
+        builder.Property(s => s.SilentTracks);
+        builder.Property(s => s.UnchangedStreak).HasDefaultValue(0);
+        builder.Property(s => s.NextCheckAt);
         // Pour trouver les plus anciennes à vérifier.
         builder.HasIndex(s => s.CheckedAt);
     }
@@ -105,6 +115,10 @@ internal sealed class PoolAdditionConfiguration : IEntityTypeConfiguration<PoolA
         builder.Property(a => a.Title).HasMaxLength(PoolAddition.TextLength).IsRequired();
         builder.Property(a => a.DisplayTitle).HasMaxLength(PoolAddition.TextLength).IsRequired();
         builder.Property(a => a.CoverUrl).HasMaxLength(PoolAddition.CoverUrlLength);
+        // 0 inconnu, 1 jouable, 2 muet : les lignes d'avant la colonne restent « inconnu » (tirées comme avant).
+        builder.Property(a => a.PreviewState).HasConversion<short>().HasDefaultValue(PreviewState.Unknown);
+        builder.Property(a => a.PreviewCheckedAt);
+        builder.ToTable(t => t.HasCheckConstraint("ck_playlist_pool_additions_preview_state", "preview_state IN (0, 1, 2)"));
         // Les ajouts d'un joueur partent avant lui (PlaylistsPlayerData).
         builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
             .HasForeignKey(nameof(PoolAddition.CreatorId)).OnDelete(DeleteBehavior.Restrict);
@@ -206,6 +220,54 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
 
     public void Add(Challenge challenge) => db.Set<Challenge>().Add(challenge);
 
+    public async Task NoteSilentTracksAsync(
+        Guid creatorId, long playlistId, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> playable, DateTimeOffset now, CancellationToken ct)
+    {
+        long[] silentIds = [.. silent], playableIds = [.. playable];
+        var mine = db.Set<ChallengeTrack>().Where(t => db.Set<Challenge>().Any(c => c.Id == t.ChallengeId && c.CreatorId == creatorId && c.PlaylistId == playlistId));
+        if (silentIds.Length > 0)
+            await mine.Where(t => silentIds.Contains(t.DeezerTrackId) && t.SilentNotedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, now), ct);
+        if (playableIds.Length > 0)
+            await mine.Where(t => playableIds.Contains(t.DeezerTrackId) && t.SilentNotedAt != null).ExecuteUpdateAsync(s => s.SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
+    }
+
+    public async Task<IReadOnlySet<long>> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct)
+    {
+        if (substitutions.Count == 0 || await db.Set<PlaySession>().AnyAsync(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending, ct))
+            return new HashSet<long>();
+
+        var present = await db.Set<ChallengeTrack>().Where(t => t.ChallengeId == challengeId).Select(t => t.DeezerTrackId).ToListAsync(ct);
+        var presentIds = present.ToHashSet();
+        var swapped = new HashSet<long>();
+        foreach (var info in substitutions.Where(s => presentIds.Contains(s.OriginalDeezerTrackId) && !presentIds.Contains(s.ReplacementDeezerTrackId)))
+        {
+            var original = info.OriginalDeezerTrackId;
+            var title = TrackTitles.CleanDisplayTitle(info.ReplacementTitle);
+            // La garde « aucune partie en cours » est dans l'UPDATE même : une partie démarrée entre la vérification et l'écriture ne voit jamais son morceau changer.
+            var rows = await db.Set<ChallengeTrack>()
+                .Where(t => t.ChallengeId == challengeId && t.DeezerTrackId == original
+                    && !db.Set<PlaySession>().Any(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending))
+                .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.DeezerTrackId, info.ReplacementDeezerTrackId)
+                    .SetProperty(t => t.Artist, ChallengeTrack.Cut(info.ReplacementArtist, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.Title, ChallengeTrack.Cut(info.ReplacementTitle, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.DisplayTitle, ChallengeTrack.Cut(title, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.CoverUrl, (string?)null)
+                    .SetProperty(t => t.Substitution, (SubstitutionKind?)info.Kind)
+                    .SetProperty(t => t.SubstitutedFromTrackId, t => t.SubstitutedFromTrackId ?? original)
+                    .SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
+            if (rows > 0)
+                swapped.Add(original);
+            presentIds.Remove(original);
+            presentIds.Add(info.ReplacementDeezerTrackId);
+        }
+
+        return swapped;
+    }
+
+    public async Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct) =>
+        await db.Set<Challenge>().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId).ExecuteUpdateAsync(s => s.SetProperty(c => c.PlaylistTitle, title), ct);
+
     public Task<Challenge?> FindByCodeAsync(string code, CancellationToken ct) =>
         db.Set<Challenge>().Include(c => c.Tracks).FirstOrDefaultAsync(c => c.Code == code, ct);
 
@@ -243,6 +305,10 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
             .SelectMany(c => c.Tracks.Select(t => new { c.PlaylistId, t.DeezerTrackId }))
             .Distinct().ToListAsync(ct))
             .GroupBy(x => x.PlaylistId).ToDictionary(g => g.Key, g => g.Count());
+        // Les titres muets du défi le plus récent de chaque playlist (celui de la ligne : « Tirer 5 autres » en crée un autre, et l'alerte tombe d'elle-même).
+        var latestIds = challenges.GroupBy(c => c.PlaylistId).Select(g => g.MaxBy(c => c.CreatedAt)!.Id).ToList();
+        var silentByChallenge = (await db.Set<ChallengeTrack>().AsNoTracking().Where(t => latestIds.Contains(t.ChallengeId) && t.SilentNotedAt != null)
+            .Select(t => t.ChallengeId).ToListAsync(ct)).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
         return [.. challenges.GroupBy(c => c.PlaylistId)
             .Select(g =>
             {
@@ -250,7 +316,7 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
                 var activity = g.Max(c => c.LastPlayedAt ?? c.CreatedAt);
                 return new MyPlaylistRow(
                     g.Key, latest.Code, latest.PlaylistTitle, latest.PlaylistCoverUrl, latest.HandMade ? "hand" : latest.OriginReference is not null ? "spotify" : "deezer", activity,
-                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks);
+                    seen.GetValueOrDefault(g.Key), latest.PlayableTracks, latest.AnnouncedTracks, latest.OriginReference, silentByChallenge.GetValueOrDefault(latest.Id));
             })
             .OrderByDescending(r => r.LastActivityAt)];
     }
@@ -283,24 +349,35 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
 {
     public async Task<IReadOnlyDictionary<long, PlaylistSourceInfo>> FindAsync(IReadOnlyCollection<long> playlistIds, CancellationToken ct) =>
         await db.Set<PlaylistSource>().AsNoTracking().Where(s => playlistIds.Contains(s.PlaylistId))
-            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum))
+            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum, s.PlayableTracks, s.SilentTracks, s.UnchangedStreak))
             .ToDictionaryAsync(s => s.PlaylistId, ct);
 
     // Une ligne neuve (lue chez Deezer à l'instant, puisque personne ne l'avait lue) ; une ligne qui existe ne bouge pas, ni sa date ni sa taille : une lecture servie par le cache
     // peut dater, la vérification seule dit l'état chez Deezer. Les valeurs déjà connues mais encore vides (ligne créée par une réservation) sont complétées.
-    public Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct) =>
+    public Task RecordCountsAsync(long playlistId, int playableTracks, int silentTracks, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checksum, checked_at)
-            VALUES ({playlistId}, {announcedTracks}, {checksum}, {now})
-            ON CONFLICT (playlist_id) DO UPDATE
-            SET announced_tracks = COALESCE(playlist_sources.announced_tracks, EXCLUDED.announced_tracks), checksum = COALESCE(playlist_sources.checksum, EXCLUDED.checksum)
+            UPDATE playlists.playlist_sources SET playable_tracks = {playableTracks}, silent_tracks = {silentTracks} WHERE playlist_id = {playlistId}
             """, ct);
 
-    public Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct) =>
+    public Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, int? playableTracks, int? silentTracks, DateTimeOffset now, DateTimeOffset nextCheckAt, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO playlists.playlist_sources (playlist_id, announced_tracks, checksum, playable_tracks, silent_tracks, checked_at, next_check_at)
+            VALUES ({playlistId}, {announcedTracks}, {checksum}, {playableTracks}, {silentTracks}, {now}, {nextCheckAt})
+            ON CONFLICT (playlist_id) DO UPDATE
+            SET announced_tracks = COALESCE(playlist_sources.announced_tracks, EXCLUDED.announced_tracks), checksum = COALESCE(playlist_sources.checksum, EXCLUDED.checksum),
+                playable_tracks = COALESCE(playlist_sources.playable_tracks, EXCLUDED.playable_tracks), silent_tracks = COALESCE(playlist_sources.silent_tracks, EXCLUDED.silent_tracks)
+            """, ct);
+
+    public Task RecordUnavailableAsync(long playlistId, DateTimeOffset retryAt, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE playlists.playlist_sources SET next_check_at = {retryAt}, refresh_claimed_at = NULL WHERE playlist_id = {playlistId}
+            """, ct);
+
+    public Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, int unchangedStreak, DateTimeOffset nextCheckAt, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE playlists.playlist_sources
             SET announced_tracks = COALESCE({announcedTracks}, announced_tracks), checksum = COALESCE({checksum}, checksum), checked_at = {now},
-                gone = {announcedTracks is null}, refresh_claimed_at = NULL
+                gone = {announcedTracks is null}, refresh_claimed_at = NULL, unchanged_streak = {unchangedStreak}, next_check_at = {nextCheckAt}
             WHERE playlist_id = {playlistId}
             """, ct);
 
@@ -319,8 +396,8 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
         return await db.Database.SqlQuery<long>($"""
             WITH picked AS (
                 SELECT playlist_id FROM playlists.playlist_sources
-                WHERE playlist_id = ANY({ids}) AND checked_at < {staleBefore} AND (refresh_claimed_at IS NULL OR refresh_claimed_at < {staleBefore})
-                ORDER BY checked_at LIMIT {max} FOR UPDATE SKIP LOCKED)
+                WHERE playlist_id = ANY({ids}) AND (next_check_at IS NULL OR next_check_at <= {now}) AND (refresh_claimed_at IS NULL OR refresh_claimed_at < {staleBefore})
+                ORDER BY COALESCE(next_check_at, checked_at) LIMIT {max} FOR UPDATE SKIP LOCKED)
             UPDATE playlists.playlist_sources s SET refresh_claimed_at = {now}
             FROM picked WHERE s.playlist_id = picked.playlist_id
             RETURNING s.playlist_id AS "Value"
@@ -349,6 +426,71 @@ public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionSt
     }
 
     public void Add(PoolAddition addition) => db.Set<PoolAddition>().Add(addition);
+
+    public async Task<IReadOnlyDictionary<long, PoolCounts>> CountByPlaylistAsync(Guid creatorId, CancellationToken ct) =>
+        await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == creatorId)
+            .GroupBy(a => a.PlaylistId)
+            .Select(g => new { PlaylistId = g.Key, Playable = g.Count(a => a.PreviewState != PreviewState.Silent), Silent = g.Count(a => a.PreviewState == PreviewState.Silent) })
+            .ToDictionaryAsync(x => x.PlaylistId, x => new PoolCounts(x.Playable, x.Silent), ct);
+
+    public async Task<IReadOnlyDictionary<long, PoolMembers>> ListPoolsWithSilentAsync(Guid creatorId, CancellationToken ct)
+    {
+        var rows = await db.Set<PoolAddition>().AsNoTracking()
+            .Where(a => a.CreatorId == creatorId
+                && db.Set<PoolAddition>().Any(s => s.CreatorId == creatorId && s.PlaylistId == a.PlaylistId && s.PreviewState == PreviewState.Silent))
+            .Select(a => new { a.PlaylistId, a.DeezerTrackId, Silent = a.PreviewState == PreviewState.Silent })
+            .ToListAsync(ct);
+        return rows.GroupBy(r => r.PlaylistId).ToDictionary(
+            g => g.Key, g => new PoolMembers([.. g.Where(r => !r.Silent).Select(r => r.DeezerTrackId)], [.. g.Where(r => r.Silent).Select(r => r.DeezerTrackId)]));
+    }
+
+    // Une seule instruction : les morceaux jamais vérifiés ou vérifiés avant la limite sont réservés d'un coup (FOR UPDATE SKIP LOCKED : une autre ouverture ne les prend pas).
+    public async Task<IReadOnlyList<long>> ClaimPreviewChecksAsync(Guid creatorId, long playlistId, DateTimeOffset staleBefore, DateTimeOffset now, CancellationToken ct) =>
+        await db.Database.SqlQuery<long>($"""
+            WITH picked AS (
+                SELECT creator_id, playlist_id, deezer_track_id FROM playlists.playlist_pool_additions
+                WHERE creator_id = {creatorId} AND playlist_id = {playlistId} AND (preview_checked_at IS NULL OR preview_checked_at < {staleBefore})
+                FOR UPDATE SKIP LOCKED)
+            UPDATE playlists.playlist_pool_additions a SET preview_checked_at = {now}
+            FROM picked WHERE a.creator_id = picked.creator_id AND a.playlist_id = picked.playlist_id AND a.deezer_track_id = picked.deezer_track_id
+            RETURNING a.deezer_track_id AS "Value"
+            """).ToListAsync(ct);
+
+    public async Task RecordPreviewStatesAsync(
+        Guid creatorId, long playlistId, IReadOnlyCollection<long> playable, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> unanswered,
+        DateTimeOffset now, DateTimeOffset retryAt, CancellationToken ct)
+    {
+        long[] playableIds = [.. playable], silentIds = [.. silent], unansweredIds = [.. unanswered];
+        // Un titre redevenu jouable revient : l'état se remplace dans les deux sens. Pas de réponse : l'état ne bouge pas, seule la date est reportée.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE playlists.playlist_pool_additions
+            SET preview_state = CASE WHEN deezer_track_id = ANY({playableIds}) THEN {(short)PreviewState.Playable} ELSE {(short)PreviewState.Silent} END,
+                preview_checked_at = {now}
+            WHERE creator_id = {creatorId} AND playlist_id = {playlistId} AND (deezer_track_id = ANY({playableIds}) OR deezer_track_id = ANY({silentIds}))
+            """, ct);
+        if (unansweredIds.Length > 0)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE playlists.playlist_pool_additions SET preview_checked_at = {retryAt}
+                WHERE creator_id = {creatorId} AND playlist_id = {playlistId} AND deezer_track_id = ANY({unansweredIds})
+                """, ct);
+        }
+    }
+
+    public async Task DeleteExceptAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> keep, CancellationToken ct)
+    {
+        long[] keepIds = [.. keep];
+        await db.Set<PoolAddition>().Where(a => a.CreatorId == creatorId && a.PlaylistId == playlistId && !keepIds.Contains(a.DeezerTrackId)).ExecuteDeleteAsync(ct);
+    }
+
+    public Task MarkSilentAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> deezerTrackIds, DateTimeOffset now, CancellationToken ct)
+    {
+        long[] ids = [.. deezerTrackIds];
+        return db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE playlists.playlist_pool_additions SET preview_state = {(short)PreviewState.Silent}, preview_checked_at = {now}
+            WHERE creator_id = {creatorId} AND playlist_id = {playlistId} AND deezer_track_id = ANY({ids})
+            """, ct);
+    }
 
     public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
         db.Set<PoolAddition>().Where(a => !db.Set<Challenge>().Any(c => c.CreatorId == a.CreatorId && c.PlaylistId == a.PlaylistId)).ExecuteDeleteAsync(ct);

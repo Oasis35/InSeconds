@@ -55,24 +55,28 @@ public static class ChallengeCreationFlow
 
     public static Task<ChallengeCreation> LoadAsync(
         Guid playerId, string playlistInput, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
-        PlaylistsRules rules, CancellationToken ct, bool allowStale = false) =>
+        ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct, bool allowStale = false) =>
         LoadAsync(
             playerId, permissions, store, rules,
             async () => await WithAdditionsAsync(
                 playerId,
                 // Un nouveau tirage ne fait pas attendre Deezer : il tire dans la dernière liste connue, même périmée, que la vérification en file remet à jour à côté.
                 allowStale ? await source.ReadCachedAsync(playlistInput, rules.MaxPlaylistTracksRead, ct) : await source.ReadAsync(playlistInput, rules.MaxPlaylistTracksRead, ct),
-                additions, ct),
+                additions, substitutions, ct),
             false, ct);
 
     /// <summary>Le nouveau tirage d'une playlist faite à la main : son pool est celui des ajouts du créateur, rien n'est lu chez Deezer.</summary>
     public static Task<ChallengeCreation> LoadHandMadeRedrawAsync(
-        Challenge challenge, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, PlaylistsRules rules, CancellationToken ct) =>
+        Challenge challenge, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, ITrackSubstitutions substitutions, PlaylistsRules rules,
+        CancellationToken ct) =>
         LoadAsync(
             challenge.CreatorId, permissions, store, rules,
             async () =>
             {
-                var tracks = (await additions.ListAsync(challenge.CreatorId, challenge.PlaylistId, ct)).Select(a => a.ToTrack()).ToList();
+                // Un morceau muet n'est jamais tiré : seuls les jouables et les jamais vérifiés forment le pool, plus la version jouable de chaque muet quand il y en a une.
+                var all = await additions.ListAsync(challenge.CreatorId, challenge.PlaylistId, ct);
+                var replacements = await PoolSubstitutions.ReplacementsAsync(all, substitutions, SubstitutionOrigin.HandMade, ct);
+                var tracks = all.Where(a => a.IsDrawable).Select(a => a.ToTrack()).Concat(replacements).DistinctBy(t => t.DeezerTrackId).ToList();
                 return new PlaylistReading.Found(new PlaylistContent(challenge.PlaylistId, challenge.PlaylistTitle, tracks.Count, tracks));
             },
             true, ct);
@@ -102,17 +106,21 @@ public static class ChallengeCreationFlow
     /// Une playlist Spotify : le pool compte aussi les morceaux que le créateur a retrouvés à la main (ils s'ajoutent à ceux de la conversion, sans doublon), et ces
     /// morceaux ne sont plus « perdus ». Une playlist Deezer, ou une lecture qui n'a pas abouti, reste telle quelle.
     /// </summary>
-    private static async Task<PlaylistReading> WithAdditionsAsync(Guid playerId, PlaylistReading reading, IPoolAdditionStore additions, CancellationToken ct)
+    private static async Task<PlaylistReading> WithAdditionsAsync(
+        Guid playerId, PlaylistReading reading, IPoolAdditionStore additions, ITrackSubstitutions substitutions, CancellationToken ct)
     {
         if (reading is not PlaylistReading.Found { Playlist: { Origin: not null } playlist })
             return reading;
-        var added = await additions.ListAsync(playerId, playlist.PlaylistId, ct);
-        if (added.Count == 0)
+        // Les morceaux retrouvés à la main que Deezer a dit muets ne sont pas tirés (ils restent retrouvés : jamais de retour dans les perdus).
+        var all = await additions.ListAsync(playerId, playlist.PlaylistId, ct);
+        var added = all.Where(a => a.IsDrawable).ToList();
+        if (all.Count == 0)
             return reading;
-        var keys = added.Select(a => a.SourceKey).ToHashSet();
+        var keys = all.Select(a => a.SourceKey).ToHashSet();
+        var replacements = await PoolSubstitutions.ReplacementsAsync(all, substitutions, SubstitutionOrigin.SpotifyPlaylist, ct);
         return new PlaylistReading.Found(playlist with
         {
-            Tracks = [.. playlist.Tracks.Concat(added.Select(a => a.ToTrack())).DistinctBy(t => t.DeezerTrackId)],
+            Tracks = [.. playlist.Tracks.Concat(added.Select(a => a.ToTrack())).Concat(replacements).DistinctBy(t => t.DeezerTrackId)],
             LostTracks = playlist.LostTracks?.Where(l => !keys.Contains(PoolAddition.KeyOf(l.Artist, l.Title))).ToList(),
         });
     }
@@ -150,11 +158,13 @@ public static class ChallengeCreationFlow
         await store.LockCodeAllocationAsync(ct);
         var challenge = Challenge.Create(
             await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.Origin?.Reference, creation.HandMade,
-            playableTracks: playlist.Tracks.Count, announcedTracks: creation.HandMade || playlist.Origin is not null ? null : playlist.AnnouncedTrackCount);
+            playableTracks: playlist.Tracks.Count, announcedTracks: creation.HandMade ? null : playlist.AnnouncedTrackCount);
         store.Add(challenge);
-        // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une Spotify convertie ou une faite à la main).
-        if (sources is not null && !creation.HandMade && playlist.Origin is null && playlist.PlaylistId > 0)
-            await sources.RecordReadAsync(playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, time.GetUtcNow(), ct);
+        // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une faite à la main).
+        if (sources is not null && !creation.HandMade)
+            await sources.RecordReadAsync(
+                playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Silent is null && playlist.LostTracks is null ? null : playlist.Tracks.Count,
+                playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
@@ -181,8 +191,8 @@ public static class CreatePlaylistChallengeEndpoint
 {
     public static Task<ChallengeCreation> LoadAsync(
         CreatePlaylistChallenge request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
-        IPlaylistSource source, PlaylistsRules rules, CancellationToken ct) =>
-        ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, request.Playlist, permissions, store, additions, source, rules, ct);
+        IPlaylistSource source, ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct) =>
+        ChallengeCreationFlow.LoadAsync(current.PlayerId!.Value, request.Playlist, permissions, store, additions, source, substitutions, rules, ct);
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
 
@@ -213,20 +223,19 @@ public static class RedrawPlaylistChallengeEndpoint
     /// <summary>Le défi doit être à ce joueur : un autre code, ou le code d'un autre, répond pareil (404), sans dire qu'il existe.</summary>
     public static async Task<ChallengeCreation> LoadAsync(
         string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, IPlaylistSource source,
-        PlaylistsRules rules, CancellationToken ct)
+        ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         var challenge = ChallengeCode.Normalize(code) is { } normalized ? await store.FindByCodeAsync(normalized, ct) : null;
         if (challenge is { HandMade: true } && challenge.CreatorId == playerId)
-            return await ChallengeCreationFlow.LoadHandMadeRedrawAsync(challenge, permissions, store, additions, rules, ct);
+            return await ChallengeCreationFlow.LoadHandMadeRedrawAsync(challenge, permissions, store, additions, substitutions, rules, ct);
         if (challenge is null || challenge.CreatorId != playerId)
             return new ChallengeCreation(playerId, true, false, null, Missing: true);
 
         // Le ▶ n'attend jamais Deezer pour la fraîcheur : il tire dans la dernière liste connue (le cache, même périmé). La vérification en file qui la remet à jour
         // à côté se met en file dans Post, une fois le tirage accepté : un refus ne réserve rien. Les battements de l'écran la gardent à jour avant le clic.
-        var deezerPlaylist = challenge.OriginReference is null && challenge.PlaylistId > 0;
         return await ChallengeCreationFlow.LoadAsync(
-            playerId, challenge.SourceInput, permissions, store, additions, source, rules, ct, allowStale: rules.RefreshEnabled && deezerPlaylist);
+            playerId, challenge.SourceInput, permissions, store, additions, source, substitutions, rules, ct, allowStale: rules.RefreshEnabled && (challenge.OriginReference is null || rules.SpotifyRefreshEnabled));
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
@@ -251,10 +260,10 @@ public static class RedrawPlaylistChallengeEndpoint
     {
         var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
         // Le tirage est accepté : la vérification de la playlist (une seule, si la dernière date de plus de RefreshAfter) part à côté, et réchauffe son cache.
-        if (rules.RefreshEnabled && !creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { Origin: null, PlaylistId: > 0 } playlist)
+        if (rules.RefreshEnabled && !creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { } playlist && (playlist.Origin is null || rules.SpotifyRefreshEnabled))
         {
             foreach (var id in await PlaylistRefreshClaims.ClaimAsync([playlist.PlaylistId], 1, sources, rules, backlog, time, ct))
-                await bus.PublishAsync(new RefreshPlaylistSource(id, Warm: true));
+                await bus.PublishAsync(new RefreshPlaylistSource(id, Warm: playlist.Origin is null, OriginReference: playlist.Origin?.Reference));
         }
 
         return response;

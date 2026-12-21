@@ -42,6 +42,8 @@ public class SecondAttemptTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((artistRight, titleRight, 0), (retry.ArtistCorrect, retry.TitleCorrect, retry.Score));
         Assert.Equal((string.Empty, string.Empty, 0L, null), (retry.CorrectArtist, retry.CorrectTitle, retry.DeezerTrackId, retry.CoverUrl));
         Assert.False(retry.Completed);
+        // Rien n'est enregistré : le morceau suivant n'a pas à être donné (piège 59).
+        Assert.Null(retry.NextPreviewUrl);
         Assert.Equal(0L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM daily.answers"));
     }
 

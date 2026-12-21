@@ -14,11 +14,113 @@ public class DeezerPlaylistSourceTests
         new(id, artist, title, preview, cover, null, null, null);
 
     private static DeezerPlaylistSource Source(
-        FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null)
+        FakeLists? lists = null, FakeShortLinks? shortLinks = null, FakePreviews? previews = null, ITrackSubstitutions? substitutions = null)
     {
         lists ??= new FakeLists();
         return new(new CachedTrackListSource(lists, new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), lists,
-            new CachedTrackSearch(new NoSearch(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoMetadata(), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()));
+            new CachedTrackSearch(new NoSearch(), new RecordingMemoryCache(), new FixedOptionsMonitor<DeezerOptions>(new DeezerOptions())), new NoMetadata(), shortLinks ?? new FakeShortLinks(), previews ?? new FakePreviews(), new FixedOptions(new CatalogueOptions()), substitutions);
+    }
+
+    private static SubstitutionInfo Replacement(long original, long replacement) =>
+        new(original, replacement, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion, "Artiste", $"Remplaçant {replacement}", 7, 200);
+
+    [Fact]
+    public async Task Read_AMutedTrackWithASubstitution_IsReplacedByItsPlayableVersion_AndNoLongerCountsAsMuted()
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null), Track(3, preview: null)] };
+        var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 22) } };
+
+        var found = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal([1L, 22L], found.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal("Remplaçant 22", found.Tracks[1].Title);
+        Assert.Equal([3L], found.Silent!.Select(t => t.DeezerTrackId));
+        Assert.Equal(5, found.AnnouncedTrackCount);
+    }
+
+    [Fact]
+    public async Task Read_TheReplacementAlreadyInThePlaylist_AppearsOnlyOnce()
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null)] };
+        var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 1) } };
+
+        var found = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal([1L], found.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Empty(found.Silent!);
+    }
+
+    [Fact]
+    public async Task Read_MutedTracksWithoutASubstitution_AreQueued_WithTheirDurationAndIsrc_AndOnlyThose()
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null) with { DurationSeconds = 210, Isrc = "FRZ039800212" }, Track(3, preview: null)] };
+        var substitutions = new FakeSubstitutions { Applied = { [3] = Replacement(3, 33) } };
+
+        await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None);
+
+        var queued = Assert.Single(substitutions.Queued);
+        Assert.Equal(new SubstitutionRequest(2, "Artiste", "Titre", 210, "FRZ039800212"), queued.Request);
+        Assert.Equal(SubstitutionOrigin.DeezerPlaylist, queued.Origin);
+    }
+
+    [Fact]
+    public async Task Read_WithoutMutedTracks_NothingIsQueued()
+    {
+        var substitutions = new FakeSubstitutions();
+
+        await Source(new FakeLists { Tracks = [Track(1), Track(2)] }, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None);
+
+        Assert.Empty(substitutions.Queued);
+    }
+
+    [Fact]
+    public async Task Read_ATrackTheListSaysPlayable_KeepsItsOriginal_EvenWithAnActiveSubstitution()
+    {
+        // L'extrait de l'original est revenu : la liste le donne avec extrait, l'original passe avant le remplacement.
+        var lists = new FakeLists { Tracks = [Track(1), Track(2), Track(3)] };
+        var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 22) } };
+
+        var found = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal([1L, 2L, 3L], found.Tracks.Select(t => t.DeezerTrackId));
+        Assert.All(found.Tracks, t => Assert.Null(t.Substitution));
+        Assert.Equal(0, substitutions.ApplyCalls);
+    }
+
+    [Fact]
+    public async Task Read_AMutedTrackWithASubstitution_IsReplacedAtTheEnd_WithItsMarker()
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null), Track(3)] };
+        var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 22) } };
+
+        var found = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal([1L, 3L, 22L], found.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal(new TrackSubstitution(2, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion), found.Tracks[2].Substitution);
+        Assert.Equal(1, substitutions.ApplyCalls);
+    }
+
+    private sealed class FakeSubstitutions : ITrackSubstitutions
+    {
+        public Dictionary<long, SubstitutionInfo> Applied { get; } = [];
+
+        public List<(SubstitutionRequest Request, SubstitutionOrigin Origin)> Queued { get; } = [];
+
+        public int ApplyCalls { get; private set; }
+
+        public Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
+        {
+            ApplyCalls++;
+            return Task.FromResult<IReadOnlyDictionary<long, SubstitutionInfo>>(Applied.Where(a => originalDeezerTrackIds.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value));
+        }
+
+        public Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
+        {
+            Queued.AddRange(requests.Select(r => (r, origin)));
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> RejectAsync(long originalDeezerTrackId, CancellationToken ct) => Task.FromResult(false);
     }
 
     [Theory]
@@ -173,7 +275,7 @@ public class DeezerPlaylistSourceTests
     {
         var lists = new FakeLists { Info = new PlaylistInfoLookup.Found(new DeezerPlaylistInfo(1, "Ma playlist", 1141)) };
 
-        var check = await Source(lists).CheckAsync(123456, CancellationToken.None);
+        var check = await Source(lists).CheckAsync(123456, null, CancellationToken.None);
 
         Assert.Equal(1141, Assert.IsType<PlaylistCheck.Found>(check).AnnouncedTracks);
         Assert.Equal(123456, lists.InfoId);
@@ -183,8 +285,8 @@ public class DeezerPlaylistSourceTests
     [Fact]
     public async Task Check_Introuvable_EtIndisponible_SeDistinguent()
     {
-        Assert.IsType<PlaylistCheck.NotFound>(await Source(new FakeLists { Info = new PlaylistInfoLookup.NotFound() }).CheckAsync(1, CancellationToken.None));
-        Assert.IsType<PlaylistCheck.Unavailable>(await Source(new FakeLists { Info = new PlaylistInfoLookup.Unavailable() }).CheckAsync(1, CancellationToken.None));
+        Assert.IsType<PlaylistCheck.NotFound>(await Source(new FakeLists { Info = new PlaylistInfoLookup.NotFound() }).CheckAsync(1, null, CancellationToken.None));
+        Assert.IsType<PlaylistCheck.Unavailable>(await Source(new FakeLists { Info = new PlaylistInfoLookup.Unavailable() }).CheckAsync(1, null, CancellationToken.None));
     }
 
     private sealed class FakeLists : ITrackListSource

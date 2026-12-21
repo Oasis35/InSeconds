@@ -157,6 +157,16 @@ describe('TrackRoundStore', () => {
       expect(store.wasExtended()).toBe(true);
     });
 
+    it('pauseAudio coupe le son sans changer le palier, et ↺ rejoue (fenêtre « Quitter ? », #980)', () => {
+      listenedTo(1);
+      store.pauseAudio();
+
+      expect(audio.calls.at(-1)).toBe('pause');
+      expect(store.chosenSeconds()).toBe(1);
+      store.replay();
+      expect(audio.calls.at(-1)).toBe('replay 1');
+    });
+
     it('ne fait rien pendant le chargement ni après une erreur', () => {
       store.start(CONFIG);
       audio.calls.length = 0;
@@ -548,6 +558,20 @@ describe('TrackRoundStore', () => {
       audio.calls.length = 0;
       TestBed.resetTestingModule();
       expect(audio.calls).toEqual(['stop']);
+    });
+
+    it('une adresse renouvelée après la destruction du store ne relance rien (issue 981)', async () => {
+      const expired = `https://cdn.example/a.mp3?hdnea=exp=${Math.floor(Date.now() / 1000) - 60}~acl=/*~hmac=x`;
+      let resolve!: (url: string) => void;
+      store.start({ ...CONFIG, previewUrl: expired, refreshPreviewUrl: () => new Promise<string>(r => (resolve = r)) });
+      TestBed.resetTestingModule();
+      audio.calls.length = 0;
+
+      resolve('https://cdn.example/fraiche.mp3');
+      await Promise.resolve();
+      await new Promise<void>(r => setTimeout(r));
+
+      expect(audio.calls).toEqual([]);
     });
   });
 

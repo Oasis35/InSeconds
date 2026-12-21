@@ -19,7 +19,7 @@ namespace InSeconds.Deezer;
 /// ou un code futur) est « indisponible ».
 /// </remarks>
 public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, IOptions<DeezerOptions>? options = null)
-    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource, ITrackListSource, IArtistLookup
+    : IPreviewProvider, ITrackSearch, ITrackMetadataSource, IAlbumSource, IPreviewAudioSource, ITrackListSource, IArtistLookup, ITrackIsrcLookup
 {
     private const int NoDataErrorCode = 800;
 
@@ -127,6 +127,33 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         return fetched.Track is { } track && ToDeezerTrack(track) is { } found
             ? new TrackMetadataLookup.Found(found with { DeezerTrackId = deezerTrackId })
             : new TrackMetadataLookup.NotFound();
+    }
+
+    public async Task<TrackMetadataLookup> GetTrackByIsrcAsync(string isrc, CancellationToken ct = default)
+    {
+        var code = CleanIsrc(isrc);
+        if (code is null)
+            return new TrackMetadataLookup.NotFound();
+
+        return await GuardedAsync<TrackMetadataLookup>(async () =>
+        {
+            var response = await http.GetFromJsonAsync<DeezerTrackResponse>($"/track/isrc:{code}", JsonOptions, ct);
+
+            if (response?.Error is { } error)
+            {
+                DeezerLog.IsrcError(logger, error.Code, error.Message);
+                return error.Code == NoDataErrorCode ? new TrackMetadataLookup.NotFound() : new TrackMetadataLookup.Unavailable();
+            }
+
+            // Une réponse sans identifiant ne dit rien du morceau : indisponible, jamais « introuvable ».
+            if (response is not { Id: > 0 })
+            {
+                DeezerLog.IsrcRequestFailed(logger, null);
+                return new TrackMetadataLookup.Unavailable();
+            }
+
+            return ToDeezerTrack(response) is { } found ? new TrackMetadataLookup.Found(found) : new TrackMetadataLookup.NotFound();
+        }, new TrackMetadataLookup.Unavailable(), ex => DeezerLog.IsrcRequestFailed(logger, ex), ct);
     }
 
     public async Task<AlbumLookup> GetAlbumAsync(long albumId, CancellationToken ct = default)
@@ -331,6 +358,13 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
         }
     }
 
+    /// <summary>Un ISRC : 12 lettres et chiffres, mis en majuscules ; tout autre texte n'en est pas un (rien n'est envoyé à Deezer, rien n'est gardé).</summary>
+    internal static string? CleanIsrc(string? isrc)
+    {
+        var code = isrc?.Trim().ToUpperInvariant();
+        return code is { Length: 12 } && code.All(char.IsAsciiLetterOrDigit) ? code : null;
+    }
+
     /// <summary>L'empreinte de la playlist : le texte que Deezer donne, borné (jamais gardé si trop long ou vide : une empreinte est un hachage court).</summary>
     internal static string? CleanChecksum(string? checksum) =>
         string.IsNullOrWhiteSpace(checksum) || checksum.Length > 64 ? null : checksum.Trim();
@@ -346,7 +380,7 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
     /// <summary>Un morceau sans titre ou sans artiste (ou aux noms blancs) est inexploitable : comme s'il n'existait pas.</summary>
     private static DeezerTrack? ToDeezerTrack(DeezerTrackResponse track) =>
         track is { Title: { } title, Artist.Name: { } artist } && !string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(artist)
-            ? new DeezerTrack(track.Id, track.Artist.Name, track.Title, track.Preview, ExtractCoverHash(track.Album?.CoverMedium), ExtractReleaseYear(track.ReleaseDate), track.Rank, track.Album is { Id: > 0 } album ? album.Id : null, track.Artist.Id > 0 ? track.Artist.Id : null, track.Duration is > 0 ? track.Duration : null)
+            ? new DeezerTrack(track.Id, track.Artist.Name, track.Title, track.Preview, ExtractCoverHash(track.Album?.CoverMedium), ExtractReleaseYear(track.ReleaseDate), track.Rank, track.Album is { Id: > 0 } album ? album.Id : null, track.Artist.Id > 0 ? track.Artist.Id : null, track.Duration is > 0 ? track.Duration : null, CleanIsrc(track.Isrc))
             : null;
 
     // Année du champ Deezer « release_date » (« yyyy-MM-dd »), vide s'il est absent ou d'un autre format.
@@ -401,6 +435,9 @@ public sealed class DeezerClient(HttpClient http, ILogger<DeezerClient> logger, 
 
         [JsonPropertyName("duration")]
         public int? Duration { get; set; }
+
+        [JsonPropertyName("isrc")]
+        public string? Isrc { get; set; }
 
         [JsonPropertyName("artist")]
         public DeezerArtist? Artist { get; set; }

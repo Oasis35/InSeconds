@@ -48,6 +48,8 @@ describe('système (domaine)', () => {
     expect(jobTone(run('j', 'succeeded', { checked: 10, updated: 1, failed: 0 }))).toBe('ok');
     expect(jobTone(run('j', 'succeeded', { checked: 10, updated: 1, failed: 2 }))).toBe('warn');
     expect(jobTone(run('j', 'retry_scheduled', null, 'admin.pool_insufficient'))).toBe('warn');
+    expect(jobTone(run('j', 'succeeded', { created: true, relaxation: 0 }))).toBe('ok');
+    expect(jobTone(run('j', 'succeeded', { created: true, relaxation: 1 }))).toBe('warn');
     expect(jobTone(run('j', 'failed'))).toBe('error');
     expect(jobTone(run('j', 'processing'))).toBe('running');
     expect(jobTone(run('j', 'deleted'))).toBe('none');
@@ -152,6 +154,23 @@ describe('système (domaine)', () => {
     expect(alertCount({ verdict: 'aligned', apiDown: false, backup: 'ok', restoreTest: 'ok', jobs: [], ci: [null] })).toBe(0);
     expect(alertCount({ verdict: 'pending', apiDown: true, backup: 'stale', restoreTest: 'ok', jobs, ci: [red, null] })).toBe(1 + 1 + 1 + 2 + 1);
     expect(alertCount({ verdict: 'mismatch', apiDown: false, backup: 'none', restoreTest: 'ok', jobs: [], ci: [] })).toBe(1);
+  });
+});
+
+describe('diversité du tirage', () => {
+  const base = { verdict: 'aligned' as const, apiDown: false, backup: 'ok' as const, restoreTest: 'ok' as const, ci: [] };
+  const generated = (relaxation: number): JobLastRun => ({
+    id: 'daily-generate-challenge', state: 'succeeded', at: AT, result: { created: true, relaxation }, errorCode: null, retryAt: null, nextRunAt: null,
+  });
+
+  it('une règle lâchée par le tirage lève une alerte dédiée, rien sinon', () => {
+    const relaxed = nightlyJobs([generated(2)]);
+    expect(relaxed.find(j => j.id === 'daily-generate-challenge')).toMatchObject({ tone: 'warn', diversityRelaxed: true });
+    expect(alertList({ ...base, jobs: relaxed })).toEqual([{ key: 'diversityRelaxed' }]);
+
+    const strict = nightlyJobs([generated(0)]);
+    expect(strict.find(j => j.id === 'daily-generate-challenge')?.tone).toBe('ok');
+    expect(alertList({ ...base, jobs: strict })).toEqual([]);
   });
 });
 

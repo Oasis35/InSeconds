@@ -59,7 +59,7 @@ public class AdminSettingsEngineTests(PostgresFixture postgres) : IAsyncLifetime
         var all = (await _game.App.Admin().GetFromJsonAsync<HotSettingsResponse>(Route, Ct))!.Settings;
 
         Assert.Equal(
-            ["clips", "contributions", "daily", "deezer", "hints", "playlists", "refresh", "social", "streaks", "suggestionIndex", "suggestions", "votes", "waveform"],
+            ["clips", "contributions", "daily", "deezer", "hints", "playlists", "refresh", "social", "streaks", "substitution", "suggestionIndex", "suggestions", "votes", "waveform"],
             all.Select(s => s.Group).Distinct().Order(StringComparer.Ordinal));
         var keys = all.Select(s => s.Key).ToList();
         Assert.Contains("Social:MaxMembersPerGroup", keys);

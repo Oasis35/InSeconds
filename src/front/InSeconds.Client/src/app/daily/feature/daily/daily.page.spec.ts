@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { TODAY } from '../../data-access/testing/fake-daily-api';
 import { START_INTENT } from '../start-intent';
 import { openDailyRoute } from '../testing/open-daily-route';
+import { HtmlAudioPort } from '../../../gameplay/data-access/html-audio.port';
 import { provideSoundsAvailable } from '../../../core/sound/sound-feature';
 
 describe('Le jeu du jour : la racine et /daily', () => {
@@ -50,6 +51,31 @@ describe('Le jeu du jour : la racine et /daily', () => {
     expect(document.querySelector('[data-testid="sound-hint"]')).not.toBeNull();
     expect(localStorage.getItem('inseconds.soundHintSeen')).toBe('1');
     localStorage.removeItem('inseconds.soundHintSeen');
+  });
+
+  it('fermer ou recharger la page en pleine manche coupe le son avant la fenêtre « Quitter ? » (#980)', async () => {
+    const router = await open('/');
+    await router.navigate(['/daily'], { info: START_INTENT });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // La route de la manche fournit le vrai lecteur (`provideGameplay()`) : on écoute son `pause`.
+    const pause = vi.spyOn(HtmlAudioPort.prototype, 'pause');
+
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(pause).toHaveBeenCalled();
+  });
+
+  it('hors manche, fermer la page ne demande rien et ne touche pas au son', async () => {
+    await open('/');
+    const pause = vi.spyOn(HtmlAudioPort.prototype, 'pause');
+
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(pause).not.toHaveBeenCalled();
   });
 
   it('une partie en pause est un état de la carte du défi (Reprendre, Abandonner), sur l\'accueil', async () => {

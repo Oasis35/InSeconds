@@ -374,6 +374,19 @@ public sealed class WaveformOptions
 /// <summary>Journal du module. EventId 12xx (Deezer : 1210 à 1223).</summary>
 internal static partial class CatalogueLog
 {
+    // Remplacements d'extraits : des identifiants et le type, jamais un artiste ni un titre (piège 36).
+    [LoggerMessage(EventId = 1246, Level = LogLevel.Information, Message = "Remplacements d'extraits : {Count} titre(s) mis en file (origine {Origin})")]
+    public static partial void SubstitutionsQueued(ILogger logger, int count, string origin);
+
+    [LoggerMessage(EventId = 1247, Level = LogLevel.Information, Message = "Remplacement d'extrait : {OriginalId} remplacé par {ReplacementId} (type {Kind}, origine {Origin})")]
+    public static partial void SubstitutionAdded(ILogger logger, long originalId, long replacementId, string kind, string origin);
+
+    [LoggerMessage(EventId = 1248, Level = LogLevel.Warning, Message = "Remplacements d'extraits : Deezer n'a pas répondu, la recherche s'arrête ({Resolved} trouvé(s), {None} sans version, {Left} laissé(s) pour plus tard)")]
+    public static partial void SubstitutionsUnavailable(ILogger logger, int resolved, int none, int left);
+
+    [LoggerMessage(EventId = 1249, Level = LogLevel.Information, Message = "Remplacements d'extraits : {Purged} remplacement(s) dormant(s) purgé(s)")]
+    public static partial void SubstitutionsPurged(ILogger logger, int purged);
+
     [LoggerMessage(EventId = 1250, Level = LogLevel.Information, Message = "Index des suggestions purgé : {Expired} ligne(s) trop anciennes, {Overflow} au-delà du plafond")]
     public static partial void SuggestionIndexPurged(ILogger logger, int expired, int overflow);
 

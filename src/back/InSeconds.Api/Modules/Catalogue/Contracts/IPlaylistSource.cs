@@ -44,10 +44,10 @@ public interface IPlaylistSource
     Task<PlaylistTrackLookup> GetTrackAsync(long deezerTrackId, CancellationToken ct);
 
     /// <summary>
-    /// Ce que Deezer dit aujourd'hui de cette playlist (son nombre de morceaux annoncé, ou qu'elle n'existe plus ou n'est plus publique), **sans passer par le cache** :
+    /// Ce que le service d'origine dit aujourd'hui de cette playlist (son nombre de morceaux annoncé et son empreinte, ou qu'elle n'existe plus ou n'est plus publique), **sans passer par un cache** ; <paramref name="originReference"/> est l'origine gardée par le défi (<see cref="PlaylistOrigin"/>), <c>null</c> pour une playlist Deezer :
     /// un seul appel, sans lire les morceaux. Sert à garder à jour la taille et l'accessibilité d'une playlist déjà utilisée.
     /// </summary>
-    Task<PlaylistCheck> CheckAsync(long deezerPlaylistId, CancellationToken ct);
+    Task<PlaylistCheck> CheckAsync(long playlistId, string? originReference, CancellationToken ct);
 
     /// <summary>
     /// Oublie ce que le cache sait de cette playlist, pour que sa prochaine lecture se fasse chez Deezer. <paramref name="maxTracks"/> est la limite de la
@@ -118,7 +118,11 @@ public sealed record LostTrack(string Artist, string Title);
 /// <param name="Title">Titre brut de Deezer, référence de correction.</param>
 /// <param name="DisplayTitle">Titre montré au joueur (sans parenthèses ni crochets, <see cref="TrackTitles.CleanDisplayTitle"/>).</param>
 /// <param name="CoverUrl">Adresse de la pochette, reconstruite avec <c>Catalogue:CoverUrlTemplate</c> ; vide si Deezer n'en donne pas.</param>
-public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Title, string DisplayTitle, string? CoverUrl);
+/// <param name="Substitution">Si ce morceau est la version jouable d'un autre (remplacement d'extrait), lequel et de quel type ; <c>null</c> sinon. Jamais montré avant la réponse du joueur (piège 31).</param>
+public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Title, string DisplayTitle, string? CoverUrl, TrackSubstitution? Substitution = null);
+
+/// <summary>Ce morceau remplace <paramref name="OriginalDeezerTrackId"/>, un titre sans extrait, par une version jouable du <paramref name="Kind"/> dit.</summary>
+public sealed record TrackSubstitution(long OriginalDeezerTrackId, SubstitutionKind Kind);
 
 /// <summary>Une playlist lue chez Deezer : son titre et ses morceaux jouables, sans doublon, dans l'ordre de Deezer.</summary>
 /// <param name="PlaylistId">L'identifiant chez Deezer.</param>
@@ -130,9 +134,10 @@ public sealed record PlaylistTrack(long DeezerTrackId, string Artist, string Tit
 /// <param name="SourceTracks">Combien de morceaux la lecture de Spotify a rendus (ceux qu'on a cherchés chez Deezer, dont <see cref="Tracks"/> est la part retrouvée avec un extrait) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="Checksum">L'empreinte que Deezer donne de la playlist (elle change quand la playlist est modifiée) ; <c>null</c> sans empreinte, et pour une playlist convertie.</param>
+/// <param name="Silent">Les morceaux que Deezer annonce sans extrait (muets), sans doublon : jamais tirés, mais comptés (« N jouables sur M »). <c>null</c> quand la source ne les distingue pas (playlist convertie, faite à la main).</param>
 public sealed record PlaylistContent(
     long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, PlaylistOrigin? Origin = null,
-    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null)
+    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null)
 {
     /// <summary>Le nombre de morceaux qu'un service converti (Spotify) rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
     public const int ConversionTrackLimit = 100;

@@ -18,6 +18,7 @@
 
 ## Infra & exploitation
 
+- [ ] **Plan de reprise : compléter et jouer** - le plan est écrit ([`exploitation/plan-de-reprise.md`](exploitation/plan-de-reprise.md)) ; reste à compléter l'inventaire privé (hors dépôt), décider d'un snapshot du VPS côté hébergeur, faire un premier exercice de restauration et noter sa durée dans le tableau du plan, puis (optionnel) un workflow GitHub « Restaurer une sauvegarde »
 - [ ] **Grafana Cloud : alertes** - l'export OpenTelemetry (prod seulement) et les trois tableaux de [`deploy/grafana/`](../deploy/grafana/README.md) sont en place ; reste à configurer côté Grafana : alerte mail sur les logs `Error` (API + erreurs front), sonde externe de `https://api.inseconds.cc/health` (Synthetic Monitoring, prévient même si le VPS est à terre)
 - [ ] **Bruit des erreurs de validation** - Wolverine peut loguer en `Error` (avec stack) chaque échec FluentValidation alors que l'API répond un 400 normal : à vérifier (validation par Wolverine.Http) avant de créer les alertes « erreurs »
 - [ ] (optionnel) Collecteur Grafana Alloy sur le VPS pour remonter aussi les logs Caddy/nginx

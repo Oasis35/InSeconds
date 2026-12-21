@@ -16,7 +16,7 @@ git fetch origin
 git log --oneline --first-parent origin/main..origin/env/staging
 ```
 
-Lister les PR fusionnées dans `env/staging` depuis la dernière promotion (numéro et titre), et signaler celles qui demandent un geste manuel au déploiement (Caddy, `deploy/infra`, migration lourde, réglage à poser, tableau Grafana à réimporter).
+Lister les PR fusionnées dans `env/staging` depuis la dernière promotion (numéro et titre), et signaler celles qui demandent un geste manuel au déploiement (Caddy, `deploy/infra`, migration lourde, réglage à poser, tableau Grafana à réimporter). Le job CI `migrations-destructives` signale par un avertissement (run de `env/staging`) toute migration qui supprime des données : vérifier alors une sauvegarde récente et vérifiée (`deploy/infra/backup-verify.sh`) avant de fusionner, la migration ne se défait pas.
 
 ## 2. La PR
 

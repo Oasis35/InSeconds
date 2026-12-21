@@ -19,6 +19,7 @@ describe('MyPlaylistsComponent', () => {
   let opened: unknown[];
   let sheets: unknown[];
   let answer: boolean | undefined;
+  let sheetAnswer: string | undefined;
 
   function render(playlists: MyPlaylist[], alerts: GroupAlert[] = [], initialTab: 'playlists' | 'groups' = 'playlists', seen: string | null = null) {
     api = new FakePlaylistsApi();
@@ -27,7 +28,8 @@ describe('MyPlaylistsComponent', () => {
     opened = [];
     sheets = [];
     answer = true;
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(undefined) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    sheetAnswer = undefined;
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(sheetAnswer) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(MyPlaylistsComponent);
     fixture.componentRef.setInput('playlists', playlists);
@@ -55,6 +57,46 @@ describe('MyPlaylistsComponent', () => {
     await click('row-capped');
 
     expect(sheets).toEqual([{ announced: new Intl.NumberFormat('fr-FR').format(1500), limit: new Intl.NumberFormat('fr-FR').format(1200) }]);
+  });
+
+  it('le crayon n\'apparaît que sur une playlist faite à la main et ouvre son écran d\'édition', async () => {
+    const [deezer, hand] = many(2);
+    const { el, settle, navigate } = render([deezer, { ...hand, kind: 'hand', code: 'HAND1' }]);
+
+    const pencils = el.querySelectorAll<HTMLElement>('[data-testid="row-edit"]');
+    expect(pencils).toHaveLength(1);
+    pencils[0].click();
+    await settle();
+
+    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
+  });
+
+  it('la pastille des titres sautés ouvre le panneau, et « Tirer 5 autres » relance un tirage', async () => {
+    const [playlist] = many(1);
+    const { el, settle } = render([{ ...playlist, sentSilentTracks: 2 }]);
+    sheetAnswer = 'redraw';
+
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
+
+    expect(sheets).toEqual([{ count: 2, hand: false }]);
+    expect(api.calls).toEqual(['redraw:C1']);
+  });
+
+  it('« Modifier la playlist » ouvre l\'édition d\'une playlist à la main ; fermer le panneau sans choisir ne fait rien', async () => {
+    const [playlist] = many(1);
+    const { el, settle, navigate } = render([{ ...playlist, kind: 'hand', code: 'HAND1', sentSilentTracks: 1 }]);
+
+    sheetAnswer = undefined;
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(api.calls).toEqual([]);
+
+    sheetAnswer = 'edit';
+    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
+    await settle();
+    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
   });
 
   it('▶ tire 5 autres sur la playlist puis ouvre le jeu sur le nouveau lien, en démarrage direct', async () => {

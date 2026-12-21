@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Infrastructure.RateLimiting;
@@ -14,38 +15,46 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// ce qui crée un nouveau défi sur la même playlist. Rien qui identifie un morceau (piège 31).
 /// </summary>
 /// <param name="Kind"><c>deezer</c>, <c>spotify</c> ou <c>hand</c> (faite à la main).</param>
-/// <param name="AnnouncedTracks">Pour une playlist Deezer : le nombre de morceaux que Deezer annonçait à la dernière lecture ou vérification ; <c>null</c> tant qu'on ne l'a pas lu, et pour les autres.</param>
+/// <param name="AnnouncedTracks">Le nombre de morceaux que le service d'origine annonçait à la dernière lecture ou vérification (Spotify : les morceaux lus, 100 au plus ; faite à la main : les morceaux du pool) ; <c>null</c> tant qu'on ne l'a pas lu.</param>
 /// <param name="TruncatedAt">Quand <paramref name="AnnouncedTracks"/> dépasse le plafond de lecture : ce plafond (seuls les premiers morceaux sont lus) ; <c>null</c> sinon.</param>
 /// <param name="Gone">Deezer a dit que la playlist n'existe plus ou n'est plus publique.</param>
 /// <param name="SeenTracks">Combien de morceaux distincts ce créateur a déjà tirés sur cette playlist.</param>
 /// <param name="PlayableTracks">Combien de morceaux jouables elle avait à son dernier tirage (le « sur N » de « N / M vus ») ; <c>null</c> si inconnu.</param>
-/// <param name="NewTracks">Combien de titres Deezer annonce de plus qu'à son dernier tirage ; <c>null</c> s'il n'y en a pas de nouveau (ou si on ne peut pas le dire).</param>
+/// <param name="NewTracks">Combien de titres **jouables** de plus que ceux de son dernier tirage ; <c>null</c> s'il n'y en a pas de nouveau (ou si on ne peut pas le dire).</param>
+/// <param name="CurrentPlayableTracks">Combien de titres jouables (avec extrait) la playlist a aujourd'hui, d'après la dernière lecture (Deezer, Spotify converti) ou l'état de son pool (faite à la main) ; <c>null</c> tant qu'on ne l'a pas lue.</param>
+/// <param name="SentSilentTracks">Combien de titres du défi le plus récent de cette playlist (celui qu'on a envoyé) Deezer a dit sans extrait : les joueurs le passent. 0 s'il n'y en a pas.</param>
+/// <param name="SilentTracks">Combien de titres sont muets (sans extrait chez Deezer : jamais tirés) ; <c>null</c> tant qu'on ne l'a pas lue.</param>
 public sealed record MyPlaylistResponse(
     string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int? AnnouncedTracks = null, int? TruncatedAt = null, bool Gone = false,
-    int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null);
+    int SeenTracks = 0, int? PlayableTracks = null, int? NewTracks = null, int? CurrentPlayableTracks = null, int? SilentTracks = null, int SentSilentTracks = 0);
 
 /// <param name="Refreshing">Combien de vérifications viennent d'être mises en file à cette ouverture : la liste se relit une fois dans quelques secondes pour les voir.</param>
 public sealed record MyPlaylistsResponse(IReadOnlyList<MyPlaylistResponse> Playlists, int Refreshing = 0);
 
 /// <param name="Allowed">Le joueur a le droit testeur.</param>
-/// <param name="Infos">Ce que l'on sait de ses playlists Deezer (taille, accessibilité).</param>
-/// <param name="Claimed">Les playlists Deezer dont la vérification vient d'être mise en file.</param>
+/// <param name="Infos">Ce que l'on sait de ses playlists lues chez un service (taille, compteurs, accessibilité).</param>
+/// <param name="Claimed">Les playlists (Deezer, Spotify) dont la vérification vient d'être mise en file.</param>
 /// <param name="Warm">Parmi elles, celles dont le cache est aussi réchauffé (les plus récemment jouées, <c>Playlists:WarmOnOpenMax</c>).</param>
+/// <param name="PoolChecks">Les vérifications d'extraits mises en file pour les pools stockés chez nous (playlist faite à la main, morceaux retrouvés d'une playlist Spotify).</param>
 public sealed record MyPlaylistsLoaded(
-    bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null);
+    bool Allowed, IReadOnlyList<MyPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyList<long> Claimed, IReadOnlySet<long>? Warm = null,
+    IReadOnlyList<RefreshPlaylistSource>? PoolChecks = null, IReadOnlyDictionary<long, string>? Origins = null, IReadOnlyDictionary<long, PoolCounts>? PoolCounts = null);
 
 public static class MyPlaylistsEndpoint
 {
     public static async Task<MyPlaylistsLoaded> LoadAsync(
-        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, PlaylistsRules rules,
-        PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
+        ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPlaylistSourceStore sources, IPoolAdditionStore pool, ITrackSubstitutions substitutions,
+        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
     {
         var playerId = current.PlayerId!.Value;
         if (!await permissions.HasAsync(playerId, PlayerPermissionKeys.Tester, ct))
             return new MyPlaylistsLoaded(false, [], new Dictionary<long, PlaylistSourceInfo>(), []);
 
         var rows = await store.PlaylistsOfCreatorAsync(playerId, ct);
-        var deezerIds = rows.Where(r => r.Kind == "deezer").Select(r => r.PlaylistId).ToList();
+        // Toute playlist lue chez un service (Deezer, Spotify) est vérifiée ; une playlist faite à la main n'a que son pool.
+        var sourceRows = rows.Where(r => r.Kind == "deezer" || (r.Kind == "spotify" && rules.SpotifyRefreshEnabled)).ToList();
+        var deezerIds = sourceRows.Select(r => r.PlaylistId).ToList();
+        var origins = sourceRows.Where(r => r.OriginReference is not null).ToDictionary(r => r.PlaylistId, r => r.OriginReference!);
         var infos = await sources.FindAsync(deezerIds, ct);
 
         // Les vérifier en arrière-plan : celles dont la dernière vérification est ancienne, les plus anciennes d'abord, au plus RefreshOnOpenMax, et seulement
@@ -55,7 +64,15 @@ public static class MyPlaylistsEndpoint
         // Les plus récemment jouées (les lignes viennent de la plus active) : leur liste est aussi relue si son cache a expiré, avant que le joueur n'appuie sur ▶.
         var warm = rows.Where(r => r.Kind == "deezer").Take(rules.WarmOnOpenMax).Select(r => r.PlaylistId).ToHashSet();
 
-        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm);
+        // Les pools stockés chez nous : les extraits jamais vérifiés ou vérifiés il y a longtemps (un titre devenu muet n'est plus tiré, un redevenu jouable revient).
+        var poolIds = rows.Where(r => r.Kind is "hand" or "spotify").Select(r => r.PlaylistId).ToList();
+        var spotifyIds = rows.Where(r => r.Kind == "spotify").Select(r => r.PlaylistId).ToHashSet();
+        var poolChecks = await PoolPreviewChecks.ClaimAsync(playerId, poolIds, rules.RefreshOnOpenMax, pool, rules, backlog, time, ct, spotifyIds);
+
+        // Les muets qui ont une version jouable n'en sont plus : « Que faire ? » ne compte que ce qui reste sans solution.
+        var poolCounts = await PoolSubstitutions.AdjustCountsAsync(await pool.CountByPlaylistAsync(playerId, ct), playerId, pool, substitutions, ct);
+
+        return new MyPlaylistsLoaded(true, rows, infos, claimed, warm, poolChecks, origins, poolCounts);
     }
 
     public static ProblemDetails Validate(MyPlaylistsLoaded loaded) => loaded.Allowed ? WolverineContinue.NoProblems : PlaylistsProblems.NotAllowed();
@@ -77,24 +94,30 @@ public static class MyPlaylistsEndpoint
     {
         var playlists = loaded.Rows.Select(r =>
         {
-            var info = r.Kind == "deezer" ? loaded.Infos.GetValueOrDefault(r.PlaylistId) : null;
-            var announced = info?.AnnouncedTracks;
-            // De nouveaux titres : Deezer en annonce plus qu'au dernier tirage de ce créateur (la vérification silencieuse met la taille à jour, un tirage la remet à zéro).
-            // Les deux tailles sont plafonnées à la lecture : ce qui dépasse le plafond n'est jamais lu, ce n'est pas un titre qu'on peut jouer de plus.
+            var info = r.Kind is "deezer" or "spotify" ? loaded.Infos.GetValueOrDefault(r.PlaylistId) : null;
+            var pooled = r.Kind is "hand" or "spotify" ? loaded.PoolCounts?.GetValueOrDefault(r.PlaylistId) : null;
+            var announced = info?.AnnouncedTracks ?? (pooled is null ? null : pooled.Playable + pooled.Silent);
+            // Une playlist convertie : les morceaux que ce créateur a retrouvés à la main s'ajoutent aux jouables et ne sont plus « perdus » (comme au tirage).
+            var currentPlayable = r.Kind == "spotify" ? info?.PlayableTracks + (pooled?.Playable ?? 0) : info?.PlayableTracks ?? pooled?.Playable;
+            var silent = r.Kind == "spotify" ? (info?.SilentTracks is { } lost ? Math.Max(0, lost - (pooled?.Playable + pooled?.Silent ?? 0)) + (pooled?.Silent ?? 0) : null) : info?.SilentTracks ?? pooled?.Silent;
+            // De nouveaux titres : des titres **jouables** de plus qu'au dernier tirage de ce créateur (la vérification met le compte à jour, un tirage le remet à zéro).
+            // Un titre annoncé mais muet n'est pas un titre qu'on peut jouer de plus : il ne compte pas.
             int? fresh = null;
-            if (announced is { } now && r.AnnouncedAtDraw is { } atDraw)
+            if (currentPlayable is { } now && r.PlayableTracks is { } atDraw)
             {
-                var gained = Math.Min(now, rules.MaxPlaylistTracksRead) - Math.Min(atDraw, rules.MaxPlaylistTracksRead);
+                var gained = now - atDraw;
                 fresh = gained > 0 ? gained : null;
             }
             return new MyPlaylistResponse(
-                r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt, announced, announced > rules.MaxPlaylistTracksRead ? rules.MaxPlaylistTracksRead : null, info?.Gone ?? false,
-                r.SeenTracks, r.PlayableTracks, fresh);
+                r.Code, r.Title, r.CoverUrl, r.Kind, r.LastActivityAt, announced, r.Kind == "deezer" && announced > rules.MaxPlaylistTracksRead ? rules.MaxPlaylistTracksRead : null, info?.Gone ?? false,
+                r.SeenTracks, r.PlayableTracks, fresh, currentPlayable, silent, r.SentSilentTracks);
         }).ToList();
 
         var messages = new OutgoingMessages();
         foreach (var id in loaded.Claimed)
-            messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true));
+            messages.Add(new RefreshPlaylistSource(id, loaded.Warm?.Contains(id) == true, OriginReference: loaded.Origins?.GetValueOrDefault(id)));
+        foreach (var check in loaded.PoolChecks ?? [])
+            messages.Add(check);
         return (new MyPlaylistsResponse(playlists, loaded.Claimed.Count), messages);
     }
 }

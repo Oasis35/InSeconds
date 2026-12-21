@@ -148,6 +148,8 @@ public sealed class ChallengeTrack
         Title = Cut(track.Title, TextLength);
         DisplayTitle = Cut(track.DisplayTitle, TextLength);
         CoverUrl = track.CoverUrl is { Length: <= CoverUrlLength } url ? url : null;
+        Substitution = track.Substitution?.Kind;
+        SubstitutedFromTrackId = track.Substitution?.OriginalDeezerTrackId;
     }
 
     public int ChallengeId { get; private set; }
@@ -168,7 +170,22 @@ public sealed class ChallengeTrack
 
     public string? CoverUrl { get; private set; }
 
-    private static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
+    /// <summary>
+    /// Quand Deezer a dit pour la première fois (depuis qu'il était jouable) que ce morceau n'a plus d'extrait ; <c>null</c> s'il n'a jamais été noté muet, ou s'il est redevenu jouable. Ne bloque rien (le défi
+    /// est figé, le joueur passe le titre) : sert seulement à prévenir le créateur.
+    /// </summary>
+    public DateTimeOffset? SilentNotedAt { get; private set; }
+
+    /// <summary>
+    /// Ce morceau est la version jouable d'un titre sans extrait (<see cref="SubstitutionKind.SameIsrc"/>, ou une version proche) ; <c>null</c> sinon. Posé au tirage, ou quand
+    /// un défi déjà envoyé échange son titre muet contre elle. **Jamais rendu avant la réponse du joueur** (piège 31) : seuls les écrans de réponse le liront (chantier B5).
+    /// </summary>
+    public SubstitutionKind? Substitution { get; private set; }
+
+    /// <summary>Avec <see cref="Substitution"/> : l'identifiant Deezer du titre remplacé (le premier, si le remplaçant a lui-même été remplacé).</summary>
+    public long? SubstitutedFromTrackId { get; private set; }
+
+    internal static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
 }
 
 /// <summary>Le lien d'un défi : huit caractères sans ambiguïté (ni 0/O ni 1/I/L), tirés au hasard.</summary>
@@ -231,10 +248,11 @@ public static class ChallengeDraw
 /// <param name="LastActivityAt">La dernière partie sur un défi de cette playlist, sinon la création du plus récent.</param>
 /// <param name="SeenTracks">Combien de morceaux distincts ce créateur a déjà tirés sur cette playlist (tous ses défis).</param>
 /// <param name="PlayableTracks">Combien de morceaux jouables elle avait au tirage de son défi le plus récent ; <c>null</c> si ce défi ne l'a pas gardé.</param>
-/// <param name="AnnouncedAtDraw">Combien de morceaux Deezer annonçait à ce même tirage ; <c>null</c> si inconnu.</param>
+/// <param name="AnnouncedAtDraw">Combien de morceaux le service d'origine annonçait à ce même tirage ; <c>null</c> si inconnu.</param>
+/// <param name="OriginReference">L'origine gardée par son défi le plus récent (le lien Spotify canonique) ; <c>null</c> pour Deezer et pour une playlist faite à la main.</param>
 public sealed record MyPlaylistRow(
     long PlaylistId, string Code, string Title, string? CoverUrl, string Kind, DateTimeOffset LastActivityAt, int SeenTracks = 0, int? PlayableTracks = null,
-    int? AnnouncedAtDraw = null);
+    int? AnnouncedAtDraw = null, string? OriginReference = null, int SentSilentTracks = 0);
 
 /// <summary>Où en est ce créateur sur une playlist, pour la fin de sa partie : combien de morceaux il a vus, et son meilleur score avant celle-ci.</summary>
 /// <param name="SeenTracks">Les morceaux distincts qu'il a déjà tirés sur la playlist (le défi en cours compris).</param>
@@ -278,6 +296,22 @@ public interface IChallengeStore
     /// ce score et de celui de la partie qui se termine).
     /// </summary>
     Task<PlaylistProgress> ProgressOfCreatorAsync(Guid creatorId, long playlistId, int excludedChallengeId, CancellationToken ct);
+
+    /// <summary>
+    /// Note l'état des extraits dans les défis de ce créateur sur cette playlist : <paramref name="silent"/> (Deezer dit sans extrait) reçoivent la date (celle de la première fois : elle n'est pas réécrite), <paramref name="playable"/>
+    /// (une adresse est revenue) la perdent. Un morceau sur lequel Deezer n'a pas répondu n'est dans aucune des deux listes (piège 16). Écriture immédiate.
+    /// </summary>
+    Task NoteSilentTracksAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> playable, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>
+    /// Échange, dans ce défi déjà envoyé, chaque titre muet qui a une version jouable contre elle (identifiant, artiste, titre, pochette vidée, type du remplacement, date de muet effacée).
+    /// **Rien ne change si une partie est en cours sur ce défi** (une partie en cours ne change jamais de morceau), ni pour un remplaçant déjà dans le défi. Rend les identifiants des titres échangés (les autres restent dans le défi).
+    /// Écriture immédiate.
+    /// </summary>
+    Task<IReadOnlySet<long>> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct);
+
+    /// <summary>Renomme tous les défis de ce créateur sur cette playlist (le nom est cosmétique : aucun morceau ne change). Écriture immédiate.</summary>
+    Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct);
 
     /// <summary>Combien de défis ce joueur a créés et qui existent encore (la limite par compte).</summary>
     Task<int> CountByCreatorAsync(Guid creatorId, CancellationToken ct);

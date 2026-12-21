@@ -1,3 +1,5 @@
+import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -5,8 +7,10 @@ import { ModalService } from '../../../ui/modal/modal.service';
 import { GroupNews } from '../../data-access/group-news';
 import { RepairMemory } from '../../data-access/repair-memory';
 import { GroupAlert, GroupSeen, hasAnyNews, pendingAlerts } from '../../domain/group-alert';
-import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, relativeDays } from '../../domain/my-playlists';
+import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, staleAgo } from '../../domain/my-playlists';
 import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
+import { SentSilentChoice, SentSilentData, SentSilentSheetComponent } from '../../ui/sent-silent-sheet/sent-silent-sheet.component';
+import { SilentTracksData, SilentTracksSheetComponent } from '../../ui/silent-tracks-sheet/silent-tracks-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
@@ -33,6 +37,7 @@ export class MyPlaylistsComponent {
 
   private readonly launcher = inject(PlaylistLauncher);
   private readonly modal = inject(ModalService);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly memory = inject(RepairMemory);
   private readonly language = inject(LanguageService);
@@ -99,7 +104,7 @@ export class MyPlaylistsComponent {
   }
 
   protected agoOf(playlist: MyPlaylist): string {
-    return relativeDays(playlist.lastActivityAt, new Date(), this.language.current());
+    return staleAgo(playlist.lastActivityAt, new Date(), this.language.current());
   }
 
   protected readonly locale = computed(() => (this.language.current() === 'en' ? 'en-GB' : 'fr-FR'));
@@ -115,6 +120,33 @@ export class MyPlaylistsComponent {
     if (playlist.announcedTracks === null || playlist.truncatedAt === null) return;
     this.modal.openSheet<void, CappedPlaylistData, CappedPlaylistSheetComponent>(CappedPlaylistSheetComponent, {
       data: { announced: new Intl.NumberFormat(this.locale()).format(playlist.announcedTracks), limit: new Intl.NumberFormat(this.locale()).format(playlist.truncatedAt) },
+      injector: this.injector,
+    });
+  }
+
+  /** Le crayon : la liste d'une playlist faite à la main. */
+  protected edit(playlist: MyPlaylist): void {
+    void this.router.navigate(['/playlists', playlist.code, 'edit']);
+  }
+
+  /** La pastille « titres sautés chez tes amis » : le panneau propose un nouveau tirage (et, pour une playlist à la main, de modifier la liste). */
+  protected async explainSentSilent(playlist: MyPlaylist): Promise<void> {
+    const count = playlist.sentSilentTracks ?? 0;
+    if (count === 0) return;
+    const ref = this.modal.openSheet<SentSilentChoice, SentSilentData, SentSilentSheetComponent>(SentSilentSheetComponent, {
+      data: { count, hand: playlist.kind === 'hand' },
+      injector: this.injector,
+    });
+    const choice = await firstValueFrom(ref.closed);
+    if (choice === 'redraw') await this.play(playlist);
+    else if (choice === 'edit') this.edit(playlist);
+  }
+
+  /** La pastille ambre : ces titres n'ont pas d'extrait, ils ne sont jamais tirés. */
+  protected explainSilent(playlist: MyPlaylist): void {
+    if (!playlist.silentTracks) return;
+    this.modal.openSheet<void, SilentTracksData, SilentTracksSheetComponent>(SilentTracksSheetComponent, {
+      data: { silent: new Intl.NumberFormat(this.locale()).format(playlist.silentTracks) },
       injector: this.injector,
     });
   }

@@ -82,8 +82,8 @@ public class MyPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         var second = (await (await alice.Client.PostAsync($"/api/playlists/{first.Code}/redraw", null, Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
         Assert.Equal(10, Assert.Single((await MineAsync(alice)).Playlists).SeenTracks);
 
-        // La vérification silencieuse a vu Deezer passer à 32 titres : douze nouveaux depuis le dernier tirage.
-        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 32");
+        // La vérification silencieuse a vu Deezer passer à 32 titres, tous jouables : douze nouveaux titres jouables depuis le dernier tirage.
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 32, playable_tracks = 32, silent_tracks = 0");
         Assert.Equal(12, Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
 
         // Un nouveau tirage tire dans la dernière liste connue, sans attendre Deezer : tant que la relecture en file n'est pas passée, les douze restent à voir.

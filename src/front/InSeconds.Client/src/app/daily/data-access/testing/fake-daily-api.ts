@@ -115,15 +115,21 @@ export class FakeDailyApi {
     return this.result(this.start);
   }
 
+  /** Vrai : l'écoute n'arrive plus au serveur (hors réseau). */
+  listeningDown = false;
+
   updateListening(sessionId: number, position: number, seconds: number): Promise<void> {
     this.calls.push(`listening ${sessionId}/${position}/${seconds}`);
-    return Promise.resolve();
+    return this.listeningDown ? Promise.reject(new Error('réseau')) : Promise.resolve();
   }
 
   /** Combien de prochaines réponses le serveur refuse en offrant une seconde tentative (rien n'est compté ni révélé). */
   retriesToOffer = 0;
   /** Ce que le serveur dit de juste quand il offre une seconde tentative. */
   retryVerdict = { artistFound: false, titleFound: false };
+
+  /** L'extrait du morceau suivant que rend la réponse : par défaut celui de la position suivante, `null` quand le serveur n'a pas pu le donner. */
+  nextPreviewUrl: string | null | undefined = undefined;
 
   /** Une erreur à lever à la prochaine réponse (par exemple le refus du serveur après minuit). */
   submitFailure: { status: number; code: string } | null = null;
@@ -136,7 +142,11 @@ export class FakeDailyApi {
       return Promise.resolve({ kind: 'retry', ...this.retryVerdict });
     }
     const outcome = this.answer(answer);
-    return this.result(outcome).then<SubmitOutcome>(answered => ({ kind: 'answered', answered }));
+    return this.result(outcome).then<SubmitOutcome>(answered => ({
+      kind: 'answered',
+      answered,
+      nextPreviewUrl: this.nextPreviewUrl === undefined ? `https://cdn.example/${answer.position + 1}.mp3` : this.nextPreviewUrl,
+    }));
   }
 
   /** Ce que le serveur répond à la prochaine demande d'indice (le stock restant diminue de lui-même à chaque « ok »). */

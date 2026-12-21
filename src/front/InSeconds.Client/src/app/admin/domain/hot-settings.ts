@@ -47,7 +47,7 @@ export function groupHotSettings(settings: readonly HotSetting[]): HotSettingGro
  */
 export const SETTING_DOMAINS: readonly { readonly id: string; readonly groups: readonly string[] }[] = [
   { id: 'deezer', groups: ['deezer', 'refresh', 'waveform'] },
-  { id: 'catalogue', groups: ['contributions', 'votes', 'suggestions', 'suggestionIndex', 'clips'] },
+  { id: 'catalogue', groups: ['contributions', 'votes', 'suggestions', 'suggestionIndex', 'clips', 'substitution'] },
   { id: 'game', groups: ['daily', 'hints', 'streaks'] },
   { id: 'social', groups: ['social'] },
   { id: 'playlists', groups: ['playlists'] },

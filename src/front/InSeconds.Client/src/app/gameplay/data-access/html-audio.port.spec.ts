@@ -2,7 +2,7 @@ import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AudioStatus } from '../domain/track-round';
 import { ErrorReportingService } from '../../core/errors/error-reporting.service';
-import { HtmlAudioPort, resetSharedAudio, describeAudioError, describeStall, isSignatureExpired, probePreview } from './html-audio.port';
+import { HtmlAudioPort, resetSharedAudio } from './html-audio.port';
 import { unlockSharedAudio } from './shared-audio';
 import { makeToneUrl } from './testing/wav';
 
@@ -266,6 +266,35 @@ describe('HtmlAudioPort', () => {
     expect(port.state()).toBe('error');
   });
 
+  it('pause coupe le son tout de suite, garde l\'extrait et ↺ le rejoue (page figée par « Quitter ? », #980)', async () => {
+    await loaded();
+    port.playUntil(1);
+    await sleep(100);
+    port.pause();
+    expect(port.state()).toBe('finished');
+    expect(element.paused).toBe(true);
+    const stoppedAt = element.currentTime;
+
+    await sleep(300);
+    expect(element.currentTime).toBe(stoppedAt);
+    expect(element.getAttribute('src')).not.toBeNull();
+
+    port.replay(0.5);
+    expect(port.state()).toBe('playing');
+    await until('finished');
+    expect(port.position()).toBe(0.5);
+  });
+
+  it('pause pendant le chargement abandonne la lecture demandée', async () => {
+    port.load(tone);
+    port.playUntil(0.5);
+    port.pause();
+    await until('ready');
+    await sleep(200);
+    expect(port.state()).toBe('ready');
+    expect(element.paused).toBe(true);
+  });
+
   it('stop coupe le son et revient au repos, sans réveil tardif', async () => {
     await loaded();
     port.playUntil(0.4);
@@ -277,6 +306,36 @@ describe('HtmlAudioPort', () => {
 
     await sleep(500);
     expect(port.state()).toBe('idle');
+  });
+
+  it('stop vide l\'élément : la touche lecture du navigateur, une fois la manche quittée, n\'a plus rien à relancer', async () => {
+    await loaded();
+    port.playUntil(0.5);
+    await until('finished');
+
+    port.stop();
+
+    expect(element.hasAttribute('src')).toBe(false);
+    await expect(Promise.race([element.play(), sleep(300).then(() => Promise.reject(new Error('muet')))])).rejects.toThrow();
+    expect(element.currentTime).toBe(0);
+    expect(port.state()).toBe('idle');
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('après stop, un autre extrait se charge et joue normalement', async () => {
+    await loaded();
+    port.stop();
+    await loaded(makeToneUrl(1.5));
+    port.playUntil(0.3);
+    await until('finished');
+    expect(element.currentTime).toBeGreaterThanOrEqual(0.29);
+  });
+
+  it('stop sans extrait chargé laisse la source du déverrouillage en place', async () => {
+    port.unlock();
+    const silence = element.src;
+    port.stop();
+    expect(element.src).toBe(silence);
   });
 
   it('stop pendant le chargement : l\'extrait prêt plus tard ne relance rien', async () => {
@@ -455,30 +514,6 @@ describe('HtmlAudioPort', () => {
   });
 
   describe('son lent ou coupé, remonté pour le diagnostic', () => {
-    const timings = (over: Partial<Parameters<typeof describeStall>[1]> = {}) =>
-      ({ startedAt: 0, firstSoundAt: 300, waitingSince: null, stalls: 0, stallMs: 0, ...over });
-
-    it('rien à dire sur un palier qui démarre vite, sans coupure', () => {
-      expect(describeStall(1, timings(), 1300)).toBeNull();
-    });
-
-    it('décrit un démarrage lent', () => {
-      expect(describeStall(1.5, timings({ firstSoundAt: 2140 }), 3000))
-        .toBe('AudioStall: palier 1.5 s, premier son après 2100 ms, aucune coupure');
-    });
-
-    it('décrit les coupures en route', () => {
-      expect(describeStall(5, timings({ stalls: 1, stallMs: 870 }), 6000))
-        .toBe('AudioStall: palier 5 s, premier son après 300 ms, 1 coupure (900 ms)');
-      expect(describeStall(5, timings({ stalls: 3, stallMs: 2420 }), 8000))
-        .toBe('AudioStall: palier 5 s, premier son après 300 ms, 3 coupures (2400 ms)');
-    });
-
-    it('un son qui ne sort jamais compte jusqu\'à la fin du palier', () => {
-      expect(describeStall(1, timings({ firstSoundAt: null }), 2000))
-        .toBe('AudioStall: palier 1 s, premier son après 2000 ms, aucune coupure');
-    });
-
     it('un palier joué normalement ne remonte rien', async () => {
       await loaded();
       port.playUntil(0.2);
@@ -562,57 +597,6 @@ describe('HtmlAudioPort', () => {
 
       expect(port.state()).toBe('finished');
       expect(report).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('probePreview', () => {
-    const url = 'https://cdnt-preview.dzcdn.net/api/1/extrait.mp3?hdnea=exp=1~hmac=secret';
-
-    it('donne le statut HTTP et le type du CDN, sans l\'adresse, en ne demandant qu\'un octet', async () => {
-      const fetchFn = vi.fn(async () => new Response('<html>refus</html>', { status: 403, headers: { 'content-type': 'text/html; charset=utf-8' } }));
-
-      const result = await probePreview(url, fetchFn);
-
-      expect(result).toBe(', HTTP 403 (text/html)');
-      expect(result).not.toContain('hdnea');
-      expect(fetchFn).toHaveBeenCalledWith(url, expect.objectContaining({ headers: { Range: 'bytes=0-0' }, credentials: 'omit' }));
-    });
-
-    it('signale une requête qui n\'aboutit pas (réseau, CORS, bloqueur)', async () => {
-      const fetchFn = vi.fn(async () => { throw new TypeError('Failed to fetch ' + url); });
-
-      expect(await probePreview(url, fetchFn)).toBe(', HTTP injoignable (TypeError)');
-    });
-
-    it('ne sonde rien pour une adresse qui n\'est pas http(s)', async () => {
-      const fetchFn = vi.fn();
-
-      expect(await probePreview('blob:http://localhost/x', fetchFn)).toBe('');
-      expect(fetchFn).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('isSignatureExpired', () => {
-    const now = Date.UTC(2026, 9, 21, 8, 0, 0);
-    const at = (ms: number) => `https://cdnt-preview.dzcdn.net/api/1/extrait.mp3?hdnea=exp=${Math.floor(ms / 1000)}~acl=/api/1/*~hmac=secret`;
-
-    it('reconnaît une signature passée, pas une signature encore valable', () => {
-      expect(isSignatureExpired(at(now - 1000), now)).toBe(true);
-      expect(isSignatureExpired(at(now + 60_000), now)).toBe(false);
-    });
-
-    it('ne tient pas pour expirée une adresse sans signature', () => {
-      expect(isSignatureExpired('https://cdnt-preview.dzcdn.net/api/1/extrait.mp3', now)).toBe(false);
-      expect(isSignatureExpired('blob:http://localhost/x', now)).toBe(false);
-    });
-  });
-
-  describe('describeAudioError', () => {
-    it('nomme le code MediaError, ou l\'exception de play()', () => {
-      const mediaError = Object.create(MediaError.prototype, { code: { value: 4 } }) as MediaError;
-      expect(describeAudioError('chargement', mediaError)).toBe('AudioError: chargement, MEDIA_ERR_SRC_NOT_SUPPORTED');
-      expect(describeAudioError('lecture', new DOMException('refusé', 'NotAllowedError'))).toBe('AudioError: lecture, NotAllowedError');
-      expect(describeAudioError('chargement', null)).toBe('AudioError: chargement, inconnue');
     });
   });
 
