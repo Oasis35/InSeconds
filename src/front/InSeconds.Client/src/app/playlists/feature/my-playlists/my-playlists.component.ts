@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -34,6 +35,7 @@ export class MyPlaylistsComponent {
 
   private readonly launcher = inject(PlaylistLauncher);
   private readonly modal = inject(ModalService);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly memory = inject(RepairMemory);
   private readonly language = inject(LanguageService);
@@ -118,6 +120,11 @@ export class MyPlaylistsComponent {
       data: { announced: new Intl.NumberFormat(this.locale()).format(playlist.announcedTracks), limit: new Intl.NumberFormat(this.locale()).format(playlist.truncatedAt) },
       injector: this.injector,
     });
+  }
+
+  /** Le crayon : la liste d'une playlist faite à la main. */
+  protected edit(playlist: MyPlaylist): void {
+    void this.router.navigate(['/playlists', playlist.code, 'edit']);
   }
 
   /** La pastille ambre : ces titres n'ont pas d'extrait, ils ne sont jamais tirés. */

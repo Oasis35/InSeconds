@@ -2035,6 +2035,7 @@
   },
   "playlists": {
     "mine": {
+      "edit": "Modifier la liste de {{title}}",
       "title": "Rejouer",
       "all": "Toutes",
       "issues": "À réparer ({{count}})",
@@ -2123,6 +2124,32 @@
       "cancel": "Retour à l'accueil",
       "accountRequired": "Créer un défi sur ta playlist demande un compte.",
       "createAccount": "Créer un compte"
+    },
+    "edit": {
+      "title": "Modifier ta playlist",
+      "loading": "Chargement…",
+      "loadFailed": "Cette playlist n'a pas pu être ouverte. Réessaie dans un instant.",
+      "count": "{{count}} titres (de {{min}} à {{max}})",
+      "silent": "sans extrait",
+      "silentNote": "{{count}} sans extrait : ils ne sont jamais tirés. Remplace-les ou retire-les.",
+      "addTitle": "Ajouter des titres",
+      "save": "Enregistrer · +{{added}} −{{removed}}",
+      "saving": "Enregistrement…",
+      "retry": "Réessayer · +{{added}} −{{removed}}",
+      "saveFailed": "L'enregistrement n'a pas pu se faire. Ta liste est gardée : réessaie.",
+      "back": "Retour",
+      "replace": {
+        "button": "Remplacer",
+        "title": "Remplacer ce titre",
+        "lost": "« {{title}} » de {{artist}} n'a pas d'extrait chez Deezer. Cherche une autre version.",
+        "pick": "Choisir"
+      },
+      "leave": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Tes changements seront perdus.",
+        "confirm": "Quitter",
+        "cancel": "Rester"
+      }
     },
     "compose": {
       "title": "Compose ta playlist",
