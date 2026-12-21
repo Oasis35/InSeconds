@@ -237,6 +237,13 @@ export class HtmlAudioPort extends AudioPort {
     };
   }
 
+  pause(): void {
+    this.pendingUntil = null;
+    if (this._state() !== 'playing') return;
+    this.halt();
+    this._state.set('finished');
+  }
+
   stop(): void {
     this.halt();
     this.loadToken++;

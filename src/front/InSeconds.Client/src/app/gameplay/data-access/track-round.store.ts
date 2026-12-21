@@ -148,6 +148,11 @@ export function withTrackRound() {
           if (started !== created) launchFresh(started);
         },
 
+        /** La page va peut-être se fermer : le son se coupe tout de suite, le palier reste rejouable par ↺ (#980). */
+        pauseAudio(): void {
+          audio.pause();
+        },
+
         /**
          * Déverrouille le son : le mode l'appelle dans le gestionnaire du clic qui lancera la manche,
          * avant ses appels réseau (sur iPhone, un son lancé hors du geste reste muet).

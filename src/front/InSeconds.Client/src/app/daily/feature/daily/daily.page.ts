@@ -138,7 +138,10 @@ export class DailyPage implements OnInit {
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.store.isPlaying()) event.preventDefault();
+    if (!this.store.isPlaying()) return;
+    // La fenêtre du navigateur fige la page, donc la boucle qui coupe le son au palier : on le coupe avant (↺ le relit si le joueur reste).
+    this.store.pauseAudio();
+    event.preventDefault();
   }
 
   /** Plus rien à jouer ici : l'accueil montre le résultat, l'abandon, la pause ou l'erreur (la page de l'adresse précédente ne se garde pas). */

@@ -157,6 +157,16 @@ describe('TrackRoundStore', () => {
       expect(store.wasExtended()).toBe(true);
     });
 
+    it('pauseAudio coupe le son sans changer le palier, et ↺ rejoue (fenêtre « Quitter ? », #980)', () => {
+      listenedTo(1);
+      store.pauseAudio();
+
+      expect(audio.calls.at(-1)).toBe('pause');
+      expect(store.chosenSeconds()).toBe(1);
+      store.replay();
+      expect(audio.calls.at(-1)).toBe('replay 1');
+    });
+
     it('ne fait rien pendant le chargement ni après une erreur', () => {
       store.start(CONFIG);
       audio.calls.length = 0;
