@@ -72,7 +72,8 @@ public static class ChallengeCreationFlow
             challenge.CreatorId, permissions, store, rules,
             async () =>
             {
-                var tracks = (await additions.ListAsync(challenge.CreatorId, challenge.PlaylistId, ct)).Select(a => a.ToTrack()).ToList();
+                // Un morceau muet n'est jamais tiré : seuls les jouables et les jamais vérifiés forment le pool.
+                var tracks = (await additions.ListAsync(challenge.CreatorId, challenge.PlaylistId, ct)).Where(a => a.IsDrawable).Select(a => a.ToTrack()).ToList();
                 return new PlaylistReading.Found(new PlaylistContent(challenge.PlaylistId, challenge.PlaylistTitle, tracks.Count, tracks));
             },
             true, ct);
@@ -106,10 +107,12 @@ public static class ChallengeCreationFlow
     {
         if (reading is not PlaylistReading.Found { Playlist: { Origin: not null } playlist })
             return reading;
-        var added = await additions.ListAsync(playerId, playlist.PlaylistId, ct);
-        if (added.Count == 0)
+        // Les morceaux retrouvés à la main que Deezer a dit muets ne sont pas tirés (ils restent retrouvés : jamais de retour dans les perdus).
+        var all = await additions.ListAsync(playerId, playlist.PlaylistId, ct);
+        var added = all.Where(a => a.IsDrawable).ToList();
+        if (all.Count == 0)
             return reading;
-        var keys = added.Select(a => a.SourceKey).ToHashSet();
+        var keys = all.Select(a => a.SourceKey).ToHashSet();
         return new PlaylistReading.Found(playlist with
         {
             Tracks = [.. playlist.Tracks.Concat(added.Select(a => a.ToTrack())).DistinctBy(t => t.DeezerTrackId)],
@@ -154,7 +157,8 @@ public static class ChallengeCreationFlow
         store.Add(challenge);
         // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une Spotify convertie ou une faite à la main).
         if (sources is not null && !creation.HandMade && playlist.Origin is null && playlist.PlaylistId > 0)
-            await sources.RecordReadAsync(playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, time.GetUtcNow(), ct);
+            await sources.RecordReadAsync(
+                playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Silent is null ? null : playlist.Tracks.Count, playlist.Silent?.Count, time.GetUtcNow(), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),

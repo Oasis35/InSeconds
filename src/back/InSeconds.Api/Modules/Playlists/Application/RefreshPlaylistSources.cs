@@ -10,7 +10,13 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// espacés de <see cref="PlaylistsRules.RefreshSpacing"/> : le quota de Deezer est partagé.
 /// </summary>
 /// <param name="Warm">Réchauffer aussi le cache de la playlist si elle n'en a plus de valide (les plus récemment jouées, à l'ouverture ; le nouveau tirage), même si rien n'a changé : le « Jouer » qui suit ne l'attend pas. Une playlist **qui a changé** est toujours relue, réchauffée ou non.</param>
-public sealed record RefreshPlaylistSource(long PlaylistId, bool Warm = false);
+public sealed record RefreshPlaylistSource(long PlaylistId, bool Warm = false, PoolPreviewCheck? Pool = null);
+
+/// <summary>
+/// Vérifier les extraits du pool d'une playlist stocké chez nous (faite à la main, ou les morceaux retrouvés d'une playlist Spotify) : <paramref name="TrackIds"/> sont les
+/// morceaux déjà réservés (<see cref="IPoolAdditionStore.ClaimPreviewChecksAsync"/>) du créateur <paramref name="CreatorId"/>. Même file que les vérifications Deezer : un appel à la fois.
+/// </summary>
+public sealed record PoolPreviewCheck(Guid CreatorId, IReadOnlyList<long> TrackIds);
 
 /// <summary>
 /// Le nombre de vérifications en attente dans toute l'API (mémoire, perdu au redémarrage sans conséquence : la liste remet en file à sa prochaine ouverture).
@@ -86,11 +92,18 @@ public static class RefreshPlaylistSourceHandler
     // Pas de transaction Wolverine : l'appel à Deezer et la pause qui suit ne doivent pas retenir une connexion ; les écritures du store partent tout de suite.
     [NonTransactional]
     public static async Task Handle(
-        RefreshPlaylistSource command, IPlaylistSource source, IPlaylistSourceStore store, PlaylistsRules rules, PlaylistRefreshBacklog backlog,
+        RefreshPlaylistSource command, IPlaylistSource source, IPlaylistSourceStore store, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog,
         TimeProvider time, ILogger<RefreshPlaylistSource> logger, CancellationToken ct)
     {
         try
         {
+            if (command.Pool is { } poolCheck)
+            {
+                await PoolPreviewChecks.CheckAsync(command.PlaylistId, poolCheck, source, pool, time, ct);
+                await Task.Delay(rules.RefreshSpacing, time, ct);
+                return;
+            }
+
             var known = (await store.FindAsync([command.PlaylistId], ct)).GetValueOrDefault(command.PlaylistId);
             switch (await source.CheckAsync(command.PlaylistId, ct))
             {
@@ -103,6 +116,8 @@ public static class RefreshPlaylistSourceHandler
                     var refreshed = !(changed || command.Warm)
                         || await source.RefreshAsync(command.PlaylistId, rules.MaxPlaylistTracksRead, changed, ct);
                     // Un changement vu mais pas relu (Deezer n'a pas répondu) n'est pas enregistré : la prochaine vérification le revoit et relit alors la liste.
+                    if (refreshed && (changed || command.Warm))
+                        await PoolPreviewChecks.RecordCountsAsync(command.PlaylistId, source, store, rules, ct);
                     if (refreshed || !changed)
                         await store.RecordCheckAsync(command.PlaylistId, found.AnnouncedTracks, found.Checksum, time.GetUtcNow(), ct);
                     PlaylistsLog.SourceChecked(logger, changed);
@@ -125,5 +140,73 @@ public static class RefreshPlaylistSourceHandler
 
         // La pause entre deux vérifications : la file est séquentielle, la suivante part après elle.
         await Task.Delay(rules.RefreshSpacing, time, ct);
+    }
+}
+
+/// <summary>Le pool stocké (playlist faite à la main, morceaux retrouvés d'une playlist Spotify) : l'état de l'extrait de chaque morceau réservé, relu chez Deezer.</summary>
+public static class PoolPreviewChecks
+{
+    /// <summary>Un morceau sur lequel Deezer n'a pas répondu revient à la vérification suivante après ce délai, plutôt qu'à la fin de <see cref="RecheckAfter"/>. Valeurs fixes pour A1 : le rythme réglable à chaud vient avec l'ordonnanceur (A3).</summary>
+    public static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(10);
+
+    /// <summary>Un extrait n'est revérifié qu'après ce délai : un titre qui devient muet (ou redevient jouable) est repris à la vérification suivante.</summary>
+    public static readonly TimeSpan RecheckAfter = TimeSpan.FromHours(6);
+
+    /// <summary>
+    /// Réserve la vérification des extraits du pool de chacune de ces playlists (du créateur <paramref name="creatorId"/>) : au plus <paramref name="max"/> playlists
+    /// qui ont des morceaux à vérifier, sous le plafond de la file. Rend un message par playlist, à mettre en file.
+    /// </summary>
+    public static async Task<IReadOnlyList<RefreshPlaylistSource>> ClaimAsync(
+        Guid creatorId, IReadOnlyCollection<long> playlistIds, int max, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time,
+        CancellationToken ct)
+    {
+        if (!rules.RefreshEnabled || playlistIds.Count == 0)
+            return [];
+        var now = time.GetUtcNow();
+        List<RefreshPlaylistSource> messages = [];
+        foreach (var playlistId in playlistIds)
+        {
+            if (messages.Count >= max || backlog.TryReserve(1, rules.RefreshQueueMax) == 0)
+                break;
+            IReadOnlyList<long> ids;
+            try
+            {
+                ids = await pool.ClaimPreviewChecksAsync(creatorId, playlistId, now - RecheckAfter, now, ct);
+            }
+            catch
+            {
+                backlog.Release();
+                throw;
+            }
+
+            if (ids.Count == 0)
+                backlog.Release();
+            else
+                messages.Add(new RefreshPlaylistSource(playlistId, Pool: new PoolPreviewCheck(creatorId, ids)));
+        }
+
+        return messages;
+    }
+
+    /// <summary>
+    /// Demande à Deezer l'extrait de chaque morceau réservé (3 à la fois, par la mémoire des adresses : rien n'est gardé, piège 14). Une adresse trouvée : jouable ; ni adresse
+    /// ni « pas de réponse » : Deezer a dit qu'il n'a pas d'extrait, le morceau est muet ; pas de réponse : rien ne change (piège 16), il reviendra dans <see cref="RetryAfter"/>.
+    /// </summary>
+    public static async Task CheckAsync(long playlistId, PoolPreviewCheck check, IPlaylistSource source, IPoolAdditionStore pool, TimeProvider time, CancellationToken ct)
+    {
+        var previews = await source.GetPreviewUrlsAsync(check.TrackIds, ct);
+        var playable = check.TrackIds.Where(previews.Urls.ContainsKey).ToList();
+        var unanswered = check.TrackIds.Where(previews.Unavailable.Contains).ToList();
+        var silent = check.TrackIds.Except(playable).Except(unanswered).ToList();
+        var now = time.GetUtcNow();
+        await pool.RecordPreviewStatesAsync(check.CreatorId, playlistId, playable, silent, unanswered, now, now - RecheckAfter + RetryAfter, ct);
+    }
+
+    /// <summary>Après une relecture chez Deezer : le nombre de jouables et de muets que la liste en cache rend (la liste vient d'être remplacée : le cache la sert ; sans rien en cache, c'est une lecture ordinaire de la file).</summary>
+    public static async Task RecordCountsAsync(long playlistId, IPlaylistSource source, IPlaylistSourceStore store, PlaylistsRules rules, CancellationToken ct)
+    {
+        if (await source.ReadCachedAsync(playlistId.ToString(System.Globalization.CultureInfo.InvariantCulture), rules.MaxPlaylistTracksRead, ct)
+            is PlaylistReading.Found { Playlist.Silent: { } silent } found)
+            await store.RecordCountsAsync(playlistId, found.Playlist.Tracks.Count, silent.Count, ct);
     }
 }

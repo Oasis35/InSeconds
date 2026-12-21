@@ -28,6 +28,12 @@ public sealed class PlaylistSource
     /// <summary>Deezer a dit que la playlist n'existe plus (ou n'est plus publique). Une vérification qui la retrouve efface la marque.</summary>
     public bool Gone { get; private set; }
 
+    /// <summary>Combien de morceaux jouables (avec extrait) la dernière lecture a trouvés ; <c>null</c> tant qu'on ne l'a pas lue.</summary>
+    public int? PlayableTracks { get; private set; }
+
+    /// <summary>Combien de morceaux muets (annoncés sans extrait) la dernière lecture a trouvés ; <c>null</c> tant qu'on ne l'a pas lue.</summary>
+    public int? SilentTracks { get; private set; }
+
     /// <summary>
     /// Une vérification est en file pour cette playlist depuis cet instant : une autre ouverture de la liste ne la met pas une seconde fois en file avant
     /// <see cref="PlaylistsRules.RefreshAfter"/>.
@@ -36,7 +42,8 @@ public sealed class PlaylistSource
 }
 
 /// <summary>Ce que la liste montre d'une playlist Deezer.</summary>
-public sealed record PlaylistSourceInfo(long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null);
+public sealed record PlaylistSourceInfo(
+    long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null, int? PlayableTracks = null, int? SilentTracks = null);
 
 /// <summary>
 /// L'accès aux sources de playlists. Chaque écriture est une instruction SQL qui part tout de suite (<c>INSERT … ON CONFLICT</c>, <c>UPDATE</c>) : deux
@@ -52,7 +59,10 @@ public interface IPlaylistSourceStore
     /// la lecture vient donc de Deezer). Une ligne qui existe ne bouge pas, hors les valeurs encore vides : la lecture a pu venir du cache, donc d'une version
     /// périmée ; seule la vérification (<see cref="RecordCheckAsync"/>) dit l'état chez Deezer.
     /// </summary>
-    Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct);
+    Task RecordReadAsync(long playlistId, int announcedTracks, string? checksum, int? playableTracks, int? silentTracks, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>La liste vient d'être relue chez Deezer (relecture en file) : le nombre de jouables et de muets qu'elle a rendus, écrit sans condition.</summary>
+    Task RecordCountsAsync(long playlistId, int playableTracks, int silentTracks, CancellationToken ct);
 
     /// <summary>La vérification a répondu : la taille et l'empreinte (<c>null</c> pour la taille : Deezer dit qu'elle a disparu, les dernières valeurs sont gardées) et la date ; la file est libérée.</summary>
     Task RecordCheckAsync(long playlistId, int? announcedTracks, string? checksum, DateTimeOffset now, CancellationToken ct);

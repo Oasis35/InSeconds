@@ -45,6 +45,16 @@ public sealed class PoolAddition
 
     public DateTimeOffset AddedAt { get; private set; }
 
+    /// <summary>Ce que l'on sait de l'extrait du morceau ; un morceau <see cref="PreviewState.Silent"/> n'est jamais tiré.</summary>
+    public PreviewState PreviewState { get; private set; }
+
+    /// <summary>La dernière vérification de l'extrait (ou sa réservation en file) ; <c>null</c> tant qu'aucune n'a eu lieu.</summary>
+    public DateTimeOffset? PreviewCheckedAt { get; private set; }
+
+    /// <summary>Le morceau peut être tiré : tout sauf un muet (un morceau jamais vérifié est tiré comme un jouable). Le seul endroit qui dit ce qu'est un muet pour le tirage.</summary>
+    public bool IsDrawable => PreviewState != PreviewState.Silent;
+
+    /// <summary>Un morceau vérifié à l'instant (relu chez Deezer par <c>GetTrackAsync</c> avant l'ajout) est jouable.</summary>
     public static PoolAddition Create(Guid creatorId, long playlistId, string sourceKey, PlaylistTrack track, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(track);
@@ -59,6 +69,8 @@ public sealed class PoolAddition
             DisplayTitle = Cut(track.DisplayTitle),
             CoverUrl = track.CoverUrl is { Length: <= CoverUrlLength } url ? url : null,
             AddedAt = now,
+            PreviewState = PreviewState.Playable,
+            PreviewCheckedAt = now,
         };
     }
 
@@ -92,6 +104,32 @@ public interface IPoolAdditionStore
 
     void Add(PoolAddition addition);
 
+    /// <summary>
+    /// Réserve la vérification des extraits du pool de ce créateur sur cette playlist : les morceaux jamais vérifiés ou vérifiés avant <paramref name="staleBefore"/>
+    /// sont marqués vérifiés à <paramref name="now"/> d'un coup (une autre ouverture ne les remet pas en file) et leurs identifiants Deezer rendus.
+    /// Écriture immédiate : participe à la transaction de l'appelant s'il en a une.
+    /// </summary>
+    Task<IReadOnlyList<long>> ClaimPreviewChecksAsync(Guid creatorId, long playlistId, DateTimeOffset staleBefore, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>
+    /// Note l'état des extraits après une vérification. <paramref name="unanswered"/> : morceaux sur lesquels Deezer n'a pas répondu (état inchangé, piège 16) dont la
+    /// date de vérification est reportée à <paramref name="retryAt"/>, pour qu'ils reviennent plus tôt. Écriture immédiate.
+    /// </summary>
+    Task RecordPreviewStatesAsync(
+        Guid creatorId, long playlistId, IReadOnlyCollection<long> playable, IReadOnlyCollection<long> silent, IReadOnlyCollection<long> unanswered,
+        DateTimeOffset now, DateTimeOffset retryAt, CancellationToken ct);
+
+    /// <summary>Un muet vu au jeu (Deezer a répondu « sans extrait ») : marque ces morceaux muets dans le pool de ce créateur sur cette playlist. Écriture immédiate.</summary>
+    Task MarkSilentAsync(Guid creatorId, long playlistId, IReadOnlyCollection<long> deezerTrackIds, DateTimeOffset now, CancellationToken ct);
+
     /// <summary>Supprime les ajouts dont plus aucun défi du même créateur ne porte la playlist (purge). Rend leur nombre.</summary>
     Task<int> DeleteOrphansAsync(CancellationToken ct);
+}
+
+/// <summary>L'état de l'extrait d'un morceau du pool : inconnu (jamais vérifié, tiré comme un jouable), jouable, ou muet (Deezer n'annonce plus d'extrait : jamais tiré).</summary>
+public enum PreviewState
+{
+    Unknown = 0,
+    Playable = 1,
+    Silent = 2,
 }

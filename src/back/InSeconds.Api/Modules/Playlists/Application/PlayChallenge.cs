@@ -64,12 +64,15 @@ public sealed record PreviewsLoad(Challenge? Challenge, PlaylistPreviews? Previe
 
 public static class GetPlaylistPreviewsEndpoint
 {
-    public static async Task<PreviewsLoad> LoadAsync(string code, IChallengeStore store, IPlaylistSource source, CancellationToken ct)
+    public static async Task<PreviewsLoad> LoadAsync(
+        string code, IChallengeStore store, IPlaylistSource source, IPoolAdditionStore pool, TimeProvider time, CancellationToken ct)
     {
         var challenge = await GetPlaylistChallengeEndpoint.LoadAsync(code, store, ct);
         if (challenge is null)
             return new PreviewsLoad(null, null);
-        return new PreviewsLoad(challenge, await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct));
+        var previews = await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
+        await SilentPreviews.NoteAsync(challenge, previews, pool, time, ct);
+        return new PreviewsLoad(challenge, previews);
     }
 
     /// <summary>Un morceau sur lequel Deezer n'a pas répondu n'est pas « sans extrait » (piège 16) : 503, le front redemande, le joueur ne passe rien.</summary>
@@ -92,4 +95,22 @@ public static class GetPlaylistPreviewsEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static PlaylistPreviewsResponse Get([NotBody] PreviewsLoad load) =>
         new([.. load.Challenge!.Tracks.OrderBy(t => t.Position).Select(t => new PlaylistTrackSlot(t.Position, load.Previews!.Urls.GetValueOrDefault(t.DeezerTrackId, string.Empty)))]);
+}
+
+/// <summary>Un muet vu au jeu : Deezer a répondu « sans extrait » pour un morceau du défi, on le note dans le pool pour qu'il ne soit plus tiré.</summary>
+public static class SilentPreviews
+{
+    /// <summary>
+    /// Marque muets, dans le pool du créateur (playlist faite à la main, ou morceaux retrouvés d'une playlist Spotify), les morceaux du défi que Deezer dit sans extrait. Un morceau sur
+    /// lequel Deezer n'a pas répondu n'est jamais marqué (piège 16). Sans effet pour une playlist Deezer pure, qui n'a pas de pool stocké.
+    /// </summary>
+    public static async Task NoteAsync(Challenge challenge, PlaylistPreviews previews, IPoolAdditionStore pool, TimeProvider time, CancellationToken ct)
+    {
+        // Une réponse incomplète fait refuser la requête (503) et la transaction de l'endpoint avec elle (cette écriture y participe) : rien n'est noté, la prochaine ouverture le fera.
+        if (previews.Unavailable.Count > 0 || (!challenge.HandMade && challenge.OriginReference is null))
+            return;
+        var silent = challenge.Tracks.Select(t => t.DeezerTrackId).Where(id => !previews.Urls.ContainsKey(id) && !previews.Unavailable.Contains(id)).ToList();
+        if (silent.Count > 0)
+            await pool.MarkSilentAsync(challenge.CreatorId, challenge.PlaylistId, silent, time.GetUtcNow(), ct);
+    }
 }

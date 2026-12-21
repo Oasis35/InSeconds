@@ -286,8 +286,9 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         await WaitForAsync(() => _deezer.Checked.Count == 1);
         await WaitForAsync(() => _deezer.Refreshed.Count == 1);
 
-        // Aucune relecture complète au clic : un seul ReadAsync (la création), les tirages passent par la lecture « sans attendre Deezer ».
-        Assert.Equal((1, 2), (_deezer.Reads, _deezer.CachedReads));
+        // Aucune relecture complète au clic : un seul ReadAsync (la création), les tirages passent par la lecture « sans attendre Deezer » (deux tirages, plus la lecture du cache
+        // qui note combien de jouables et de muets la liste relue rend : aucun appel à Deezer).
+        Assert.Equal((1, 3), (_deezer.Reads, _deezer.CachedReads));
         Assert.Equal([(PlaylistId, false)], _deezer.Refreshed);
         Assert.Empty(_deezer.Forgotten);
     }

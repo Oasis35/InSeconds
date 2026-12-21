@@ -140,11 +140,19 @@ public sealed class DeezerPlaylistSource(
     private PlaylistContent ToContent(DeezerPlaylistInfo info, IReadOnlyList<DeezerTrack> tracks)
     {
         var catalogue = options.CurrentValue;
+        PlaylistTrack toTrack(DeezerTrack t) => new(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash));
         var playable = tracks
             .Where(t => !string.IsNullOrEmpty(t.PreviewUrl))
             .DistinctBy(t => t.DeezerTrackId)
-            .Select(t => new PlaylistTrack(t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash)))
+            .Select(toTrack)
             .ToList();
-        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum);
+        var playableIds = playable.Select(t => t.DeezerTrackId).ToHashSet();
+        // Les muets : annoncés sans extrait, et jamais jouables sous un autre rang de la liste (doublon).
+        var silent = tracks
+            .Where(t => string.IsNullOrEmpty(t.PreviewUrl) && !playableIds.Contains(t.DeezerTrackId))
+            .DistinctBy(t => t.DeezerTrackId)
+            .Select(toTrack)
+            .ToList();
+        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum, Silent: silent);
     }
 }
