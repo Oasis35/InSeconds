@@ -112,7 +112,7 @@ describe('AdminShellPage', () => {
     const { element } = await open(admin, '/admin/catalogue');
 
     expect(railLinks(element).map(a => a.getAttribute('href'))).toEqual([
-      '/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/reglages', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/joueurs', '/admin/audience', '/admin/groupes',
+      '/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/reglages', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/joueurs', '/admin/audience', '/admin/groupes',
     ]);
     expect(current(railLinks(element))).toEqual(['/admin/catalogue']);
     expect(element.querySelector('[data-testid="admin-bottom-nav"]')).toBeNull();
@@ -129,7 +129,7 @@ describe('AdminShellPage', () => {
   it('téléphone : Sources est le quatrième segment de Contenu, pas des autres domaines, et s\'allume ouvert', async () => {
     const { element } = await open(admin, '/admin/sources', { wide: false });
 
-    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists']);
     expect(current(segments(element))).toEqual(['/admin/sources']);
     TestBed.resetTestingModule();
     const joueurs = await open(admin, '/admin/joueurs', { wide: false });
@@ -170,7 +170,7 @@ describe('AdminShellPage', () => {
 
     expect(domains(element).map(a => a.getAttribute('href'))).toEqual(['/admin/dashboard', '/admin/catalogue', '/admin/joueurs']);
     expect(current(domains(element))).toEqual(['/admin/catalogue']);
-    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources']);
+    expect(segments(element).map(a => a.getAttribute('href'))).toEqual(['/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists']);
     expect(current(segments(element))).toEqual(['/admin/themes']);
     expect(element.querySelector('[data-testid="admin-rail"]')).toBeNull();
   });

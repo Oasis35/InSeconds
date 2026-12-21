@@ -1,0 +1,64 @@
+import { TestBed } from '@angular/core/testing';
+import { problem } from './testing/fake-catalogue-api';
+import { FakeAdminPlaylistsApi, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from './testing/fake-admin-playlists-api';
+import { AdminPlaylistsStore } from './playlists.store';
+
+describe('AdminPlaylistsStore', () => {
+  let api: FakeAdminPlaylistsApi;
+
+  function create(overrides: Partial<FakeAdminPlaylistsApi> = {}) {
+    api = fakeAdminPlaylistsApi({ list: vi.fn(async () => [adminPlaylist({ id: 1, problem: true }), adminPlaylist({ id: 2, creatorPseudo: 'Bob' })]), ...overrides });
+    TestBed.configureTestingModule({ providers: [provideAdminPlaylistsApiFake(api), AdminPlaylistsStore] });
+    return TestBed.inject(AdminPlaylistsStore);
+  }
+
+  it('charge la liste et compte les playlists en problème', async () => {
+    const store = create();
+    await store.load();
+    expect(store.isFulfilled()).toBe(true);
+    expect(store.playlists()).toHaveLength(2);
+    expect(store.problemCount()).toBe(1);
+    expect(store.owners().map(o => o.pseudo)).toEqual(['Alice', 'Bob']);
+  });
+
+  it('un échec de lecture se garde, et se réessaie', async () => {
+    const list = vi.fn().mockRejectedValueOnce(problem(500, 'internal')).mockResolvedValue([adminPlaylist()]);
+    const store = create({ list });
+    await store.load();
+    expect(store.error()).not.toBeNull();
+    await store.load();
+    expect(store.error()).toBeNull();
+    expect(store.playlists()).toHaveLength(1);
+  });
+
+  it('filtre par déposant puis efface les filtres', async () => {
+    const store = create();
+    await store.load();
+    store.setOwner('Bob');
+    expect(store.filtered().map(p => p.id)).toEqual([2]);
+    expect(store.hasFilters()).toBe(true);
+    store.clearFilters();
+    expect(store.filtered()).toHaveLength(2);
+    expect(store.hasFilters()).toBe(false);
+  });
+
+  it('lit la fiche de la playlist ouverte, la ferme avec null', async () => {
+    const store = create({ find: vi.fn(async () => adminPlaylistDetail()) });
+    await store.load();
+    await store.show(1);
+    expect(api.find).toHaveBeenCalledWith(1);
+    expect(store.selectedDetail()?.detail?.tracks).toHaveLength(1);
+    await store.show(null);
+    expect(store.selectedDetail()).toBeNull();
+  });
+
+  it('un échec de lecture de la fiche s\'affiche, « Réessayer » la relit', async () => {
+    const find = vi.fn().mockRejectedValueOnce(problem(404, 'playlists.challenge_not_found')).mockResolvedValue(adminPlaylistDetail());
+    const store = create({ find });
+    await store.show(1);
+    expect(store.selectedDetail()?.status).toBe('error');
+    await store.reloadDetail();
+    expect(store.selectedDetail()?.status).toBe('idle');
+    expect(store.selectedDetail()?.detail).not.toBeNull();
+  });
+});

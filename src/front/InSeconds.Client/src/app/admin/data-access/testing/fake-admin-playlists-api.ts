@@ -1,0 +1,38 @@
+import { Provider } from '@angular/core';
+import { AdminPlaylist, AdminPlaylistDetail } from '../../domain/admin-playlist';
+import { AdminPlaylistsApi } from '../playlists.api';
+
+export function adminPlaylist(overrides: Partial<AdminPlaylist> = {}): AdminPlaylist {
+  return {
+    id: 1, title: 'Années 80', kind: 'deezer', creatorPseudo: 'Alice', createdAt: '2026-12-01T10:00:00Z', lastPlayedAt: '2026-12-10T10:00:00Z',
+    lastActivityAt: '2026-12-10T10:00:00Z', challenges: 1, sessions: 2, finished: 1, abandoned: 1, announced: 40, playable: 38, silent: 0, replaced: 0,
+    sentSilent: 0, checkedAt: '2026-12-20T09:00:00Z', nextCheckAt: '2026-12-21T09:00:00Z', gone: false, stale: false, problem: false, ...overrides,
+  };
+}
+
+export function adminPlaylistDetail(overrides: Partial<AdminPlaylistDetail> = {}): AdminPlaylistDetail {
+  return {
+    playlist: adminPlaylist(),
+    tracks: [{ position: 1, artist: 'Daft Punk', title: 'One More Time', state: 'playable', substitution: null, silentNotedAt: null }],
+    pool: [],
+    ...overrides,
+  };
+}
+
+function defaults() {
+  return {
+    list: vi.fn<() => Promise<AdminPlaylist[]>>(() => Promise.resolve([])),
+    find: vi.fn<(id: number) => Promise<AdminPlaylistDetail>>(() => Promise.resolve(adminPlaylistDetail())),
+  } satisfies Record<keyof AdminPlaylistsApi, unknown>;
+}
+
+export type FakeAdminPlaylistsApi = ReturnType<typeof defaults>;
+
+/** Faux `AdminPlaylistsApi` : chaque méthode est un espion qui réussit par défaut. */
+export function fakeAdminPlaylistsApi(overrides: Partial<FakeAdminPlaylistsApi> = {}): FakeAdminPlaylistsApi {
+  return { ...defaults(), ...overrides };
+}
+
+export function provideAdminPlaylistsApiFake(api: FakeAdminPlaylistsApi): Provider {
+  return { provide: AdminPlaylistsApi, useValue: api };
+}

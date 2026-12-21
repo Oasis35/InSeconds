@@ -2,6 +2,7 @@ import { InjectionToken, Provider } from '@angular/core';
 import { ADMIN_API_BASE_URL, AdminClient } from '../../api/admin/api.generated';
 import { CATALOGUE_API_BASE_URL, CatalogueClient } from '../../api/catalogue/api.generated';
 import { DAILY_API_BASE_URL, DailyClient } from '../../api/daily/api.generated';
+import { PLAYLISTS_API_BASE_URL, PlaylistsClient } from '../../api/playlists/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
 import { CooldownApi } from './cooldown.api';
@@ -15,6 +16,7 @@ import { ChallengesApi } from './challenges.api';
 import { DashboardApi } from './dashboard.api';
 import { StatsApi } from './stats.api';
 import { AdminGroupsApi } from './groups.api';
+import { AdminPlaylistsApi } from './playlists.api';
 import { GithubCiApi } from './github-ci.api';
 import { JobsApi } from './jobs.api';
 import { AdminPlayersApi } from './players.api';
@@ -29,7 +31,7 @@ export const GRAFANA_DASHBOARD_URL = 'https://smartfennec1267.grafana.net/d/inse
 
 /**
  * Les clients générés dont l'admin se sert (le suivi des tâches `api/admin`, le pool `api/catalogue`, les routes admin du jeu du jour `api/daily`
- * et la modération des groupes `api/social`), leurs adresses et les adaptateurs de l'admin, fournis par les **routes** de l'admin, chargées à la demande,
+ * la modération des groupes `api/social` et l'écran Playlists `api/admin/playlists`), leurs adresses et les adaptateurs de l'admin, fournis par les **routes** de l'admin, chargées à la demande,
  * et non au démarrage : un fournisseur du démarrage qui importe le jeton d'un client met tout ce client dans le bundle initial. Les clients sont
  * redonnés ici pour lire l'adresse de la route, absente de la racine. Vide en dev et en E2E : le proxy d'`ng serve` relaie `/api`.
  */
@@ -39,8 +41,9 @@ export function provideAdminApi(): Provider[] {
     { provide: CATALOGUE_API_BASE_URL, useValue: environment.apiUrl },
     { provide: DAILY_API_BASE_URL, useValue: environment.apiUrl },
     { provide: SOCIAL_API_BASE_URL, useValue: environment.apiUrl },
+    { provide: PLAYLISTS_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
-    AdminClient, CatalogueClient, DailyClient, SocialClient,
-    CooldownApi, ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminSearchApi, SystemApi, GithubCiApi,
+    AdminClient, CatalogueClient, DailyClient, SocialClient, PlaylistsClient,
+    CooldownApi, ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminPlaylistsApi, AdminSearchApi, SystemApi, GithubCiApi,
   ];
 }
