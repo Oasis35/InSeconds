@@ -270,6 +270,9 @@ public static class PlaylistsErrorCodes
     /// <summary>Retrouver un morceau à la main n'a de sens que pour un défi tiré d'une playlist Spotify.</summary>
     public const string NotASpotifyPlaylist = "playlists.not_a_spotify_playlist";
 
+    /// <summary>Modifier la liste des morceaux n'a de sens que pour une playlist composée à la main.</summary>
+    public const string NotAHandMadePlaylist = "playlists.not_a_hand_made_playlist";
+
     /// <summary>Deezer dit que ce morceau n'existe pas ou n'a pas d'extrait : il ne se joue pas.</summary>
     public const string TrackNotPlayable = "playlists.track_not_playable";
 
@@ -344,6 +347,9 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails NotASpotifyPlaylist() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotASpotifyPlaylist, "Seul un défi tiré d'une playlist Spotify a des morceaux à retrouver.");
+
+    public static ProblemDetails NotAHandMadePlaylist() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotAHandMadePlaylist, "Seule une playlist composée à la main a une liste de morceaux à modifier.");
 
     public static ProblemDetails TrackNotPlayable() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.TrackNotPlayable, "Ce morceau n'est pas jouable (introuvable ou sans extrait chez Deezer).");

@@ -1,0 +1,180 @@
+using FluentValidation;
+using InSeconds.Api.Modules.Catalogue.Contracts;
+using InSeconds.Api.Modules.Players.Contracts;
+using InSeconds.Api.Modules.Playlists.Domain;
+using InSeconds.Infrastructure.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Wolverine.Http;
+
+namespace InSeconds.Api.Modules.Playlists.Application;
+
+/// <summary>Un morceau de la liste d'une playlist faite à la main : son identifiant Deezer, l'artiste, le titre et s'il n'a plus d'extrait. Jamais de pochette.</summary>
+public sealed record HandMadePoolTrackResponse(long DeezerTrackId, string Artist, string Title, bool Silent);
+
+/// <summary>La liste éditable d'une playlist faite à la main : son nom et ses morceaux, dans l'ordre où ils ont été ajoutés.</summary>
+public sealed record HandMadePoolResponse(string Title, IReadOnlyList<HandMadePoolTrackResponse> Tracks);
+
+/// <summary>Ce que l'édition d'une playlist à la main a trouvé : le droit et le défi (à lui, composé à la main), et ce que la lecture a rendu.</summary>
+/// <param name="Access">Le droit et le défi (<c>null</c> : inconnu, ou d'un autre joueur).</param>
+/// <param name="Existing">Les morceaux déjà dans la liste.</param>
+/// <param name="Lookups">Ce que Deezer dit des morceaux nouveaux (ceux qui ne sont pas déjà dans la liste), seulement si l'accès est accordé.</param>
+public sealed record HandMadeEdit(PoolAccess Access, IReadOnlyList<PoolAddition> Existing, IReadOnlyList<PlaylistTrackLookup> Lookups)
+{
+    /// <summary>Le premier refus, ou <c>null</c> : droit testeur, défi du joueur, défi composé à la main.</summary>
+    public ProblemDetails? Refusal() => Access switch
+    {
+        { Allowed: false } => PlaylistsProblems.NotAllowed(),
+        { Challenge: null } => PlaylistsProblems.ChallengeNotFound(),
+        { Challenge.HandMade: false } => PlaylistsProblems.NotAHandMadePlaylist(),
+        _ => null,
+    };
+}
+
+public static class HandMadePoolLoader
+{
+    /// <summary>L'accès à la liste d'une playlist faite à la main : mêmes règles que celui des morceaux à retrouver, avec l'autre sorte de défi.</summary>
+    public static async Task<HandMadeEdit> LoadAsync(
+        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct)
+    {
+        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var edit = new HandMadeEdit(access, [], []);
+        if (edit.Refusal() is not null)
+            return edit;
+        return edit with { Existing = await additions.ListAsync(access.PlayerId, access.Challenge!.PlaylistId, ct) };
+    }
+}
+
+public static class GetHandMadePoolEndpoint
+{
+    public static Task<HandMadeEdit> LoadAsync(
+        string code, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions, CancellationToken ct) =>
+        HandMadePoolLoader.LoadAsync(code, current, permissions, store, additions, ct);
+
+    public static ProblemDetails Validate(HandMadeEdit loaded) => loaded.Refusal() ?? WolverineContinue.NoProblems;
+
+    /// <summary>
+    /// <c>GET /api/playlists/{code}/pool</c> : la liste d'une playlist composée à la main, réservée à son créateur (droit testeur), pour l'éditer : nom, et pour chaque
+    /// morceau l'identifiant Deezer, l'artiste, le titre et s'il n'a plus d'extrait. Aucun appel chez Deezer, aucune pochette. 403 <c>playlists.not_allowed</c>, 404
+    /// <c>playlists.challenge_not_found</c> (défi inconnu ou d'un autre), 409 <c>playlists.not_a_hand_made_playlist</c>.
+    /// </summary>
+    [Authorize]
+    [WolverineGet("/api/playlists/{code}/pool", OperationId = "getHandMadePool")]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsRead)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static HandMadePoolResponse Get([NotBody] HandMadeEdit loaded) =>
+        new(loaded.Access.Challenge!.PlaylistTitle,
+            [.. loaded.Existing.Select(a => new HandMadePoolTrackResponse(a.DeezerTrackId, a.Artist, a.Title, a.PreviewState == PreviewState.Silent))]);
+}
+
+/// <summary>La liste complète d'une playlist faite à la main après l'édition : les identifiants Deezer des morceaux (de 5 à 50) et, si on le change, un nom.</summary>
+public sealed record EditHandMadePool(string? Title, IReadOnlyList<long> DeezerTrackIds);
+
+public sealed class EditHandMadePoolValidator : AbstractValidator<EditHandMadePool>
+{
+    public EditHandMadePoolValidator()
+    {
+        RuleFor(x => x.Title).MaximumLength(Challenge.PlaylistTitleLength);
+        RuleFor(x => x.DeezerTrackIds).NotNull().Must(ids => ids is { Count: > 0 and <= CreateHandMadePlaylistValidator.MaxTracks })
+            .WithMessage($"Entre 1 et {CreateHandMadePlaylistValidator.MaxTracks} morceaux.");
+        RuleForEach(x => x.DeezerTrackIds).GreaterThan(0);
+        RuleFor(x => x.DeezerTrackIds).Must(ids => ids.Distinct().Count() == ids.Count).WithMessage("Un morceau ne compte qu'une fois.");
+    }
+}
+
+public static class EditHandMadePoolEndpoint
+{
+    /// <summary>Combien de morceaux nouveaux on vérifie chez Deezer en même temps.</summary>
+    private const int Parallelism = 5;
+
+    public static async Task<HandMadeEdit> LoadAsync(
+        string code, EditHandMadePool request, ICurrentPlayer current, IPlayerPermissions permissions, IChallengeStore store, IPoolAdditionStore additions,
+        IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
+    {
+        var access = await PoolAccessLoader.LoadAsync(code, current, permissions, store, ct);
+        var edit = new HandMadeEdit(access, [], []);
+        if (edit.Refusal() is not null)
+            return edit;
+        // Deux enregistrements simultanés se suivent : le second part de la liste que laisse le premier.
+        await additions.LockAsync(access.PlayerId, access.Challenge!.PlaylistId, ct);
+        var existing = await additions.ListAsync(access.PlayerId, access.Challenge!.PlaylistId, ct);
+        // Moins que le minimum : le refus « pas assez de morceaux » suffit, sans interroger Deezer.
+        if (request.DeezerTrackIds.Count < rules.MinPlayableTracks)
+            return edit with { Existing = existing };
+        // Un morceau déjà dans la liste garde son état et ne coûte aucun appel chez Deezer : seuls les nouveaux sont lus.
+        var known = existing.Select(a => a.DeezerTrackId).ToHashSet();
+        var added = request.DeezerTrackIds.Where(id => !known.Contains(id)).ToList();
+        return edit with { Existing = existing, Lookups = await LookUpAsync(added, source, ct) };
+    }
+
+    private static async Task<PlaylistTrackLookup[]> LookUpAsync(IReadOnlyList<long> ids, IPlaylistSource source, CancellationToken ct)
+    {
+        using var gate = new SemaphoreSlim(Parallelism);
+        return await Task.WhenAll(ids.Select(async id =>
+        {
+            await gate.WaitAsync(ct);
+            try
+            {
+                return await source.GetTrackAsync(id, ct);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }));
+    }
+
+    public static ProblemDetails Validate(EditHandMadePool request, HandMadeEdit loaded, PlaylistsRules rules)
+    {
+        if (loaded.Refusal() is { } refusal)
+            return refusal;
+        if (request.DeezerTrackIds.Count < rules.MinPlayableTracks)
+            return PlaylistsProblems.NotEnoughTracks(rules.MinPlayableTracks);
+        return loaded.Lookups switch
+        {
+            _ when loaded.Lookups.OfType<PlaylistTrackLookup.Unavailable>().Any() => PlaylistsProblems.DeezerUnavailable(),
+            _ when loaded.Lookups.OfType<PlaylistTrackLookup.NotPlayable>().Any() => PlaylistsProblems.TrackNotPlayable(),
+            _ => WolverineContinue.NoProblems,
+        };
+    }
+
+    /// <summary>
+    /// <c>PUT /api/playlists/{code}/pool</c> : remplace la liste d'une playlist composée à la main (de 5 à 50 morceaux, un nom facultatif), réservé à son créateur
+    /// (droit testeur). Un morceau resté dans la liste garde son état ; un morceau retiré (un sans extrait qu'on remplace, par exemple) disparaît sans trace ; seuls
+    /// les morceaux nouveaux sont vérifiés chez Deezer. Les défis déjà tirés ne changent pas (ni leurs morceaux, ni leurs parties) : la liste compte pour les prochains
+    /// « Tirer 5 autres ». Un nouveau nom s'applique à tous les défis de la playlist. 400, 403 <c>playlists.not_allowed</c>, 404 <c>playlists.challenge_not_found</c>, 409
+    /// <c>playlists.not_a_hand_made_playlist</c>, <c>playlists.not_enough_tracks</c> ou <c>playlists.track_not_playable</c>, 503 <c>playlists.deezer_unavailable</c>.
+    /// </summary>
+    [Authorize]
+    [WolverinePut("/api/playlists/{code}/pool", OperationId = "editHandMadePool")]
+    [EmptyResponse]
+    [EnableRateLimiting(RateLimitPolicies.PlaylistsWrite)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public static async Task Post(
+        EditHandMadePool request, [NotBody] HandMadeEdit loaded, IChallengeStore store, IPoolAdditionStore additions, IReservedNames reservedNames, TimeProvider time,
+        CancellationToken ct)
+    {
+        var playerId = loaded.Access.PlayerId;
+        var challenge = loaded.Access.Challenge!;
+        var now = time.GetUtcNow();
+        await additions.DeleteExceptAsync(playerId, challenge.PlaylistId, request.DeezerTrackIds, ct);
+        foreach (var lookup in loaded.Lookups.OfType<PlaylistTrackLookup.Found>())
+            additions.Add(PoolAddition.Create(playerId, challenge.PlaylistId, PoolAddition.KeyOf(lookup.Track.Artist, lookup.Track.Title), lookup.Track, now));
+        if (!string.IsNullOrWhiteSpace(request.Title))
+        {
+            var shown = request.Title.Trim();
+            await store.RenamePlaylistAsync(playerId, challenge.PlaylistId, reservedNames.IsReserved(shown) ? Challenge.GenericTitle : shown, ct);
+        }
+    }
+}

@@ -135,6 +135,7 @@
       "hint_limit_reached": "Tu as pris tous les indices de ce défi.",
       "spotify_unavailable": "Spotify ne répond pas pour le moment. Réessaie dans un instant.",
       "not_a_spotify_playlist": "Retrouver des morceaux n'a de sens que pour une playlist Spotify.",
+      "not_a_hand_made_playlist": "Seule une playlist composée à la main a une liste à modifier.",
       "track_not_playable": "Ce morceau n'a pas d'extrait chez Deezer : choisis-en un autre.",
       "additions_limit_reached": "Tu as déjà ajouté le maximum de morceaux à cette playlist."
     }
