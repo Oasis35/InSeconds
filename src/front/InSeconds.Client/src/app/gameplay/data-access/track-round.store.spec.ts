@@ -549,6 +549,20 @@ describe('TrackRoundStore', () => {
       TestBed.resetTestingModule();
       expect(audio.calls).toEqual(['stop']);
     });
+
+    it('une adresse renouvelée après la destruction du store ne relance rien (issue 981)', async () => {
+      const expired = `https://cdn.example/a.mp3?hdnea=exp=${Math.floor(Date.now() / 1000) - 60}~acl=/*~hmac=x`;
+      let resolve!: (url: string) => void;
+      store.start({ ...CONFIG, previewUrl: expired, refreshPreviewUrl: () => new Promise<string>(r => (resolve = r)) });
+      TestBed.resetTestingModule();
+      audio.calls.length = 0;
+
+      resolve('https://cdn.example/fraiche.mp3');
+      await Promise.resolve();
+      await new Promise<void>(r => setTimeout(r));
+
+      expect(audio.calls).toEqual([]);
+    });
   });
 
   describe('forme de l\'extrait', () => {

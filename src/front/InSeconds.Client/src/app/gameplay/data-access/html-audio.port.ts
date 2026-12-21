@@ -241,9 +241,24 @@ export class HtmlAudioPort extends AudioPort {
     this.halt();
     this.loadToken++;
     this.pendingUntil = null;
+    // Sans extrait chargé, la source est peut-être le silence du déverrouillage : elle est mise en pause, mais reste en place.
+    if (this.currentUrl !== null) this.clearSource();
     this.currentUrl = null;
     this._position.set(0);
     this._state.set('idle');
+  }
+
+  /**
+   * Retire l'extrait de l'élément partagé, qui survit à la manche : laissé en place, la touche lecture
+   * du navigateur le relançait en entier, sans palier pour l'arrêter.
+   */
+  private clearSource(): void {
+    const audio = this.audio;
+    if (!audio) return;
+    audio.oncanplay = null;
+    audio.onerror = null;
+    audio.removeAttribute('src');
+    audio.load();
   }
 
   /** Joue depuis le début jusqu'à `until` (`Infinity` : jusqu'à la fin de l'extrait). */
@@ -433,12 +448,7 @@ export class HtmlAudioPort extends AudioPort {
     for (const key of this.playPauseKeys) releasePlayPauseKey(key);
     this.playPauseKeys.clear();
     this.preload(null);
-    if (this.audio) {
-      this.audio.oncanplay = null;
-      this.audio.onerror = null;
-      this.audio.removeAttribute('src');
-      this.audio.load();
-    }
+    this.clearSource();
     if (this.silenceUrl !== null) URL.revokeObjectURL(this.silenceUrl);
   }
 }

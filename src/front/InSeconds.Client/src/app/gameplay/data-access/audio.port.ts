@@ -33,7 +33,10 @@ export abstract class AudioPort {
   /** Joue tout l'extrait, depuis le début (après la révélation). */
   abstract playFull(): void;
 
-  /** Coupe le son et revient au repos. */
+  /**
+   * Coupe le son, retire l'extrait et revient au repos : la touche lecture du navigateur, à qui elle
+   * revient hors d'une manche, n'a plus rien à relancer.
+   */
   abstract stop(): void;
 
   /**
