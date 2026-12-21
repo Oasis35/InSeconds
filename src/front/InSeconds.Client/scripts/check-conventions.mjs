@@ -34,39 +34,45 @@ function* filesIn(dir) {
 
 const count = (text, pattern) => (text.match(pattern) ?? []).length;
 
+/** Les violations d'un fichier : `{ path, text }`, avec l'ensemble des chemins pour trouver son spec. */
+function fileViolations({ path, text }, paths, baseline) {
+  const violations = [];
+  const components = path.endsWith('.ts') ? count(text, /@Component\(/g) : 0;
+
+  // Un `@Component` de plus que de `changeDetection: ChangeDetectionStrategy.OnPush` : un composant n'est pas en OnPush.
+  if (components > count(text, /changeDetection\s*:\s*ChangeDetectionStrategy\.OnPush/g)) {
+    violations.push(`${path} : composant sans changeDetection: ChangeDetectionStrategy.OnPush`);
+  }
+  if ((path.endsWith('.html') || path.endsWith('.ts')) && HEX_IN_TEMPLATE.test(text)) {
+    violations.push(`${path} : couleur en hexadécimal dans un template (utiliser var(--…))`);
+  }
+  if (path.endsWith('.ts') && CDK_DIALOG_IMPORT.test(text) && !DIALOG_IMPORTERS.includes(path)) {
+    violations.push(`${path} : Dialog du CDK importé hors de ModalService (passer par ModalService)`);
+  }
+  if (components > 0 && COMPONENT_FILE.test(path) && !paths.has(path.replace(/\.ts$/, '.spec.ts')) && !baseline.includes(path)) {
+    violations.push(`${path} : composant sans .spec.ts`);
+  }
+  return violations;
+}
+
+/** La liste des composants sans spec : un composant introuvable ou devenu testé doit en sortir. */
+function baselineViolations(paths, baseline) {
+  return baseline.flatMap(listed => {
+    if (!paths.has(listed)) return [`${listed} : listé dans components-without-spec.json mais introuvable (le retirer de la liste)`];
+    if (paths.has(listed.replace(/\.ts$/, '.spec.ts'))) return [`${listed} : a maintenant un .spec.ts (le retirer de components-without-spec.json)`];
+    return [];
+  });
+}
+
 /**
  * @param {{ path: string, text: string }[]} files fichiers de `src/app` (chemins relatifs, séparateur `/`)
  * @param {string[]} baseline composants sans spec tolérés
  * @returns {string[]} les violations, une ligne chacune
  */
 export function findViolations(files, baseline) {
-  const violations = [];
   const paths = new Set(files.map(f => f.path));
-
-  for (const { path, text } of files) {
-    if (path.endsWith('.spec.ts')) continue;
-    const components = path.endsWith('.ts') ? count(text, /@Component\(/g) : 0;
-
-    // Un `@Component` de plus que de `changeDetection: ChangeDetectionStrategy.OnPush` : un composant n'est pas en OnPush.
-    if (components > count(text, /changeDetection\s*:\s*ChangeDetectionStrategy\.OnPush/g)) {
-      violations.push(`${path} : composant sans changeDetection: ChangeDetectionStrategy.OnPush`);
-    }
-    if ((path.endsWith('.html') || path.endsWith('.ts')) && HEX_IN_TEMPLATE.test(text)) {
-      violations.push(`${path} : couleur en hexadécimal dans un template (utiliser var(--…))`);
-    }
-    if (path.endsWith('.ts') && CDK_DIALOG_IMPORT.test(text) && !DIALOG_IMPORTERS.includes(path)) {
-      violations.push(`${path} : Dialog du CDK importé hors de ModalService (passer par ModalService)`);
-    }
-    if (components > 0 && COMPONENT_FILE.test(path) && !paths.has(path.replace(/\.ts$/, '.spec.ts')) && !baseline.includes(path)) {
-      violations.push(`${path} : composant sans .spec.ts`);
-    }
-  }
-
-  for (const listed of baseline) {
-    if (!paths.has(listed)) violations.push(`${listed} : listé dans components-without-spec.json mais introuvable (le retirer de la liste)`);
-    else if (paths.has(listed.replace(/\.ts$/, '.spec.ts'))) violations.push(`${listed} : a maintenant un .spec.ts (le retirer de components-without-spec.json)`);
-  }
-  return violations;
+  const perFile = files.filter(f => !f.path.endsWith('.spec.ts')).flatMap(f => fileViolations(f, paths, baseline));
+  return [...perFile, ...baselineViolations(paths, baseline)];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
