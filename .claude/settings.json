@@ -43,6 +43,16 @@
       "PowerShell(gh run view *)",
       "PowerShell(gh run list *)"
     ],
+    "ask": [
+      "Bash(gh pr merge)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *auto_merge*)",
+      "PowerShell(gh pr merge)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh api *pulls/*/merge*)",
+      "PowerShell(gh api *auto_merge*)"
+    ],
     "deny": [
       "Bash(git fetch *--upl*)",
       "Bash(git diff *--output*)",

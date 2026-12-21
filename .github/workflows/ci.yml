@@ -23,8 +23,8 @@ concurrency:
 jobs:
   # Les zones que la branche change par rapport à env/staging choisissent les jobs : `back` (src/back, deploy : les tests
   # du back lisent les scripts SQL et de sauvegarde du VPS) pour back et back-checks, `front` (src/front) pour front
-  # et nginx-headers, l'un ou l'autre pour e2e et api-clients. La doc (*.md, docs/) et .claude/ (hooks et agents,
-  # sans CI) ne lancent rien ; tout autre fichier (.github, compose…) lance tout. Toujours tout sur main et env/staging
+  # et nginx-headers, l'un ou l'autre pour e2e et api-clients. La doc (*.md, docs/) et .claude/ (hooks et agents)
+  # ne lancent aucun job de zone (`forme` tourne toujours) ; tout autre fichier (.github, compose…) lance tout. Toujours tout sur main et env/staging
   # (déploiement). La comparaison porte sur toute la branche, pas sur le dernier push : un run annulé (cancel-in-progress)
   # ne laisse jamais du code non testé derrière un commit qui touche une autre zone. `--no-renames` : un fichier renommé compte aussi par
   # son ancien chemin (sinon un script de deploy/ rangé dans docs/ ne lancerait plus les tests qui le lisaient).
@@ -573,6 +573,85 @@ jobs:
         if: failure() && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging'
         uses: ./.github/actions/stop-run
 
+  # Règles de forme que les hooks de .claude/ portent en local mais qui ne se déclenchent pas toujours (session cloud) :
+  # la CI est le seul contrôle qui ne dépend d'aucun outil. Branches de travail : author ET committer de chaque commit
+  # (hors merges) = Clément, aucune ligne Co-Authored-By, aucun tiret cadratin dans un message ni dans le diff (les commits
+  # de Dependabot ne sont pas vérifiés). Toutes branches : aucun tiret cadratin dans l'arbre, et l'adresse du
+  # VPS (secret VPS_HOST) absente de tout fichier du dépôt, un secret vide (fork, Dependabot) sautant ce contrôle. L'adresse
+  # n'est jamais affichée : seuls les noms de fichiers le sont. Enfin, les tests des hooks (`node --test`), que rien ne jouait.
+  forme:
+    name: "Garde-fous : forme et hooks"
+    runs-on: ubuntu-latest
+    # actions: write : arrêt du run au premier échec (.github/actions/stop-run).
+    permissions:
+      contents: read
+      actions: write
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Commits de la branche (identité, Co-Authored-By, tiret cadratin)
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging' && github.actor != 'dependabot[bot]'
+        run: |
+          emdash=$(printf '\342\200\224')
+          if ! base=$(git merge-base origin/env/staging HEAD); then
+            echo "::notice::Pas de base commune avec env/staging : commits non vérifiés."
+            exit 0
+          fi
+          status=0
+          clement='Clément <clement.rageau@gmail.com>'
+          # Committer « GitHub » accepté : un commit fait par l'interface (suggestion appliquée, édition web) a Clément pour auteur.
+          github='GitHub <noreply@github.com>'
+          log=$(git log --no-merges --format='%H|%an <%ae>|%cn <%ce>' "$base..HEAD")
+          while IFS='|' read -r sha author committer; do
+            [ -z "$sha" ] && continue
+            if [ "$author" != "$clement" ] || { [ "$committer" != "$clement" ] && [ "$committer" != "$github" ]; }; then
+              echo "::error::Commit ${sha:0:8} : author '$author' et committer '$committer', attendu '$clement' (variables GIT_AUTHOR_* et GIT_COMMITTER_* sur la commande git commit)."
+              status=1
+            fi
+          done <<< "$log"
+          if git log --no-merges --format=%B "$base..HEAD" | grep -qiE '^co-authored-by:'; then
+            echo "::error::Une ligne Co-Authored-By figure dans un message de commit (interdite)."
+            status=1
+          fi
+          if git log --no-merges --format=%B "$base..HEAD" | grep -q "$emdash"; then
+            echo "::error::Un tiret cadratin (U+2014) figure dans un message de commit."
+            status=1
+          fi
+          exit $status
+
+      - name: Aucun tiret cadratin dans le dépôt
+        run: |
+          emdash=$(printf '\342\200\224')
+          if files=$(git grep -lI "$emdash") && [ -n "$files" ]; then
+            echo "::error::Tiret cadratin (U+2014) dans : $(echo $files)"
+            exit 1
+          fi
+
+      - name: Adresse du VPS absente du dépôt
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -z "$VPS_HOST" ]; then
+            echo "::notice::Secret VPS_HOST indisponible : contrôle sauté."
+            exit 0
+          fi
+          if files=$(git grep -lIF -- "$VPS_HOST") && [ -n "$files" ]; then
+            echo "::error::L'adresse du VPS figure dans : $(echo $files)"
+            exit 1
+          fi
+
+      - name: Tests des hooks
+        run: node --test .claude/hooks/tests/hooks.test.mjs
+
+      - name: Stop the run on failure
+        if: failure() && github.ref != 'refs/heads/main' && github.ref != 'refs/heads/env/staging'
+        uses: ./.github/actions/stop-run
+
   # Seul check exigé par le ruleset « Branches protégées » : échoue si un job a échoué ou a été
   # annulé (un job sauté, sa zone n'étant pas touchée, compte comme réussi).
   # Tout nouveau job doit être ajouté à `needs`, sinon il ne bloque pas le merge.
@@ -590,6 +669,7 @@ jobs:
       - back
       - back-checks
       - e2e
+      - forme
     steps:
       - name: Check job results
         env:
