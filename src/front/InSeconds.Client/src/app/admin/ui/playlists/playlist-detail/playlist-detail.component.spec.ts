@@ -6,12 +6,13 @@ import { PlaylistDetailComponent } from './playlist-detail.component';
 
 @Component({
   imports: [PlaylistDetailComponent],
-  template: `<app-playlist-detail [detail]="detail()" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (retry)="retries = retries + 1" />`,
+  template: `<app-playlist-detail [detail]="detail()" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" />`,
 })
 class HostComponent {
   detail = signal<AdminPlaylistDetail | null>(null);
   errorKey = signal<string | null>(null);
   retries = 0;
+  historyLoads = 0;
   refreshes = 0;
   refreshing = signal(false);
   refreshError = signal<string | null>(null);
@@ -74,5 +75,20 @@ describe('PlaylistDetailComponent', () => {
     expect((element.querySelector('[data-testid="detail-refresh"]') as HTMLButtonElement).disabled).toBe(true);
     expect(element.querySelector('[data-testid="detail-refresh-error"]')).not.toBeNull();
     expect(element.querySelector('[data-testid="detail-refresh-queued"]')).not.toBeNull();
+  });
+
+  it('l\'onglet Historique demande le journal une fois, et montre son contenu', () => {
+    const { element, host, fixture, click } = renderHost(HostComponent);
+    host.detail.set(adminPlaylistDetail());
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="detail-tracks"]')).not.toBeNull();
+
+    click('detail-tab-history');
+    expect(host.historyLoads).toBe(1);
+    expect(element.querySelector('[data-testid="detail-tracks"]')).toBeNull();
+    expect(element.querySelector('[data-testid="admin-playlist-history"]')).not.toBeNull();
+
+    click('detail-tab-tracks');
+    expect(element.querySelector('[data-testid="detail-tracks"]')).not.toBeNull();
   });
 });

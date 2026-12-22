@@ -1,5 +1,5 @@
 import { Provider } from '@angular/core';
-import { AdminPlaylist, AdminPlaylistDetail } from '../../domain/admin-playlist';
+import { AdminPlaylist, AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail } from '../../domain/admin-playlist';
 import { AdminPlaylistsApi } from '../playlists.api';
 
 export function adminPlaylist(overrides: Partial<AdminPlaylist> = {}): AdminPlaylist {
@@ -19,10 +19,19 @@ export function adminPlaylistDetail(overrides: Partial<AdminPlaylistDetail> = {}
   };
 }
 
+export function adminRefreshRun(overrides: Partial<AdminRefreshRun> = {}): AdminRefreshRun {
+  return {
+    id: 1, at: '2026-12-20T09:00:00Z', scope: 'source', forced: false, gone: false, announcedBefore: 40, announcedAfter: 42, playableBefore: 38, playableAfter: 39,
+    silentBefore: 2, silentAfter: 3, changedTracks: 0, ...overrides,
+  };
+}
+
 function defaults() {
   return {
     list: vi.fn<() => Promise<AdminPlaylist[]>>(() => Promise.resolve([])),
     refresh: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
+    history: vi.fn<(id: number) => Promise<AdminRefreshRun[]>>(() => Promise.resolve([])),
+    run: vi.fn<(id: number, runId: number) => Promise<AdminRefreshRunDetail>>((_id, runId) => Promise.resolve({ run: adminRefreshRun({ id: runId }), changes: [] })),
     find: vi.fn<(id: number) => Promise<AdminPlaylistDetail>>(() => Promise.resolve(adminPlaylistDetail())),
   } satisfies Record<keyof AdminPlaylistsApi, unknown>;
 }

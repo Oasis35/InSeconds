@@ -915,6 +915,7 @@
         "gamesValue": "{{ sessions }} · {{ finished }} finished · {{ abandoned }} abandoned",
         "challenges": "Draws",
         "alert": "Creator alert",
+        "tab": { "tracks": "Tracks", "history": "History" },
         "refresh": "Refresh this playlist",
         "refreshing": "Checking…",
         "refreshQueued": "Check started: the page updates in a few seconds.",
@@ -925,6 +926,17 @@
         "replaced": "replaced",
         "tracks": "Tracks of the latest draw",
         "pool": "Pool ({{ count }})"
+      },
+      "history": {
+        "empty": "No change since the first check.",
+        "scope": { "source": "Playlist", "pool": "List and previews" },
+        "forced": "requested",
+        "announced": "Announced",
+        "playable": "playable",
+        "silent": "silent",
+        "changedTracks": { "one": "{{ count }} track", "other": "{{ count }} tracks" },
+        "noTracks": "No track involved.",
+        "change": { "added": "Added", "removed": "Removed", "turned_silent": "Turned silent", "playable_again": "Playable again" }
       },
       "trackState": { "playable": "Playable", "silent": "Silent", "replaced": "Replaced" },
       "poolState": { "unknown": "Not checked", "playable": "Playable", "silent": "Silent, no fix", "replaced": "Silent, replaceable" },

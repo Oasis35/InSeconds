@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { problem } from './testing/fake-catalogue-api';
-import { FakeAdminPlaylistsApi, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from './testing/fake-admin-playlists-api';
+import { FakeAdminPlaylistsApi, adminPlaylist, adminRefreshRun, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from './testing/fake-admin-playlists-api';
 import { AdminPlaylistsStore } from './playlists.store';
 
 describe('AdminPlaylistsStore', () => {
@@ -83,5 +83,40 @@ describe('AdminPlaylistsStore', () => {
     const store = create();
     await store.refresh();
     expect(api.refresh).not.toHaveBeenCalled();
+  });
+
+  it('lit le journal de la playlist ouverte, puis le détail d\'une ligne', async () => {
+    const store = create({ history: vi.fn(async () => [adminRefreshRun({ id: 5, changedTracks: 1 })]) });
+    await store.show(1);
+    await store.loadHistory();
+    expect(api.history).toHaveBeenCalledWith(1);
+    expect(store.journal().runs?.map(r => r.id)).toEqual([5]);
+
+    await store.openRun(5);
+    expect(api.run).toHaveBeenCalledWith(1, 5);
+    expect(store.journal().runDetail?.run.id).toBe(5);
+
+    await store.openRun(null);
+    expect(store.journal().runDetail).toBeNull();
+  });
+
+  it('un échec de lecture du journal se garde ; changer de playlist vide le journal', async () => {
+    const history = vi.fn().mockRejectedValueOnce(problem(500, 'internal')).mockResolvedValue([adminRefreshRun()]);
+    const store = create({ history });
+    await store.show(1);
+    await store.loadHistory();
+    expect(store.journal().status).toBe('error');
+    await store.loadHistory();
+    expect(store.journal().runs).toHaveLength(1);
+    await store.show(2);
+    expect(store.journal().runs).toBeNull();
+  });
+
+  it('relire la fiche de la même playlist garde son journal', async () => {
+    const store = create({ history: vi.fn(async () => [adminRefreshRun()]) });
+    await store.show(1);
+    await store.loadHistory();
+    await store.reloadDetail();
+    expect(store.journal().runs).toHaveLength(1);
   });
 });

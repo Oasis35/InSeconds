@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, PlaylistsClient,
+  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, PlaylistsClient,
 } from '../../api/playlists/api.generated';
 import {
-  AdminChallengeTrack, AdminPlaylist, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminTrackState,
+  AdminChangeKind, AdminChallengeTrack, AdminPlaylist, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
 
 /**
@@ -23,6 +23,17 @@ export class AdminPlaylistsApi {
   /** Relance la vérification de cette seule playlist (mise en file côté serveur) ; 429 `playlists.refresh_too_soon`, 503 `playlists.refresh_busy`. */
   async refresh(id: number): Promise<void> {
     await firstValueFrom(this.client.refreshAdminPlaylist(id));
+  }
+
+  /** Le journal de la playlist : ses vérifications qui ont changé quelque chose, la plus récente d'abord. */
+  async history(id: number): Promise<AdminRefreshRun[]> {
+    return (await firstValueFrom(this.client.getAdminPlaylistHistory(id))).runs.map(toRun);
+  }
+
+  /** Une ligne du journal avec les morceaux dont l'état a changé ; 404 `playlists.challenge_not_found`. */
+  async run(id: number, runId: number): Promise<AdminRefreshRunDetail> {
+    const detail = await firstValueFrom(this.client.getAdminPlaylistRun(id, runId));
+    return { run: toRun(detail.run), changes: detail.changes.map(c => ({ artist: c.artist, title: c.title, kind: c.kind as AdminChangeKind })) };
   }
 
   /** La fiche d'une playlist (n'importe lequel de ses défis la désigne) ; 404 `playlists.challenge_not_found`. */
@@ -73,5 +84,22 @@ function toPoolTrack(t: AdminPoolTrackResponse): AdminPoolTrack {
   return {
     artist: t.artist, title: t.title, state: t.state as AdminPoolState, addedAt: iso(t.addedAt), checkedAt: t.checkedAt ? iso(t.checkedAt) : null,
     replacementArtist: t.replacementArtist ?? null, replacementTitle: t.replacementTitle ?? null, replacementKind: t.replacementKind ?? null,
+  };
+}
+
+function toRun(r: AdminRefreshRunResponse): AdminRefreshRun {
+  return {
+    id: r.id,
+    at: iso(r.at),
+    scope: r.scope as AdminRunScope,
+    forced: r.forced,
+    gone: r.gone,
+    announcedBefore: r.announcedBefore ?? null,
+    announcedAfter: r.announcedAfter ?? null,
+    playableBefore: r.playableBefore ?? null,
+    playableAfter: r.playableAfter ?? null,
+    silentBefore: r.silentBefore ?? null,
+    silentAfter: r.silentAfter ?? null,
+    changedTracks: r.changedTracks,
   };
 }

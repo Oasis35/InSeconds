@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { AdminPlaylistDetail } from '../../../domain/admin-playlist';
+import { AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail } from '../../../domain/admin-playlist';
 import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.component';
+import { PlaylistHistoryComponent } from '../playlist-history/playlist-history.component';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
@@ -14,7 +15,7 @@ const RELOAD_DELAY_MS = 6000;
  */
 @Component({
   selector: 'app-playlist-detail',
-  imports: [DatePipe, TranslatePipe, ButtonComponent, AdminLoadErrorComponent],
+  imports: [DatePipe, TranslatePipe, ButtonComponent, AdminLoadErrorComponent, PlaylistHistoryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4', 'data-testid': 'admin-playlist-detail' },
   template: `
@@ -55,6 +56,20 @@ const RELOAD_DELAY_MS = 6000;
         @if (refreshErrorKey(); as key) { <p class="text-xs" style="color:var(--color-fail)" role="alert" data-testid="detail-refresh-error">{{ key | translate }}</p> }
       </div>
 
+      <div class="flex gap-1.5" role="tablist">
+        @for (name of tabs; track name) {
+          <button type="button" role="tab" [attr.data-testid]="'detail-tab-' + name" [attr.aria-selected]="tab() === name" (click)="show(name)"
+            class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
+            [style.border]="tab() === name ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'" [style.color]="tab() === name ? 'var(--text-hi)' : 'var(--text-muted)'">
+            {{ 'admin.playlists.detail.tab.' + name | translate }}
+          </button>
+        }
+      </div>
+
+      @if (tab() === 'history') {
+        <app-playlist-history [runs]="history()" [errorKey]="historyErrorKey()" [openRunId]="openRunId()" [runDetail]="runDetail()" [runErrorKey]="runErrorKey()"
+          (chosen)="runChosen.emit($event)" (retry)="historyRequested.emit()" />
+      } @else {
       <section class="flex flex-col gap-1">
         <h3 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.playlists.detail.tracks' | translate }}</h3>
         <ul class="flex flex-col" data-testid="detail-tracks">
@@ -91,6 +106,7 @@ const RELOAD_DELAY_MS = 6000;
           </ul>
         </section>
       }
+      }
     } @else if (errorKey()) {
       <app-admin-load-error [messageKey]="errorKey()!" [traceId]="traceId()" (retry)="retry.emit()" />
     } @else {
@@ -112,10 +128,36 @@ export class PlaylistDetailComponent {
   readonly refreshQueued = input(false);
   /** « Actualiser » : relancer la vérification de cette playlist. */
   readonly refresh = output();
+
+  /** Les lignes du journal ; `null` tant qu'elles ne sont pas lues. */
+  readonly history = input<readonly AdminRefreshRun[] | null>(null);
+  readonly historyErrorKey = input<string | null>(null);
+  readonly openRunId = input<number | null>(null);
+  readonly runDetail = input<AdminRefreshRunDetail | null>(null);
+  readonly runErrorKey = input<string | null>(null);
+  /** L'onglet Historique s'ouvre (ou « Réessayer ») : la page lit le journal. */
+  readonly historyRequested = output();
+  readonly runChosen = output<number | null>();
+
+  private readonly playlistId = computed(() => this.detail()?.playlist.id ?? null);
+  protected readonly tabs = ['tracks', 'history'] as const;
+  protected readonly tab = signal<'tracks' | 'history'>('tracks');
+
+  protected show(name: 'tracks' | 'history'): void {
+    this.tab.set(name);
+    if (name === 'history' && this.history() === null) this.historyRequested.emit();
+  }
   /** Quelques secondes après une relance prise : la page relit la fiche. */
   readonly reloadRequested = output();
 
   constructor() {
+    // Une autre playlist : on revient aux morceaux.
+    effect(() => {
+      const id = this.playlistId();
+      untracked(() => {
+        if (id !== null) this.tab.set('tracks');
+      });
+    });
     effect(onCleanup => {
       if (!this.refreshQueued()) return;
       const timer = setTimeout(() => this.reloadRequested.emit(), RELOAD_DELAY_MS);

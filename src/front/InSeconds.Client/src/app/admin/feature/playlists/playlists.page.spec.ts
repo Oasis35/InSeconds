@@ -125,4 +125,11 @@ describe('PlaylistsPage', () => {
     expect(location.back).not.toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { playlist: null } }));
   });
+
+  it('l\'onglet Historique lit le journal de la playlist ouverte', async () => {
+    const { element, click } = await render({ query: { playlist: '2' } });
+    await click('[data-testid="detail-tab-history"]');
+    expect(api.history).toHaveBeenCalledWith(2);
+    expect(element.querySelector('[data-testid="history-empty"]')).not.toBeNull();
+  });
 });
