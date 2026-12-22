@@ -112,12 +112,12 @@ export class MyPlaylistsComponent {
     return this.repairs()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
   }
 
-  /** Le « i » : combien de titres le joueur a déjà joués sur cette playlist. */
+  /** Le « i » : combien de titres de cette playlist sont déjà sortis dans ses défis. « Tous » se juge sur les titres jouables : les autres ne sortiront jamais. */
   protected explain(playlist: MyPlaylist): void {
     const seen = playlist.seenTracks ?? 0;
-    const total = playlist.announcedTracks;
+    const total = playlist.currentPlayableTracks ?? playlist.playableTracks ?? playlist.announcedTracks;
     this.modal.openSheet<void, PlaylistInfoData, PlaylistInfoSheetComponent>(PlaylistInfoSheetComponent, {
-      data: { seen: new Intl.NumberFormat(this.locale()).format(seen), all: total !== null && seen >= total },
+      data: { title: playlist.title, seen: new Intl.NumberFormat(this.locale()).format(seen), all: !!total && seen >= total },
       injector: this.injector,
     });
   }

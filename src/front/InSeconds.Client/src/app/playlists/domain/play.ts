@@ -98,18 +98,14 @@ export interface StartedPlay {
   readonly hintsRemaining: number;
   /** Le joueur est le créateur du défi : « Tirer 5 autres » lui est ouvert. */
   readonly canRedraw: boolean;
-  /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami. */
+  /** Le record du créateur sur la playlist (meilleur score avant cette partie) ; `null` pour un ami. */
   readonly progress: PlaylistProgress | null;
   /** La place de la partie terminée parmi celles du lien ; `null` pour une partie en cours ou abandonnée. */
   readonly standing: LinkStanding | null;
 }
 
-/** Ce que la fin de partie dit au créateur : « 50 / 87 titres vus · ton record 3 850 ». */
+/** Ce que la fin de partie dit au créateur : « Ton record : 3 850 ». */
 export interface PlaylistProgress {
-  /** Les morceaux distincts déjà tirés sur la playlist, ce défi compris. */
-  readonly seenTracks: number;
-  /** Les morceaux jouables de la playlist à ce tirage, `null` : inconnu. */
-  readonly playableTracks: number | null;
   /** Le meilleur score de ses autres parties terminées sur cette playlist, `null` : aucune. */
   readonly previousBest: number | null;
 }

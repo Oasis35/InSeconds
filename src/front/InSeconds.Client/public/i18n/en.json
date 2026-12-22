@@ -127,7 +127,7 @@
       "invalid_answer": "This answer doesn't match any track of the challenge.",
       "refresh_too_soon": "This playlist was just checked, try again in a few minutes.",
       "refresh_busy": "The check queue is full, try again in a moment.",
-      "deezer_unavailable": "No answer right now. Try again in a moment.",
+      "deezer_unavailable": "The music service isn't answering right now. Try again in a moment.",
       "session_not_found": "This game no longer exists.",
       "already_played": "You've already played this challenge.",
       "already_answered": "You've already answered this track.",
@@ -2108,7 +2108,7 @@
     "back": "Back to the game"
   },
   "playlists": {
-    "info": {"title": "Your playlist", "seen": "Tracks already played: {{ seen }}. The next draws pick the others first.", "allSeen": "You've played them all. The next draws bring back the oldest ones."},
+    "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every track has come up. The next draws start again with the ones drawn longest ago."},
     "mine": {
       "infoHelp": "Where you are on {{title}}",
       "edit": "Edit the list of {{title}}",
@@ -2190,7 +2190,7 @@
       "submit": "Play",
       "preparing": "{{ done }} / {{ total }}",
       "preparingLabel": "Finding playable tracks",
-      "submitting": "Getting your playlist ready…",
+      "submitting": "Getting ready…",
       "failed": "The challenge couldn't be created. Try again in a moment.",
       "compose": "Or build it by hand",
       "cancel": "Back to home",

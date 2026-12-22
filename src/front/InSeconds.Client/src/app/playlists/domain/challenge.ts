@@ -63,7 +63,7 @@ export function isLooping(challenge: Pick<CreatedChallenge, 'playableTracks' | '
 /** Sous cette part de morceaux retrouvés chez Deezer, le créateur est prévenu avant de jouer. */
 export const LOW_FOUND_SHARE = 0.5;
 
-/** Ce que le créateur doit savoir avant de jouer : peu de morceaux retrouvés (Spotify), une playlist plus longue que le plafond de lecture, ou une petite playlist ; `null` si tout va bien. */
+/** Ce que le créateur doit savoir avant de jouer : peu de morceaux retrouvés (Spotify), ou une playlist plus longue que le plafond de lecture ; `null` si tout va bien. */
 export type PlayWarning = 'low' | 'capped';
 
 export function playWarning(challenge: Pick<CreatedChallenge, 'playableTracks' | 'sourceTracks' | 'truncatedFrom'>): PlayWarning | null {

@@ -26,7 +26,7 @@ import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-prog
 
 /**
  * La création d'un défi sur playlist (`/playlists/new`) : on colle le lien d'une playlist Deezer publique, le serveur en tire 5 morceaux et rend le
- * « défi prêt » (titre, image, morceaux vus, « Envoyer à mes amis », « Tirer 5 autres »). Le serveur décide de tout : le droit testeur, la limite de défis, ce qu'est une
+ * « défi prêt » (titre, image, « Envoyer à mes amis », « Tirer 5 autres »). Le serveur décide de tout : le droit testeur, la limite de défis, ce qu'est une
  * playlist valide. Le texte collé n'est jamais gardé ni remonté.
  */
 /** Le délai avant de relire « Tes playlists » quand le serveur vient de lancer des vérifications silencieuses (une à la fois, 150 ms d'écart). */
@@ -99,7 +99,7 @@ export class NewChallengePage {
       case 'cancelled':
         break;
       case 'ready':
-        // Un défi qui demande un choix (petite playlist, peu de morceaux retrouvés, très longue) passe par « Défi prêt », où l'avertissement a sa place.
+        // Un défi qui demande un choix (petite playlist, peu de morceaux retrouvés, très longue) ou une playlist Spotify passe par « Défi prêt », où cela se lit.
         this.share.reset();
         this.challenge.set(result.challenge);
         break;

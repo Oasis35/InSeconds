@@ -90,7 +90,6 @@ export const PlaylistPlayStore = signalStore(
       currentIndex: computed(() => Math.max(0, store.position() - 1)),
       isLastTrack: computed(() => trackCount() > 0 && store.position() === trackCount()),
       isPlaying: computed(() => store.phase() === 'playing'),
-      /** Combien de morceaux du défi n'ont plus d'extrait (adresse vide : Deezer n'en a pas, le joueur les passe) : seul le créateur en est averti, en fin de partie. */
       hintsPerChallenge: computed(() => store.challenge()?.settings.hintsPerChallenge ?? 0),
       /** Le premier seuil d'écoute (« Indice dès 1 s »). */
       firstHintSeconds: computed(() => firstHintSeconds(store.challenge()?.settings.hintUnlockSeconds ?? [])),

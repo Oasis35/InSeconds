@@ -313,7 +313,7 @@ describe('NewChallengePage', () => {
   });
 
   describe('Tes playlists', () => {
-    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date(), announcedTracks: null, truncatedAt: null, gone: false }];
+    const MINE = [{ code: 'C1', title: 'Rock', coverUrl: null, kind: 'deezer' as const, lastActivityAt: new Date(), announcedTracks: null, gone: false }];
 
     it('sans playlist, le formulaire est là et rien d\'autre', async () => {
       const { el, settle } = render();

@@ -11,22 +11,16 @@ export interface MyPlaylist {
   readonly lastActivityAt: Date;
   /** Les titres que Deezer annonce (relevé au dernier tirage ou à la dernière vérification), `null` : inconnu (Spotify, à la main). */
   readonly announcedTracks: number | null;
-  /** Le plafond de lecture quand la playlist dépasse (seuls les premiers titres sont lus), sinon `null`. */
-  readonly truncatedAt: number | null;
   /** Le serveur a vu la playlist disparaître (supprimée ou privée) à sa dernière vérification. */
   readonly gone: boolean;
   /** Les morceaux distincts que le joueur a déjà tirés sur cette playlist. */
   readonly seenTracks?: number;
-  /** Les morceaux jouables de la playlist à son dernier tirage (le « sur N » de « N / M vus »), `null` : inconnu. */
+  /** Les morceaux jouables de la playlist à son dernier tirage (le « sur N » du panneau « i »), `null` : inconnu. */
   readonly playableTracks?: number | null;
   /** Les titres que Deezer annonce de plus qu'au dernier tirage, `null` : rien de nouveau. */
   readonly newTracks?: number | null;
   /** Les titres jouables (avec extrait) que la playlist a aujourd'hui, d'après la dernière lecture du serveur ; `null` : pas encore lue. */
   readonly currentPlayableTracks?: number | null;
-  /** Les titres muets (sans extrait chez Deezer : jamais tirés) ; `null` : pas encore lue. */
-  readonly silentTracks?: number | null;
-  /** Les titres du dernier défi envoyé qui n'ont plus d'extrait chez Deezer (ils sont sautés pour les amis) ; 0 : rien à dire. */
-  readonly sentSilentTracks?: number;
 }
 
 /** Ce que rend la liste : les playlists, et combien de vérifications silencieuses sont parties (la liste se relit une fois quand il y en a). */

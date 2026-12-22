@@ -127,7 +127,7 @@
       "invalid_answer": "Cette réponse ne correspond à aucun morceau du défi.",
       "refresh_too_soon": "Cette playlist vient d'être vérifiée, réessaie dans quelques minutes.",
       "refresh_busy": "La file de vérification est pleine, réessaie dans un instant.",
-      "deezer_unavailable": "Ça ne répond pas pour l'instant. Réessaie dans un moment.",
+      "deezer_unavailable": "Le service de musique ne répond pas pour l'instant. Réessaie dans un moment.",
       "session_not_found": "Cette partie n'existe plus.",
       "already_played": "Tu as déjà joué ce défi.",
       "already_answered": "Tu as déjà répondu à ce morceau.",
@@ -2108,7 +2108,7 @@
     "back": "Retour au jeu"
   },
   "playlists": {
-    "info": {"title": "Ta playlist", "seen": "Titres déjà joués : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tu as tout joué. Les prochains tirages reprennent les titres les plus anciens."},
+    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps."},
     "mine": {
       "infoHelp": "Où tu en es sur {{title}}",
       "edit": "Modifier la liste de {{title}}",
@@ -2190,7 +2190,7 @@
       "submit": "Jouer",
       "preparing": "{{ done }} / {{ total }}",
       "preparingLabel": "Recherche des titres jouables",
-      "submitting": "Je prépare ta playlist…",
+      "submitting": "On prépare…",
       "failed": "Le défi n'a pas pu être créé. Réessaie dans un instant.",
       "compose": "Ou compose-la à la main",
       "cancel": "Retour à l'accueil",

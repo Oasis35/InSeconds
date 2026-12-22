@@ -132,7 +132,7 @@ describe('PlayEndComponent', () => {
   });
 
   it('le créateur lit son record, sans « vus » ni barre : le plus grand du précédent et de cette partie', () => {
-    const { fixture, q } = render({ canRedraw: true, progress: { seenTracks: 50, playableTracks: 87, previousBest: 3850 } });
+    const { fixture, q } = render({ canRedraw: true, progress: { previousBest: 3850 } });
 
     expect(q('play-progress')?.textContent).not.toContain('87');
     expect(q('play-record')?.textContent?.replace(/\D/g, '')).toBe('3850');
@@ -143,7 +143,7 @@ describe('PlayEndComponent', () => {
   });
 
   it('une partie abandonnée ne fait pas le record : seul le meilleur des parties terminées compte', () => {
-    const { q } = render({ canRedraw: true, countsForRecord: false, score: 2000, progress: { seenTracks: 5, playableTracks: 87, previousBest: 1500 } });
+    const { q } = render({ canRedraw: true, countsForRecord: false, score: 2000, progress: { previousBest: 1500 } });
 
     expect(q('play-record')?.textContent?.replace(/\D/g, '')).toBe('1500');
   });

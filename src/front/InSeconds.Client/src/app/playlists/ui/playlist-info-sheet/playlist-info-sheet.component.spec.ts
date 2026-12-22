@@ -7,7 +7,7 @@ describe('PlaylistInfoSheetComponent', () => {
   function render() {
     const close = vi.fn();
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), { provide: DIALOG_DATA, useValue: { seen: '12', all: false } }, { provide: DialogRef, useValue: { close } }],
+      providers: [provideTranslateService(), { provide: DIALOG_DATA, useValue: { title: 'Road trip', seen: '12', all: false } }, { provide: DialogRef, useValue: { close } }],
     });
     const fixture = TestBed.createComponent(PlaylistInfoSheetComponent);
     fixture.detectChanges();
@@ -17,6 +17,7 @@ describe('PlaylistInfoSheetComponent', () => {
   it('dit le texte et se ferme sur « Fermer »', () => {
     const { el, close } = render();
 
+    expect(el.textContent).toContain('Road trip');
     expect(el.querySelector('[data-testid="info-body"]')).not.toBeNull();
     el.querySelector<HTMLButtonElement>('[data-testid="info-close"]')!.click();
     expect(close).toHaveBeenCalled();

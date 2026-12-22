@@ -91,9 +91,7 @@ test.describe('Blind test maison', () => {
     // La ligne dit le total seul ; le « i » apparaît puisque cinq titres ont déjà été tirés.
     await page.getByTestId('row-info').click();
     await expect(page.getByTestId('info-body')).toContainText('5');
-    // Vrai clic au centre du bouton : `locator.click` y voit l'hôte `app-modal-frame` (en ligne), un artefact de son test de visée.
-    const close = (await page.getByTestId('info-close').boundingBox())!;
-    await page.mouse.click(close.x + close.width / 2, close.y + close.height / 2);
+    await page.getByTestId('info-close').click();
     await expect(page.getByTestId('info-body')).toHaveCount(0);
 
     await page.getByTestId('row-play').click();
