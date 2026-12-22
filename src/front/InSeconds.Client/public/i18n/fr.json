@@ -2190,6 +2190,8 @@
       "label": "Lien de la playlist",
       "placeholder": "Lien Deezer ou Spotify",
       "submit": "Jouer",
+      "preparing": "Je cherche une version jouable à chacun de tes titres sans extrait : {{ done }} / {{ total }}",
+      "preparingWhy": "Au premier dépôt, on lit toute ta playlist avant de jouer : les prochaines fois, ce sera instantané.",
       "submitting": "Lecture…",
       "failed": "Le défi n'a pas pu être créé. Réessaie dans un instant.",
       "compose": "Ou compose-la à la main",

@@ -180,7 +180,8 @@ public static class ResolveSubstitutionsHandler
 
 /// <summary>Le contrat <see cref="ITrackSubstitutions"/> : lecture de la table, mise en file de la recherche, refus d'un couple.</summary>
 public sealed class TrackSubstitutions(
-    ISubstitutionStore store, TimeProvider time, IMessageBus bus, SubstitutionAttempts attempts, ILogger<TrackSubstitutions> logger)
+    ISubstitutionStore store, TimeProvider time, IMessageBus bus, SubstitutionAttempts attempts, SubstitutionResolver resolver, IOptionsMonitor<SubstitutionOptions> options,
+    ILogger<TrackSubstitutions> logger)
     : ITrackSubstitutions
 {
     public async Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
@@ -218,6 +219,14 @@ public sealed class TrackSubstitutions(
 
         CatalogueLog.SubstitutionsQueued(logger, todo.Count, origin.ToString());
         await bus.SendAsync(new ResolveSubstitutions(todo, origin));
+    }
+
+    public async Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
+    {
+        if (requests.Count == 0)
+            return new SubstitutionProgress(0, false);
+        var result = await resolver.ResolveAsync([.. requests], origin, options.CurrentValue.EffectiveMaxInlinePerRead, ct);
+        return new SubstitutionProgress(result.Left, result.Unavailable);
     }
 
     public Task<bool> RejectAsync(long originalDeezerTrackId, CancellationToken ct) => store.RejectAsync(originalDeezerTrackId, time.GetUtcNow(), ct);

@@ -40,6 +40,9 @@ public static class SubstitutionInfoExtensions
 }
 
 /// <summary>Un titre muet dont on cherche une version jouable. <paramref name="Isrc"/> : facultatif (Spotify n'en donne pas).</summary>
+/// <summary>Où en est la recherche faite tout de suite : combien de titres restent à chercher (hors ceux déjà remplacés, refusés ou sans version connue), et si Deezer a coupé la recherche (quota, panne).</summary>
+public sealed record SubstitutionProgress(int Left, bool Unavailable);
+
 public sealed record SubstitutionRequest(long OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null);
 
 /// <summary>
@@ -65,6 +68,13 @@ public interface ITrackSubstitutions
     /// fois). Un titre qui a déjà une ligne (remplacé, ou refusé) n'est pas cherché de nouveau.
     /// </summary>
     Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);
+
+    /// <summary>
+    /// Cherche **maintenant** une version jouable pour ces titres, au plus <c>MaxInlinePerRead</c> à la fois (le premier dépôt d'une playlist : l'écran attend et rappelle
+    /// jusqu'à ce que plus rien ne reste). Un titre déjà remplacé, refusé ou sans version connue n'est pas cherché. Un Deezer qui ne répond pas ne change rien (piège 16) :
+    /// la progression le dit, sans erreur.
+    /// </summary>
+    Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);
 
     /// <summary>
     /// Refuse le remplacement actif de ce titre : le couple reste gardé, refusé, et n'est jamais reproposé. Rend faux s'il n'y en avait pas.

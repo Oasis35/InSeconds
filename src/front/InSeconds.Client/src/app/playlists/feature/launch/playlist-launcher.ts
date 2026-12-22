@@ -1,4 +1,4 @@
-import { Injectable, Injector, inject } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -22,6 +22,16 @@ function needsReview(challenge: CreatedChallenge): boolean {
   return playWarning(challenge) !== null || challenge.sourceTracks !== null;
 }
 
+/** Combien de tours de recherche au plus avant de créer quand même (la recherche continue en arrière-plan), et combien de tours sans progrès on tolère. */
+const MAX_PREPARE_ROUNDS = 80;
+const MAX_STALLED_ROUNDS = 3;
+
+/** Où en est la recherche des versions jouables d'un premier dépôt : combien de titres sans extrait y étaient au début, et combien restent. */
+export interface PrepareProgress {
+  readonly total: number;
+  readonly left: number;
+}
+
 /** Ce que donne un ▶ : jamais « prêt », le défi se rejoue sans passer par l'écran du défi prêt. */
 export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' }>;
 
@@ -38,9 +48,44 @@ export class PlaylistLauncher {
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
 
+  /** La recherche des versions jouables du premier dépôt en cours ; `null` hors de là (et pour une playlist qui n'a aucun titre sans extrait). */
+  readonly preparing = signal<PrepareProgress | null>(null);
+  /** L'attente avant de rappeler quand Deezer a coupé la recherche (modifiable par les tests). */
+  retryDelayMs = 3000;
+
+  /**
+   * Premier dépôt : tant que des titres sans extrait n'ont pas leur version jouable, on les cherche par lots et `preparing` dit où on en est, pour que le joueur voie
+   * dès le début des chiffres définitifs. Un refus (droit, lien) est rendu tout de suite ; une panne ou un arrêt de la recherche n'empêche jamais de créer : le serveur
+   * continue en arrière-plan.
+   */
+  private async prepare(text: string): Promise<LaunchResult | null> {
+    let total = 0;
+    let previousLeft = Number.MAX_SAFE_INTEGER;
+    let stalled = 0;
+    try {
+      for (let round = 0; round < MAX_PREPARE_ROUNDS; round++) {
+        const outcome = await this.api.prepare(text);
+        if (outcome.kind === 'error') return null;
+        if (outcome.kind !== 'ok') return round === 0 ? { kind: outcome.kind } : null;
+        if (outcome.left === 0) return null;
+        if (round === 0) total = outcome.left;
+        this.preparing.set({ total: Math.max(total, outcome.left), left: outcome.left });
+        stalled = outcome.left < previousLeft ? 0 : stalled + 1;
+        previousLeft = outcome.left;
+        if (stalled >= MAX_STALLED_ROUNDS) return null;
+        if (outcome.unavailable) await new Promise<void>(resolve => setTimeout(resolve, this.retryDelayMs));
+      }
+      return null;
+    } finally {
+      this.preparing.set(null);
+    }
+  }
+
   /** Crée le défi sur le texte collé puis lance le jeu, sauf si le défi demande un choix d'abord. */
   async create(text: string): Promise<LaunchResult> {
     if (!isPlaylistInputValid(text)) return { kind: 'invalid_playlist' };
+    const refused = await this.prepare(text);
+    if (refused !== null) return refused;
     const outcome = await this.api.create(text);
     if (outcome.kind !== 'ok') return { kind: outcome.kind };
     if (needsReview(outcome.challenge)) return { kind: 'ready', challenge: outcome.challenge };
