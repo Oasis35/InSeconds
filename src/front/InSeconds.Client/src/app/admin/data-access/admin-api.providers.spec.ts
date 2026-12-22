@@ -7,7 +7,6 @@ import { CATALOGUE_API_BASE_URL, CatalogueClient } from '../../api/catalogue/api
 import { DAILY_API_BASE_URL, DailyClient } from '../../api/daily/api.generated';
 import { SOCIAL_API_BASE_URL, SocialClient } from '../../api/social/api.generated';
 import { environment } from '../../../environments/environment';
-import { CooldownApi } from './cooldown.api';
 import { ForcedTracksApi } from './forced-tracks.api';
 import { TodayRepairApi } from './today-repair.api';
 import { JOBS_DASHBOARD_URL, provideAdminApi } from './admin-api.providers';
@@ -47,7 +46,7 @@ describe('provideAdminApi', () => {
   it("fournit les adaptateurs de l'admin, qui ne sont pas des services de la racine", () => {
     const injector = routeInjector();
 
-    const apis: Type<unknown>[] = [CooldownApi, ForcedTracksApi, TodayRepairApi, CatalogueApi, ChallengesApi, DashboardApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, GithubCiApi];
+    const apis: Type<unknown>[] = [ForcedTracksApi, TodayRepairApi, CatalogueApi, ChallengesApi, DashboardApi, JobsApi, AdminPlayersApi, AdminGroupsApi, SystemApi, GithubCiApi];
     for (const api of apis) {
       expect(injector.get(api)).toBeInstanceOf(api);
       expect(() => TestBed.inject(api)).toThrow();

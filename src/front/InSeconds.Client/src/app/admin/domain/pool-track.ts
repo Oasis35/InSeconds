@@ -119,14 +119,13 @@ export function usageOf(track: Pick<PoolTrack, 'usages'>, mode: string): ModeUsa
 
 /**
  * La part des réponses qui ont trouvé **l'artiste ou le titre** (au moins l'un des deux : le back ne sépare pas encore les deux), en
- * pourcentage arrondi : sur tous les modes dans le pool, sur ce mode dans sa vue. `null` sans réponse. Ce n'est donc pas « le titre
+ * pourcentage arrondi, tous modes confondus. `null` sans réponse. Ce n'est donc pas « le titre
  * trouvé » de l'écran Stats, qui compte l'artiste et le titre à part.
  */
-export function anyFoundRate(track: Pick<PoolTrack, 'usages'>, mode: string | null = null): number | null {
-  const usages = mode === null ? track.usages : track.usages.filter(usage => usage.mode === mode);
-  const answers = usages.reduce((sum, usage) => sum + usage.answerCount, 0);
+export function anyFoundRate(track: Pick<PoolTrack, 'usages'>): number | null {
+  const answers = answerCount(track);
   if (answers === 0) return null;
-  return Math.round((usages.reduce((sum, usage) => sum + usage.foundCount, 0) / answers) * 100);
+  return Math.round((track.usages.reduce((sum, usage) => sum + usage.foundCount, 0) / answers) * 100);
 }
 
 /** Sous ce nombre de réponses, un taux ne dit presque rien : l'écran le grise (un seul joueur donne 0 ou 100 %). */
@@ -138,13 +137,8 @@ export function isSmallSample(answers: number): boolean {
 }
 
 /** Les réponses sur lesquelles se calcule `anyFoundRate`. */
-export function answerCount(track: Pick<PoolTrack, 'usages'>, mode: string | null = null): number {
-  return track.usages.filter(usage => mode === null || usage.mode === mode).reduce((sum, usage) => sum + usage.answerCount, 0);
-}
-
-/** Ce mode a joué le morceau. */
-export function isUsedByMode(track: Pick<PoolTrack, 'usages'>, mode: string): boolean {
-  return usageOf(track, mode) !== null;
+export function answerCount(track: Pick<PoolTrack, 'usages'>): number {
+  return track.usages.reduce((sum, usage) => sum + usage.answerCount, 0);
 }
 
 /** « Artiste - Titre », la forme sous laquelle un morceau est nommé dans l'admin. */

@@ -18,7 +18,6 @@ import { EditTrackDialog } from './edit-track/edit-track.dialog';
 import { ReplaceTrackDialog } from './replace-track/replace-track.dialog';
 import { DeleteTrackDialog } from './delete-track/delete-track.dialog';
 import { PreviewTrackDialog } from '../../../core/audio-preview/preview-track.dialog';
-import { fakeCooldownApi, provideCooldownApiFake } from '../../data-access/testing/fake-cooldown-api';
 import { FakeForcedTracksApi, fakeForcedTracksApi, provideForcedTracksApiFake } from '../../data-access/testing/fake-forced-tracks-api';
 import { flushMicrotasks } from '../../../core/testing/settle';
 
@@ -65,7 +64,6 @@ describe('CataloguePage', () => {
       providers: [
         provideTranslateService(),
         provideCatalogueApiFake(api),
-        provideCooldownApiFake(fakeCooldownApi()),
         provideForcedTracksApiFake(forcedApi),
         { provide: ModalService, useValue: modal },
         { provide: Router, useValue: router },
@@ -120,18 +118,6 @@ describe('CataloguePage', () => {
     expect(element.querySelectorAll('tbody tr')).toHaveLength(3);
   });
 
-  it('montre dans la barre de la vue Daily le cooldown appliqué aujourd\'hui, en vert au-delà du seuil d\'alerte', async () => {
-    const { element, click, detect } = await render();
-    expect(element.querySelector('[data-testid="pool-cooldown"]')).toBeNull();
-
-    click(b => b.textContent?.includes('admin.pool.views.daily') ?? false);
-    await detect();
-
-    const cooldown = element.querySelector('[data-testid="pool-cooldown"]') as HTMLElement;
-    expect(cooldown.textContent).toContain('admin.pool.cooldown');
-    expect(cooldown.style.color).toBe('var(--color-success)');
-  });
-
   it('n\'a plus de bloc cooldown en tête de l\'onglet : le réglage est dans la page Réglages', async () => {
     const { element } = await render();
 
@@ -140,32 +126,12 @@ describe('CataloguePage', () => {
     expect(element.querySelector('#track-cooldown-percent-input')).toBeNull();
   });
 
-  it('le sélecteur de vue donne le pool général puis la vue Daily, en lecture seule', async () => {
-    const { element, click, detect, pool } = await render();
-    expect(pool.view()).toBe('pool');
+  it('n\'a plus d\'onglets de vue : le pool seul, avec ses cases et le bouton d\'ajout', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('[role="tablist"]')).toBeNull();
     expect(element.querySelector('input[type="checkbox"]')).not.toBeNull();
     expect(Array.from(element.querySelectorAll('button')).some(b => b.textContent?.includes('admin.pool.add'))).toBe(true);
-
-    click(b => b.textContent?.includes('admin.pool.views.daily') ?? false);
-    await detect();
-
-    expect(pool.view()).toBe('daily');
-    expect(element.querySelector('input[type="checkbox"]')).toBeNull();
-    expect(Array.from(element.querySelectorAll('button')).some(b => b.textContent?.includes('admin.pool.add'))).toBe(false);
-  });
-
-  it('« ↗ » d\'une ligne de la vue Daily rouvre le pool sur ce morceau', async () => {
-    const { click, detect, pool, openDetail, detailButton } = await render();
-    click(b => b.textContent?.includes('admin.pool.views.daily') ?? false);
-    await detect();
-    await openDetail('Eminem');
-
-    detailButton('detail-open-in-pool')!.click();
-    await detect();
-
-    expect(pool.view()).toBe('pool');
-    expect(pool.filters().text).not.toBe('');
-    expect(location.back).toHaveBeenCalled();
   });
 
   it('affiche l\'erreur de chargement avec son code', async () => {
@@ -193,30 +159,6 @@ describe('CataloguePage', () => {
     expect(element.textContent).not.toContain('admin.pool.empty');
   });
 
-  describe('vue du pool dans l\'adresse', () => {
-    it('reprend ?view=daily au chargement, et ignore une vue inconnue', async () => {
-      const daily = await render({ query: { view: 'daily' } });
-      expect(daily.pool.view()).toBe('daily');
-      TestBed.resetTestingModule();
-
-      const unknown = await render({ query: { view: 'nimportequoi' } });
-      expect(unknown.pool.view()).toBe('pool');
-    });
-
-    it('écrit la vue dans l\'adresse une fois le pool chargé, et l\'efface pour le pool général', async () => {
-      const { pool, detect } = await render({ query: { view: 'daily' } });
-      await detect();
-      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({
-        queryParams: { page: null, view: 'daily', extrait: null }, replaceUrl: true,
-      }));
-
-      pool.setView('pool');
-      await detect();
-
-      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { page: null, view: null, extrait: null } }));
-    });
-  });
-
   it('?extrait=absent (lien du panneau technique) ouvre le pool filtré sur les actifs sans extrait', async () => {
     const { pool } = await render({ query: { extrait: 'absent' } });
 
@@ -237,11 +179,11 @@ describe('CataloguePage', () => {
       await detect();
 
       expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({
-        queryParams: { page: 2, view: null, extrait: null }, queryParamsHandling: 'merge', replaceUrl: true,
+        queryParams: { page: 2, extrait: null }, queryParamsHandling: 'merge', replaceUrl: true,
       }));
       pool.previousPage();
       await detect();
-      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { page: null, view: null, extrait: null } }));
+      expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { page: null, extrait: null } }));
     });
 
     it('ignore une page invalide de l\'adresse', async () => {
@@ -481,7 +423,7 @@ describe('CataloguePage', () => {
     });
   });
 
-  describe('pool général sur PC : actions de la ligne', () => {
+  describe('sur PC : actions de la ligne', () => {
     it('un clic sur la ligne n\'ouvre aucune feuille, et le nom de l\'artiste n\'est pas un bouton', async () => {
       const { element, detect } = await render();
 
@@ -711,13 +653,10 @@ describe('CataloguePage', () => {
   });
 
   describe("effectifs, tout cocher et menu d'actions", () => {
-    it('affiche la tuile des jouables et des tirables, seulement dans la vue générale', async () => {
-      const { element, pool, detect } = await render();
+    it('affiche la tuile des jouables et des tirables', async () => {
+      const { element } = await render();
 
       expect(element.querySelector('[data-testid="summary-playable"]')?.textContent?.trim()).toBe('3');
-      pool.setView('daily');
-      await detect();
-      expect(element.querySelector('[data-testid="pool-summary"]')).toBeNull();
     });
 
     it("« Tout cocher » de l'en-tête coche la page, et le menu « Actions » s'ouvre avec le nombre ; sans rien de coché il est grisé, et aucune barre ne flotte", async () => {

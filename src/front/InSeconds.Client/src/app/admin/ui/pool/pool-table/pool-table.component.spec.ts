@@ -8,13 +8,12 @@ import { PoolTableComponent } from './pool-table.component';
 describe('PoolTableComponent', () => {
   function render(tracks: PoolTrack[], inputs: Partial<{
     selectedIds: number[]; sort: PoolSort | null; loading: boolean; totalCount: number;
-    page: number; pages: number; filteredCount: number; view: string; wide: boolean;
+    page: number; pages: number; filteredCount: number; wide: boolean;
   }> = {}) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PoolTableComponent);
     const set = (name: string, value: unknown) => fixture.componentRef.setInput(name, value);
     set('tracks', tracks);
-    set('view', inputs.view ?? 'pool');
     set('selectedIds', inputs.selectedIds ?? []);
     set('sort', inputs.sort ?? null);
     set('page', inputs.page ?? 0);
@@ -60,7 +59,7 @@ describe('PoolTableComponent', () => {
       expect(testIds).toEqual(['listen-track', 'edit-track', 'delete-track', 'row-more']);
       expect(row().querySelector('[data-testid="open-track"]')).toBeNull();
       expect(row().textContent).toContain('Artiste');
-      expect(row().textContent).toContain('admin.pool.neverPlayed');
+      expect(row().textContent).toContain('admin.pool.available');
     });
 
     it('un morceau déjà joué ou désactivé a « Désactiver » (« Réactiver ») à la place de la corbeille ; celui du défi du jour est grisé', () => {
@@ -84,18 +83,6 @@ describe('PoolTableComponent', () => {
       (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click();
       expect(toggle).toHaveBeenCalledWith(3);
       expect(open).not.toHaveBeenCalled();
-    });
-
-    it('vue d\'un mode : la ligne et le nom de l\'artiste ouvrent le détail', () => {
-      const { component, row } = render([track({ id: 3, usageCount: 1 })], { view: 'daily' });
-      const open = vi.fn();
-      component.open.subscribe(open);
-
-      row().click();
-      row().querySelector<HTMLButtonElement>('[data-testid="open-track"]')!.click();
-
-      expect(open).toHaveBeenCalledTimes(2);
-      expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
     });
 
     it('le menu « ⋯ » et « Désactiver » de la ligne émettent le morceau', () => {
@@ -154,13 +141,6 @@ describe('PoolTableComponent', () => {
       expect(row(0).querySelector('[data-testid="listen-track"]')?.getAttribute('data-state')).toBe('play');
     });
 
-    it('vue d\'un mode : seule l\'écoute reste sur la ligne', () => {
-      const { row } = render([track({ usageCount: 1 })], { view: 'daily' });
-
-      const testIds = Array.from(row().querySelectorAll('button')).map(b => b.getAttribute('data-testid'));
-      expect(testIds).toEqual(['listen-track', 'open-track']);
-    });
-
     it('marque la ligne dont le détail est ouvert', () => {
       const { fixture, row } = render([track({ id: 3 }), track({ id: 4 })]);
       fixture.componentRef.setInput('openId', 4);
@@ -177,26 +157,27 @@ describe('PoolTableComponent', () => {
       expect(row().querySelector('td.opacity-50')).not.toBeNull();
     });
 
-    it('un morceau joué seulement par un autre mode est utilisé, avec la pastille de ce mode', () => {
+    it('un morceau joué seulement par un autre mode est « utilisé »', () => {
       const { row } = render([track({
         usedByMode: true,
         usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
       })]);
 
-      expect(row().querySelector('[data-testid="usage-badge"]')?.textContent).toContain('autre');
+      expect(row().textContent).toContain('admin.pool.used');
     });
   });
 
   describe('colonnes', () => {
-    it('pool général : sélection, artiste, titre, genre, extrait, statut, usage, trouvé (aucune date)', () => {
+    it('sélection, actions, artiste, titre, genre, extrait, statut, trouvé (ni « Joué par » ni date)', () => {
       const { row, element } = render([track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 })]);
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
       expect(cells[2]).toBe('Artiste');
       expect(cells[3]).toBe('Titre');
-      expect(cells).toHaveLength(9);
+      expect(cells).toHaveLength(8);
       expect(cells[6]).toContain('admin.pool.used');
       expect(element.textContent).not.toContain('2026-10-05');
+      expect(element.textContent).not.toContain('admin.pool.colUsage');
     });
 
     it('trouvé : la part des réponses qui ont trouvé, colorée comme les taux d\'un défi, vide sans réponse', () => {
@@ -213,32 +194,11 @@ describe('PoolTableComponent', () => {
       expect(found(2).textContent?.trim()).toBe('-');
     });
 
-    it('pool général : les genres de l\'album, séparés par une virgule, vides tant qu\'ils ne sont pas lus', () => {
+    it('les genres de l\'album, séparés par une virgule, vides tant qu\'ils ne sont pas lus', () => {
       const { row } = render([track({ genres: ['Dance', 'Rap/Hip Hop'] }), track({ id: 2 })]);
 
       expect(row(0).querySelector('[data-testid="genres"]')?.textContent?.trim()).toBe('Dance, Rap/Hip Hop');
       expect(row(1).querySelector('[data-testid="genres"]')?.textContent?.trim()).toBe('');
-    });
-
-    it('vue d\'un mode : ce que le mode en dit, sans extrait, statut, genre ni case à cocher', () => {
-      const { row } = render([track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 })], { view: 'daily' });
-
-      const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
-      expect(cells).toHaveLength(7);
-      expect(cells[1]).toBe('Artiste');
-      expect(cells[3]).toBe('2026-10-05');
-      expect(cells[4]).toBe('2026-11-04');
-      expect(cells[5]).toBe('3');
-      expect(row().querySelector('input[type="checkbox"]')).toBeNull();
-    });
-
-    it('vue d\'un mode : dates vides et zéro apparition pour un morceau que ce mode n\'a pas joué', () => {
-      const { row } = render([track()], { view: 'daily' });
-
-      const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
-      expect(cells[3]).toBe('');
-      expect(cells[4]).toBe('');
-      expect(cells[5]).toBe('0');
     });
 
     it('montre l\'état de l\'extrait, rien tant qu\'il n\'a pas été contrôlé', () => {
@@ -249,12 +209,12 @@ describe('PoolTableComponent', () => {
     });
 
     it('émet la colonne triée et indique le sens', () => {
-      const { component, element } = render([track()], { view: 'daily', sort: { column: 'usageCount', direction: 'desc' } });
+      const { component, element } = render([track()], { sort: { column: 'title', direction: 'desc' } });
       const sorted = vi.fn();
       component.sortBy.subscribe(sorted);
 
       const headers = Array.from(element.querySelectorAll('th'));
-      expect(headers.find(th => th.getAttribute('aria-sort') === 'descending')?.textContent).toContain('admin.pool.colUsageCount');
+      expect(headers.find(th => th.getAttribute('aria-sort') === 'descending')?.textContent).toContain('admin.pool.colTitle');
       expect(headers.filter(th => th.getAttribute('aria-sort') === 'ascending')).toHaveLength(0);
       (headers.find(th => th.textContent?.includes('admin.pool.colArtist'))!.querySelector('button') as HTMLButtonElement).click();
       expect(sorted).toHaveBeenCalledWith('artist');
@@ -360,12 +320,6 @@ describe('PoolTableComponent', () => {
       expect(open).not.toHaveBeenCalled();
       element.querySelector<HTMLElement>('[data-testid="open-track"]')!.click();
       expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }));
-    });
-
-    it("sur téléphone, la vue d'un mode n'a pas de « Tout cocher »", () => {
-      const { element } = render([track({ usageCount: 1 })], { wide: false, view: 'daily' });
-
-      expect(element.querySelector('[data-testid="check-page"]')).toBeNull();
     });
   });
 });

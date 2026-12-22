@@ -1,13 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { CooldownTone } from '../../../domain/cooldown';
 import { PreviewFilter, StatusFilter } from '../../../domain/pool-filters';
-import { POOL_VIEW } from '../../../domain/pool-views';
 import { PoolToolbarComponent } from './pool-toolbar.component';
 
 type Inputs = Partial<{
-  view: string; totalCount: number; availableCount: number; usedCount: number;
-  disabledCount: number; missingPreviewCount: number; cooldownDays: number | null; cooldownTone: CooldownTone | null;
+  totalCount: number; disabledCount: number; missingPreviewCount: number;
   addPanelOpen: boolean; hardestFirst: boolean; statusFilter: StatusFilter; previewFilter: PreviewFilter;
 }>;
 
@@ -16,14 +13,9 @@ describe('PoolToolbarComponent', () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PoolToolbarComponent);
     const set = (name: string, value: unknown) => fixture.componentRef.setInput(name, value);
-    set('view', inputs.view ?? POOL_VIEW);
     set('totalCount', inputs.totalCount ?? 120);
-    set('availableCount', inputs.availableCount ?? 0);
-    set('usedCount', inputs.usedCount ?? 0);
     set('disabledCount', inputs.disabledCount ?? 0);
     set('missingPreviewCount', inputs.missingPreviewCount ?? 0);
-    set('cooldownDays', inputs.cooldownDays ?? null);
-    set('cooldownTone', inputs.cooldownTone ?? null);
     set('addPanelOpen', inputs.addPanelOpen ?? false);
     if (inputs.hardestFirst !== undefined) set('hardestFirst', inputs.hardestFirst);
     if (inputs.statusFilter !== undefined) set('statusFilter', inputs.statusFilter);
@@ -45,7 +37,7 @@ describe('PoolToolbarComponent', () => {
     return { fixture, element, emitted, byTestId, buttonWith };
   }
 
-  describe('vue générale', () => {
+  describe('barre du pool', () => {
     it('sans sélection : le décompte du pool, sans désactivés ni extraits manquants quand il n\'y en a pas', () => {
       const { byTestId, element } = render({ totalCount: 120 });
 
@@ -61,10 +53,6 @@ describe('PoolToolbarComponent', () => {
 
       expect(counts).toContain('admin.pool.disabledCount');
       expect(counts).toContain('admin.pool.missingPreviewCount');
-    });
-
-    it('le décompte de la vue générale ne montre jamais le cooldown', () => {
-      expect(render({ cooldownDays: 14, cooldownTone: 'high' }).byTestId('pool-cooldown')).toBeNull();
     });
 
     it('le bouton d\'ajout ouvre ou ferme le panneau, et dit lequel des deux', () => {
@@ -87,49 +75,11 @@ describe('PoolToolbarComponent', () => {
     });
   });
 
-  describe('vue d\'un mode', () => {
-    it('disponibles et utilisés à la place du total, sans bouton d\'ajout ni suppression groupée', () => {
-      const { byTestId, buttonWith } = render({ view: 'daily', availableCount: 90, usedCount: 30 });
-
-      const counts = byTestId('pool-counts')!.textContent!;
-      expect(counts).toContain('admin.pool.availableCount');
-      expect(counts).toContain('admin.pool.usedCount');
-      expect(counts).not.toContain('admin.pool.totalCount');
-      expect(buttonWith('admin.pool.add')).toBeUndefined();
-      expect(buttonWith('admin.pool.delete')).toBeUndefined();
-    });
-
-    it('les extraits manquants ne se comptent que dans la vue générale', () => {
-      expect(render({ view: 'daily', missingPreviewCount: 4 }).byTestId('pool-counts')!.textContent).not.toContain('admin.pool.missingPreviewCount');
-    });
-
-    it.each([['low', 'var(--color-fail)'], ['medium', 'var(--color-warn)'], ['high', 'var(--color-success)']] as const)(
-      'le cooldown du jour est coloré selon son seuil (%s)', (tone, color) => {
-        const cooldown = render({ view: 'daily', cooldownDays: 14, cooldownTone: tone }).byTestId('pool-cooldown')!;
-
-        expect(cooldown.textContent).toContain('admin.pool.cooldown');
-        expect(cooldown.style.color).toBe(color);
-      });
-
-    it('un cooldown non lu n\'affiche rien', () => {
-      expect(render({ view: 'daily', cooldownDays: null }).byTestId('pool-cooldown')).toBeNull();
-    });
-
-    it('un cooldown de zéro jour s\'affiche (zéro n\'est pas « non lu »)', () => {
-      expect(render({ view: 'daily', cooldownDays: 0, cooldownTone: 'low' }).byTestId('pool-cooldown')).not.toBeNull();
-    });
-  });
-
   describe('tri « Les moins trouvés »', () => {
-    it('émet au clic, dans les deux vues', () => {
+    it('émet au clic', () => {
       const pool = render();
       pool.byTestId('sort-hardest')!.click();
       expect(pool.emitted.sortHardest).toHaveBeenCalledTimes(1);
-
-      TestBed.resetTestingModule();
-      const mode = render({ view: 'daily' });
-      mode.byTestId('sort-hardest')!.click();
-      expect(mode.emitted.sortHardest).toHaveBeenCalledTimes(1);
     });
 
     it('dit s\'il est en cours : état pressé et flèche', () => {
@@ -142,7 +92,6 @@ describe('PoolToolbarComponent', () => {
       expect(on.getAttribute('aria-pressed')).toBe('true');
       expect(on.textContent).toContain('▲');
     });
-
   });
 
   describe('compteurs filtres', () => {
@@ -183,16 +132,6 @@ describe('PoolToolbarComponent', () => {
       expect(render({ disabledCount: 0, statusFilter: 'disabled' }).byTestId('count-filter-disabled')).not.toBeNull();
       TestBed.resetTestingModule();
       expect(render({ disabledCount: 0 }).byTestId('count-filter-disabled')).toBeNull();
-    });
-
-    it('vue d\'un mode : disponibles et utilisés sont des filtres de statut', () => {
-      const { byTestId, emitted } = render({ view: 'daily', availableCount: 90, usedCount: 30 });
-
-      byTestId('count-filter-available')!.click();
-      byTestId('count-filter-used')!.click();
-
-      expect(emitted.statusChange).toHaveBeenNthCalledWith(1, 'available');
-      expect(emitted.statusChange).toHaveBeenNthCalledWith(2, 'used');
     });
   });
 });

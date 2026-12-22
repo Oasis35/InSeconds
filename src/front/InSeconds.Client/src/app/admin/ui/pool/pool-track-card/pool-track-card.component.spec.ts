@@ -5,12 +5,11 @@ import { poolTrack } from '../../../domain/testing/pool-track.fixture';
 import { PoolTrackCardComponent } from './pool-track-card.component';
 
 describe('PoolTrackCardComponent', () => {
-  function render(track: PoolTrack, inputs: { view?: string; selected?: boolean; opened?: boolean; now?: Date } = {}) {
+  function render(track: PoolTrack, inputs: { selected?: boolean; opened?: boolean; now?: Date } = {}) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PoolTrackCardComponent);
     fixture.componentRef.setInput('track', track);
-    fixture.componentRef.setInput('view', inputs.view ?? 'pool');
     fixture.componentRef.setInput('selected', inputs.selected ?? false);
     fixture.componentRef.setInput('opened', inputs.opened ?? false);
     if (inputs.now) fixture.componentRef.setInput('now', inputs.now);
@@ -20,12 +19,13 @@ describe('PoolTrackCardComponent', () => {
     return { fixture, component: fixture.componentInstance, element, find };
   }
 
-  it('montre l\'artiste, le titre et « Jamais joué » pour un morceau qui n\'a pas servi', () => {
+  it('montre l\'artiste, le titre et le statut, sans « Joué par »', () => {
     const { element, find } = render(poolTrack({ artist: 'Daft Punk', title: 'Get Lucky' }));
 
     expect(find('open-track')?.textContent).toContain('Daft Punk');
     expect(find('open-track')?.textContent).toContain('Get Lucky');
-    expect(element.textContent).toContain('admin.pool.neverPlayed');
+    expect(element.textContent).toContain('admin.pool.available');
+    expect(find('usage-badge')).toBeNull();
   });
 
   it('ouvre la feuille de détail au toucher du nom, et coche par la case, sans ouvrir', () => {
@@ -93,14 +93,6 @@ describe('PoolTrackCardComponent', () => {
     const { element } = render(poolTrack({ isDisabled: true }));
 
     expect(element.querySelector('.opacity-60')).not.toBeNull();
-  });
-
-  it('dans la vue d\'un mode : ni case à cocher ni statut, mais les dates de ce mode', () => {
-    const { element, find } = render(poolTrack({ usageCount: 2, lastUsedDate: '2026-11-20' }), { view: 'daily' });
-
-    expect(find('card-select')).toBeNull();
-    expect(find('pool-status')).toBeNull();
-    expect(element.textContent).toContain('2026-11-20');
   });
 
   it('marque la carte ouverte et la carte cochée', () => {

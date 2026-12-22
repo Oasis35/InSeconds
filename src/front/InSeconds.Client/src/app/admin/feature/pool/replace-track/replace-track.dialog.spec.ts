@@ -5,7 +5,6 @@ import { PreviewTrackDialog } from '../../../../core/audio-preview/preview-track
 import { ModalService } from '../../../../ui/modal/modal.service';
 import { PoolStore } from '../../../data-access/pool.store';
 import { FakeCatalogueApi, fakeCatalogueApi, poolTrack, problem, provideCatalogueApiFake } from '../../../data-access/testing/fake-catalogue-api';
-import { fakeCooldownApi, provideCooldownApiFake } from '../../../data-access/testing/fake-cooldown-api';
 import { DeezerResult } from '../../../domain/pool-track';
 import { ReplaceTrackDialog } from './replace-track.dialog';
 import { flushMicrotasks } from '../../../../core/testing/settle';
@@ -23,7 +22,7 @@ describe('ReplaceTrackDialog', () => {
     modal = { open: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), PoolStore, provideCatalogueApiFake(api), provideCooldownApiFake(fakeCooldownApi()),
+        provideTranslateService(), PoolStore, provideCatalogueApiFake(api),
         { provide: DIALOG_DATA, useValue: track },
         { provide: DialogRef, useValue: dialog },
         { provide: ModalService, useValue: modal },

@@ -6,7 +6,6 @@
   "admin/ui/nav/admin-segments/admin-segments.component.ts",
   "admin/ui/players/player-history/player-history.component.ts",
   "admin/ui/players/player-icon/player-icon.component.ts",
-  "admin/ui/pool/pool-view-selector/pool-view-selector.component.ts",
   "core/shell/legacy-url-notice/legacy-url-notice.component.ts",
   "core/shell/not-found/not-found.page.ts",
   "core/shell/service-down/service-down.component.ts",

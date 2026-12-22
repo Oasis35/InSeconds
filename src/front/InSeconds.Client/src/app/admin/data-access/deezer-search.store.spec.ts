@@ -4,7 +4,6 @@ import { PoolStore } from './pool.store';
 import {
   FakeCatalogueApi, deezerResult, fakeCatalogueApi, problem, provideCatalogueApiFake,
 } from './testing/fake-catalogue-api';
-import { fakeCooldownApi, provideCooldownApiFake } from './testing/fake-cooldown-api';
 
 describe('DeezerSearchStore', () => {
   let api: FakeCatalogueApi;
@@ -13,7 +12,7 @@ describe('DeezerSearchStore', () => {
 
   function setup(overrides: Partial<FakeCatalogueApi> = {}) {
     api = fakeCatalogueApi(overrides);
-    TestBed.configureTestingModule({ providers: [PoolStore, DeezerSearchStore, provideCatalogueApiFake(api), provideCooldownApiFake(fakeCooldownApi())] });
+    TestBed.configureTestingModule({ providers: [PoolStore, DeezerSearchStore, provideCatalogueApiFake(api)] });
     store = TestBed.inject(DeezerSearchStore);
     pool = TestBed.inject(PoolStore);
   }
