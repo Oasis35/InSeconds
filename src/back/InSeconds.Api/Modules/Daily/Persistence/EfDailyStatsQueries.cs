@@ -209,9 +209,6 @@ public sealed class EfDailyStatsQueries(InSecondsDbContext db) : IDailyStatsQuer
             .ToDictionaryAsync(x => x.PlayerId, x => x.Count, ct);
     }
 
-    public async Task<DateOnly?> FindFirstChallengeDateAsync(CancellationToken ct) =>
-        await db.Set<DailyChallenge>().AsNoTracking().MinAsync(c => (DateOnly?)c.Date, ct);
-
     public async Task<IReadOnlyList<PlayedDay>> ListPlayedDaysAsync(DateOnly first, DateOnly last, CancellationToken ct)
     {
         var challenges = db.Set<DailyChallenge>().AsNoTracking();

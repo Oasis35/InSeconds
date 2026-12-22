@@ -41,15 +41,14 @@ public static class ReturnCohorts
         return new CohortRow(key, total, day1Eligible, day1Returned, day7Eligible, day7Returned);
     }
 
-    /// <summary>Un groupe par valeur de <paramref name="keyOf"/> (les joueurs sans valeur n'ont pas de groupe), le plus nombreux d'abord.</summary>
+    /// <summary>Un groupe par valeur de <paramref name="keyOf"/>, le plus nombreux d'abord.</summary>
     public static IReadOnlyList<CohortRow> By(
-        IReadOnlyCollection<PlayerArrival> arrivals, IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>> played, DateOnly today, Func<PlayerArrival, string?> keyOf)
+        IReadOnlyCollection<PlayerArrival> arrivals, IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>> played, DateOnly today, Func<PlayerArrival, string> keyOf)
     {
         ArgumentNullException.ThrowIfNull(arrivals);
         ArgumentNullException.ThrowIfNull(keyOf);
         return arrivals
-            .Where(a => keyOf(a) is not null)
-            .GroupBy(a => keyOf(a)!)
+            .GroupBy(keyOf)
             .Select(g => Build(g.Key, g, played, today))
             .OrderByDescending(r => r.New).ThenBy(r => r.Key, StringComparer.Ordinal)
             .ToList();

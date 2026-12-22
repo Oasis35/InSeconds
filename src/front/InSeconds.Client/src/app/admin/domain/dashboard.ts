@@ -56,6 +56,9 @@ export function sourceLabelKey(source: string): string | null {
   return KNOWN_SOURCES.has(source) ? `admin.sources.${source}` : null;
 }
 
+/** Le premier jour de jeu : avant lui, pas de défi, donc ni point ni « jour sans partie » (les données d'avant ont été purgées). */
+export const GAME_LAUNCH_DAY = '2026-09-15';
+
 /** Un jour `aaaa-mm-jj` valide (celui de l'adresse `?jour=`), sinon `null`. */
 export function parseDay(value: string | null | undefined): string | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;

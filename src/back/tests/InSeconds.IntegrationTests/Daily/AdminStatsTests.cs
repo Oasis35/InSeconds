@@ -79,8 +79,8 @@ public class AdminStatsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(new StatsFiguresResponse(1.3, 1, 0, 0), stats.Current);
         // Le jeu n'existait pas sept jours plus tôt : rien à comparer.
         Assert.Null(stats.Previous);
-        // Les deux jouent leur première partie cette semaine-là.
-        Assert.Equal([new StatsWeekResponse(Today.AddDays(-7), 0, 0, 2)], stats.Weeks);
+        // Alice est déjà une habituée (le même compte que le chiffre), Bob un nouveau.
+        Assert.Equal([new StatsWeekResponse(Today.AddDays(-7), 1, 0, 1)], stats.Weeks);
     }
 
     [Fact]

@@ -30,6 +30,13 @@ describe('AudiencePage', () => {
     expect(byId(element, 'figure-before')).toBeNull();
   });
 
+  it('sans arrivé, le message seul, sans la légende du tableau', async () => {
+    const { element } = await setup(fakeStatsApi({ getStats: vi.fn(async () => stats({ sources: [] })) }));
+
+    expect(byId(element, 'sources-empty')).not.toBeNull();
+    expect(byId(element, 'sources-hint')).toBeNull();
+  });
+
   it('un clic sur 7 jours relit la période', async () => {
     const { api, fixture, element } = await setup();
 

@@ -11,7 +11,7 @@ public sealed record StayedCount(int Returned, int Eligible);
 /// <summary>Les trois chiffres d'une période.</summary>
 public sealed record AudienceFigures(double PlayersPerDay, int Regulars, StayedCount Stayed);
 
-/// <summary>Les joueurs différents de sept jours, chacun compté une fois : nouveau s'il y joue sa première partie, sinon habitué ou autre.</summary>
+/// <summary>Les joueurs différents de sept jours, chacun compté une fois : habitué d'abord (le même compte que <see cref="AudienceFigures"/>), sinon nouveau s'il y joue sa première partie, sinon autre.</summary>
 public sealed record AudienceWeek(DateOnly Start, int Regulars, int Others, int Newcomers);
 
 /// <param name="Current">Les chiffres de la période.</param>
@@ -85,8 +85,8 @@ public sealed record AudienceReport(AudienceFigures Current, AudienceFigures? Pr
             .Select(start =>
             {
                 var players = InWeek(plays, start).GroupBy(p => p.PlayerId).ToList();
-                var newcomers = players.Count(g => g.Any(p => p.First));
-                var regulars = players.Count(g => !g.Any(p => p.First) && g.Count() >= RegularDays);
+                var regulars = players.Count(g => g.Count() >= RegularDays);
+                var newcomers = players.Count(g => g.Count() < RegularDays && g.Any(p => p.First));
                 return new AudienceWeek(start, regulars, players.Count - newcomers - regulars, newcomers);
             })
             .ToList();

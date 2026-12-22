@@ -1622,13 +1622,13 @@
       "weekOthers": "Others",
       "weekNewcomers": "Newcomers",
       "total": "Total",
-      "weeksHint": "The date is the first day of the week; each player counts once in it. Tapping a bar gives its values.",
+      "weeksHint": "The date is the first day of the week; each player counts once in it. At least four weeks, even over 7 days. Tap or hover over a bar for its values.",
       "sourcesTitle": "Where newcomers come from",
       "colSource": "Source",
       "colArrived": "Arrived",
       "colDay1": "Back the next day",
       "colDay7": "A week later",
-      "sourcesHint": "In people. A dash: nobody has had time to come back yet.",
+      "sourcesHint": "Newcomers who arrived in the period, in people: the total can differ from the \"stayed\" figure above, counted on the day they came back. A dash: nobody has had time to come back yet.",
       "noArrival": "No newcomer in this period."
     },
     "history": {

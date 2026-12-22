@@ -67,16 +67,19 @@ public class AudienceReportTests
     }
 
     [Fact]
-    public void Semaines_ChaqueJoueurUneFois_NouveauDAbord()
+    public void Semaines_ChaqueJoueurUneFois_HabitueDAbord_CommeLeChiffreDuHaut()
     {
         var plays = Plays(Guid.NewGuid(), true, 1, 2, 3, 4)
             .Concat(Plays(Guid.NewGuid(), true, 1, 2))
-            .Concat(Plays(Guid.NewGuid(), false, 1, 2, 3, 4, 5));
+            .Concat(Plays(Guid.NewGuid(), false, 1, 2, 3, 4, 5))
+            .Concat(Plays(Guid.NewGuid(), false, 3));
 
-        var weeks = Build(7, plays).Weeks;
+        var report = Build(7, plays);
+        var weeks = report.Weeks;
 
         Assert.Equal([Ago(28), Ago(21), Ago(14), Ago(7)], weeks.Select(w => w.Start));
-        Assert.Equal(new AudienceWeek(Ago(7), 1, 1, 1), weeks[^1]);
+        Assert.Equal(new AudienceWeek(Ago(7), 2, 1, 1), weeks[^1]);
+        Assert.Equal(report.Current.Regulars, weeks[^1].Regulars);
         Assert.Equal(new AudienceWeek(Ago(14), 0, 0, 0), weeks[^2]);
     }
 

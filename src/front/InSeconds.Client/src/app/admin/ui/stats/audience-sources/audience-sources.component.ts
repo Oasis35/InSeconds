@@ -18,7 +18,9 @@ import { AudienceSource, returnedOrNull } from '../../../domain/stats';
             <th scope="col" class="pb-1 text-left font-normal align-bottom">{{ 'admin.audience.colSource' | translate }}</th>
             <th scope="col" class="pb-1 pl-2 text-right font-normal align-bottom">{{ 'admin.audience.colArrived' | translate }}</th>
             <th scope="col" class="pb-1 pl-2 text-right font-normal align-bottom">{{ 'admin.audience.colDay1' | translate }}</th>
-            <th scope="col" class="pb-1 pl-2 text-right font-normal align-bottom">{{ 'admin.audience.colDay7' | translate }}</th>
+            @if (showDay7()) {
+              <th scope="col" class="pb-1 pl-2 text-right font-normal align-bottom">{{ 'admin.audience.colDay7' | translate }}</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -27,7 +29,9 @@ import { AudienceSource, returnedOrNull } from '../../../domain/stats';
               <th scope="row" class="py-2 text-left font-normal" style="color:var(--text-hi)">{{ 'admin.sources.' + source.key | translate }}</th>
               <td class="py-2 pl-2 text-right tabular-nums" style="color:var(--text-hi)">{{ source.arrived }}</td>
               <td class="py-2 pl-2 text-right tabular-nums">{{ returned(source.day1Returned, source.day1Eligible) ?? '-' }}</td>
-              <td class="py-2 pl-2 text-right tabular-nums">{{ returned(source.day7Returned, source.day7Eligible) ?? '-' }}</td>
+              @if (showDay7()) {
+                <td class="py-2 pl-2 text-right tabular-nums">{{ returned(source.day7Returned, source.day7Eligible) ?? '-' }}</td>
+              }
             </tr>
           }
         </tbody>
@@ -39,6 +43,8 @@ import { AudienceSource, returnedOrNull } from '../../../domain/stats';
 })
 export class AudienceSourcesComponent {
   readonly sources = input.required<readonly AudienceSource[]>();
+  /** Sur 7 jours, aucun arrivé de la période n'a encore une semaine : la colonne serait vide, elle se retire. */
+  readonly showDay7 = input(true);
 
   protected readonly returned = returnedOrNull;
 }

@@ -11,7 +11,7 @@ export interface AudienceFigures {
   stayedEligible: number;
 }
 
-/** Sept jours pleins à partir de `start` ; chaque joueur y compte une fois. */
+/** Sept jours pleins à partir de `start` ; chaque joueur y compte une fois : habitué d'abord, sinon nouveau, sinon autre. */
 export interface AudienceWeek {
   start: string;
   regulars: number;
@@ -43,9 +43,6 @@ export interface Stats {
 /** Les périodes proposées, comme côté serveur. */
 export const STATS_PERIODS: readonly number[] = [7, 30, 90];
 export const DEFAULT_STATS_PERIOD = 30;
-
-/** Le premier jour de jeu : avant lui, pas de défi, donc ni point ni « jour sans partie » (les données d'avant ont été purgées). */
-export const GAME_LAUNCH_DAY = '2026-09-15';
 
 /** L'écart avec la période d'avant, à une décimale (pas de 0,30000000000000004) ; `null` sans période d'avant. */
 export function gapWith(current: number, previous: number | undefined): number | null {

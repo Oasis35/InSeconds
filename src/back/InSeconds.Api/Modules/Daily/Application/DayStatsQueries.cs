@@ -81,9 +81,6 @@ public interface IDailyStatsQueries
     /// <summary>Parties **terminées** par jour de défi, depuis <paramref name="since"/> (les jours sans partie sont absents).</summary>
     Task<IReadOnlyDictionary<DateOnly, int>> GetCompletedCountsByDayAsync(DateOnly since, CancellationToken ct);
 
-    /// <summary>Le jour du premier défi ; vide sans défi.</summary>
-    Task<DateOnly?> FindFirstChallengeDateAsync(CancellationToken ct);
-
     /// <summary>
     /// Les parties (tout statut) des défis du <paramref name="first"/> au <paramref name="last"/> compris, une ligne par joueur et par jour,
     /// pour la page Audience de l'admin. « Première » se juge sur toutes les parties du joueur, celles d'avant <paramref name="first"/> comprises.

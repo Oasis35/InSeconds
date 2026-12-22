@@ -1622,13 +1622,13 @@
       "weekOthers": "Autres",
       "weekNewcomers": "Nouveaux",
       "total": "Total",
-      "weeksHint": "La date est le premier jour de la semaine ; chaque joueur y compte une fois. Un toucher sur une barre donne ses valeurs.",
+      "weeksHint": "La date est le premier jour de la semaine ; chaque joueur y compte une fois. Quatre semaines au moins, même sur 7 jours. Touche ou survole une barre pour ses valeurs.",
       "sourcesTitle": "D'où viennent les nouveaux",
       "colSource": "Source",
       "colArrived": "Arrivés",
       "colDay1": "Revenus le lendemain",
       "colDay7": "Une semaine après",
-      "sourcesHint": "En personnes. Un tiret : personne n'a encore eu le temps de revenir.",
+      "sourcesHint": "Les nouveaux arrivés pendant la période, en personnes : le total peut différer des « nouveaux restés » du haut, comptés à la date de leur retour. Un tiret : personne n'a encore eu le temps de revenir.",
       "noArrival": "Aucun nouveau sur la période."
     },
     "history": {

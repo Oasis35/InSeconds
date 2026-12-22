@@ -40,8 +40,10 @@ import { StatsPeriodComponent } from '../../ui/stats/stats-period/stats-period.c
 
         <div class="rounded-(--radius-card) p-4 flex flex-col gap-2 min-w-0" style="background:var(--bg-surface)" data-testid="audience-sources">
           <h2 class="text-sm font-semibold">{{ 'admin.audience.sourcesTitle' | translate }}</h2>
-          <app-audience-sources [sources]="stats.sources" />
-          <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.audience.sourcesHint' | translate }}</p>
+          <app-audience-sources [sources]="stats.sources" [showDay7]="stats.days > 7" />
+          @if (stats.sources.length > 0) {
+            <p class="text-xs" style="color:var(--text-muted)" data-testid="sources-hint">{{ 'admin.audience.sourcesHint' | translate }}</p>
+          }
         </div>
       } @else if (store.isPending()) {
         <p class="lg:col-span-2 rounded-(--radius-card) p-5 text-sm text-center" style="background:var(--bg-surface);color:var(--text-muted)" data-testid="stats-loading">{{ 'admin.stats.loading' | translate }}</p>

@@ -52,15 +52,15 @@ public class ReturnCohortsTests
     }
 
     [Fact]
-    public void Groupes_ParValeur_LePlusNombreuxDAbord_SansValeurIgnore()
+    public void Groupes_ParValeur_LePlusNombreuxDAbord()
     {
-        var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToArray();
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
         PlayerArrival[] arrivals =
         [
-            Arrival(ids[0], 3, "instagram"), Arrival(ids[1], 3, "share"), Arrival(ids[2], 3, "share"), Arrival(ids[3], 3, null),
+            Arrival(ids[0], 3, "instagram"), Arrival(ids[1], 3, "share"), Arrival(ids[2], 3, "share"),
         ];
 
-        var rows = ReturnCohorts.By(arrivals, Played(), Today, a => a.Source);
+        var rows = ReturnCohorts.By(arrivals, Played(), Today, a => a.Source!);
 
         Assert.Equal(["share", "instagram"], rows.Select(r => r.Key));
         Assert.Equal([2, 1], rows.Select(r => r.New));

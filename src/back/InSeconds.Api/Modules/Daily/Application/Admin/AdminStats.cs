@@ -43,7 +43,8 @@ public static class GetStatsEndpoint
     /// </summary>
     [WolverineGet("/api/admin/daily/stats", OperationId = "getStats")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public static async Task<StatsResponse> Get([FromQuery] int? days, IDailyStatsQueries stats, IPlayerDirectory players, IGameCalendar calendar, CancellationToken ct)
+    public static async Task<StatsResponse> Get(
+        [FromQuery] int? days, IDailyStatsQueries stats, IDailyHistoryQueries history, IPlayerDirectory players, IGameCalendar calendar, CancellationToken ct)
     {
         var period = days ?? 30;
         var today = calendar.Today;
@@ -51,7 +52,7 @@ public static class GetStatsEndpoint
         var yesterday = today.AddDays(-1);
 
         var report = AudienceReport.Build(
-            period, today, await stats.FindFirstChallengeDateAsync(ct),
+            period, today, await history.GetFirstChallengeDateAsync(ct),
             await stats.ListPlayedDaysAsync(from, yesterday, ct), await players.ListArrivalsAsync(from, yesterday, ct));
 
         return new StatsResponse(
