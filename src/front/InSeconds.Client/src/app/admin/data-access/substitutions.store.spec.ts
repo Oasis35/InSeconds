@@ -1,0 +1,111 @@
+import { TestBed } from '@angular/core/testing';
+import { problem } from './testing/fake-catalogue-api';
+import { FakeAdminSubstitutionsApi, adminSubstitution, fakeAdminSubstitutionsApi, provideAdminSubstitutionsApiFake, substitutionPage } from './testing/fake-admin-substitutions-api';
+import { AdminSubstitutionsStore } from './substitutions.store';
+
+describe('AdminSubstitutionsStore', () => {
+  let api: FakeAdminSubstitutionsApi;
+
+  function create(overrides: Partial<FakeAdminSubstitutionsApi> = {}) {
+    api = fakeAdminSubstitutionsApi({ list: vi.fn(async () => substitutionPage([adminSubstitution({ id: 1 }), adminSubstitution({ id: 2 })], { total: 65 })), ...overrides });
+    TestBed.configureTestingModule({ providers: [AdminSubstitutionsStore, provideAdminSubstitutionsApiFake(api)] });
+    return TestBed.inject(AdminSubstitutionsStore);
+  }
+
+  it('lit la première page à l\'ouverture', async () => {
+    const store = create();
+
+    await store.load();
+
+    expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ view: 'toReview', sample: false }), 1, 30);
+    expect(store.items().map(i => i.id)).toEqual([1, 2]);
+    expect(store.pageCount()).toBe(3);
+    expect(store.isFulfilled()).toBe(true);
+  });
+
+  it('changer de vue revient à la page 1 et relit', async () => {
+    const store = create();
+    await store.load();
+    await store.setPage(2);
+
+    await store.setView('rejected');
+
+    expect(store.page()).toBe(1);
+    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'rejected' }), 1, 30);
+  });
+
+  it('l\'échantillon tient en une page et se quitte en effaçant les filtres', async () => {
+    const store = create();
+    await store.load();
+
+    await store.sample();
+    expect(store.filters().sample).toBe(true);
+    expect(store.pageCount()).toBe(1);
+
+    await store.clearFilters();
+    expect(store.filters().sample).toBe(false);
+    expect(store.hasFilters()).toBe(false);
+  });
+
+  it('le texte relit après un court délai, une seule fois pour plusieurs frappes', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = create();
+      await store.load();
+      api.list.mockClear();
+
+      store.setText('d');
+      store.setText('daft');
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(api.list).toHaveBeenCalledTimes(1);
+      expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ text: 'daft' }), 1, 30);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('une décision relit la liste ; un refus de l\'API se garde et la liste est relue quand même', async () => {
+    const store = create({ reject: vi.fn().mockRejectedValue(problem(409, 'catalogue.substitution_not_active')) });
+    await store.load();
+    api.list.mockClear();
+
+    await store.confirm(1);
+    expect(api.confirm).toHaveBeenCalledWith(1);
+    expect(api.list).toHaveBeenCalledTimes(1);
+
+    await store.reject(2);
+    expect(store.actionError()?.code).toBe('catalogue.substitution_not_active');
+    expect(store.actingId()).toBeNull();
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('décider la dernière ligne de la dernière page ramène à la page d\'avant', async () => {
+    const store = create();
+    await store.load();
+    await store.setPage(3);
+    api.list.mockImplementation(async (_filters, page) => (page === 3 ? substitutionPage([], { total: 60 }) : substitutionPage([adminSubstitution({ id: 9 })], { total: 60 })));
+
+    await store.confirm(1);
+
+    expect(store.page()).toBe(2);
+    expect(store.items().map(i => i.id)).toEqual([9]);
+  });
+
+  it('l\'échantillon remet le texte et « versions proches » à zéro', async () => {
+    const store = create();
+    await store.setCloseOnly(true);
+
+    await store.sample();
+
+    expect(store.filters()).toEqual({ view: 'toReview', closeOnly: false, text: '', sample: true });
+  });
+
+  it('un échec de lecture se garde en erreur', async () => {
+    const store = create({ list: vi.fn().mockRejectedValue(problem(500, 'internal')) });
+
+    await store.load();
+
+    expect(store.error()).not.toBeNull();
+  });
+});
