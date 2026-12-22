@@ -182,7 +182,10 @@ export class PlaylistDetailComponent {
     effect(() => {
       const id = this.playlistId();
       untracked(() => {
-        if (id !== null) this.tab.set('tracks');
+        if (id !== null) {
+          this.tab.set('tracks');
+          this.silentOnly.set(false);
+        }
       });
     });
     effect(onCleanup => {
