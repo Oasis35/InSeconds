@@ -197,26 +197,6 @@
         }
       }
     },
-    "/api/admin/daily/settings": {
-      "get": {
-        "tags": [
-          "Daily"
-        ],
-        "operationId": "getAdminDailySettings",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminDailySettingsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/daily/stats": {
       "get": {
         "tags": [
@@ -1639,28 +1619,6 @@
             }
           },
           "notFoundCount": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "AdminDailySettingsResponse": {
-        "required": [
-          "trackCooldownPoolPercent",
-          "trackCooldownDays",
-          "playableTrackCount"
-        ],
-        "type": "object",
-        "properties": {
-          "trackCooldownPoolPercent": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "trackCooldownDays": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "playableTrackCount": {
             "type": "integer",
             "format": "int32"
           }
@@ -3916,9 +3874,6 @@
     },
     {
       "name": "GetPlayerHistoryEndpoint"
-    },
-    {
-      "name": "GetAdminDailySettingsEndpoint"
     },
     {
       "name": "GetStatsEndpoint"

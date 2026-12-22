@@ -13,7 +13,7 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
 
         Assert.Equal(
             [
-                "abandonSession", "generateTodayChallenge", "getAdminDailySettings", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks",
+                "abandonSession", "generateTodayChallenge", "getArchiveDay", "getArchiveIndex", "getArchivePreview", "getChallengeStats", "getDailyHistory", "getDailySettings", "getDashboard", "getEarProfile", "getForcedTracks",
                 "getMyArchiveDay", "getNextChallenge", "getPlayerHistory", "getReplayTracks", "getStats", "getToday", "getTodayRepair", "getTodayStats", "getWeekReview", "listChallenges", "listPlayerDailyStats", "recomputeAllDayStats", "recomputeDayStats", "regenerateTodayChallenge", "replaceTodayTrack",
                 "requestHint", "setForcedTracks", "startSession", "submitAnswer", "updateListening",
             ],
@@ -38,7 +38,6 @@ public class DailyOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTests(
         Assert.Equal(("get", "/api/admin/daily/players/stats"), (MethodOf(document, "listPlayerDailyStats"), PathOf(document, "listPlayerDailyStats")));
         Assert.Equal(("get", "/api/admin/daily/players/{playerId}/history"), (MethodOf(document, "getPlayerHistory"), PathOf(document, "getPlayerHistory")));
         Assert.Equal(("get", "/api/admin/daily/next-challenge"), (MethodOf(document, "getNextChallenge"), PathOf(document, "getNextChallenge")));
-        Assert.Equal(("get", "/api/admin/daily/settings"), (MethodOf(document, "getAdminDailySettings"), PathOf(document, "getAdminDailySettings")));
         // L'historique d'un joueur inconnu : 404 documenté, avec son ProblemDetails.
         Assert.Equal("#/components/schemas/ProblemDetails", ResponseSchemaRef(document, "getPlayerHistory", "404"));
         Assert.Contains("400", Codes(document, "getDashboard"));
