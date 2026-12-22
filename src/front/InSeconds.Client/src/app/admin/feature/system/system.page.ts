@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { GRAFANA_DASHBOARD_URL, JOBS_DASHBOARD_URL } from '../../data-access/admin-api.providers';
@@ -11,12 +10,11 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
 /**
  * Système (`/admin/systeme`, domaine Pilotage) : une grille de cartes (une colonne sur téléphone, jusqu'à trois sur un écran large) avec les
  * alertes en tête, puis le panneau technique (déploiement, API, sauvegardes, catalogue, tâches de la nuit, CI), la carte « Demain » (téléphone
- * seulement : sur PC elle n'est nulle part), puis un lien vers la page Réglages (l'identifiant du navigateur et la déconnexion sont dans le pied de
- * menu de la coque). Le `SystemStore` est celui de la coque, qui lit l'état une fois l'admin reconnu : la page ne lit rien d'elle-même.
+ * seulement : sur PC elle n'est nulle part). L'identifiant du navigateur et la déconnexion sont dans le pied de menu de la coque. Le `SystemStore` est celui de la coque, qui lit l'état une fois l'admin reconnu : la page ne lit rien d'elle-même.
  */
 @Component({
   selector: 'app-system-page',
-  imports: [TranslatePipe, RouterLink, TechPanelComponent, TomorrowReadinessComponent],
+  imports: [TranslatePipe, TechPanelComponent, TomorrowReadinessComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block w-full min-w-0' },
   template: `
@@ -35,13 +33,6 @@ import { CiLine, TechPanelComponent } from '../../ui/system/tech-panel/tech-pane
           <!-- Téléphone : « Demain » n'a pas de rail, la carte est ici. -->
           <app-tomorrow-readiness [readiness]="system.tomorrow()" />
         }
-        <a routerLink="/admin/reglages" class="col-span-full rounded-xl p-4 min-w-0 min-h-11 flex items-center justify-between gap-3 hover:text-(--text-hi)" style="background:var(--bg-surface)" data-testid="settings-link">
-          <span class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm font-semibold" style="color:var(--text-hi)">{{ 'admin.system.settingsLink.title' | translate }}</span>
-            <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.system.settingsLink.hint' | translate }}</span>
-          </span>
-          <span aria-hidden="true" style="color:var(--text-muted)">›</span>
-        </a>
       </app-tech-panel>
     </div>
   `,

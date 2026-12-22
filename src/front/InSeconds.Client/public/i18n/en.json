@@ -1207,10 +1207,6 @@
         "jobLate": "Task not run for more than 26 h: {{ subject }}",
         "ciFailure": "CI failing: {{ subject }}",
         "nextChallengeInsufficient": "Not enough tracks for tomorrow's challenge"
-      },
-      "settingsLink": {
-        "title": "Settings",
-        "hint": "The game values that can be changed live: challenge, score, streak, hints."
       }
     },
     "settings": {
