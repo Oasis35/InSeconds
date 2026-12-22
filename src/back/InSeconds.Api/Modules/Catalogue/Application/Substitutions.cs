@@ -41,7 +41,7 @@ public sealed class SubstitutionOptions
     [HotSetting(Group = "substitution", Min = 0, Max = MaxBatchPauseSeconds, Effective = nameof(EffectiveBatchPauseSeconds))]
     public int BatchPauseSeconds { get; set; } = DefaultBatchPauseSeconds;
 
-    /// <summary>Un remplacement actif que aucun mode n'a lu depuis ce nombre de jours est purgé la nuit (de 7 à 730) ; un couple refusé est gardé.</summary>
+    /// <summary>Un remplacement actif que aucun mode n'a lu depuis ce nombre de jours est purgé la nuit (de 7 à 730) ; un couple refusé et une ligne relue ou choisie par l'admin sont gardés.</summary>
     [HotSetting(Group = "substitution", Min = 7, Max = 730, Effective = nameof(EffectiveDormantDays))]
     public int DormantDays { get; set; } = DefaultDormantDays;
 
@@ -188,7 +188,8 @@ public sealed class SubstitutionResolver(
                     var row = DeezerSubstitution.Create(
                         request.OriginalDeezerTrackId, request.Artist, request.Title, request.DurationSeconds,
                         track.DeezerTrackId, track.Artist, track.Title, track.AlbumId, track.DurationSeconds,
-                        track.Isrc ?? request.Isrc, kind, origin, time.GetUtcNow());
+                        track.Isrc ?? request.Isrc, kind, origin, time.GetUtcNow(),
+                        (int?)found.Step, string.Join(',', PlayableVersionFinder.Reasons(request.Artist, request.Title, request.DurationSeconds, track.Artist, track.Title, track.DurationSeconds)));
                     if (await store.AddIfAbsentAsync(row, ct))
                     {
                         resolved++;

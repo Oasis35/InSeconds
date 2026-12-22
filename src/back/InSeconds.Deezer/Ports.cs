@@ -253,6 +253,14 @@ public enum SubstitutionKind
 public sealed record PlayableVersionQuery(
     long? OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null, int DurationToleranceSeconds = PlayableVersionFinder.DefaultDurationToleranceSeconds);
 
+/// <summary>L'étape de la recherche d'une version jouable qui a trouvé : l'ISRC, la recherche par champs ou le texte libre.</summary>
+public enum SearchStep
+{
+    Isrc = 1,
+    Fields = 2,
+    FreeText = 3,
+}
+
 /// <summary>Résultat de la recherche d'une version jouable : « il n'y en a pas » (<see cref="NoneFound"/>) n'est pas « Deezer n'a pas répondu » (<see cref="Unavailable"/>, piège 16).</summary>
 public abstract record PlayableVersionLookup
 {
@@ -261,7 +269,8 @@ public abstract record PlayableVersionLookup
     }
 
     /// <summary>Une version jouable (extrait présent) : <paramref name="Track"/> porte son identifiant, son extrait, son album et son ISRC.</summary>
-    public sealed record Found(DeezerTrack Track, SubstitutionKind Kind) : PlayableVersionLookup;
+    /// <param name="Step">Quelle étape l'a trouvée (vide : non relevée).</param>
+    public sealed record Found(DeezerTrack Track, SubstitutionKind Kind, SearchStep? Step = null) : PlayableVersionLookup;
 
     /// <summary>Réponse déterminée : Deezer a répondu et aucune version ne passe les garde-fous.</summary>
     /// <param name="Refused">Deezer a au moins une version jouable de ce morceau, mais les garde-fous la refusent (live, remix, autre durée, artiste trop différent).</param>

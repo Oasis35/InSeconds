@@ -191,6 +191,8 @@ internal sealed class DeezerSubstitutionConfiguration : IEntityTypeConfiguration
             table.HasCheckConstraint("ck_deezer_substitutions_kind", "kind IN (1, 2)");
             table.HasCheckConstraint("ck_deezer_substitutions_status", "status IN (0, 1)");
             table.HasCheckConstraint("ck_deezer_substitutions_origin", "origin IN (1, 2, 3, 4)");
+            table.HasCheckConstraint("ck_deezer_substitutions_decision", "decision IN (0, 1, 2)");
+            table.HasCheckConstraint("ck_deezer_substitutions_found_by", "found_by IS NULL OR found_by IN (1, 2, 3)");
             table.HasCheckConstraint("ck_deezer_substitutions_distinct", "original_deezer_track_id <> replacement_deezer_track_id");
         });
         builder.HasKey(s => s.Id).HasName("pk_deezer_substitutions");
@@ -206,6 +208,8 @@ internal sealed class DeezerSubstitutionConfiguration : IEntityTypeConfiguration
         builder.Property(s => s.Kind).HasConversion<short>();
         builder.Property(s => s.Origin).HasConversion<short>();
         builder.Property(s => s.Status).HasConversion<short>();
+        builder.Property(s => s.Decision).HasConversion<short>().HasDefaultValue(SubstitutionDecision.Unreviewed);
+        builder.Property(s => s.MatchReasons).HasMaxLength(DeezerSubstitution.MaxReasonsLength);
         builder.Property(s => s.CreatedAt).IsRequired();
         builder.Property(s => s.LastReadAt).IsRequired();
         builder.HasIndex(s => new { s.OriginalDeezerTrackId, s.ReplacementDeezerTrackId }).IsUnique().HasDatabaseName(PairIndex);

@@ -32,6 +32,7 @@ public class PlayableVersionFinderTests
         var found = Assert.IsType<PlayableVersionLookup.Found>(lookup);
         Assert.Equal(2, found.Track.DeezerTrackId);
         Assert.Equal(SubstitutionKind.SameIsrc, found.Kind);
+        Assert.Equal(SearchStep.Isrc, found.Step);
         Assert.Equal("FRZ039800212", isrc.LastIsrc);
         Assert.Equal(0, search.Calls);
     }
@@ -125,6 +126,7 @@ public class PlayableVersionFinderTests
         var found = Assert.IsType<PlayableVersionLookup.Found>(await Finder(search: search).FindAsync(Original(), Ct));
 
         Assert.Equal((3, SubstitutionKind.CloseVersion), (found.Track.DeezerTrackId, found.Kind));
+        Assert.Equal(SearchStep.FreeText, found.Step);
         Assert.Equal(["artist:\"Daft Punk\" track:\"One More Time\"", "Daft Punk One More Time"], search.Queries);
     }
 
@@ -133,8 +135,9 @@ public class PlayableVersionFinderTests
     {
         var search = new FakeSearch(new SearchLookup.Found([Track(3)]));
 
-        await Finder(search: search).FindAsync(Original(), Ct);
+        var lookup = await Finder(search: search).FindAsync(Original(), Ct);
 
+        Assert.Equal(SearchStep.Fields, Assert.IsType<PlayableVersionLookup.Found>(lookup).Step);
         Assert.Equal(1, search.Calls);
     }
 
@@ -366,4 +369,14 @@ public class PlayableVersionFinderTests
             return Task.FromResult(answers[Math.Min(Queries.Count, answers.Length) - 1]);
         }
     }
+
+    [Theory]
+    [InlineData("Daft Punk", "One More Time", 320, "Daft Punk", "One More Time", 320, "")]
+    [InlineData("Daft Punk", "One More Time", 320, "Daft Punk", "One More Time", 321, "")]
+    [InlineData("Queen", "We Will Rock You", 122, "Queen", "We Will Rock You (Remastered 2011)", 122, "remaster")]
+    [InlineData("Pink Floyd", "Another Brick in the Wall", 238, "Pink Floyd", "Another Brick in the Wall, Pt. 2", 239, "numbered_part")]
+    [InlineData("Asaf Avidan & the Mojos", "One Day", 220, "Asaf Avidan", "One Day", 221, "partial_artist")]
+    [InlineData("Daft Punk", "One More Time", 320, "Daft Punk", "One More Time", 390, "large_gap")]
+    public void Reasons_DisentPourquoiCeNEstPasUnTitreIdentique(string oArtist, string oTitle, int oSeconds, string rArtist, string rTitle, int rSeconds, string expected) =>
+        Assert.Equal(expected, string.Join(',', PlayableVersionFinder.Reasons(oArtist, oTitle, oSeconds, rArtist, rTitle, rSeconds)));
 }

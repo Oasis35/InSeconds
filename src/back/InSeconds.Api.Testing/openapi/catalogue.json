@@ -1605,6 +1605,259 @@
         }
       }
     },
+    "/api/admin/catalogue/substitutions": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "listSubstitutions",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "minGap",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sample",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstitutionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/{id}/confirm": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "confirmSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/{id}/reject": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "rejectSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/catalogue/substitutions/{id}/restore": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "restoreSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogue/themes": {
       "get": {
         "tags": [
@@ -3536,6 +3789,170 @@
           }
         }
       },
+      "SubstitutionResponse": {
+        "required": [
+          "id",
+          "originalDeezerTrackId",
+          "originalArtist",
+          "originalTitle",
+          "originalDurationSeconds",
+          "replacementDeezerTrackId",
+          "replacementArtist",
+          "replacementTitle",
+          "replacementDurationSeconds",
+          "isrc",
+          "kind",
+          "origin",
+          "status",
+          "decision",
+          "foundBy",
+          "durationGapSeconds",
+          "reasons",
+          "createdAt",
+          "decidedAt",
+          "rejectedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalDeezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalArtist": {
+            "type": "string"
+          },
+          "originalTitle": {
+            "type": "string"
+          },
+          "originalDurationSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "replacementDeezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "replacementArtist": {
+            "type": "string"
+          },
+          "replacementTitle": {
+            "type": "string"
+          },
+          "replacementDurationSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isrc": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "foundBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationGapSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rejectedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SubstitutionsResponse": {
+        "required": [
+          "items",
+          "total",
+          "toReview",
+          "reviewed",
+          "rejected",
+          "chosen",
+          "closeVersions"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubstitutionResponse"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toReview": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reviewed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "chosen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closeVersions": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ThemeAssignment": {
         "required": [
           "themeId",
@@ -4164,6 +4581,18 @@
     },
     {
       "name": "RunSuggestionsEndpoint"
+    },
+    {
+      "name": "ListSubstitutionsEndpoint"
+    },
+    {
+      "name": "ConfirmSubstitutionEndpoint"
+    },
+    {
+      "name": "RejectSubstitutionEndpoint"
+    },
+    {
+      "name": "RestoreSubstitutionEndpoint"
     },
     {
       "name": "ListThemesEndpoint"

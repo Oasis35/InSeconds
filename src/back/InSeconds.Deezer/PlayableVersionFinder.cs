@@ -58,7 +58,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
             switch (await isrcLookup.GetTrackByIsrcAsync(isrc, ct))
             {
                 case TrackMetadataLookup.Found { Track: var same } when IsPlayable(same) && same.DeezerTrackId != original.OriginalDeezerTrackId:
-                    return new PlayableVersionLookup.Found(same, SubstitutionKind.SameIsrc);
+                    return new PlayableVersionLookup.Found(same, SubstitutionKind.SameIsrc, SearchStep.Isrc);
                 case TrackMetadataLookup.Unavailable:
                     return new PlayableVersionLookup.Unavailable();
             }
@@ -67,16 +67,16 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
         // 2. Une version proche, par artiste et titre.
         var artist = Clean(original.Artist);
         var title = SearchTitle(original.Title);
-        var byFields = await SearchCloseAsync(original, $"artist:\"{artist}\" track:\"{title}\"", ct);
+        var byFields = await SearchCloseAsync(original, $"artist:\"{artist}\" track:\"{title}\"", SearchStep.Fields, ct);
         if (byFields is not PlayableVersionLookup.NoneFound missed)
             return byFields;
 
         // 3. La recherche par champs de Deezer oublie des morceaux qu'il a pourtant (Moby « Honey », Björk « Joga » : zéro résultat) ; le texte libre les rend.
-        var freeText = await SearchCloseAsync(original, $"{artist} {title}", ct);
+        var freeText = await SearchCloseAsync(original, $"{artist} {title}", SearchStep.FreeText, ct);
         return freeText is PlayableVersionLookup.NoneFound none && missed.Refused ? none with { Refused = true } : freeText;
     }
 
-    private async Task<PlayableVersionLookup> SearchCloseAsync(PlayableVersionQuery original, string query, CancellationToken ct)
+    private async Task<PlayableVersionLookup> SearchCloseAsync(PlayableVersionQuery original, string query, SearchStep step, CancellationToken ct)
     {
         if (await search.SearchAsync(query, SearchLimit, ct) is not SearchLookup.Found found)
             return new PlayableVersionLookup.Unavailable();
@@ -89,7 +89,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
             .FirstOrDefault();
 
         if (best is not null)
-            return new PlayableVersionLookup.Found(best, SubstitutionKind.CloseVersion);
+            return new PlayableVersionLookup.Found(best, SubstitutionKind.CloseVersion, step);
 
         return new PlayableVersionLookup.NoneFound(found.Tracks.Any(t => IsPlayable(t) && t.DeezerTrackId != original.OriginalDeezerTrackId && IsSameSong(original, t)));
     }
@@ -132,6 +132,33 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
         // La durée : sans durée chez l'original, rien à comparer ; sans durée chez le candidat alors qu'on en attend une, on ne conclut pas.
         return original.DurationSeconds is null || DurationWithin(original, candidate, original.DurationToleranceSeconds);
     }
+
+    /// <summary>Les raisons pour lesquelles un remplaçant n'est pas un « titre identique de même durée » : artiste plus court ou plus long, numéro de partie, précision en plus, remaster, durée à plus de <see cref="PartialMatchToleranceSeconds"/> secondes. Vide pour un remplaçant identique. Une fonction pure des métadonnées gardées : le résolveur la relève à la création de la ligne, l'écran de revue la recalcule pour une ligne plus ancienne.</summary>
+    public static IReadOnlyList<string> Reasons(string originalArtist, string originalTitle, int? originalSeconds, string replacementArtist, string replacementTitle, int? replacementSeconds)
+    {
+        var original = new PlayableVersionQuery(null, originalArtist, originalTitle, originalSeconds);
+        var candidate = new DeezerTrack(0, replacementArtist, replacementTitle, null, null, null, null, null, DurationSeconds: replacementSeconds);
+        List<string> reasons = [];
+        if (ArtistKey(replacementArtist) != ArtistKey(originalArtist))
+            reasons.Add(ReasonPartialArtist);
+        if (CoreTitle(replacementTitle) != CoreTitle(originalTitle) && IsNumberedPart(CoreTitle(originalTitle), CoreTitle(replacementTitle)))
+            reasons.Add(ReasonNumberedPart);
+        var originalWords = Normalize(originalTitle).Split(' ');
+        var candidateWords = Normalize(replacementTitle).Split(' ');
+        if (candidateWords.Any(IsRemaster) && !originalWords.Any(IsRemaster))
+            reasons.Add(ReasonRemaster);
+        if (!IsPlainTitle(original, candidate))
+            reasons.Add(ReasonExtraPrecision);
+        if (originalSeconds is { } o && replacementSeconds is { } r && Math.Abs(r - o) > PartialMatchToleranceSeconds)
+            reasons.Add(ReasonLargeGap);
+        return reasons;
+    }
+
+    public const string ReasonPartialArtist = "partial_artist";
+    public const string ReasonNumberedPart = "numbered_part";
+    public const string ReasonRemaster = "remaster";
+    public const string ReasonExtraPrecision = "extra_precision";
+    public const string ReasonLargeGap = "large_gap";
 
     private static bool DurationWithin(PlayableVersionQuery original, DeezerTrack candidate, int tolerance) =>
         original.DurationSeconds is { } duration && candidate.DurationSeconds is { } other && Math.Abs(other - duration) <= tolerance;
