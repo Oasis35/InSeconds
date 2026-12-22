@@ -230,23 +230,10 @@ public static class GetAdminPlaylistEndpoint
         _ => null,
     };
 
-    /// <summary>
-    /// Tous les muets sans solution de la playlist, pour la liste et l'export de la fiche. Deezer : ceux que la liste en cache donne sans extrait ; Spotify : les morceaux perdus que
-    /// le créateur n'a pas retrouvés à la main, puis les muets de son pool sans version jouable ; à la main : les muets de son pool. Rien en cache : <c>null</c>, jamais une
-    /// conclusion (piège 16).
-    /// </summary>
-    private static List<AdminSilentTrackResponse>? SilentTracks(AdminPlaylistDetail detail, PlaylistContent? content, IReadOnlyDictionary<long, SubstitutionInfo> applied)
-    {
-        var pooled = detail.Pool.Where(p => p.State == PreviewState.Silent && !applied.ContainsKey(p.DeezerTrackId)).Select(p => new AdminSilentTrackResponse(p.Artist, p.Title));
-        return detail.Row.Kind switch
-        {
-            "hand" => [.. pooled],
-            "deezer" => content?.Silent is { } silent ? [.. silent.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title))] : null,
-            _ => content?.LostTracks is { } lost
-                ? [.. PoolAddition.StillLost(lost, detail.Pool.Select(p => p.SourceKey)).Select(l => new AdminSilentTrackResponse(l.Artist, l.Title)), .. pooled]
-                : null,
-        };
-    }
+    /// <summary>Tous les muets sans solution de la playlist, pour la liste et l'export de la fiche : la même liste que le « i » du créateur (<see cref="UnavailableTracks"/>).</summary>
+    private static List<AdminSilentTrackResponse>? SilentTracks(AdminPlaylistDetail detail, PlaylistContent? content, IReadOnlyDictionary<long, SubstitutionInfo> applied) =>
+        UnavailableTracks.Of(detail.Row.Kind, content, [.. detail.Pool.Select(p => new PooledTrack(p.DeezerTrackId, p.Artist, p.Title, p.State == PreviewState.Silent, p.SourceKey))], applied)
+            ?.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title)).ToList();
 
     private static string? KindName(SubstitutionKind? kind) => kind switch { SubstitutionKind.SameIsrc => "same_isrc", SubstitutionKind.CloseVersion => "close_version", _ => null };
 }

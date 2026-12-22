@@ -56,7 +56,6 @@ public class HandMadePlaylistTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Mes tubes", created.PlaylistTitle);
         Assert.Equal(8, created.PlayableTracks);
         Assert.False(created.SmallPlaylist);
-        Assert.Null(created.LostTracks);
         Assert.Equal(8, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_pool_additions"));
         Assert.Equal(5, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks"));
         Assert.True(await _game.Api.ScalarAsync<bool>("SELECT hand_made FROM playlists.playlist_challenges"));

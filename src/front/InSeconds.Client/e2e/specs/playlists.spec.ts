@@ -259,7 +259,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('edit-title')).toHaveValue('Modifiée E2E');
   });
 
-  test('un testeur colle un lien Spotify, retrouve un morceau perdu à la main et le compte monte', async ({ page, api }) => {
+  test('un testeur colle un lien Spotify et joue tout de suite, puis retrouve un morceau perdu par le « i » de « Tes playlists »', async ({ page, api }) => {
     const playerId = await loginAsPlayer(page, 'testeur-spotify@e2e.test', 'TesteurSpotify');
     await api.grantPermission(playerId, 'players.tester');
     // L'image de la playlist vient du serveur d'images de Spotify : le test la remplace par un pixel, rien ne sort du poste.
@@ -268,19 +268,27 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('new-challenge-input').fill('https://open.spotify.com/playlist/E2ESPOTIFYPLAYLIST0001');
     await page.getByTestId('new-challenge-submit').click();
 
-    // Dix morceaux sur seize existent chez Deezer, les six autres sont à retrouver.
-    await expect(page.getByTestId('challenge-ready')).toBeVisible();
-    await expect(page.getByTestId('challenge-title')).toHaveText('Sons du week-end');
+    // Comme une playlist Deezer : le jeu s'ouvre sur le premier morceau, sans écran « Défi prêt ».
+    await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
+    await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
+
+    // Vingt morceaux sur vingt-six existent chez Deezer : le « i » liste les six autres, à chercher.
+    await page.goto('/playlists/new');
     await expect(page.getByTestId('playlist-cover')).toHaveAttribute('src', 'https://i.scdn.co/image/e2e-cover');
-    await expect(page.getByTestId('source-count')).toHaveText(/10\s*\/\s*16/);
-    await page.getByTestId('lost-open').click();
-    await expect(page.getByTestId('lost-row')).toHaveCount(5);
+    await page.getByTestId('row-info').click();
+    await expect(page.getByTestId('info-body')).toBeVisible();
+    await expect(page.getByTestId('unavailable-count')).toContainText('6 titres');
+    await expect(page.getByTestId('unavailable-row')).toHaveCount(6);
     await page.getByTestId('lost-find').first().click();
     await expect(page.getByTestId('lost-hit')).toHaveCount(1);
     await page.getByTestId('lost-add').click();
 
     await expect(page.getByTestId('lost-hit')).toHaveCount(0);
-    await expect(page.getByTestId('source-count')).toHaveText(/11\s*\/\s*16/);
+    await expect(page.getByTestId('unavailable-row')).toHaveCount(5);
+    await page.getByTestId('info-close').click();
+    // Le serveur s'en souvient : rouvert, le « i » ne liste plus que les cinq autres.
+    await page.getByTestId('row-info').click();
+    await expect(page.getByTestId('unavailable-row')).toHaveCount(5);
   });
 
   test('Spotify qui ne répond pas : le refus se dit, rien n\'est créé', async ({ page, api }) => {

@@ -21,7 +21,7 @@ public sealed class SubstitutionOptions
     public const int DefaultDurationToleranceSeconds = PlayableVersionFinder.DefaultDurationToleranceSeconds;
     public const int DefaultMaxPerBackgroundRun = 100;
     public const int DefaultBatchPauseSeconds = 2;
-    public const int MaxBatchPauseSeconds = 20;
+    public const int MaxBatchPauseSeconds = 8;
     /// <summary>730 jours (le maximum) tant qu'on mesure la robustesse des remplacements : on ne nettoie pas pour l'instant. À redescendre (90) une fois le système rodé.</summary>
     public const int DefaultDormantDays = 730;
 
@@ -37,7 +37,7 @@ public sealed class SubstitutionOptions
     [HotSetting(Group = "substitution", Min = 1, Effective = nameof(EffectiveMaxPerBackgroundRun))]
     public int MaxPerBackgroundRun { get; set; } = DefaultMaxPerBackgroundRun;
 
-    /// <summary>Pause entre deux lots de recherches, en secondes (de 0 à 20 : elle se prend dans le message du lot, qui doit finir en moins de 60 s), pour laisser passer le jeu sur le quota Deezer partagé.</summary>
+    /// <summary>Pause entre deux lots de recherches, en secondes (de 0 à 8 : elle se prend dans le message du lot, qui doit finir en moins de 60 s, soit 20 s de lot, 30 s au plus pour la recherche commencée juste avant, et cette pause), pour laisser passer le jeu sur le quota Deezer partagé.</summary>
     [HotSetting(Group = "substitution", Min = 0, Max = MaxBatchPauseSeconds, Effective = nameof(EffectiveBatchPauseSeconds))]
     public int BatchPauseSeconds { get; set; } = DefaultBatchPauseSeconds;
 

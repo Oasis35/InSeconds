@@ -33,11 +33,14 @@ describe('PlaylistLauncher', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('une playlist Deezer sans réserve ouvre le jeu tout de suite, sans chercher d\'abord les titres sans extrait', async () => {
+  it.each([
+    ['Deezer', 'https://link.deezer.com/s/3xK9'],
+    ['Spotify', 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'],
+  ])('une playlist %s sans réserve ouvre le jeu tout de suite, sans chercher d\'abord les titres sans extrait', async (_name, link) => {
     const { launcher, navigate } = setup();
 
-    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
-    expect(api.calls).toEqual(['create:https://link.deezer.com/s/3xK9']);
+    expect(await launcher.create(link)).toEqual({ kind: 'started' });
+    expect(api.calls).toEqual([`create:${link}`]);
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
@@ -101,7 +104,6 @@ describe('PlaylistLauncher', () => {
 
   it.each([
     ['une petite playlist', { ...CHALLENGE, smallPlaylist: true }],
-    ['une playlist Spotify, dont le bilan se lit sur le défi prêt', { ...CHALLENGE, sourceTracks: 100, playableTracks: 90 }],
     ['une playlist plus longue que le plafond de lecture', { ...CHALLENGE, truncatedFrom: 1500, truncatedAt: 1200 }],
   ])('%s revient en « prêt » sans ouvrir le jeu', async (_name, challenge) => {
     const { launcher, navigate } = setup();
@@ -133,7 +135,7 @@ describe('PlaylistLauncher', () => {
     answer = false;
 
     expect(await launcher.replay('C1')).toEqual({ kind: 'cancelled' });
-    expect(opened).toHaveLength(1);
+    expect(opened).toEqual([{ announced: 1500, limit: 1200 }]);
     expect(navigate).not.toHaveBeenCalled();
   });
 });

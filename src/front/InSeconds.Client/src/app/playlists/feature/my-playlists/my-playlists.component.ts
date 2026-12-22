@@ -7,10 +7,10 @@ import { GroupNews } from '../../data-access/group-news';
 import { RepairMemory } from '../../data-access/repair-memory';
 import { GroupAlert, GroupSeen, hasAnyNews, pendingAlerts } from '../../domain/group-alert';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, staleAgo } from '../../domain/my-playlists';
-import { PlaylistInfoData, PlaylistInfoSheetComponent } from '../../ui/playlist-info-sheet/playlist-info-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
+import { PlaylistInfoData, PlaylistInfoSheetComponent } from '../playlist-info-sheet/playlist-info-sheet.component';
 
 /**
  * « Tes playlists » : les playlists déjà collées, pour rejouer dessus sans les recoller. ▶ demande un nouveau tirage (la playlist a pu changer depuis la
@@ -112,12 +112,12 @@ export class MyPlaylistsComponent {
     return this.repairs()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
   }
 
-  /** Le « i » : combien de titres de cette playlist sont déjà sortis dans ses défis. « Tous » se juge sur les titres jouables : les autres ne sortiront jamais. */
+  /** Le « i » : combien de titres de cette playlist sont déjà sortis dans ses défis, et ceux qui ne sortiront pas. « Tous » se juge sur les titres jouables : les autres ne sortiront jamais. */
   protected explain(playlist: MyPlaylist): void {
     const seen = playlist.seenTracks ?? 0;
     const total = playlist.currentPlayableTracks ?? playlist.playableTracks ?? playlist.announcedTracks;
     this.modal.openSheet<void, PlaylistInfoData, PlaylistInfoSheetComponent>(PlaylistInfoSheetComponent, {
-      data: { title: playlist.title, seen: new Intl.NumberFormat(this.locale()).format(seen), all: !!total && seen >= total },
+      data: { code: playlist.code, title: playlist.title, seen: new Intl.NumberFormat(this.locale()).format(seen), all: !!total && seen >= total },
       injector: this.injector,
     });
   }

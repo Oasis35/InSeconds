@@ -2141,7 +2141,15 @@
     "back": "Retour au jeu"
   },
   "playlists": {
-    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps."},
+    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.", "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."},
+    "unavailable": {
+      "many": "{{ count }} titres de ta playlist ne sont pas disponibles : ils ne sortiront pas dans le jeu.",
+      "one": "1 titre de ta playlist n'est pas disponible : il ne sortira pas dans le jeu.",
+      "why": "Pas d'extrait chez Deezer, et aucune autre version trouvée.",
+      "find": "Tu peux en chercher une toi-même : elle rejoindra tes prochains tirages.",
+      "more": "+ {{ count }} autres",
+      "moreOne": "+ 1 autre"
+    },
     "mine": {
       "infoHelp": "Où tu en es sur {{title}}",
       "edit": "Modifier la liste de {{title}}",
@@ -2342,35 +2350,17 @@
       "record": "Ton record :",
       "again": "Encore 5 morceaux"
     },
-    "source": {
-      "found": "{{ found }} / {{ read }} retrouvés",
-      "explain": "Comprendre ce chiffre",
-      "convert": "On cherche chaque morceau de ta playlist chez Deezer : ceux qu'on ne trouve pas, ou sans extrait, sont écartés.",
-      "cap": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."
-    },
     "warn": {
       "close": "Fermer",
-      "low": {
-        "title": "Peu de morceaux retrouvés",
-        "body": "{{ found }} morceaux sur {{ read }} existent chez Deezer. Tu retrouveras vite les mêmes."
-      },
       "capped": {
         "title": "Playlist très longue",
         "body": "{{ announced }} titres, c'est beaucoup ! Seuls les {{ limit }} premiers sont lus, c'est voulu. Pour jouer avec toute la playlist, contacte-nous : contact@inseconds.cc"
       },
       "play": "Jouer quand même",
-      "other": "Autre playlist",
-      "find": "Retrouver les {{ count }} perdus",
-      "findOne": "Retrouver le perdu"
+      "other": "Autre playlist"
     },
     "lost": {
-      "link": "Voir les {{ count }} introuvables",
-      "linkOne": "Voir l'introuvable",
-      "title": "{{ count }} introuvables chez Deezer",
-      "titleOne": "1 introuvable chez Deezer",
-      "intro": "Spotify les a rendus, Deezer ne les a pas (ou sans extrait). Cherche-en une autre version : elle rejoindra tes prochains tirages.",
       "search": "Chercher",
-      "more": "+ {{ count }} autres",
       "searchTitle": "Retrouver ce morceau",
       "searchLabel": "Artiste et titre",
       "searching": "Recherche…",
@@ -2530,7 +2520,7 @@
         },
         "BatchPauseSeconds": {
           "label": "Pause entre deux lots (s)",
-          "help": "Pause entre deux lots de recherches, pour laisser passer le jeu sur le quota Deezer partagé (de 0 à 20)."
+          "help": "Pause entre deux lots de recherches, pour laisser passer le jeu sur le quota Deezer partagé (de 0 à 8)."
         },
         "DormantDays": {
           "label": "Remplacement dormant (jours)",
