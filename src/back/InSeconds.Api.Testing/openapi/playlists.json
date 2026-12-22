@@ -2185,7 +2185,9 @@
         "required": [
           "playlist",
           "tracks",
-          "pool"
+          "pool",
+          "silent",
+          "originUrl"
         ],
         "type": "object",
         "properties": {
@@ -2203,6 +2205,21 @@
             "items": {
               "$ref": "#/components/schemas/AdminPoolTrackResponse"
             }
+          },
+          "silent": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AdminSilentTrackResponse"
+            }
+          },
+          "originUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2530,6 +2547,21 @@
           "changedTracks": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AdminSilentTrackResponse": {
+        "required": [
+          "artist",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },

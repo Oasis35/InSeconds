@@ -66,6 +66,10 @@ export interface AdminPlaylistDetail {
   playlist: AdminPlaylist;
   tracks: readonly AdminChallengeTrack[];
   pool: readonly AdminPoolTrack[];
+  /** Tous les muets sans solution d'une playlist Deezer (lus dans son cache) ; `null` pour les autres origines ou si la lecture a échoué. */
+  silent: readonly { artist: string; title: string }[] | null;
+  /** Le lien public de la playlist d'origine ; `null` pour une playlist faite à la main. */
+  originUrl: string | null;
 }
 
 /** Ce que la liste montre : tout, les playlists en problème, celles que personne n'a jouées, ou celles pas vérifiées depuis plus de 24 h. */
