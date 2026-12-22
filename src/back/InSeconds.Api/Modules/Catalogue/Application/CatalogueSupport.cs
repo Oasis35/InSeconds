@@ -394,6 +394,9 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1251, Level = LogLevel.Warning, Message = "Index des suggestions indisponible ({Operation}, {ErrorType}), la recherche continue sans lui")]
     public static partial void SuggestionIndexUnavailable(ILogger logger, string operation, string errorType);
 
+    [LoggerMessage(EventId = 1252, Level = LogLevel.Warning, Message = "Recherche des versions jouables finie, mais les compteurs de la playlist n'ont pas été mis à jour")]
+    public static partial void SearchListenerFailed(ILogger logger, Exception exception);
+
     [LoggerMessage(EventId = 1200, Level = LogLevel.Information,
         Message = "Contrôle des previews : aucun morceau à vérifier.")]
     public static partial void NothingToRefresh(ILogger logger);

@@ -93,7 +93,8 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _game.Time.Advance(TimeSpan.FromMinutes(20));
         await MineAsync(alice);
         await WaitForAsync(() => _source.Reads == 2);
-        await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE playable_tracks = 9").GetAwaiter().GetResult() == 1);
+        // La taille s'enregistre après les compteurs (et libère la ligne) : on attend la fin de la vérification.
+        await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NOT NULL").GetAwaiter().GetResult() == 0);
 
         var line = Assert.Single((await MineAsync(alice)).Playlists);
         Assert.Equal((12, 9, 3, 1), (line.AnnouncedTracks, line.CurrentPlayableTracks, line.SilentTracks, line.NewTracks));

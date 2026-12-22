@@ -4,7 +4,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InSeconds.Api.Testing.Email;
 
-public sealed record CapturedEmail(string To, string Subject, string HtmlBody, DateTimeOffset SentAt);
+public sealed record CapturedEmail(
+    string To, string Subject, string HtmlBody, DateTimeOffset SentAt, string? ReplyTo = null, IReadOnlyList<EmailAttachment>? Attachments = null);
 
 /// <summary>Remplace Brevo : les emails restent en mémoire, lus par <c>GET /api/e2e/last-email</c>.</summary>
 public sealed class CapturingEmailSender(TimeProvider timeProvider) : IEmailSender
@@ -13,9 +14,10 @@ public sealed class CapturingEmailSender(TimeProvider timeProvider) : IEmailSend
 
     public IReadOnlyCollection<CapturedEmail> Sent => _sent;
 
-    public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+    public Task SendAsync(EmailMessage message, CancellationToken ct = default)
     {
-        _sent.Enqueue(new CapturedEmail(to, subject, htmlBody, timeProvider.GetUtcNow()));
+        ArgumentNullException.ThrowIfNull(message);
+        _sent.Enqueue(new CapturedEmail(message.To, message.Subject, message.HtmlBody, timeProvider.GetUtcNow(), message.ReplyTo, message.Attachments));
         return Task.CompletedTask;
     }
 

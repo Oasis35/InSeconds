@@ -43,6 +43,9 @@ public static class RateLimitPolicies
     /// </summary>
     public const string PlaylistsRead = "playlists-read";
 
+    /// <summary>Signaler un problème sur une playlist : par joueur, très basse ; chaque appel envoie un mail à l'éditeur.</summary>
+    public const string PlaylistsReport = "playlists-report";
+
     /// <summary>Lire un défi sur playlist et y répondre (public, sans cookie) : par IP, large pour un réseau partagé, trop étroit pour deviner un code (31⁸).</summary>
     public const string PlaylistsPlay = "playlists-play";
 

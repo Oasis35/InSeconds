@@ -136,6 +136,8 @@ public class DeezerPlaylistSourceTests
 
         Assert.Equal([1L, 22L], peeked!.Tracks.Select(t => t.DeezerTrackId));
         Assert.Equal([3L], peeked.Silent!.Select(t => t.DeezerTrackId));
+        // Le titre remplacé n'est plus muet, mais reste compté dans la recherche.
+        Assert.Equal([2L, 3L], peeked.SilentOriginals!);
         Assert.Equal((applied, queued), (substitutions.ApplyCalls, substitutions.Queued.Count));
     }
 
@@ -158,10 +160,14 @@ public class DeezerPlaylistSourceTests
 
         public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 
+        public Task<SubstitutionSearch> PeekSearchAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) => throw new NotSupportedException();
+
+        public SubstitutionsInProgress InProgress() => SubstitutionsInProgress.None;
+
         /// <summary>Les titres déjà cherchés sans succès : ils ne sont plus mis en file.</summary>
         public HashSet<long> SearchedInVain { get; } = [];
 
-        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
+        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct, long? deezerPlaylistId = null)
         {
             var todo = requests.Where(r => !SearchedInVain.Contains(r.OriginalDeezerTrackId)).ToList();
             Queued.AddRange(todo.Select(r => (r, origin)));

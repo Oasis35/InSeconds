@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { MyPlaylistResponse, PlaylistChallengeResponse, PlaylistsClient } from '../../api/playlists/api.generated';
-import { toAppError } from '../../core/errors/app-error';
+import { ClientInfo } from '../../core/diagnostics/client-description';
+import { AppError, toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../domain/challenge';
 import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
 import { UnavailableTracks } from '../domain/unavailable';
@@ -34,6 +35,9 @@ export type EditOutcome = { readonly kind: 'ok' | PlaylistsRefusal | 'error' };
 
 /** L'ajout d'un morceau retrouvé au pool : réussi, ou refusé pour une raison que l'écran dit. */
 export type AddOutcome = { readonly kind: 'ok' | 'track_not_playable' | 'additions_limit_reached' | 'deezer_unavailable' | 'too_many_requests' | 'error' };
+
+/** Un signalement de problème : parti, ou en échec avec l'erreur à dire (le joueur garde son texte). */
+export type ReportOutcome = { readonly kind: 'ok' } | { readonly kind: 'failed'; readonly error: AppError };
 
 const ADD_REFUSALS = ['track_not_playable', 'additions_limit_reached', 'deezer_unavailable'] as const;
 
@@ -204,6 +208,16 @@ export class PlaylistsApi {
       const failure = (await toAppError(error)).code;
       if (failure === 'common.too_many_requests') return { kind: 'too_many_requests' };
       return { kind: ADD_REFUSALS.find(refusal => failure === `playlists.${refusal}`) ?? 'error' };
+    }
+  }
+
+  /** Signale un problème sur la playlist de ce défi (créateur seulement) : un mail part tout de suite à l'éditeur, rien n'est gardé. */
+  async report(code: string, message: string, client: ClientInfo): Promise<ReportOutcome> {
+    try {
+      await firstValueFrom(this.client.reportPlaylistProblem(code, { message: message.trim(), client: { ...client } }));
+      return { kind: 'ok' };
+    } catch (error) {
+      return { kind: 'failed', error: await toAppError(error) };
     }
   }
 

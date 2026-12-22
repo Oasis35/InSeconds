@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { problem } from './testing/fake-catalogue-api';
 import { FakeAdminPlaylistsApi, adminPlaylist, adminRefreshRun, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from './testing/fake-admin-playlists-api';
+import { AdminPlaylistDetail } from '../domain/admin-playlist';
 import { AdminPlaylistsStore } from './playlists.store';
 
 describe('AdminPlaylistsStore', () => {
@@ -118,5 +120,59 @@ describe('AdminPlaylistsStore', () => {
     await store.loadHistory();
     await store.reloadDetail();
     expect(store.journal().runs).toHaveLength(1);
+  });
+
+  it('la relecture silencieuse met à jour la fiche et sa ligne dans la liste, sans toucher au reste', async () => {
+    const store = create({ find: vi.fn(async () => adminPlaylistDetail({ playlist: adminPlaylist({ id: 1, problem: true }) })) });
+    await store.load();
+    await store.show(1);
+    api.find.mockResolvedValue(adminPlaylistDetail({ playlist: adminPlaylist({ id: 1, silent: 0, problem: false }) }));
+    await store.refresh();
+
+    await store.poll();
+
+    expect(store.selectedDetail()).toMatchObject({ status: 'idle', refreshQueued: true, detail: { playlist: { problem: false } } });
+    expect(store.problemCount()).toBe(0);
+  });
+
+  it('la relecture silencieuse : un échec est ignoré, une seule à la fois, rien sans fiche ouverte', async () => {
+    const store = create();
+    await store.poll();
+    expect(api.find).not.toHaveBeenCalled();
+    await store.show(1);
+    let reject!: (reason: Error) => void;
+    api.find.mockReturnValueOnce(new Promise<never>((_, no) => (reject = no)));
+
+    const first = store.poll();
+    await store.poll();
+    expect(api.find).toHaveBeenCalledTimes(2);
+    reject(new Error('réseau'));
+    await first;
+
+    expect(store.selectedDetail()).toMatchObject({ status: 'idle', error: null, detail: { playlist: { id: 1 } } });
+  });
+
+  it('la relecture silencieuse refusée pour de bon (playlist purgée) dit l\'erreur à la place de la fiche', async () => {
+    const store = create();
+    await store.show(1);
+    api.find.mockRejectedValueOnce(new HttpErrorResponse({ status: 404 }));
+
+    await store.poll();
+
+    expect(store.selectedDetail()).toMatchObject({ detail: null, status: 'error', error: { status: 404 } });
+  });
+
+  it('la relecture silencieuse arrivée après un changement de playlist est jetée', async () => {
+    const store = create();
+    await store.show(1);
+    let resolve!: (detail: AdminPlaylistDetail) => void;
+    api.find.mockReturnValueOnce(new Promise<AdminPlaylistDetail>(yes => (resolve = yes)));
+    const late = store.poll();
+    await store.show(2);
+
+    resolve(adminPlaylistDetail({ playlist: adminPlaylist({ id: 1, title: 'Trop tard' }) }));
+    await late;
+
+    expect(store.details()[1].playlist.title).not.toBe('Trop tard');
   });
 });

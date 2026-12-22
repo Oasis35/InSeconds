@@ -60,6 +60,7 @@ export const AdminPlaylistsStore = signalStore(
   withMethods((store, api = inject(AdminPlaylistsApi)) => {
     let latestLoad = 0;
     let latestDetail = 0;
+    let polling = false;
 
     return {
       async load(): Promise<void> {
@@ -137,7 +138,39 @@ export const AdminPlaylistsStore = signalStore(
         const id = store.selectedId();
         if (id !== null) await read(id);
       },
+
+      /**
+       * Relit la fiche ouverte en silence, pendant qu'une recherche tourne : rien d'autre ne change à l'écran, une relecture à la fois, et un échec est ignoré (la
+       * relecture suivante réessaie).
+       */
+      async poll(): Promise<void> {
+        const id = store.selectedId();
+        if (id === null || polling || store.detailStatus() === 'loading') return;
+        polling = true;
+        const mine = latestDetail;
+        try {
+          const detail = await api.find(id);
+          if (mine === latestDetail) keep(id, detail);
+        } catch (error) {
+          // Coupure ou serveur en panne : la fiche déjà lue reste affichée, la prochaine relecture réessaie. Un refus (purgée, droit retiré, session finie) est définitif.
+          const appError = await toAppError(error);
+          if (mine === latestDetail && appError.status >= 400 && appError.status < 500 && appError.status !== 429) {
+            const { [id]: _gone, ...details } = store.details();
+            patchState(store, { details, detailStatus: 'error', detailError: appError });
+          }
+        } finally {
+          polling = false;
+        }
+      },
     };
+
+    /** Garde la fiche lue, et sa ligne dans la liste : les deux disent la même chose. */
+    function keep(id: number, detail: AdminPlaylistDetail): void {
+      patchState(store, {
+        details: { ...store.details(), [id]: detail },
+        playlists: store.playlists().map(p => (p.id === detail.playlist.id ? detail.playlist : p)),
+      });
+    }
 
     async function read(id: number | null): Promise<void> {
       const mine = ++latestDetail;
@@ -151,7 +184,9 @@ export const AdminPlaylistsStore = signalStore(
       patchState(store, { selectedId: id, detailStatus: 'loading', detailError: null });
       try {
         const detail = await api.find(id);
-        if (mine === latestDetail) patchState(store, { details: { ...store.details(), [id]: detail }, detailStatus: 'idle' });
+        if (mine !== latestDetail) return;
+        keep(id, detail);
+        patchState(store, { detailStatus: 'idle' });
       } catch (error) {
         const appError = await toAppError(error);
         if (mine === latestDetail) patchState(store, { detailStatus: 'error', detailError: appError });

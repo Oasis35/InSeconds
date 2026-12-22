@@ -40,7 +40,7 @@ public class MagicLinkEmailFailureTests(PostgresFixture postgres) : IAsyncLifeti
 
     private sealed class FailingEmailSender : IEmailSender
     {
-        public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default) =>
+        public Task SendAsync(EmailMessage message, CancellationToken ct = default) =>
             throw new HttpRequestException("Brevo indisponible.");
     }
 }

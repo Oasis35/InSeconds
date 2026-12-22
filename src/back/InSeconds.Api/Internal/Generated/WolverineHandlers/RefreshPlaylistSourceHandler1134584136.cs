@@ -13,6 +13,8 @@ namespace Internal.Generated.WolverineHandlers
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
     public sealed class RefreshPlaylistSourceHandler1134584136 : Wolverine.Runtime.Handlers.MessageHandler
     {
+        private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity1;
+        private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity2;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts _substitutionAttempts1;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts _substitutionAttempts2;
         private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog _playlistRefreshBacklog;
@@ -26,8 +28,10 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> _optionsMonitorOfSubstitutionOptions2;
         private readonly System.TimeProvider _timeProvider;
 
-        public RefreshPlaylistSourceHandler1134584136(InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog playlistRefreshBacklog, InSeconds.Api.Modules.Playlists.Application.PlaylistsMetrics playlistsMetrics, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource> loggerForMessage, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.TimeProvider timeProvider)
+        public RefreshPlaylistSourceHandler1134584136(InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity2, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Playlists.Application.PlaylistRefreshBacklog playlistRefreshBacklog, InSeconds.Api.Modules.Playlists.Application.PlaylistsMetrics playlistsMetrics, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSource> loggerForMessage, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.TimeProvider timeProvider)
         {
+            _substitutionActivity1 = __substitutionActivity1;
+            _substitutionActivity2 = __substitutionActivity2;
             _substitutionAttempts1 = __substitutionAttempts1;
             _substitutionAttempts2 = __substitutionAttempts2;
             _playlistRefreshBacklog = playlistRefreshBacklog;
@@ -51,9 +55,9 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
-            var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _loggerOfSubstitutionResolver);
+            var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
             var efRefreshJournal = new InSeconds.Api.Modules.Playlists.Persistence.EfRefreshJournal(inSecondsDbContext);
-            var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, context, _substitutionAttempts1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
+            var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, context, _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);

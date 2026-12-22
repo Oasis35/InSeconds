@@ -91,6 +91,13 @@ test.describe('Blind test maison', () => {
     // La ligne dit le total seul ; le « i » apparaît puisque cinq titres ont déjà été tirés.
     await page.getByTestId('row-info').click();
     await expect(page.getByTestId('info-body')).toContainText('5');
+    // Un problème se signale de là : le mail part (faux expéditeur de l'hôte de test), le merci remplace le champ, et « Fermer » ramène au « i ».
+    await page.getByTestId('info-report').click();
+    await page.getByTestId('report-text').fill('Il manque des titres');
+    await page.getByTestId('report-send').click();
+    await expect(page.getByTestId('report-sent')).toBeVisible();
+    await page.getByTestId('report-close').click();
+    await expect(page.getByTestId('report-close')).toHaveCount(0);
     await page.getByTestId('info-close').click();
     await expect(page.getByTestId('info-body')).toHaveCount(0);
 
