@@ -20,7 +20,7 @@ public sealed class EfTrackUsage(InSecondsDbContext db, TrackCooldownPolicy cool
     {
         var ids = trackIds.Distinct().ToArray();
         var today = calendar.Today;
-        var cooldownDays = (await cooldown.CurrentAsync(ct)).Days;
+        var cooldownDays = await cooldown.CurrentDaysAsync(ct);
 
         var rows = await Appearances()
             .Where(a => ids.Contains(a.TrackId))
@@ -49,7 +49,7 @@ public sealed class EfTrackUsage(InSecondsDbContext db, TrackCooldownPolicy cool
     {
         // Tirable si dernier usage < jour - cooldown : tiré à une date >= jour - cooldown, un morceau reste exclu.
         // `UnlockDate` est donc le lendemain de dernier usage + cooldown (#275).
-        var from = TrackCooldown.ExcludedFrom(day, (await cooldown.CurrentAsync(ct)).Days);
+        var from = TrackCooldown.ExcludedFrom(day, await cooldown.CurrentDaysAsync(ct));
         var ids = await Appearances()
             .Where(a => a.Date >= from)
             .Select(a => a.TrackId)

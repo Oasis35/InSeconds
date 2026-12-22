@@ -28,10 +28,10 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     private Task<HttpResponseMessage> PutAsync(int percent) =>
         _game.App.Admin().PutAsJsonAsync(CooldownRoute, new { value = percent }, Ct);
 
-    private async Task<TrackCooldownState> CurrentAsync()
+    private async Task<int> CurrentDaysAsync()
     {
         using var scope = _game.Api.Services.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<TrackCooldownPolicy>().CurrentAsync(Ct);
+        return await scope.ServiceProvider.GetRequiredService<TrackCooldownPolicy>().CurrentDaysAsync(Ct);
     }
 
     private Task<long> SettingRowsAsync() => _game.Api.ScalarAsync<long>($"SELECT count(*) FROM infra.settings WHERE key = '{SettingKey}'");
@@ -39,7 +39,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task SansReglage_TroisQuartsDuPool_SoitQuinzeJoursPourCentMorceaux()
     {
-        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 100, Days: 15), await CurrentAsync());
+        Assert.Equal(15, await CurrentDaysAsync());
     }
 
     [Fact]
@@ -67,12 +67,12 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task LeCooldown_SuitLaTailleDuPool()
     {
         await _game.App.AddPlayableTracksAsync(100, firstId: 101);
-        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 200, Days: 30), await CurrentAsync());
+        Assert.Equal(30, await CurrentDaysAsync());
 
         // Désactivés ou sans extrait : ils ne comptent pas dans le pool jouable.
         await _game.App.AddTracksAsync(50, firstId: 201, previewStatus: 1, disabled: true);
         await _game.App.AddTracksAsync(50, firstId: 251, previewStatus: 2);
-        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 200, Days: 30), await CurrentAsync());
+        Assert.Equal(30, await CurrentDaysAsync());
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     {
         await _game.SetSettingAsync("Daily:TracksPerChallenge", "3");
 
-        Assert.Equal(25, (await CurrentAsync()).Days);
+        Assert.Equal(25, await CurrentDaysAsync());
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("50", await _game.Api.ScalarAsync<string>($"SELECT value::text FROM infra.settings WHERE key = '{SettingKey}'"));
-        Assert.Equal(new TrackCooldownState(PoolPercent: 50, PlayableCount: 100, Days: 10), await CurrentAsync());
+        Assert.Equal(10, await CurrentDaysAsync());
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
         await PutAsync(60);
 
         Assert.Equal(1L, await SettingRowsAsync());
-        Assert.Equal(60, (await CurrentAsync()).PoolPercent);
+        Assert.Equal(12, await CurrentDaysAsync());
     }
 
     [Fact]
@@ -153,25 +153,25 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(0L, await SettingRowsAsync());
-        Assert.Equal(75, (await CurrentAsync()).PoolPercent);
+        Assert.Equal(15, await CurrentDaysAsync());
     }
 
     [Theory]
-    [InlineData(10)]
-    [InlineData(90)]
-    public async Task LesLimitesSontAcceptees(int percent)
+    [InlineData(10, 2)]
+    [InlineData(90, 18)]
+    public async Task LesLimitesSontAcceptees(int percent, int days)
     {
         Assert.Equal(HttpStatusCode.OK, (await PutAsync(percent)).StatusCode);
-        Assert.Equal(percent, (await CurrentAsync()).PoolPercent);
+        Assert.Equal(days, await CurrentDaysAsync());
     }
 
     [Fact]
-    public async Task UneValeurAberranteEnBase_MontreCeQuiSAppliqueVraiment()
+    public async Task UneValeurAberranteEnBase_RetombeSurLaValeurParDefaut()
     {
         await _game.SetSettingAsync(SettingKey, "100");
 
-        // Le tirage retombe sur la valeur par défaut : on affiche celle-là, pas la valeur écrite.
-        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 100, Days: 15), await CurrentAsync());
+        // Le cooldown appliqué est celui de la valeur par défaut, pas de la valeur écrite.
+        Assert.Equal(15, await CurrentDaysAsync());
     }
 
     [Fact]
