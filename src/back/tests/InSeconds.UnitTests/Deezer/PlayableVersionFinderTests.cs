@@ -101,6 +101,22 @@ public class PlayableVersionFinderTests
         Assert.Equal(25, search.LastLimit);
     }
 
+    [Theory]
+    [InlineData("We Will Rock You (Remastered 2011)", "We Will Rock You")]
+    [InlineData("Song - Remastered 2011", "Song")]
+    [InlineData("Song [Live] (Remix)", "Song")]
+    [InlineData("(Intro)", "(Intro)")]
+    [InlineData("Song (a (b))", "Song")]
+    [InlineData("- Live", "- Live")]
+    public async Task LaRequete_SansParenthesesNiSuffixDeVersion(string title, string searched)
+    {
+        var search = new FakeSearch(new SearchLookup.Found([]));
+
+        await Finder(search: search).FindAsync(new PlayableVersionQuery(1, "Queen", title), Ct);
+
+        Assert.Equal($"artist:\"Queen\" track:\"{searched}\"", search.LastQuery);
+    }
+
     // ---------- Garde-fous de la version proche ----------
 
     [Theory]
