@@ -17,9 +17,9 @@ public class CatalogueOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
                 "contribListProposals", "contribListVotes", "contribProposalPreview", "contribPropose", "contribSearch", "contribStatus", "contribVotePreview", "contribWithdrawProposal",
                 "deleteTheme", "deleteTrack", "dismissCandidates", "findClips", "followPlaylist", "getCandidatePreview", "getCatalogueHealth", "getContributionsSummary", "getContributor",
                 "getSources", "getVotesSummary", "listCandidateVideos", "listCandidates", "listSubstitutions", "listThemes", "listTracks", "previewVideo", "recheckTrackPreviews",
-                "rejectSubstitution", "removeCandidateVideo", "renameTheme", "renameTrack", "rereadCandidateFans", "rereadCandidates", "restoreSubstitution", "runSuggestions",
-                "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "submitCandidatesToVote", "unfollowPlaylist",
-                "updateTrack",
+                "rejectSubstitution", "removeCandidateVideo", "renameTheme", "renameTrack", "replaceSubstitution", "rereadCandidateFans", "rereadCandidates", "restoreSubstitution",
+                "runSuggestions", "searchDeezer", "searchTracks", "sendTrackToVote", "setCandidateVideo", "setThemeIcon", "setTrackDisabled", "setTrackThemes", "submitCandidatesToVote",
+                "unfollowPlaylist", "updateTrack",
             ],
             OperationIds(document).Order(StringComparer.Ordinal));
         // Rien d'autre que le module : ni Players, ni /api/e2e, ni les routes de tâches.

@@ -85,6 +85,36 @@ public sealed class EfSubstitutionReview(InSecondsDbContext db) : ISubstitutionR
         await db.Set<DeezerSubstitution>().Where(s => s.Id == id && s.Status == SubstitutionStatus.Active)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, SubstitutionStatus.Rejected).SetProperty(s => s.RejectedAt, now).SetProperty(s => s.DecidedAt, now), ct) > 0;
 
+    public async Task<bool> ChooseAsync(DeezerSubstitution current, DeezerSubstitution chosen, DateTimeOffset now, CancellationToken ct)
+    {
+        // Le même couple que celui d'aujourd'hui : rien à refuser, seule la décision change.
+        if (current.Status == SubstitutionStatus.Active && current.ReplacementDeezerTrackId == chosen.ReplacementDeezerTrackId)
+        {
+            return await db.Set<DeezerSubstitution>().Where(s => s.Id == current.Id && s.Status == SubstitutionStatus.Active)
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.Decision, SubstitutionDecision.Chosen).SetProperty(s => s.DecidedAt, now), ct) > 0;
+        }
+
+        // Une ligne active qu'un autre admin vient de décider : rien n'est changé (comme confirmer ou refuser).
+        if (current.Status == SubstitutionStatus.Active && !await RejectAsync(current.Id, now, ct))
+            return false;
+
+        // Un couple déjà connu (refusé auparavant) est rétabli, jamais doublé : l'admin le choisit lui-même. Le refus et l'insertion partent dans la transaction de la route.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO catalogue.deezer_substitutions
+                (original_deezer_track_id, original_artist, original_title, original_duration_seconds,
+                 replacement_deezer_track_id, replacement_artist, replacement_title, replacement_album_id, replacement_duration_seconds,
+                 isrc, kind, origin, status, decision, decided_at, found_by, match_reasons, created_at, last_read_at)
+            VALUES
+                ({chosen.OriginalDeezerTrackId}, {chosen.OriginalArtist}, {chosen.OriginalTitle}, {chosen.OriginalDurationSeconds},
+                 {chosen.ReplacementDeezerTrackId}, {chosen.ReplacementArtist}, {chosen.ReplacementTitle}, {chosen.ReplacementAlbumId}, {chosen.ReplacementDurationSeconds},
+                 {chosen.Isrc}, {(short)chosen.Kind}, {(short)chosen.Origin}, {(short)SubstitutionStatus.Active}, {(short)SubstitutionDecision.Chosen}, {now}, {(short?)null}, {chosen.MatchReasons}, {now}, {now})
+            ON CONFLICT (original_deezer_track_id, replacement_deezer_track_id) DO UPDATE SET
+                status = 0, rejected_at = NULL, decision = 2, decided_at = EXCLUDED.decided_at, last_read_at = EXCLUDED.last_read_at,
+                kind = EXCLUDED.kind, isrc = EXCLUDED.isrc, match_reasons = EXCLUDED.match_reasons, found_by = NULL
+            """, ct);
+        return true;
+    }
+
     // La garde « aucun autre remplacement actif pour cet original » est dans l'UPDATE même : l'index unique partiel refuserait de toute façon, mais une erreur de base n'est pas une réponse.
     public async Task<bool> RestoreAsync(long id, DateTimeOffset now, CancellationToken ct) =>
         await db.Set<DeezerSubstitution>()

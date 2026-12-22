@@ -23,6 +23,7 @@ public static class CatalogueErrorCodes
     public const string SubstitutionNotFound = "catalogue.substitution_not_found";
     public const string SubstitutionNotActive = "catalogue.substitution_not_active";
     public const string SubstitutionOriginalTaken = "catalogue.substitution_original_taken";
+    public const string SubstitutionReplacementUnplayable = "catalogue.substitution_replacement_unplayable";
     public const string CandidatePreviewMissing = "catalogue.candidate_preview_missing";
     public const string PlaylistInvalid = "catalogue.playlist_invalid";
     public const string PlaylistNotFound = "catalogue.playlist_not_found";
@@ -59,6 +60,10 @@ internal static class CatalogueProblems
     /// <summary>Rétablir un refus alors que le titre a déjà un autre remplacement actif.</summary>
     public static ProblemDetails SubstitutionOriginalTaken() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.SubstitutionOriginalTaken, "Ce titre a déjà un autre remplacement : refuse-le d'abord.");
+
+    /// <summary>Le remplaçant choisi n'a pas d'extrait chez Deezer (ou c'est le titre muet lui-même).</summary>
+    public static ProblemDetails SubstitutionReplacementUnplayable() =>
+        ApiProblem.Of(StatusCodes.Status422UnprocessableEntity, CatalogueErrorCodes.SubstitutionReplacementUnplayable, "Cette version n'a pas d'extrait chez Deezer : choisis-en une autre.");
 
     public static ProblemDetails CandidateNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.CandidateNotFound, "Candidat introuvable.");

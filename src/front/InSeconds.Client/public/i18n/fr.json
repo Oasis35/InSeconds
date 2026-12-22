@@ -73,6 +73,7 @@
       "substitution_not_found": "Ce remplacement n'existe plus : recharge la liste.",
       "substitution_not_active": "Ce remplacement est déjà refusé : recharge la liste.",
       "substitution_original_taken": "Ce titre a déjà un autre remplacement : refuse-le d'abord.",
+      "substitution_replacement_unplayable": "Cette version n'a pas d'extrait chez Deezer : choisis-en une autre.",
       "playlist_invalid": "Colle un lien de playlist Deezer (deezer.com/…/playlist/… ou lien de partage link.deezer.com/s/…) ou son identifiant.",
       "playlist_not_found": "Cette playlist est introuvable chez Deezer.",
       "playlist_already_followed": "Cette playlist est déjà suivie.",
@@ -598,6 +599,16 @@
       "cancel": "Annuler",
       "rejectTitle": "Refuser ce remplacement ?",
       "rejectBody": "« {{ artist }} · {{ title }} » redevient sans extrait pour les prochains tirages. Ce remplaçant ne sera plus jamais reproposé.",
+      "change": {
+        "button": "Changer",
+        "title": "Choisir le remplaçant",
+        "search": "Chercher chez Deezer",
+        "searchButton": "Chercher",
+        "loading": "Recherche chez Deezer…",
+        "searchError": "La recherche chez Deezer a échoué : réessaie.",
+        "empty": "Aucune version avec un extrait pour cette recherche : précise-la.",
+        "choose": "Choisir"
+      },
       "pages": "Pages",
       "previous": "Précédent",
       "next": "Suivant"

@@ -1858,6 +1858,90 @@
         }
       }
     },
+    "/api/admin/catalogue/substitutions/{id}/replace": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "operationId": "replaceSubstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceSubstitution"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogue/themes": {
       "get": {
         "tags": [
@@ -3628,6 +3712,18 @@
           }
         }
       },
+      "ReplaceSubstitution": {
+        "required": [
+          "deezerTrackId"
+        ],
+        "type": "object",
+        "properties": {
+          "deezerTrackId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "RereadCandidatesResult": {
         "required": [
           "count"
@@ -4593,6 +4689,9 @@
     },
     {
       "name": "RestoreSubstitutionEndpoint"
+    },
+    {
+      "name": "ReplaceSubstitutionEndpoint"
     },
     {
       "name": "ListThemesEndpoint"

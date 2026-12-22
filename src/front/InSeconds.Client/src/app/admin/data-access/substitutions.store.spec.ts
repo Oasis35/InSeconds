@@ -101,6 +101,21 @@ describe('AdminSubstitutionsStore', () => {
     expect(store.filters()).toEqual({ view: 'toReview', closeOnly: false, text: '', sample: true });
   });
 
+  it('« Changer » relit la liste et rend null ; un refus de l\'API est rendu pour la fenêtre', async () => {
+    const store = create({ replace: vi.fn<(id: number, deezerTrackId: number) => Promise<void>>().mockResolvedValueOnce(undefined).mockRejectedValueOnce(problem(422, 'catalogue.substitution_replacement_unplayable')) });
+    await store.load();
+    api.list.mockClear();
+
+    expect(await store.replace(1, 777)).toBeNull();
+    expect(api.replace).toHaveBeenCalledWith(1, 777);
+    expect(api.list).toHaveBeenCalledTimes(1);
+
+    const error = await store.replace(1, 888);
+    expect(error?.code).toBe('catalogue.substitution_replacement_unplayable');
+    expect(api.list).toHaveBeenCalledTimes(1);
+    expect(store.actingId()).toBeNull();
+  });
+
   it('un échec de lecture se garde en erreur', async () => {
     const store = create({ list: vi.fn().mockRejectedValue(problem(500, 'internal')) });
 

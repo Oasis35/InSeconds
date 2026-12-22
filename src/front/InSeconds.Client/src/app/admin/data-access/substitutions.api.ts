@@ -42,6 +42,11 @@ export class AdminSubstitutionsApi {
     await firstValueFrom(this.client.rejectSubstitution(id));
   }
 
+  /** « Changer » : l'admin choisit lui-même le remplaçant (un résultat Deezer avec extrait) ; 422 `catalogue.substitution_replacement_unplayable`, 409 `catalogue.substitution_original_taken`, 503 si Deezer ne répond pas. */
+  async replace(id: number, deezerTrackId: number): Promise<void> {
+    await firstValueFrom(this.client.replaceSubstitution(id, { deezerTrackId }));
+  }
+
   /** Rétablit un refus (la ligne redevient active, à relire) ; 409 `catalogue.substitution_original_taken` si le titre a déjà un autre remplacement. */
   async restore(id: number): Promise<void> {
     await firstValueFrom(this.client.restoreSubstitution(id));
