@@ -52,6 +52,7 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efRefreshJournal = new InSeconds.Api.Modules.Playlists.Persistence.EfRefreshJournal(inSecondsDbContext);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
@@ -104,7 +105,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                await InSeconds.Api.Modules.Playlists.Application.EditHandMadePoolEndpoint.Post(request, handMadeEdit, efChallengeStore, efPoolAdditionStore, _reservedNames, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                await InSeconds.Api.Modules.Playlists.Application.EditHandMadePoolEndpoint.Post(request, handMadeEdit, efChallengeStore, efPoolAdditionStore, efRefreshJournal, _reservedNames, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
