@@ -107,7 +107,7 @@ const STREAK_BUCKETS: ReadonlySet<string> = new Set(['oneDay', 'short', 'long'])
     </section>
 
     @if (selected(); as player) {
-      <app-admin-detail [heading]="player.pseudo ?? '-'" [modal]="!wide()" (closed)="detail.close()">
+      <app-admin-detail [heading]="player.pseudo ?? '-'" [mode]="wide() ? 'panel' : 'modal'" (closed)="detail.close()">
         @if (store.permissionError(); as permissionError) {
           <div data-testid="permission-error">
             <app-error-message [messageKey]="messageKey(permissionError.code)" [traceId]="permissionError.traceId" />

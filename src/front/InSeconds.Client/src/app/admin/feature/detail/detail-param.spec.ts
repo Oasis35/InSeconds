@@ -2,7 +2,8 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
-import { DetailParam, injectDetailParam } from './detail-param';
+import { fakeDetailRouting } from '../testing/fake-detail-routing';
+import { DetailParam, injectDetailParam, injectNestedDetailParam } from './detail-param';
 
 describe('injectDetailParam', () => {
   const params$ = new BehaviorSubject(convertToParamMap({}));
@@ -74,5 +75,94 @@ describe('injectDetailParam', () => {
 
     expect(location.back).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('injectNestedDetailParam', () => {
+  function create(initial: Record<string, string> = {}) {
+    const { router, location, route, query } = fakeDetailRouting(initial);
+    TestBed.configureTestingModule({
+      providers: [{ provide: Router, useValue: router }, { provide: Location, useValue: location }, { provide: ActivatedRoute, useValue: route }],
+    });
+    const detail = TestBed.runInInjectionContext(() => injectNestedDetailParam('playlist', 'liste'));
+    return { detail, location, query };
+  }
+
+  it('une liste empilée (téléphone) : Retour du navigateur revient à la feuille, puis la ferme', () => {
+    const { detail, location } = create();
+    detail.open('2');
+    detail.openInner('silent', true);
+    expect([detail.value(), detail.inner()]).toEqual(['2', 'silent']);
+
+    location.back();
+    expect([detail.value(), detail.inner()]).toEqual(['2', null]);
+
+    location.back();
+    expect(detail.value()).toBeNull();
+  });
+
+  it('revenir à la feuille par notre bouton est un Retour du navigateur, pas une adresse de plus', () => {
+    const { detail, location, query } = create();
+    detail.open('2');
+    detail.openInner('silent', true);
+
+    detail.closeInner();
+
+    expect(location.back).toHaveBeenCalledTimes(1);
+    expect(query()).toEqual({ playlist: '2' });
+  });
+
+  it('la croix depuis une liste empilée ferme la liste et la feuille d\'un coup', () => {
+    const { detail, location, query } = create();
+    detail.open('2');
+    detail.openInner('silent', true);
+
+    detail.close();
+
+    expect(location.historyGo).toHaveBeenCalledWith(-2);
+    expect(query()).toEqual({});
+  });
+
+  it('un onglet (PC) remplace l\'adresse : Retour ferme la feuille, quel que soit le nombre d\'onglets vus', () => {
+    const { detail, location, query } = create();
+    detail.open('2');
+    detail.openInner('tracks', false);
+    detail.openInner('history', false);
+    expect(query()).toEqual({ playlist: '2', liste: 'history' });
+
+    location.back();
+
+    expect(query()).toEqual({});
+  });
+
+  it('passer à un autre élément referme la liste', () => {
+    const { detail, query } = create();
+    detail.open('2');
+    detail.openInner('tracks', false);
+
+    detail.open('3');
+
+    expect(query()).toEqual({ playlist: '3' });
+  });
+
+  it('arrivé par un lien vers une liste : revenir ou fermer remplace l\'adresse, sans sortir de l\'admin', () => {
+    const { detail, location, query } = create({ playlist: '2', liste: 'silent' });
+
+    detail.closeInner();
+    expect(query()).toEqual({ playlist: '2' });
+    detail.close();
+
+    expect(query()).toEqual({});
+    expect(location.back).not.toHaveBeenCalled();
+    expect(location.historyGo).not.toHaveBeenCalled();
+  });
+
+  it('revenir à la feuille quand aucune liste n\'est ouverte ne fait rien', () => {
+    const { detail, location, query } = create({ playlist: '2' });
+
+    detail.closeInner();
+
+    expect(location.back).not.toHaveBeenCalled();
+    expect(query()).toEqual({ playlist: '2' });
   });
 });

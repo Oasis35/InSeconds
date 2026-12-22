@@ -1,9 +1,9 @@
 import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject } from 'rxjs';
+import { FileDownload } from '../../../core/download/file-download';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
 import { FakeAdminPlaylistsApi, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from '../../data-access/testing/fake-admin-playlists-api';
@@ -17,21 +17,21 @@ describe('PlaylistsPage', () => {
   const other = adminPlaylist({ id: 3, title: 'Jazz', creatorPseudo: 'Paul', problem: true, silent: 1 });
 
   let api: FakeAdminPlaylistsApi;
-  let router: { navigate: ReturnType<typeof vi.fn> };
-  let location: { back: ReturnType<typeof vi.fn> };
-  let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let router: ReturnType<typeof fakeDetailRouting>['router'];
+  let location: ReturnType<typeof fakeDetailRouting>['location'];
+  let query: ReturnType<typeof fakeDetailRouting>['query'];
+  let download: { saveText: ReturnType<typeof vi.fn> };
 
   async function render(options: { playlists?: AdminPlaylist[]; api?: Partial<FakeAdminPlaylistsApi>; wide?: boolean; query?: Record<string, string> } = {}) {
     api = fakeAdminPlaylistsApi({ list: vi.fn(async () => options.playlists ?? [ok, ko, other]), ...options.api });
-    const routing = fakeDetailRouting('playlist', options.query ?? {});
-    router = routing.router;
-    location = routing.location;
-    params$ = routing.params$;
+    const routing = fakeDetailRouting(options.query);
+    ({ router, location, query } = routing);
+    download = { saveText: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideAdminPlaylistsApiFake(api), { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
         { provide: Router, useValue: router }, { provide: Location, useValue: location },
-        { provide: ActivatedRoute, useValue: routing.route },
+        { provide: ActivatedRoute, useValue: routing.route }, { provide: FileDownload, useValue: download },
       ],
     });
     const fixture = TestBed.createComponent(PlaylistsPage);
@@ -115,7 +115,7 @@ describe('PlaylistsPage', () => {
     const find = vi.fn(async () => adminPlaylistDetail({ playlist: ko }));
     const { element, click } = await render({ api: { find } });
     await click('[data-testid="open-playlist"]', 1);
-    expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { playlist: '2' } }));
+    expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { playlist: '2', liste: null }, replaceUrl: false }));
     expect(find).toHaveBeenCalledWith(2);
     expect(element.querySelector('app-admin-detail [data-testid="admin-playlist-detail"]')).not.toBeNull();
   });
@@ -123,7 +123,67 @@ describe('PlaylistsPage', () => {
   it('un lien vers une playlist inconnue referme la feuille', async () => {
     await render({ query: { playlist: '99' } });
     expect(location.back).not.toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { playlist: null } }));
+    expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { playlist: null, liste: null } }));
+  });
+
+  it('PC : la fiche est une colonne de la page ; téléphone : une feuille plein écran', async () => {
+    const wide = await render({ query: { playlist: '2' } });
+    expect(wide.element.querySelector('[data-testid="admin-detail"]')?.getAttribute('role')).toBe('complementary');
+    expect(wide.element.querySelector('[data-testid="detail-tab-silent"]')).not.toBeNull();
+    TestBed.resetTestingModule();
+
+    const narrow = await render({ query: { playlist: '2' }, wide: false });
+    expect(narrow.element.querySelector('[data-testid="admin-detail"]')?.getAttribute('role')).toBe('dialog');
+    expect(narrow.element.querySelector('[data-testid="detail-menu"]')).not.toBeNull();
+  });
+
+  it('téléphone : Retour du navigateur depuis une liste revient à la fiche, puis ferme la fiche', async () => {
+    const { element, click, settle } = await render({ wide: false });
+    await click('[data-testid="open-playlist"]', 1);
+    await click('[data-testid="detail-row-tracks"]');
+    expect(query()).toEqual({ playlist: '2', liste: 'tracks' });
+    expect(element.querySelector('[data-testid="detail-tracks"]')).not.toBeNull();
+
+    location.back();
+    await settle();
+    expect(element.querySelector('[data-testid="detail-menu"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="detail-tracks"]')).toBeNull();
+
+    location.back();
+    await settle();
+    expect(element.querySelector('[data-testid="admin-detail"]')).toBeNull();
+  });
+
+  it('PC : un onglet reste dans la même adresse d\'historique, une autre playlist revient aux muets', async () => {
+    const { element, click } = await render();
+    await click('[data-testid="open-playlist"]', 1);
+    await click('[data-testid="detail-tab-tracks"]');
+    expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { liste: 'tracks' }, replaceUrl: true }));
+
+    await click('[data-testid="open-playlist"]', 2);
+
+    expect(query()).toEqual({ playlist: '3' });
+    expect(element.querySelector('[data-testid="detail-tab-silent"]')?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('un lien vers l\'historique lit le journal de la playlist', async () => {
+    await render({ query: { playlist: '2', liste: 'history' } });
+    expect(api.history).toHaveBeenCalledWith(2);
+  });
+
+  it('« Exporter les muets (CSV) » écrit tous les muets de la playlist ouverte, quelle que soit la recherche', async () => {
+    const silent = [{ artist: 'Kavinsky', title: 'Nightcall' }, { artist: '=cmd', title: 'U' }];
+    const find = vi.fn(async () => adminPlaylistDetail({ playlist: ko, silent }));
+    const { element, click, settle } = await render({ api: { find }, query: { playlist: '2' } });
+    const search = element.querySelector<HTMLInputElement>('[data-testid="muted-search"]')!;
+    search.value = 'night';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+
+    await click('[data-testid="muted-export"]');
+
+    expect(download.saveText).toHaveBeenCalledWith('titres-muets-rock.csv', expect.stringContaining('"Kavinsky";"Nightcall"'), 'text/csv;charset=utf-8');
+    expect(download.saveText.mock.calls[0][1]).toContain('"\'=cmd";"U"');
   });
 
   it('l\'onglet Historique lit le journal de la playlist ouverte', async () => {

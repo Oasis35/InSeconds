@@ -161,7 +161,7 @@ const DIALOG_MAX_WIDTH = '26rem';
     </div>
 
     @if (selected(); as track) {
-      <app-admin-detail [heading]="track.artist" [modal]="!wide()" (closed)="detail.close()">
+      <app-admin-detail [heading]="track.artist" [mode]="wide() ? 'panel' : 'modal'" (closed)="detail.close()">
         <ng-container *ngTemplateOutlet="feedback" />
         <app-track-detail [track]="track" [view]="pool.view()"
           [rechecking]="pool.recheckingIds().includes(track.id)" [toggling]="pool.togglingIds().includes(track.id)"

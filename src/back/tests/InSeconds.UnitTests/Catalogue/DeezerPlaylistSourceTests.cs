@@ -114,6 +114,31 @@ public class DeezerPlaylistSourceTests
         Assert.Equal(1, substitutions.ApplyCalls);
     }
 
+    [Fact]
+    public async Task Peek_RienEnCache_RendNull_SansAppelerDeezer()
+    {
+        var lists = new FakeLists { Tracks = [Track(1)] };
+
+        Assert.Null(await Source(lists).PeekAsync(123456, null, 100, CancellationToken.None));
+        Assert.Null(lists.InfoId);
+    }
+
+    [Fact]
+    public async Task Peek_RendLaListeAvecSesRemplacements_SansToucherLeurDate_NiMettreDeRechercheEnFile()
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null), Track(3, preview: null)] };
+        var substitutions = new FakeSubstitutions { Applied = { [2] = Replacement(2, 22) } };
+        var source = Source(lists, substitutions: substitutions);
+        await source.ReadAsync("123456", 100, CancellationToken.None);
+        var (applied, queued) = (substitutions.ApplyCalls, substitutions.Queued.Count);
+
+        var peeked = await source.PeekAsync(123456, null, 100, CancellationToken.None);
+
+        Assert.Equal([1L, 22L], peeked!.Tracks.Select(t => t.DeezerTrackId));
+        Assert.Equal([3L], peeked.Silent!.Select(t => t.DeezerTrackId));
+        Assert.Equal((applied, queued), (substitutions.ApplyCalls, substitutions.Queued.Count));
+    }
+
     private sealed class FakeSubstitutions : ITrackSubstitutions
     {
         public Dictionary<long, SubstitutionInfo> Applied { get; } = [];

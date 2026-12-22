@@ -1,19 +1,20 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { AdminDetailComponent } from './admin-detail.component';
+import { AdminDetailComponent, AdminDetailMode } from './admin-detail.component';
 
 @Component({
   imports: [AdminDetailComponent],
   template: `
     <button type="button" data-testid="opener">ouvrir</button>
-    <app-admin-detail heading="Eminem" [modal]="modal()" (closed)="closed()">
+    <app-admin-detail heading="Eminem" [mode]="mode()" [contentKey]="key()" (closed)="closed()">
       <button type="button" data-testid="inside">dedans</button>
     </app-admin-detail>
   `,
 })
 class HostComponent {
-  readonly modal = signal(false);
+  readonly mode = signal<AdminDetailMode>('panel');
+  readonly key = signal(1);
   readonly closed = vi.fn();
 }
 
@@ -43,7 +44,7 @@ describe('AdminDetailComponent', () => {
 
   it('téléphone : se comporte en fenêtre (dialog, aria-modal)', () => {
     const { host, fixture, sheet } = render();
-    host.modal.set(true);
+    host.mode.set('modal');
     fixture.detectChanges();
 
     expect(sheet().getAttribute('role')).toBe('dialog');
@@ -55,6 +56,51 @@ describe('AdminDetailComponent', () => {
 
     expect(sheet().getAttribute('role')).toBe('complementary');
     expect(sheet().getAttribute('aria-modal')).toBeNull();
+  });
+
+  it('dans la page (inline) : une carte sans position fixe ni défilement propre', () => {
+    const { host, fixture, sheet } = render();
+    expect(sheet().className).toContain('fixed');
+    expect(sheet().parentElement!.className).toBe('contents');
+
+    host.mode.set('inline');
+    fixture.detectChanges();
+
+    expect(sheet().parentElement!.className).toContain('block');
+    expect(sheet().className).not.toContain('fixed');
+    expect(sheet().innerHTML).not.toContain('overflow-y-auto');
+    expect(sheet().getAttribute('role')).toBe('complementary');
+  });
+
+  it.each([
+    { cas: 'sortie par le haut de l\'écran', top: -200 },
+    { cas: 'glissée sous le bandeau d\'environnement', top: 20 },
+  ])('dans la page : un autre élément ramène la carte $cas', async ({ top }) => {
+    const { host, fixture, sheet } = render();
+    host.mode.set('inline');
+    await fixture.whenStable();
+    sheet().style.scrollMarginTop = '48px';
+    vi.spyOn(sheet(), 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
+    const scroll = vi.spyOn(sheet(), 'scrollIntoView').mockImplementation(() => undefined);
+
+    host.key.set(2);
+    await fixture.whenStable();
+
+    expect(scroll).toHaveBeenCalledWith({ block: 'start' });
+  });
+
+  it('dans la page : un autre élément laisse en place une carte visible', async () => {
+    const { host, fixture, sheet } = render();
+    host.mode.set('inline');
+    await fixture.whenStable();
+    sheet().style.scrollMarginTop = '48px';
+    vi.spyOn(sheet(), 'getBoundingClientRect').mockReturnValue({ top: 60 } as DOMRect);
+    const scroll = vi.spyOn(sheet(), 'scrollIntoView').mockImplementation(() => undefined);
+
+    host.key.set(2);
+    await fixture.whenStable();
+
+    expect(scroll).not.toHaveBeenCalled();
   });
 
   it('se ferme par la croix, qui fait au moins 44 px, et par Échap', () => {

@@ -71,7 +71,7 @@ import { injectDetailParam } from '../detail/detail-param';
     </section>
 
     @if (selected(); as group) {
-      <app-admin-detail [heading]="group.name" [modal]="!wide()" (closed)="detail.close()">
+      <app-admin-detail [heading]="group.name" [mode]="wide() ? 'panel' : 'modal'" (closed)="detail.close()">
         <app-group-detail [group]="group" [members]="store.selectedMembers()?.members ?? null" [membersStatus]="store.selectedMembers()?.status ?? 'loading'"
           [pending]="store.pendingIds().includes(group.id)" [errorKey]="errorKeyOf(group.id)"
           (renamed)="store.renameGroup(group.id, $event)" (resetNameRequested)="store.resetGroupName(group.id)"

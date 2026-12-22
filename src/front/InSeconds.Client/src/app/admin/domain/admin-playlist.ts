@@ -61,13 +61,19 @@ export interface AdminPoolTrack {
   replacementKind: string | null;
 }
 
+/** Un titre que la playlist ne peut pas jouer (ni extrait, ni version de remplacement) : artiste et titre, rien d'autre. */
+export interface AdminMutedTrack {
+  artist: string;
+  title: string;
+}
+
 /** La fiche d'une playlist : ses compteurs, les morceaux de son défi le plus récent et son pool stocké. */
 export interface AdminPlaylistDetail {
   playlist: AdminPlaylist;
   tracks: readonly AdminChallengeTrack[];
   pool: readonly AdminPoolTrack[];
-  /** Tous les muets sans solution d'une playlist Deezer (lus dans son cache) ; `null` pour les autres origines ou si la lecture a échoué. */
-  silent: readonly { artist: string; title: string }[] | null;
+  /** Tous les muets sans solution, quelle que soit l'origine ; `null` quand la liste d'une playlist Deezer ou Spotify n'est pas en mémoire côté serveur (« Actualiser » la relit). */
+  silent: readonly AdminMutedTrack[] | null;
   /** Le lien public de la playlist d'origine ; `null` pour une playlist faite à la main. */
   originUrl: string | null;
 }

@@ -22,6 +22,14 @@ public interface IPlaylistSource
     Task<PlaylistReading> ReadCachedAsync(string input, int maxTracks, CancellationToken ct) => ReadAsync(input, maxTracks, ct);
 
     /// <summary>
+    /// Ce que le cache garde de cette playlist, **même périmé, sans jamais appeler Deezer ni Spotify et sans rien écrire** : ni date de lecture touchée, ni recherche de
+    /// remplacement mise en file. Pour un écran qui regarde (la fiche de l'admin) ; un joueur passe par <see cref="ReadCachedAsync"/>. <c>null</c> : rien de gardé, ce qui ne
+    /// dit rien de la playlist (piège 16). <paramref name="originReference"/> est l'origine gardée par le défi (<see cref="PlaylistOrigin"/>), <c>null</c> pour une playlist Deezer.
+    /// </summary>
+    /// <param name="maxTracks">La limite de la lecture qui a rempli le cache (celle que <see cref="ReadAsync"/> a reçue).</param>
+    Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct);
+
+    /// <summary>
     /// Relit cette playlist chez Deezer et **remplace** ce que le cache en garde, sans le vider d'abord. <paramref name="force"/> faux : seulement si le cache n'a
     /// rien de valide. Un échec de Deezer ne change rien (piège 16). Par défaut, ne fait rien (une source sans cache).
     /// </summary>

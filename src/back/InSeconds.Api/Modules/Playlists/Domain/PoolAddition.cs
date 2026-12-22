@@ -87,6 +87,16 @@ public sealed class PoolAddition
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..SourceKeyLength].ToLowerInvariant();
     }
 
+    /// <summary>
+    /// Un perdu retrouvé n'est plus perdu : parmi les perdus d'une conversion, ceux qu'aucun ajout ne remplace. <paramref name="retrievedKeys"/> : les
+    /// <see cref="SourceKey"/> du pool, **muets compris** (un retrouvé devenu muet est compté avec les muets du pool, jamais une seconde fois parmi les perdus).
+    /// </summary>
+    public static List<LostTrack> StillLost(IEnumerable<LostTrack> lost, IEnumerable<string> retrievedKeys)
+    {
+        var keys = retrievedKeys.ToHashSet();
+        return [.. lost.Where(l => !keys.Contains(KeyOf(l.Artist, l.Title)))];
+    }
+
     private static string Cut(string text) => text.Length > TextLength ? text[..TextLength] : text;
 }
 

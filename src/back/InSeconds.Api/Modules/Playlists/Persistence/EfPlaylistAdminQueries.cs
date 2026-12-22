@@ -45,7 +45,7 @@ public sealed class EfPlaylistAdminQueries(InSecondsDbContext db) : IPlaylistAdm
             .ToListAsync(ct);
         var pool = await db.Set<PoolAddition>().AsNoTracking().Where(a => a.CreatorId == key.CreatorId && a.PlaylistId == key.PlaylistId)
             .OrderBy(a => a.AddedAt).ThenBy(a => a.DeezerTrackId)
-            .Select(a => new AdminPoolTrack(a.DeezerTrackId, a.Artist, a.Title, a.PreviewState, a.AddedAt, a.PreviewCheckedAt))
+            .Select(a => new AdminPoolTrack(a.DeezerTrackId, a.Artist, a.Title, a.PreviewState, a.AddedAt, a.PreviewCheckedAt, a.SourceKey))
             .ToListAsync(ct);
         return new AdminPlaylistDetail(row, tracks, pool);
     }

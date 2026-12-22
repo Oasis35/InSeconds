@@ -20,7 +20,8 @@ public sealed record AdminChallengeTrack(
     int Position, long DeezerTrackId, string Artist, string Title, SubstitutionKind? Substitution, long? SubstitutedFromTrackId, DateTimeOffset? SilentNotedAt);
 
 /// <summary>Un morceau du pool stocké chez nous (playlist faite à la main, ou morceaux retrouvés d'une playlist Spotify).</summary>
-public sealed record AdminPoolTrack(long DeezerTrackId, string Artist, string Title, PreviewState State, DateTimeOffset AddedAt, DateTimeOffset? CheckedAt);
+/// <param name="SourceKey">L'empreinte du morceau perdu qu'il remplace (<see cref="PoolAddition.KeyOf"/>) ; celle du morceau lui-même pour une playlist faite à la main.</param>
+public sealed record AdminPoolTrack(long DeezerTrackId, string Artist, string Title, PreviewState State, DateTimeOffset AddedAt, DateTimeOffset? CheckedAt, string SourceKey);
 
 public sealed record AdminPlaylistDetail(AdminPlaylistRow Row, IReadOnlyList<AdminChallengeTrack> Tracks, IReadOnlyList<AdminPoolTrack> Pool);
 
