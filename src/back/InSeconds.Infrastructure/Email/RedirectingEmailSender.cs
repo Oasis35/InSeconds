@@ -25,14 +25,20 @@ public sealed class EmailRedirectOptions
 /// </summary>
 public sealed partial class RedirectingEmailSender(IEmailSender inner, IOptions<EmailRedirectOptions> options) : IEmailSender
 {
-    public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+    /// <summary>L'adresse de réponse est retirée (le bandeau la rappelle) : « Répondre » depuis le mail reçu écrirait à un vrai joueur. Les pièces jointes suivent.</summary>
+    public Task SendAsync(EmailMessage message, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(message);
         var redirect = options.Value;
-        return inner.SendAsync(redirect.To, subject, InsertBanner(htmlBody, BuildBanner(redirect.Label, to)), ct);
+        return inner.SendAsync(
+            message with { To = redirect.To, ReplyTo = null, HtmlBody = InsertBanner(message.HtmlBody, BuildBanner(redirect.Label, message.To, message.ReplyTo)) }, ct);
     }
 
-    internal static string BuildBanner(string label, string originalTo) =>
-        $"""<div style="background:#f59e0b;color:#1a1a1a;font-family:Arial,sans-serif;font-size:14px;padding:12px 16px;text-align:center;"><strong>{WebUtility.HtmlEncode(label)}</strong> - environnement de développement. Destinataire d'origine : {WebUtility.HtmlEncode(originalTo)}</div>""";
+    internal static string BuildBanner(string label, string originalTo, string? originalReplyTo = null)
+    {
+        var reply = originalReplyTo is null ? "" : $" Réponse prévue vers : {WebUtility.HtmlEncode(originalReplyTo)}";
+        return $"""<div style="background:#f59e0b;color:#1a1a1a;font-family:Arial,sans-serif;font-size:14px;padding:12px 16px;text-align:center;"><strong>{WebUtility.HtmlEncode(label)}</strong> - environnement de développement. Destinataire d'origine : {WebUtility.HtmlEncode(originalTo)}{reply}</div>""";
+    }
 
     /// <summary>Juste après la balise <c>&lt;body&gt;</c> quand il y en a une, sinon en tête.</summary>
     internal static string InsertBanner(string htmlBody, string banner)
