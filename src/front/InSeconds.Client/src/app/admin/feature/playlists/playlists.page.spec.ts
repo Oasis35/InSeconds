@@ -8,6 +8,7 @@ import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
 import { FakeAdminPlaylistsApi, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from '../../data-access/testing/fake-admin-playlists-api';
 import { AdminPlaylist } from '../../domain/admin-playlist';
+import { fakeDetailRouting } from '../testing/fake-detail-routing';
 import { PlaylistsPage } from './playlists.page';
 
 describe('PlaylistsPage', () => {
@@ -22,24 +23,15 @@ describe('PlaylistsPage', () => {
 
   async function render(options: { playlists?: AdminPlaylist[]; api?: Partial<FakeAdminPlaylistsApi>; wide?: boolean; query?: Record<string, string> } = {}) {
     api = fakeAdminPlaylistsApi({ list: vi.fn(async () => options.playlists ?? [ok, ko, other]), ...options.api });
-    const query = new Map(Object.entries(options.query ?? {}));
-    params$ = new BehaviorSubject(convertToParamMap(options.query ?? {}));
-    router = {
-      navigate: vi.fn(async (_commands: unknown, extras: { queryParams?: Record<string, unknown> }) => {
-        if (extras.queryParams && 'playlist' in extras.queryParams) {
-          const value = extras.queryParams['playlist'];
-          if (value === null) query.delete('playlist'); else query.set('playlist', String(value));
-          params$.next(convertToParamMap(Object.fromEntries(query)));
-        }
-        return true;
-      }),
-    };
-    location = { back: vi.fn(() => { query.delete('playlist'); params$.next(convertToParamMap(Object.fromEntries(query))); }) };
+    const routing = fakeDetailRouting('playlist', options.query ?? {});
+    router = routing.router;
+    location = routing.location;
+    params$ = routing.params$;
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideAdminPlaylistsApiFake(api), { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
         { provide: Router, useValue: router }, { provide: Location, useValue: location },
-        { provide: ActivatedRoute, useValue: { queryParamMap: params$, snapshot: { queryParamMap: convertToParamMap(options.query ?? {}) } } },
+        { provide: ActivatedRoute, useValue: routing.route },
       ],
     });
     const fixture = TestBed.createComponent(PlaylistsPage);
