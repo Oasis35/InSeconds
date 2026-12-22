@@ -24,6 +24,6 @@ export function mutedCsv(tracks: readonly AdminMutedTrack[], headers: AdminMuted
 
 /** Le nom du fichier exporté, tiré du titre de la playlist (l'identifiant si le titre ne donne rien). */
 export function mutedFileName(playlistTitle: string, playlistId: number): string {
-  const slug = normalizeSearch(playlistTitle).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  const slug = normalizeSearch(playlistTitle).split(/[^a-z0-9]/).filter(part => part !== '').join('-').slice(0, 60);
   return `titres-muets-${slug || playlistId}.csv`;
 }
