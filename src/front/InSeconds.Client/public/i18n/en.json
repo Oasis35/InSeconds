@@ -2190,7 +2190,7 @@
       "label": "Playlist link",
       "placeholder": "Deezer or Spotify link",
       "submit": "Play",
-      "preparing": "Finding your playable tracks: {{ done }} / {{ total }}",
+      "preparing": "{{ done }} / {{ total }}",
       "submitting": "Reading…",
       "failed": "The challenge couldn't be created. Try again in a moment.",
       "compose": "Or build it by hand",

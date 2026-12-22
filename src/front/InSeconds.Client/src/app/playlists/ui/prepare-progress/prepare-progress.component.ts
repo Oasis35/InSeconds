@@ -2,19 +2,22 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 
 /**
- * Le premier dépôt d'une playlist : on lit tout, et on cherche une version jouable pour chaque titre sans extrait. Un chiffre (« 120 / 314 »), une fine barre, une phrase
- * qui dit pourquoi on attend. Montré seulement tant que la recherche court.
+ * Le premier dépôt d'une playlist : on lit tout, et on cherche une version jouable pour chaque titre sans extrait. Le bouton « Jouer » devient la barre : « 114 / 314 » sur
+ * un fond qui se remplit d'ambre, à la place du bouton, sans autre texte. Montré seulement tant que la recherche court.
  */
 @Component({
   selector: 'app-prepare-progress',
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-2 text-left', role: 'status', 'data-testid': 'prepare-progress' },
+  host: {
+    class: 'relative flex h-14 w-full items-center justify-center overflow-hidden rounded-(--radius-button) text-[15px] font-bold tabular-nums',
+    style: 'background:var(--bg-surface-2);border:1px solid var(--color-accent-3);color:var(--text-hi)',
+    role: 'status',
+    'data-testid': 'prepare-progress',
+  },
   template: `
-    <span class="text-[15px] tabular-nums" style="color:var(--text-hi)" data-testid="prepare-count">{{ 'playlists.create.preparing' | translate: { done: done(), total: total() } }}</span>
-    <div class="w-full overflow-hidden rounded-full" style="height:6px;background:var(--bg-surface-2);border:1px solid var(--border-medium)" aria-hidden="true">
-      <div class="h-full" style="background:var(--color-accent-3)" [style.width.%]="percent()"></div>
-    </div>
+    <span class="absolute inset-y-0 left-0" style="background:rgb(var(--rgb-accent-3) / 0.35)" aria-hidden="true" [style.width.%]="percent()"></span>
+    <span class="relative" data-testid="prepare-count">{{ 'playlists.create.preparing' | translate: { done: done(), total: total() } }}</span>
   `,
 })
 export class PrepareProgressComponent {

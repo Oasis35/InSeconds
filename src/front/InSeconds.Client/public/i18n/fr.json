@@ -2190,7 +2190,7 @@
       "label": "Lien de la playlist",
       "placeholder": "Lien Deezer ou Spotify",
       "submit": "Jouer",
-      "preparing": "Je cherche tes titres jouables : {{ done }} / {{ total }}",
+      "preparing": "{{ done }} / {{ total }}",
       "submitting": "Lecture…",
       "failed": "Le défi n'a pas pu être créé. Réessaie dans un instant.",
       "compose": "Ou compose-la à la main",

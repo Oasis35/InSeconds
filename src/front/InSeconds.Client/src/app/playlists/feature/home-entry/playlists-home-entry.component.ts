@@ -190,8 +190,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
         }
         @if (preparing(); as progress) {
           <app-prepare-progress [left]="progress.left" [total]="progress.total" />
-        }
-        @if (text().trim() !== '' || busy()) {
+        } @else if (text().trim() !== '' || busy()) {
           <button appButton type="submit" variant="accent" size="lg" [block]="true" [disabled]="busy()" data-testid="playlists-tile-submit">
             {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
           </button>

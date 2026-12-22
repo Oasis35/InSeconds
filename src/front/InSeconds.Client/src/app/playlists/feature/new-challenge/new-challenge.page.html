@@ -75,13 +75,14 @@
           @if (!busy() && error(); as key) {
             <p class="mt-1 text-sm" style="color:var(--text-error)" role="alert" data-testid="new-challenge-error">{{ key | translate }}</p>
           }
-          @if (preparing(); as progress) {
-            <app-prepare-progress class="mt-3" [left]="progress.left" [total]="progress.total" />
-          }
           <div class="mt-3">
-            <button appButton type="submit" size="lg" [block]="true" [disabled]="busy()" data-testid="new-challenge-submit">
-              {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
-            </button>
+            @if (preparing(); as progress) {
+              <app-prepare-progress [left]="progress.left" [total]="progress.total" />
+            } @else {
+              <button appButton type="submit" size="lg" [block]="true" [disabled]="busy()" data-testid="new-challenge-submit">
+                {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
+              </button>
+            }
           </div>
           <p class="mt-1 text-center">
             <button type="button" class="min-h-11 px-3 text-sm underline" style="color:var(--text-light)" data-testid="new-challenge-compose" (click)="composing.set(true)">{{ 'playlists.create.compose' | translate }}</button>
