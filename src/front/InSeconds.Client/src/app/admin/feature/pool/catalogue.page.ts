@@ -120,7 +120,6 @@ const DIALOG_MAX_WIDTH = '26rem';
         [tracks]="pool.pageTracks()"
         [selectedIds]="pool.selectedIds()"
         [wide]="wide()"
-        [openId]="selected()?.id ?? null"
         [sort]="pool.sort()"
         [page]="pool.page()"
         [pages]="pool.pages()"

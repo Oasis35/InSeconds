@@ -5,13 +5,12 @@ import { poolTrack } from '../../../domain/testing/pool-track.fixture';
 import { PoolTrackCardComponent } from './pool-track-card.component';
 
 describe('PoolTrackCardComponent', () => {
-  function render(track: PoolTrack, inputs: { selected?: boolean; opened?: boolean; now?: Date } = {}) {
+  function render(track: PoolTrack, inputs: { selected?: boolean; now?: Date } = {}) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PoolTrackCardComponent);
     fixture.componentRef.setInput('track', track);
     fixture.componentRef.setInput('selected', inputs.selected ?? false);
-    fixture.componentRef.setInput('opened', inputs.opened ?? false);
     if (inputs.now) fixture.componentRef.setInput('now', inputs.now);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -95,8 +94,7 @@ describe('PoolTrackCardComponent', () => {
     expect(element.querySelector('.opacity-60')).not.toBeNull();
   });
 
-  it('marque la carte ouverte et la carte cochée', () => {
-    expect(render(poolTrack(), { opened: true }).element.style.background).toContain('--bg-inactive');
+  it('marque la carte cochée', () => {
     expect(render(poolTrack(), { selected: true }).element.style.background).toContain('--rgb-accent-3');
   });
 });

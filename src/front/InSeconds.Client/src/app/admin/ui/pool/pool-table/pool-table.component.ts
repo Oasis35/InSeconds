@@ -27,10 +27,6 @@ const COLUMNS: readonly Column[] = [
 
 /** Les tris du sélecteur du téléphone (les en-têtes de colonnes n'y sont pas), dans l'ordre des colonnes. */
 const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found'];
-const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
-  artist: 'admin.pool.colArtist', title: 'admin.pool.colTitle', genre: 'admin.pool.colGenre', preview: 'admin.pool.colPreview',
-  status: 'admin.pool.colStatus', found: 'admin.pool.colFound',
-};
 
 /**
  * Le pool et sa pagination, en deux mises en page (`wide`, que la page lit sur `WIDE_SCREEN`) : le tableau sur PC (colonnes triables, case
@@ -146,7 +142,7 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
         </div>
         <ul>
           @for (t of tracks(); track t.id) {
-            <li appPoolTrackCard [track]="t" [selected]="selectedIds().includes(t.id)" [opened]="openId() === t.id" [now]="now()"
+            <li appPoolTrackCard [track]="t" [selected]="selectedIds().includes(t.id)" [now]="now()"
               [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id" [failed]="failedId() === t.id"
               (listen)="listen.emit(t)" (edit)="edit.emit(t)" (delete)="delete.emit(t)" (toggleSelection)="toggleSelection.emit(t.id)" (open)="open.emit(t)"></li>
           }
@@ -192,8 +188,6 @@ export class PoolTableComponent {
   readonly filteredCount = input.required<number>();
   readonly totalCount = input.required<number>();
   readonly loading = input(false);
-  /** Le morceau dont la feuille de détail est ouverte (sa ligne est marquée), `null` : aucun. */
-  readonly openId = input<number | null>(null);
   /** Le morceau dont l'extrait est chargé dans le lecteur de la page (en lecture ou en pause), `null` : aucun. */
   readonly activeId = input<number | null>(null);
   readonly playing = input(false);
@@ -234,12 +228,11 @@ export class PoolTableComponent {
   protected readonly label = trackLabel;
 
   protected columnLabel(column: SortColumn): string {
-    return COLUMN_LABELS[column];
+    return COLUMNS.find(c => c.column === column)!.labelKey;
   }
 
-  /** Le morceau dont la feuille est ouverte, puis les morceaux cochés : un fond chacun. */
+  /** Le fond d'un morceau coché. */
   protected rowBackground(track: PoolTrack): string | null {
-    if (this.openId() === track.id) return 'var(--bg-inactive)';
     return this.selectedIds().includes(track.id) ? 'rgb(var(--rgb-accent-3) / 0.08)' : null;
   }
   protected readonly rateColorOf = rateColor;

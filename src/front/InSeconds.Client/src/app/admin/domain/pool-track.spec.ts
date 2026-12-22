@@ -40,8 +40,8 @@ describe('anyFoundRate et petit effectif', () => {
   it('compte les réponses qui ont trouvé l\'artiste ou le titre, tous modes confondus', () => {
     const track = poolTrack({
       usages: [
-        { mode: 'daily', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 10, foundCount: 6 },
-        { mode: 'autre', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 10, foundCount: 2 },
+        { mode: 'daily', unlockDate: null, answerCount: 10, foundCount: 6 },
+        { mode: 'autre', unlockDate: null, answerCount: 10, foundCount: 2 },
       ],
     });
     expect(anyFoundRate(track)).toBe(40);

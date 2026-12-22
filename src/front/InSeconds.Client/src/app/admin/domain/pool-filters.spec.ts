@@ -9,9 +9,9 @@ import { poolTrack as track } from './testing/pool-track.fixture';
 const filters = (overrides: Partial<PoolFilters>): PoolFilters => ({ ...NO_FILTERS, ...overrides });
 
 describe('filterTracks', () => {
-  const eminem = track({ id: 1, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1, lastUsedDate: '2026-10-07' });
+  const eminem = track({ id: 1, artist: 'Eminem', title: 'Lose Yourself', usageCount: 1 });
   const nicki = track({ id: 2, artist: 'Nicki Minaj', title: 'Starships', preview: 'missing' });
-  const queen = track({ id: 3, artist: 'Queen', title: 'Bohemian Rhapsody', usageCount: 1, lastUsedDate: '2026-10-02', isDisabled: true });
+  const queen = track({ id: 3, artist: 'Queen', title: 'Bohemian Rhapsody', usageCount: 1, isDisabled: true });
   const all = [eminem, nicki, queen];
 
   it('ne filtre rien sans filtre', () => {
@@ -76,9 +76,9 @@ describe('filterTracks', () => {
 });
 
 describe('sortTracks', () => {
-  const a = track({ id: 1, artist: 'Adele', usageCount: 7, lastUsedDate: '2026-07-09', unlockDate: '2026-08-08' });
+  const a = track({ id: 1, artist: 'Adele', usageCount: 7, unlockDate: '2026-08-08' });
   const b = track({ id: 2, artist: 'Beyoncé', usageCount: 0 });
-  const c = track({ id: 3, artist: 'Coldplay', usageCount: 2, lastUsedDate: '2026-10-05', unlockDate: '2026-11-04' });
+  const c = track({ id: 3, artist: 'Coldplay', usageCount: 2, unlockDate: '2026-11-04' });
 
   it('met les morceaux disponibles avant ceux qui ont servi, dans l\'ordre reçu, sans tri', () => {
     expect(sortTracks([c, a, b], null)).toEqual([b, c, a]);
@@ -203,7 +203,7 @@ describe('genres', () => {
 
 describe('taux « Trouvé »', () => {
   const daily = (answerCount: number, foundCount: number) =>
-    ({ mode: 'daily', usageCount: 1, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount, foundCount });
+    ({ mode: 'daily', unlockDate: null, answerCount, foundCount });
   const autre = (answerCount: number, foundCount: number) => ({ ...daily(answerCount, foundCount), mode: 'autre' });
 
   it('tous modes réunis ; vide sans réponse', () => {

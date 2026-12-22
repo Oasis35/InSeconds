@@ -1,13 +1,10 @@
 /** État de l'extrait d'un morceau, tel que le contrôle de Deezer le connaît (`unknown` : jamais contrôlé). */
 export type PreviewState = 'unknown' | 'available' | 'missing';
 
-/** Ce qu'un mode de jeu dit d'un morceau : présent dans `usages` = le mode l'a joué. Les dates sont des jours ISO `yyyy-MM-dd`. */
+/** Ce qu'un mode de jeu dit d'un morceau : présent dans `usages` = le mode l'a joué. La date est un jour ISO `yyyy-MM-dd`. */
 export interface ModeUsage {
   readonly mode: string;
-  readonly usageCount: number;
-  readonly lastUsedDate: string | null;
   readonly unlockDate: string | null;
-  readonly inCurrentChallenge: boolean;
   /** Réponses données sur ce morceau dans ce mode. */
   readonly answerCount: number;
   /** Parmi elles, celles qui ont trouvé l'artiste ou le titre. */
@@ -16,8 +13,8 @@ export interface ModeUsage {
 
 /**
  * Un morceau du pool tel que l'admin le voit. Le pool est commun à tous les modes : `isUsed` vient du back (un mode
- * au moins l'a joué), et `usages` donne ce que chaque mode en a fait (le Daily : dernier jour, apparitions, déblocage,
- * défi du jour).
+ * au moins l'a joué), et `usages` donne ce que chaque mode en a fait (le Daily : déblocage,
+ * réponses).
  */
 export interface PoolTrack {
   readonly id: number;

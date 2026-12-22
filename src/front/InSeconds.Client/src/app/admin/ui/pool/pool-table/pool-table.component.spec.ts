@@ -141,15 +141,6 @@ describe('PoolTableComponent', () => {
       expect(row(0).querySelector('[data-testid="listen-track"]')?.getAttribute('data-state')).toBe('play');
     });
 
-    it('marque la ligne dont le détail est ouvert', () => {
-      const { fixture, row } = render([track({ id: 3 }), track({ id: 4 })]);
-      fixture.componentRef.setInput('openId', 4);
-      fixture.detectChanges();
-
-      expect(row(1).style.background).toContain('--bg-inactive');
-      expect(row(0).style.background).toBe('');
-    });
-
     it('un morceau désactivé est atténué', () => {
       const { row } = render([track({ usageCount: 1, isDisabled: true })]);
 
@@ -160,7 +151,7 @@ describe('PoolTableComponent', () => {
     it('un morceau joué seulement par un autre mode est « utilisé »', () => {
       const { row } = render([track({
         usedByMode: true,
-        usages: [{ mode: 'autre', usageCount: 0, lastUsedDate: null, unlockDate: null, inCurrentChallenge: false, answerCount: 0, foundCount: 0 }],
+        usages: [{ mode: 'autre', unlockDate: null, answerCount: 0, foundCount: 0 }],
       })]);
 
       expect(row().textContent).toContain('admin.pool.used');
@@ -169,7 +160,7 @@ describe('PoolTableComponent', () => {
 
   describe('colonnes', () => {
     it('sélection, actions, artiste, titre, genre, extrait, statut, trouvé (ni « Joué par » ni date)', () => {
-      const { row, element } = render([track({ lastUsedDate: '2026-10-05', unlockDate: '2026-11-04', usageCount: 3 })]);
+      const { row, element } = render([track({ unlockDate: '2026-11-04', usageCount: 3 })]);
 
       const cells = Array.from(row().querySelectorAll('td')).map(td => td.textContent?.trim());
       expect(cells[2]).toBe('Artiste');

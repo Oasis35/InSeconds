@@ -59,8 +59,6 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
 export class PoolTrackCardComponent {
   readonly track = input.required<PoolTrack>();
   readonly selected = input(false);
-  /** Le morceau dont la feuille de détail est ouverte : sa carte est marquée. */
-  readonly opened = input(false);
   /** L'instant d'« aujourd'hui » pour dire depuis combien de jours l'extrait manque : celui de l'affichage, que les tests remplacent. */
   readonly now = input<Date>(new Date());
 
@@ -89,7 +87,6 @@ export class PoolTrackCardComponent {
     return days !== null && days >= 1 ? days : null;
   });
   protected readonly background = computed(() => {
-    if (this.opened()) return 'var(--bg-inactive)';
     return this.selected() ? 'rgb(var(--rgb-accent-3) / 0.08)' : null;
   });
 }

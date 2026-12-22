@@ -400,15 +400,6 @@ describe('CataloguePage', () => {
       expect(element.querySelector('app-admin-detail')).toBeNull();
     });
 
-    it('marque la carte ouverte', async () => {
-      const { element, openDetail } = await render({ wide: false });
-
-      await openDetail('Sabrina Carpenter');
-
-      const cards = Array.from(element.querySelectorAll<HTMLElement>('[data-testid="pool-card"]'));
-      expect(cards.filter(c => c.style.background.includes('--bg-inactive'))).toHaveLength(1);
-    });
-
     it('désactiver un morceau relit le pool, sans rien muter localement', async () => {
       const used = poolTrack({ id: 5, deezerTrackId: 55, usageCount: 2 });
       const { openDetail, detailButton, fixture } = await render({ tracks: [used], wide: false });
