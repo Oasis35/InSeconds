@@ -4,6 +4,7 @@ using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Wolverine;
 using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
@@ -65,7 +66,7 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
             var message = next;
             next = await InScope(sp => ResolveSubstitutionsHandler.Handle(
                 message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(), sp.GetServices<IPlaylistSearchListener>(),
-                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct));
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), NullLogger<ResolveSubstitutions>.Instance, Ct));
             perMessage.Add(_finder.Calls - before);
         }
 
@@ -74,6 +75,36 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
 
     private Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(params long[] ids) =>
         InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().ApplyAsync(ids, Ct));
+
+    private sealed class BrokenListener : IPlaylistSearchListener
+    {
+        public Task SearchEndedAsync(long deezerPlaylistId, CancellationToken ct) => throw new InvalidOperationException("base en panne");
+    }
+
+    private Task<ResolveSubstitutions?> HandleAsync(ResolveSubstitutions message, params IPlaylistSearchListener[] listeners) =>
+        InScope(sp => ResolveSubstitutionsHandler.Handle(
+            message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(), listeners,
+            sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), NullLogger<ResolveSubstitutions>.Instance, Ct));
+
+    [Fact]
+    public async Task UnAbonneQuiEchoue_NeFaitPasEchouerLaRecherche()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.SameIsrc);
+
+        Assert.Null(await HandleAsync(new ResolveSubstitutions([Muet], SubstitutionOrigin.DeezerPlaylist, 7), new BrokenListener()));
+        Assert.Single(await ApplyAsync(100));
+    }
+
+    [Fact]
+    public async Task UneRechercheQuiPlante_NeResteJamaisEnCours()
+    {
+        _finder.OnCall = () => throw new InvalidOperationException("panne");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => HandleAsync(new ResolveSubstitutions([Muet], SubstitutionOrigin.DeezerPlaylist, 7)));
+
+        var activity = _app.Api.Services.GetRequiredService<SubstitutionActivity>();
+        Assert.Equal(SubstitutionSearchState.Idle, activity.StateOf([100]).State);
+    }
 
     [Fact]
     public async Task UnRemplacementTrouve_EstEnregistre_AvecLesMetadonneesDesDeux()
