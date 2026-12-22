@@ -443,8 +443,12 @@ public class SpotifyPlaylistTests
                 ? new Dictionary<long, SubstitutionInfo> { [original] = new(original, replacement, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion, "Artiste", "Version jouable", 7, 200) }
                 : new Dictionary<long, SubstitutionInfo>());
 
-        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) =>
+        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct, long? deezerPlaylistId = null) =>
             Task.FromResult<IReadOnlyList<SubstitutionRequest>>([.. requests]);
+
+        public Task<SubstitutionSearch> PeekSearchAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) => throw new NotSupportedException();
+
+        public SubstitutionsInProgress InProgress() => SubstitutionsInProgress.None;
 
         public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 

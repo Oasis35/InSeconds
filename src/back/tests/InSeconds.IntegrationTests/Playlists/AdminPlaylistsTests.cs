@@ -315,6 +315,8 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal("Morceau 2", Assert.Single(detail.Silent!).Title);
         Assert.Null(detail.OriginUrl);
+        // Deux muets : l'un remplacé, l'autre jamais cherché (aucune recherche en cours).
+        Assert.Equal(new AdminSilentSearchResponse(1, 0, 1, "idle", null), detail.Search);
     }
 
     [Fact]
@@ -333,6 +335,8 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{row.Id}", Ct))!;
 
         Assert.Equal(["Chanson 11", "Morceau 502"], detail.Silent!.Select(t => t.Title));
+        // Les morceaux jamais retrouvés n'ont pas d'identifiant Deezer : pas de suivi de recherche pour une playlist Spotify.
+        Assert.Null(detail.Search);
         Assert.Equal(row.Silent, detail.Silent!.Count);
     }
 

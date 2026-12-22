@@ -42,6 +42,12 @@ describe('PlaylistRowComponent', () => {
     expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(false);
   });
 
+  it.each(['gone', 'down'])('le « i » reste sur une playlist à réparer (%s) : c\'est de là qu\'un problème se signale', state => {
+    const { el } = render({ announced: 45, seen: 12, info: true, state });
+
+    expect(el.querySelector('[data-testid="row-info"]')).not.toBeNull();
+  });
+
   it('montre la pastille des nouveaux titres, au singulier et au pluriel', () => {
     const { fixture, el } = render({ seen: 10, fresh: 12 });
 

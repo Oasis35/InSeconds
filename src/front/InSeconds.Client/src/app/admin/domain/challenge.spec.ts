@@ -1,6 +1,6 @@
 import {
   ChallengePlayer, ChallengeStats, accountPlayerCount, completeMonths, guestPlayerCount, mergeChallenges, availableMonths, chipColors, formatMonth, inMonth, monthOf, playerLabel,
-  rateColor, resolveMonth, shortId, statusDotColor, statusLabelKey, neighbourMonth,
+  rateColor, resolveMonth, shortId, statusDotColor, statusLabelKey, neighbourMonth, monthsByYear,
 } from './challenge';
 
 const player = (overrides: Partial<ChallengePlayer> = {}): ChallengePlayer =>
@@ -63,6 +63,14 @@ describe('challenge (domaine)', () => {
     expect(neighbourMonth(months, '2026-11', 1)).toBeNull();
     expect(neighbourMonth(months, '2026-08', -1)).toBeNull();
     expect(neighbourMonth(months, '2026-09', 1)).toBeNull();
+  });
+
+  it('range les mois par année, du plus ancien au plus récent, avec leur nom court', () => {
+    expect(monthsByYear(['2027-01', '2026-10', '2026-09'], 'en')).toEqual([
+      { year: '2026', months: [{ key: '2026-09', name: 'Sep' }, { key: '2026-10', name: 'Oct' }] },
+      { year: '2027', months: [{ key: '2027-01', name: 'Jan' }] },
+    ]);
+    expect(monthsByYear([], 'fr')).toEqual([]);
   });
 
   it('compte les joueurs du défi qui ont un compte', () => {

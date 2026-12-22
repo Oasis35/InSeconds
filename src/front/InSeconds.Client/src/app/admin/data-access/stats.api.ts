@@ -6,7 +6,7 @@ import { PlayerBreakdown } from '../domain/dashboard';
 import { CohortRow, Stats, StatsDay } from '../domain/stats';
 
 /**
- * Adaptateur des pages Audience et Jeu de l'admin : les statistiques de la période (module Daily) et les joueurs connus (module Players).
+ * Adaptateur de la page Audience de l'admin : les statistiques de la période (module Daily) et les joueurs connus (module Players).
  * Rend des types du domaine, jours en texte `aaaa-mm-jj`.
  */
 @Injectable()

@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { AdminPlaylistDetail, AdminRefreshRun } from '../../../domain/admin-playlist';
 import { adminPlaylist, adminPlaylistDetail } from '../../../data-access/testing/fake-admin-playlists-api';
 import { renderHost } from '../../testing/host';
@@ -6,7 +7,7 @@ import { PlaylistDetailComponent } from './playlist-detail.component';
 
 @Component({
   imports: [PlaylistDetailComponent],
-  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [list]="list()" (listChosen)="list.set($event)" [history]="history()" (reloadRequested)="reloads = reloads + 1" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
+  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [list]="list()" (listChosen)="list.set($event)" [history]="history()" (reloadRequested)="reloads = reloads + 1" (pollRequested)="polls = polls + 1" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
 })
 class HostComponent {
   detail = signal<AdminPlaylistDetail | null>(null);
@@ -15,6 +16,7 @@ class HostComponent {
   list = signal<string | null>(null);
   history = signal<readonly AdminRefreshRun[] | null>(null);
   reloads = 0;
+  polls = 0;
   errorKey = signal<string | null>(null);
   retries = 0;
   historyLoads = 0;
@@ -172,6 +174,75 @@ describe('PlaylistDetailComponent', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('synchronisation des muets', () => {
+    const running = adminPlaylistDetail({
+      playlist: adminPlaylist({ silent: 3, searching: true }), search: { replaced: 1, withoutVersion: 0, left: 3, state: 'running', since: '2026-12-22T09:00:00Z' },
+    });
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('la carte est sur la fiche seulement quand il y a une recherche à suivre', () => {
+      expect(render(running).find('silent-sync')).not.toBeNull();
+      TestBed.resetTestingModule();
+      expect(render().find('silent-sync')).toBeNull();
+    });
+
+    it('pendant la recherche, les muets ne se lisent pas en rouge', () => {
+      const silentCount = (detail: AdminPlaylistDetail) => render(detail).element.querySelectorAll<HTMLElement>('[data-testid="detail-counters"] b')[2].style.color;
+      expect(silentCount(running)).toBe('');
+      TestBed.resetTestingModule();
+      expect(silentCount(adminPlaylistDetail({ playlist: adminPlaylist({ silent: 3 }) }))).toBe('var(--color-fail)');
+    });
+
+    it('la fiche se relit toutes les 4 s tant que la recherche tourne, puis s\'arrête', () => {
+      const { host, fixture } = render(running);
+      vi.advanceTimersByTime(8_000);
+      expect(host.polls).toBe(2);
+
+      host.detail.set({ ...running, search: { ...running.search!, left: 0, state: 'done' } });
+      fixture.detectChanges();
+      vi.advanceTimersByTime(20_000);
+      expect(host.polls).toBe(2);
+    });
+
+    it('une recherche arrêtée puis relancée : la fiche se relit encore trois fois tant qu\'elle ne repart pas', () => {
+      const { host, fixture } = render({ ...running, search: { ...running.search!, state: 'stalled' } });
+      host.queued.set(true);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(6_000);
+      expect(host.reloads).toBe(1);
+      host.queued.set(false);
+      for (let i = 0; i < 6; i++) {
+        fixture.detectChanges();
+        vi.advanceTimersByTime(10_000);
+      }
+      expect(host.polls).toBe(3);
+    });
+
+    it('onglet caché ou fiche fermée : plus aucune relecture', () => {
+      const { host, fixture } = render(running);
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      fixture.detectChanges();
+      vi.advanceTimersByTime(20_000);
+      expect(host.polls).toBe(0);
+
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      fixture.detectChanges();
+      vi.advanceTimersByTime(4_000);
+      expect(host.polls).toBe(1);
+
+      fixture.destroy();
+      vi.advanceTimersByTime(20_000);
+      expect(host.polls).toBe(1);
+    });
   });
 
   it('« Actualiser » émet la relance, se grise pendant qu\'elle court, et montre son refus', () => {

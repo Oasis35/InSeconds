@@ -2,23 +2,26 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { flushMicrotasks } from '../../../core/testing/settle';
+import { ModalService } from '../../../ui/modal/modal.service';
 import { FakePlaylistsApi, provideFakePlaylistsApi } from '../../data-access/testing/fake-playlists-api';
+import { ReportSheetComponent } from '../report-sheet/report-sheet.component';
 import { PlaylistInfoSheetComponent } from './playlist-info-sheet.component';
 
 describe('PlaylistInfoSheetComponent', () => {
   async function render(api = new FakePlaylistsApi()) {
     const close = vi.fn();
+    const openSheet = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideFakePlaylistsApi(api), { provide: DIALOG_DATA, useValue: { code: 'C1', title: 'Road trip', seen: '12', all: false } },
-        { provide: DialogRef, useValue: { close } },
+        { provide: DialogRef, useValue: { close } }, { provide: ModalService, useValue: { openSheet } },
       ],
     });
     const fixture = TestBed.createComponent(PlaylistInfoSheetComponent);
     fixture.detectChanges();
     await flushMicrotasks();
     fixture.detectChanges();
-    return { el: fixture.nativeElement as HTMLElement, close };
+    return { el: fixture.nativeElement as HTMLElement, close, openSheet };
   }
 
   it('dit le texte et se ferme sur « Fermer »', async () => {
@@ -28,6 +31,15 @@ describe('PlaylistInfoSheetComponent', () => {
     expect(el.querySelector('[data-testid="info-body"]')).not.toBeNull();
     el.querySelector<HTMLButtonElement>('[data-testid="info-close"]')!.click();
     expect(close).toHaveBeenCalled();
+  });
+
+  it('« Signaler un problème » ouvre son panneau sur cette playlist, par-dessus : le « i » reste', async () => {
+    const { el, close, openSheet } = await render();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="info-report"]')!.click();
+
+    expect(openSheet).toHaveBeenCalledWith(ReportSheetComponent, expect.objectContaining({ data: { code: 'C1' } }));
+    expect(close).not.toHaveBeenCalled();
   });
 
   it('montre dessous les titres indisponibles de cette playlist ; une lecture en échec garde le reste', async () => {

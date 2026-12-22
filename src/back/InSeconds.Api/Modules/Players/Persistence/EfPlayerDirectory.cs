@@ -10,6 +10,9 @@ public sealed class EfPlayerDirectory(InSecondsDbContext db) : IPlayerDirectory
     public Task<bool> HasAccountAsync(Guid playerId, CancellationToken ct) =>
         db.Set<Account>().AnyAsync(a => a.PlayerId == playerId, ct);
 
+    public Task<AccountContact?> FindContactAsync(Guid playerId, CancellationToken ct) =>
+        db.Set<Account>().AsNoTracking().Where(a => a.PlayerId == playerId).Select(a => new AccountContact(a.Pseudo, a.Email)).SingleOrDefaultAsync(ct);
+
     public Task<bool> ExistsAsync(Guid playerId, CancellationToken ct) =>
         db.Set<Player>().AsNoTracking().AnyAsync(p => p.Id == playerId, ct);
 

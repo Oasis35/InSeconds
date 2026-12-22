@@ -113,6 +113,22 @@ export function formatMonth(month: string, locale: string): string {
   return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }
 
+/** Une année de la grille des mois : ses mois, avec leur nom court (« oct. ») dans la langue de l'admin. */
+export interface YearMonths {
+  readonly year: string;
+  readonly months: readonly { readonly key: string; readonly name: string }[];
+}
+
+/** Les mois `aaaa-mm` rangés par année, du plus ancien au plus récent. */
+export function monthsByYear(months: readonly string[], locale: string): YearMonths[] {
+  const names = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+  const sorted = [...months].sort((a, b) => a.localeCompare(b));
+  return [...new Set(sorted.map(key => key.slice(0, 4)))].map(year => ({
+    year,
+    months: sorted.filter(key => key.startsWith(year)).map(key => ({ key, name: names.format(new Date(`${key}-01T12:00:00Z`)) })),
+  }));
+}
+
 /** Les mois qui ont au moins un défi, du plus récent au plus ancien, sans doublon. */
 export function availableMonths(...lists: readonly (readonly { readonly date: string }[])[]): string[] {
   const months = new Set(lists.flatMap(list => list.map(item => monthOf(item.date))));

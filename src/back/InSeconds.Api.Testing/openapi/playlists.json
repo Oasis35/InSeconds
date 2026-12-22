@@ -2119,6 +2119,99 @@
         }
       }
     },
+    "/api/playlists/{code}/report": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "reportPlaylistProblem",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportPlaylistProblem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/{code}/unavailable": {
       "get": {
         "tags": [
@@ -2267,7 +2360,8 @@
           "tracks",
           "pool",
           "silent",
-          "originUrl"
+          "originUrl",
+          "search"
         ],
         "type": "object",
         "properties": {
@@ -2299,6 +2393,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "search": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminSilentSearchResponse"
+              }
             ]
           }
         }
@@ -2339,6 +2443,7 @@
           "nextCheckAt",
           "gone",
           "stale",
+          "searching",
           "problem"
         ],
         "type": "object",
@@ -2437,6 +2542,9 @@
             "type": "boolean"
           },
           "stale": {
+            "type": "boolean"
+          },
+          "searching": {
             "type": "boolean"
           },
           "problem": {
@@ -2627,6 +2735,40 @@
           "changedTracks": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AdminSilentSearchResponse": {
+        "required": [
+          "replaced",
+          "withoutVersion",
+          "left",
+          "state",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "replaced": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "withoutVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "since": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -3607,6 +3749,44 @@
           }
         }
       },
+      "ReportClient": {
+        "type": "object",
+        "properties": {
+          "appVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "device": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReportPlaylistProblem": {
+        "required": [
+          "message",
+          "client"
+        ],
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ReportClient"
+          }
+        }
+      },
       "RequestPlaylistHint": {
         "required": [
           "position"
@@ -3930,6 +4110,9 @@
     },
     {
       "name": "PreparePlaylistEndpoint"
+    },
+    {
+      "name": "ReportPlaylistProblemEndpoint"
     },
     {
       "name": "GetUnavailablePlaylistTracksEndpoint"
