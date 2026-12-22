@@ -75,7 +75,8 @@ Appliquées chaque nuit par `players-purge-expired-tokens` :
 | Compte sans visite | 3 ans, puis effacé avec son historique (jamais un admin, sans email de prévenance) |
 | Invité | jamais effacé ; il n'a ni pseudo ni email et devient anonyme une fois ses appareils supprimés (91 jours après sa dernière visite) |
 | Défi sur playlist (et ses parties) | 90 jours après sa dernière partie, sinon après sa création (`Playlists:PurgeAfterDays`, de 30 à 365 jours, tâche `playlists-purge-challenges`, 3 h 40 UTC) ; avant, jusqu'à l'effacement du compte du créateur ou du joueur |
-| Mail d'un signalement (« Signaler un problème ») | un an au plus dans la boîte de l'éditeur, supprimé à la main (aucune tâche ne le fait) ; rien en base |
+| Mail d'un signalement (« Signaler un problème ») | un an au plus dans la boîte de l'éditeur (contact@inseconds.cc, lue dans Gmail), supprimé à la main (aucune tâche ne le fait) ; rien en base |
+| Journal des envois chez Brevo (destinataire, objet, date, état) | un mois au plus, sans aperçu du contenu : réglage du compte Brevo (Settings > Transactional emails > Retention rules, 1 mois et « Never store previews »), rien dans le code. **Le défaut de Brevo est une conservation sans limite** : à reposer si le compte change |
 | Réponse tapée par le joueur | jamais stockée (seule la correction est gardée) ; l'index des suggestions ne garde que des résultats de Deezer, jamais la saisie |
 
 ## Staging
