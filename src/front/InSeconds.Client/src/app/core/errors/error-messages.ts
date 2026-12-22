@@ -109,6 +109,8 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'playlists.group_challenge_active': 'errors.playlists.group_challenge_active',
   'playlists.group_challenge_not_found': 'errors.playlists.group_challenge_not_found',
   'playlists.invalid_answer': 'errors.playlists.invalid_answer',
+  'playlists.refresh_too_soon': 'errors.playlists.refresh_too_soon',
+  'playlists.refresh_busy': 'errors.playlists.refresh_busy',
   'playlists.deezer_unavailable': 'errors.playlists.deezer_unavailable',
   'playlists.spotify_unavailable': 'errors.playlists.spotify_unavailable',
   'playlists.not_a_spotify_playlist': 'errors.playlists.not_a_spotify_playlist',

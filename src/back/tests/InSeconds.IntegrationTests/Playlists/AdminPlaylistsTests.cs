@@ -255,4 +255,73 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.DoesNotContain(created.Code, body, StringComparison.Ordinal);
         Assert.DoesNotContain(created.Code, list, StringComparison.Ordinal);
     }
+
+    private async Task WaitForAsync(Func<Task<bool>> condition)
+    {
+        for (var i = 0; i < 200 && !await condition(); i++)
+        {
+            _game.Time.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.True(await condition(), "La vérification n'a pas eu lieu à temps.");
+    }
+
+    [Fact]
+    public async Task Actualiser_RelanceLaVerificationDeCetteSeulePlaylist_SansAttendreSonEcheance()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice, 12);
+        var id = (await ListAsync()).Single().Id;
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        var before = await _game.Api.ScalarAsync<long>("SELECT (extract(epoch from checked_at) * 1000)::bigint FROM playlists.playlist_sources");
+        _source.Check = new PlaylistCheck.Found(14);
+        var checksBefore = _source.Checked.Count;
+
+        var response = await _game.App.Admin().PostAsync($"/api/admin/playlists/{id}/refresh", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        await WaitForAsync(async () => await _game.Api.ScalarAsync<long>("SELECT (extract(epoch from checked_at) * 1000)::bigint FROM playlists.playlist_sources") > before);
+        Assert.Equal(checksBefore + 1, _source.Checked.Count);
+        Assert.Equal(14, (await ListAsync()).Single().Announced);
+    }
+
+    [Fact]
+    public async Task Actualiser_UneSecondeFoisTropVite_EstRefusee()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice, 12);
+        var id = (await ListAsync()).Single().Id;
+
+        // La playlist vient d'être vérifiée (à la création) : 429 tant que la pause de 5 minutes n'est pas passée.
+        var response = await _game.App.Admin().PostAsync($"/api/admin/playlists/{id}/refresh", null, Ct);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Contains("playlists.refresh_too_soon", await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Actualiser_PlaylistInconnue_404_EtJoueurOrdinaire_403()
+    {
+        var alice = await NewTesterAsync("Alice");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _game.App.Admin().PostAsync("/api/admin/playlists/999/refresh", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await alice.Client.PostAsync("/api/admin/playlists/1/refresh", null, Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Actualiser_PlaylistFaiteALaMain_RelitLesExtraitsDeSonPool()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateHandMadeAsync(alice, 6);
+        var id = (await ListAsync()).Single().Id;
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_pool_additions SET preview_checked_at = now() - interval '10 minutes'");
+        var before = await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_pool_additions WHERE preview_checked_at < now() - interval '5 minutes'");
+
+        var response = await _game.App.Admin().PostAsync($"/api/admin/playlists/{id}/refresh", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.True(before > 0);
+        await WaitForAsync(async () => await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_pool_additions WHERE preview_checked_at < now() - interval '5 minutes'") == 0);
+    }
 }

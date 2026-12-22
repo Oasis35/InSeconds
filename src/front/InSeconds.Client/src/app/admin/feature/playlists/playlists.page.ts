@@ -101,7 +101,7 @@ import { injectDetailParam } from '../detail/detail-param';
 
     @if (selected(); as playlist) {
       <app-admin-detail [heading]="playlist.title" [modal]="!wide()" (closed)="detail.close()">
-        <app-playlist-detail [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" (retry)="store.reloadDetail()" />
+        <app-playlist-detail [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" />
       </app-admin-detail>
     }
   `,
@@ -134,6 +134,11 @@ export class PlaylistsPage {
     return error ? errorMessageKey(error.code) : null;
   });
 
+  protected readonly refreshErrorKey = computed(() => {
+    const error = this.store.selectedDetail()?.refreshError;
+    return error ? errorMessageKey(error.code) : null;
+  });
+
   constructor() {
     // La fiche se lit pour la playlist de l'adresse ; la feuille fermée (ou un lien périmé) la remet à zéro.
     effect(() => {
@@ -146,6 +151,12 @@ export class PlaylistsPage {
       if (this.store.isFulfilled() && this.detail.value() !== null && this.selected() === null) untracked(() => this.detail.close());
     });
 
+    void this.store.load();
+  }
+
+  /** Quelques secondes après « Actualiser » : la fiche et la liste se relisent pour montrer ce que la vérification a trouvé. */
+  protected reloadAfterRefresh(): void {
+    void this.store.reloadDetail();
     void this.store.load();
   }
 

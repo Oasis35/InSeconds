@@ -61,4 +61,27 @@ describe('AdminPlaylistsStore', () => {
     expect(store.selectedDetail()?.status).toBe('idle');
     expect(store.selectedDetail()?.detail).not.toBeNull();
   });
+
+  it('« Actualiser » relance la playlist ouverte et annonce la mise à jour', async () => {
+    const store = create();
+    await store.show(1);
+    await store.refresh();
+    expect(api.refresh).toHaveBeenCalledWith(1);
+    expect(store.selectedDetail()?.refreshQueued).toBe(true);
+    expect(store.selectedDetail()?.refreshError).toBeNull();
+  });
+
+  it('un refus de la relance (trop tôt) se garde, sans rien annoncer', async () => {
+    const store = create({ refresh: vi.fn().mockRejectedValue(problem(429, 'playlists.refresh_too_soon')) });
+    await store.show(1);
+    await store.refresh();
+    expect(store.selectedDetail()?.refreshQueued).toBe(false);
+    expect(store.selectedDetail()?.refreshError?.code).toBe('playlists.refresh_too_soon');
+  });
+
+  it('rien à relancer sans fiche ouverte', async () => {
+    const store = create();
+    await store.refresh();
+    expect(api.refresh).not.toHaveBeenCalled();
+  });
 });

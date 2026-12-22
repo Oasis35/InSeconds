@@ -2,6 +2,7 @@ using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Wolverine;
 using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
@@ -144,4 +145,102 @@ public static class GetAdminPlaylistEndpoint
     }
 
     private static string? KindName(SubstitutionKind? kind) => kind switch { SubstitutionKind.SameIsrc => "same_isrc", SubstitutionKind.CloseVersion => "close_version", _ => null };
+}
+
+/// <summary>L'issue d'une demande de relance d'admin.</summary>
+public enum AdminRefreshOutcome { NotFound, TooSoon, Busy, Queued }
+
+public sealed record AdminRefreshLoaded(AdminRefreshOutcome Outcome, IReadOnlyList<RefreshPlaylistSource> Messages);
+
+public static class RefreshAdminPlaylistEndpoint
+{
+    /// <summary>La pause entre deux relances d'une même playlist : la dernière vérification **aboutie** (une source qui n'a pas répondu ne compte pas) doit dater de plus que cela.</summary>
+    public static readonly TimeSpan MinInterval = TimeSpan.FromMinutes(5);
+
+    public static async Task<AdminRefreshLoaded> LoadAsync(
+        int id, IPlaylistAdminQueries queries, IChallengeStore challenges, IPlaylistSourceStore sources, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog,
+        TimeProvider time, CancellationToken ct)
+    {
+        var detail = await queries.FindAsync(id, ct);
+        if (detail is null)
+            return new AdminRefreshLoaded(AdminRefreshOutcome.NotFound, []);
+        var row = detail.Row;
+        var now = time.GetUtcNow();
+        var notAfter = now - MinInterval;
+        var origin = (await challenges.PlaylistsOfCreatorAsync(row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == row.PlaylistId)?.OriginReference;
+
+        var wantsSource = row.Kind is "deezer" or "spotify";
+        var wantsPool = row.Kind is "hand" or "spotify";
+        if (wantsSource && (await sources.FindAsync([row.PlaylistId], ct)).GetValueOrDefault(row.PlaylistId) is { } known && known.CheckedAt > notAfter)
+            return new AdminRefreshLoaded(AdminRefreshOutcome.TooSoon, []);
+        if (!wantsSource && detail.Pool.Max(p => p.CheckedAt) > notAfter)
+            return new AdminRefreshLoaded(AdminRefreshOutcome.TooSoon, []);
+
+        var reserved = backlog.TryReserve(wantsSource && wantsPool ? 2 : 1, rules.RefreshQueueMax);
+        var needed = wantsSource && wantsPool ? 2 : 1;
+        if (reserved < needed)
+        {
+            backlog.Release(reserved);
+            return new AdminRefreshLoaded(AdminRefreshOutcome.Busy, []);
+        }
+
+        List<RefreshPlaylistSource> messages = [];
+        try
+        {
+            if (wantsSource)
+            {
+                if (await sources.ForceClaimAsync(row.PlaylistId, now, notAfter, ct))
+                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Warm: row.Kind == "deezer", OriginReference: origin));
+                else
+                {
+                    backlog.Release(reserved);
+                    return new AdminRefreshLoaded(AdminRefreshOutcome.TooSoon, []);
+                }
+            }
+
+            if (wantsPool)
+            {
+                // Tous les morceaux du pool, sans attendre qu'ils soient périmés.
+                var ids = await pool.ClaimPreviewChecksAsync(row.CreatorId, row.PlaylistId, now.AddMinutes(1), now, ct);
+                if (ids.Count > 0)
+                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Pool: new PoolPreviewCheck(row.CreatorId, ids, row.Kind == "spotify" ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.HandMade)));
+            }
+        }
+        catch
+        {
+            backlog.Release(reserved);
+            throw;
+        }
+
+        // Les places réservées en trop (un pool vide) sont rendues.
+        backlog.Release(reserved - messages.Count);
+        // Un pool sans morceau à vérifier : rien à faire, la demande n'est pas un échec.
+        return new AdminRefreshLoaded(AdminRefreshOutcome.Queued, messages);
+    }
+
+    public static ProblemDetails Validate(AdminRefreshLoaded loaded) => loaded.Outcome switch
+    {
+        AdminRefreshOutcome.NotFound => PlaylistsProblems.ChallengeNotFound(),
+        AdminRefreshOutcome.TooSoon => PlaylistsProblems.RefreshTooSoon(),
+        AdminRefreshOutcome.Busy => PlaylistsProblems.RefreshBusy(),
+        _ => WolverineContinue.NoProblems,
+    };
+
+    /// <summary>
+    /// <c>POST /api/admin/playlists/{id}/refresh</c> : relance, sans attendre sa prochaine échéance, la vérification de cette seule playlist (sa source Deezer ou Spotify, et
+    /// les extraits de son pool s'il en a un). Ne change rien d'autre : les remplacements ne se pilotent pas. Mise en file, le résultat se voit à la relecture de la fiche. 404
+    /// <c>playlists.challenge_not_found</c>, 429 <c>playlists.refresh_too_soon</c> (vérifiée il y a moins de 5 minutes), 503 <c>playlists.refresh_busy</c> (file pleine).
+    /// </summary>
+    [WolverinePost("/api/admin/playlists/{id}/refresh", OperationId = "refreshAdminPlaylist")]
+    [EmptyResponse]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public static OutgoingMessages Post([NotBody] AdminRefreshLoaded loaded)
+    {
+        var messages = new OutgoingMessages();
+        foreach (var message in loaded.Messages)
+            messages.Add(message);
+        return messages;
+    }
 }

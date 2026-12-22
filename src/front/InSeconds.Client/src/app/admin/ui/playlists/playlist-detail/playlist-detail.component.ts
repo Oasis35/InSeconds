@@ -1,17 +1,20 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ButtonComponent } from '../../../../ui/button/button.component';
 import { AdminPlaylistDetail } from '../../../domain/admin-playlist';
 import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.component';
 
+/** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
+const RELOAD_DELAY_MS = 6000;
+
 /**
  * La fiche d'une playlist dans la feuille de détail : le déposant, les dates de vérification, les compteurs, les morceaux du défi le plus récent avec leur état
- * (jouable, muet, remplacé) et, pour une playlist faite à la main ou convertie, son pool avec la version jouable de chaque muet qui en a une. Lecture seule :
- * rien à modifier. Ni code de lien, ni pochette, ni audio.
+ * (jouable, muet, remplacé) et, pour une playlist faite à la main ou convertie, son pool avec la version jouable de chaque muet qui en a une. Seule action : « Actualiser » relance la vérification, rien ne se modifie. Ni code de lien, ni pochette, ni audio.
  */
 @Component({
   selector: 'app-playlist-detail',
-  imports: [DatePipe, TranslatePipe, AdminLoadErrorComponent],
+  imports: [DatePipe, TranslatePipe, ButtonComponent, AdminLoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4', 'data-testid': 'admin-playlist-detail' },
   template: `
@@ -42,6 +45,14 @@ import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.compo
             <small style="color:var(--text-muted)">{{ 'admin.playlists.detail.' + counter.key | translate }}</small>
           </div>
         }
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <button type="button" appButton variant="neutral" size="sm" data-testid="detail-refresh" [disabled]="refreshing()" (click)="refresh.emit()">
+          {{ (refreshing() ? 'admin.playlists.detail.refreshing' : 'admin.playlists.detail.refresh') | translate }}
+        </button>
+        @if (refreshQueued()) { <p class="text-xs" style="color:var(--text-muted)" role="status" data-testid="detail-refresh-queued">{{ 'admin.playlists.detail.refreshQueued' | translate }}</p> }
+        @if (refreshErrorKey(); as key) { <p class="text-xs" style="color:var(--color-fail)" role="alert" data-testid="detail-refresh-error">{{ key | translate }}</p> }
       </div>
 
       <section class="flex flex-col gap-1">
@@ -94,14 +105,31 @@ export class PlaylistDetailComponent {
   readonly errorKey = input<string | null>(null);
   readonly traceId = input<string | null>(null);
   readonly retry = output();
+  /** Une relance est en cours. */
+  readonly refreshing = input(false);
+  readonly refreshErrorKey = input<string | null>(null);
+  /** La relance a été prise : un message annonce la mise à jour. */
+  readonly refreshQueued = input(false);
+  /** « Actualiser » : relancer la vérification de cette playlist. */
+  readonly refresh = output();
+  /** Quelques secondes après une relance prise : la page relit la fiche. */
+  readonly reloadRequested = output();
 
-  /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge. */
+  constructor() {
+    effect(onCleanup => {
+      if (!this.refreshQueued()) return;
+      const timer = setTimeout(() => this.reloadRequested.emit(), RELOAD_DELAY_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
   /** La couleur de l'état d'un morceau : muet en rouge, remplacé en jaune, le reste en sourdine. */
   protected tone(state: string): string {
     if (state === 'silent') return 'var(--color-fail)';
     return state === 'replaced' ? 'var(--color-warn)' : 'var(--text-muted)';
   }
 
+  /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge. */
   protected counters(p: AdminPlaylistDetail['playlist']): readonly { key: string; value: number | null; alert: boolean }[] {
     return [
       { key: 'announced', value: p.announced, alert: false },
