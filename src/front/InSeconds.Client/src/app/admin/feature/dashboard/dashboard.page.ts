@@ -38,7 +38,7 @@ const CHART_DIALOG_MAX_WIDTH = '22.5rem';
  * - Le détail du défi du jour : sur PC, une colonne à droite (la répartition des scores, les joueurs du jour, puis les morceaux du plus dur
  *   au plus facile) ; sur téléphone, dans la carte (les joueurs, puis les morceaux, repliés ; pas de répartition).
  * - L'activité des 30 derniers jours (graphique de `ui/charts` ; un clic sur une barre change de jour). « Demain » est dans le rail de Système.
- *   Les totaux des joueurs sont dans Audience, le tableau des défis du mois dans Jeu (un toucher sur une ligne y ouvre ce jour).
+ *   Les totaux des joueurs sont dans Audience, le tableau des défis du mois dans Historique (un toucher sur une ligne y ouvre ce jour).
  * Le jour affiché vit dans l'adresse (`?jour=2026-11-03`, absent pour aujourd'hui) : en changer empile l'adresse, Retour revient au jour d'avant.
  */
 @Component({

@@ -72,7 +72,7 @@ describe('rail de l\'admin', () => {
   it('le logo puis les pages des trois domaines, la page ouverte allumée', () => {
     const { hrefs, lit } = render(AdminRailComponent, { activeDomain: 'communaute', page: 'groupes', counts: { candidates: null } });
 
-    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/jeu', '/admin/systeme', '/admin/reglages', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
+    expect(hrefs).toEqual(['/', '/admin/dashboard', '/admin/historique', '/admin/systeme', '/admin/reglages', '/admin/a-valider', '/admin/catalogue', '/admin/themes', '/admin/sources', '/admin/playlists', '/admin/joueurs', '/admin/audience', '/admin/groupes']);
     expect(lit).toEqual(['/admin/groupes']);
   });
 

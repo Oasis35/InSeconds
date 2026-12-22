@@ -1,6 +1,6 @@
 // Les jours sont des textes `aaaa-mm-jj` (jour UTC), comme dans `dashboard.ts`.
 
-/** Une ligne des pages Audience et Jeu : un groupe de joueurs (une source d'arrivée, une classe d'appareil, ou tous) et ses retours. */
+/** Une ligne de la page Audience : un groupe de joueurs (une source d'arrivée, une classe d'appareil, ou tous) et ses retours. */
 export interface CohortRow {
   /** La source (`instagram`, un domaine…), la classe d'appareil (`phone`, `tablet`, `desktop`), `unknown`, ou `all`. */
   key: string;
@@ -14,7 +14,7 @@ export interface CohortRow {
 
 /**
  * L'activité d'un jour : les parties par issue, les joueurs (une partie chacun) et, parmi eux, ceux dont c'est la toute première partie.
- * Ce qui n'est ni terminé, ni abandonné, ni expiré est **en cours** (`pendingParts`).
+ * Ce qui n'est ni terminé, ni abandonné, ni expiré est en cours.
  */
 export interface StatsDay {
   day: string;
@@ -72,21 +72,6 @@ export function day7Rate(row: CohortRow): number | null {
   return percentOf(row.day7Returned, row.day7Eligible);
 }
 
-/** Les parties d'un jour qui ont une issue : terminées, abandonnées (clic sur « Abandonner ») ou inachevées (laissées en cours sur un défi passé). */
-export function settledParts(day: StatsDay): number {
-  return day.completed + day.abandoned + day.expired;
-}
-
-/** Les parties d'un jour pas encore tranchées : le joueur peut encore les finir (le jour même, la veille). Jamais négatif. */
-export function pendingParts(day: StatsDay): number {
-  return Math.max(0, day.players - settledParts(day));
-}
-
-/** Toutes les parties commencées un jour, en cours comprises. */
-export function totalParts(day: StatsDay): number {
-  return settledParts(day) + pendingParts(day);
-}
-
 /** Le jour `aaaa-mm-jj` décalé de `delta` jours (jour UTC, sans fuseau). */
 export function shiftIsoDay(day: string, delta: number): string {
   const date = new Date(`${day}T12:00:00Z`);
@@ -106,35 +91,6 @@ export function fillDays(daily: readonly StatsDay[], days: number, today: string
   return Array.from({ length: days }, (_, index) => shiftIsoDay(today, index - (days - 1)))
     .filter(day => day >= GAME_LAUNCH_DAY)
     .map(day => byDay.get(day) ?? { day, completed: 0, abandoned: 0, expired: 0, players: 0, firstTimePlayers: 0, medianScore: null });
-}
-
-/** Le bilan des parties d'une période. */
-export interface GameTotals {
-  completed: number;
-  abandoned: number;
-  expired: number;
-  pending: number;
-  /** Toutes les parties commencées, en cours comprises. */
-  started: number;
-  /** Les parties qui ont une issue (`started` moins les parties en cours) : le dénominateur du taux de complétion. */
-  settled: number;
-  /** Terminées sur celles qui ont une issue, en pourcentage entier ; `null` sans partie tranchée (jamais un 0 % trompeur). */
-  completionRate: number | null;
-  /** Les jours de la période où personne n'a commencé de partie. */
-  emptyDays: number;
-}
-
-export function gameTotals(days: readonly StatsDay[]): GameTotals {
-  const sum = (pick: (day: StatsDay) => number) => days.reduce((total, d) => total + pick(d), 0);
-  const completed = sum(d => d.completed);
-  const abandoned = sum(d => d.abandoned);
-  const expired = sum(d => d.expired);
-  const pending = sum(pendingParts);
-  const settled = completed + abandoned + expired;
-  return {
-    completed, abandoned, expired, pending, settled, started: settled + pending,
-    completionRate: percentOf(completed, settled), emptyDays: days.filter(d => totalParts(d) === 0).length,
-  };
 }
 
 /** Sous cet effectif d'éligibles, un taux de retour est trop fragile pour être lu : il s'affiche grisé. */

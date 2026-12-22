@@ -569,7 +569,7 @@
       "players": "Players",
       "groups": "Groups",
       "audience": "Audience",
-      "game": "Game"
+      "history": "History"
     },
     "pool": {
       "forced": {
@@ -1276,11 +1276,6 @@
         "desktop": "Desktop",
         "unknown": "Unknown"
       },
-      "gamesTitle": "Games per day",
-      "answersTitle": "Answers",
-      "listenedTitle": "Answers by listening tier",
-      "artistFound": "Artist found",
-      "titleFound": "Title found",
       "loading": "Loading stats...",
       "colArrived": "Arrived",
       "all": "All",
@@ -1648,24 +1643,7 @@
       "firstGame": "First game",
       "daysHint": "Tapping a day gives its values. First game: the player had never played before that day."
     },
-    "game": {
-      "summaryTitle": "Games · {{ days }} days",
-      "started": "Started",
-      "completion": "Completion",
-      "median": "Median score",
-      "rate": "{{ rate }}%",
-      "completed": "Completed",
-      "abandoned": "Abandoned",
-      "expired": "Unfinished",
-      "pending": "In progress",
-      "total": "Total",
-      "rateDef": "{{ completed }} completed out of {{ settled }} started, games in progress excluded ({{ pending }}).",
-      "rateNone": "no game settled in the period (completed out of started, games in progress excluded).",
-      "abandonedDef": "the player tapped \"Give up\".",
-      "expiredDef": "game left in progress on a past challenge, without giving up.",
-      "pendingDef": "game not settled yet: the player can still finish it (today).",
-      "scoresTitle": "Median score per day",
-      "scoresHint": "Median of the games completed that day. A day with no completed game has no bar.",
+    "history": {
       "monthChallenges": "{{ month }} challenges",
       "monthLoading": "Loading the month...",
       "monthEmpty": "No challenge this month.",

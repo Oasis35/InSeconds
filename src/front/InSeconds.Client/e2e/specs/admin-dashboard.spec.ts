@@ -8,7 +8,7 @@ test.describe('Admin - défis de Jour', () => {
     await api.reseed();
   });
 
-  test('le calendrier liste les défis existants, le tableau du mois est dans Jeu ; l\'ancien onglet Défis mène à Jour', async ({ page }) => {
+  test('le calendrier liste les défis existants, le tableau du mois est dans Historique ; l\'ancien onglet Défis mène à Jour', async ({ page }) => {
     const admin = new AdminPage(page);
     await admin.goto();
     await admin.login();
@@ -29,15 +29,32 @@ test.describe('Admin - défis de Jour', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('day-popover')).toHaveCount(0);
 
-    // Le tableau du mois n'est plus sur Jour : il est dans Jeu.
+    // Le tableau du mois n'est plus sur Jour : il est dans Historique.
     await expect(page.getByTestId('month-challenges')).toHaveCount(0);
     await expect(page.getByTestId('day-detail')).toBeVisible();
 
-    // Jeu : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
-    await page.goto('/admin/jeu');
+    // Historique : une ligne par défi du mois ; un clic sur une ligne ouvre Jour sur ce jour.
+    await page.goto('/admin/historique');
     await expect(page.getByTestId('challenge-table-row')).toHaveCount(expectedCount);
+    // Le nom du mois ouvre la grille des mois : reprendre le mois courant l'écrit dans l'adresse.
+    await page.getByTestId('month-label').click();
+    await page.locator(`[data-month="${monthPrefix}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/historique\\?mois=${monthPrefix}$`));
     await page.getByTestId('challenge-table-row').first().click();
     await expect(page).toHaveURL(/\/admin\/dashboard\?jour=\d{4}-\d{2}-\d{2}$/);
+
+    // Un mois passé (le seed a un défi il y a 30 jours ou plus) : Retour depuis Jour y revient, pas au mois en cours.
+    await page.goto('/admin/historique');
+    await page.getByTestId('month-previous').click();
+    await expect(page).toHaveURL(/\?mois=\d{4}-\d{2}$/);
+    const browsed = page.url();
+    expect(browsed).not.toContain(monthPrefix);
+    const browsedLabel = await page.getByTestId('month-label').innerText();
+    await page.getByTestId('challenge-table-row').first().click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\?jour=/);
+    await page.goBack();
+    await expect(page).toHaveURL(browsed);
+    await expect(page.getByTestId('month-label')).toHaveText(browsedLabel);
 
     await page.goto('/admin/defis?mois=' + monthPrefix);
     await expect(page).toHaveURL(/\/admin\/dashboard$/);

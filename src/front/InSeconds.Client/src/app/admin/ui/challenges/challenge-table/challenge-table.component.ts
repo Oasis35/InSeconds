@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ChallengeStats, accountPlayerCount, formatDay, guestPlayerCount } from '../../../domain/challenge';
 
 /**
- * Les défis du mois en tableau (page Jeu) : date, joueurs (tous ceux qui ont commencé), dont comptes et invités (PC seulement), parties
+ * Les défis du mois en tableau (page Historique) : date, joueurs (tous ceux qui ont commencé), dont comptes et invités (PC seulement), parties
  * terminées, abandonnées (clic sur « Abandonner ») et inachevées (laissées en cours sur un défi passé), médiane (violet : les autres
  * joueurs). Une ligne se choisit au toucher, au clic ou au clavier : la page ouvre alors Jour sur ce jour.
  */
