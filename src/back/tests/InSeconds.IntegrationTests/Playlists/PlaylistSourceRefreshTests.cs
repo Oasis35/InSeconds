@@ -97,10 +97,9 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
         _deezer.Check = new PlaylistCheck.Found(1500);
 
         var opened = await MineAsync(alice);
-        await WaitForAsync(() => _deezer.Checked.Count == 1);
-        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
-        // La relecture suit l'enregistrement de la taille (qui libère la ligne) : on attend aussi elle.
         await WaitForAsync(() => _deezer.Refreshed.Count == 1);
+        // La taille s'enregistre après la relecture (et libère la ligne) : on attend aussi elle.
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
         var next = Assert.Single((await MineAsync(alice)).Playlists);
 
         Assert.Equal(1, opened.Refreshing);
@@ -214,6 +213,8 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
 
         await MineAsync(alice);
         await WaitForAsync(() => _deezer.Checked.Count == 1);
+        // La fin de la vérification : une écriture à tort après la réponse de Deezer doit se voir.
+        await WaitForAsync(() => ClaimedCountAsync().GetAwaiter().GetResult() == 0);
         var line = Assert.Single((await MineAsync(alice)).Playlists);
 
         Assert.Equal((20, false), (line.AnnouncedTracks, line.Gone));
@@ -265,7 +266,7 @@ public class PlaylistSourceRefreshTests(PostgresFixture postgres) : IAsyncLifeti
 
         // Seule la Spotify est mise en file (par son origine) ; la playlist faite à la main n'a pas de source à vérifier, seulement les extraits de son pool.
         Assert.Equal(1, mine.Refreshing);
-        await WaitForAsync(() => _deezer.Checked.Count == 1);
+        await WaitForAsync(() => _deezer.CheckedOrigins.Count == 1);
         Assert.Equal(["https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM"], _deezer.CheckedOrigins);
         Assert.Equal(6, mine.Playlists.Single(p => p.Kind == "hand").AnnouncedTracks);
     }
