@@ -1,52 +1,56 @@
-import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { AdminPlaylist } from '../../../domain/admin-playlist';
 import { adminPlaylist } from '../../../data-access/testing/fake-admin-playlists-api';
-import { renderHost } from '../../testing/host';
 import { PlaylistRowComponent } from './playlist-row.component';
 
-@Component({
-  imports: [PlaylistRowComponent],
-  template: `<ul><li appPlaylistRow [playlist]="playlist()" [open]="open()" (opened)="opens = opens + 1"></li></ul>`,
-})
-class HostComponent {
-  playlist = signal(adminPlaylist({ id: 4, title: 'Années 80', creatorPseudo: 'Alice', playable: 38, silent: 2, problem: true }));
-  open = signal(false);
-  opens = 0;
-}
-
 describe('PlaylistRowComponent', () => {
-  it('montre le titre, le déposant, les compteurs et la dernière vérification', () => {
-    const { element } = renderHost(HostComponent);
-    const row = element.querySelector('[data-testid="admin-playlist"]')!;
-    expect(row.querySelector('[data-testid="admin-playlist-title"]')?.textContent).toBe('Années 80');
-    expect(row.querySelector('[data-testid="admin-playlist-owner"]')?.textContent).toBe('Alice');
-    expect(row.querySelector('[data-testid="admin-playlist-counts"]')?.textContent?.replace(/\s+/g, ' ')).toContain('38 / 2');
-    expect(row.querySelector('[data-testid="admin-playlist-checked"]')?.textContent).toContain('20/12 09:00');
-  });
-
-  it('une playlist disparue se dit, un déposant introuvable donne un trait', () => {
-    const { element, host, fixture } = renderHost(HostComponent);
-    host.playlist.set(adminPlaylist({ id: 4, gone: true, creatorPseudo: null, playable: null, silent: null }));
+  function mount(playlist: AdminPlaylist, open = false) {
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    const fixture = TestBed.createComponent(PlaylistRowComponent);
+    const opened = vi.fn();
+    fixture.componentRef.setInput('playlist', playlist);
+    fixture.componentRef.setInput('open', open);
+    fixture.componentInstance.opened.subscribe(opened);
     fixture.detectChanges();
-    expect(element.querySelector('[data-testid="admin-playlist-gone"]')).not.toBeNull();
-    expect(element.querySelector('[data-testid="admin-playlist-owner"]')?.textContent).toBe('-');
+    const row = fixture.nativeElement as HTMLElement;
+    const text = (testId: string) => row.querySelector(`[data-testid="${testId}"]`)?.textContent ?? null;
+    return { fixture, row, opened, text };
+  }
+
+  const problem = adminPlaylist({ id: 4, title: 'Années 80', creatorPseudo: 'Alice', playable: 38, silent: 2, problem: true });
+
+  it('montre titre, déposant, jouables / muets et dernière vérification', () => {
+    const { text } = mount(problem);
+    expect(text('admin-playlist-title')).toBe('Années 80');
+    expect(text('admin-playlist-owner')).toBe('Alice');
+    expect(text('admin-playlist-counts')?.replace(/\s+/g, ' ')).toContain('38 / 2');
+    expect(text('admin-playlist-checked')).toContain('20/12 09:00');
   });
 
-  it('le titre comme la ligne entière ouvrent la fiche, une fois par clic', () => {
-    const { element, host, click } = renderHost(HostComponent);
-    click('open-playlist');
-    expect(host.opens).toBe(1);
-    (element.querySelector('[data-testid="admin-playlist"]') as HTMLElement).click();
-    expect(host.opens).toBe(2);
+  it('une playlist disparue le dit, un déposant introuvable donne un trait', () => {
+    const { row, text } = mount(adminPlaylist({ gone: true, creatorPseudo: null, playable: null, silent: null }));
+    expect(row.querySelector('[data-testid="admin-playlist-gone"]')).not.toBeNull();
+    expect(text('admin-playlist-owner')).toBe('-');
   });
 
-  it('la ligne dont la fiche est ouverte a un fond, le bouton le dit', () => {
-    const { element, host, fixture } = renderHost(HostComponent);
-    const row = element.querySelector('[data-testid="admin-playlist"]') as HTMLElement;
-    const button = element.querySelector('[data-testid="open-playlist"]')!;
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    host.open.set(true);
-    fixture.detectChanges();
-    expect(button.getAttribute('aria-pressed')).toBe('true');
+  it('le titre et la ligne ouvrent la fiche, chacun une fois par clic', () => {
+    const { row, opened } = mount(problem);
+    (row.querySelector('[data-testid="open-playlist"]') as HTMLElement).click();
+    expect(opened).toHaveBeenCalledTimes(1);
+    row.click();
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
+
+  it('une fiche fermée : pas de fond, bouton non pressé', () => {
+    const { row } = mount(problem);
+    expect(row.style.background).toBe('');
+    expect(row.querySelector('[data-testid="open-playlist"]')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('la fiche ouverte donne un fond à la ligne et marque le bouton', () => {
+    const { row } = mount(problem, true);
     expect(row.style.background).toContain('var(--bg-inactive)');
+    expect(row.querySelector('[data-testid="open-playlist"]')?.getAttribute('aria-pressed')).toBe('true');
   });
 });
