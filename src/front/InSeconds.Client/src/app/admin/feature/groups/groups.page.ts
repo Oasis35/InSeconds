@@ -14,10 +14,10 @@ import { injectDetailParam } from '../detail/detail-param';
 
 /**
  * `/admin/groupes` : les groupes, le plus récent d'abord, avec un filtre texte (nom ou créateur). Choisir un groupe ouvre sa feuille de détail
- * (`?groupe=<id>` : plein écran sur téléphone, panneau à droite sur PC) : ses membres, lus à ce moment-là (chacun peut être retiré, ou devenir
+ * (`?groupe=<id>` : plein écran sur téléphone, colonne à droite de la liste sur PC) : ses membres, lus à ce moment-là (chacun peut être retiré, ou devenir
  * créateur), puis sa modération : renommer, remettre un nom inapproprié à zéro, supprimer. Après chaque action, la liste et les membres sont
- * relus. L'admin ne voit jamais le code d'invitation. Sur PC, un en-tête de colonnes au-dessus des lignes ; sur téléphone, chaque ligne s'empile
- * en carte. La liste n'est lue qu'à l'ouverture de la page ; un échec de lecture se réessaie sur place.
+ * relus. L'admin ne voit jamais le code d'invitation. Au large, un en-tête de colonnes au-dessus des lignes ; à l'étroit (téléphone, ou liste rétrécie
+ * par la feuille ouverte), chaque ligne s'empile en carte. La liste n'est lue qu'à l'ouverture de la page ; un échec de lecture se réessaie sur place.
  */
 @Component({
   selector: 'app-admin-groups-page',
@@ -26,8 +26,10 @@ import { injectDetailParam } from '../detail/detail-param';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
-    <section class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null" data-testid="admin-groups-page">
-      <div class="rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
+    <!-- PC, feuille ouverte : deux colonnes, comme l'écran Playlists. -->
+    <div [class]="selected() ? 'grid w-full min-w-0 max-w-2xl gap-4 lg:max-w-none lg:grid-cols-2 lg:items-start' : 'flex w-full min-w-0 max-w-2xl flex-col lg:max-w-none'">
+    <section class="flex min-w-0 flex-col gap-4" data-testid="admin-groups-page">
+      <div class="@container rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
           <h2 class="text-sm font-semibold" style="color:var(--text-muted)">
             {{ 'admin.groups.title' | translate }}
@@ -54,7 +56,7 @@ import { injectDetailParam } from '../detail/detail-param';
         } @else if (store.filteredGroups().length === 0) {
           <app-admin-empty-state messageKey="admin.groups.noMatch" actionKey="admin.common.clearFilters" (action)="store.setFilter('')" />
         } @else {
-          <div class="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_5rem_minmax(0,1fr)] gap-3 px-4 py-2.5 text-xs"
+          <div class="hidden @xl:grid @xl:grid-cols-[minmax(0,2fr)_5rem_minmax(0,1fr)] gap-3 px-4 py-2.5 text-xs"
             style="border-top:1px solid var(--border-medium);color:var(--text-muted)" aria-hidden="true">
             <span>{{ 'admin.groups.colName' | translate }}</span>
             <span class="text-right">{{ 'admin.groups.colMembers' | translate }}</span>
@@ -70,7 +72,7 @@ import { injectDetailParam } from '../detail/detail-param';
     </section>
 
     @if (selected(); as group) {
-      <app-admin-detail [heading]="group.name" [mode]="wide() ? 'panel' : 'modal'" (closed)="detail.close()">
+      <app-admin-detail [heading]="group.name" [mode]="wide() ? 'inline' : 'modal'" [contentKey]="group.id" (closed)="detail.close()">
         <app-group-detail [group]="group" [members]="store.selectedMembers()?.members ?? null" [membersStatus]="store.selectedMembers()?.status ?? 'loading'"
           [pending]="store.pendingIds().includes(group.id)" [errorKey]="errorKeyOf(group.id)"
           (renamed)="store.renameGroup(group.id, $event)" (resetNameRequested)="store.resetGroupName(group.id)"
@@ -78,6 +80,7 @@ import { injectDetailParam } from '../detail/detail-param';
           (memberOpened)="openMember($event)" (ownerChanged)="store.transferOwner(group.id, $event)" (memberRemoved)="store.removeMember(group.id, $event.pseudo, $event.successor)" />
       </app-admin-detail>
     }
+    </div>
   `,
 })
 export class GroupsPage {
@@ -85,7 +88,7 @@ export class GroupsPage {
   private readonly search = inject(AdminSearchStore);
   private readonly router = inject(Router);
   protected readonly messageKey = errorMessageKey;
-  /** PC : le panneau à droite, la liste reste visible ; téléphone : la feuille plein écran. */
+  /** PC : la feuille en colonne à droite, la liste reste visible ; téléphone : la feuille plein écran. */
   protected readonly wide = inject(WIDE_SCREEN);
   /** La feuille de détail d'un groupe : son identifiant dans l'adresse (`?groupe=…`), Retour la ferme. */
   protected readonly detail = injectDetailParam('groupe');

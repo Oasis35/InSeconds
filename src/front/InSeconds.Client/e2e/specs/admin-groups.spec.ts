@@ -46,4 +46,49 @@ test.describe('Admin - groupes', () => {
     await expect(page.getByTestId('admin-group')).toHaveCount(0);
     await expect(sheet).toHaveCount(0);
   });
+
+  test('la feuille est à droite de la liste sur PC, plein écran sur téléphone, sans rien couper', async ({ page }) => {
+    await page.addInitScript(() => { (window as { __envBanner?: boolean }).__envBanner = true; });
+    // Deux membres aux pseudos longs : la ligne qui débordait est celle des boutons d'un membre qui n'est pas le créateur.
+    await page.route('**/api/admin/social/groups/*/members', route => route.fulfill({
+      json: {
+        members: [
+          { pseudo: 'joueur-6fbae3c71861-tres-long', isOwner: true, joinedAt: '2026-11-29T10:00:00Z' },
+          { pseudo: 'joueur-32187edaea3c-tres-long', isOwner: false, joinedAt: '2026-11-29T10:00:00Z' },
+        ],
+      },
+    }));
+    const admin = new AdminPage(page);
+    await admin.goto();
+    await admin.login();
+    expect((await page.request.post('/api/social/groups', { data: { name: 'Les copains' } })).ok(), 'création du groupe').toBe(true);
+    await admin.clickTab('Groupes');
+    await page.getByTestId('open-group').click();
+
+    const sheet = page.getByTestId('admin-detail');
+    const overflow = () => sheet.evaluate(element => [element, ...element.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible' && !e.classList.contains('truncate')).length);
+    const insideSheet = async (testId: string) => {
+      const [outer, inner] = [(await sheet.boundingBox())!, (await sheet.getByTestId(testId).last().boundingBox())!];
+      expect(inner.x + inner.width, `${testId} dans la feuille`).toBeLessThanOrEqual(outer.x + outer.width);
+    };
+
+    await expect(sheet.getByTestId('group-member')).toHaveCount(2);
+    const list = (await page.getByTestId('admin-groups-page').boundingBox())!;
+    const column = (await sheet.boundingBox())!;
+    expect(column.x, 'à droite de la liste').toBeGreaterThanOrEqual(list.x + list.width);
+    expect(column.y, 'sous le bandeau DEV').toBeGreaterThanOrEqual(32);
+    expect(await overflow()).toBe(0);
+    await insideSheet('member-make-owner');
+    await insideSheet('member-remove');
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(sheet).toHaveAttribute('role', 'dialog');
+    expect((await sheet.boundingBox())!.y, 'sous le bandeau DEV').toBe(32);
+    expect(await overflow()).toBe(0);
+    await insideSheet('member-make-owner');
+    await insideSheet('member-remove');
+    const [name, button] = [(await sheet.getByTestId('member-open').last().boundingBox())!, (await sheet.getByTestId('member-remove').last().boundingBox())!];
+    expect(button.y, 'les boutons sous le pseudo').toBeGreaterThanOrEqual(name.y + name.height);
+    expect(button.height, 'cible tactile').toBeGreaterThanOrEqual(44);
+  });
 });
