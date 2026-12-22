@@ -4,6 +4,7 @@ using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Wolverine;
 using static InSeconds.IntegrationTests.Catalogue.CatalogueApi;
 using ContractKind = InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind;
@@ -21,11 +22,11 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
     private CatalogueApi _app = null!;
     private ScriptedFinder _finder = null!;
 
-    public async ValueTask InitializeAsync() => await StartAsync(enabled: true);
+    public async ValueTask InitializeAsync() => await StartAsync();
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
-    private async Task StartAsync(bool enabled)
+    private async Task StartAsync(Dictionary<string, string>? settings = null)
     {
         if (_app is not null)
             await _app.DisposeAsync();
@@ -33,7 +34,7 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
         _finder = new ScriptedFinder();
         _app = CatalogueApi.Create(
             await postgres.CreateDatabaseAsync(),
-            new Dictionary<string, string> { ["Catalogue:Substitution:Enabled"] = enabled ? "true" : "false" },
+            settings ?? new Dictionary<string, string>(),
             services => services.Replace(ServiceDescriptor.Singleton<IPlayableVersionFinder>(_finder)));
         _ = _app.Api.Server;
     }
@@ -75,25 +76,67 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ReglageFerme_AppliqueRien_CherchePas_MaisRefuseToujours()
+    public async Task LesLotsSEnchainentTousSeuls_JusquAuDernierTitre()
     {
-        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.CloseVersion);
-        await ResolveAsync(Muet);
-        await StartAsync(enabled: false);
-        await _app.Api.ExecuteAsync("""
-            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
-            VALUES (100, 'A', 'T', 200, 'A', 'T', 2, 3, 0, now(), now())
-            """);
+        await StartAsync(new Dictionary<string, string>
+        {
+            ["Catalogue:Substitution:MaxPerBackgroundRun"] = "2",
+            ["Catalogue:Substitution:BatchPauseSeconds"] = "0",
+        });
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+        var muets = Enumerable.Range(0, 5).Select(i => Muet with { OriginalDeezerTrackId = 100 + i }).ToList();
 
-        Assert.Empty(await ApplyAsync(100));
         await InScope(async sp =>
         {
-            await sp.GetRequiredService<ITrackSubstitutions>().QueueAsync([Muet with { OriginalDeezerTrackId = 555 }], SubstitutionOrigin.HandMade, Ct);
+            await ResolveSubstitutionsHandler.Handle(
+                new ResolveSubstitutions(muets, SubstitutionOrigin.HandMade), sp.GetRequiredService<SubstitutionResolver>(),
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct);
             return 0;
         });
-        Assert.Equal(0, _finder.Calls);
-        Assert.True(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().RejectAsync(100, Ct)));
-        Assert.Equal(1, await _app.Api.ScalarAsync<short>("SELECT status FROM catalogue.deezer_substitutions"));
+
+        Assert.Equal(5, _finder.Calls);
+    }
+
+    [Fact]
+    public async Task Piege16_DeezerSansReponseAuMilieuDesLots_ArreteToutLaBoucle()
+    {
+        await StartAsync(new Dictionary<string, string>
+        {
+            ["Catalogue:Substitution:MaxPerBackgroundRun"] = "2",
+            ["Catalogue:Substitution:BatchPauseSeconds"] = "0",
+        });
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+        _finder.UnavailableFromCall = 3;
+        var muets = Enumerable.Range(0, 6).Select(i => Muet with { OriginalDeezerTrackId = 100 + i }).ToList();
+
+        await InScope(async sp =>
+        {
+            await ResolveSubstitutionsHandler.Handle(
+                new ResolveSubstitutions(muets, SubstitutionOrigin.HandMade), sp.GetRequiredService<SubstitutionResolver>(),
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct);
+            return 0;
+        });
+
+        Assert.Equal(3, _finder.Calls);
+        Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task LesLotsParDefaut_TraitentPlusDeCentTitresSansPlafond()
+    {
+        await StartAsync(new Dictionary<string, string> { ["Catalogue:Substitution:BatchPauseSeconds"] = "0" });
+        _finder.Answer = new PlayableVersionLookup.NoneFound();
+        var muets = Enumerable.Range(0, 250).Select(i => Muet with { OriginalDeezerTrackId = 1000 + i }).ToList();
+
+        await InScope(async sp =>
+        {
+            await ResolveSubstitutionsHandler.Handle(
+                new ResolveSubstitutions(muets, SubstitutionOrigin.HandMade), sp.GetRequiredService<SubstitutionResolver>(),
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct);
+            return 0;
+        });
+
+        Assert.Equal(250, _finder.Calls);
     }
 
     [Fact]
@@ -104,7 +147,7 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
         var result = await InScope(sp => sp.GetRequiredService<SubstitutionResolver>().ResolveAsync(
             [Muet, Muet with { OriginalDeezerTrackId = 101 }, Muet with { OriginalDeezerTrackId = 102 }], SubstitutionOrigin.DeezerPlaylist, 100, Ct));
 
-        Assert.Equal(new SubstitutionRunResult(0, 0, 3), result);
+        Assert.Equal(new SubstitutionRunResult(0, 0, 3, 1, true), result);
         Assert.Equal(1, _finder.Calls);
         Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
     }
@@ -307,21 +350,6 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
     }
 
-    [Fact]
-    public async Task ReglageFerme_LaPurgeNeSupprimeRien()
-    {
-        await StartAsync(enabled: false);
-        await _app.Api.ExecuteAsync("""
-            INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
-            VALUES (1, 'A', 'T', 11, 'A', 'T', 2, 1, 0, '2024-01-01', '2024-01-01')
-            """);
-
-        var purged = await InScope(sp => sp.GetRequiredService<IMessageBus>().InvokeAsync<int>(new PurgeDormantSubstitutions(), Ct));
-
-        Assert.Equal(0, purged);
-        Assert.Equal(1, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
-    }
-
     [Theory]
     [InlineData("INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at) VALUES (5, 'A', 'T', 5, 'A', 'T', 1, 1, 0, now(), now())")]
     [InlineData("INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at) VALUES (5, 'A', 'T', 6, 'A', 'T', 3, 1, 0, now(), now())")]
@@ -335,9 +363,14 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
 
         public int Calls { get; private set; }
 
+        /// <summary>À partir de cet appel (1 pour le premier), Deezer ne répond plus ; 0 : toujours <see cref="Answer"/>.</summary>
+        public int UnavailableFromCall { get; set; }
+
         public Task<PlayableVersionLookup> FindAsync(PlayableVersionQuery original, CancellationToken ct = default)
         {
             Calls++;
+            if (UnavailableFromCall > 0 && Calls >= UnavailableFromCall)
+                return Task.FromResult<PlayableVersionLookup>(new PlayableVersionLookup.Unavailable());
             return Task.FromResult(Answer);
         }
     }

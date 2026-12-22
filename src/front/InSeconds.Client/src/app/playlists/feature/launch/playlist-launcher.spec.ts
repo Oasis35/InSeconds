@@ -40,6 +40,45 @@ describe('PlaylistLauncher', () => {
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
+  it('premier dépôt : cherche les versions jouables par lots, dit où on en est, puis crée', async () => {
+    const { launcher } = setup();
+    api.prepareOutcomes = [{ kind: 'ok', left: 300, unavailable: false }, { kind: 'ok', left: 120, unavailable: false }, { kind: 'ok', left: 0, unavailable: false }];
+    const seen: unknown[] = [];
+    const watch = setInterval(() => seen.push(launcher.preparing()), 0);
+
+    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
+    clearInterval(watch);
+
+    expect(api.calls.filter(c => c.startsWith('prepare:'))).toHaveLength(3);
+    expect(api.calls.at(-1)).toBe('create:https://link.deezer.com/s/3xK9');
+    expect(launcher.preparing()).toBeNull();
+  });
+
+  it('une recherche qui ne progresse plus ne bloque pas la création', async () => {
+    const { launcher } = setup();
+    launcher.retryDelayMs = 0;
+    api.prepareOutcomes = [{ kind: 'ok', left: 50, unavailable: true }];
+
+    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
+    expect(api.calls.filter(c => c.startsWith('prepare:'))).toHaveLength(4);
+    expect(api.calls).toContain('create:https://link.deezer.com/s/3xK9');
+  });
+
+  it('un refus de la préparation (pas de droit, playlist introuvable) est rendu sans créer', async () => {
+    const { launcher } = setup();
+    api.prepareOutcomes = [{ kind: 'playlist_not_found' }];
+
+    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'playlist_not_found' });
+    expect(api.calls.some(c => c.startsWith('create:'))).toBe(false);
+  });
+
+  it('une erreur de la préparation (réseau) laisse créer quand même', async () => {
+    const { launcher } = setup();
+    api.prepareOutcomes = [{ kind: 'error' }];
+
+    expect(await launcher.create('https://link.deezer.com/s/3xK9')).toEqual({ kind: 'started' });
+  });
+
   it("une navigation refusée par le routeur n'est pas un lancement réussi", async () => {
     const { launcher, navigate } = setup();
     navigate.mockResolvedValue(false);

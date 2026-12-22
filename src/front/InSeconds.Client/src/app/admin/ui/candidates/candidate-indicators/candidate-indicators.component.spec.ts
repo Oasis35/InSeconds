@@ -20,18 +20,43 @@ describe('CandidateIndicatorsComponent', () => {
     return { el, q, lines, toggled, fixture };
   }
 
-  it('la ligne ne montre ni « nos joueurs » ni Deezer : leurs données sont dans le détail', () => {
+  it('la ligne ne montre pas « nos joueurs » : seule sa gélule Deezer (rang, fans) a sa place', () => {
     const { q, lines } = render(candidate({ inVote: true, voteResultReady: true, votes: { yes: 5, no: 2, unknown: 1 }, artistFoundPercent: 62, rank: 845_000, artistFans: 4_100_000 }));
 
-    expect(lines()).toEqual([]);
-    for (const id of ['candidate-vote-summary', 'candidate-found', 'candidate-rank-chip', 'candidate-fans', 'source-logo-deezer']) expect(q(id)).toBeNull();
+    expect(lines()).toEqual(['candidate-data-deezer', 'candidate-data-deezer-row']);
+    for (const id of ['candidate-vote-summary', 'candidate-found', 'candidate-rank-chip']) expect(q(id)).toBeNull();
+    expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('#845 k');
+    expect(q('candidate-fans')!.textContent!.replace(/\s/g, ' ')).toContain('4,1 M');
   });
 
-  it('déplié, la pastille YouTube disparaît : sa carte du détail la remplace', () => {
+  it('la gélule Deezer ne dit que ce que Deezer donne : fans seuls sans rang, aucune gélule sans rien', () => {
+    const fansOnly = render(candidate({ rank: null, artistFans: 985_000 }));
+    expect(fansOnly.q('candidate-data-deezer')).not.toBeNull();
+    expect(fansOnly.q('candidate-rank')).toBeNull();
+    expect(fansOnly.q('candidate-fans')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    const rankOnly = render(candidate({ rank: 845_000, artistFans: null, youtubeState: null, youtubeVideoId: null }), false, { videosConfigured: false });
+    expect(rankOnly.q('candidate-data-deezer-row')!.textContent).not.toContain('·');
+    expect(rankOnly.q('candidate-fans-row')).toBeNull();
+    expect(rankOnly.q('candidate-pills-row')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    const zeroFans = render(candidate({ rank: null, artistFans: 0 }));
+    expect(zeroFans.q('candidate-fans')!.textContent!.trim()).toBe('0');
+
+    TestBed.resetTestingModule();
+    const none = render(candidate({ rank: null, artistFans: null }));
+    expect(none.lines()).toEqual([]);
+  });
+
+  it('déplié, les pastilles Deezer et YouTube disparaissent : leurs cartes du détail les remplacent', () => {
     const { q } = render(candidate({ rank: 845_612, artistFans: 4_123_000, youtubeVideoId: 'abc', youtubeState: 'found' }), true, { video: videoDetail(), videosConfigured: true });
 
     expect(q('candidate-data-youtube')).toBeNull();
     expect(q('candidate-data-youtube-row')).toBeNull();
+    expect(q('candidate-data-deezer')).toBeNull();
+    expect(q('candidate-data-deezer-row')).toBeNull();
     expect(q('candidate-fans-detail')!.textContent!.replace(/\s/g, ' ')).toContain('4,12 M');
     expect(q('candidate-rank')!.textContent!.replace(/\s/g, ' ')).toContain('846 k');
   });
@@ -97,7 +122,7 @@ describe('CandidateIndicatorsComponent', () => {
       const { q, lines } = render(candidate({ ...withVideo, rank: 845_000, artistFans: 4_100_000 }),
         false, { videosConfigured: true, video: videoDetail({ views: 1_873_402_551 }) });
 
-      expect(lines().filter(id => !id!.endsWith('-row'))).toEqual(['candidate-data-youtube']);
+      expect(lines().filter(id => id!.includes('youtube') && !id!.endsWith('-row'))).toEqual(['candidate-data-youtube']);
       expect(q('candidate-youtube-views')!.textContent!.replace(/\s/g, ' ').trim()).toBe('1 873 402 551');
       expect(q('source-logo-youtube')!.getAttribute('src')).toBe('logos/youtube-logo.png');
       expect(q('candidate-data-youtube')!.style.background).toContain('--rgb-youtube');
@@ -134,15 +159,15 @@ describe('CandidateIndicatorsComponent', () => {
     it('aucune pastille : sans clé, sans donnée, ou clip retiré', () => {
       const off = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: false, video: videoDetail() });
       expect(off.q('candidate-data-youtube')).toBeNull();
-      expect(off.q('candidate-youtube-row')).toBeNull();
+      expect(off.q('candidate-data-youtube-row')).toBeNull();
 
       TestBed.resetTestingModule();
       const none = render(candidate({ rank: 5 }), false, { videosConfigured: true });
-      expect(none.q('candidate-youtube-row')).toBeNull();
+      expect(none.q('candidate-data-youtube-row')).toBeNull();
 
       TestBed.resetTestingModule();
       const cleared = render(candidate({ youtubeVideoId: null, youtubeState: 'cleared', rank: 5 }), false, { videosConfigured: true });
-      expect(cleared.q('candidate-youtube-row')).toBeNull();
+      expect(cleared.q('candidate-data-youtube-row')).toBeNull();
     });
 
     it('YouTube qui ne répond pas, relectures épuisées : la pastille le dit (pas « vidéo indisponible » ni la barre de lecture)', () => {
@@ -158,7 +183,7 @@ describe('CandidateIndicatorsComponent', () => {
       for (const state of ['cleared', null] as const) {
         TestBed.resetTestingModule();
         const closed = render(candidate({ youtubeVideoId: null, youtubeState: state }), false, { videosConfigured: true });
-        expect(closed.q('candidate-youtube-row')).toBeNull();
+        expect(closed.q('candidate-data-youtube-row')).toBeNull();
         expect(closed.q('candidate-data-youtube')).toBeNull();
 
         TestBed.resetTestingModule();
@@ -194,8 +219,8 @@ describe('CandidateIndicatorsComponent', () => {
     it('placement : une seconde rangée sous lg, un emplacement fixe dès lg, un seul rendu actif', () => {
       const { q, el } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
 
-      expect(q('candidate-youtube-row')!.className).toContain('lg:hidden');
-      expect(q('candidate-indicators')!.querySelector('.lg\\:w-52')).not.toBeNull();
+      expect(q('candidate-pills-row')!.className).toContain('lg:hidden');
+      expect(q('candidate-indicators')!.querySelector('[class*="lg:w-72"]')).not.toBeNull();
       expect(el.querySelectorAll('button')).toHaveLength(2);
     });
 
@@ -225,7 +250,7 @@ describe('CandidateIndicatorsComponent', () => {
 
     it('seconde rangée : vraie hauteur tactile de 44 px (min-h-11), sans calque positionné, colonnes de la case comprises sous lg', () => {
       const { q } = render(candidate({ ...withVideo, rank: 5 }), false, { videosConfigured: true, video: videoDetail() });
-      const cls = q('candidate-youtube-row')!.className;
+      const cls = q('candidate-pills-row')!.className;
 
       expect(cls).toContain('min-h-11');
       expect(cls).not.toContain('before:');

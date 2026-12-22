@@ -1,0 +1,34 @@
+import { adminPlaylist } from '../data-access/testing/fake-admin-playlists-api';
+import { NO_PLAYLIST_FILTERS, filterPlaylists, normalizeSearch, ownersOf } from './admin-playlist';
+
+describe('admin-playlist', () => {
+  const alice = adminPlaylist({ id: 1, title: 'Années 80', creatorPseudo: 'Léa', problem: true, silent: 2 });
+  const bob = adminPlaylist({ id: 2, title: 'Rock', creatorPseudo: 'Bob', kind: 'spotify', sessions: 0, stale: true });
+  const hand = adminPlaylist({ id: 3, title: 'Ma sélection', creatorPseudo: 'Léa', kind: 'hand' });
+  const all = [alice, bob, hand];
+
+  it('normalise : sans accent, minuscules', () => {
+    expect(normalizeSearch('  Léa ')).toBe('lea');
+  });
+
+  it('cherche dans le titre et dans le pseudo du déposant, sans accent', () => {
+    expect(filterPlaylists(all, { ...NO_PLAYLIST_FILTERS, text: 'annees' }).map(p => p.id)).toEqual([1]);
+    expect(filterPlaylists(all, { ...NO_PLAYLIST_FILTERS, text: 'lea' }).map(p => p.id)).toEqual([1, 3]);
+  });
+
+  it('filtre par vue, origine et déposant, en gardant l\'ordre', () => {
+    expect(filterPlaylists(all, { ...NO_PLAYLIST_FILTERS, view: 'problems' }).map(p => p.id)).toEqual([1]);
+    expect(filterPlaylists(all, { ...NO_PLAYLIST_FILTERS, view: 'neverPlayed' }).map(p => p.id)).toEqual([2]);
+    expect(filterPlaylists(all, { ...NO_PLAYLIST_FILTERS, view: 'stale' }).map(p => p.id)).toEqual([2]);
+    expect(filterPlaylists(all, { ...NO_PLAYLIST_FILTERS, origin: 'hand' }).map(p => p.id)).toEqual([3]);
+    expect(filterPlaylists(all, { ...NO_PLAYLIST_FILTERS, owner: 'Léa' }).map(p => p.id)).toEqual([1, 3]);
+  });
+
+  it('liste les déposants, le plus de problèmes d\'abord, sans ceux sans pseudo', () => {
+    const orphan = adminPlaylist({ id: 4, creatorPseudo: null });
+    expect(ownersOf([...all, orphan])).toEqual([
+      { pseudo: 'Léa', playlists: 2, problems: 1 },
+      { pseudo: 'Bob', playlists: 1, problems: 0 },
+    ]);
+  });
+});

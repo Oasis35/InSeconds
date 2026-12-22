@@ -1,0 +1,106 @@
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import {
+  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, PlaylistsClient,
+} from '../../api/playlists/api.generated';
+import {
+  AdminChangeKind, AdminChallengeTrack, AdminPlaylist, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
+} from '../domain/admin-playlist';
+
+/**
+ * Adaptateur de l'écran Playlists de l'admin : seule porte vers le client généré de Playlists pour les routes admin (lecture seule). Rend des types
+ * du domaine ; les erreurs sont celles du client (`toAppError`).
+ */
+@Injectable()
+export class AdminPlaylistsApi {
+  private readonly client = inject(PlaylistsClient);
+
+  /** Les playlists déposées, la plus récemment active d'abord (l'ordre vient de l'API, mille au plus). */
+  async list(): Promise<AdminPlaylist[]> {
+    return (await firstValueFrom(this.client.listAdminPlaylists())).playlists.map(toPlaylist);
+  }
+
+  /** Relance la vérification de cette seule playlist (mise en file côté serveur) ; 429 `playlists.refresh_too_soon`, 503 `playlists.refresh_busy`. */
+  async refresh(id: number): Promise<void> {
+    await firstValueFrom(this.client.refreshAdminPlaylist(id));
+  }
+
+  /** Le journal de la playlist : ses vérifications qui ont changé quelque chose, la plus récente d'abord. */
+  async history(id: number): Promise<AdminRefreshRun[]> {
+    return (await firstValueFrom(this.client.getAdminPlaylistHistory(id))).runs.map(toRun);
+  }
+
+  /** Une ligne du journal avec les morceaux dont l'état a changé ; 404 `playlists.challenge_not_found`. */
+  async run(id: number, runId: number): Promise<AdminRefreshRunDetail> {
+    const detail = await firstValueFrom(this.client.getAdminPlaylistRun(id, runId));
+    return { run: toRun(detail.run), changes: detail.changes.map(c => ({ artist: c.artist, title: c.title, kind: c.kind as AdminChangeKind })) };
+  }
+
+  /** La fiche d'une playlist (n'importe lequel de ses défis la désigne) ; 404 `playlists.challenge_not_found`. */
+  async find(id: number): Promise<AdminPlaylistDetail> {
+    const detail: AdminPlaylistDetailResponse = await firstValueFrom(this.client.getAdminPlaylist(id));
+    return { playlist: toPlaylist(detail.playlist), tracks: detail.tracks.map(toTrack), pool: detail.pool.map(toPoolTrack),
+      silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title })) : null, originUrl: detail.originUrl ?? null };
+  }
+}
+
+function iso(value: Date | string): string {
+  return typeof value === 'string' ? value : value.toISOString();
+}
+
+function toPlaylist(p: AdminPlaylistResponse): AdminPlaylist {
+  return {
+    id: p.id,
+    title: p.title,
+    kind: p.kind as AdminPlaylistKind,
+    creatorPseudo: p.creatorPseudo ?? null,
+    createdAt: iso(p.createdAt),
+    lastPlayedAt: p.lastPlayedAt ? iso(p.lastPlayedAt) : null,
+    lastActivityAt: iso(p.lastActivityAt),
+    challenges: p.challenges,
+    sessions: p.sessions,
+    finished: p.finished,
+    abandoned: p.abandoned,
+    announced: p.announced ?? null,
+    playable: p.playable ?? null,
+    silent: p.silent ?? null,
+    replaced: p.replaced,
+    sentSilent: p.sentSilent,
+    checkedAt: p.checkedAt ? iso(p.checkedAt) : null,
+    nextCheckAt: p.nextCheckAt ? iso(p.nextCheckAt) : null,
+    gone: p.gone,
+    stale: p.stale,
+    problem: p.problem,
+  };
+}
+
+function toTrack(t: AdminChallengeTrackResponse): AdminChallengeTrack {
+  return {
+    position: t.position, artist: t.artist, title: t.title, state: t.state as AdminTrackState, substitution: t.substitution ?? null,
+    silentNotedAt: t.silentNotedAt ? iso(t.silentNotedAt) : null,
+  };
+}
+
+function toPoolTrack(t: AdminPoolTrackResponse): AdminPoolTrack {
+  return {
+    artist: t.artist, title: t.title, state: t.state as AdminPoolState, addedAt: iso(t.addedAt), checkedAt: t.checkedAt ? iso(t.checkedAt) : null,
+    replacementArtist: t.replacementArtist ?? null, replacementTitle: t.replacementTitle ?? null, replacementKind: t.replacementKind ?? null,
+  };
+}
+
+function toRun(r: AdminRefreshRunResponse): AdminRefreshRun {
+  return {
+    id: r.id,
+    at: iso(r.at),
+    scope: r.scope as AdminRunScope,
+    forced: r.forced,
+    gone: r.gone,
+    announcedBefore: r.announcedBefore ?? null,
+    announcedAfter: r.announcedAfter ?? null,
+    playableBefore: r.playableBefore ?? null,
+    playableAfter: r.playableAfter ?? null,
+    silentBefore: r.silentBefore ?? null,
+    silentAfter: r.silentAfter ?? null,
+    changedTracks: r.changedTracks,
+  };
+}

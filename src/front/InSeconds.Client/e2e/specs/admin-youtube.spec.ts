@@ -55,7 +55,7 @@ const suffixAt = (width: number) => (width >= 1024 ? '' : '-row');
 /** Le panneau déplié d'une ligne, par la pastille : la bande dès `lg`, la seconde rangée dessous. */
 async function openPanel(page: Page, id: number) {
   const row = rowOf(page, id);
-  const toggle = suffixAt(page.viewportSize()!.width) === '' ? 'candidate-indicators' : 'candidate-youtube-row';
+  const toggle = suffixAt(page.viewportSize()!.width) === '' ? 'candidate-indicators' : 'candidate-pills-row';
   await row.getByTestId(toggle).click();
   const panel = row.getByTestId('candidate-youtube-panel');
   await expect(panel).toBeVisible();
@@ -155,7 +155,7 @@ test.describe('Admin - clips YouTube du sas', () => {
         // Retirer : la pastille disparaît, mais le bloc reste (variante « aucune vidéo ») : le lien se recolle.
         const again = await openPanel(page, MISSING);
         await again.getByTestId('candidate-youtube-remove').click();
-        await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-row')).toHaveCount(0);
+        await expect(rowOf(page, MISSING).locator('[data-testid^="candidate-data-youtube"]')).toHaveCount(0);
         await expect(again).toHaveAttribute('data-variant', 'none');
         await expect(again.getByTestId('candidate-youtube-remove')).toHaveCount(0);
         await expect(again.getByTestId('candidate-youtube-change')).toBeFocused();
@@ -245,7 +245,7 @@ test.describe('Admin - clips YouTube du sas', () => {
     const row = rowOf(page, FOUND);
     await expect(row.getByTestId('candidate-data-youtube')).toHaveAttribute('data-state', 'found');
     await expect(row.getByTestId('candidate-youtube-views')).toHaveText(FULL_VIEWS);
-    await expect(row.getByTestId('candidate-youtube-row')).toBeHidden();
+    await expect(row.getByTestId('candidate-pills-row')).toBeHidden();
     await expect(rowOf(page, MISSING).getByTestId('candidate-youtube-missing')).toBeVisible();
     // La bande ouvre le panneau, comme la seconde rangée plus bas.
     await row.getByTestId('candidate-indicators').click();
@@ -263,7 +263,7 @@ test.describe('Admin - clips YouTube du sas', () => {
     await expect(rows(page)).toHaveCount(2, { timeout: 30_000 });
     // Un repère qui existe ailleurs dans le parcours : la bande de la ligne se déplie encore.
     await expect(rowOf(page, FOUND).getByTestId('candidate-indicators')).toBeVisible();
-    await expect(page.getByTestId('candidate-youtube-row')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="candidate-data-youtube"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="candidate-data-youtube"], [data-testid^="candidate-youtube-"]')).toHaveCount(0);
     await rowOf(page, FOUND).getByTestId('candidate-indicators').click();
     await expect(rowOf(page, FOUND).getByTestId('candidate-details')).toBeVisible();

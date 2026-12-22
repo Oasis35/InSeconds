@@ -103,6 +103,36 @@ internal sealed class PlaylistSourceConfiguration : IEntityTypeConfiguration<Pla
     }
 }
 
+internal sealed class RefreshRunConfiguration : IEntityTypeConfiguration<RefreshRun>
+{
+    public void Configure(EntityTypeBuilder<RefreshRun> builder)
+    {
+        builder.ToTable("refresh_runs", DbSchemas.Playlists);
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedOnAdd();
+        builder.Property(r => r.Scope).HasConversion<short>();
+        builder.HasMany(r => r.Changes).WithOne().HasForeignKey(c => c.RunId).OnDelete(DeleteBehavior.Cascade);
+        // Lire l'historique d'une playlist, la plus récente d'abord ; purger par date.
+        builder.HasIndex(r => new { r.PlaylistId, r.At });
+        builder.HasIndex(r => r.At);
+        builder.ToTable(t => t.HasCheckConstraint("ck_refresh_runs_scope", "scope IN (0, 1)"));
+    }
+}
+
+internal sealed class RefreshChangeConfiguration : IEntityTypeConfiguration<RefreshChange>
+{
+    public void Configure(EntityTypeBuilder<RefreshChange> builder)
+    {
+        builder.ToTable("refresh_run_changes", DbSchemas.Playlists);
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedOnAdd();
+        builder.Property(c => c.Artist).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(c => c.Title).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(c => c.Kind).HasConversion<short>();
+        builder.ToTable(t => t.HasCheckConstraint("ck_refresh_run_changes_kind", "kind IN (0, 1, 2, 3)"));
+    }
+}
+
 internal sealed class PoolAdditionConfiguration : IEntityTypeConfiguration<PoolAddition>
 {
     public void Configure(EntityTypeBuilder<PoolAddition> builder)
@@ -349,7 +379,7 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
 {
     public async Task<IReadOnlyDictionary<long, PlaylistSourceInfo>> FindAsync(IReadOnlyCollection<long> playlistIds, CancellationToken ct) =>
         await db.Set<PlaylistSource>().AsNoTracking().Where(s => playlistIds.Contains(s.PlaylistId))
-            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum, s.PlayableTracks, s.SilentTracks, s.UnchangedStreak))
+            .Select(s => new PlaylistSourceInfo(s.PlaylistId, s.AnnouncedTracks, s.CheckedAt, s.Gone, s.Checksum, s.PlayableTracks, s.SilentTracks, s.UnchangedStreak, s.NextCheckAt))
             .ToDictionaryAsync(s => s.PlaylistId, ct);
 
     // Une ligne neuve (lue chez Deezer à l'instant, puisque personne ne l'avait lue) ; une ligne qui existe ne bouge pas, ni sa date ni sa taille : une lecture servie par le cache
@@ -404,8 +434,55 @@ public sealed class EfPlaylistSourceStore(InSecondsDbContext db) : IPlaylistSour
             """).ToListAsync(ct);
     }
 
+    public async Task<bool> ForceClaimAsync(long playlistId, DateTimeOffset now, DateTimeOffset notAfter, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO playlists.playlist_sources (playlist_id) VALUES ({playlistId}) ON CONFLICT (playlist_id) DO NOTHING", ct);
+        var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE playlists.playlist_sources SET refresh_claimed_at = {now}
+            WHERE playlist_id = {playlistId} AND checked_at <= {notAfter} AND (refresh_claimed_at IS NULL OR refresh_claimed_at <= {notAfter})
+            """, ct);
+        return claimed > 0;
+    }
+
     public Task<int> DeleteOrphansAsync(CancellationToken ct) =>
         db.Set<PlaylistSource>().Where(s => !db.Set<Challenge>().Any(c => c.PlaylistId == s.PlaylistId)).ExecuteDeleteAsync(ct);
+}
+
+public sealed class EfRefreshJournal(InSecondsDbContext db) : IRefreshJournal
+{
+    public async Task RecordAsync(RefreshRunEntry entry, CancellationToken ct)
+    {
+        if (entry.Changes.Count == 0)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO playlists.refresh_runs (playlist_id, scope, at, forced, gone, announced_before, announced_after, playable_before, playable_after, silent_before, silent_after)
+                VALUES ({entry.PlaylistId}, {(short)entry.Scope}, {entry.At}, {entry.Forced}, {entry.Gone}, {entry.AnnouncedBefore}, {entry.AnnouncedAfter}, {entry.PlayableBefore},
+                    {entry.PlayableAfter}, {entry.SilentBefore}, {entry.SilentAfter})
+                """, ct);
+            return;
+        }
+
+        var ids = entry.Changes.Select(c => c.DeezerTrackId).ToArray();
+        var artists = entry.Changes.Select(c => Truncate(c.Artist)).ToArray();
+        var titles = entry.Changes.Select(c => Truncate(c.Title)).ToArray();
+        var kinds = entry.Changes.Select(c => (short)c.Kind).ToArray();
+        // Une seule requête : la ligne et ses changements entrent ensemble ou pas du tout.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            WITH run AS (
+                INSERT INTO playlists.refresh_runs (playlist_id, scope, at, forced, gone, announced_before, announced_after, playable_before, playable_after, silent_before, silent_after)
+                VALUES ({entry.PlaylistId}, {(short)entry.Scope}, {entry.At}, {entry.Forced}, {entry.Gone}, {entry.AnnouncedBefore}, {entry.AnnouncedAfter}, {entry.PlayableBefore},
+                    {entry.PlayableAfter}, {entry.SilentBefore}, {entry.SilentAfter})
+                RETURNING id)
+            INSERT INTO playlists.refresh_run_changes (run_id, deezer_track_id, artist, title, kind)
+            SELECT run.id, t.id, t.artist, t.title, t.kind
+            FROM run CROSS JOIN unnest({ids}::bigint[], {artists}::text[], {titles}::text[], {kinds}::smallint[]) AS t(id, artist, title, kind)
+            """, ct);
+    }
+
+    private static string Truncate(string text) => text.Length <= PoolAddition.TextLength ? text : text[..PoolAddition.TextLength];
+
+    public Task<int> PurgeAsync(DateTimeOffset before, CancellationToken ct) =>
+        db.Set<RefreshRun>().Where(r => r.At < before || !db.Set<Challenge>().Any(c => c.PlaylistId == r.PlaylistId)).ExecuteDeleteAsync(ct);
 }
 
 public sealed class EfPoolAdditionStore(InSecondsDbContext db) : IPoolAdditionStore
@@ -596,6 +673,8 @@ public sealed class PlaylistsPlayerData(InSecondsDbContext db) : IPlayerDataCont
     public async Task<int> DeleteAsync(Guid playerId, CancellationToken ct)
     {
         // Les morceaux qu'il a ajoutés à la main, puis ses parties (les réponses partent en cascade), puis ses défis : les parties des autres sur ces défis partent avec eux.
+        // Le journal des vérifications de ses playlists à la main : leur liste est un goût personnel, elle part avec lui sans attendre la purge.
+        await db.Set<RefreshRun>().Where(r => db.Set<Challenge>().Any(c => c.CreatorId == playerId && c.HandMade && c.PlaylistId == r.PlaylistId)).ExecuteDeleteAsync(ct);
         await db.Set<PoolAddition>().Where(a => a.CreatorId == playerId).ExecuteDeleteAsync(ct);
         var sessions = await db.Set<PlaySession>().Where(s => s.PlayerId == playerId).ExecuteDeleteAsync(ct);
         await db.Set<Challenge>().Where(c => c.CreatorId == playerId).ExecuteDeleteAsync(ct);

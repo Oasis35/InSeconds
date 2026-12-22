@@ -33,6 +33,9 @@ BEGIN
     IF to_regclass('playlists.playlist_pool_additions') IS NOT NULL THEN
         TRUNCATE playlists.playlist_pool_additions;
     END IF;
+    IF to_regclass('playlists.refresh_runs') IS NOT NULL THEN
+        TRUNCATE playlists.refresh_runs CASCADE;
+    END IF;
     IF to_regclass('playlists.playlist_sources') IS NOT NULL THEN
         TRUNCATE playlists.playlist_sources;
     END IF;

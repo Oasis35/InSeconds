@@ -9,11 +9,14 @@ namespace InSeconds.IntegrationTests.Playlists;
 /// <summary>
 /// La migration <c>NeutralPlaylistOrigin</c> renomme <c>spotify_playlist_id</c> en <c>origin_reference</c> et en refait le lien canonique de la playlist
 /// (pour que « Tirer 5 autres » relise les défis déjà créés) ; le retour arrière retrouve l'identifiant nu. Joué sur une base migrée jusqu'à la migration
-/// d'avant, remplie, puis migrée jusqu'au bout, puis ramenée en arrière.
+/// d'avant, remplie, puis migrée jusqu'à cette migration, puis ramenée en arrière.
 /// </summary>
 public class NeutralPlaylistOriginMigrationTests(PostgresFixture postgres)
 {
     private const string MigrationBefore = "20261210183821_AddPlaylistChallengeHandMade";
+
+    // Jusqu'à cette migration seulement, pas jusqu'au bout : une migration plus récente (la purge du mode playlist) viderait les lignes que le test relit.
+    private const string MigrationTested = "20261210194942_NeutralPlaylistOrigin";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -34,7 +37,7 @@ public class NeutralPlaylistOriginMigrationTests(PostgresFixture postgres)
                 (2, 'BBBBBBBB', '{creator}', 1, 'Deezer', 2, now(), NULL);
             """);
 
-        await migrator.MigrateAsync(cancellationToken: Ct);
+        await migrator.MigrateAsync(MigrationTested, Ct);
 
         Assert.Equal("https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM", await ReferenceAsync(connectionString, 1));
         Assert.Null(await ReferenceAsync(connectionString, 2));

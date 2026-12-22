@@ -41,6 +41,7 @@ export const ADMIN_DOMAINS: readonly AdminDomain[] = [
       { path: 'catalogue', label: 'admin.nav.pool' },
       { path: 'themes', label: 'admin.nav.themes' },
       { path: 'sources', label: 'admin.nav.sources' },
+      { path: 'playlists', label: 'admin.nav.playlists' },
       { path: 'remplacements', label: 'admin.nav.substitutions' },
     ],
   },

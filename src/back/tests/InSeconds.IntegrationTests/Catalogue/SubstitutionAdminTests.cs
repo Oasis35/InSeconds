@@ -60,9 +60,8 @@ public class SubstitutionAdminTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ReglageFerme_LaListeResteLisible_EtSansLigneElleEstVide()
+    public async Task SansLigne_LaListeEstVide_PuisMontreLeRemplacement()
     {
-        // Le réglage `Catalogue:Substitution:Enabled` est fermé par défaut dans ce harnais.
         Assert.Empty((await _app.Admin().GetFromJsonAsync<List<SubstitutionListItem>>(List, Ct))!);
 
         await InsertAsync(1, 101, kind: 2, origin: 1, status: 0, created: "2026-10-01T10:00:00Z");

@@ -235,7 +235,7 @@ public static class RedrawPlaylistChallengeEndpoint
         // Le ▶ n'attend jamais Deezer pour la fraîcheur : il tire dans la dernière liste connue (le cache, même périmé). La vérification en file qui la remet à jour
         // à côté se met en file dans Post, une fois le tirage accepté : un refus ne réserve rien. Les battements de l'écran la gardent à jour avant le clic.
         return await ChallengeCreationFlow.LoadAsync(
-            playerId, challenge.SourceInput, permissions, store, additions, source, substitutions, rules, ct, allowStale: rules.RefreshEnabled && (challenge.OriginReference is null || rules.SpotifyRefreshEnabled));
+            playerId, challenge.SourceInput, permissions, store, additions, source, substitutions, rules, ct, allowStale: true);
     }
 
     public static ProblemDetails Validate(ChallengeCreation creation, PlaylistsRules rules) => ChallengeCreationFlow.Check(creation, rules);
@@ -260,7 +260,7 @@ public static class RedrawPlaylistChallengeEndpoint
     {
         var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
         // Le tirage est accepté : la vérification de la playlist (une seule, si la dernière date de plus de RefreshAfter) part à côté, et réchauffe son cache.
-        if (rules.RefreshEnabled && !creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { } playlist && (playlist.Origin is null || rules.SpotifyRefreshEnabled))
+        if (!creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { } playlist)
         {
             foreach (var id in await PlaylistRefreshClaims.ClaimAsync([playlist.PlaylistId], 1, sources, rules, backlog, time, ct))
                 await bus.PublishAsync(new RefreshPlaylistSource(id, Warm: playlist.Origin is null, OriginReference: playlist.Origin?.Reference));

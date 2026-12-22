@@ -2,7 +2,7 @@ import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../../doma
 import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
 import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
-import { AddOutcome, CreateOutcome, EditOutcome, PlaylistsApi, SearchOutcome } from '../playlists.api';
+import { AddOutcome, CreateOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
@@ -19,6 +19,15 @@ export class FakePlaylistsApi {
   create(playlist: string): Promise<CreateOutcome> {
     this.calls.push(`create:${playlist.trim()}`);
     return this.next();
+  }
+
+  /** Les réponses successives de la préparation du premier dépôt (la dernière se répète) ; vide : rien à chercher. */
+  prepareOutcomes: PrepareOutcome[] = [];
+
+  prepare(playlist: string): Promise<PrepareOutcome> {
+    this.calls.push(`prepare:${playlist.trim()}`);
+    const outcome = this.prepareOutcomes.length > 1 ? this.prepareOutcomes.shift()! : (this.prepareOutcomes[0] ?? { kind: 'ok', left: 0, unavailable: false });
+    return Promise.resolve(outcome);
   }
 
   redraw(code: string): Promise<CreateOutcome> {

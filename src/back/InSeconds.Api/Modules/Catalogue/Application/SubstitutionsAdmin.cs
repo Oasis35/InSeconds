@@ -34,8 +34,7 @@ public static class ListSubstitutionsEndpoint
     public const int MaxRows = 1000;
 
     /// <summary>
-    /// <c>GET /api/admin/catalogue/substitutions</c> : les remplacements actifs d'extraits, du plus récent au plus ancien (au plus <see cref="MaxRows"/>), en **lecture seule**. Ne dépend
-    /// pas du réglage <c>Catalogue:Substitution:Enabled</c> : fermé, la liste reste lisible.
+    /// <c>GET /api/admin/catalogue/substitutions</c> : les remplacements actifs d'extraits, du plus récent au plus ancien (au plus <see cref="MaxRows"/>), en **lecture seule**.
     /// </summary>
     [WolverineGet("/api/admin/catalogue/substitutions", OperationId = "listSubstitutions")]
     public static Task<IReadOnlyList<SubstitutionListItem>> Get(ICatalogueQueries queries, CancellationToken ct) => queries.ListSubstitutionsAsync(MaxRows, ct);

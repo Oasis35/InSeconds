@@ -52,7 +52,7 @@ public static class MyPlaylistsEndpoint
 
         var rows = await store.PlaylistsOfCreatorAsync(playerId, ct);
         // Toute playlist lue chez un service (Deezer, Spotify) est vérifiée ; une playlist faite à la main n'a que son pool.
-        var sourceRows = rows.Where(r => r.Kind == "deezer" || (r.Kind == "spotify" && rules.SpotifyRefreshEnabled)).ToList();
+        var sourceRows = rows.Where(r => r.Kind is "deezer" or "spotify").ToList();
         var deezerIds = sourceRows.Select(r => r.PlaylistId).ToList();
         var origins = sourceRows.Where(r => r.OriginReference is not null).ToDictionary(r => r.PlaylistId, r => r.OriginReference!);
         var infos = await sources.FindAsync(deezerIds, ct);
@@ -96,10 +96,7 @@ public static class MyPlaylistsEndpoint
         {
             var info = r.Kind is "deezer" or "spotify" ? loaded.Infos.GetValueOrDefault(r.PlaylistId) : null;
             var pooled = r.Kind is "hand" or "spotify" ? loaded.PoolCounts?.GetValueOrDefault(r.PlaylistId) : null;
-            var announced = info?.AnnouncedTracks ?? (pooled is null ? null : pooled.Playable + pooled.Silent);
-            // Une playlist convertie : les morceaux que ce créateur a retrouvés à la main s'ajoutent aux jouables et ne sont plus « perdus » (comme au tirage).
-            var currentPlayable = r.Kind == "spotify" ? info?.PlayableTracks + (pooled?.Playable ?? 0) : info?.PlayableTracks ?? pooled?.Playable;
-            var silent = r.Kind == "spotify" ? (info?.SilentTracks is { } lost ? Math.Max(0, lost - (pooled?.Playable + pooled?.Silent ?? 0)) + (pooled?.Silent ?? 0) : null) : info?.SilentTracks ?? pooled?.Silent;
+            var (announced, currentPlayable, silent) = PlaylistCounts.Resolve(r.Kind, info, pooled);
             // De nouveaux titres : des titres **jouables** de plus qu'au dernier tirage de ce créateur (la vérification met le compte à jour, un tirage le remet à zéro).
             // Un titre annoncé mais muet n'est pas un titre qu'on peut jouer de plus : il ne compte pas.
             int? fresh = null;

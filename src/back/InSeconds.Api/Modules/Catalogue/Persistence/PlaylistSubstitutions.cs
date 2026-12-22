@@ -4,7 +4,7 @@ namespace InSeconds.Api.Modules.Catalogue.Persistence;
 
 /// <summary>
 /// Applique les remplacements d'extraits (<see cref="ITrackSubstitutions"/>) à une liste de morceaux déjà lue : chaque titre qui a un remplacement actif est remplacé
-/// par sa version jouable, à sa place dans l'ordre, sans doublon. La lecture de la table ne rend rien réglage fermé. Jamais appliquée avant d'écrire dans un cache :
+/// par sa version jouable, à sa place dans l'ordre, sans doublon. Jamais appliquée avant d'écrire dans un cache :
 /// ce qu'une source garde reste la lecture brute, le remplacement se refait à chaque lecture (« Refuser » joue donc tout de suite).
 /// </summary>
 internal static class PlaylistSubstitutions

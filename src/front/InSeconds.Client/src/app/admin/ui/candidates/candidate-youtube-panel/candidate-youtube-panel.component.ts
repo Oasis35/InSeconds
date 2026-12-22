@@ -175,7 +175,7 @@ export class CandidateYoutubePanelComponent {
     const row = this.host.nativeElement.closest('[data-testid="candidate"]');
     inject(DestroyRef).onDestroy(() => {
       if (!this.removing) return;
-      const toggles = Array.from(row?.querySelectorAll<HTMLElement>('[data-testid="candidate-indicators"], [data-testid="candidate-youtube-row"]') ?? []);
+      const toggles = Array.from(row?.querySelectorAll<HTMLElement>('[data-testid="candidate-indicators"], [data-testid="candidate-pills-row"]') ?? []);
       toggles.find(t => t.offsetParent !== null)?.focus();
     });
     // Un enregistrement demandé qui s'achève sans rien laisser (la page a effacé l'étape : ni erreur ni aperçu) referme le champ.

@@ -39,13 +39,15 @@ public static class SubstitutionInfoExtensions
             new TrackSubstitution(info.OriginalDeezerTrackId, info.Kind));
 }
 
+/// <summary>Où en est la recherche faite tout de suite : combien de titres restent à chercher (hors ceux déjà remplacés, refusés ou sans version connue), et si Deezer a coupé la recherche (quota, panne).</summary>
+public sealed record SubstitutionProgress(int Left, bool Unavailable);
+
 /// <summary>Un titre muet dont on cherche une version jouable. <paramref name="Isrc"/> : facultatif (Spotify n'en donne pas).</summary>
 public sealed record SubstitutionRequest(long OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null);
 
 /// <summary>
 /// Les remplacements d'extraits : la correspondance « identifiant d'origine, identifiant jouable » (<c>catalogue.deezer_substitutions</c>), neutre à
-/// toute origine. Réglage <c>Catalogue:Substitution:Enabled</c> fermé : <see cref="ApplyAsync"/> rend rien et <see cref="QueueAsync"/> ne fait rien
-/// (<see cref="RejectAsync"/> marche toujours).
+/// toute origine. Toujours actif : aucun interrupteur (le mode playlist est réservé au droit testeur).
 /// </summary>
 public interface ITrackSubstitutions
 {
@@ -53,13 +55,26 @@ public interface ITrackSubstitutions
     /// Les remplacements actifs des identifiants demandés, par identifiant d'origine ; un identifiant sans remplacement est absent. Lecture : aucun appel
     /// à Deezer, aucun remplacement créé ni changé (seule la date de dernière lecture, qui protège de la purge des lignes dormantes, est tenue à jour).
     /// </summary>
+    /// <summary>
+    /// La même lecture qu'<see cref="ApplyAsync"/> **sans rien écrire** : elle ne touche pas la date de dernière lecture, donc ne retarde pas la purge des remplacements dormants.
+    /// Pour un écran de consultation (l'admin), qui ne joue rien.
+    /// </summary>
+    Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
+
     Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
 
     /// <summary>
-    /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (au plus <c>MaxPerBackgroundRun</c> par message, un message à la
+    /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (tous les titres, traités par lots de <c>MaxPerBackgroundRun</c> ; un message à la
     /// fois). Un titre qui a déjà une ligne (remplacé, ou refusé) n'est pas cherché de nouveau.
     /// </summary>
     Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);
+
+    /// <summary>
+    /// Cherche **maintenant** une version jouable pour ces titres, au plus <c>MaxInlinePerRead</c> à la fois (le premier dépôt d'une playlist : l'écran attend et rappelle
+    /// jusqu'à ce que plus rien ne reste). Un titre déjà remplacé, refusé ou sans version connue n'est pas cherché. Un Deezer qui ne répond pas ne change rien (piège 16) :
+    /// la progression le dit, sans erreur.
+    /// </summary>
+    Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);
 
     /// <summary>
     /// Refuse le remplacement actif de ce titre : le couple reste gardé, refusé, et n'est jamais reproposé. Rend faux s'il n'y en avait pas.

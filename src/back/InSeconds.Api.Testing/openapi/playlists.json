@@ -1153,6 +1153,252 @@
         }
       }
     },
+    "/api/admin/playlists": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "listAdminPlaylists",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylistsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/playlists/{id}": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getAdminPlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylistDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/playlists/{id}/refresh": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "refreshAdminPlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/playlists/{id}/history": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getAdminPlaylistHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlaylistHistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/playlists/{id}/history/{runId}": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getAdminPlaylistRun",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRefreshRunDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/playlists/{code}/sessions": {
       "post": {
         "tags": [
@@ -1782,6 +2028,96 @@
           }
         }
       }
+    },
+    "/api/playlists/prepare": {
+      "post": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "preparePlaylist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreparePlaylist"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparePlaylistResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1802,6 +2138,429 @@
             "type": "string"
           },
           "sourceTitle": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminChallengeTrackResponse": {
+        "required": [
+          "position",
+          "artist",
+          "title",
+          "state",
+          "substitution",
+          "silentNotedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "substitution": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "silentNotedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminPlaylistDetailResponse": {
+        "required": [
+          "playlist",
+          "tracks",
+          "pool",
+          "silent",
+          "originUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "playlist": {
+            "$ref": "#/components/schemas/AdminPlaylistResponse"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminChallengeTrackResponse"
+            }
+          },
+          "pool": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPoolTrackResponse"
+            }
+          },
+          "silent": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AdminSilentTrackResponse"
+            }
+          },
+          "originUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AdminPlaylistHistoryResponse": {
+        "required": [
+          "runs"
+        ],
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRefreshRunResponse"
+            }
+          }
+        }
+      },
+      "AdminPlaylistResponse": {
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "creatorPseudo",
+          "createdAt",
+          "lastPlayedAt",
+          "lastActivityAt",
+          "challenges",
+          "sessions",
+          "finished",
+          "abandoned",
+          "announced",
+          "playable",
+          "silent",
+          "replaced",
+          "sentSilent",
+          "checkedAt",
+          "nextCheckAt",
+          "gone",
+          "stale",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "creatorPseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastPlayedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "challenges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "abandoned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "announced": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playable": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "silent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "replaced": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentSilent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextCheckAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "gone": {
+            "type": "boolean"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "problem": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminPlaylistsResponse": {
+        "required": [
+          "playlists"
+        ],
+        "type": "object",
+        "properties": {
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlaylistResponse"
+            }
+          }
+        }
+      },
+      "AdminPoolTrackResponse": {
+        "required": [
+          "artist",
+          "title",
+          "state",
+          "addedAt",
+          "checkedAt",
+          "replacementArtist",
+          "replacementTitle",
+          "replacementKind"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "replacementArtist": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacementTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacementKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AdminRefreshChangeResponse": {
+        "required": [
+          "artist",
+          "title",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminRefreshRunDetailResponse": {
+        "required": [
+          "run",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/AdminRefreshRunResponse"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRefreshChangeResponse"
+            }
+          }
+        }
+      },
+      "AdminRefreshRunResponse": {
+        "required": [
+          "id",
+          "at",
+          "scope",
+          "forced",
+          "gone",
+          "announcedBefore",
+          "announcedAfter",
+          "playableBefore",
+          "playableAfter",
+          "silentBefore",
+          "silentAfter",
+          "changedTracks"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "forced": {
+            "type": "boolean"
+          },
+          "gone": {
+            "type": "boolean"
+          },
+          "announcedBefore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "announcedAfter": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playableBefore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "playableAfter": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "silentBefore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "silentAfter": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "changedTracks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminSilentTrackResponse": {
+        "required": [
+          "artist",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
             "type": "string"
           }
         }
@@ -2743,6 +3502,33 @@
           }
         }
       },
+      "PreparePlaylist": {
+        "required": [
+          "playlist"
+        ],
+        "type": "object",
+        "properties": {
+          "playlist": {
+            "type": "string"
+          }
+        }
+      },
+      "PreparePlaylistResponse": {
+        "required": [
+          "left",
+          "unavailable"
+        ],
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unavailable": {
+            "type": "boolean"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -3014,6 +3800,21 @@
       "name": "GetPlaylistPreviewsEndpoint"
     },
     {
+      "name": "ListAdminPlaylistsEndpoint"
+    },
+    {
+      "name": "GetAdminPlaylistEndpoint"
+    },
+    {
+      "name": "RefreshAdminPlaylistEndpoint"
+    },
+    {
+      "name": "GetAdminPlaylistHistoryEndpoint"
+    },
+    {
+      "name": "GetAdminPlaylistRunEndpoint"
+    },
+    {
       "name": "StartPlaylistSessionEndpoint"
     },
     {
@@ -3033,6 +3834,9 @@
     },
     {
       "name": "AddPoolTrackEndpoint"
+    },
+    {
+      "name": "PreparePlaylistEndpoint"
     }
   ]
 }

@@ -19,6 +19,7 @@ import { PLAYLIST_INPUT_MAX } from '../../domain/challenge';
 import { GroupAlert, blockAlerts, followedAlerts, hasAnyNews, isCollapsed, pendingAlerts, withCollapsed } from '../../domain/group-alert';
 import { MyPlaylist, staleAgo } from '../../domain/my-playlists';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
+import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
 import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
 import { PlaylistLauncher, launchMessageKey } from '../launch/playlist-launcher';
 
@@ -36,7 +37,7 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
 @Component({
   selector: 'app-playlists-home-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, NgTemplateOutlet, RouterLink, TranslatePipe, SecondsPipe, PointsPipe, PasteFieldComponent, PlaylistRowComponent],
+  imports: [ButtonComponent, NgTemplateOutlet, RouterLink, TranslatePipe, SecondsPipe, PointsPipe, PasteFieldComponent, PlaylistRowComponent, PrepareProgressComponent],
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
   styles: `
@@ -187,7 +188,9 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
         @if (error(); as key) {
           <p class="-mt-1 text-sm text-(--text-error)" role="alert" data-testid="playlists-tile-error">{{ key | translate }}</p>
         }
-        @if (text().trim() !== '' || busy()) {
+        @if (preparing(); as progress) {
+          <app-prepare-progress [left]="progress.left" [total]="progress.total" />
+        } @else if (text().trim() !== '' || busy()) {
           <button appButton type="submit" variant="accent" size="lg" [block]="true" [disabled]="busy()" data-testid="playlists-tile-submit">
             {{ (busy() ? 'playlists.create.submitting' : 'playlists.create.submit') | translate }}
           </button>
@@ -212,6 +215,8 @@ export class PlaylistsHomeEntryComponent {
   protected readonly maxLength = PLAYLIST_INPUT_MAX;
   protected readonly text = signal('');
   protected readonly busy = signal(false);
+  /** La recherche des versions jouables du premier dépôt, tant qu'elle court. */
+  protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly error = signal<string | null>(null);
   /** Le champ du lien est ouvert sous les playlists (un toucher sur « Ajouter une playlist ») ; sans playlist, il est toujours là. */
   protected readonly adding = signal(false);

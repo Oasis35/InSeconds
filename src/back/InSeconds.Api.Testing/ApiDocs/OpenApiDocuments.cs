@@ -29,8 +29,8 @@ public static class OpenApiDocuments
         AddModuleDocument(services, Daily, tag: "Daily", "api/daily", "api/admin/daily");
         // Les groupes entre amis (Social) : le classement et les invitations en font partie, et les routes admin de modération des groupes.
         AddModuleDocument(services, Social, tag: "Social", "api/social", "api/admin/social");
-        // Les défis sur playlist (Playlists) : la création, puis le jeu.
-        AddModuleDocument(services, Playlists, tag: "Playlists", "api/playlists");
+        // Les défis sur playlist (Playlists) : la création, puis le jeu, et l'écran Playlists de l'admin.
+        AddModuleDocument(services, Playlists, tag: "Playlists", "api/playlists", "api/admin/playlists");
         // L'infrastructure, pas un module : le suivi des tâches planifiées, l'état du système (commit de l'API, dernière sauvegarde) et l'écran Réglages.
         AddModuleDocument(services, Admin, tag: "Admin", "api/admin/jobs", "api/admin/system", "api/admin/settings");
         return services;
