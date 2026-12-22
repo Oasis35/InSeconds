@@ -83,9 +83,9 @@ export interface AdminPlaylistComposition {
   overLimit: number;
 }
 
-/** Les raisons de l'écart entre annoncés et jouables, celles qui comptent au moins un titre ; vide quand le compte tombe juste. */
-export function gapReasons(c: AdminPlaylistComposition): readonly { key: 'duplicates' | 'missing' | 'overLimit'; count: number }[] {
-  return (['duplicates', 'missing', 'overLimit'] as const).map(key => ({ key, count: c[key] })).filter(r => r.count > 0);
+/** Les titres annoncés qui ne sont ni jouables, ni muets, ni absents (ces trois-là ont leur tuile) : les raisons qui comptent au moins un titre. */
+export function gapReasons(c: AdminPlaylistComposition): readonly { key: 'duplicates' | 'overLimit'; count: number }[] {
+  return (['duplicates', 'overLimit'] as const).map(key => ({ key, count: c[key] })).filter(r => r.count > 0);
 }
 
 /** La fiche d'une playlist : ses compteurs, les morceaux de son défi le plus récent et son pool stocké. */
