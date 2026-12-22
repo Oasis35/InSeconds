@@ -143,7 +143,7 @@ public sealed record TrackSubstitution(long OriginalDeezerTrackId, SubstitutionK
 /// <param name="LostTracks">Les morceaux de Spotify qu'on n'a pas retrouvés chez Deezer (réponse déterminée, pas une panne) ; <c>null</c> pour une playlist Deezer.</param>
 /// <param name="Checksum">L'empreinte que Deezer donne de la playlist (elle change quand la playlist est modifiée) ; <c>null</c> sans empreinte, et pour une playlist convertie.</param>
 /// <param name="Silent">Les morceaux que Deezer annonce sans extrait (muets), sans doublon : jamais tirés, mais comptés (« N jouables sur M »). <c>null</c> quand la source ne les distingue pas (playlist convertie, faite à la main).</param>
-/// <param name="Pending">Les titres muets d'une playlist Deezer qui n'ont pas encore de remplacement et dont on n'a pas encore tout dit (leur recherche est en file) : de quoi les chercher tout de suite au premier dépôt ; <c>null</c> sinon.</param>
+/// <param name="Pending">Les titres muets d'une playlist Deezer dont on cherche encore une version jouable (leur recherche est en file), sans ceux déjà cherchés sans succès ou refusés : de quoi les chercher tout de suite quand il n'y a pas assez de titres jouables ; <c>null</c> sinon.</param>
 public sealed record PlaylistContent(
     long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, PlaylistOrigin? Origin = null,
     int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null, IReadOnlyList<SubstitutionRequest>? Pending = null)

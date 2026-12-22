@@ -87,7 +87,7 @@ describe('PlaylistsHomeEntryComponent', () => {
 
     await submit();
 
-    expect(api.calls).toEqual(['prepare:https://link.deezer.com/s/3xK9', 'create:https://link.deezer.com/s/3xK9']);
+    expect(api.calls).toEqual(['create:https://link.deezer.com/s/3xK9']);
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 

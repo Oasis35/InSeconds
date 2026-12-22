@@ -133,6 +133,22 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UneVersionJouableTrouveeDepuisLeTirage_NEstPasUnNouveauTitre()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _source.Reading = ScriptedPlaylistSource.FoundAnnouncing("Soirée 90s", 12, 60);
+        await CreateAsync(alice, "https://www.deezer.com/fr/playlist/9876543210");
+
+        // La recherche en arrière-plan a trouvé quarante versions jouables : la playlist n'a pas grandi, rien de nouveau.
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 60, playable_tracks = 52, silent_tracks = 8, checked_at = now()");
+        Assert.Null(Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+
+        // Deux titres ajoutés chez Deezer : deux nouveaux, pas quarante-deux.
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET announced_tracks = 62, playable_tracks = 54, checked_at = now()");
+        Assert.Equal(2, Assert.Single((await MineAsync(alice)).Playlists).NewTracks);
+    }
+
+    [Fact]
     public async Task UnePlaylistFaiteALaMain_RendLesCompteursDeSonPool()
     {
         var alice = await NewTesterAsync("Alice");

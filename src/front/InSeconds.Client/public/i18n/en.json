@@ -2511,7 +2511,7 @@
         },
         "BatchPauseSeconds": {
           "label": "Pause between batches (s)",
-          "help": "Pause between two search batches, to let the game through on the shared Deezer quota (from 0)."
+          "help": "Pause between two search batches, to let the game through on the shared Deezer quota (0 to 20)."
         },
         "DormantDays": {
           "label": "Dormant replacement (days)",

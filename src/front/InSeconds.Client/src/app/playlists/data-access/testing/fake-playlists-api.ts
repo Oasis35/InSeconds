@@ -21,13 +21,16 @@ export class FakePlaylistsApi {
     return this.next();
   }
 
-  /** Les réponses successives de la préparation du premier dépôt (la dernière se répète) ; vide : rien à chercher. */
+  /** Les réponses successives de la préparation (la dernière se répète) ; vide : rien à chercher. */
   prepareOutcomes: PrepareOutcome[] = [];
+  /** Si posée, ce que chaque tour de préparation attend avant de répondre, dans l'ordre (pour voir la barre). */
+  prepareHolds: Promise<void>[] = [];
 
-  prepare(playlist: string): Promise<PrepareOutcome> {
+  async prepare(playlist: string): Promise<PrepareOutcome> {
     this.calls.push(`prepare:${playlist.trim()}`);
+    await this.prepareHolds.shift();
     const outcome = this.prepareOutcomes.length > 1 ? this.prepareOutcomes.shift()! : (this.prepareOutcomes[0] ?? { kind: 'ok', left: 0, unavailable: false });
-    return Promise.resolve(outcome);
+    return outcome;
   }
 
   redraw(code: string): Promise<CreateOutcome> {

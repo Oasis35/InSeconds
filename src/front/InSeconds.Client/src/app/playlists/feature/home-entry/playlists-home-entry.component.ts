@@ -215,7 +215,7 @@ export class PlaylistsHomeEntryComponent {
   protected readonly maxLength = PLAYLIST_INPUT_MAX;
   protected readonly text = signal('');
   protected readonly busy = signal(false);
-  /** La recherche des versions jouables du premier dépôt, tant qu'elle court. */
+  /** La recherche des versions jouables (playlist sans assez de titres jouables), tant qu'elle court. */
   protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly error = signal<string | null>(null);
   /** Le champ du lien est ouvert sous les playlists (un toucher sur « Ajouter une playlist ») ; sans playlist, il est toujours là. */

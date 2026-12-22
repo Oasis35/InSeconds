@@ -2511,7 +2511,7 @@
         },
         "BatchPauseSeconds": {
           "label": "Pause entre deux lots (s)",
-          "help": "Pause entre deux lots de recherches, pour laisser passer le jeu sur le quota Deezer partagé (à partir de 0)."
+          "help": "Pause entre deux lots de recherches, pour laisser passer le jeu sur le quota Deezer partagé (de 0 à 20)."
         },
         "DormantDays": {
           "label": "Remplacement dormant (jours)",

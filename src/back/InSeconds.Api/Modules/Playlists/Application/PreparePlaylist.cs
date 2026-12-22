@@ -10,7 +10,7 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
 
-/// <summary>Le corps de la préparation d'un premier dépôt : le lien collé, comme pour la création.</summary>
+/// <summary>Le corps de la préparation d'une playlist : le lien collé, comme pour la création.</summary>
 public sealed record PreparePlaylist(string Playlist);
 
 /// <summary>Où en est la recherche des versions jouables : <c>Left</c> titres restent à chercher (0 : la playlist est prête), <c>Unavailable</c> : Deezer a coupé la recherche, à rappeler plus tard.</summary>
@@ -46,8 +46,8 @@ public static class PreparePlaylistEndpoint
     };
 
     /// <summary>
-    /// <c>POST /api/playlists/prepare</c> : le premier dépôt d'une playlist Deezer. Lit la playlist puis cherche **tout de suite** (par lots, l'écran rappelle) une version
-    /// jouable pour chacun de ses titres muets, pour que le joueur voie dès le début des chiffres définitifs. Ne crée rien. Une playlist Spotify, ou sans muet, rend 0.
+    /// <c>POST /api/playlists/prepare</c> : quand une playlist Deezer n'a pas assez de titres jouables pour créer un défi. Lit la playlist puis cherche **tout de suite**
+    /// (par lots, l'écran rappelle) une version jouable pour chacun de ses titres muets. Ne crée rien. Une playlist Spotify, ou sans muet, rend 0.
     /// Mêmes refus que la création (403 <c>playlists.not_allowed</c>, 400, 404, 503) ; 429 au-delà du débit de lecture.
     /// </summary>
     [Authorize]

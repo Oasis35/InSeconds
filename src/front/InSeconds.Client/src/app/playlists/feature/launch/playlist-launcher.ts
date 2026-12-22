@@ -22,11 +22,11 @@ function needsReview(challenge: CreatedChallenge): boolean {
   return playWarning(challenge) !== null || challenge.smallPlaylist || challenge.sourceTracks !== null;
 }
 
-/** Combien de tours de recherche au plus avant de créer quand même (la recherche continue en arrière-plan), et combien de tours sans progrès on tolère. */
+/** Combien de tours de recherche au plus avant de réessayer la création quand même, et combien de tours sans progrès on tolère. */
 const MAX_PREPARE_ROUNDS = 80;
 const MAX_STALLED_ROUNDS = 3;
 
-/** Où en est la recherche des versions jouables d'un premier dépôt : combien de titres sans extrait y étaient au début, et combien restent. */
+/** Où en est la recherche des versions jouables d'une playlist : combien de titres sans extrait y étaient au début, et combien restent. */
 export interface PrepareProgress {
   readonly total: number;
   readonly left: number;
@@ -55,15 +55,14 @@ export class PlaylistLauncher {
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
 
-  /** La recherche des versions jouables du premier dépôt en cours ; `null` hors de là (et pour une playlist qui n'a aucun titre sans extrait). */
+  /** La recherche des versions jouables en cours (seulement quand la playlist n'a pas assez de titres jouables tout de suite) ; `null` hors de là. */
   readonly preparing = signal<PrepareProgress | null>(null);
   /** L'attente avant de rappeler quand Deezer a coupé la recherche (modifiable par les tests). */
   retryDelayMs = 3000;
 
   /**
-   * Premier dépôt : tant que des titres sans extrait n'ont pas leur version jouable, on les cherche par lots et `preparing` dit où on en est, pour que le joueur voie
-   * dès le début des chiffres définitifs. Un refus (droit, lien) est rendu tout de suite ; une panne ou un arrêt de la recherche n'empêche jamais de créer : le serveur
-   * continue en arrière-plan.
+   * Quand la playlist n'a pas assez de titres jouables : on cherche par lots les versions jouables de ses titres sans extrait et `preparing` dit où on en est. Un refus
+   * (droit, lien) est rendu tout de suite ; une panne ou un arrêt de la recherche laisse quand même réessayer la création.
    */
   private async prepare(text: string): Promise<LaunchResult | null> {
     const state: PrepareState = { total: 0, previousLeft: Number.MAX_SAFE_INTEGER, stalled: 0 };
@@ -96,12 +95,18 @@ export class PlaylistLauncher {
     return new Promise<void>(resolve => setTimeout(resolve, this.retryDelayMs));
   }
 
-  /** Crée le défi sur le texte collé puis lance le jeu, sauf si le défi demande un choix d'abord. */
+  /**
+   * Crée le défi sur le texte collé puis lance le jeu, sauf si le défi demande un choix d'abord. On joue tout de suite sur les titres qui ont déjà un extrait : le
+   * serveur cherche les versions jouables des autres en arrière-plan. La recherche n'est attendue que s'il n'y a pas assez de titres jouables pour créer.
+   */
   async create(text: string): Promise<LaunchResult> {
     if (!isPlaylistInputValid(text)) return { kind: 'invalid_playlist' };
-    const refused = await this.prepare(text);
-    if (refused !== null) return refused;
-    const outcome = await this.api.create(text);
+    let outcome = await this.api.create(text);
+    if (outcome.kind === 'not_enough_tracks') {
+      const refused = await this.prepare(text);
+      if (refused !== null) return refused;
+      outcome = await this.api.create(text);
+    }
     if (outcome.kind !== 'ok') return { kind: outcome.kind };
     if (needsReview(outcome.challenge)) return { kind: 'ready', challenge: outcome.challenge };
     return (await this.open(outcome.challenge.code)) ? { kind: 'started' } : { kind: 'error' };

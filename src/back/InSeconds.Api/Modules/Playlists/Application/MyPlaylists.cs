@@ -20,7 +20,7 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="Gone">Deezer a dit que la playlist n'existe plus ou n'est plus publique.</param>
 /// <param name="SeenTracks">Combien de morceaux distincts ce créateur a déjà tirés sur cette playlist.</param>
 /// <param name="PlayableTracks">Combien de morceaux jouables elle avait à son dernier tirage (le « sur N » de « N / M vus ») ; <c>null</c> si inconnu.</param>
-/// <param name="NewTracks">Combien de titres **jouables** de plus que ceux de son dernier tirage ; <c>null</c> s'il n'y en a pas de nouveau (ou si on ne peut pas le dire).</param>
+/// <param name="NewTracks">Combien de titres **jouables** la playlist a gagnés depuis son dernier tirage (une version jouable trouvée pour un titre muet n'en est pas un) ; <c>null</c> s'il n'y en a pas de nouveau (ou si on ne peut pas le dire).</param>
 /// <param name="CurrentPlayableTracks">Combien de titres jouables (avec extrait) la playlist a aujourd'hui, d'après la dernière lecture (Deezer, Spotify converti) ou l'état de son pool (faite à la main) ; <c>null</c> tant qu'on ne l'a pas lue.</param>
 /// <param name="SentSilentTracks">Combien de titres du défi le plus récent de cette playlist (celui qu'on a envoyé) Deezer a dit sans extrait : les joueurs le passent. 0 s'il n'y en a pas.</param>
 /// <param name="SilentTracks">Combien de titres sont muets (sans extrait chez Deezer : jamais tirés) ; <c>null</c> tant qu'on ne l'a pas lue.</param>
@@ -98,11 +98,14 @@ public static class MyPlaylistsEndpoint
             var pooled = r.Kind is "hand" or "spotify" ? loaded.PoolCounts?.GetValueOrDefault(r.PlaylistId) : null;
             var (announced, currentPlayable, silent) = PlaylistCounts.Resolve(r.Kind, info, pooled);
             // De nouveaux titres : des titres **jouables** de plus qu'au dernier tirage de ce créateur (la vérification met le compte à jour, un tirage le remet à zéro).
-            // Un titre annoncé mais muet n'est pas un titre qu'on peut jouer de plus : il ne compte pas.
+            // Un titre annoncé mais muet n'est pas un titre qu'on peut jouer de plus : il ne compte pas. Une version jouable trouvée depuis pour un muet non plus : la
+            // playlist n'a pas grandi, le compte ne dépasse donc jamais ce que le service annonce de plus (dans la part qu'on lit).
             int? fresh = null;
             if (currentPlayable is { } now && r.PlayableTracks is { } atDraw)
             {
                 var gained = now - atDraw;
+                if (announced is { } size && r.AnnouncedAtDraw is { } sizeAtDraw)
+                    gained = Math.Min(gained, Math.Min(size, rules.MaxPlaylistTracksRead) - Math.Min(sizeAtDraw, rules.MaxPlaylistTracksRead));
                 fresh = gained > 0 ? gained : null;
             }
             return new MyPlaylistResponse(
