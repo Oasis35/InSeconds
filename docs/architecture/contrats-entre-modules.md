@@ -36,7 +36,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 |---|---|---|---|
 | `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Social |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
-| `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social (pseudos affichés) |
+| `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social, Playlists (pseudos affichés) ; Playlists aussi pour l'adresse du joueur qui signale un problème (`FindContactAsync`) |
 | `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test (le droit `players.tester`) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
@@ -86,7 +86,7 @@ Partager un noyau ne veut pas dire lire ses tables. Un mode utilise Players et C
                                     Daily implémente IMemberScoreSource
 ```
 
-- **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir l'email, les appareils ni le rôle admin.
+- **Le joueur** : `ICurrentPlayer` pour savoir qui joue, `IPlayerDirectory` pour afficher un pseudo, sans jamais voir les appareils ni le rôle admin. L'email n'en sort que par `FindContactAsync`, pour un seul joueur et seulement pour un mail qu'il envoie lui-même (le « Répondre à » d'un signalement) : jamais dans une réponse ni un journal.
 - **Les morceaux** : `ITrackDirectory` (rang Deezer, année, état de l'extrait, genres de l'album, thèmes), `ITrackPreviews`, `ITrackWaveforms`, `IPlaylistSource` (une playlist Deezer collée par un joueur : morceaux jouables seuls, rien n'est gardé), `ITrackSubstitutions` (la version jouable d'un titre Deezer sans extrait : appliquer en lot en lecture seule, mettre en file la recherche, refuser un couple ; aucun interrupteur).
 - **L'effacement d'un compte** : Players expose `IPlayerDataContributor`, Daily, Social et Catalogue l'implémentent, `AccountErasure` et `PlayerDataExporter` les appellent tous dans la même transaction.
 - **Le classement** : Social ne connaît aucun mode ; les scores du jour, de la semaine et d'un jour passé de chaque membre arrivent par `IMemberScoreSource`, que Daily implémente (un classement par mode, jamais une moyenne des modes). Un mode ne voit de Social que ses contrats.
