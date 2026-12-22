@@ -211,6 +211,20 @@ describe('PlaylistDetailComponent', () => {
       expect(host.polls).toBe(2);
     });
 
+    it('une recherche arrêtée puis relancée : la fiche se relit encore trois fois tant qu\'elle ne repart pas', () => {
+      const { host, fixture } = render({ ...running, search: { ...running.search!, state: 'stalled' } });
+      host.queued.set(true);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(6_000);
+      expect(host.reloads).toBe(1);
+      host.queued.set(false);
+      for (let i = 0; i < 6; i++) {
+        fixture.detectChanges();
+        vi.advanceTimersByTime(10_000);
+      }
+      expect(host.polls).toBe(3);
+    });
+
     it('onglet caché ou fiche fermée : plus aucune relecture', () => {
       const { host, fixture } = render(running);
       const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');

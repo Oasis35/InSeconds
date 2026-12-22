@@ -955,7 +955,7 @@
           "done": "Done",
           "unavailable": "Stopped",
           "stalled": "Stopped",
-          "idle": "To relaunch"
+          "idle": "Not running"
         },
         "counts": "{{ replaced }} replaced · {{ without }} without a fix · {{ left }} left",
         "note": {

@@ -85,6 +85,19 @@ public class SubstitutionActivityTests
     }
 
     [Fact]
+    public void UnMessageQuiEchoue_NEstPlusEnCours_MemeQuandUneAutrePlaylistAvance()
+    {
+        _activity.Queued([1, 2], 7);
+        _activity.Queued([50, 51], 8);
+        _activity.Forget([1, 2]);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _activity.Settled([50]);
+
+        Assert.Equal((SubstitutionSearchState.Idle, null), _activity.StateOf([1, 2]));
+        Assert.Equal([8L], _activity.InProgress().DeezerPlaylists);
+    }
+
+    [Fact]
     public void LaMemoireEstBornee()
     {
         _activity.Queued([.. Enumerable.Range(1, SubstitutionActivity.MaxEntries).Select(i => (long)i)], 7);

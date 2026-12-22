@@ -194,11 +194,26 @@ public static class ResolveSubstitutionsHandler
     [NonTransactional]
     public static async Task<ResolveSubstitutions?> Handle(
         ResolveSubstitutions message, SubstitutionResolver resolver, SubstitutionActivity activity, IEnumerable<IPlaylistSearchListener> listeners,
-        IOptionsMonitor<SubstitutionOptions> options, CancellationToken ct)
+        IOptionsMonitor<SubstitutionOptions> options, ILogger<ResolveSubstitutions> logger, CancellationToken ct)
     {
-        var settings = options.CurrentValue;
         var titles = message.Requests.Select(r => r.OriginalDeezerTrackId).ToHashSet();
         activity.Started(titles, message.DeezerPlaylistId);
+        try
+        {
+            return await RunAsync(message, titles, resolver, activity, listeners, options.CurrentValue, logger, ct);
+        }
+        catch (Exception)
+        {
+            // Le message part en file d'erreurs : plus personne ne cherche ces titres.
+            activity.Forget(titles);
+            throw;
+        }
+    }
+
+    private static async Task<ResolveSubstitutions?> RunAsync(
+        ResolveSubstitutions message, IReadOnlySet<long> titles, SubstitutionResolver resolver, SubstitutionActivity activity, IEnumerable<IPlaylistSearchListener> listeners,
+        SubstitutionOptions settings, ILogger logger, CancellationToken ct)
+    {
         var result = await resolver.ResolveAsync(message.Requests, message.Origin, settings.EffectiveMaxPerBackgroundRun, ct);
         var rest = result.Rest.Select(r => r.OriginalDeezerTrackId).ToHashSet();
         activity.Settled(titles.Except(rest));
@@ -208,7 +223,7 @@ public static class ResolveSubstitutionsHandler
             if (message.DeezerPlaylistId is { } playlistId)
             {
                 foreach (var listener in listeners)
-                    await listener.SearchEndedAsync(playlistId, ct);
+                    await NotifyAsync(listener, playlistId, logger, ct);
             }
 
             return null;
@@ -217,6 +232,19 @@ public static class ResolveSubstitutionsHandler
         if (settings.EffectiveBatchPauseSeconds > 0)
             await Task.Delay(TimeSpan.FromSeconds(settings.EffectiveBatchPauseSeconds), ct);
         return message with { Requests = result.Rest };
+    }
+
+    /// <summary>La recherche est finie et enregistrée : un abonné qui échoue ne la fait pas passer pour ratée.</summary>
+    private static async Task NotifyAsync(IPlaylistSearchListener listener, long playlistId, ILogger logger, CancellationToken ct)
+    {
+        try
+        {
+            await listener.SearchEndedAsync(playlistId, ct);
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            CatalogueLog.SearchListenerFailed(logger, exception);
+        }
     }
 }
 

@@ -16,6 +16,9 @@ const RELOAD_DELAY_MS = 6000;
 const CONVERSION_DELAY_MS = 20_000;
 /** Tant que la recherche des versions jouables tourne, la fiche se relit à ce rythme (onglet visible seulement). */
 const SEARCH_POLL_MS = 4000;
+/** Une recherche arrêtée puis relancée peut attendre son tour derrière d'autres vérifications : la fiche se relit encore, tant qu'elle ne la voit pas repartir. */
+const RESTART_POLL_MS = 10_000;
+const RESTART_POLLS = 3;
 
 /** Les listes de la fiche : les titres muets, le dernier tirage, les morceaux ajoutés à la main et le journal des vérifications. */
 export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
@@ -186,6 +189,8 @@ export class PlaylistDetailComponent {
   private readonly injector = inject(Injector);
   private readonly doc = inject(DOCUMENT);
   protected readonly visible = signal(this.isVisible());
+  /** Les relectures qui restent à faire après la relance d'une recherche arrêtée. */
+  private readonly restartPolls = signal(0);
   private readonly searching = computed(() => this.detail()?.search?.state === 'running');
   protected readonly tone = trackTone;
 
@@ -228,7 +233,20 @@ export class PlaylistDetailComponent {
     effect(onCleanup => {
       if (!this.refreshQueued()) return;
       const converting = untracked(() => this.detail()?.playlist.kind === 'spotify' && this.detail()?.silent === null);
-      const timer = setTimeout(() => this.reloadRequested.emit(), converting ? CONVERSION_DELAY_MS : RELOAD_DELAY_MS);
+      const stopped = untracked(() => ['idle', 'stalled', 'unavailable'].includes(this.detail()?.search?.state ?? ''));
+      const timer = setTimeout(() => {
+        this.restartPolls.set(stopped ? RESTART_POLLS : 0);
+        this.reloadRequested.emit();
+      }, converting ? CONVERSION_DELAY_MS : RELOAD_DELAY_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+    effect(onCleanup => {
+      const left = this.restartPolls();
+      if (left === 0 || this.searching() || !this.visible()) return;
+      const timer = setTimeout(() => {
+        this.restartPolls.set(left - 1);
+        this.pollRequested.emit();
+      }, RESTART_POLL_MS);
       onCleanup(() => clearTimeout(timer));
     });
     effect(onCleanup => {

@@ -17,16 +17,18 @@ namespace Internal.Generated.WolverineHandlers
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts _substitutionAttempts;
         private readonly InSeconds.Api.Modules.Playlists.Application.PlaylistsRules _playlistsRules;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
+        private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions> _loggerForMessage;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> _loggerOfSubstitutionResolver;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> _optionsMonitorOfSubstitutionOptions;
         private readonly System.TimeProvider _timeProvider;
 
-        public ResolveSubstitutionsHandler418188552(InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity substitutionActivity, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts substitutionAttempts, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> optionsMonitorOfSubstitutionOptions, System.TimeProvider timeProvider)
+        public ResolveSubstitutionsHandler418188552(InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity substitutionActivity, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts substitutionAttempts, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions> loggerForMessage, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> optionsMonitorOfSubstitutionOptions, System.TimeProvider timeProvider)
         {
             _substitutionActivity = substitutionActivity;
             _substitutionAttempts = substitutionAttempts;
             _playlistsRules = playlistsRules;
             _serviceScopeFactory = serviceScopeFactory;
+            _loggerForMessage = loggerForMessage;
             _loggerOfSubstitutionResolver = loggerOfSubstitutionResolver;
             _optionsMonitorOfSubstitutionOptions = optionsMonitorOfSubstitutionOptions;
             _timeProvider = timeProvider;
@@ -54,7 +56,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler");
             
             // The actual message execution
-            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler.Handle(resolveSubstitutions, substitutionResolver, _substitutionActivity, playlistSearchListenerIEnumerable, _optionsMonitorOfSubstitutionOptions, cancellation).ConfigureAwait(false);
+            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler.Handle(resolveSubstitutions, substitutionResolver, _substitutionActivity, playlistSearchListenerIEnumerable, _optionsMonitorOfSubstitutionOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

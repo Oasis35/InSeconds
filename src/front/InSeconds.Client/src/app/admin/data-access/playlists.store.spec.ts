@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { problem } from './testing/fake-catalogue-api';
 import { FakeAdminPlaylistsApi, adminPlaylist, adminRefreshRun, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from './testing/fake-admin-playlists-api';
@@ -149,6 +150,16 @@ describe('AdminPlaylistsStore', () => {
     await first;
 
     expect(store.selectedDetail()).toMatchObject({ status: 'idle', error: null, detail: { playlist: { id: 1 } } });
+  });
+
+  it('la relecture silencieuse refusée pour de bon (playlist purgée) dit l\'erreur à la place de la fiche', async () => {
+    const store = create();
+    await store.show(1);
+    api.find.mockRejectedValueOnce(new HttpErrorResponse({ status: 404 }));
+
+    await store.poll();
+
+    expect(store.selectedDetail()).toMatchObject({ detail: null, status: 'error', error: { status: 404 } });
   });
 
   it('la relecture silencieuse arrivée après un changement de playlist est jetée', async () => {

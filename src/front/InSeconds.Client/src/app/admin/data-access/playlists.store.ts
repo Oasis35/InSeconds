@@ -151,8 +151,13 @@ export const AdminPlaylistsStore = signalStore(
         try {
           const detail = await api.find(id);
           if (mine === latestDetail) keep(id, detail);
-        } catch {
-          // La fiche déjà lue reste affichée.
+        } catch (error) {
+          // Coupure ou serveur en panne : la fiche déjà lue reste affichée, la prochaine relecture réessaie. Un refus (purgée, droit retiré, session finie) est définitif.
+          const appError = await toAppError(error);
+          if (mine === latestDetail && appError.status >= 400 && appError.status < 500 && appError.status !== 429) {
+            const { [id]: _gone, ...details } = store.details();
+            patchState(store, { details, detailStatus: 'error', detailError: appError });
+          }
         } finally {
           polling = false;
         }
