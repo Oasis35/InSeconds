@@ -207,4 +207,12 @@ export class ApiTestClient {
     const res = await fetch(`${BASE}/api/admin/accounts/${playerId}/permissions/${key}`, { method: 'PUT', headers: { Cookie } });
     if (!res.ok) throw new Error(`grantPermission ${key} failed: ${res.status}`);
   }
+
+  /** Le journal des vérifications d'une playlist, avec des valeurs fictives (deux lignes : une lecture de la source, une vérification des extraits). */
+  async seedPlaylistJournal(playlistId: number): Promise<void> {
+    const res = await fetch(`${BASE}/api/e2e/seed-playlist-journal`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ playlistId }),
+    });
+    if (!res.ok) throw new Error(`seedPlaylistJournal failed: ${res.status}`);
+  }
 }
