@@ -4,7 +4,8 @@ namespace InSeconds.Api.Modules.Playlists.Domain;
 
 /// <summary>Un titre d'une playlist qui ne sortira pas dans le jeu : ni extrait, ni version jouable, ni équivalent retrouvé.</summary>
 /// <param name="CanFind">Perdu à la conversion d'une playlist Spotify : son créateur peut encore le retrouver à la main chez Deezer.</param>
-public sealed record UnavailableTrack(string Artist, string Title, bool CanFind = false);
+/// <param name="DeezerTrackId">Pour le diagnostic d'un signalement seulement, jamais rendu par l'API ; <c>null</c> : perdu à la conversion, Deezer ne le connaît pas.</param>
+public sealed record UnavailableTrack(string Artist, string Title, bool CanFind = false, long? DeezerTrackId = null);
 
 /// <summary>Un morceau du pool stocké chez nous, vu de cette liste. <paramref name="SourceKey"/> : l'empreinte du morceau perdu qu'il remplace (<see cref="PoolAddition.KeyOf"/>).</summary>
 public sealed record PooledTrack(long DeezerTrackId, string Artist, string Title, bool Silent, string SourceKey);
@@ -29,11 +30,11 @@ public static class UnavailableTracks
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(applied);
-        var pooled = pool.Where(p => p.Silent && !applied.ContainsKey(p.DeezerTrackId)).Select(p => new UnavailableTrack(p.Artist, p.Title));
+        var pooled = pool.Where(p => p.Silent && !applied.ContainsKey(p.DeezerTrackId)).Select(p => new UnavailableTrack(p.Artist, p.Title, DeezerTrackId: p.DeezerTrackId));
         return kind switch
         {
             "hand" => [.. pooled],
-            "deezer" => content?.Silent is { } silent ? [.. silent.Select(t => new UnavailableTrack(t.Artist, t.Title))] : null,
+            "deezer" => content?.Silent is { } silent ? [.. silent.Select(t => new UnavailableTrack(t.Artist, t.Title, DeezerTrackId: t.DeezerTrackId))] : null,
             _ => content?.LostTracks is { } lost
                 ? [.. PoolAddition.StillLost(lost, pool.Select(p => p.SourceKey)).Select(l => new UnavailableTrack(l.Artist, l.Title, CanFind: true)), .. pooled]
                 : null,

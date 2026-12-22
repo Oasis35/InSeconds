@@ -152,7 +152,7 @@ public static class GetAdminPlaylistEndpoint
 {
     /// <param name="OriginReference">L'origine gardée par le défi (le lien Spotify) ; <c>null</c> pour une playlist Deezer ou faite à la main.</param>
     /// <param name="Silent">Les muets sans solution ; <c>null</c> si la liste de la playlist n'est pas en cache.</param>
-    public sealed record Loaded(AdminPlaylistDetail? Detail, AdminPlaylistsLoaded? Context, string? OriginReference = null, IReadOnlyList<AdminSilentTrackResponse>? Silent = null, SubstitutionSearch? Search = null);
+    public sealed record Loaded(AdminPlaylistDetail? Detail, AdminPlaylistsLoaded? Context, string? OriginReference = null, IReadOnlyList<UnavailableTrack>? Silent = null, SubstitutionSearch? Search = null);
 
     public static async Task<Loaded> LoadAsync(
         int id, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistSource source, IChallengeStore challenges, PlaylistsRules rules,
@@ -197,15 +197,7 @@ public static class GetAdminPlaylistEndpoint
     public static async Task<AdminPlaylistDetailResponse> Get([NotBody] Loaded loaded, IPlayerDirectory players, TimeProvider time, CancellationToken ct)
     {
         var detail = loaded.Detail!;
-        var pseudos = await players.GetPseudosAsync([detail.Row.CreatorId], ct);
-        var summary = AdminPlaylistsSteps.ToResponse(detail.Row, loaded.Context!, pseudos, time.GetUtcNow());
-        // Quand la liste est connue, « Muets » et « En problème » en découlent : le chiffre est toujours celui de l'onglet.
-        if (loaded.Silent is { } known)
-            summary = summary with { Silent = known.Count };
-        // L'état de la carte et celui de la ligne sont le même, calculé sur les titres de la fiche.
-        if (loaded.Search is { } search)
-            summary = summary with { Searching = search.State == SubstitutionSearchState.Running };
-        summary = summary with { Problem = PlaylistHealth.IsProblem(summary.Gone, summary.Silent, summary.Searching) };
+        var summary = Summarize(loaded, await players.GetPseudosAsync([detail.Row.CreatorId], ct), time.GetUtcNow());
         var applied = loaded.Context!.Applied;
 
         var tracks = detail.Tracks.Select(t => new AdminChallengeTrackResponse(
@@ -216,7 +208,22 @@ public static class GetAdminPlaylistEndpoint
             var state = replacement is not null ? "replaced" : p.State switch { PreviewState.Playable => "playable", PreviewState.Silent => "silent", _ => "unknown" };
             return new AdminPoolTrackResponse(p.Artist, p.Title, state, p.AddedAt, p.CheckedAt, replacement?.ReplacementArtist, replacement?.ReplacementTitle, KindName(replacement?.Kind));
         }).ToList();
-        return new AdminPlaylistDetailResponse(summary, tracks, pool, loaded.Silent, OriginUrl(detail.Row, loaded.OriginReference), AdminSilentSearch.ToResponse(loaded.Search));
+        return new AdminPlaylistDetailResponse(
+            summary, tracks, pool, loaded.Silent?.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title)).ToList(), OriginUrl(detail.Row, loaded.OriginReference),
+            AdminSilentSearch.ToResponse(loaded.Search));
+    }
+
+    /// <summary>Les compteurs, les dates et l'état de la playlist, les mêmes pour la fiche de l'admin et pour le diagnostic d'un signalement.</summary>
+    internal static AdminPlaylistResponse Summarize(Loaded loaded, IReadOnlyDictionary<Guid, string> pseudos, DateTimeOffset now)
+    {
+        var summary = AdminPlaylistsSteps.ToResponse(loaded.Detail!.Row, loaded.Context!, pseudos, now);
+        // Quand la liste est connue, « Muets » et « En problème » en découlent : le chiffre est toujours celui de l'onglet.
+        if (loaded.Silent is { } known)
+            summary = summary with { Silent = known.Count };
+        // L'état de la carte et celui de la ligne sont le même, calculé sur les titres de la fiche.
+        if (loaded.Search is { } search)
+            summary = summary with { Searching = search.State == SubstitutionSearchState.Running };
+        return summary with { Problem = PlaylistHealth.IsProblem(summary.Gone, summary.Silent, summary.Searching) };
     }
 
     /// <summary>
@@ -231,9 +238,8 @@ public static class GetAdminPlaylistEndpoint
     };
 
     /// <summary>Tous les muets sans solution de la playlist, pour la liste et l'export de la fiche : la même liste que le « i » du créateur (<see cref="UnavailableTracks"/>).</summary>
-    private static List<AdminSilentTrackResponse>? SilentTracks(AdminPlaylistDetail detail, PlaylistContent? content, IReadOnlyDictionary<long, SubstitutionInfo> applied) =>
-        UnavailableTracks.Of(detail.Row.Kind, content, [.. detail.Pool.Select(p => new PooledTrack(p.DeezerTrackId, p.Artist, p.Title, p.State == PreviewState.Silent, p.SourceKey))], applied)
-            ?.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title)).ToList();
+    private static IReadOnlyList<UnavailableTrack>? SilentTracks(AdminPlaylistDetail detail, PlaylistContent? content, IReadOnlyDictionary<long, SubstitutionInfo> applied) =>
+        UnavailableTracks.Of(detail.Row.Kind, content, [.. detail.Pool.Select(p => new PooledTrack(p.DeezerTrackId, p.Artist, p.Title, p.State == PreviewState.Silent, p.SourceKey))], applied);
 
     private static string? KindName(SubstitutionKind? kind) => kind switch { SubstitutionKind.SameIsrc => "same_isrc", SubstitutionKind.CloseVersion => "close_version", _ => null };
 }

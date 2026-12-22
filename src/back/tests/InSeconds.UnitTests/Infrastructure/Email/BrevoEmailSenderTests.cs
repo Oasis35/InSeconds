@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using InSeconds.Infrastructure.Email;
 using InSeconds.UnitTests.Support;
@@ -27,6 +28,25 @@ public class BrevoEmailSenderTests
         Assert.Equal(Recipient, payload.GetProperty("to")[0].GetProperty("email").GetString());
         Assert.Equal("Ton lien", payload.GetProperty("subject").GetString());
         Assert.Equal("<p>Salut</p>", payload.GetProperty("htmlContent").GetString());
+        Assert.False(payload.TryGetProperty("replyTo", out _));
+        Assert.False(payload.TryGetProperty("attachment", out _));
+    }
+
+    [Fact]
+    public async Task Envoi_AvecReponseEtPieceJointe_LesDonneABrevoEnBase64()
+    {
+        var handler = StubHttpHandler.Returning(HttpStatusCode.Created, """{"messageId":"<abc@brevo>"}""");
+
+        await CreateSender(handler).SendAsync(
+            new EmailMessage("contact@example.com", "Signalement", "<p>Salut</p>", Recipient, [new EmailAttachment("diagnostic.txt", Encoding.UTF8.GetBytes("été"))]),
+            TestContext.Current.CancellationToken);
+
+        var payload = JsonDocument.Parse(handler.LastBody!).RootElement;
+        Assert.Equal(Recipient, payload.GetProperty("replyTo").GetProperty("email").GetString());
+        var file = Assert.Single(payload.GetProperty("attachment").EnumerateArray());
+        Assert.Equal("diagnostic.txt", file.GetProperty("name").GetString());
+        Assert.Equal("été", Encoding.UTF8.GetString(file.GetProperty("content").GetBytesFromBase64()));
+        AssertNoRecipient(Assert.Single(_logger.Entries));
     }
 
     [Fact]

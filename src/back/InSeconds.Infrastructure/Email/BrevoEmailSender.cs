@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -23,25 +24,34 @@ public sealed class BrevoEmailSender(HttpClient http, IOptions<BrevoOptions> opt
 {
     public const string BaseAddress = "https://api.brevo.com/v3/";
 
-    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+    // Brevo refuse un champ facultatif présent mais nul : on ne l'écrit pas.
+    private static readonly JsonSerializerOptions PayloadJson = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    public async Task SendAsync(EmailMessage message, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(message);
         var brevo = options.Value;
+        var subject = message.Subject;
         var payload = new
         {
             sender = new { name = brevo.SenderName, email = brevo.SenderEmail },
-            to = new[] { new { email = to } },
+            to = new[] { new { email = message.To } },
+            replyTo = message.ReplyTo is { } replyTo ? new { email = replyTo } : null,
             subject,
-            htmlContent = htmlBody,
+            htmlContent = message.HtmlBody,
+            attachment = message.Attachments is { Count: > 0 } files
+                ? files.Select(f => new { name = f.Name, content = Convert.ToBase64String(f.Content.Span) }).ToArray()
+                : null,
         };
 
         HttpResponseMessage response;
         try
         {
-            response = await http.PostAsJsonAsync("smtp/email", payload, ct);
+            response = await http.PostAsJsonAsync("smtp/email", payload, PayloadJson, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Jamais avalé : l'appelant (un handler Wolverine) réessaie ou remonte l'erreur.
+            // Jamais avalé : l'appelant réessaie (un handler Wolverine) ou le dit au joueur (un signalement).
             EmailLog.EmailFailed(logger, ex, subject, null);
             throw;
         }

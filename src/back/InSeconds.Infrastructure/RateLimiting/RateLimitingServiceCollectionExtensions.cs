@@ -66,6 +66,8 @@ public static class RateLimitingServiceCollectionExtensions
             // après une pause : 40 en 10 minutes ne gênent personne, et un onglet qui s'emballerait reste borné. Chaque relecture ne coûte qu'une requête de base et au plus
             // RefreshOnOpenMax appels légers chez Deezer, en file séquentielle.
             [RateLimitPolicies.PlaylistsRead] = (40, TimeSpan.FromMinutes(10), PartitionBy.Player),
+            // Chaque signalement part tout de suite par mail chez Brevo (quota d'envoi partagé avec les liens de connexion) : cinq par heure laissent réessayer après une panne.
+            [RateLimitPolicies.PlaylistsReport] = (5, TimeSpan.FromHours(1), PartitionBy.Player),
             // Une partie, c'est un démarrage, l'écoute de chaque morceau, des indices et cinq réponses : par joueur, pour qu'un réseau partagé ne soit pas gêné.
             [RateLimitPolicies.PlaylistsPlay] = (150, TimeSpan.FromMinutes(5), PartitionBy.Player),
             [RateLimitPolicies.PlaylistsPreview] = (40, TimeSpan.FromMinutes(5), PartitionBy.Ip),
