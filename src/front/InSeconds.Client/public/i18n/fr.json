@@ -2354,7 +2354,7 @@
     "report": {
       "title": "Signaler un problème",
       "label": "Qu'est-ce qui ne va pas ?",
-      "note": "Ton message, ton adresse et des infos sur la playlist nous sont envoyés par e-mail.",
+      "note": "Ton message, ton adresse, ton pseudo et des infos techniques (playlist, appareil) nous sont envoyés par e-mail.",
       "send": "Envoyer",
       "sending": "Envoi…",
       "sent": "Envoyé, merci ! On te répond par e-mail si besoin."

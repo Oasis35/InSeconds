@@ -2354,7 +2354,7 @@
     "report": {
       "title": "Report a problem",
       "label": "What's wrong?",
-      "note": "Your message, your address and some info about the playlist are sent to us by email.",
+      "note": "Your message, your address, your username and some technical info (playlist, device) are sent to us by email.",
       "send": "Send",
       "sending": "Sending…",
       "sent": "Sent, thank you! We'll reply by email if needed."

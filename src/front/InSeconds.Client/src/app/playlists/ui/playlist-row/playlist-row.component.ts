@@ -30,9 +30,9 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
           @case ('gone') { {{ 'playlists.mine.gone' | translate }} }
           @case ('down') { {{ 'playlists.mine.down' | translate }} }
           @default {
-            @if (total() !== null) { {{ 'playlists.mine.count' | translate: { count: total() } }} } @else { {{ ('playlists.mine.kind.' + kind()) | translate }} }@if (info() && seen() > 0) { <button type="button" class="relative ml-1.5 inline-flex size-[18px] items-center justify-center rounded-full align-text-bottom text-[11px] font-bold italic before:absolute before:-inset-3.5" style="font-family:var(--font-display);background:var(--bg-surface-2);border:1px solid var(--border-strong);color:var(--text-muted)" [attr.aria-label]="'playlists.mine.infoHelp' | translate: { title: title() }" data-testid="row-info" (click)="infoAsked.emit()">i</button> }@if (ago()) { · {{ ago() }} }
+            @if (total() !== null) { {{ 'playlists.mine.count' | translate: { count: total() } }} } @else { {{ ('playlists.mine.kind.' + kind()) | translate }} }@if (ago()) { · {{ ago() }} }
           }
-        }
+        }@if (info() && seen() > 0 && state() !== 'loading') { <button type="button" class="relative ml-1.5 inline-flex size-[18px] items-center justify-center rounded-full align-text-bottom text-[11px] font-bold italic before:absolute before:-inset-3.5" style="font-family:var(--font-display);background:var(--bg-surface-2);border:1px solid var(--border-strong);color:var(--text-muted)" [attr.aria-label]="'playlists.mine.infoHelp' | translate: { title: title() }" data-testid="row-info" (click)="infoAsked.emit()">i</button> }
       </span>
       @if (state() === 'ready' && fresh(); as count) {
         <span class="mt-1.5 inline-flex min-h-7 items-center rounded-full px-2.5 text-xs" style="color:var(--text-hi);border:1px solid var(--text-hi)" data-testid="row-fresh">
@@ -79,7 +79,7 @@ export class PlaylistRowComponent {
   readonly fresh = input<number | null>(null);
   /** La langue pour écrire le nombre de titres (« 1 500 » / « 1,500 »). */
   readonly locale = input('fr-FR');
-  /** Montrer le « i » (l'écran qui le montre sait aussi l'expliquer). */
+  /** Montrer le « i » (l'écran qui le montre sait aussi l'expliquer) ; aussi sur une playlist introuvable ou qui ne répond pas : c'est de là qu'un problème se signale. */
   readonly info = input(false);
   /** Le crayon : la liste d'une playlist faite à la main se modifie. */
   readonly editable = input(false);

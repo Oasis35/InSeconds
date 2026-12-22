@@ -31,6 +31,7 @@ export class ModalFrameComponent {
   }
 
   protected close(): void {
-    this.dialogRef.close();
+    // Comme Échap et le fond : fermée au joueur le temps d'une action en cours.
+    if (!this.dialogRef.disableClose) this.dialogRef.close();
   }
 }

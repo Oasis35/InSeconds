@@ -40,18 +40,18 @@ export const REPORT_MAX_LENGTH = 2000;
           <textarea class="app-input" rows="4" cdkFocusInitial data-testid="report-text" aria-describedby="report-note" [maxLength]="maxLength" [readOnly]="sending()"
                     [value]="message()" (input)="message.set($any($event.target).value)"></textarea>
         </label>
-        <p id="report-note" class="mt-3 text-xs" style="color:var(--text-muted)">{{ 'playlists.report.note' | translate }}</p>
+        <p id="report-note" class="mt-3 text-[13px] leading-snug" style="color:var(--text-muted)">{{ 'playlists.report.note' | translate }}</p>
         @if (error(); as error) {
           <app-error-message class="mt-3 block" data-testid="report-error" [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" />
         }
       }
       <div modalActions class="flex flex-col gap-2.5 pt-5">
         @if (!sent()) {
-          <button appButton type="button" [block]="true" data-testid="report-send" [disabled]="!canSend()" (click)="send()">
+          <button #sendButton appButton type="button" [block]="true" data-testid="report-send" [disabled]="!canSend()" (click)="send()">
             {{ (sending() ? 'playlists.report.sending' : 'playlists.report.send') | translate }}
           </button>
         }
-        <button #close appButton type="button" variant="neutral" [block]="true" data-testid="report-close" (click)="ref.close()">{{ 'playlists.warn.close' | translate }}</button>
+        <button #close appButton type="button" variant="neutral" [block]="true" data-testid="report-close" [disabled]="sending()" (click)="ref.close()">{{ 'playlists.warn.close' | translate }}</button>
       </div>
     </app-modal-frame>
   `,
@@ -62,6 +62,7 @@ export class ReportSheetComponent {
   private readonly api = inject(PlaylistsApi);
   private readonly client = inject(ClientDescription);
   private readonly injector = inject(Injector);
+  private readonly sendButton = viewChild<string, ElementRef<HTMLButtonElement>>('sendButton', { read: ElementRef });
   private readonly closeButton = viewChild.required<string, ElementRef<HTMLButtonElement>>('close', { read: ElementRef });
 
   protected readonly maxLength = REPORT_MAX_LENGTH;
@@ -75,11 +76,16 @@ export class ReportSheetComponent {
   protected async send(): Promise<void> {
     if (!this.canSend()) return;
     this.sending.set(true);
+    // Fermer pendant l'envoi perdrait le résultat : le joueur ne saurait pas si son message est parti.
+    this.ref.disableClose = true;
     this.error.set(null);
     const outcome = await this.api.report(this.data.code, this.message(), this.client.describe());
     this.sending.set(false);
+    this.ref.disableClose = false;
     if (outcome.kind === 'failed') {
       this.error.set(outcome.error);
+      // Désactivé pendant l'envoi, « Envoyer » a pu perdre le focus : il le reprend pour réessayer.
+      afterNextRender(() => this.sendButton()?.nativeElement.focus(), { injector: this.injector });
       return;
     }
     this.sent.set(true);

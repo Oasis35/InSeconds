@@ -8,9 +8,10 @@ import { REPORT_MAX_LENGTH, ReportSheetComponent, ReportSheetData } from './repo
 describe('ReportSheetComponent', () => {
   function render(api = new FakePlaylistsApi()) {
     const close = vi.fn();
+    const ref = { close, disableClose: false };
     const data: ReportSheetData = { code: 'ABCD2345' };
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), provideFakePlaylistsApi(api), { provide: DIALOG_DATA, useValue: data }, { provide: DialogRef, useValue: { close } }],
+      providers: [provideTranslateService(), provideFakePlaylistsApi(api), { provide: DIALOG_DATA, useValue: data }, { provide: DialogRef, useValue: ref }],
     });
     const fixture = TestBed.createComponent(ReportSheetComponent);
     document.body.appendChild(fixture.nativeElement);
@@ -24,7 +25,7 @@ describe('ReportSheetComponent', () => {
       field.dispatchEvent(new Event('input'));
       fixture.detectChanges();
     };
-    return { fixture, el, api, close, find, settle, write };
+    return { fixture, el, api, ref, close, find, settle, write };
   }
 
   it('dit ce qui part, et n\'envoie pas un message vide', () => {
@@ -61,7 +62,7 @@ describe('ReportSheetComponent', () => {
     const api = new FakePlaylistsApi();
     let release = () => undefined as void;
     api.hold = new Promise<void>(resolve => (release = resolve));
-    const { fixture, find, settle, write } = render(api);
+    const { fixture, find, settle, write, ref } = render(api);
     write('Un souci');
 
     find('report-send')!.click();
@@ -71,8 +72,12 @@ describe('ReportSheetComponent', () => {
     expect(find('report-send')!.textContent).toContain('playlists.report.sending');
     expect(find<HTMLTextAreaElement>('report-text')!.readOnly).toBe(true);
     find('report-send')!.click();
+    // Ni « Fermer », ni la croix, Échap ou le fond : le résultat se perdrait.
+    expect(find<HTMLButtonElement>('report-close')!.disabled).toBe(true);
+    expect(ref.disableClose).toBe(true);
     release();
     await settle();
+    expect(ref.disableClose).toBe(false);
     expect(api.calls).toHaveLength(1);
   });
 
@@ -88,6 +93,7 @@ describe('ReportSheetComponent', () => {
     expect(find('report-error')?.textContent).toContain('errors.playlists.report_failed');
     expect(find<HTMLTextAreaElement>('report-text')!.value).toBe('Un souci');
     expect(find<HTMLButtonElement>('report-send')!.disabled).toBe(false);
+    expect(document.activeElement).toBe(find('report-send'));
 
     api.reportOutcome = { kind: 'ok' };
     find('report-send')!.click();

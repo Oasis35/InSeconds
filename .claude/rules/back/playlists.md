@@ -79,7 +79,7 @@ Le créateur d'une playlist (tout compte, pas de droit testeur demandé ; invit�
 
 - **Un mail tout de suite, dans la requête**, à `Playlists:ReportEmail` : « Répondre à » = l'adresse du compte (`IPlayerDirectory.FindContactAsync`), corps = le seul message (échappé), pièce jointe `diagnostic.txt` (`PlaylistReportDiagnostic`, texte pur). **Jamais par la file Wolverine ni en base** : le message du joueur y resterait. Envoi raté ou plus de 15 s : 503 `playlists.report_failed`, le joueur réessaie.
 - **Le diagnostic reprend la lecture de la fiche de l'admin** (`GetAdminPlaylistEndpoint.LoadAsync`, `Summarize`) : mêmes chiffres, `PeekAsync` seulement, aucun appel à Deezer ni Spotify, rien d'écrit. Chaque valeur tient sur une ligne (un titre ne peut pas ajouter de fausses lignes). Jamais de jeton, de mot de passe, d'IP, d'en-tête `User-Agent` complet (seulement le libellé « Safari · iPhone ») ni d'adresse d'extrait signée.
-- **Journaux** 1906 (parti) et 1907 (raté, type d'erreur) : l'identifiant du défi seulement. L'objet du mail, journalisé au staging, ne porte que ce même identifiant.
+- **Journaux** 1906 (parti) et 1907 (raté, type d'erreur) : l'identifiant du défi seulement. L'objet du mail, journalisé à l'envoi (1007, 1011), ne porte que ce même identifiant.
 - Tests : `ReportPlaylistProblemTests` (contenu, droits, débit, panne, journaux), `PlaylistReportDiagnosticTests`, `BrevoEmailSenderTests`, `RedirectingEmailSenderTests`.
 
 ## Nouveau tirage : `POST /api/playlists/{code}/redraw` (« Tirer 5 autres », même fichier)
