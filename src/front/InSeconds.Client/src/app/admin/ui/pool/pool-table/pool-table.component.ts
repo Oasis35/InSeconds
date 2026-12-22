@@ -3,8 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PoolSort, SortColumn } from '../../../domain/pool-filters';
 import { rateColor } from '../../../domain/challenge';
 import { ForceBlock } from '../../../domain/forced-tracks';
-import { ModeUsage, PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel, usageOf } from '../../../domain/pool-track';
-import { POOL_VIEW, modeView } from '../../../domain/pool-views';
+import { PoolTrack, answerCount, anyFoundRate, isSmallSample, missingDays, trackLabel } from '../../../domain/pool-track';
 import { PoolStatusComponent } from '../pool-status/pool-status.component';
 import { PoolRowActionsComponent } from '../pool-row-actions/pool-row-actions.component';
 import { PoolTrackCardComponent } from '../pool-track-card/pool-track-card.component';
@@ -16,35 +15,18 @@ interface Column {
   readonly widthClass?: string;
 }
 
-/** Le pool général : le morceau, son genre, son extrait, son statut et les modes qui l'ont joué (pastilles). */
-const POOL_COLUMNS: readonly Column[] = [
+/** Le morceau, son genre, son extrait, son statut et le taux de ceux qui l'ont trouvé. */
+const COLUMNS: readonly Column[] = [
   { column: 'artist', labelKey: 'admin.pool.colArtist' },
   { column: 'title', labelKey: 'admin.pool.colTitle' },
   { column: 'genre', labelKey: 'admin.pool.colGenre' },
   { column: 'preview', labelKey: 'admin.pool.colPreview', widthClass: 'w-28' },
   { column: 'status', labelKey: 'admin.pool.colStatus', widthClass: 'w-24' },
-  { column: 'usage', labelKey: 'admin.pool.colUsage' },
   { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-32' },
 ];
 
-/** La vue d'un mode : le morceau et ce que ce mode en a fait (dernier jour, déblocage, apparitions), sans extrait ni statut. */
-const MODE_COLUMNS: readonly Column[] = [
-  { column: 'artist', labelKey: 'admin.pool.colArtist' },
-  { column: 'title', labelKey: 'admin.pool.colTitle' },
-  { column: 'lastUsedDate', labelKey: 'admin.pool.colLastUsed', widthClass: 'w-28' },
-  { column: 'unlockDate', labelKey: 'admin.pool.colUnlockDate', widthClass: 'w-28' },
-  { column: 'usageCount', labelKey: 'admin.pool.colUsageCount', widthClass: 'w-20' },
-  { column: 'found', labelKey: 'admin.pool.colFound', widthClass: 'w-32' },
-];
-
-/** Les tris du sélecteur du téléphone (les en-têtes de colonnes n'y sont pas) : ceux de la vue, dans l'ordre de ses colonnes. */
-const POOL_CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found'];
-const MODE_CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'lastUsedDate', 'usageCount', 'found'];
-const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
-  artist: 'admin.pool.colArtist', title: 'admin.pool.colTitle', genre: 'admin.pool.colGenre', preview: 'admin.pool.colPreview',
-  status: 'admin.pool.colStatus', usage: 'admin.pool.colUsage', lastUsedDate: 'admin.pool.colLastUsed', unlockDate: 'admin.pool.colUnlockDate',
-  usageCount: 'admin.pool.colUsageCount', found: 'admin.pool.colFound',
-};
+/** Les tris du sélecteur du téléphone (les en-têtes de colonnes n'y sont pas), dans l'ordre des colonnes. */
+const CARD_SORTS: readonly SortColumn[] = ['artist', 'title', 'preview', 'status', 'found'];
 
 /**
  * Le pool et sa pagination, en deux mises en page (`wide`, que la page lit sur `WIDE_SCREEN`) : le tableau sur PC (colonnes triables, case
@@ -52,7 +34,7 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
  * sélecteur de tri et « Tout cocher »). « Tout cocher » coche la page affichée (la page filtrée et triée, pas tout le pool). La dernière
  * colonne dit la part des réponses qui ont trouvé **l'artiste ou le titre**, avec son effectif, grisée sous `SMALL_SAMPLE_ANSWERS` réponses. Une
  * ligne porte ses actions (`PoolRowActionsComponent` : écouter dans la ligne, modifier, supprimer, désactiver, menu « ⋯ ») et la case à cocher de la sélection
- * groupée. Le pool général sur PC n'a pas de feuille de détail : cliquer la ligne ne fait rien. La carte du téléphone et la vue d'un mode (lecture seule) ouvrent
+ * groupée. Sur PC il n'y a pas de feuille de détail : cliquer la ligne ne fait rien. La carte du téléphone ouvre
  * la feuille de détail (`TrackDetailComponent`), qui a la fiche complète.
  */
 @Component({
@@ -71,14 +53,12 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
           <table class="w-full text-sm">
             <thead>
               <tr class="text-left text-xs" style="border-bottom:1px solid var(--border-medium);color:var(--text-muted)">
-                @if (isPool()) {
-                  <th class="pl-4 pr-1 py-2.5 w-8">
-                    <input type="checkbox" [checked]="pageSelected()" (change)="togglePage.emit()" [disabled]="tracks().length === 0"
-                      [attr.aria-label]="'admin.pool.checkPageLabel' | translate" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" data-testid="check-page" />
-                  </th>
-                }
-                <th class="py-2.5 pr-2 w-px" [class.pl-4]="!isPool()"><span class="sr-only">{{ 'admin.pool.colActions' | translate }}</span></th>
-                @for (col of columns(); track col.column) {
+                <th class="pl-4 pr-1 py-2.5 w-8">
+                  <input type="checkbox" [checked]="pageSelected()" (change)="togglePage.emit()" [disabled]="tracks().length === 0"
+                    [attr.aria-label]="'admin.pool.checkPageLabel' | translate" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" data-testid="check-page" />
+                </th>
+                <th class="py-2.5 pr-2 w-px"><span class="sr-only">{{ 'admin.pool.colActions' | translate }}</span></th>
+                @for (col of columns; track col.column) {
                   <th class="p-0" [class]="col.widthClass ?? ''" [attr.aria-sort]="ariaSort(col.column)">
                     <button type="button" (click)="sortBy.emit(col.column)"
                       class="w-full px-3 py-2.5 cursor-pointer select-none bg-transparent border-0 text-inherit text-left font-medium inline-flex items-center gap-1">
@@ -93,64 +73,39 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
             </thead>
             <tbody>
               @for (t of tracks(); track t.id) {
-                <tr class="transition-colors hover:bg-(--bg-inactive)" [class.cursor-pointer]="!isPool()" style="border-bottom:1px solid var(--border-subtle)"
-                  (click)="!isPool() && open.emit(t)" [style.background]="rowBackground(t)">
-                  @if (isPool()) {
-                    <td class="pl-4 pr-1 py-2.5">
-                      <input type="checkbox" (click)="$event.stopPropagation()" [checked]="selectedIds().includes(t.id)" (change)="toggleSelection.emit(t.id)"
-                        [attr.aria-label]="label(t)" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" />
-                    </td>
-                  }
-                  <td class="py-1 pr-2 w-px whitespace-nowrap" [class.pl-4]="!isPool()">
-                    <app-pool-row-actions [track]="t" [view]="view()" [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id"
+                <tr class="transition-colors hover:bg-(--bg-inactive)" style="border-bottom:1px solid var(--border-subtle)" [style.background]="rowBackground(t)">
+                  <td class="pl-4 pr-1 py-2.5">
+                    <input type="checkbox" [checked]="selectedIds().includes(t.id)" (change)="toggleSelection.emit(t.id)"
+                      [attr.aria-label]="label(t)" class="w-4 h-4 cursor-pointer accent-(--color-accent-3)" />
+                  </td>
+                  <td class="py-1 pr-2 w-px whitespace-nowrap">
+                    <app-pool-row-actions [track]="t" [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id"
                       [failed]="failedId() === t.id" [toggling]="togglingIds().includes(t.id)" [rechecking]="recheckingIds().includes(t.id)"
                       [forceAvailable]="forceAvailable()" [forceBlock]="forceBlocks()[t.id] ?? null" [forcing]="forcing()"
                       (listen)="listen.emit($event)" (edit)="edit.emit($event)" (delete)="delete.emit($event)" (toggleDisabled)="toggleDisabled.emit($event)"
                       (recheck)="recheck.emit($event)" (force)="force.emit($event)" (replace)="replace.emit($event)" />
                   </td>
                   <td class="px-3 py-2.5 font-medium max-w-[130px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-hi)">
-                    @if (isPool()) {
-                      {{ t.artist }}
-                    } @else {
-                      <button type="button" data-testid="open-track" (click)="open.emit(t); $event.stopPropagation()" class="max-w-full min-h-11 inline-flex items-center truncate bg-transparent border-0 p-0 text-inherit font-inherit text-left cursor-pointer underline-offset-2 hover:underline">{{ t.artist }}</button>
-                    }
+                    {{ t.artist }}
                   </td>
                   <td class="px-3 py-2.5 max-w-[150px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)">{{ t.title }}</td>
-                  @if (isPool()) {
-                    <td class="px-3 py-2.5 max-w-[140px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)"
-                      [title]="t.genres.join(', ')" data-testid="genres">{{ t.genres.join(', ') }}</td>
-                    <td class="px-3 py-2.5">
-                      @if (t.preview === 'available') {
-                        <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-success)">
-                          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-success)"></span> {{ 'admin.pool.ok' | translate }}
-                        </span>
-                      } @else if (t.preview === 'missing') {
-                        <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-fail)">
-                          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
-                          @if (missingFor(t); as days) {
-                            <span class="font-normal" style="color:var(--text-muted)" data-testid="missing-since">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
-                          }
-                        </span>
-                      }
-                    </td>
-                    <td class="px-3 py-2.5"><app-pool-status [track]="t" /></td>
-                    <td class="px-3 py-2.5">
-                      <div class="flex flex-wrap items-center gap-1" data-testid="usage-badges">
-                        @for (usage of t.usages; track usage.mode) {
-                          <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" data-testid="usage-badge"
-                            style="color:var(--text-light);border:1px solid var(--border-neutral)">{{ modeLabelKey(usage) | translate }}</span>
+                  <td class="px-3 py-2.5 max-w-[140px] truncate" [class.opacity-50]="t.isDisabled" style="color:var(--text-muted)"
+                    [title]="t.genres.join(', ')" data-testid="genres">{{ t.genres.join(', ') }}</td>
+                  <td class="px-3 py-2.5">
+                    @if (t.preview === 'available') {
+                      <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-success)">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-success)"></span> {{ 'admin.pool.ok' | translate }}
+                      </span>
+                    } @else if (t.preview === 'missing') {
+                      <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-fail)">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
+                        @if (missingFor(t); as days) {
+                          <span class="font-normal" style="color:var(--text-muted)" data-testid="missing-since">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
                         }
-                        @if (!t.isUsed) {
-                          <span class="text-xs whitespace-nowrap" style="color:var(--text-muted)">{{ 'admin.pool.neverPlayed' | translate }}</span>
-                        }
-                      </div>
-                    </td>
-                  } @else {
-                    @let usage = usageIn(t);
-                    <td class="px-3 py-2.5" style="color:var(--text-muted)">{{ usage?.lastUsedDate ?? '' }}</td>
-                    <td class="px-3 py-2.5" style="color:var(--text-muted)">{{ usage?.unlockDate ?? '' }}</td>
-                    <td class="px-3 py-2.5" style="color:var(--text-muted)">{{ usage?.usageCount ?? 0 }}</td>
-                  }
+                      </span>
+                    }
+                  </td>
+                  <td class="px-3 py-2.5"><app-pool-status [track]="t" /></td>
                   @let rate = found(t);
                   <td class="px-3 py-2.5 tabular-nums whitespace-nowrap" [class.opacity-60]="rate !== null && small(t)">
                     <span data-testid="found-rate" [style.color]="rate === null ? 'var(--text-muted)' : (small(t) ? 'var(--text-faint)' : rateColorOf(rate))"
@@ -166,18 +121,16 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
         </div>
       } @else {
         <div class="flex items-center gap-2 px-4 py-2" style="border-bottom:1px solid var(--border-medium)">
-          @if (isPool()) {
-            <button type="button" (click)="togglePage.emit()" [disabled]="tracks().length === 0" data-testid="check-page"
-              class="min-h-11 inline-flex items-center text-sm underline underline-offset-2 bg-transparent border-0 p-0 disabled:opacity-40" style="color:var(--text-hi)">
-              {{ (pageSelected() ? 'admin.pool.uncheckPage' : 'admin.pool.checkPage') | translate: { count: tracks().length } }}
-            </button>
-          }
+          <button type="button" (click)="togglePage.emit()" [disabled]="tracks().length === 0" data-testid="check-page"
+            class="min-h-11 inline-flex items-center text-sm underline underline-offset-2 bg-transparent border-0 p-0 disabled:opacity-40" style="color:var(--text-hi)">
+            {{ (pageSelected() ? 'admin.pool.uncheckPage' : 'admin.pool.checkPage') | translate: { count: tracks().length } }}
+          </button>
           <span class="flex-1"></span>
           <label for="pool-card-sort" class="sr-only">{{ 'admin.pool.sortBy' | translate }}</label>
           <select id="pool-card-sort" [value]="sort()?.column ?? ''" (change)="sortBy.emit($any($event.target).value)" data-testid="card-sort"
             class="min-h-11 text-sm rounded-lg px-3 outline-none cursor-pointer" style="background:var(--bg-surface);color:var(--text-light);border:1px solid var(--border-neutral)">
             <option value="" disabled>{{ 'admin.pool.sortBy' | translate }}</option>
-            @for (column of cardSorts(); track column) {
+            @for (column of cardSorts; track column) {
               <option [value]="column">{{ columnLabel(column) | translate }}</option>
             }
           </select>
@@ -189,7 +142,7 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
         </div>
         <ul>
           @for (t of tracks(); track t.id) {
-            <li appPoolTrackCard [track]="t" [view]="view()" [selected]="selectedIds().includes(t.id)" [opened]="openId() === t.id" [now]="now()"
+            <li appPoolTrackCard [track]="t" [selected]="selectedIds().includes(t.id)" [now]="now()"
               [active]="activeId() === t.id" [playing]="playing()" [loading]="loadingId() === t.id" [failed]="failedId() === t.id"
               (listen)="listen.emit(t)" (edit)="edit.emit(t)" (delete)="delete.emit(t)" (toggleSelection)="toggleSelection.emit(t.id)" (open)="open.emit(t)"></li>
           }
@@ -222,8 +175,6 @@ const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
 export class PoolTableComponent {
   /** Les morceaux de la page affichée, déjà filtrés et triés. */
   readonly tracks = input.required<readonly PoolTrack[]>();
-  /** La vue affichée : `pool` (le catalogue, avec ses actions) ou l'identifiant d'un mode (lecture seule). */
-  readonly view = input<string>(POOL_VIEW);
   readonly selectedIds = input.required<readonly number[]>();
   /** PC (`lg` et plus) : le tableau ; sinon la liste de cartes. La page le lit sur `WIDE_SCREEN` (la présentation n'a pas accès à `core`). */
   readonly wide = input(true);
@@ -237,8 +188,6 @@ export class PoolTableComponent {
   readonly filteredCount = input.required<number>();
   readonly totalCount = input.required<number>();
   readonly loading = input(false);
-  /** Le morceau dont la feuille de détail est ouverte (sa ligne est marquée), `null` : aucun. */
-  readonly openId = input<number | null>(null);
   /** Le morceau dont l'extrait est chargé dans le lecteur de la page (en lecture ou en pause), `null` : aucun. */
   readonly activeId = input<number | null>(null);
   readonly playing = input(false);
@@ -259,7 +208,7 @@ export class PoolTableComponent {
   readonly forceBlocks = input<Readonly<Record<number, ForceBlock | null>>>({});
   readonly forcing = input(false);
 
-  /** Une ligne choisie : la page ouvre la feuille de détail du morceau (téléphone, et vue d'un mode sur PC ; le pool général sur PC n'a plus de feuille). */
+  /** Une ligne choisie : la page ouvre la feuille de détail du morceau (téléphone seulement : sur PC il n'y a pas de feuille). */
   readonly open = output<PoolTrack>();
   /** Les actions de la ligne : écouter dans la ligne, corriger l'artiste ou le titre, supprimer (ouvre la confirmation), désactiver ou réactiver, et le menu « ⋯ ». */
   readonly listen = output<PoolTrack>();
@@ -272,46 +221,29 @@ export class PoolTableComponent {
   readonly previousPage = output();
   readonly nextPage = output();
 
-  protected readonly isPool = computed(() => this.view() === POOL_VIEW);
-  protected readonly columns = computed(() => (this.isPool() ? POOL_COLUMNS : MODE_COLUMNS));
-  protected readonly cardSorts = computed(() => (this.isPool() ? POOL_CARD_SORTS : MODE_CARD_SORTS));
+  protected readonly columns = COLUMNS;
+  protected readonly cardSorts = CARD_SORTS;
   /** Tous les morceaux de la page sont cochés (faux sur une page vide). */
   protected readonly pageSelected = computed(() => this.tracks().length > 0 && this.tracks().every(t => this.selectedIds().includes(t.id)));
   protected readonly label = trackLabel;
 
   protected columnLabel(column: SortColumn): string {
-    return COLUMN_LABELS[column];
+    return COLUMNS.find(c => c.column === column)!.labelKey;
   }
 
-  /** Le morceau dont la feuille est ouverte, puis les morceaux cochés : un fond chacun. */
+  /** Le fond d'un morceau coché. */
   protected rowBackground(track: PoolTrack): string | null {
-    if (this.openId() === track.id) return 'var(--bg-inactive)';
-    return this.isPool() && this.selectedIds().includes(track.id) ? 'rgb(var(--rgb-accent-3) / 0.08)' : null;
+    return this.selectedIds().includes(track.id) ? 'rgb(var(--rgb-accent-3) / 0.08)' : null;
   }
   protected readonly rateColorOf = rateColor;
 
-  /** Part des réponses qui ont trouvé l'artiste ou le titre : tous modes dans le pool, ce mode dans sa vue. */
-  protected found(track: PoolTrack): number | null {
-    return anyFoundRate(track, this.isPool() ? null : this.view());
-  }
-
-  protected answers(track: PoolTrack): number {
-    return answerCount(track, this.isPool() ? null : this.view());
-  }
+  /** Part des réponses qui ont trouvé l'artiste ou le titre, tous modes confondus. */
+  protected readonly found = anyFoundRate;
+  protected readonly answers = answerCount;
 
   /** Le taux repose sur trop peu de réponses : il est grisé. */
   protected small(track: PoolTrack): boolean {
     return isSmallSample(this.answers(track));
-  }
-
-  /** Ce que le mode de la vue dit du morceau. */
-  protected usageIn(track: PoolTrack): ModeUsage | null {
-    return usageOf(track, this.view());
-  }
-
-  /** Le libellé d'un mode : celui du registre, sinon son nom tel que le back le donne. */
-  protected modeLabelKey(usage: ModeUsage): string {
-    return modeView(usage.mode)?.labelKey ?? usage.mode;
   }
 
   /** Les jours depuis lesquels l'extrait manque, à dire à côté de l'état ; rien sous un jour (le couac d'une nuit) ni sans date. */

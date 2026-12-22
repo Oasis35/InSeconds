@@ -5,7 +5,6 @@ import { PoolStore } from '../../../data-access/pool.store';
 import { FakeCatalogueApi, fakeCatalogueApi, poolTrack, problem, provideCatalogueApiFake } from '../../../data-access/testing/fake-catalogue-api';
 import { PoolTrack } from '../../../domain/pool-track';
 import { EditTrackDialog } from './edit-track.dialog';
-import { fakeCooldownApi, provideCooldownApiFake } from '../../../data-access/testing/fake-cooldown-api';
 
 function type(input: HTMLInputElement, value: string): void {
   input.value = value;
@@ -22,7 +21,7 @@ describe('EditTrackDialog', () => {
     dialog = { close: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), PoolStore, provideCatalogueApiFake(api), provideCooldownApiFake(fakeCooldownApi()),
+        provideTranslateService(), PoolStore, provideCatalogueApiFake(api),
         { provide: DIALOG_DATA, useValue: data },
         { provide: DialogRef, useValue: dialog },
       ],

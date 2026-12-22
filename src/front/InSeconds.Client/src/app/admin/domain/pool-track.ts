@@ -1,13 +1,10 @@
 /** État de l'extrait d'un morceau, tel que le contrôle de Deezer le connaît (`unknown` : jamais contrôlé). */
 export type PreviewState = 'unknown' | 'available' | 'missing';
 
-/** Ce qu'un mode de jeu dit d'un morceau : présent dans `usages` = le mode l'a joué. Les dates sont des jours ISO `yyyy-MM-dd`. */
+/** Ce qu'un mode de jeu dit d'un morceau : présent dans `usages` = le mode l'a joué. La date est un jour ISO `yyyy-MM-dd`. */
 export interface ModeUsage {
   readonly mode: string;
-  readonly usageCount: number;
-  readonly lastUsedDate: string | null;
   readonly unlockDate: string | null;
-  readonly inCurrentChallenge: boolean;
   /** Réponses données sur ce morceau dans ce mode. */
   readonly answerCount: number;
   /** Parmi elles, celles qui ont trouvé l'artiste ou le titre. */
@@ -16,8 +13,8 @@ export interface ModeUsage {
 
 /**
  * Un morceau du pool tel que l'admin le voit. Le pool est commun à tous les modes : `isUsed` vient du back (un mode
- * au moins l'a joué), et `usages` donne ce que chaque mode en a fait (le Daily : dernier jour, apparitions, déblocage,
- * défi du jour).
+ * au moins l'a joué), et `usages` donne ce que chaque mode en a fait (le Daily : déblocage,
+ * réponses).
  */
 export interface PoolTrack {
   readonly id: number;
@@ -119,14 +116,13 @@ export function usageOf(track: Pick<PoolTrack, 'usages'>, mode: string): ModeUsa
 
 /**
  * La part des réponses qui ont trouvé **l'artiste ou le titre** (au moins l'un des deux : le back ne sépare pas encore les deux), en
- * pourcentage arrondi : sur tous les modes dans le pool, sur ce mode dans sa vue. `null` sans réponse. Ce n'est donc pas « le titre
+ * pourcentage arrondi, tous modes confondus. `null` sans réponse. Ce n'est donc pas « le titre
  * trouvé » de l'écran Stats, qui compte l'artiste et le titre à part.
  */
-export function anyFoundRate(track: Pick<PoolTrack, 'usages'>, mode: string | null = null): number | null {
-  const usages = mode === null ? track.usages : track.usages.filter(usage => usage.mode === mode);
-  const answers = usages.reduce((sum, usage) => sum + usage.answerCount, 0);
+export function anyFoundRate(track: Pick<PoolTrack, 'usages'>): number | null {
+  const answers = answerCount(track);
   if (answers === 0) return null;
-  return Math.round((usages.reduce((sum, usage) => sum + usage.foundCount, 0) / answers) * 100);
+  return Math.round((track.usages.reduce((sum, usage) => sum + usage.foundCount, 0) / answers) * 100);
 }
 
 /** Sous ce nombre de réponses, un taux ne dit presque rien : l'écran le grise (un seul joueur donne 0 ou 100 %). */
@@ -138,13 +134,8 @@ export function isSmallSample(answers: number): boolean {
 }
 
 /** Les réponses sur lesquelles se calcule `anyFoundRate`. */
-export function answerCount(track: Pick<PoolTrack, 'usages'>, mode: string | null = null): number {
-  return track.usages.filter(usage => mode === null || usage.mode === mode).reduce((sum, usage) => sum + usage.answerCount, 0);
-}
-
-/** Ce mode a joué le morceau. */
-export function isUsedByMode(track: Pick<PoolTrack, 'usages'>, mode: string): boolean {
-  return usageOf(track, mode) !== null;
+export function answerCount(track: Pick<PoolTrack, 'usages'>): number {
+  return track.usages.reduce((sum, usage) => sum + usage.answerCount, 0);
 }
 
 /** « Artiste - Titre », la forme sous laquelle un morceau est nommé dans l'admin. */

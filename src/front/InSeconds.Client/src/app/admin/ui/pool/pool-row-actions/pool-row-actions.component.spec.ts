@@ -5,7 +5,7 @@ import { poolTrack } from '../../../domain/testing/pool-track.fixture';
 import { PoolRowActionsComponent } from './pool-row-actions.component';
 
 describe('PoolRowActionsComponent', () => {
-  function render(track: PoolTrack, inputs: Partial<{ view: string; active: boolean; playing: boolean; loading: boolean; failed: boolean }> = {}) {
+  function render(track: PoolTrack, inputs: Partial<{ active: boolean; playing: boolean; loading: boolean; failed: boolean }> = {}) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(PoolRowActionsComponent);

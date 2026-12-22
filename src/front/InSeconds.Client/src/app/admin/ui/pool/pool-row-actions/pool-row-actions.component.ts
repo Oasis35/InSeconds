@@ -2,12 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { ForceBlock } from '../../../domain/forced-tracks';
 import { PoolTrack } from '../../../domain/pool-track';
-import { POOL_VIEW } from '../../../domain/pool-views';
 import { PoolRowMenuComponent } from '../pool-row-menu/pool-row-menu.component';
 
 /**
- * Les actions de la ligne (ou de la carte) d'un morceau : écouter l'extrait (lecture/pause dans la ligne, cyan : c'est du son), puis, dans la
- * vue générale, corriger l'artiste ou le titre, supprimer (un morceau qu'aucun mode n'a joué et qui n'est pas désactivé), et, dans le tableau seulement (`all`,
+ * Les actions de la ligne (ou de la carte) d'un morceau : écouter l'extrait (lecture/pause dans la ligne, cyan : c'est du son), puis corriger l'artiste ou le titre, supprimer (un morceau qu'aucun mode n'a joué et qui n'est pas désactivé), et, dans le tableau seulement (`all`,
  * PC : il n'a plus de feuille de détail), désactiver ou réactiver (un morceau déjà joué ou désactivé) et le menu « ⋯ » (`PoolRowMenuComponent` : revérifier, imposer
  * pour demain, remplacer). Sur la carte (téléphone), le reste est dans la feuille de détail. Placés à gauche du tableau, contre la case à cocher, ou de part et d'autre
  * du texte de la carte. Boutons icônes de 44 px sur téléphone, visibles en permanence ; aucun ne propage le clic. « Écouter » grisé sans extrait, et le dit
@@ -37,7 +35,7 @@ import { PoolRowMenuComponent } from '../pool-row-menu/pool-row-menu.component';
       </button>
     </span>
     }
-    @if (isPool() && group() !== 'listen') {
+    @if (group() !== 'listen') {
       <button type="button" data-testid="edit-track" (click)="edit.emit(track())"
         class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 inline-flex items-center justify-center rounded-(--radius-button) shrink-0 bg-transparent cursor-pointer"
         style="color:var(--text-muted)" [style.border]="manageBorder()"
@@ -79,8 +77,6 @@ import { PoolRowMenuComponent } from '../pool-row-menu/pool-row-menu.component';
 })
 export class PoolRowActionsComponent {
   readonly track = input.required<PoolTrack>();
-  /** La vue affichée : `pool` (écouter, corriger, supprimer) ou l'identifiant d'un mode (écouter seulement). */
-  readonly view = input<string>(POOL_VIEW);
   /** Cet extrait est celui que le lecteur a chargé (en lecture ou en pause). */
   readonly active = input(false);
   readonly playing = input(false);
@@ -121,7 +117,6 @@ export class PoolRowActionsComponent {
     return this.track().isDisabled ? 'admin.pool.enableTitle' : 'admin.pool.disableTitle';
   });
 
-  protected readonly isPool = computed(() => this.view() === POOL_VIEW);
   protected readonly manageBorder = computed(() => (this.quiet() ? '1px solid transparent' : '1px solid var(--border-neutral)'));
   protected readonly noPreview = computed(() => this.track().preview === 'missing');
   protected readonly deletable = computed(() => !this.track().isUsed && !this.track().isDisabled);

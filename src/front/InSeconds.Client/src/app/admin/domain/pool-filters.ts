@@ -1,5 +1,4 @@
-import { PoolTrack, anyFoundRate, isLongMissing, isUsed, isUsedByMode, usageOf } from './pool-track';
-import { POOL_VIEW } from './pool-views';
+import { PoolTrack, anyFoundRate, isLongMissing, isUsed } from './pool-track';
 
 export type StatusFilter = 'all' | 'available' | 'used' | 'disabled';
 /**
@@ -11,37 +10,29 @@ export type PreviewFilter = 'all' | 'ok' | 'missing' | 'missingActive' | 'missin
 /** Le filtre « Sans genre » : les morceaux dont aucun genre n'est connu (jamais lus chez Deezer, ou album sans genre). */
 export const GENRE_NONE = 'none';
 
-/** « Joué par » : tous (`''`), aucun mode (`none`), ou un mode précis (son identifiant). */
-export const PLAYED_BY_NONE = 'none';
-
 export interface PoolFilters {
   readonly text: string;
   readonly status: StatusFilter;
   readonly preview: PreviewFilter;
-  readonly playedBy: string;
   /** Un genre (son nom exact), `''` pour tous, `GENRE_NONE` pour les morceaux sans genre. */
   readonly genre: string;
-  /** Bornes (incluses) sur le dernier jour d'utilisation par le mode de la vue, `yyyy-MM-dd` ; vide = pas de borne. */
-  readonly lastUsedFrom: string;
-  readonly lastUsedTo: string;
 }
 
 export const NO_FILTERS: PoolFilters = {
-  text: '', status: 'all', preview: 'all', playedBy: '', genre: '', lastUsedFrom: '', lastUsedTo: '',
+  text: '', status: 'all', preview: 'all', genre: '',
 };
 
 export function hasActiveFilters(filters: PoolFilters): boolean {
-  return filters.text !== '' || filters.status !== 'all' || filters.preview !== 'all' || filters.playedBy !== ''
-    || filters.genre !== '' || filters.lastUsedFrom !== '' || filters.lastUsedTo !== '';
+  return filters.text !== '' || filters.status !== 'all' || filters.preview !== 'all'
+    || filters.genre !== '';
 }
 
 /** Le nombre de filtres actifs hors texte : ceux que le bouton « Filtres » replie sur téléphone, compté sur le bouton. */
 export function activeFieldFilterCount(filters: PoolFilters): number {
-  return [filters.status !== 'all', filters.preview !== 'all', filters.playedBy !== '', filters.genre !== '', filters.lastUsedFrom !== '',
-    filters.lastUsedTo !== ''].filter(Boolean).length;
+  return [filters.status !== 'all', filters.preview !== 'all', filters.genre !== ''].filter(Boolean).length;
 }
 
-export type SortColumn = 'artist' | 'title' | 'genre' | 'preview' | 'status' | 'usage' | 'lastUsedDate' | 'unlockDate' | 'usageCount' | 'found';
+export type SortColumn = 'artist' | 'title' | 'genre' | 'preview' | 'status' | 'found';
 export type SortDirection = 'asc' | 'desc';
 
 export interface PoolSort {
@@ -51,14 +42,6 @@ export interface PoolSort {
 
 /** Nombre de morceaux affichés par page du tableau. */
 export const POOL_PAGE_SIZE = 15;
-
-/**
- * Le morceau a servi, vu de la vue : dans la vue générale, un mode au moins l'a joué ; dans la vue d'un mode,
- * ce mode-là seulement.
- */
-export function isUsedIn(track: PoolTrack, view: string): boolean {
-  return view === POOL_VIEW ? isUsed(track) : isUsedByMode(track, view);
-}
 
 /**
  * Le texte est cherché dans l'artiste, dans le titre, et dans « artiste titre » : une recherche
@@ -76,19 +59,13 @@ export function matchesText(track: Pick<PoolTrack, 'artist' | 'title'>, text: st
  * Le statut que montre la colonne Statut : désactivé d'abord (quel que soit l'usage), sinon utilisé ou disponible. Le filtre et
  * les compteurs suivent la même règle : « Disponible » ne liste jamais un morceau que la colonne dit « Désactivé ».
  */
-export function statusOf(track: PoolTrack, view: string): Exclude<StatusFilter, 'all'> {
+export function statusOf(track: PoolTrack): Exclude<StatusFilter, 'all'> {
   if (track.isDisabled) return 'disabled';
-  return isUsedIn(track, view) ? 'used' : 'available';
+  return isUsed(track) ? 'used' : 'available';
 }
 
-function matchesStatus(track: PoolTrack, status: StatusFilter, view: string): boolean {
-  return status === 'all' || statusOf(track, view) === status;
-}
-
-function matchesPlayedBy(track: PoolTrack, playedBy: string): boolean {
-  if (playedBy === '') return true;
-  if (playedBy === PLAYED_BY_NONE) return !isUsed(track);
-  return isUsedByMode(track, playedBy);
+function matchesStatus(track: PoolTrack, status: StatusFilter): boolean {
+  return status === 'all' || statusOf(track) === status;
 }
 
 function matchesGenre(track: PoolTrack, genre: string): boolean {
@@ -103,22 +80,13 @@ function matchesPreview(track: PoolTrack, preview: PreviewFilter, now: Date): bo
   return true;
 }
 
-function matchesLastUsed(track: PoolTrack, view: string, from: string, to: string): boolean {
-  const last = usageOf(track, view)?.lastUsedDate ?? null;
-  if (from && (!last || last < from)) return false;
-  if (to && (!last || last > to)) return false;
-  return true;
-}
-
-export function filterTracks(tracks: readonly PoolTrack[], filters: PoolFilters, view: string = POOL_VIEW, now: Date = new Date()): PoolTrack[] {
+export function filterTracks(tracks: readonly PoolTrack[], filters: PoolFilters, now: Date = new Date()): PoolTrack[] {
   const text = filters.text.toLowerCase().trim();
   return tracks.filter(track =>
     matchesText(track, text)
-    && matchesStatus(track, filters.status, view)
-    && matchesPlayedBy(track, filters.playedBy)
+    && matchesStatus(track, filters.status)
     && matchesGenre(track, filters.genre)
-    && matchesPreview(track, filters.preview, now)
-    && matchesLastUsed(track, view, filters.lastUsedFrom, filters.lastUsedTo));
+    && matchesPreview(track, filters.preview, now));
 }
 
 /** Ordre du tri par extrait : manquant (le plus ancien d'abord), pas encore contrôlé, disponible. */
@@ -134,40 +102,35 @@ function previewOrder(track: PoolTrack): number {
   return Number.isNaN(since) ? 0.99 : since / 1e14;
 }
 
-function sortValue(track: PoolTrack, column: SortColumn, view: string): string | number | null {
-  const usage = usageOf(track, view);
+function sortValue(track: PoolTrack, column: SortColumn): string | number | null {
   switch (column) {
     case 'artist': return track.artist.toLowerCase();
     case 'title': return track.title.toLowerCase();
     case 'genre': return track.genres.length === 0 ? null : track.genres.join(', ').toLowerCase();
     case 'preview': return previewOrder(track);
-    case 'status': return isUsedIn(track, view) ? 0 : 1;
-    case 'usage': return track.usages.length;
-    case 'lastUsedDate': return usage?.lastUsedDate ?? null;
-    case 'unlockDate': return usage?.unlockDate ?? null;
-    case 'usageCount': return usage?.usageCount ?? null;
-    case 'found': return anyFoundRate(track, view === POOL_VIEW ? null : view);
+    case 'status': return isUsed(track) ? 0 : 1;
+    case 'found': return anyFoundRate(track);
   }
 }
 
 /**
  * Trie sans modifier la liste reçue. Sans tri choisi, les morceaux disponibles viennent d'abord, puis ceux qui ont
- * déjà servi (pour la vue : tous modes confondus dans le pool, ce mode seul dans sa vue), chaque groupe dans l'ordre
+ * déjà servi (tous modes confondus), chaque groupe dans l'ordre
  * reçu (artiste puis titre, côté API). Avec un tri, les morceaux désactivés vont **toujours** en fin de liste, une
  * valeur vide (jamais utilisé) vient en dernier dans les deux sens, et le tri est stable : l'ordre ci-dessus
  * départage les égalités.
  */
-export function sortTracks(tracks: readonly PoolTrack[], sort: PoolSort | null, view: string = POOL_VIEW): PoolTrack[] {
+export function sortTracks(tracks: readonly PoolTrack[], sort: PoolSort | null): PoolTrack[] {
   const direction = sort?.direction === 'desc' ? -1 : 1;
   const byDisabled = (a: PoolTrack, b: PoolTrack) => Number(a.isDisabled) - Number(b.isDisabled);
-  const byUsed = (a: PoolTrack, b: PoolTrack) => Number(isUsedIn(a, view)) - Number(isUsedIn(b, view));
+  const byUsed = (a: PoolTrack, b: PoolTrack) => Number(isUsed(a)) - Number(isUsed(b));
   const ordered = [...tracks].sort((a, b) => byDisabled(a, b) || byUsed(a, b));
   if (!sort) return ordered;
   return ordered.sort((a, b) => {
     const disabledOrder = byDisabled(a, b);
     if (disabledOrder !== 0) return disabledOrder;
-    const va = sortValue(a, sort.column, view);
-    const vb = sortValue(b, sort.column, view);
+    const va = sortValue(a, sort.column);
+    const vb = sortValue(b, sort.column);
     if (va === null && vb === null) return 0;
     if (va === null) return 1;
     if (vb === null) return -1;

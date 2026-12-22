@@ -73,25 +73,8 @@ export class AdminPage {
     return this.page.locator('select').filter({ hasText: 'Tous les genres' });
   }
 
-  poolFilterPlayedBy(): Locator {
-    return this.page.locator('select').filter({ hasText: 'Joué par : tous' });
-  }
-
-  /** Le sélecteur de vue du pool (Pool, Daily) : « Pool » est le pool général, les autres sont les vues d'un mode. */
-  poolView(name: string): Locator {
-    return this.page.getByRole('tab', { name, exact: true });
-  }
-
   addButton(): Locator {
     return this.page.getByRole('button', { name: '+ Ajouter' });
-  }
-
-  poolFilterLastUsedFrom(): Locator {
-    return this.page.getByLabel('Utilisé depuis le');
-  }
-
-  poolFilterLastUsedTo(): Locator {
-    return this.page.getByLabel('Utilisé jusqu\'au');
   }
 
   poolColumnHeader(name: string): Locator {
@@ -103,7 +86,7 @@ export class AdminPage {
     return this.page.getByTestId('admin-detail');
   }
 
-  /** Ouvre la feuille d'un morceau par le nom de son artiste : sur téléphone (carte) ou dans la vue d'un mode ; le pool général sur PC n'a plus de feuille (ses actions sont sur la ligne). */
+  /** Ouvre la feuille d'un morceau par le nom de son artiste : sur téléphone (carte) seulement ; sur PC il n'y a pas de feuille (les actions sont sur la ligne). */
   async openTrack(artist: string): Promise<void> {
     await this.poolItem(artist).getByTestId('open-track').click();
     await this.trackDetail().waitFor({ state: 'visible' });
