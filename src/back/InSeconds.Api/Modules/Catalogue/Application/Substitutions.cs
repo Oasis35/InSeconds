@@ -83,6 +83,25 @@ public sealed class SubstitutionAttempts(TimeProvider time)
     public DateTimeOffset? NoneAt(long originalDeezerTrackId) =>
         _none.TryGetValue(originalDeezerTrackId, out var miss) && time.GetUtcNow() - miss.At < Retention ? miss.At : null;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, DateTimeOffset> _retrying = new();
+
+    /// <summary>Réserve la relance d'un titre : <c>false</c> si une relance l'attend déjà, pour que les lectures d'une panne n'en empilent pas.</summary>
+    public bool TryClaimRetry(long originalDeezerTrackId, TimeSpan expiry)
+    {
+        var now = time.GetUtcNow();
+        if (_retrying.TryGetValue(originalDeezerTrackId, out var until) && until > now)
+            return false;
+
+        _retrying[originalDeezerTrackId] = now + expiry;
+        return true;
+    }
+
+    public void ReleaseRetry(IEnumerable<long> originalDeezerTrackIds)
+    {
+        foreach (var id in originalDeezerTrackIds)
+            _retrying.TryRemove(id, out _);
+    }
+
     /// <summary>Pourquoi ce titre est resté sans solution : <c>true</c>, des versions refusées ; <c>false</c>, rien chez Deezer ; <c>null</c>, pas cherché depuis 24 h.</summary>
     public bool? RefusedOf(long originalDeezerTrackId) =>
         _none.TryGetValue(originalDeezerTrackId, out var miss) && time.GetUtcNow() - miss.At < Retention ? miss.Refused : null;
@@ -210,8 +229,8 @@ public static class ResolveSubstitutionsHandler
 
     public static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(5);
 
-    // Pas de rejeu Wolverine : chaque recherche prend des appels du quota Deezer. Un Deezer sans réponse arrête tout (les titres restants sont remis en file par la
-    // lecture suivante, piège 16).
+    // Pas de rejeu Wolverine : chaque recherche prend des appels du quota Deezer. Un Deezer sans réponse arrête tout ; le reste repart plus tard (au plus MaxRetries fois,
+    // une relance en attente par titre), sinon à la lecture suivante (piège 16).
     public static void Configure(Wolverine.Runtime.Handlers.HandlerChain chain) => chain.OnAnyException().MoveToErrorQueue();
 
     /// <summary>
@@ -221,14 +240,17 @@ public static class ResolveSubstitutionsHandler
     // Pas de transaction Wolverine : les recherches appellent Deezer (plusieurs secondes), chaque remplacement s'enregistre tout de suite par le store.
     [NonTransactional]
     public static async Task<ResolveSubstitutions?> Handle(
-        ResolveSubstitutions message, SubstitutionResolver resolver, SubstitutionActivity activity, IEnumerable<IPlaylistSearchListener> listeners,
+        ResolveSubstitutions message, SubstitutionResolver resolver, SubstitutionActivity activity, SubstitutionAttempts attempts, IEnumerable<IPlaylistSearchListener> listeners,
         IOptionsMonitor<SubstitutionOptions> options, IMessageBus bus, ILogger<ResolveSubstitutions> logger, CancellationToken ct)
     {
         var titles = message.Requests.Select(r => r.OriginalDeezerTrackId).ToHashSet();
         activity.Started(titles, message.DeezerPlaylistId);
+        // La relance arrive : ses titres peuvent en redemander une.
+        if (message.Retries > 0)
+            attempts.ReleaseRetry(titles);
         try
         {
-            return await RunAsync(message, titles, resolver, activity, listeners, options.CurrentValue, bus, logger, ct);
+            return await RunAsync(message, titles, resolver, activity, attempts, listeners, options.CurrentValue, bus, logger, ct);
         }
         catch (Exception)
         {
@@ -239,7 +261,8 @@ public static class ResolveSubstitutionsHandler
     }
 
     private static async Task<ResolveSubstitutions?> RunAsync(
-        ResolveSubstitutions message, IReadOnlySet<long> titles, SubstitutionResolver resolver, SubstitutionActivity activity, IEnumerable<IPlaylistSearchListener> listeners,
+        ResolveSubstitutions message, IReadOnlySet<long> titles, SubstitutionResolver resolver, SubstitutionActivity activity, SubstitutionAttempts attempts,
+        IEnumerable<IPlaylistSearchListener> listeners,
         SubstitutionOptions settings, IMessageBus bus, ILogger logger, CancellationToken ct)
     {
         var result = await resolver.ResolveAsync(message.Requests, message.Origin, settings.EffectiveMaxPerBackgroundRun, SubstitutionResolver.MaxRunDuration, ct);
@@ -256,8 +279,9 @@ public static class ResolveSubstitutionsHandler
             }
 
             // Deezer en panne ou au quota : le reste repart plus tard (ce qui vient d'être dit au journal n'est pas répété).
-            if (result.Unavailable && result.Left > 0 && message.Retries < MaxRetries)
-                await bus.ScheduleAsync(message with { Requests = result.Rest, Searched = null, Retries = message.Retries + 1 }, RetryDelay);
+            if (result.Unavailable && message.Retries < MaxRetries
+                && result.Rest.Where(r => attempts.TryClaimRetry(r.OriginalDeezerTrackId, RetryDelay * 2)).ToList() is { Count: > 0 } toRetry)
+                await bus.ScheduleAsync(message with { Requests = toRetry, Searched = null, Retries = message.Retries + 1 }, RetryDelay);
 
             return null;
         }

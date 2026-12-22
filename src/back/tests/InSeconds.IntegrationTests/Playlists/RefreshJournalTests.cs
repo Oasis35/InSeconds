@@ -1,3 +1,4 @@
+using InSeconds.Api.Modules.Catalogue.Application;
 using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Contracts;
@@ -104,6 +105,24 @@ public class RefreshJournalTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(1, await RunsAsync("playable_before = 10 AND playable_after = 12 AND silent_before = 2 AND silent_after = 0"));
         Assert.Equal("A2 · Version", await _game.Api.ScalarAsync<string>("SELECT replacement_artist || ' · ' || replacement_title FROM playlists.refresh_run_changes WHERE kind = 4"));
         Assert.Equal("4:Trouvé,5:Rien", await _game.Api.ScalarAsync<string>("SELECT string_agg(kind || ':' || title, ',' ORDER BY kind) FROM playlists.refresh_run_changes"));
+    }
+
+    [Fact]
+    public async Task Actualiser_OublieLesRecherchesRateesDesMuets()
+    {
+        var alice = await NewTesterAsync("Alice");
+        var playlist = ((PlaylistReading.Found)ScriptedPlaylistSource.Found("Road trip", 12)).Playlist;
+        _source.Reading = new PlaylistReading.Found(playlist with { Silent = [new PlaylistTrack(999, "A", "Rien", "Rien", null)] });
+        _source.Check = new PlaylistCheck.Found(12);
+        await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("123"), Ct);
+        var id = await AdminIdAsync();
+        var attempts = _game.Api.Services.GetRequiredService<SubstitutionAttempts>();
+        attempts.NoteNone(999);
+
+        _game.Time.Advance(TimeSpan.FromMinutes(6));
+        await _game.App.Admin().PostAsync($"/api/admin/playlists/{id}/refresh", null, Ct);
+
+        await WaitForAsync(() => Task.FromResult(attempts.NoneAt(999) is null));
     }
 
     [Fact]

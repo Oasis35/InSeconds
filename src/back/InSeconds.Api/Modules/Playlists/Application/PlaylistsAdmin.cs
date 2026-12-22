@@ -42,7 +42,7 @@ public sealed record AdminPoolTrackResponse(
     string Artist, string Title, string State, DateTimeOffset AddedAt, DateTimeOffset? CheckedAt, string? ReplacementArtist, string? ReplacementTitle, string? ReplacementKind);
 
 /// <summary>Un morceau muet sans solution : annoncé sans extrait par Deezer et sans version jouable, ou perdu à la conversion d'une playlist Spotify et pas retrouvé à la main.</summary>
-/// <param name="Reason"><c>not_found</c> (rien chez Deezer), <c>refused</c> (des versions refusées) ou <c>null</c> (pas cherché depuis 24 h, ou morceau sans identifiant Deezer).</param>
+/// <param name="Reason"><c>not_found</c> (rien chez Deezer), <c>refused</c> (des versions refusées) ou <c>null</c> (pas cherché depuis 24 h). Un morceau perdu à la conversion Spotify, sans identifiant Deezer, est <c>not_found</c>.</param>
 public sealed record AdminSilentTrackResponse(string Artist, string Title, string? Reason);
 
 /// <param name="Silent">Tous les morceaux muets sans solution de la playlist (pas seulement ceux du dernier tirage) : chez Deezer, ceux que la liste en cache donne sans extrait ; chez Spotify, les morceaux perdus pas encore retrouvés à la main puis les muets du pool ; à la main, les muets du pool. <c>null</c> quand la liste d'une playlist Deezer ou Spotify n'est pas en cache (la fiche ne la demande jamais au service : « Actualiser » la relit).</param>
@@ -221,7 +221,7 @@ public static class GetAdminPlaylistEndpoint
     }
 
     private static string? Reason(IReadOnlyDictionary<long, bool>? failures, long? deezerTrackId) =>
-        deezerTrackId is { } id && failures is not null && failures.TryGetValue(id, out var refused) ? refused ? "refused" : "not_found" : null;
+        deezerTrackId is not { } id ? "not_found" : failures is not null && failures.TryGetValue(id, out var refused) ? refused ? "refused" : "not_found" : null;
 
     /// <summary>De quoi faire tomber le compte juste ; rien ne se conclut d'une liste qui n'est pas en cache (piège 16).</summary>
     private static PlaylistComposition? CompositionOf(Loaded loaded, AdminPlaylistResponse summary, int maxTracksRead)

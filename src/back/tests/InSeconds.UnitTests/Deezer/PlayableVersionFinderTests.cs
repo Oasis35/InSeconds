@@ -169,6 +169,15 @@ public class PlayableVersionFinderTests
     }
 
     [Theory]
+    [InlineData("One More Time (Reprise)", 250, false)]
+    [InlineData("One More Time (Slowed + Reverb)", 360, false)]
+    [InlineData("One More Time (Extended Mix)", 325, true)]
+    [InlineData("One More Time", 360, true)]
+    [InlineData("One More Time (Remastered 2011)", 360, true)]
+    public void UnePrecisionEnPlus_NAPasLaToleranceLarge(string title, int duration, bool accepted) =>
+        Assert.Equal(accepted, PlayableVersionFinder.IsCloseVersion(Original(), Track(3, title: title, duration: duration)));
+
+    [Theory]
     [InlineData("Asaf Avidan & the Mojos", "One Day", "Asaf Avidan", "One Day", 213, true)]
     [InlineData("Tomoyasu Hotei", "Battle", "Hotei", "Battle", 213, true)]
     [InlineData("Hotei", "Battle", "Tomoyasu Hotei", "Battle", 213, true)]

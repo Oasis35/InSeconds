@@ -12,7 +12,8 @@ namespace InSeconds.Deezer;
 /// </summary>
 /// <remarks>
 /// Garde-fous de la version proche : même artiste (« &amp; », « and » et « et » se valent), même titre (sans parenthèses ni suffixe « - … »), durée à <see cref="PlayableVersionQuery.DurationToleranceSeconds"/>
-/// secondes près quand celle de l'original est connue ; un nom d'artiste partiel ou un numéro de partie en plus ne passent qu'à <see cref="PartialMatchToleranceSeconds"/> secondes près. Un remaster est accepté.
+/// secondes près quand celle de l'original est connue ; un nom d'artiste partiel, un numéro de partie en plus ou une précision que l'original n'a pas
+/// (« (Reprise) », « (Extended Mix) ») ne passent qu'à <see cref="PartialMatchToleranceSeconds"/> secondes près. Un remaster est accepté.
 /// Aucun des mots de <see cref="MarkerWords"/> dans le titre du candidat que le titre de l'original n'a pas
 /// aussi (une reprise « live » d'un titre « live » reste permise). Plusieurs candidats : la durée la plus proche, puis le meilleur rang.
 /// </remarks>
@@ -115,7 +116,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
             return false;
 
         // Une concordance partielle ne tient qu'avec une durée connue et presque identique.
-        if ((!sameArtist || !sameTitle) && !DurationWithin(original, candidate, PartialMatchToleranceSeconds))
+        if ((!sameArtist || !sameTitle || !IsPlainTitle(original, candidate)) && !DurationWithin(original, candidate, PartialMatchToleranceSeconds))
             return false;
 
         // Deux titres faits d'une seule parenthèse (« (Intro) », « (Outro) ») ont le même cœur vide : c'est le titre complet qui compte.
@@ -134,6 +135,27 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
 
     private static bool DurationWithin(PlayableVersionQuery original, DeezerTrack candidate, int tolerance) =>
         original.DurationSeconds is { } duration && candidate.DurationSeconds is { } other && Math.Abs(other - duration) <= tolerance;
+
+    /// <summary>
+    /// Le titre du candidat ne dit rien de plus que le titre nu ou celui de l'original (remaster mis à part) : seul un tel candidat profite de la tolérance large. « (Reprise) »,
+    /// « (Slowed + Reverb) » ou « (Part 2) » que l'original n'a pas en font peut-être un autre enregistrement, qui doit alors durer presque autant.
+    /// </summary>
+    private static bool IsPlainTitle(PlayableVersionQuery original, DeezerTrack candidate)
+    {
+        var title = WithoutRemaster(candidate.Title);
+        return title == CoreTitle(candidate.Title) || title == WithoutRemaster(original.Title);
+    }
+
+    private static string WithoutRemaster(string title)
+    {
+        var words = Normalize(title).Split(' ');
+        if (!words.Any(IsRemaster))
+            return string.Join(' ', words);
+
+        return string.Join(' ', words.Where(w => !IsRemaster(w) && w != "version" && !(w.Length == 4 && (w.StartsWith("19", StringComparison.Ordinal) || w.StartsWith("20", StringComparison.Ordinal)) && w.All(char.IsDigit))));
+    }
+
+    private static bool IsRemaster(string word) => word.StartsWith("remaster", StringComparison.Ordinal);
 
     private static bool IsPartialMatch(PlayableVersionQuery original, DeezerTrack candidate) =>
         ArtistKey(candidate.Artist) != ArtistKey(original.Artist) || CoreTitle(candidate.Title) != CoreTitle(original.Title);
@@ -156,7 +178,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
         return words.Length == 2 && words[1] == key && words[0] is not ("and" or "et" or "the" or "les" or "le" or "la");
     }
 
-    private static readonly string[] ArtistSeparators = [" & ", " and ", " et ", " feat. ", " feat ", ", "];
+    private static readonly string[] ArtistSeparators = [" & ", " and ", " et ", " feat. ", " feat "];
 
     /// <summary>L'original nommé après « feat. » dans le titre du candidat.</summary>
     private static bool IsFeatured(string artist, string title)
