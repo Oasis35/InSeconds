@@ -17,7 +17,7 @@ export type CreateOutcome =
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
-/** Où en est la recherche des versions jouables d'un premier dépôt : combien de titres restent, et si Deezer a coupé la recherche ; ou un refus, ou une erreur. */
+/** Où en est la recherche des versions jouables d'une playlist : combien de titres restent, et si Deezer a coupé la recherche ; ou un refus, ou une erreur. */
 export type PrepareOutcome =
   | { readonly kind: 'ok'; readonly left: number; readonly unavailable: boolean }
   | { readonly kind: PlaylistsRefusal }
@@ -49,7 +49,7 @@ export class PlaylistsApi {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
   }
 
-  /** Premier dépôt : lit la playlist et cherche, par lots, la version jouable de ses titres sans extrait ; à rappeler tant qu'il en reste (`left` > 0). Ne crée rien. */
+  /** Pas assez de titres jouables : lit la playlist et cherche, par lots, la version jouable de ses titres sans extrait ; à rappeler tant qu'il en reste (`left` > 0). Ne crée rien. */
   async prepare(playlist: string): Promise<PrepareOutcome> {
     try {
       const response = await firstValueFrom(this.client.preparePlaylist({ playlist: playlist.trim() }));
