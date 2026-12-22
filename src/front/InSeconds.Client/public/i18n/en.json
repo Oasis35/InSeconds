@@ -1223,6 +1223,7 @@
       "empty": "No setting matches.",
       "save": "Save",
       "saved": "Saved",
+      "unsavedDot": "Unsaved value",
       "resetDefaultTo": "Reset to default: {{ value }}",
       "defaultIs": "Default: {{ value }}",
       "cancel": "Cancel",

@@ -59,9 +59,13 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
           </button>
           <nav class="basis-full lg:basis-auto lg:ml-auto flex flex-wrap gap-1.5" [attr.aria-label]="'admin.settings.domainsLabel' | translate" data-testid="settings-domains">
             @for (domain of domains(); track domain.id) {
-              <button type="button" appCountChip class="whitespace-nowrap" [attr.data-testid]="'domain-' + domain.id"
+              <button type="button" appCountChip class="whitespace-nowrap inline-flex items-center gap-1.5" [attr.data-testid]="'domain-' + domain.id"
                 [active]="!showAll() && domain.id === selectedDomain()" (click)="pickDomain(domain.id)">
                 {{ 'admin.settings.domain.' + domain.id | translate }}
+                @if (domainDirty(domain.id)) {
+                  <span class="size-1.5 rounded-full shrink-0" style="background:var(--color-accent-3)" data-testid="domain-unsaved"></span>
+                  <span class="sr-only">{{ 'admin.settings.unsavedDot' | translate }}</span>
+                }
               </button>
             }
           </nav>
@@ -76,6 +80,10 @@ function sameDraft(a: SettingDraft, b: SettingDraft): boolean {
                 <span>{{ 'admin.settings.group.' + group.id | translate }}</span>
                 <span class="font-normal text-xs" style="color:var(--text-faint)">· {{ group.settings.length }}</span>
                 <span class="ml-auto flex items-center gap-2">
+                  @if (groupDirty(group)) {
+                    <span class="size-1.5 rounded-full" style="background:var(--color-accent-3)" data-testid="group-unsaved"></span>
+                    <span class="sr-only">{{ 'admin.settings.unsavedDot' | translate }}</span>
+                  }
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                     [style.transform]="isClosed(group.id) ? 'rotate(-90deg)' : null" style="transition:transform .15s"><path d="m6 9 6 6 6-6" /></svg>
                 </span>
@@ -231,6 +239,15 @@ export class HotSettingsListComponent {
     this.domain.set(id);
     this.onlyModified.set(false);
     this.query.set('');
+  }
+
+  protected domainDirty(id: string): boolean {
+    return this.domains().find(d => d.id === id)?.groups.some(g => this.groupDirty(g)) ?? false;
+  }
+
+  /** Une carte repliée ou un autre onglet cachent la saisie : le point la signale tant qu'elle n'est pas enregistrée. */
+  protected groupDirty(group: HotSettingGroup): boolean {
+    return group.settings.some(setting => this.dirty(setting));
   }
 
   protected helpShown(key: string): boolean {

@@ -1223,6 +1223,7 @@
       "empty": "Aucun réglage ne correspond.",
       "save": "Enregistrer",
       "saved": "Enregistré",
+      "unsavedDot": "Saisie non enregistrée",
       "resetDefaultTo": "Remettre le défaut : {{ value }}",
       "defaultIs": "Défaut : {{ value }}",
       "cancel": "Annuler",
