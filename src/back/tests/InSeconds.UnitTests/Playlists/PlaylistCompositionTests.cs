@@ -18,7 +18,7 @@ public class PlaylistCompositionTests
     {
         var content = Deezer(announced: 444, natives: 308, inserted: 108, silent: 0, originals: 129);
 
-        Assert.Equal(new PlaylistComposition(129, 21, 7, 0), PlaylistComposition.Of(content, 0, 444, 444 - 416, 1200));
+        Assert.Equal(new PlaylistComposition(108, 21, 7, 0), PlaylistComposition.Of(content, 0, 444, 444 - 416, 1200));
     }
 
     [Fact]
@@ -42,5 +42,5 @@ public class PlaylistCompositionTests
     }
 
     [Fact]
-    public void ALaMain_SansListe_LEcartVientDesDoublons() => Assert.Equal(new PlaylistComposition(2, 1, 0, 0), PlaylistComposition.Of(null, 2, 7, 1, 1200));
+    public void ALaMain_SansListe_LEcartVientDesDoublons() => Assert.Equal(new PlaylistComposition(1, 1, 0, 0), PlaylistComposition.Of(null, 2, 7, 1, 1200));
 }

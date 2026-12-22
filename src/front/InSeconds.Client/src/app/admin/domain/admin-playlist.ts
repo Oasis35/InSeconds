@@ -70,6 +70,8 @@ export interface AdminPoolTrack {
 export interface AdminMutedTrack {
   artist: string;
   title: string;
+  /** `not_found` : rien chez Deezer ; `refused` : des versions refusées ; absent : pas cherché. */
+  reason?: 'not_found' | 'refused';
 }
 
 /** Ce qui explique les compteurs de la fiche : annoncés = jouables + muets + doublons + titres non donnés par Deezer + titres au-delà de la limite de lecture. */
@@ -83,9 +85,9 @@ export interface AdminPlaylistComposition {
   overLimit: number;
 }
 
-/** Les raisons de l'écart entre annoncés et jouables, celles qui comptent au moins un titre ; vide quand le compte tombe juste. */
-export function gapReasons(c: AdminPlaylistComposition): readonly { key: 'duplicates' | 'missing' | 'overLimit'; count: number }[] {
-  return (['duplicates', 'missing', 'overLimit'] as const).map(key => ({ key, count: c[key] })).filter(r => r.count > 0);
+/** Les titres annoncés qui ne sont ni jouables, ni muets, ni absents (ces trois-là ont leur tuile) : les raisons qui comptent au moins un titre. */
+export function gapReasons(c: AdminPlaylistComposition): readonly { key: 'duplicates' | 'overLimit'; count: number }[] {
+  return (['duplicates', 'overLimit'] as const).map(key => ({ key, count: c[key] })).filter(r => r.count > 0);
 }
 
 /** La fiche d'une playlist : ses compteurs, les morceaux de son défi le plus récent et son pool stocké. */
@@ -176,12 +178,14 @@ export interface AdminRefreshRun {
   changedTracks: number;
 }
 
-export type AdminChangeKind = 'added' | 'removed' | 'turned_silent' | 'playable_again';
+export type AdminChangeKind = 'added' | 'removed' | 'turned_silent' | 'playable_again' | 'replaced' | 'no_version';
 
 export interface AdminRefreshChange {
   artist: string;
   title: string;
   kind: AdminChangeKind;
+  /** La version jouable trouvée, pour un titre remplacé : « Artiste · Titre ». */
+  replacement?: string;
 }
 
 export interface AdminRefreshRunDetail {

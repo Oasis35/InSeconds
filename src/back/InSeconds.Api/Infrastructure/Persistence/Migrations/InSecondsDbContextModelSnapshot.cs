@@ -1807,6 +1807,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("kind");
 
+                    b.Property<string>("ReplacementArtist")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("replacement_artist");
+
+                    b.Property<string>("ReplacementTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("replacement_title");
+
                     b.Property<long>("RunId")
                         .HasColumnType("bigint")
                         .HasColumnName("run_id");
@@ -1825,7 +1835,7 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("refresh_run_changes", "playlists", t =>
                         {
-                            t.HasCheckConstraint("ck_refresh_run_changes_kind", "kind IN (0, 1, 2, 3)");
+                            t.HasCheckConstraint("ck_refresh_run_changes_kind", "kind IN (0, 1, 2, 3, 4, 5)");
                         });
                 });
 

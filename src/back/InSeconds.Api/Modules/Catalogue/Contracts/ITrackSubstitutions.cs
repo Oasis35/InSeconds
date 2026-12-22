@@ -80,8 +80,12 @@ public sealed record SubstitutionsInProgress(IReadOnlySet<long> Titles, IReadOnl
 /// </summary>
 public interface IPlaylistSearchListener
 {
-    Task SearchEndedAsync(long deezerPlaylistId, CancellationToken ct);
+    /// <param name="searched">Ce que la recherche a donné titre par titre, tous lots confondus (un titre non traité, Deezer en panne, n'y est pas).</param>
+    Task SearchEndedAsync(long deezerPlaylistId, IReadOnlyList<SearchedTitle> searched, CancellationToken ct);
 }
+
+/// <summary>Un titre muet cherché : remplacé par une version jouable, ou sans version trouvée.</summary>
+public sealed record SearchedTitle(long OriginalDeezerTrackId, string Artist, string Title, bool Replaced, string? ReplacementArtist = null, string? ReplacementTitle = null);
 
 /// <summary>Un titre muet dont on cherche une version jouable. <paramref name="Isrc"/> : facultatif (Spotify n'en donne pas).</summary>
 public sealed record SubstitutionRequest(long OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null);
@@ -111,6 +115,15 @@ public interface ITrackSubstitutions
     /// <see cref="IPlaylistSearchListener"/>).
     /// </summary>
     Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct, long? deezerPlaylistId = null);
+
+    /// <summary>Oublie les recherches sans succès de ces titres (« Actualiser » de l'admin) : ils seront cherchés de nouveau à la prochaine mise en file.</summary>
+    void ForgetFailures(IEnumerable<long> originalDeezerTrackIds);
+
+    /// <summary>
+    /// Parmi ces titres, ceux cherchés sans succès depuis moins de 24 h : <c>true</c> si Deezer a des versions que les garde-fous refusent, <c>false</c> s'il n'a rien. En mémoire : un
+    /// redémarrage l'oublie. Lecture seule.
+    /// </summary>
+    IReadOnlyDictionary<long, bool> PeekFailures(IEnumerable<long> originalDeezerTrackIds);
 
     /// <summary>
     /// Où en est la recherche de ces titres muets : combien sont remplacés, sans solution ou encore à chercher, et si elle avance. Lecture seule : aucun appel à Deezer, rien

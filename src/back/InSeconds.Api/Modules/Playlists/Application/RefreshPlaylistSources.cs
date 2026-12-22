@@ -1,3 +1,4 @@
+using System.Globalization;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Playlists.Domain;
 using Wolverine.Attributes;
@@ -117,6 +118,15 @@ public static class RefreshPlaylistSourceHandler
                 before.SilentTracks, after?.SilentTracks, []), ct);
     }
 
+    /// <summary>« Actualiser » : les muets sans solution d'une playlist Deezer sont cherchés de nouveau, sans attendre les 24 h (la lecture de la liste les met en file).</summary>
+    private static async Task SearchSilentAgainAsync(long playlistId, IPlaylistSource source, ITrackSubstitutions substitutions, PlaylistsRules rules, CancellationToken ct)
+    {
+        if (await source.PeekAsync(playlistId, null, rules.MaxPlaylistTracksRead, ct) is not { Silent: { Count: > 0 } silent })
+            return;
+        substitutions.ForgetFailures(silent.Select(t => t.DeezerTrackId));
+        await source.ReadCachedAsync(playlistId.ToString(CultureInfo.InvariantCulture), rules.MaxPlaylistTracksRead, ct);
+    }
+
     // Pas de transaction Wolverine : l'appel à Deezer et la pause qui suit ne doivent pas retenir une connexion ; les écritures du store partent tout de suite.
     [NonTransactional]
     public static async Task Handle(
@@ -158,6 +168,8 @@ public static class RefreshPlaylistSourceHandler
                         var wait = Wait(command, rules, RefreshCadence.Interval(streak, rules.RefreshAfter, rules.RefreshMaxInterval));
                         await store.RecordCheckAsync(command.PlaylistId, found.AnnouncedTracks, found.Checksum, now, streak, now + wait, ct);
                         await JournalSourceChangeAsync(command, known, changed, store, journal, now, ct);
+                        if (command is { Forced: true, OriginReference: null })
+                            await SearchSilentAgainAsync(command.PlaylistId, source, substitutions, rules, ct);
                     }
                     else
                     {
@@ -343,13 +355,34 @@ public static class SourceRefreshes
 
 /// <summary>
 /// La recherche des versions jouables d'une playlist Deezer vient de s'arrêter : ses compteurs (ceux de « Tes playlists » et de la liste de l'admin) sont relus sur la liste en
-/// cache, sans attendre la vérification suivante. Rien en cache : rien ne change, et Deezer n'est jamais appelé.
+/// cache, sans attendre la vérification suivante, et le journal dit ce que la recherche a donné, titre par titre (la vérification, elle, est passée avant la fin). Rien en cache : les
+/// compteurs ne changent pas, et Deezer n'est jamais appelé.
 /// </summary>
-public sealed class PlaylistCountsAfterSearch(IPlaylistSource source, IPlaylistSourceStore store, PlaylistsRules rules) : IPlaylistSearchListener
+public sealed class PlaylistCountsAfterSearch(IPlaylistSource source, IPlaylistSourceStore store, IRefreshJournal journal, PlaylistsRules rules, TimeProvider time) : IPlaylistSearchListener
 {
-    public async Task SearchEndedAsync(long deezerPlaylistId, CancellationToken ct)
+    public async Task SearchEndedAsync(long deezerPlaylistId, IReadOnlyList<SearchedTitle> searched, CancellationToken ct)
     {
-        if (await source.PeekAsync(deezerPlaylistId, null, rules.MaxPlaylistTracksRead, ct) is { Silent: { } silent } content)
-            await store.RecordCountsAsync(deezerPlaylistId, content.Tracks.Count, silent.Count, ct);
+        var before = (await store.FindAsync([deezerPlaylistId], ct)).GetValueOrDefault(deezerPlaylistId);
+        if (before is null)
+            return;
+
+        int? playable = before.PlayableTracks, silent = before.SilentTracks;
+        if (await source.PeekAsync(deezerPlaylistId, null, rules.MaxPlaylistTracksRead, ct) is { Silent: { } mute } content)
+        {
+            await store.RecordCountsAsync(deezerPlaylistId, content.Tracks.Count, mute.Count, ct);
+            (playable, silent) = (content.Tracks.Count, mute.Count);
+        }
+
+        // Des compteurs jamais comptés n'ont pas « bougé » : sans titre cherché, rien à dire.
+        var moved = before is { PlayableTracks: not null, SilentTracks: not null } && (before.PlayableTracks != playable || before.SilentTracks != silent);
+        if (!moved && searched.Count == 0)
+            return;
+
+        await journal.RecordAsync(
+            new RefreshRunEntry(deezerPlaylistId, RefreshScope.Source, time.GetUtcNow(), false, false, before.AnnouncedTracks, before.AnnouncedTracks, before.PlayableTracks, playable,
+                before.SilentTracks, silent,
+                [.. searched.Select(t => new RefreshChangeEntry(t.OriginalDeezerTrackId, Cut(t.Artist), Cut(t.Title), t.Replaced ? RefreshChangeKind.Replaced : RefreshChangeKind.NoVersion, t.ReplacementArtist is { } a ? Cut(a) : null, t.ReplacementTitle is { } title ? Cut(title) : null))]), ct);
     }
+
+    private static string Cut(string text) => text.Length > PoolAddition.TextLength ? text[..PoolAddition.TextLength] : text;
 }

@@ -42,7 +42,8 @@ public sealed record AdminPoolTrackResponse(
     string Artist, string Title, string State, DateTimeOffset AddedAt, DateTimeOffset? CheckedAt, string? ReplacementArtist, string? ReplacementTitle, string? ReplacementKind);
 
 /// <summary>Un morceau muet sans solution : annoncé sans extrait par Deezer et sans version jouable, ou perdu à la conversion d'une playlist Spotify et pas retrouvé à la main.</summary>
-public sealed record AdminSilentTrackResponse(string Artist, string Title);
+/// <param name="Reason"><c>not_found</c> (rien chez Deezer), <c>refused</c> (des versions refusées) ou <c>null</c> (pas cherché depuis 24 h). Un morceau perdu à la conversion Spotify, sans identifiant Deezer, est <c>not_found</c>.</param>
+public sealed record AdminSilentTrackResponse(string Artist, string Title, string? Reason);
 
 /// <param name="Silent">Tous les morceaux muets sans solution de la playlist (pas seulement ceux du dernier tirage) : chez Deezer, ceux que la liste en cache donne sans extrait ; chez Spotify, les morceaux perdus pas encore retrouvés à la main puis les muets du pool ; à la main, les muets du pool. <c>null</c> quand la liste d'une playlist Deezer ou Spotify n'est pas en cache (la fiche ne la demande jamais au service : « Actualiser » la relit).</param>
 /// <param name="OriginUrl">Le lien public de la playlist d'origine (Deezer ou Spotify) ; <c>null</c> pour une playlist faite à la main, qui n'existe que chez nous.</param>
@@ -156,7 +157,7 @@ public static class GetAdminPlaylistEndpoint
     /// <param name="Content">La liste de la playlist en cache ; <c>null</c> sans cache, ou pour une playlist faite à la main.</param>
     public sealed record Loaded(
         AdminPlaylistDetail? Detail, AdminPlaylistsLoaded? Context, string? OriginReference = null, IReadOnlyList<UnavailableTrack>? Silent = null, SubstitutionSearch? Search = null,
-        PlaylistContent? Content = null);
+        PlaylistContent? Content = null, IReadOnlyDictionary<long, bool>? Failures = null);
 
     public static async Task<Loaded> LoadAsync(
         int id, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistSource source, IChallengeStore challenges, PlaylistsRules rules,
@@ -177,8 +178,10 @@ public static class GetAdminPlaylistEndpoint
         var origin = (await challenges.PlaylistsOfCreatorAsync(detail.Row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == detail.Row.PlaylistId)?.OriginReference;
         // Ouvrir une fiche n'appelle ni Deezer ni Spotify et n'écrit rien : seulement ce que le cache garde de la liste.
         var content = detail.Row.Kind == "hand" ? null : await source.PeekAsync(detail.Row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct);
+        var silent = SilentTracks(detail, content, context.Applied);
         return new Loaded(
-            detail, WithCountsOf(content, context), origin, SilentTracks(detail, content, context.Applied), await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct), content);
+            detail, WithCountsOf(content, context), origin, silent, await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct), content,
+            substitutions.PeekFailures(silent?.Select(t => t.DeezerTrackId).OfType<long>() ?? []));
     }
 
     /// <summary>Les compteurs de la fiche suivent la liste qu'elle montre : ceux de la dernière vérification peuvent dater d'une autre lecture. Sans liste, ils restent.</summary>
@@ -213,9 +216,12 @@ public static class GetAdminPlaylistEndpoint
             return new AdminPoolTrackResponse(p.Artist, p.Title, state, p.AddedAt, p.CheckedAt, replacement?.ReplacementArtist, replacement?.ReplacementTitle, KindName(replacement?.Kind));
         }).ToList();
         return new AdminPlaylistDetailResponse(
-            summary, tracks, pool, loaded.Silent?.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title)).ToList(), OriginUrl(detail.Row, loaded.OriginReference),
+            summary, tracks, pool, loaded.Silent?.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title, Reason(loaded.Failures, t.DeezerTrackId))).ToList(), OriginUrl(detail.Row, loaded.OriginReference),
             AdminSilentSearch.ToResponse(loaded.Search), CompositionOf(loaded, summary, rules.MaxPlaylistTracksRead));
     }
+
+    private static string? Reason(IReadOnlyDictionary<long, bool>? failures, long? deezerTrackId) =>
+        deezerTrackId is not { } id ? "not_found" : failures is not null && failures.TryGetValue(id, out var refused) ? refused ? "refused" : "not_found" : null;
 
     /// <summary>De quoi faire tomber le compte juste ; rien ne se conclut d'une liste qui n'est pas en cache (piège 16).</summary>
     private static PlaylistComposition? CompositionOf(Loaded loaded, AdminPlaylistResponse summary, int maxTracksRead)
@@ -376,7 +382,7 @@ public sealed record AdminRefreshRunResponse(
 public sealed record AdminPlaylistHistoryResponse(IReadOnlyList<AdminRefreshRunResponse> Runs);
 
 /// <param name="Kind"><c>added</c>, <c>removed</c>, <c>turned_silent</c> ou <c>playable_again</c>.</param>
-public sealed record AdminRefreshChangeResponse(string Artist, string Title, string Kind);
+public sealed record AdminRefreshChangeResponse(string Artist, string Title, string Kind, string? ReplacementArtist, string? ReplacementTitle);
 
 public sealed record AdminRefreshRunDetailResponse(AdminRefreshRunResponse Run, IReadOnlyList<AdminRefreshChangeResponse> Changes);
 
@@ -424,7 +430,7 @@ public static class GetAdminPlaylistRunEndpoint
     public static ProblemDetails Validate(Loaded loaded) => loaded.Found is null ? PlaylistsProblems.ChallengeNotFound() : WolverineContinue.NoProblems;
 
     /// <summary>
-    /// <c>GET /api/admin/playlists/{id}/history/{runId}</c> : une ligne du journal avec ses morceaux (ajoutés, retirés, devenus muets, redevenus jouables), artiste et titre seulement.
+    /// <c>GET /api/admin/playlists/{id}/history/{runId}</c> : une ligne du journal avec ses morceaux (ajoutés, retirés, devenus muets, redevenus jouables, remplacés, sans version), artiste et titre seulement.
     /// 404 <c>playlists.challenge_not_found</c> (playlist inconnue, ou ligne d'une autre playlist).
     /// </summary>
     [WolverineGet("/api/admin/playlists/{id}/history/{runId}", OperationId = "getAdminPlaylistRun")]
@@ -439,7 +445,9 @@ public static class GetAdminPlaylistRunEndpoint
                 RefreshChangeKind.Added => "added",
                 RefreshChangeKind.Removed => "removed",
                 RefreshChangeKind.TurnedSilent => "turned_silent",
+                RefreshChangeKind.Replaced => "replaced",
+                RefreshChangeKind.NoVersion => "no_version",
                 _ => "playable_again",
-            }))]);
+            }, c.ReplacementArtist, c.ReplacementTitle))]);
     }
 }

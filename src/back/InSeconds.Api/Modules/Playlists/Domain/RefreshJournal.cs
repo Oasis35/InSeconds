@@ -7,13 +7,19 @@ public enum RefreshScope : short
     Pool = 1,
 }
 
-/// <summary>Ce qui a changé pour un morceau du pool : ajouté, retiré, devenu muet, redevenu jouable.</summary>
+/// <summary>Ce qui a changé pour un morceau : ajouté, retiré, devenu muet, redevenu jouable (pool), remplacé ou sans version (recherche des muets).</summary>
 public enum RefreshChangeKind : short
 {
     Added = 0,
     Removed = 1,
     TurnedSilent = 2,
     PlayableAgain = 3,
+
+    /// <summary>Un titre muet d'une playlist Deezer auquel la recherche a trouvé une version jouable.</summary>
+    Replaced = 4,
+
+    /// <summary>Un titre muet cherché sans trouver de version.</summary>
+    NoVersion = 5,
 }
 
 /// <summary>
@@ -57,7 +63,7 @@ public sealed class RefreshRun
     public List<RefreshChange> Changes { get; private set; } = [];
 }
 
-/// <summary>Un morceau du pool dont l'état a changé lors d'une vérification.</summary>
+/// <summary>Un morceau dont l'état a changé lors d'une vérification ou d'une recherche des muets.</summary>
 public sealed class RefreshChange
 {
     private RefreshChange()
@@ -75,6 +81,11 @@ public sealed class RefreshChange
     public string Title { get; private set; } = string.Empty;
 
     public RefreshChangeKind Kind { get; private set; }
+
+    /// <summary>La version jouable trouvée (<see cref="RefreshChangeKind.Replaced"/> seulement).</summary>
+    public string? ReplacementArtist { get; private set; }
+
+    public string? ReplacementTitle { get; private set; }
 }
 
 /// <summary>Ce que le handler de vérification confie au journal ; le store en fait des lignes.</summary>
@@ -82,7 +93,7 @@ public sealed record RefreshRunEntry(
     long PlaylistId, RefreshScope Scope, DateTimeOffset At, bool Forced, bool Gone, int? AnnouncedBefore, int? AnnouncedAfter, int? PlayableBefore, int? PlayableAfter,
     int? SilentBefore, int? SilentAfter, IReadOnlyList<RefreshChangeEntry> Changes);
 
-public sealed record RefreshChangeEntry(long DeezerTrackId, string Artist, string Title, RefreshChangeKind Kind);
+public sealed record RefreshChangeEntry(long DeezerTrackId, string Artist, string Title, RefreshChangeKind Kind, string? ReplacementArtist = null, string? ReplacementTitle = null);
 
 /// <summary>Le journal des vérifications : écrit par la vérification, purgé la nuit, lu par l'écran Playlists de l'admin (<see cref="IPlaylistAdminQueries"/>).</summary>
 public interface IRefreshJournal

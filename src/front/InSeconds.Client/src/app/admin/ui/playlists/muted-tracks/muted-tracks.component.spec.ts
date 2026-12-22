@@ -135,6 +135,17 @@ describe('MutedTracksComponent', () => {
     expect(host.exports).toBe(1);
   });
 
+  it('les KO ont leur export, seulement quand il y en a', () => {
+    const { click, host, fixture, element } = render();
+    expect(element.querySelector('[data-testid="muted-export-ko"]')).toBeNull();
+
+    host.tracks.set([{ artist: 'A', title: 'B', reason: 'not_found' }]);
+    fixture.detectChanges();
+    click('muted-export-ko');
+
+    expect(host.exports).toBe(1);
+  });
+
   it('aucun muet, ou liste pas en mémoire : un message, sans recherche ni export', () => {
     const { host, fixture, element } = render();
 

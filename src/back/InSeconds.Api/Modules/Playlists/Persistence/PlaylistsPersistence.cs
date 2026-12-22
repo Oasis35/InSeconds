@@ -128,8 +128,10 @@ internal sealed class RefreshChangeConfiguration : IEntityTypeConfiguration<Refr
         builder.Property(c => c.Id).ValueGeneratedOnAdd();
         builder.Property(c => c.Artist).HasMaxLength(PoolAddition.TextLength).IsRequired();
         builder.Property(c => c.Title).HasMaxLength(PoolAddition.TextLength).IsRequired();
+        builder.Property(c => c.ReplacementArtist).HasMaxLength(PoolAddition.TextLength);
+        builder.Property(c => c.ReplacementTitle).HasMaxLength(PoolAddition.TextLength);
         builder.Property(c => c.Kind).HasConversion<short>();
-        builder.ToTable(t => t.HasCheckConstraint("ck_refresh_run_changes_kind", "kind IN (0, 1, 2, 3)"));
+        builder.ToTable(t => t.HasCheckConstraint("ck_refresh_run_changes_kind", "kind IN (0, 1, 2, 3, 4, 5)"));
     }
 }
 
@@ -466,6 +468,8 @@ public sealed class EfRefreshJournal(InSecondsDbContext db) : IRefreshJournal
         var artists = entry.Changes.Select(c => Truncate(c.Artist)).ToArray();
         var titles = entry.Changes.Select(c => Truncate(c.Title)).ToArray();
         var kinds = entry.Changes.Select(c => (short)c.Kind).ToArray();
+        var newArtists = entry.Changes.Select(c => c.ReplacementArtist is { } a ? Truncate(a) : null).ToArray();
+        var newTitles = entry.Changes.Select(c => c.ReplacementTitle is { } t ? Truncate(t) : null).ToArray();
         // Une seule requête : la ligne et ses changements entrent ensemble ou pas du tout.
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             WITH run AS (
@@ -473,9 +477,10 @@ public sealed class EfRefreshJournal(InSecondsDbContext db) : IRefreshJournal
                 VALUES ({entry.PlaylistId}, {(short)entry.Scope}, {entry.At}, {entry.Forced}, {entry.Gone}, {entry.AnnouncedBefore}, {entry.AnnouncedAfter}, {entry.PlayableBefore},
                     {entry.PlayableAfter}, {entry.SilentBefore}, {entry.SilentAfter})
                 RETURNING id)
-            INSERT INTO playlists.refresh_run_changes (run_id, deezer_track_id, artist, title, kind)
-            SELECT run.id, t.id, t.artist, t.title, t.kind
-            FROM run CROSS JOIN unnest({ids}::bigint[], {artists}::text[], {titles}::text[], {kinds}::smallint[]) AS t(id, artist, title, kind)
+            INSERT INTO playlists.refresh_run_changes (run_id, deezer_track_id, artist, title, kind, replacement_artist, replacement_title)
+            SELECT run.id, t.id, t.artist, t.title, t.kind, t.new_artist, t.new_title
+            FROM run CROSS JOIN unnest({ids}::bigint[], {artists}::text[], {titles}::text[], {kinds}::smallint[], {newArtists}::text[], {newTitles}::text[])
+                AS t(id, artist, title, kind, new_artist, new_title)
             """, ct);
     }
 

@@ -65,8 +65,8 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
             var before = _finder.Calls;
             var message = next;
             next = await InScope(sp => ResolveSubstitutionsHandler.Handle(
-                message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(), sp.GetServices<IPlaylistSearchListener>(),
-                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), NullLogger<ResolveSubstitutions>.Instance, Ct));
+                message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(), sp.GetRequiredService<SubstitutionAttempts>(), sp.GetServices<IPlaylistSearchListener>(),
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), sp.GetRequiredService<IMessageBus>(), NullLogger<ResolveSubstitutions>.Instance, Ct));
             perMessage.Add(_finder.Calls - before);
         }
 
@@ -78,13 +78,13 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
 
     private sealed class BrokenListener : IPlaylistSearchListener
     {
-        public Task SearchEndedAsync(long deezerPlaylistId, CancellationToken ct) => throw new InvalidOperationException("base en panne");
+        public Task SearchEndedAsync(long deezerPlaylistId, IReadOnlyList<SearchedTitle> searched, CancellationToken ct) => throw new InvalidOperationException("base en panne");
     }
 
     private Task<ResolveSubstitutions?> HandleAsync(ResolveSubstitutions message, params IPlaylistSearchListener[] listeners) =>
         InScope(sp => ResolveSubstitutionsHandler.Handle(
-            message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(), listeners,
-            sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), NullLogger<ResolveSubstitutions>.Instance, Ct));
+            message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(), sp.GetRequiredService<SubstitutionAttempts>(), listeners,
+            sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), sp.GetRequiredService<IMessageBus>(), NullLogger<ResolveSubstitutions>.Instance, Ct));
 
     [Fact]
     public async Task UnAbonneQuiEchoue_NeFaitPasEchouerLaRecherche()
@@ -200,6 +200,24 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(3, _finder.Calls);
         Assert.Equal(0, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+    }
+
+    [Fact]
+    public async Task Piege16_UnePanne_ProgrammeUneSeuleRelanceParTitre_EtJamaisApresLaTroisieme()
+    {
+        _finder.Answer = new PlayableVersionLookup.Unavailable();
+        Task<long> ScheduledAsync() => _app.Api.ScalarAsync<long>("SELECT count(*) FROM messaging.wolverine_incoming_envelopes WHERE status = 'Scheduled'");
+        async Task HandleAsync(int retries) => await InScope(sp => ResolveSubstitutionsHandler.Handle(
+            new ResolveSubstitutions([Muet], SubstitutionOrigin.HandMade, Retries: retries), sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(),
+            sp.GetRequiredService<SubstitutionAttempts>(), sp.GetServices<IPlaylistSearchListener>(), sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(),
+            sp.GetRequiredService<IMessageBus>(), NullLogger<ResolveSubstitutions>.Instance, Ct));
+
+        await HandleAsync(0);
+        await HandleAsync(0);
+        Assert.Equal(1, await ScheduledAsync());
+
+        await HandleAsync(ResolveSubstitutionsHandler.MaxRetries);
+        Assert.Equal(1, await ScheduledAsync());
     }
 
     [Fact]

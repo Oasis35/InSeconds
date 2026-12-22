@@ -3,7 +3,7 @@ import { NO_PLAYLIST_FILTERS, filterPlaylists, gapReasons, normalizeSearch, owne
 
 describe('admin-playlist', () => {
   it('les raisons de l\'écart : seulement celles qui comptent un titre', () => {
-    expect(gapReasons({ replaced: 129, duplicates: 21, missing: 7, overLimit: 0 })).toEqual([{ key: 'duplicates', count: 21 }, { key: 'missing', count: 7 }]);
+    expect(gapReasons({ replaced: 129, duplicates: 21, missing: 7, overLimit: 0 })).toEqual([{ key: 'duplicates', count: 21 }]);
     expect(gapReasons({ replaced: 3, duplicates: 0, missing: 0, overLimit: 0 })).toEqual([]);
   });
 

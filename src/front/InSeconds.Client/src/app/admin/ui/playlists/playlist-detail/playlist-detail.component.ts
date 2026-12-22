@@ -2,13 +2,14 @@ import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail, gapReasons } from '../../../domain/admin-playlist';
+import { AdminMutedTrack, AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail, gapReasons } from '../../../domain/admin-playlist';
 import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.component';
 import { MutedTracksComponent } from '../muted-tracks/muted-tracks.component';
 import { PlaylistHistoryComponent } from '../playlist-history/playlist-history.component';
 import { PlaylistPoolComponent } from '../playlist-pool/playlist-pool.component';
 import { SilentSyncComponent } from '../silent-sync/silent-sync.component';
 import { trackTone } from '../track-tone';
+import { MutedExport, koTracks } from '../../../domain/muted-tracks';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
@@ -74,7 +75,10 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           @for (counter of counters(d); track counter.key) {
             <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)">
               <b class="block text-base tabular-nums" [style.color]="counter.alert ? 'var(--color-fail)' : null">{{ counter.value ?? '-' }}</b>
-              <small style="color:var(--text-muted)">{{ 'admin.playlists.detail.' + counter.key | translate }}</small>
+              <small class="block" style="color:var(--text-muted)">{{ 'admin.playlists.detail.' + counter.key | translate }}</small>
+              @if (counter.replaced) {
+                <small class="block text-xs" style="color:var(--text-faint)" data-testid="detail-replaced">{{ ('admin.playlists.detail.replacedNote.' + (counter.replaced === 1 ? 'one' : 'other')) | translate: { count: counter.replaced } }}</small>
+              }
             </div>
           }
         </div>
@@ -118,14 +122,17 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
             }
           </ul>
           @if (d.silent?.length) {
-            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-export" (click)="exportRequested.emit()">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-export" (click)="exportRequested.emit('muted')">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+            @if (ko(d.silent); as count) {
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-export-ko" (click)="exportRequested.emit('ko')">{{ 'admin.playlists.detail.muted.exportKo' | translate: { count } }}</button>
+            }
           }
         }
       }
 
       @switch (section()) {
         @case ('silent') {
-          <app-muted-tracks [tracks]="d.silent" [wide]="wide()" [resetKey]="d.playlist.id" (exportRequested)="exportRequested.emit()" />
+          <app-muted-tracks [tracks]="d.silent" [wide]="wide()" [resetKey]="d.playlist.id" (exportRequested)="exportRequested.emit($event)" />
         }
         @case ('tracks') {
           <ul class="flex flex-col" data-testid="detail-tracks">
@@ -176,7 +183,11 @@ export class PlaylistDetailComponent {
   /** Une liste choisie (onglet, ligne), ou `null` pour revenir à la fiche. */
   readonly listChosen = output<DetailSection | null>();
   /** « Exporter les muets (CSV) » : la page écrit le fichier de tous les titres muets. */
-  readonly exportRequested = output();
+  readonly exportRequested = output<MutedExport>();
+
+  protected ko(tracks: readonly AdminMutedTrack[]): number {
+    return koTracks(tracks).length;
+  }
 
   /** Les lignes du journal ; `null` tant qu'elles ne sont pas lues. */
   readonly history = input<readonly AdminRefreshRun[] | null>(null);
@@ -267,16 +278,19 @@ export class PlaylistDetailComponent {
     return this.doc.visibilityState !== 'hidden';
   }
 
-  /** Les titres annoncés qui ne sont ni jouables ni muets, avec leur raison. */
+  /** Les écarts qui n'ont pas de tuile (doublons, au-delà de la limite). */
   protected readonly gap = computed(() => { const c = this.detail()?.composition; return c ? gapReasons(c) : []; });
 
-  /** Les quatre compteurs de la fiche, dans l'ordre (remplacés : toute la playlist, inconnu sans sa liste) ; les muets sans solution se lisent en rouge, une fois la recherche finie. */
-  protected counters({ playlist: p, composition }: AdminPlaylistDetail): readonly { key: string; value: number | null; alert: boolean }[] {
+  /**
+   * Les quatre compteurs de la fiche : jouables, muets et absents font le total annoncé (avec, plus rares, les écarts de `gap`) ; les remplacés parmi les jouables se disent sous eux.
+   * Absents et remplacés sont inconnus sans la liste de la playlist ; les muets sans solution se lisent en rouge, une fois la recherche finie.
+   */
+  protected counters({ playlist: p, composition }: AdminPlaylistDetail): readonly { key: string; value: number | null; alert: boolean; replaced?: number }[] {
     return [
       { key: 'announced', value: p.announced, alert: false },
-      { key: 'playable', value: p.playable, alert: false },
+      { key: 'playable', value: p.playable, alert: false, replaced: composition?.replaced },
       { key: 'silent', value: p.silent, alert: (p.silent ?? 0) > 0 && !p.searching },
-      { key: 'replaced', value: composition?.replaced ?? null, alert: false },
+      { key: 'missing', value: composition?.missing ?? null, alert: false },
     ];
   }
 }

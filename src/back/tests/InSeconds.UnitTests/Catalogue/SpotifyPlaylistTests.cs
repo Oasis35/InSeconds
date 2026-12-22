@@ -450,6 +450,10 @@ public class SpotifyPlaylistTests
 
         public SubstitutionsInProgress InProgress() => SubstitutionsInProgress.None;
 
+        public void ForgetFailures(IEnumerable<long> originalDeezerTrackIds) => throw new NotSupportedException();
+
+        public IReadOnlyDictionary<long, bool> PeekFailures(IEnumerable<long> originalDeezerTrackIds) => throw new NotSupportedException();
+
         public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 
         public Task<bool> RejectAsync(long originalDeezerTrackId, CancellationToken ct) => Task.FromResult(false);

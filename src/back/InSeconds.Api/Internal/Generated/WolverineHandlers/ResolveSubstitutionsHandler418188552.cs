@@ -20,9 +20,10 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions> _loggerForMessage;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> _loggerOfSubstitutionResolver;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> _optionsMonitorOfSubstitutionOptions;
-        private readonly System.TimeProvider _timeProvider;
+        private readonly System.TimeProvider _timeProvider1;
+        private readonly System.TimeProvider _timeProvider2;
 
-        public ResolveSubstitutionsHandler418188552(InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity substitutionActivity, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts substitutionAttempts, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions> loggerForMessage, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> optionsMonitorOfSubstitutionOptions, System.TimeProvider timeProvider)
+        public ResolveSubstitutionsHandler418188552(InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity substitutionActivity, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts substitutionAttempts, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions> loggerForMessage, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> optionsMonitorOfSubstitutionOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2)
         {
             _substitutionActivity = substitutionActivity;
             _substitutionAttempts = substitutionAttempts;
@@ -31,7 +32,8 @@ namespace Internal.Generated.WolverineHandlers
             _loggerForMessage = loggerForMessage;
             _loggerOfSubstitutionResolver = loggerOfSubstitutionResolver;
             _optionsMonitorOfSubstitutionOptions = optionsMonitorOfSubstitutionOptions;
-            _timeProvider = timeProvider;
+            _timeProvider1 = __timeProvider1;
+            _timeProvider2 = __timeProvider2;
         }
 
         public override async System.Threading.Tasks.Task HandleAsync(Wolverine.Runtime.MessageContext context, System.Threading.CancellationToken cancellation)
@@ -40,15 +42,16 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efRefreshJournal = new InSeconds.Api.Modules.Playlists.Persistence.EfRefreshJournal(inSecondsDbContext);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playlistSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSource>(serviceScope.ServiceProvider);
-            var playlistCountsAfterSearch = new InSeconds.Api.Modules.Playlists.Application.PlaylistCountsAfterSearch(playlistSource, efPlaylistSourceStore, _playlistsRules);
+            var playlistCountsAfterSearch = new InSeconds.Api.Modules.Playlists.Application.PlaylistCountsAfterSearch(playlistSource, efPlaylistSourceStore, efRefreshJournal, _playlistsRules, _timeProvider2);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playableVersionFinder = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPlayableVersionFinder>(serviceScope.ServiceProvider);
             System.Collections.Generic.IEnumerable<InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSearchListener> playlistSearchListenerIEnumerable = new InSeconds.Api.Modules.Catalogue.Contracts.IPlaylistSearchListener[]{playlistCountsAfterSearch};
-            var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions, _timeProvider, _substitutionAttempts, _substitutionActivity, _loggerOfSubstitutionResolver);
+            var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions, _timeProvider1, _substitutionAttempts, _substitutionActivity, _loggerOfSubstitutionResolver);
             // The actual message body
             var resolveSubstitutions = (InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions)context.Envelope.Message;
 
@@ -56,7 +59,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler");
             
             // The actual message execution
-            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler.Handle(resolveSubstitutions, substitutionResolver, _substitutionActivity, playlistSearchListenerIEnumerable, _optionsMonitorOfSubstitutionOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
+            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler.Handle(resolveSubstitutions, substitutionResolver, _substitutionActivity, _substitutionAttempts, playlistSearchListenerIEnumerable, _optionsMonitorOfSubstitutionOptions, context, _loggerForMessage, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message
