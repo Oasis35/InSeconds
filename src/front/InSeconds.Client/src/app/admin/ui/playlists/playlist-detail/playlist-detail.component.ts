@@ -274,7 +274,7 @@ export class PlaylistDetailComponent {
   protected readonly gap = computed(() => { const c = this.detail()?.composition; return c ? gapReasons(c) : []; });
 
   /**
-   * Les quatre compteurs de la fiche : jouables, muets et absents font le total annoncé, les remplacés (toute la playlist) se disent sous les jouables, dont ils font partie.
+   * Les quatre compteurs de la fiche : jouables, muets et absents font le total annoncé (avec, plus rares, les écarts de `gap`) ; les remplacés parmi les jouables se disent sous eux.
    * Absents et remplacés sont inconnus sans la liste de la playlist ; les muets sans solution se lisent en rouge, une fois la recherche finie.
    */
   protected counters({ playlist: p, composition }: AdminPlaylistDetail): readonly { key: string; value: number | null; alert: boolean; replaced?: number }[] {

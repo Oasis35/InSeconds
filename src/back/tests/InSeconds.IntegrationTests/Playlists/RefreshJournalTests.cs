@@ -82,6 +82,29 @@ public class RefreshJournalTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LaRechercheDesMuetsFinie_EcritUneLigneQuandLesCompteursBougent_UneSeuleFois()
+    {
+        var alice = await NewTesterAsync("Alice");
+        _source.Reading = ScriptedPlaylistSource.Found("Road trip", 12);
+        _source.Check = new PlaylistCheck.Found(12);
+        await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("123"), Ct);
+        var id = await _game.Api.ScalarAsync<long>("SELECT playlist_id FROM playlists.playlist_sources");
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_sources SET playable_tracks = 10, silent_tracks = 2");
+        var baseline = await RunsAsync();
+        // La recherche a trouvé les deux muets : la liste en cache n'en a plus.
+        _source.Reading = new PlaylistReading.Found(((PlaylistReading.Found)ScriptedPlaylistSource.Found("Road trip", 12)).Playlist with { Silent = [] });
+
+        for (var i = 0; i < 2; i++)
+        {
+            await using var scope = _game.Api.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IPlaylistSearchListener>().SearchEndedAsync(id, Ct);
+        }
+
+        Assert.Equal(baseline + 1, await RunsAsync());
+        Assert.Equal(1, await RunsAsync("playable_before = 10 AND playable_after = 12 AND silent_before = 2 AND silent_after = 0"));
+    }
+
+    [Fact]
     public async Task UnePlaylistDisparue_EcritUneLigneGone()
     {
         var alice = await NewTesterAsync("Alice");

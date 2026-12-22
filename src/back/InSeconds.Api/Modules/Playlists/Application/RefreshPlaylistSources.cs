@@ -343,13 +343,22 @@ public static class SourceRefreshes
 
 /// <summary>
 /// La recherche des versions jouables d'une playlist Deezer vient de s'arrêter : ses compteurs (ceux de « Tes playlists » et de la liste de l'admin) sont relus sur la liste en
-/// cache, sans attendre la vérification suivante. Rien en cache : rien ne change, et Deezer n'est jamais appelé.
+/// cache, sans attendre la vérification suivante. S'ils ont bougé, le journal le dit (la vérification, elle, est passée avant la fin de la recherche). Rien en cache : rien ne change, et
+/// Deezer n'est jamais appelé.
 /// </summary>
-public sealed class PlaylistCountsAfterSearch(IPlaylistSource source, IPlaylistSourceStore store, PlaylistsRules rules) : IPlaylistSearchListener
+public sealed class PlaylistCountsAfterSearch(IPlaylistSource source, IPlaylistSourceStore store, IRefreshJournal journal, PlaylistsRules rules, TimeProvider time) : IPlaylistSearchListener
 {
     public async Task SearchEndedAsync(long deezerPlaylistId, CancellationToken ct)
     {
         if (await source.PeekAsync(deezerPlaylistId, null, rules.MaxPlaylistTracksRead, ct) is { Silent: { } silent } content)
+        {
+            var before = (await store.FindAsync([deezerPlaylistId], ct)).GetValueOrDefault(deezerPlaylistId);
             await store.RecordCountsAsync(deezerPlaylistId, content.Tracks.Count, silent.Count, ct);
+            // Des compteurs jamais comptés n'ont pas « bougé » : rien à comparer.
+            if (before is { PlayableTracks: { } playable, SilentTracks: { } mute } && (playable != content.Tracks.Count || mute != silent.Count))
+                await journal.RecordAsync(
+                    new RefreshRunEntry(deezerPlaylistId, RefreshScope.Source, time.GetUtcNow(), false, false, before.AnnouncedTracks, before.AnnouncedTracks, playable, content.Tracks.Count,
+                        mute, silent.Count, []), ct);
+        }
     }
 }

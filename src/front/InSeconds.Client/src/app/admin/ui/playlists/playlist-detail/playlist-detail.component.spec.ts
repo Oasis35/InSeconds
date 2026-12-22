@@ -61,7 +61,7 @@ describe('PlaylistDetailComponent', () => {
 
   it('les remplacés sont ceux de toute la playlist, et chaque titre annoncé a sa raison', () => {
     const { element, find } = render(adminPlaylistDetail({
-      playlist: adminPlaylist({ announced: 444, playable: 416, silent: 0, replaced: 0 }), composition: { replaced: 129, duplicates: 27, missing: 1, overLimit: 0 },
+      playlist: adminPlaylist({ announced: 444, playable: 416, silent: 0, replaced: 0 }), composition: { replaced: 102, duplicates: 27, missing: 1, overLimit: 0 },
     }));
     expect([...element.querySelectorAll('[data-testid="detail-counters"] b')].map(b => b.textContent)).toEqual(['444', '416', '0', '1']);
     expect(find('detail-replaced')?.textContent?.trim()).toBe('admin.playlists.detail.replacedNote.other');

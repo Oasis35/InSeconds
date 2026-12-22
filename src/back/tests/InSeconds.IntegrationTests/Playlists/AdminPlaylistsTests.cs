@@ -266,7 +266,7 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
 
         Assert.Equal((20, 14, 1), (detail.Playlist.Announced, detail.Playlist.Playable, detail.Playlist.Silent));
-        Assert.Equal(new PlaylistComposition(Replaced: 4, Duplicates: 2, Missing: 3, OverLimit: 0), detail.Composition);
+        Assert.Equal(new PlaylistComposition(Replaced: 2, Duplicates: 2, Missing: 3, OverLimit: 0), detail.Composition);
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
 
         Assert.Equal((7, 6, 0), (detail.Playlist.Announced, detail.Playlist.Playable, detail.Playlist.Silent));
-        Assert.Equal(new PlaylistComposition(Replaced: 2, Duplicates: 1, Missing: 0, OverLimit: 0), detail.Composition);
+        Assert.Equal(new PlaylistComposition(Replaced: 1, Duplicates: 1, Missing: 0, OverLimit: 0), detail.Composition);
     }
 
     private const string SpotifyLink = "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM";
