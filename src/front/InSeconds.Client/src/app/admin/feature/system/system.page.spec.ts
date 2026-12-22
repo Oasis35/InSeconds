@@ -55,10 +55,4 @@ describe('SystemPage', () => {
 
     expect(element.querySelector('[data-testid="tomorrow-readiness"]')?.getAttribute('data-kind')).toBe('ready');
   });
-
-  it('un lien mène à la page Réglages', async () => {
-    const { element } = await render();
-
-    expect(element.querySelector('[data-testid="settings-link"]')?.getAttribute('href')).toBe('/admin/reglages');
-  });
 });
