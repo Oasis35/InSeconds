@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Deezer;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.AspNetCore.Mvc;
@@ -313,7 +314,7 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task UnNouveauRemplacantDejaDansLeDefi_NEstPasPose_LeMorceauResteCommeIlEtait()
+    public async Task UnNouveauRemplacantDejaDansLeDefi_LeMorceauRefuseRedevientLOriginal()
     {
         var (alice, code, original) = await SwappedChallengeAsync();
         var second = await _game.Api.ScalarAsync<long>("SELECT deezer_track_id FROM playlists.playlist_challenge_tracks WHERE challenge_id = 1 AND position = 2");
@@ -322,8 +323,61 @@ public class SubstitutionPlaylistsTests(PostgresFixture postgres) : IAsyncLifeti
 
         await alice.Client.GetAsync($"/api/playlists/{code}/previews", Ct);
 
-        Assert.Equal(900, await FirstTrackOfFirstChallengeAsync());
+        // Le nouveau remplaçant est déjà un morceau du défi : jamais deux fois ; le remplaçant refusé ne reste pas, l'original revient.
+        Assert.Equal(original, await FirstTrackOfFirstChallengeAsync());
         Assert.Equal(second, await _game.Api.ScalarAsync<long>("SELECT deezer_track_id FROM playlists.playlist_challenge_tracks WHERE challenge_id = 1 AND position = 2"));
+    }
+
+    [Fact]
+    public async Task UnRemplacantEnChaine_NEstJamaisRamene_SansCoupleRefuse()
+    {
+        var (alice, code, original) = await SwappedChallengeAsync();
+        // Le remplaçant 900 devient muet à son tour et a sa propre version 901 : le défi suit la chaîne, sans que l'admin n'ait rien décidé.
+        await AddSubstitutionAsync(900, 901);
+        _source.WithoutPreview.Add(900);
+        await alice.Client.GetAsync($"/api/playlists/{code}/previews", Ct);
+        Assert.Equal(901, await FirstTrackOfFirstChallengeAsync());
+
+        await alice.Client.GetAsync($"/api/playlists/{code}/previews", Ct);
+
+        Assert.Equal(901, await FirstTrackOfFirstChallengeAsync());
+        Assert.Equal(original, await _game.Api.ScalarAsync<long>("SELECT substituted_from_track_id FROM playlists.playlist_challenge_tracks WHERE challenge_id = 1 AND position = 1"));
+    }
+
+    [Fact]
+    public async Task UnRangDejaRepondu_NeChangeJamais_MemeSonRemplacementRefuse()
+    {
+        var (alice, code, original) = await SwappedChallengeAsync();
+        var bob = await _game.NewPlayerAsync("Bob");
+        // Bob a fini sa partie : il a répondu au rang 1 sur le morceau qu'il a entendu (900) ; sa révélation ne change jamais.
+        await _game.Api.ExecuteAsync(
+            $"INSERT INTO playlists.play_sessions (id, player_id, challenge_id, status, started_at, ended_at, total_score, total_listened_seconds) VALUES (9001, '{bob.Id}', 1, 1, now(), now(), 100, 3)");
+        await _game.Api.ExecuteAsync(
+            "INSERT INTO playlists.play_answers (session_id, position, listened_seconds, artist_correct, title_correct, score, hint_level, answered_at) VALUES (9001, 1, 3, true, true, 100, 0, now())");
+        await RejectSubstitutionAsync(original);
+
+        await alice.Client.GetAsync($"/api/playlists/{code}/previews", Ct);
+
+        Assert.Equal(900, await FirstTrackOfFirstChallengeAsync());
+        Assert.Equal(original, await _game.Api.ScalarAsync<long>("SELECT substituted_from_track_id FROM playlists.playlist_challenge_tracks WHERE challenge_id = 1 AND position = 1"));
+    }
+
+    [Fact]
+    public async Task UneRequeteSimultanee_QuiARealigneLeDefi_NeLaisseJamaisUnDefiChargeAvecLeMorceauRefuse()
+    {
+        var (alice, code, original) = await SwappedChallengeAsync();
+        await RejectSubstitutionAsync(original);
+        using var scope = _game.Api.Services.CreateScope();
+        var challenges = scope.ServiceProvider.GetRequiredService<IChallengeStore>();
+        var challenge = (await challenges.FindByCodeAsync(code, Ct))!;
+        Assert.Equal(900, challenge.Tracks.First(t => t.Position == 1).DeezerTrackId);
+        // Une autre requête réaligne le défi en base avant la nôtre : notre UPDATE ne trouve plus rien, mais le défi chargé doit suivre.
+        await alice.Client.GetAsync($"/api/playlists/{code}/previews", Ct);
+        Assert.Equal(original, await FirstTrackOfFirstChallengeAsync());
+
+        await ChallengeRealignment.RealignAsync(challenge, challenges, scope.ServiceProvider.GetRequiredService<ITrackSubstitutions>(), Ct);
+
+        Assert.Equal(original, challenge.Tracks.First(t => t.Position == 1).DeezerTrackId);
     }
 
     [Fact]

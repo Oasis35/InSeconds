@@ -319,8 +319,9 @@ public interface IChallengeStore
 
     /// <summary>
     /// Réaligne, dans ce défi déjà envoyé, des morceaux posés en remplacement d'un titre muet sur la décision de l'admin (un remplacement refusé ou changé) : chacun reprend le titre
-    /// que Catalogue lui donne aujourd'hui (le nouveau remplaçant, ou l'original refusé qui redevient muet). **Rien ne change si une partie est en cours sur ce défi** (la garde est dans l'UPDATE même),
-    /// ni si le morceau visé est déjà dans le défi, ni si la ligne n'est plus le remplacement de cet original. Les morceaux du défi déjà chargés sont relus : l'appelant voit le défi réaligné.
+    /// que Catalogue lui donne aujourd'hui (le nouveau remplaçant, ou l'original refusé qui redevient muet). **Rien ne change si une partie est en cours sur ce défi, ni pour un rang auquel quelqu'un a déjà
+    /// répondu** (les gardes sont dans l'UPDATE même), ni si le morceau visé est déjà dans le défi, ni si la ligne n'est plus le remplacement de cet original. Les morceaux du défi déjà chargés qui devaient
+    /// bouger sont relus, qu'une ligne ait changé ou non : l'appelant voit le défi réaligné, même par une requête simultanée.
     /// Rend les identifiants que les morceaux portaient avant (<see cref="TrackRealignment.CurrentTrackId"/>). Écriture immédiate.
     /// </summary>
     Task<IReadOnlySet<long>> RealignTracksAsync(int challengeId, IReadOnlyCollection<TrackRealignment> realignments, CancellationToken ct);

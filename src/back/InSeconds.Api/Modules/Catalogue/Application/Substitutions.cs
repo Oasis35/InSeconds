@@ -323,13 +323,13 @@ public sealed class TrackSubstitutions(
 
     public Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) => ReadAsync(originalDeezerTrackIds, ct);
 
-    public async Task<IReadOnlyList<RefusedSubstitution>> PeekRefusedAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
+    public async Task<IReadOnlyList<RejectedSubstitution>> PeekRejectedAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
     {
         if (originalDeezerTrackIds.Count == 0)
             return [];
 
         var rows = await store.FindRejectedAsync([.. originalDeezerTrackIds.Distinct()], ct);
-        return [.. rows.Select(r => new RefusedSubstitution(r.OriginalDeezerTrackId, r.ReplacementDeezerTrackId, r.OriginalArtist, r.OriginalTitle))];
+        return [.. rows.Select(r => new RejectedSubstitution(r.OriginalDeezerTrackId, r.ReplacementDeezerTrackId, r.OriginalArtist, r.OriginalTitle))];
     }
 
     private async Task<IReadOnlyDictionary<long, SubstitutionInfo>> ReadAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)

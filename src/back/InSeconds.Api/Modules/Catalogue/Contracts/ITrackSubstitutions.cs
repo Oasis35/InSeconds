@@ -29,7 +29,7 @@ public sealed record SubstitutionInfo(
     long OriginalDeezerTrackId, long ReplacementDeezerTrackId, SubstitutionKind Kind, string ReplacementArtist, string ReplacementTitle, long? ReplacementAlbumId, int? ReplacementDurationSeconds);
 
 /// <summary>Un remplacement refusé par l'admin : l'identifiant du remplaçant refusé, et l'original (identifiant, artiste, titre) qu'un défi déjà tiré retrouve. Jamais de pochette ni d'adresse d'extrait (piège 47).</summary>
-public sealed record RefusedSubstitution(long OriginalDeezerTrackId, long ReplacementDeezerTrackId, string OriginalArtist, string OriginalTitle);
+public sealed record RejectedSubstitution(long OriginalDeezerTrackId, long ReplacementDeezerTrackId, string OriginalArtist, string OriginalTitle);
 
 public static class SubstitutionInfoExtensions
 {
@@ -113,9 +113,9 @@ public interface ITrackSubstitutions
 
     /// <summary>
     /// Les couples que l'admin a refusés pour ces originaux (le couple reste gardé, jamais reproposé), avec l'original tel que Catalogue le garde : un mode qui avait posé le remplaçant
-    /// dans un défi déjà tiré s'en sert pour remettre l'original (<see cref="RefusedSubstitution"/>). Lecture seule : rien n'est écrit, aucun appel à Deezer.
+    /// dans un défi déjà tiré s'en sert pour remettre l'original (<see cref="RejectedSubstitution"/>). Lecture seule : rien n'est écrit, aucun appel à Deezer.
     /// </summary>
-    Task<IReadOnlyList<RefusedSubstitution>> PeekRefusedAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
+    Task<IReadOnlyList<RejectedSubstitution>> PeekRejectedAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
 
     /// <summary>
     /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (tous les titres, un message par lot de <c>MaxPerBackgroundRun</c>, un message à la
