@@ -6,6 +6,7 @@ using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Api.Modules.Daily.Application;
 using InSeconds.Api.Modules.Daily.Domain;
 using InSeconds.Api.Modules.Players.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.Api.Modules.Players.Domain;
 using InSeconds.Api.Testing.Deezer;
 using InSeconds.Api.Testing.Email;
@@ -131,6 +132,18 @@ public static class E2EEndpoints
             return Results.NoContent();
         });
 
+        // Le journal des vérifications d'une playlist, avec des valeurs fictives : une lecture de la source (un titre de plus, un devenu muet), puis une vérification
+        // des extraits (un redevenu jouable). Le défi de la playlist est créé par l'API des playlists, avec le faux Deezer.
+        e2e.MapPost("/seed-playlist-journal", async (SeedPlaylistJournalRequest request, IRefreshJournal journal, TimeProvider time, CancellationToken ct) =>
+        {
+            var now = time.GetUtcNow();
+            await journal.RecordAsync(new RefreshRunEntry(request.PlaylistId, RefreshScope.Source, now.AddHours(-30), Forced: false, Gone: false, 12, 13, 12, 12, 0, 1,
+                [new RefreshChangeEntry(5001, "Artiste fictif", "Titre devenu muet", RefreshChangeKind.TurnedSilent)]), ct);
+            await journal.RecordAsync(new RefreshRunEntry(request.PlaylistId, RefreshScope.Pool, now.AddHours(-2), Forced: true, Gone: false, null, null, 11, 12, 1, 0,
+                [new RefreshChangeEntry(5001, "Artiste fictif", "Titre devenu muet", RefreshChangeKind.PlayableAgain)]), ct);
+            return Results.NoContent();
+        });
+
         // Dernier email envoyé à une adresse (lien de connexion, confirmation de changement d'email).
         e2e.MapGet("/last-email", (string to, CapturingEmailSender emails) =>
             emails.LastTo(to) is { } email ? Results.Ok(email) : Results.NotFound());
@@ -173,6 +186,8 @@ public sealed record SeedCandidatesRequest(IReadOnlyList<SeedCandidateItem> Item
 
 /// <summary>Les interrupteurs de YouTube (<c>Catalogue:Youtube:Enabled</c> et <c>FindClipsEnabled</c>).</summary>
 public sealed record YoutubeSettingsRequest(bool Enabled, bool FindClipsEnabled);
+
+public sealed record SeedPlaylistJournalRequest(long PlaylistId);
 
 public sealed record SetStreakRequest(Guid PlayerId, int Streak, int? LastPlayedDaysAgo, int Freezes);
 
