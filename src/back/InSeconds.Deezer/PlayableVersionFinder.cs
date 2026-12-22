@@ -56,7 +56,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
         }
 
         // 2. Une version proche, par artiste et titre.
-        var query = $"artist:\"{Clean(original.Artist)}\" track:\"{Clean(original.Title)}\"";
+        var query = $"artist:\"{Clean(original.Artist)}\" track:\"{SearchTitle(original.Title)}\"";
         if (await search.SearchAsync(query, SearchLimit, ct) is not SearchLookup.Found found)
             return new PlayableVersionLookup.Unavailable();
 
@@ -128,6 +128,30 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
     }
 
     private static bool ContainsWord(string normalizedText, string word) => $" {normalizedText} ".Contains($" {word} ", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Le titre cherché : sans « (…) », « [...] » ni suffixe « - … ». La recherche avancée de Deezer est stricte sur <c>track:"…"</c> : « We Will Rock You (Remastered 2011) » ne
+    /// rend rien, alors que « We Will Rock You » rend toutes les versions, que <see cref="IsCloseVersion"/> trie ensuite. Un titre qui ne serait fait que de parenthèses reste tel quel.
+    /// </summary>
+    internal static string SearchTitle(string title)
+    {
+        var sb = new StringBuilder(title.Length);
+        var depth = 0;
+        foreach (var c in title)
+        {
+            if (c is '(' or '[')
+                depth++;
+            else if (c is ')' or ']')
+                depth = Math.Max(0, depth - 1);
+            else if (depth == 0)
+                sb.Append(c);
+        }
+
+        var text = sb.ToString();
+        var dash = text.IndexOf(" - ", StringComparison.Ordinal);
+        var core = Clean(dash > 0 ? text[..dash] : text);
+        return core.Length > 0 ? core : Clean(title);
+    }
 
     /// <summary>Le nom sans guillemet (qui casserait la requête avancée de Deezer).</summary>
     private static string Clean(string text) => text.Replace("\"", " ").Trim();
