@@ -1,12 +1,13 @@
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../../domain/challenge';
 import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
+import { UnavailableTracks } from '../../domain/unavailable';
 import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
 import { AddOutcome, CreateOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
-  playableTracks: 42, seenTracks: 5, smallPlaylist: false, truncatedFrom: null, truncatedAt: null, sourceTracks: null, sourceCapped: false, lostTracks: [],
+  playableTracks: 42, seenTracks: 5, smallPlaylist: false, truncatedFrom: null, truncatedAt: null,
 };
 
 /** Un faux adaptateur de l'API Playlists : il rend, dans l'ordre, ce qu'on lui a posé (puis un défi par défaut) et note les appels. */
@@ -85,6 +86,14 @@ export class FakePlaylistsApi {
   mine(): Promise<MyPlaylistsView | null> {
     this.mineCalls++;
     return Promise.resolve(this.mineOutcome === null ? null : { playlists: this.mineOutcome, refreshing: this.mineRefreshing });
+  }
+
+  /** Les titres indisponibles d'une playlist ; `null` (par défaut) simule une lecture en échec. */
+  unavailableOutcome: UnavailableTracks | null = null;
+
+  unavailable(code: string): Promise<UnavailableTracks | null> {
+    this.calls.push(`unavailable:${code}`);
+    return Promise.resolve(this.unavailableOutcome);
   }
 
   /** Les résultats de la prochaine recherche (un tableau vide par défaut), ou une panne. */

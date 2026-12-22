@@ -11,17 +11,17 @@ describe('AdminGroupsApi', () => {
     return TestBed.inject(AdminGroupsApi);
   }
 
-  it('convertit les groupes : date en texte, créateur sans pseudo en null', async () => {
+  it('convertit les groupes : créateur sans pseudo en null', async () => {
     client.listAdminGroups.mockReturnValue(of({
       groups: [
-        { id: 2, name: 'Les voisins', memberCount: 1, ownerId: 'b', ownerPseudo: 'Bob', createdAt: new Date('2026-11-02T10:00:00Z') },
-        { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: undefined, createdAt: '2026-11-01T10:00:00+00:00' },
+        { id: 2, name: 'Les voisins', memberCount: 1, ownerId: 'b', ownerPseudo: 'Bob' },
+        { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: undefined },
       ],
     }));
 
     expect(await create().list()).toEqual([
-      { id: 2, name: 'Les voisins', memberCount: 1, ownerId: 'b', ownerPseudo: 'Bob', createdAt: '2026-11-02T10:00:00.000Z' },
-      { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: null, createdAt: '2026-11-01T10:00:00+00:00' },
+      { id: 2, name: 'Les voisins', memberCount: 1, ownerId: 'b', ownerPseudo: 'Bob' },
+      { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: null },
     ]);
   });
 

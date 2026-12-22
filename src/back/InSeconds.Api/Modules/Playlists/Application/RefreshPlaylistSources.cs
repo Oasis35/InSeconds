@@ -327,14 +327,14 @@ public static class SourceRefreshes
     /// <summary>
     /// Une playlist convertie depuis un autre service (Spotify) : la liste est relue puis convertie en morceaux Deezer (les recherches de la conversion sont espacées par le
     /// <c>SpotifyPlaylistSource</c>), seulement quand la page a changé, que les compteurs manquent ou que l'admin actualise une playlist dont rien n'est en cache ; jouables = morceaux retrouvés avec un extrait, muets = ceux que Deezer n'a pas
-    /// retrouvés. Une panne de la source ou de Deezer ne change rien (piège 16).
+    /// retrouvés. Une panne de la source ou de Deezer, même sur une partie des recherches, ne change rien (piège 16).
     /// </summary>
     public static async Task<bool> ConvertedAsync(
         RefreshPlaylistSource command, bool needed, IPlaylistSource source, IPlaylistSourceStore store, PlaylistsRules rules, CancellationToken ct)
     {
         if (!needed)
             return true;
-        if (await source.ReadAsync(command.OriginReference!, rules.MaxPlaylistTracksRead, ct) is not PlaylistReading.Found { Playlist: var content })
+        if (await source.ReadAsync(command.OriginReference!, rules.MaxPlaylistTracksRead, ct) is not PlaylistReading.Found { Playlist: { Partial: false } content })
             return false;
         await store.RecordCountsAsync(command.PlaylistId, content.Tracks.Count, content.LostTracks?.Count ?? 0, ct);
         return true;

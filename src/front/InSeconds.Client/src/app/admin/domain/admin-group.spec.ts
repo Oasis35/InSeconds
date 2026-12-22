@@ -1,7 +1,7 @@
 import { AdminGroup, filterGroups } from './admin-group';
 
 function group(overrides: Partial<AdminGroup>): AdminGroup {
-  return { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: 'Alice', createdAt: '2026-11-01T10:00:00Z', ...overrides };
+  return { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: 'Alice', ...overrides };
 }
 
 describe('admin-group', () => {

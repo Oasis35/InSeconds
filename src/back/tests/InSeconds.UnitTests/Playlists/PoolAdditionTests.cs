@@ -3,7 +3,7 @@ using InSeconds.Api.Modules.Playlists.Domain;
 
 namespace InSeconds.UnitTests.Playlists;
 
-/// <summary>Un morceau perdu à la conversion et retrouvé à la main n'est plus perdu, au tirage comme dans la fiche de l'admin.</summary>
+/// <summary>Un morceau perdu à la conversion et retrouvé à la main n'est plus perdu, dans le « i » du créateur comme dans la fiche de l'admin.</summary>
 public class PoolAdditionTests
 {
     [Fact]

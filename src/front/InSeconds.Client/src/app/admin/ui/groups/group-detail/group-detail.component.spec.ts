@@ -11,7 +11,7 @@ import { GroupDetailComponent } from './group-detail.component';
     (resetNameRequested)="resets = resets + 1" (removeRequested)="removals = removals + 1" />`,
 })
 class HostComponent {
-  group = signal<AdminGroup>(adminGroup({ id: 4, name: 'Les copains', memberCount: 3, ownerPseudo: 'Alice', createdAt: '2026-11-01T10:00:00Z' }));
+  group = signal<AdminGroup>(adminGroup({ id: 4, name: 'Les copains', memberCount: 3, ownerPseudo: 'Alice' }));
   members = [adminGroupMember({ pseudo: 'Alice', isOwner: true }), adminGroupMember({ pseudo: 'Bob' })];
   pending = signal(false);
   errorKey = signal<string | null>(null);
@@ -27,7 +27,6 @@ describe('GroupDetailComponent', () => {
     const { element } = renderHost(HostComponent);
     const facts = element.querySelector('[data-testid="group-facts"]')?.textContent ?? '';
     expect(facts).toContain('Alice');
-    expect(facts).toContain('01/11/2026');
     expect(facts).toContain('3');
     expect(element.textContent).not.toMatch(/invit/i);
   });

@@ -8,7 +8,7 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
     {
         var document = await ReadDocumentAsync();
 
-        Assert.Equal(["abandonPlaylistSession", "addPlaylistTrack", "createHandMadePlaylistChallenge", "createPlaylistChallenge", "editHandMadePool", "endPlaylistGroupChallenge", "getAdminPlaylist", "getAdminPlaylistHistory", "getAdminPlaylistRun", "getHandMadePool", "getMyPlaylists", "getPlaylistChallenge", "getPlaylistCreatorGroups", "getPlaylistGroupChallengeDetail", "getPlaylistGroupChallenges", "getPlaylistPreviews", "listAdminPlaylists", "openPlaylistGroupChallenge", "preparePlaylist", "redrawPlaylistChallenge", "refreshAdminPlaylist", "requestPlaylistHint", "searchHandMadeTracks", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
+        Assert.Equal(["abandonPlaylistSession", "addPlaylistTrack", "createHandMadePlaylistChallenge", "createPlaylistChallenge", "editHandMadePool", "endPlaylistGroupChallenge", "getAdminPlaylist", "getAdminPlaylistHistory", "getAdminPlaylistRun", "getHandMadePool", "getMyPlaylists", "getPlaylistChallenge", "getPlaylistCreatorGroups", "getPlaylistGroupChallengeDetail", "getPlaylistGroupChallenges", "getPlaylistPreviews", "getUnavailablePlaylistTracks", "listAdminPlaylists", "openPlaylistGroupChallenge", "preparePlaylist", "redrawPlaylistChallenge", "refreshAdminPlaylist", "requestPlaylistHint", "searchHandMadeTracks", "searchPlaylistTracks", "startPlaylistSession", "submitPlaylistAnswer", "updatePlaylistListening"], OperationIds(document).Order(StringComparer.Ordinal));
         // Les routes du jeu, plus l'écran Playlists de l'admin (`/api/admin/playlists`, en lecture seule).
         Assert.All(document["paths"]!.AsObject().Select(p => p.Key), path => Assert.True(path.StartsWith("/api/playlists", StringComparison.Ordinal) || path.StartsWith("/api/admin/playlists", StringComparison.Ordinal)));
         Assert.NotNull(Operation(document, "getAdminPlaylist")["responses"]!["404"]);
@@ -77,5 +77,15 @@ public class PlaylistsOpenApiTests(PostgresFixture postgres) : OpenApiDocumentTe
         foreach (var id in new[] { "searchPlaylistTracks", "addPlaylistTrack" })
             foreach (var status in new[] { "401", "403", "404", "409", "429", "503" })
                 Assert.NotNull(Operation(document, id)["responses"]![status]);
+    }
+
+    [Fact]
+    public async Task Les_titres_indisponibles_sont_reserves_au_createur_et_declarent_leurs_refus()
+    {
+        var document = await ReadDocumentAsync();
+
+        Assert.Null(Operation(document, "getUnavailablePlaylistTracks")["requestBody"]);
+        foreach (var status in new[] { "401", "403", "404", "429" })
+            Assert.NotNull(Operation(document, "getUnavailablePlaylistTracks")["responses"]![status]);
     }
 }
