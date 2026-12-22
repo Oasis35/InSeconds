@@ -1,4 +1,4 @@
-import { MyPlaylist, countIssues, filterPlaylists, normalized, relativeDays, shouldFlagSilent, staleAgo } from './my-playlists';
+import { MyPlaylist, countIssues, filterPlaylists, normalized, relativeDays, staleAgo } from './my-playlists';
 
 const at = new Date('2026-12-01T10:00:00Z');
 const make = (code: string, title: string): MyPlaylist => ({ code, title, coverUrl: null, kind: 'deezer', lastActivityAt: at, announcedTracks: null, truncatedAt: null, gone: false });
@@ -36,20 +36,6 @@ describe('my-playlists', () => {
     expect(relativeDays(at, now, 'en')).toBe('3 days ago');
     expect(relativeDays(now, now, 'fr')).toBe('aujourd’hui');
     expect(relativeDays(new Date('2026-09-01T00:00:00Z'), now, 'fr')).toBe('il y a 3 mois');
-  });
-});
-
-describe('shouldFlagSilent', () => {
-  it('signale plus de cinq titres sans extrait, ou 2 % de la playlist', () => {
-    expect(shouldFlagSilent(6, null)).toBe(true);
-    expect(shouldFlagSilent(5, 1000)).toBe(false);
-    expect(shouldFlagSilent(3, 100)).toBe(true);
-    expect(shouldFlagSilent(2, 200)).toBe(false);
-    expect(shouldFlagSilent(0, 10)).toBe(false);
-    expect(shouldFlagSilent(4, 200)).toBe(true);
-    expect(shouldFlagSilent(2, 100)).toBe(true);
-    expect(shouldFlagSilent(5, null)).toBe(false);
-    expect(shouldFlagSilent(null, 10)).toBe(false);
   });
 });
 

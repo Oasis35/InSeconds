@@ -85,16 +85,6 @@ export function relativeDays(at: Date, now: Date, lang: string): string {
   return format.format(-Math.floor(days / 365), 'year');
 }
 
-/** Au-delà de ce nombre de titres sans extrait, ou de cette part de la playlist, la pastille ambre les signale. */
-export const SILENT_CHIP_MIN = 5;
-export const SILENT_CHIP_SHARE = 0.02;
-
-/** Faut-il signaler les titres sans extrait ? Plus de 5, ou 2 % de la playlist : en dessous, ils ne gênent pas le tirage. */
-export function shouldFlagSilent(silent: number | null | undefined, announced: number | null | undefined): boolean {
-  if (!silent || silent <= 0) return false;
-  return silent > SILENT_CHIP_MIN || (announced !== null && announced !== undefined && announced > 0 && silent / announced >= SILENT_CHIP_SHARE);
-}
-
 /** À partir de ce nombre de jours, l'ancienneté d'une playlist se dit : avant, elle ne gêne pas. */
 export const STALE_AFTER_DAYS = 30;
 

@@ -86,8 +86,8 @@ export const GROUP_ALERT_COLLAPSED_KEY = 'inseconds.playlists.groupAlert.collaps
           <div class="mt-1.5" data-testid="playlists-tile-recent">
             @for (playlist of recent(); track playlist.code) {
               <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)"
-                                [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [outline]="true"
-                                [seen]="playlist.seenTracks ?? 0" [playable]="playlist.playableTracks ?? null" [fresh]="playlist.newTracks ?? null" [currentPlayable]="playlist.currentPlayableTracks ?? null" [silent]="playlist.silentTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
+                                [announced]="playlist.announcedTracks" [outline]="true"
+                                [fresh]="playlist.newTracks ?? null" [locale]="locale()" (played)="replay(playlist)" />
             }
           </div>
           @if (adding()) {

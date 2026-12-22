@@ -33,11 +33,10 @@ async function playTracks(round: BlindRoundPage, count: number): Promise<void> {
   await times(count, () => round.playRound(0.5));
 }
 
-/** « Jouer » sur le défi prêt : la playlist du faux Deezer est petite (12 morceaux), l'avertissement s'ouvre et on joue quand même. */
+/** « Jouer » sur le défi prêt : la playlist du faux Deezer est petite (12 morceaux), la carte le dit sans bloquer. */
 async function playAnyway(page: Page): Promise<void> {
+  await expect(page.getByTestId('challenge-small')).toBeVisible();
   await page.getByTestId('challenge-play').click();
-  await expect(page.getByTestId('warning-body')).toBeVisible();
-  await page.getByTestId('warning-play').click();
 }
 
 test.describe('Blind test maison', () => {
@@ -70,8 +69,7 @@ test.describe('Blind test maison', () => {
     await expect(end.getByTestId('play-bar')).toHaveCount(5);
     await expect(end.getByTestId('play-detail')).toBeVisible();
     await expect(end.getByTestId('play-home')).toBeVisible();
-    // Le créateur lit où il en est sur la playlist (morceaux vus) ; le record n'apparaît qu'une fois des points marqués (couvert par play-end.component.spec) ; un ami n'en voit rien (testé plus bas).
-    await expect(end.getByTestId('play-progress')).toBeVisible();
+    // Le record du créateur n'apparaît qu'une fois des points marqués (couvert par play-end.component.spec) ; un ami n'en voit rien (testé plus bas).
     await expect(end).not.toContainText(/[✅❌]/u);
 
     // « Tirer 5 autres » : un nouveau lien, et la partie suivante démarre tout de suite sur le premier morceau.
@@ -90,8 +88,13 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('new-challenge')).toBeVisible();
     await expect(page.getByTestId('mine-row')).toHaveCount(1);
     await expect(page.getByTestId('row-title')).toHaveText('Road trip E2E');
-    // Cinq morceaux déjà tirés sur la playlist : « N / M vus » et sa barre.
-    await expect(page.getByTestId('row-bar')).toBeVisible();
+    // La ligne dit le total seul ; le « i » apparaît puisque cinq titres ont déjà été tirés.
+    await page.getByTestId('row-info').click();
+    await expect(page.getByTestId('info-body')).toContainText('5');
+    // Vrai clic au centre du bouton : `locator.click` y voit l'hôte `app-modal-frame` (en ligne), un artefact de son test de visée.
+    const close = (await page.getByTestId('info-close').boundingBox())!;
+    await page.mouse.click(close.x + close.width / 2, close.y + close.height / 2);
+    await expect(page.getByTestId('info-body')).toHaveCount(0);
 
     await page.getByTestId('row-play').click();
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
@@ -226,7 +229,6 @@ test.describe('Blind test maison', () => {
 
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
     await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
-    await expect(page.getByTestId('challenge-seen')).toContainText('6');
     await page.getByTestId('challenge-redraw').click();
     await expect(page.getByTestId('challenge-title')).toHaveText('Mes tubes E2E');
   });

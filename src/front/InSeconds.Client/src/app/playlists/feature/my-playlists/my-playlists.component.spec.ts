@@ -51,12 +51,20 @@ describe('MyPlaylistsComponent', () => {
     expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(true);
   });
 
-  it('la pastille ⚠ d\'une playlist plus longue que le plafond ouvre l\'explication avec ses deux nombres', async () => {
-    const { click } = render([{ ...make(1), announcedTracks: 1500, truncatedAt: 1200 }]);
+  it('le « i » ouvre le panneau avec le nombre de titres déjà joués', async () => {
+    const { click } = render([{ ...make(1), announcedTracks: 1500, seenTracks: 1200 }]);
 
-    await click('row-capped');
+    await click('row-info');
 
-    expect(sheets).toEqual([{ announced: new Intl.NumberFormat('fr-FR').format(1500), limit: new Intl.NumberFormat('fr-FR').format(1200) }]);
+    expect(sheets).toEqual([{ seen: new Intl.NumberFormat('fr-FR').format(1200), all: false }]);
+  });
+
+  it('le « i » dit « tout joué » quand tous les titres sont sortis', async () => {
+    const { click } = render([{ ...make(1), announcedTracks: 12, seenTracks: 12 }]);
+
+    await click('row-info');
+
+    expect(sheets).toEqual([{ seen: '12', all: true }]);
   });
 
   it('le crayon n\'apparaît que sur une playlist faite à la main et ouvre son écran d\'édition', async () => {
@@ -68,34 +76,6 @@ describe('MyPlaylistsComponent', () => {
     pencils[0].click();
     await settle();
 
-    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
-  });
-
-  it('la pastille des titres sautés ouvre le panneau, et « Tirer 5 autres » relance un tirage', async () => {
-    const [playlist] = many(1);
-    const { el, settle } = render([{ ...playlist, sentSilentTracks: 2 }]);
-    sheetAnswer = 'redraw';
-
-    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
-    await settle();
-
-    expect(sheets).toEqual([{ count: 2, hand: false }]);
-    expect(api.calls).toEqual(['redraw:C1']);
-  });
-
-  it('« Modifier la playlist » ouvre l\'édition d\'une playlist à la main ; fermer le panneau sans choisir ne fait rien', async () => {
-    const [playlist] = many(1);
-    const { el, settle, navigate } = render([{ ...playlist, kind: 'hand', code: 'HAND1', sentSilentTracks: 1 }]);
-
-    sheetAnswer = undefined;
-    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
-    await settle();
-    expect(navigate).not.toHaveBeenCalled();
-    expect(api.calls).toEqual([]);
-
-    sheetAnswer = 'edit';
-    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
-    await settle();
     expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
   });
 

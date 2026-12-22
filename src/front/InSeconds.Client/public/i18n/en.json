@@ -116,9 +116,9 @@
     },
     "playlists": {
       "not_allowed": "Creating playlist challenges isn't open to your account yet.",
-      "invalid_playlist": "Paste the link of a Deezer or Spotify playlist.",
+      "invalid_playlist": "We can't read this link. Paste one from a Deezer or Spotify playlist.",
       "playlist_not_found": "Playlist not found: check that it exists and that it is public.",
-      "not_enough_tracks": "The playlist needs at least 5 playable tracks.",
+      "not_enough_tracks": "We need at least 5 playable tracks in this playlist.",
       "limit_reached": "You've reached the maximum number of playlist challenges.",
       "challenge_not_found": "This challenge doesn't exist or no longer exists.",
       "group_not_found": "This group doesn't exist or you're not a member.",
@@ -127,7 +127,7 @@
       "invalid_answer": "This answer doesn't match any track of the challenge.",
       "refresh_too_soon": "This playlist was just checked, try again in a few minutes.",
       "refresh_busy": "The check queue is full, try again in a moment.",
-      "deezer_unavailable": "Deezer isn't responding right now. Try again in a moment.",
+      "deezer_unavailable": "No answer right now. Try again in a moment.",
       "session_not_found": "This game no longer exists.",
       "already_played": "You've already played this challenge.",
       "already_answered": "You've already answered this track.",
@@ -2108,10 +2108,9 @@
     "back": "Back to the game"
   },
   "playlists": {
+    "info": {"title": "Your playlist", "seen": "Tracks already played: {{ seen }}. The next draws pick the others first.", "allSeen": "You've played them all. The next draws bring back the oldest ones."},
     "mine": {
-      "sentSilentOne": "1 track skipped for your friends",
-      "sentSilentOther": "{{count}} tracks skipped for your friends",
-      "sentSilentHelp": "Tracks of your last challenge no longer have a preview. What now?",
+      "infoHelp": "Where you are on {{title}}",
       "edit": "Edit the list of {{title}}",
       "title": "Play again",
       "all": "All",
@@ -2125,14 +2124,8 @@
       "gone": "Not found (deleted or private)",
       "down": "Not responding",
       "play": "Play {{title}}",
-      "seen": "{{ seen }} / {{ total }} heard",
-      "allSeen": "All heard",
       "fresh": { "one": "+1 new track", "other": "+{{ count }} new tracks" },
-      "count": "{{ count }} tracks",
-      "cappedHelp": "{{ count }} tracks: only the first {{ limit }} are read. Why?",
-      "playable": "{{ playable }} playable of {{ total }}",
-      "silentChip": "{{ count }} without a preview",
-      "silentHelp": "{{ count }} tracks without a preview are never drawn. Why?"
+      "count": "{{ count }} tracks"
     },
     "groupAlert": {
       "label": "Group challenge",
@@ -2197,7 +2190,7 @@
       "submit": "Play",
       "preparing": "{{ done }} / {{ total }}",
       "preparingLabel": "Finding playable tracks",
-      "submitting": "Reading…",
+      "submitting": "Getting your playlist ready…",
       "failed": "The challenge couldn't be created. Try again in a moment.",
       "compose": "Or build it by hand",
       "cancel": "Back to home",
@@ -2251,8 +2244,8 @@
       "back": "Paste a link instead"
     },
     "ready": {
+      "small": "Your playlist is short: you'll soon get the same tracks again.",
       "label": "Home blind test",
-      "seen": "Tracks seen: {{ seen }} of {{ total }}",
       "share": "Send to my friends",
       "copied": "Link copied.",
       "shareFailed": "The link couldn't be copied.",
@@ -2313,10 +2306,7 @@
       "copied": "Result copied",
       "failed": "The result couldn't be copied.",
       "redrawFailed": "The new draw failed. Try again in a moment.",
-      "seen": "tracks heard",
-      "record": "your best",
-      "silentOne": "1 track in this challenge no longer had a preview on Deezer: it was skipped. A new draw picks another one.",
-      "silentMany": "{{ count }} tracks in this challenge no longer had a preview on Deezer: they were skipped. A new draw picks others.",
+      "record": "Your best:",
       "again": "5 more tracks"
     },
     "source": {
@@ -2331,24 +2321,9 @@
         "title": "Few tracks found",
         "body": "{{ found }} tracks out of {{ read }} exist on Deezer. You will soon get the same ones again."
       },
-      "sentSilent": {
-        "title": "Some tracks are skipped for your friends",
-        "bodyOne": "1 track of your last challenge no longer has a preview on Deezer: your friends skip it and play the others. A new draw picks another.",
-        "bodyOther": "{{count}} tracks of your last challenge no longer have a preview on Deezer: your friends skip them and play the others. A new draw picks others.",
-        "redraw": "Draw 5 more",
-        "edit": "Edit the playlist"
-      },
-      "silent": {
-        "title": "Tracks without a preview",
-        "body": "{{ silent }} tracks in this playlist have no 30-second preview on Deezer: they are never drawn. The playlist stays playable with the others."
-      },
       "capped": {
         "title": "Very long playlist",
         "body": "{{ announced }} tracks, that's a lot! Only the first {{ limit }} are read, on purpose. To play with the whole playlist, contact us: contact@inseconds.cc"
-      },
-      "small": {
-        "title": "Small playlist",
-        "body": "Only {{ count }} playable tracks. You will soon get the same ones again."
       },
       "play": "Play anyway",
       "other": "Another playlist",

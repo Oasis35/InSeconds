@@ -161,12 +161,12 @@ describe('NewChallengePage', () => {
     expect(el.querySelector('[data-testid="challenge-seen"]')).toBeNull();
   });
 
-  it('une playlist Deezer garde la ligne « vus » et n\'a pas de bilan', async () => {
+  it('une playlist Deezer n\'a ni ligne « vus » ni bilan', async () => {
     const { el, submit } = render();
 
     await submit('https://link.deezer.com/s/3xK9');
 
-    expect(el.querySelector('[data-testid="challenge-seen"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="challenge-seen"]')).toBeNull();
     expect(el.querySelector('app-source-count')).toBeNull();
   });
 
@@ -181,13 +181,12 @@ describe('NewChallengePage', () => {
     expect(el.querySelector('[data-testid="challenge-ready"]')).toBeNull();
   });
 
-  it('« Jouer » du défi prêt ouvre le jeu en démarrage direct, après l\'avertissement', async () => {
+  it('« Jouer » du défi prêt ouvre le jeu en démarrage direct', async () => {
     const { submit, click, navigate } = render();
     await submit('https://link.deezer.com/s/3xK9');
 
     await click('challenge-play');
 
-    expect(opened).toHaveLength(1);
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
@@ -203,17 +202,16 @@ describe('NewChallengePage', () => {
     expect(navigate).toHaveBeenCalledTimes(2);
   });
 
-  it('« Jouer » prévient d\'une petite playlist, et « Autre playlist » ramène au formulaire', async () => {
+  it('une petite playlist le dit dans la carte, sans fenêtre : « Jouer » lance le jeu', async () => {
     const { el, submit, click, navigate } = render();
     api.outcomes = [{ kind: 'ok', challenge: { ...CHALLENGE, playableTracks: 12, smallPlaylist: true } }];
     await submit('https://link.deezer.com/s/3xK9');
-    answer = false;
 
+    expect(el.querySelector('[data-testid="challenge-small"]')).not.toBeNull();
     await click('challenge-play');
 
-    expect(opened).toEqual([{ kind: 'small', playable: 12, read: null, lost: 0, announced: null, limit: null }]);
-    expect(navigate).not.toHaveBeenCalled();
-    expect(el.querySelector('[data-testid="new-challenge"]')).not.toBeNull();
+    expect(opened).toEqual([]);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('« Jouer » prévient d\'une playlist plus longue que le plafond de lecture, avec ce qu\'elle annonce et ce qui est lu', async () => {

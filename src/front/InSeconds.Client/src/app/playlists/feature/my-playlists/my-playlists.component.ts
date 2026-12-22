@@ -1,4 +1,3 @@
-import { firstValueFrom } from 'rxjs';
 import { Router } from '@angular/router';
 import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -8,9 +7,7 @@ import { GroupNews } from '../../data-access/group-news';
 import { RepairMemory } from '../../data-access/repair-memory';
 import { GroupAlert, GroupSeen, hasAnyNews, pendingAlerts } from '../../domain/group-alert';
 import { ListView, MyPlaylist, PAGE_SIZE, RepairState, SEARCH_THRESHOLD, countIssues, filterPlaylists, staleAgo } from '../../domain/my-playlists';
-import { CappedPlaylistData, CappedPlaylistSheetComponent } from '../../ui/capped-playlist-sheet/capped-playlist-sheet.component';
-import { SentSilentChoice, SentSilentData, SentSilentSheetComponent } from '../../ui/sent-silent-sheet/sent-silent-sheet.component';
-import { SilentTracksData, SilentTracksSheetComponent } from '../../ui/silent-tracks-sheet/silent-tracks-sheet.component';
+import { PlaylistInfoData, PlaylistInfoSheetComponent } from '../../ui/playlist-info-sheet/playlist-info-sheet.component';
 import { PlaylistRowComponent, PlaylistRowState } from '../../ui/playlist-row/playlist-row.component';
 import { GroupChallengesComponent } from '../group-challenges/group-challenges.component';
 import { PlaylistLauncher } from '../launch/playlist-launcher';
@@ -115,11 +112,12 @@ export class MyPlaylistsComponent {
     return this.repairs()[playlist.code] ?? (playlist.gone ? 'gone' : 'ready');
   }
 
-  /** La pastille ⚠ : pourquoi seuls les premiers titres de cette playlist sont lus. */
+  /** Le « i » : combien de titres le joueur a déjà joués sur cette playlist. */
   protected explain(playlist: MyPlaylist): void {
-    if (playlist.announcedTracks === null || playlist.truncatedAt === null) return;
-    this.modal.openSheet<void, CappedPlaylistData, CappedPlaylistSheetComponent>(CappedPlaylistSheetComponent, {
-      data: { announced: new Intl.NumberFormat(this.locale()).format(playlist.announcedTracks), limit: new Intl.NumberFormat(this.locale()).format(playlist.truncatedAt) },
+    const seen = playlist.seenTracks ?? 0;
+    const total = playlist.announcedTracks;
+    this.modal.openSheet<void, PlaylistInfoData, PlaylistInfoSheetComponent>(PlaylistInfoSheetComponent, {
+      data: { seen: new Intl.NumberFormat(this.locale()).format(seen), all: total !== null && seen >= total },
       injector: this.injector,
     });
   }
@@ -127,28 +125,6 @@ export class MyPlaylistsComponent {
   /** Le crayon : la liste d'une playlist faite à la main. */
   protected edit(playlist: MyPlaylist): void {
     void this.router.navigate(['/playlists', playlist.code, 'edit']);
-  }
-
-  /** La pastille « titres sautés chez tes amis » : le panneau propose un nouveau tirage (et, pour une playlist à la main, de modifier la liste). */
-  protected async explainSentSilent(playlist: MyPlaylist): Promise<void> {
-    const count = playlist.sentSilentTracks ?? 0;
-    if (count === 0) return;
-    const ref = this.modal.openSheet<SentSilentChoice, SentSilentData, SentSilentSheetComponent>(SentSilentSheetComponent, {
-      data: { count, hand: playlist.kind === 'hand' },
-      injector: this.injector,
-    });
-    const choice = await firstValueFrom(ref.closed);
-    if (choice === 'redraw') await this.play(playlist);
-    else if (choice === 'edit') this.edit(playlist);
-  }
-
-  /** La pastille ambre : ces titres n'ont pas d'extrait, ils ne sont jamais tirés. */
-  protected explainSilent(playlist: MyPlaylist): void {
-    if (!playlist.silentTracks) return;
-    this.modal.openSheet<void, SilentTracksData, SilentTracksSheetComponent>(SilentTracksSheetComponent, {
-      data: { silent: new Intl.NumberFormat(this.locale()).format(playlist.silentTracks) },
-      injector: this.injector,
-    });
   }
 
   /** ▶ : un nouveau tirage sur la playlist, puis le jeu sur son premier morceau. */

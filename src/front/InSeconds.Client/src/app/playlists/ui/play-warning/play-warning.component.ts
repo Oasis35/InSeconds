@@ -23,7 +23,7 @@ export interface PlayWarningData {
 export type PlayWarningChoice = boolean | 'find';
 
 /**
- * L'avertissement avant de jouer son propre défi quand la playlist offre peu de morceaux (moins de la moitié retrouvée chez Deezer, une petite playlist) ou une playlist plus longue que le plafond de lecture : deux
+ * L'avertissement avant de jouer son propre défi quand la playlist offre peu de morceaux (moins de la moitié retrouvée chez Deezer) ou une playlist plus longue que le plafond de lecture : deux
  * phrases, deux boutons. Se ferme sur `true` (jouer quand même), `false` (choisir une autre playlist) ou `'find'` (retrouver les morceaux perdus, quand il y en a).
  */
 @Component({
