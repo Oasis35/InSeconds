@@ -297,6 +297,48 @@ public sealed class EfChallengeStore(InSecondsDbContext db) : IChallengeStore
         return swapped;
     }
 
+    public async Task<IReadOnlySet<long>> RealignTracksAsync(int challengeId, IReadOnlyCollection<TrackRealignment> realignments, CancellationToken ct)
+    {
+        var realigned = new HashSet<long>();
+        if (realignments.Count == 0 || await db.Set<PlaySession>().AnyAsync(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending, ct))
+            return realigned;
+
+        var presentIds = (await db.Set<ChallengeTrack>().Where(t => t.ChallengeId == challengeId).Select(t => t.DeezerTrackId).ToListAsync(ct)).ToHashSet();
+        foreach (var move in realignments.Where(m => presentIds.Contains(m.CurrentTrackId) && !presentIds.Contains(m.TargetTrackId)))
+        {
+            var title = TrackTitles.CleanDisplayTitle(move.Title);
+            var back = move.Kind is null;
+            // Les gardes sont dans l'UPDATE même : aucune partie en cours sur le défi, **aucune réponse déjà donnée à ce rang** (le verdict d'un joueur porte sur le morceau qu'il a entendu : sa
+            // révélation ne change jamais), et seule la ligne encore posée en remplacement de cet original est touchée.
+            var rows = await db.Set<ChallengeTrack>()
+                .Where(t => t.ChallengeId == challengeId && t.DeezerTrackId == move.CurrentTrackId && t.SubstitutedFromTrackId == move.OriginalTrackId
+                    && !db.Set<PlaySession>().Any(s => s.ChallengeId == challengeId && s.Status == PlayStatus.Pending)
+                    && !db.Set<PlayAnswer>().Any(a => a.Position == t.Position && db.Set<PlaySession>().Any(s => s.Id == a.SessionId && s.ChallengeId == challengeId)))
+                .ExecuteUpdateAsync(
+                s => s.SetProperty(t => t.DeezerTrackId, move.TargetTrackId)
+                    .SetProperty(t => t.Artist, ChallengeTrack.Cut(move.Artist, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.Title, ChallengeTrack.Cut(move.Title, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.DisplayTitle, ChallengeTrack.Cut(title, ChallengeTrack.TextLength))
+                    .SetProperty(t => t.CoverUrl, (string?)null)
+                    .SetProperty(t => t.Substitution, (SubstitutionKind?)move.Kind)
+                    .SetProperty(t => t.SubstitutedFromTrackId, back ? null : move.OriginalTrackId)
+                    .SetProperty(t => t.SilentNotedAt, (DateTimeOffset?)null), ct);
+            if (rows == 0)
+                continue;
+            realigned.Add(move.CurrentTrackId);
+            presentIds.Remove(move.CurrentTrackId);
+            presentIds.Add(move.TargetTrackId);
+        }
+
+        // Les morceaux déjà chargés par cette requête (suivis par EF) sont relus **qu'une ligne ait changé ou non** : une requête simultanée a pu réaligner le défi juste avant (notre UPDATE ne trouve
+        // alors plus rien), et ce défi-ci porterait encore le morceau refusé, dont les extraits seraient demandés à Deezer.
+        var planned = realignments.Select(m => m.CurrentTrackId).ToHashSet();
+        foreach (var entry in db.ChangeTracker.Entries<ChallengeTrack>().Where(e => e.Entity.ChallengeId == challengeId && planned.Contains(e.Entity.DeezerTrackId)).ToList())
+            await entry.ReloadAsync(ct);
+
+        return realigned;
+    }
+
     public async Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct) =>
         await db.Set<Challenge>().Where(c => c.CreatorId == creatorId && c.PlaylistId == playlistId).ExecuteUpdateAsync(s => s.SetProperty(c => c.PlaylistTitle, title), ct);
 

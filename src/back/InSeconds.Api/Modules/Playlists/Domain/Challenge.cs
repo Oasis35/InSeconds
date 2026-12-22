@@ -129,6 +129,13 @@ public sealed class Challenge
     public void MarkPlayed(DateTimeOffset now) => LastPlayedAt = now;
 }
 
+/// <summary>
+/// Un morceau de défi à réaligner : posé au tirage ou à l'envoi en remplacement de <see cref="OriginalTrackId"/> sous l'identifiant <see cref="CurrentTrackId"/>, il doit porter
+/// <see cref="TargetTrackId"/> (<paramref name="Artist"/>, <paramref name="Title"/>). <paramref name="Kind"/> : le type du nouveau remplacement ; <c>null</c> quand l'original revient (refus : le morceau
+/// n'est plus un remplacement, et <see cref="TargetTrackId"/> est l'original). Jamais de pochette (piège 47) ni d'adresse d'extrait.
+/// </summary>
+public sealed record TrackRealignment(long OriginalTrackId, long CurrentTrackId, long TargetTrackId, string Artist, string Title, SubstitutionKind? Kind);
+
 /// <summary>Un morceau d'un défi, à sa position. Ni son, ni image : l'identifiant Deezer, le nom, le titre et l'adresse de la pochette (piège 47).</summary>
 public sealed class ChallengeTrack
 {
@@ -309,6 +316,15 @@ public interface IChallengeStore
     /// Écriture immédiate.
     /// </summary>
     Task<IReadOnlySet<long>> SubstituteTracksAsync(int challengeId, IReadOnlyCollection<SubstitutionInfo> substitutions, CancellationToken ct);
+
+    /// <summary>
+    /// Réaligne, dans ce défi déjà envoyé, des morceaux posés en remplacement d'un titre muet sur la décision de l'admin (un remplacement refusé ou changé) : chacun reprend le titre
+    /// que Catalogue lui donne aujourd'hui (le nouveau remplaçant, ou l'original refusé qui redevient muet). **Rien ne change si une partie est en cours sur ce défi, ni pour un rang auquel quelqu'un a déjà
+    /// répondu** (les gardes sont dans l'UPDATE même), ni si le morceau visé est déjà dans le défi, ni si la ligne n'est plus le remplacement de cet original. Les morceaux du défi déjà chargés qui devaient
+    /// bouger sont relus, qu'une ligne ait changé ou non : l'appelant voit le défi réaligné, même par une requête simultanée.
+    /// Rend les identifiants que les morceaux portaient avant (<see cref="TrackRealignment.CurrentTrackId"/>). Écriture immédiate.
+    /// </summary>
+    Task<IReadOnlySet<long>> RealignTracksAsync(int challengeId, IReadOnlyCollection<TrackRealignment> realignments, CancellationToken ct);
 
     /// <summary>Renomme tous les défis de ce créateur sur cette playlist (le nom est cosmétique : aucun morceau ne change). Écriture immédiate.</summary>
     Task RenamePlaylistAsync(Guid creatorId, long playlistId, string title, CancellationToken ct);

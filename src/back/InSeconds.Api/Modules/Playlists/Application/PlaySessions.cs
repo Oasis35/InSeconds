@@ -125,6 +125,9 @@ public static class StartPlaylistSessionEndpoint
             return new StartPlayContext(playerId, null, null, null);
 
         var session = await sessions.FindAsync(playerId, challenge.Id, ct);
+        // Avant la partie (qui fige les morceaux) et avant les extraits : un remplacement refusé ou changé depuis le tirage se voit dès ce démarrage. Une partie terminée ne réécrit rien.
+        if (session is not { IsOver: true })
+            await ChallengeRealignment.RealignAsync(challenge, challenges, substitutions, ct);
         var previews = session is { IsOver: true }
             ? null
             : await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);

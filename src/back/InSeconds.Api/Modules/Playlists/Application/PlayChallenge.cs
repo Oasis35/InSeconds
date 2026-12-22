@@ -70,6 +70,8 @@ public static class GetPlaylistPreviewsEndpoint
         var challenge = await GetPlaylistChallengeEndpoint.LoadAsync(code, store, ct);
         if (challenge is null)
             return new PreviewsLoad(null, null);
+        // Les décisions de l'admin sur les remplacements d'abord : les extraits se demandent pour les morceaux d'aujourd'hui.
+        await ChallengeRealignment.RealignAsync(challenge, store, substitutions, ct);
         var previews = await source.GetPreviewUrlsAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
         await SilentPreviews.NoteAsync(challenge, previews, pool, store, substitutions, time, ct);
         return new PreviewsLoad(challenge, previews);

@@ -12,6 +12,12 @@ public sealed class EfSubstitutionStore(InSecondsDbContext db) : ISubstitutionSt
             : await db.Set<DeezerSubstitution>().AsNoTracking()
                 .Where(s => s.Status == SubstitutionStatus.Active && originalIds.Contains(s.OriginalDeezerTrackId)).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<DeezerSubstitution>> FindRejectedAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct) =>
+        originalIds.Count == 0
+            ? []
+            : await db.Set<DeezerSubstitution>().AsNoTracking()
+                .Where(s => s.Status == SubstitutionStatus.Rejected && originalIds.Contains(s.OriginalDeezerTrackId)).ToListAsync(ct);
+
     public async Task<IReadOnlySet<long>> FindKnownOriginalsAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct) =>
         originalIds.Count == 0
             ? new HashSet<long>()
