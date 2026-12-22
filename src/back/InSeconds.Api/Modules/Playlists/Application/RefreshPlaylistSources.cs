@@ -340,3 +340,16 @@ public static class SourceRefreshes
         return true;
     }
 }
+
+/// <summary>
+/// La recherche des versions jouables d'une playlist Deezer vient de s'arrêter : ses compteurs (ceux de « Tes playlists » et de la liste de l'admin) sont relus sur la liste en
+/// cache, sans attendre la vérification suivante. Rien en cache : rien ne change, et Deezer n'est jamais appelé.
+/// </summary>
+public sealed class PlaylistCountsAfterSearch(IPlaylistSource source, IPlaylistSourceStore store, PlaylistsRules rules) : IPlaylistSearchListener
+{
+    public async Task SearchEndedAsync(long deezerPlaylistId, CancellationToken ct)
+    {
+        if (await source.PeekAsync(deezerPlaylistId, null, rules.MaxPlaylistTracksRead, ct) is { Silent: { } silent } content)
+            await store.RecordCountsAsync(deezerPlaylistId, content.Tracks.Count, silent.Count, ct);
+    }
+}

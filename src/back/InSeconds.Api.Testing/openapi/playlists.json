@@ -2187,7 +2187,8 @@
           "tracks",
           "pool",
           "silent",
-          "originUrl"
+          "originUrl",
+          "search"
         ],
         "type": "object",
         "properties": {
@@ -2219,6 +2220,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "search": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminSilentSearchResponse"
+              }
             ]
           }
         }
@@ -2259,6 +2270,7 @@
           "nextCheckAt",
           "gone",
           "stale",
+          "searching",
           "problem"
         ],
         "type": "object",
@@ -2357,6 +2369,9 @@
             "type": "boolean"
           },
           "stale": {
+            "type": "boolean"
+          },
+          "searching": {
             "type": "boolean"
           },
           "problem": {
@@ -2547,6 +2562,40 @@
           "changedTracks": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AdminSilentSearchResponse": {
+        "required": [
+          "replaced",
+          "withoutVersion",
+          "left",
+          "state",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "replaced": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "withoutVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "since": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

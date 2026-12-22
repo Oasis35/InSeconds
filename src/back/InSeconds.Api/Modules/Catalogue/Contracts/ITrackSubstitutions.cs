@@ -42,6 +42,47 @@ public static class SubstitutionInfoExtensions
 /// <summary>Où en est la recherche faite tout de suite : combien de titres restent à chercher (hors ceux déjà remplacés, refusés ou sans version connue), et si Deezer a coupé la recherche (quota, panne).</summary>
 public sealed record SubstitutionProgress(int Left, bool Unavailable);
 
+/// <summary>L'état de la recherche en arrière-plan d'une version jouable pour une liste de titres muets.</summary>
+public enum SubstitutionSearchState
+{
+    /// <summary>Il reste des titres, et on ne sait rien d'une recherche en cours (redémarrage, ou « sans version » de plus de 24 h) : la prochaine lecture de la liste la relance.</summary>
+    Idle = 0,
+
+    /// <summary>Les titres attendent leur tour ou sont en train d'être cherchés.</summary>
+    Running = 1,
+
+    /// <summary>Plus rien à chercher.</summary>
+    Done = 2,
+
+    /// <summary>Deezer n'a pas répondu (quota, panne) : la recherche s'est arrêtée, il reste des titres.</summary>
+    Unavailable = 3,
+
+    /// <summary>Les titres sont en file, mais la file n'avance plus.</summary>
+    Stalled = 4,
+}
+
+/// <summary>Où en est la recherche en arrière-plan d'une liste de titres muets.</summary>
+/// <param name="Replaced">Les titres qui ont une version jouable.</param>
+/// <param name="WithoutVersion">Les titres sans solution : refusés, cherchés sans succès depuis moins de 24 h, ou déjà la version jouable d'un autre (jamais cherchés).</param>
+/// <param name="Left">Les titres qui restent à chercher.</param>
+/// <param name="Since">En cours : la mise en file ; arrêtée : le moment de l'arrêt ; finie : le dernier titre traité ; <c>null</c> si inconnu.</param>
+public sealed record SubstitutionSearch(int Replaced, int WithoutVersion, int Left, SubstitutionSearchState State, DateTimeOffset? Since);
+
+/// <summary>Ce que la file cherche en ce moment : des titres muets, et les playlists Deezer d'où ils viennent (identifiants Deezer, aucun joueur).</summary>
+public sealed record SubstitutionsInProgress(IReadOnlySet<long> Titles, IReadOnlySet<long> DeezerPlaylists)
+{
+    public static readonly SubstitutionsInProgress None = new(new HashSet<long>(), new HashSet<long>());
+}
+
+/// <summary>
+/// Un mode qui garde le nombre de muets d'une playlist Deezer : prévenu quand la recherche en arrière-plan de ses versions jouables s'arrête (finie, ou Deezer qui ne répond plus),
+/// pour recompter sans attendre la vérification suivante.
+/// </summary>
+public interface IPlaylistSearchListener
+{
+    Task SearchEndedAsync(long deezerPlaylistId, CancellationToken ct);
+}
+
 /// <summary>Un titre muet dont on cherche une version jouable. <paramref name="Isrc"/> : facultatif (Spotify n'en donne pas).</summary>
 public sealed record SubstitutionRequest(long OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null);
 
@@ -66,9 +107,19 @@ public interface ITrackSubstitutions
     /// <summary>
     /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (tous les titres, un message par lot de <c>MaxPerBackgroundRun</c>, un message à la
     /// fois). Un titre qui a déjà une ligne (remplacé, ou refusé) ou cherché sans succès depuis moins de 24 h n'est pas cherché de nouveau. Rend les titres qui restent
-    /// vraiment à chercher.
+    /// vraiment à chercher. <paramref name="deezerPlaylistId"/> : la playlist Deezer d'où ils viennent, s'il y en a une (<see cref="InProgress"/> et
+    /// <see cref="IPlaylistSearchListener"/>).
     /// </summary>
-    Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);
+    Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct, long? deezerPlaylistId = null);
+
+    /// <summary>
+    /// Où en est la recherche de ces titres muets : combien sont remplacés, sans solution ou encore à chercher, et si elle avance. Lecture seule : aucun appel à Deezer, rien
+    /// d'écrit, rien de mis en file. L'état vit en mémoire : un redémarrage l'oublie (<see cref="SubstitutionSearchState.Idle"/> jusqu'à la reprise de la file).
+    /// </summary>
+    Task<SubstitutionSearch> PeekSearchAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
+
+    /// <summary>Ce que la file cherche en ce moment, lu en mémoire : pour marquer beaucoup de playlists à la fois.</summary>
+    SubstitutionsInProgress InProgress();
 
     /// <summary>
     /// Cherche **maintenant** une version jouable pour ces titres, au plus <c>MaxInlinePerRead</c> à la fois (une playlist qui n'a pas assez de titres jouables pour un défi : l'écran attend et rappelle
