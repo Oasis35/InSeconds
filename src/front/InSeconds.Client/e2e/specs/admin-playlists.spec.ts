@@ -37,6 +37,9 @@ test.describe('Admin - playlists', () => {
     await row.getByTestId('open-playlist').click();
     await expect(page).toHaveURL(/playlist=/);
     await expect(page.getByTestId('detail-counters')).toBeVisible();
+    // Fiche ouverte sur un écran de 1200 px : la liste s'empile, le nom reste lisible (il avait une largeur nulle en colonnes).
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await expect(row.getByTestId('admin-playlist-title')).toBeVisible();
     await expect(page.getByTestId('detail-tracks')).toBeVisible();
 
     // L'historique : deux lignes, la plus récente d'abord ; un clic déplie les morceaux dont l'état a changé.

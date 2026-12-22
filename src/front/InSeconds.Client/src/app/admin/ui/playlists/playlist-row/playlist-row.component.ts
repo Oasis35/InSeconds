@@ -35,6 +35,7 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
         @if (playlist().playable !== null) { {{ 'admin.playlists.playableCount' | translate: { count: playlist().playable } }} }
         @if ((playlist().silent ?? 0) > 0) { · <b style="color:var(--color-fail)">{{ 'admin.playlists.silentCount' | translate: { count: playlist().silent } }}</b> }
         @if (playlist().replaced > 0) { · {{ 'admin.playlists.replacedCount' | translate: { count: playlist().replaced } }} }
+        · {{ 'admin.playlists.gamesCount' | translate: { count: playlist().sessions } }}
       </p>
       <p class="text-xs pb-2 @4xl:hidden" [style.color]="playlist().stale ? 'var(--color-warn)' : 'var(--text-faint)'" data-testid="admin-playlist-checked-small">
         {{ checkedKey() | translate: { date: (playlist().checkedAt | date: 'dd/MM HH:mm') } }}
