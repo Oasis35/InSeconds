@@ -181,7 +181,7 @@ describe('DashboardPage', () => {
     expect(byTestId(element, 'day-card')?.querySelector('[data-testid="challenge-score-chart"]')).toBeNull();
   });
 
-  it('les joueurs du jour sous les chiffres, puis l\'activité ; les totaux de joueurs et le tableau du mois ne sont plus ici (Audience, Jeu)', async () => {
+  it('les joueurs du jour sous les chiffres, puis l\'activité ; les totaux de joueurs et le tableau du mois ne sont plus ici (Audience, Historique)', async () => {
     const { element } = await render();
 
     expect(byTestId(element, 'day-players')?.textContent).toContain('Alice');

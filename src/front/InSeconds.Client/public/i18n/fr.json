@@ -569,7 +569,7 @@
       "players": "Joueurs",
       "groups": "Groupes",
       "audience": "Audience",
-      "game": "Jeu"
+      "history": "Historique"
     },
     "pool": {
       "forced": {
@@ -1282,11 +1282,6 @@
         "desktop": "Ordinateur",
         "unknown": "Inconnu"
       },
-      "gamesTitle": "Parties par jour",
-      "answersTitle": "Réponses",
-      "listenedTitle": "Réponses par palier d'écoute",
-      "artistFound": "Artiste trouvé",
-      "titleFound": "Titre trouvé",
       "loading": "Chargement des stats...",
       "colArrived": "Arrivés",
       "all": "Tous",
@@ -1654,25 +1649,8 @@
       "firstGame": "Première partie",
       "daysHint": "Un toucher sur un jour donne ses valeurs. Première partie : le joueur n'avait jamais joué avant ce jour."
     },
-    "game": {
-      "summaryTitle": "Les parties · {{ days }} jours",
-      "started": "Commencées",
-      "completion": "Complétion",
-      "median": "Score médian",
-      "rate": "{{ rate }} %",
-      "completed": "Terminées",
-      "abandoned": "Abandonnées",
-      "expired": "Inachevées",
-      "pending": "En cours",
-      "total": "Total",
-      "rateDef": "{{ completed }} terminées sur {{ settled }} commencées, hors parties en cours ({{ pending }}).",
-      "rateNone": "aucune partie tranchée sur la période (terminées sur commencées, hors parties en cours).",
-      "abandonedDef": "le joueur a cliqué sur « Abandonner ».",
-      "expiredDef": "partie laissée en cours sur un défi passé, sans abandon.",
-      "pendingDef": "partie pas encore tranchée : le joueur peut encore la finir (aujourd'hui).",
-      "scoresTitle": "Score médian par jour",
-      "scoresHint": "Médiane des parties terminées du jour. Un jour sans partie terminée n'a pas de barre.",
-      "monthChallenges": "Les défis de {{ month }}",
+    "history": {
+      "monthChallenges": "Défis · {{ month }}",
       "monthLoading": "Chargement du mois...",
       "monthEmpty": "Aucun défi ce mois-ci.",
       "monthHint": "Un toucher sur une ligne ouvre Jour sur ce jour."

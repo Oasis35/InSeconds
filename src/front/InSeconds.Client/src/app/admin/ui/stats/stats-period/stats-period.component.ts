@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { STATS_PERIODS } from '../../../domain/stats';
 
-/** Le choix de la période (7, 30 ou 90 jours) de Audience et de Jeu : trois boutons de 44 px, celui de la période lue est marqué (ambre : le choix du joueur). */
+/** Le choix de la période (7, 30 ou 90 jours) d'Audience : trois boutons de 44 px, celui de la période lue est marqué (ambre : le choix du joueur). */
 @Component({
   selector: 'app-stats-period',
   imports: [TranslatePipe, ButtonComponent],

@@ -15,7 +15,7 @@ interface StatsState {
 }
 
 /**
- * Les pages Audience et Jeu (chacune fournit son instance) : une période (7, 30 ou 90 jours) et les chiffres qui vont avec ; l'ancien
+ * La page Audience (qui fournit son instance) : une période (7, 30 ou 90 jours) et les chiffres qui vont avec ; l'ancien
  * affichage reste pendant la relecture.
  */
 export const StatsStore = signalStore(

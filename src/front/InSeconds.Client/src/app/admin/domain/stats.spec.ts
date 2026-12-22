@@ -1,5 +1,5 @@
 import {
-  CohortRow, StatsDay, day1Rate, day7Rate, fillDays, gameTotals, isSmallCohort, pendingParts, percentOf, settledParts, shiftIsoDay, totalParts,
+  CohortRow, StatsDay, day1Rate, day7Rate, fillDays, isSmallCohort, percentOf, shiftIsoDay,
   unknownSourceCount,
 } from './stats';
 
@@ -13,16 +13,6 @@ describe('stats', () => {
     expect(percentOf(0, 0)).toBeNull();
     expect(day1Rate(row)).toBe(25);
     expect(day7Rate(row)).toBeNull();
-  });
-
-  it('les parties d\'un jour : celles qui ont une issue, celles en cours (joueurs moins issues), et le total', () => {
-    const today = day(3, 1, 2, 9);
-
-    expect(settledParts(today)).toBe(6);
-    expect(pendingParts(today)).toBe(3);
-    expect(totalParts(today)).toBe(9);
-    // Jamais négatif, même si les chiffres se contredisent.
-    expect(pendingParts(day(3, 1, 2, 4))).toBe(0);
   });
 
   it('le jour décalé, sans fuseau', () => {
@@ -42,17 +32,6 @@ describe('stats', () => {
     const filled = fillDays([], 5, '2026-09-17');
 
     expect(filled.map(d => d.day)).toEqual(['2026-09-15', '2026-09-16', '2026-09-17']);
-  });
-
-  it('le bilan des parties : le taux est terminées sur commencées, les parties en cours exclues du dénominateur', () => {
-    const totals = gameTotals([day(6, 2, 2), day(3, 0, 0, 5), day(0, 0, 0, 0)]);
-
-    expect(totals).toEqual({ completed: 9, abandoned: 2, expired: 2, pending: 2, started: 15, settled: 13, completionRate: 69, emptyDays: 1 });
-  });
-
-  it('sans partie tranchée, pas de taux (jamais un 0 % trompeur)', () => {
-    expect(gameTotals([day(0, 0, 0, 3), day(0, 0, 0, 0)]).completionRate).toBeNull();
-    expect(gameTotals([]).completionRate).toBeNull();
   });
 
   it('un petit effectif : sous 10 éligibles', () => {

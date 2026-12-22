@@ -9,6 +9,9 @@ describe('ChallengeMonthComponent', () => {
     TestBed.configureTestingModule({ imports: [ChallengeMonthComponent], providers: [provideTranslateService()] });
     const fixture = TestBed.createComponent(ChallengeMonthComponent);
     fixture.componentRef.setInput('label', 'Octobre 2026');
+    fixture.componentRef.setInput('month', '2026-10');
+    fixture.componentRef.setInput('months', ['2027-01', '2026-10', '2026-09']);
+    fixture.componentRef.setInput('locale', 'fr');
     fixture.componentRef.setInput('challenges', options.challenges ?? [challengeStats({ id: 5 }), challengeStats({ id: 4, date: '2026-10-04' })]);
     fixture.componentRef.setInput('canGoToPrevious', options.previous ?? true);
     fixture.componentRef.setInput('canGoToNext', options.next ?? false);
@@ -22,7 +25,7 @@ describe('ChallengeMonthComponent', () => {
   it('le mois en titre et une ligne par défi', () => {
     const { element } = render();
 
-    expect(byId(element, 'month-label')!.textContent).toContain('admin.game.monthChallenges');
+    expect(byId(element, 'month-label')!.textContent).toContain('admin.history.monthChallenges');
     expect(element.querySelectorAll('[data-testid="challenge-table-row"]')).toHaveLength(2);
   });
 
@@ -39,6 +42,46 @@ describe('ChallengeMonthComponent', () => {
 
     expect(previous).toHaveBeenCalledTimes(1);
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it('le nom du mois ouvre les mois rangés par année ; en choisir un l\'annonce et referme', () => {
+    const { fixture, element } = render();
+    const picked = vi.fn();
+    fixture.componentInstance.monthPicked.subscribe(picked);
+    expect(element.querySelector('[data-testid="month-grid"]')).toBeNull();
+
+    byId(element, 'month-label')!.click();
+    fixture.detectChanges();
+    const grid = element.querySelector('[data-testid="month-grid"]')!;
+    expect([...grid.querySelectorAll('p')].map(p => p.textContent)).toEqual(['2026', '2027']);
+    expect([...grid.querySelectorAll('button')].map(b => b.dataset['month'])).toEqual(['2026-09', '2026-10', '2027-01']);
+    expect(grid.querySelector('[data-month="2026-10"]')!.getAttribute('aria-pressed')).toBe('true');
+
+    grid.querySelector<HTMLElement>('[data-month="2026-09"]')!.click();
+    fixture.detectChanges();
+
+    expect(picked).toHaveBeenCalledWith('2026-09');
+    expect(element.querySelector('[data-testid="month-grid"]')).toBeNull();
+  });
+
+  it('Échap depuis le nom du mois referme la grille ; choisir un mois rend le focus au nom du mois', () => {
+    const { fixture, element } = render();
+    document.body.appendChild(element);
+    const label = byId(element, 'month-label')!;
+
+    label.click();
+    fixture.detectChanges();
+    label.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(byId(element, 'month-grid')).toBeNull();
+
+    label.click();
+    fixture.detectChanges();
+    const september = element.querySelector<HTMLElement>('[data-month="2026-09"]')!;
+    september.focus();
+    september.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(label);
   });
 
   it('un toucher sur une ligne annonce le défi choisi', () => {

@@ -15,7 +15,7 @@ export interface BarLegend {
 }
 
 /**
- * Les barres par jour (empilées ou côte à côte) : le graphique de la façade `ui/charts`, étiquettes en `jj/mm`. Un jour sans donnée est une
+ * Les barres par jour empilées : le graphique de la façade `ui/charts`, étiquettes en `jj/mm`. Un jour sans donnée est une
  * barre vide, jamais un trou. Un toucher sur la colonne d'un jour en donne les valeurs (et le total, quand `totalKey` est donné). Les couleurs
  * et la légende viennent de la page.
  */
@@ -23,14 +23,12 @@ export interface BarLegend {
   selector: 'app-stats-day-bars',
   imports: [BarChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-bar-chart data-testid="day-bars" [labels]="labels()" [series]="series()" [stacked]="stacked()" [ariaLabel]="ariaLabel()" [totalKey]="totalKey()" />`,
+  template: `<app-bar-chart data-testid="day-bars" [labels]="labels()" [series]="series()" [stacked]="true" [ariaLabel]="ariaLabel()" [totalKey]="totalKey()" />`,
 })
 export class StatsDayBarsComponent {
   readonly bars = input.required<readonly DayBar[]>();
   readonly legend = input.required<readonly BarLegend[]>();
   readonly ariaLabel = input.required<string>();
-  /** Les parts s'empilent (une barre par jour) ; sinon elles se mettent côte à côte. */
-  readonly stacked = input(true);
   /** Clé i18n de la ligne « total » de l'infobulle d'une barre empilée. */
   readonly totalKey = input<string | null>(null);
 

@@ -18,7 +18,7 @@ import { AdminDomain, AdminSection, AdminSectionCounts, sectionCount } from '../
       @for (section of domain().sections; track section.path) {
         <a [routerLink]="['/admin', section.path]" [replaceUrl]="true" [attr.data-testid]="'segment-' + section.path"
           [attr.aria-current]="section.path === page() ? 'page' : null" [class.is-active]="section.path === page()"
-          class="admin-segment relative flex-1 min-w-0 min-h-11 inline-flex items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors touch-manipulation">
+          class="admin-segment relative flex-auto min-w-0 min-h-11 inline-flex items-center justify-center rounded-lg px-1.5 text-sm font-medium transition-colors touch-manipulation">
           <span class="truncate">{{ section.label | translate }}@if (countOf(section); as count) { · {{ count }}}</span>
           @if (attention().includes(section.path)) {
             <span class="absolute top-2 right-1.5 size-2 rounded-full" style="background:var(--color-warn)" data-testid="section-alert" aria-hidden="true"></span>
