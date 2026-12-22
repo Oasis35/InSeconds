@@ -142,7 +142,7 @@ public static class EditHandMadePoolEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static async Task Post(
-        EditHandMadePool request, [NotBody] HandMadeEdit loaded, IChallengeStore store, IPoolAdditionStore additions, IReservedNames reservedNames, TimeProvider time,
+        EditHandMadePool request, [NotBody] HandMadeEdit loaded, IChallengeStore store, IPoolAdditionStore additions, IRefreshJournal journal, IReservedNames reservedNames, TimeProvider time,
         CancellationToken ct)
     {
         var playerId = loaded.Access.PlayerId;
@@ -151,6 +151,14 @@ public static class EditHandMadePoolEndpoint
         await additions.DeleteExceptAsync(playerId, challenge.PlaylistId, request.DeezerTrackIds, ct);
         foreach (var lookup in loaded.Lookups.OfType<PlaylistTrackLookup.Found>())
             additions.Add(PoolAddition.Create(playerId, challenge.PlaylistId, PoolAddition.KeyOf(lookup.Track.Artist, lookup.Track.Title), lookup.Track, now));
+        // Le journal de la playlist : les morceaux retirés et ajoutés par cette édition (rien si la liste ne change pas).
+        List<RefreshChangeEntry> edits =
+        [
+            .. loaded.Existing.Where(e => !request.DeezerTrackIds.Contains(e.DeezerTrackId)).Select(e => new RefreshChangeEntry(e.DeezerTrackId, e.Artist, e.Title, RefreshChangeKind.Removed)),
+            .. loaded.Lookups.OfType<PlaylistTrackLookup.Found>().DistinctBy(l => l.Track.DeezerTrackId).Select(l => new RefreshChangeEntry(l.Track.DeezerTrackId, l.Track.Artist, l.Track.Title, RefreshChangeKind.Added)),
+        ];
+        if (edits.Count > 0)
+            await journal.RecordAsync(new RefreshRunEntry(challenge.PlaylistId, RefreshScope.Pool, now, false, false, null, null, null, null, null, null, edits), ct);
         if (!string.IsNullOrWhiteSpace(request.Title))
         {
             var shown = request.Title.Trim();

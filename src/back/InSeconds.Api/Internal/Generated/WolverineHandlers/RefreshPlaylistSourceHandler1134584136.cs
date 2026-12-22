@@ -40,6 +40,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
+            var efRefreshJournal = new InSeconds.Api.Modules.Playlists.Persistence.EfRefreshJournal(inSecondsDbContext);
             var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, context, _substitutionAttempts, _loggerOfTrackSubstitutions);
             var efChallengeStore = new InSeconds.Api.Modules.Playlists.Persistence.EfChallengeStore(inSecondsDbContext);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
@@ -53,7 +54,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSourceHandler");
             
             // The actual message execution
-            await InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSourceHandler.Handle(refreshPlaylistSource, playlistSource, efPlaylistSourceStore, efPoolAdditionStore, efChallengeStore, trackSubstitutions, _playlistsRules, _playlistRefreshBacklog, _playlistsMetrics, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
+            await InSeconds.Api.Modules.Playlists.Application.RefreshPlaylistSourceHandler.Handle(refreshPlaylistSource, playlistSource, efPlaylistSourceStore, efPoolAdditionStore, efChallengeStore, trackSubstitutions, efRefreshJournal, _playlistsRules, _playlistRefreshBacklog, _playlistsMetrics, _timeProvider, _loggerForMessage, cancellation).ConfigureAwait(false);
         }
     }
 

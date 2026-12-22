@@ -1784,6 +1784,119 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.RefreshChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Artist")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("artist");
+
+                    b.Property<long>("DeezerTrackId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deezer_track_id");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.Property<long>("RunId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refresh_run_changes");
+
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("ix_refresh_run_changes_run_id");
+
+                    b.ToTable("refresh_run_changes", "playlists", t =>
+                        {
+                            t.HasCheckConstraint("ck_refresh_run_changes_kind", "kind IN (0, 1, 2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.RefreshRun", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("AnnouncedAfter")
+                        .HasColumnType("integer")
+                        .HasColumnName("announced_after");
+
+                    b.Property<int?>("AnnouncedBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("announced_before");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<bool>("Forced")
+                        .HasColumnType("boolean")
+                        .HasColumnName("forced");
+
+                    b.Property<bool>("Gone")
+                        .HasColumnType("boolean")
+                        .HasColumnName("gone");
+
+                    b.Property<int?>("PlayableAfter")
+                        .HasColumnType("integer")
+                        .HasColumnName("playable_after");
+
+                    b.Property<int?>("PlayableBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("playable_before");
+
+                    b.Property<long>("PlaylistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("playlist_id");
+
+                    b.Property<short>("Scope")
+                        .HasColumnType("smallint")
+                        .HasColumnName("scope");
+
+                    b.Property<int?>("SilentAfter")
+                        .HasColumnType("integer")
+                        .HasColumnName("silent_after");
+
+                    b.Property<int?>("SilentBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("silent_before");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refresh_runs");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_refresh_runs_at");
+
+                    b.HasIndex("PlaylistId", "At")
+                        .HasDatabaseName("ix_refresh_runs_playlist_id_at");
+
+                    b.ToTable("refresh_runs", "playlists", t =>
+                        {
+                            t.HasCheckConstraint("ck_refresh_runs_scope", "scope IN (0, 1)");
+                        });
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
                 {
                     b.Property<int>("Id")
@@ -2240,6 +2353,16 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_playlist_pool_additions_players_creator_id");
                 });
 
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.RefreshChange", b =>
+                {
+                    b.HasOne("InSeconds.Api.Modules.Playlists.Domain.RefreshRun", null)
+                        .WithMany("Changes")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_refresh_run_changes_refresh_runs_run_id");
+                });
+
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>
                 {
                     b.HasOne("InSeconds.Api.Modules.Players.Domain.Player", null)
@@ -2319,6 +2442,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.PlaySession", b =>
                 {
                     b.Navigation("Answers");
+                });
+
+            modelBuilder.Entity("InSeconds.Api.Modules.Playlists.Domain.RefreshRun", b =>
+                {
+                    b.Navigation("Changes");
                 });
 
             modelBuilder.Entity("InSeconds.Api.Modules.Social.Domain.Group", b =>

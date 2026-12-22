@@ -127,6 +127,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 
     public int PurgeAfterDays => options.CurrentValue.EffectivePurgeAfterDays;
 
+    /// <summary>Combien de jours le journal des vérifications d'une playlist est gardé (valeur fixe : un journal d'audit, pas un réglage du jeu).</summary>
+    public const int JournalRetentionDays = 180;
+
     public int MaxPlaylistTracksRead => options.CurrentValue.EffectiveMaxPlaylistTracksRead;
 
     /// <summary>Le délai après lequel une playlist est « à revérifier ».</summary>

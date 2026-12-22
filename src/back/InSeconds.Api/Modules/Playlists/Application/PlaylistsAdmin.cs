@@ -190,7 +190,7 @@ public static class RefreshAdminPlaylistEndpoint
             if (wantsSource)
             {
                 if (await sources.ForceClaimAsync(row.PlaylistId, now, notAfter, ct))
-                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Warm: row.Kind == "deezer", OriginReference: origin));
+                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Warm: row.Kind == "deezer", OriginReference: origin, Forced: true));
                 else
                 {
                     backlog.Release(reserved);
@@ -203,7 +203,7 @@ public static class RefreshAdminPlaylistEndpoint
                 // Tous les morceaux du pool, sans attendre qu'ils soient périmés.
                 var ids = await pool.ClaimPreviewChecksAsync(row.CreatorId, row.PlaylistId, now.AddMinutes(1), now, ct);
                 if (ids.Count > 0)
-                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Pool: new PoolPreviewCheck(row.CreatorId, ids, row.Kind == "spotify" ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.HandMade)));
+                    messages.Add(new RefreshPlaylistSource(row.PlaylistId, Pool: new PoolPreviewCheck(row.CreatorId, ids, row.Kind == "spotify" ? SubstitutionOrigin.SpotifyPlaylist : SubstitutionOrigin.HandMade), Forced: true));
             }
         }
         catch
