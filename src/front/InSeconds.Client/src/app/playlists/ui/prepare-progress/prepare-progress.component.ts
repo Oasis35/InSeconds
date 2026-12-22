@@ -15,7 +15,6 @@ import { TranslatePipe } from '@ngx-translate/core';
     <div class="w-full overflow-hidden rounded-full" style="height:6px;background:var(--bg-surface-2);border:1px solid var(--border-medium)" aria-hidden="true">
       <div class="h-full" style="background:var(--color-accent-3)" [style.width.%]="percent()"></div>
     </div>
-    <span class="text-sm" style="color:var(--text-muted)">{{ 'playlists.create.preparingWhy' | translate }}</span>
   `,
 })
 export class PrepareProgressComponent {
