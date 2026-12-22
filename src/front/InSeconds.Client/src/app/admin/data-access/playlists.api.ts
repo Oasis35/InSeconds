@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, PlaylistsClient,
+  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistsClient,
 } from '../../api/playlists/api.generated';
 import {
   AdminChangeKind, AdminChallengeTrack, AdminPlaylist, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
+import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
 /**
  * Adaptateur de l'écran Playlists de l'admin : seule porte vers le client généré de Playlists pour les routes admin (lecture seule). Rend des types
@@ -40,7 +41,8 @@ export class AdminPlaylistsApi {
   async find(id: number): Promise<AdminPlaylistDetail> {
     const detail: AdminPlaylistDetailResponse = await firstValueFrom(this.client.getAdminPlaylist(id));
     return { playlist: toPlaylist(detail.playlist), tracks: detail.tracks.map(toTrack), pool: detail.pool.map(toPoolTrack),
-      silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title })) : null, originUrl: detail.originUrl ?? null };
+      silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title })) : null, originUrl: detail.originUrl ?? null,
+      search: detail.search ? toSearch(detail.search) : null };
   }
 }
 
@@ -70,8 +72,13 @@ function toPlaylist(p: AdminPlaylistResponse): AdminPlaylist {
     nextCheckAt: p.nextCheckAt ? iso(p.nextCheckAt) : null,
     gone: p.gone,
     stale: p.stale,
+    searching: p.searching,
     problem: p.problem,
   };
+}
+
+function toSearch(s: AdminSilentSearchResponse): AdminSilentSearch {
+  return { replaced: s.replaced, withoutVersion: s.withoutVersion, left: s.left, state: s.state as AdminSearchState, since: s.since ? iso(s.since) : null };
 }
 
 function toTrack(t: AdminChallengeTrackResponse): AdminChallengeTrack {

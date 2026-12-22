@@ -21,7 +21,7 @@ public sealed class SubstitutionOptions
     public const int DefaultDurationToleranceSeconds = PlayableVersionFinder.DefaultDurationToleranceSeconds;
     public const int DefaultMaxPerBackgroundRun = 100;
     public const int DefaultBatchPauseSeconds = 2;
-    public const int MaxBatchPauseSeconds = 20;
+    public const int MaxBatchPauseSeconds = 8;
     /// <summary>730 jours (le maximum) tant qu'on mesure la robustesse des remplacements : on ne nettoie pas pour l'instant. À redescendre (90) une fois le système rodé.</summary>
     public const int DefaultDormantDays = 730;
 
@@ -37,7 +37,7 @@ public sealed class SubstitutionOptions
     [HotSetting(Group = "substitution", Min = 1, Effective = nameof(EffectiveMaxPerBackgroundRun))]
     public int MaxPerBackgroundRun { get; set; } = DefaultMaxPerBackgroundRun;
 
-    /// <summary>Pause entre deux lots de recherches, en secondes (de 0 à 20 : elle se prend dans le message du lot, qui doit finir en moins de 60 s), pour laisser passer le jeu sur le quota Deezer partagé.</summary>
+    /// <summary>Pause entre deux lots de recherches, en secondes (de 0 à 8 : elle se prend dans le message du lot, qui doit finir en moins de 60 s, soit 20 s de lot, 30 s au plus pour la recherche commencée juste avant, et cette pause), pour laisser passer le jeu sur le quota Deezer partagé.</summary>
     [HotSetting(Group = "substitution", Min = 0, Max = MaxBatchPauseSeconds, Effective = nameof(EffectiveBatchPauseSeconds))]
     public int BatchPauseSeconds { get; set; } = DefaultBatchPauseSeconds;
 
@@ -70,8 +70,11 @@ public sealed class SubstitutionAttempts(TimeProvider time)
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<long, DateTimeOffset> _none = new();
 
-    public bool RecentlyNone(long originalDeezerTrackId) =>
-        _none.TryGetValue(originalDeezerTrackId, out var at) && time.GetUtcNow() - at < Retention;
+    public bool RecentlyNone(long originalDeezerTrackId) => NoneAt(originalDeezerTrackId) is not null;
+
+    /// <summary>Quand ce titre a été cherché sans succès, s'il l'a été depuis moins de 24 h.</summary>
+    public DateTimeOffset? NoneAt(long originalDeezerTrackId) =>
+        _none.TryGetValue(originalDeezerTrackId, out var at) && time.GetUtcNow() - at < Retention ? at : null;
 
     public void NoteNone(long originalDeezerTrackId)
     {
@@ -104,21 +107,31 @@ public sealed record SubstitutionRunResult(int Resolved, int None, IReadOnlyList
 /// </summary>
 public sealed class SubstitutionResolver(
     IPlayableVersionFinder finder, ISubstitutionStore store, IOptionsMonitor<SubstitutionOptions> options, TimeProvider time, SubstitutionAttempts attempts,
-    ILogger<SubstitutionResolver> logger)
+    SubstitutionActivity activity, ILogger<SubstitutionResolver> logger)
 {
     /// <summary>
     /// La durée au-delà de laquelle un passage ne commence plus de recherche : Wolverine coupe un message à 60 s, et une seule recherche peut en prendre 30 (deux appels de 15 s au plus).
     /// </summary>
     public static readonly TimeSpan MaxRunDuration = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    /// Ceux de ces titres qui restent à chercher : ni remplacés, ni refusés, ni cherchés sans succès depuis moins de 24 h, ni eux-mêmes la version jouable d'un autre. La seule
+    /// définition : la file, la recherche et l'écran de l'admin s'en servent.
+    /// </summary>
+    public async Task<IReadOnlySet<long>> LeftAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct)
+    {
+        var known = await store.FindKnownOriginalsAsync(originalIds, ct);
+        var replacements = await store.FindActiveReplacementsAsync(originalIds, ct);
+        return originalIds.Where(id => !known.Contains(id) && !replacements.Contains(id) && !attempts.RecentlyNone(id)).ToHashSet();
+    }
+
     public async Task<SubstitutionRunResult> ResolveAsync(IReadOnlyList<SubstitutionRequest> allRequests, SubstitutionOrigin origin, int max, CancellationToken ct)
     {
         // Relu au moment de traiter : un titre mis en file puis remplacé ou refusé entre-temps n'est plus cherché (un refus n'est jamais contourné par
         // un autre remplaçant, et un même titre en file deux fois ne coûte qu'un appel).
         var distinct = allRequests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
-        var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var replacements = await store.FindActiveReplacementsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var requests = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !replacements.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).ToList();
+        var left = await LeftAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
+        var requests = distinct.Where(r => left.Contains(r.OriginalDeezerTrackId)).ToList();
         var tolerance = options.CurrentValue.EffectiveDurationToleranceSeconds;
         var started = time.GetTimestamp();
         int resolved = 0, none = 0, handled = 0;
@@ -153,6 +166,8 @@ public sealed class SubstitutionResolver(
                     CatalogueLog.SubstitutionsUnavailable(logger, resolved, none, unanswered.Count);
                     return new SubstitutionRunResult(resolved, none, unanswered, Unavailable: true);
             }
+
+            activity.Settled([request.OriginalDeezerTrackId]);
         }
 
         return new SubstitutionRunResult(resolved, none, [.. requests.Skip(handled)]);
@@ -161,9 +176,9 @@ public sealed class SubstitutionResolver(
 
 /// <summary>
 /// Le message qui cherche, en arrière-plan, une version jouable pour ces titres muets (file locale <c>Sequential</c>, durable : un redémarrage ne le perd pas). Il ne traite
-/// qu'un lot, le reste repart dans un nouveau message.
+/// qu'un lot, le reste repart dans un nouveau message. <paramref name="DeezerPlaylistId"/> : la playlist Deezer d'où ils viennent, s'il y en a une.
 /// </summary>
-public sealed record ResolveSubstitutions(IReadOnlyList<SubstitutionRequest> Requests, SubstitutionOrigin Origin);
+public sealed record ResolveSubstitutions(IReadOnlyList<SubstitutionRequest> Requests, SubstitutionOrigin Origin, long? DeezerPlaylistId = null);
 
 public static class ResolveSubstitutionsHandler
 {
@@ -178,23 +193,65 @@ public static class ResolveSubstitutionsHandler
     // Pas de transaction Wolverine : les recherches appellent Deezer (plusieurs secondes), chaque remplacement s'enregistre tout de suite par le store.
     [NonTransactional]
     public static async Task<ResolveSubstitutions?> Handle(
-        ResolveSubstitutions message, SubstitutionResolver resolver, IOptionsMonitor<SubstitutionOptions> options, CancellationToken ct)
+        ResolveSubstitutions message, SubstitutionResolver resolver, SubstitutionActivity activity, IEnumerable<IPlaylistSearchListener> listeners,
+        IOptionsMonitor<SubstitutionOptions> options, ILogger<ResolveSubstitutions> logger, CancellationToken ct)
     {
-        var settings = options.CurrentValue;
+        var titles = message.Requests.Select(r => r.OriginalDeezerTrackId).ToHashSet();
+        activity.Started(titles, message.DeezerPlaylistId);
+        try
+        {
+            return await RunAsync(message, titles, resolver, activity, listeners, options.CurrentValue, logger, ct);
+        }
+        catch (Exception)
+        {
+            // Le message part en file d'erreurs : plus personne ne cherche ces titres.
+            activity.Forget(titles);
+            throw;
+        }
+    }
+
+    private static async Task<ResolveSubstitutions?> RunAsync(
+        ResolveSubstitutions message, IReadOnlySet<long> titles, SubstitutionResolver resolver, SubstitutionActivity activity, IEnumerable<IPlaylistSearchListener> listeners,
+        SubstitutionOptions settings, ILogger logger, CancellationToken ct)
+    {
         var result = await resolver.ResolveAsync(message.Requests, message.Origin, settings.EffectiveMaxPerBackgroundRun, ct);
+        var rest = result.Rest.Select(r => r.OriginalDeezerTrackId).ToHashSet();
+        activity.Settled(titles.Except(rest));
         if (result.Unavailable || result.Left == 0)
+        {
+            activity.Abandoned(rest);
+            if (message.DeezerPlaylistId is { } playlistId)
+            {
+                foreach (var listener in listeners)
+                    await NotifyAsync(listener, playlistId, logger, ct);
+            }
+
             return null;
+        }
 
         if (settings.EffectiveBatchPauseSeconds > 0)
             await Task.Delay(TimeSpan.FromSeconds(settings.EffectiveBatchPauseSeconds), ct);
         return message with { Requests = result.Rest };
     }
+
+    /// <summary>La recherche est finie et enregistrée : un abonné qui échoue ne la fait pas passer pour ratée.</summary>
+    private static async Task NotifyAsync(IPlaylistSearchListener listener, long playlistId, ILogger logger, CancellationToken ct)
+    {
+        try
+        {
+            await listener.SearchEndedAsync(playlistId, ct);
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            CatalogueLog.SearchListenerFailed(logger, exception);
+        }
+    }
 }
 
 /// <summary>Le contrat <see cref="ITrackSubstitutions"/> : lecture de la table, mise en file de la recherche, refus d'un couple.</summary>
 public sealed class TrackSubstitutions(
-    ISubstitutionStore store, TimeProvider time, IMessageBus bus, SubstitutionAttempts attempts, SubstitutionResolver resolver, IOptionsMonitor<SubstitutionOptions> options,
-    ILogger<TrackSubstitutions> logger)
+    ISubstitutionStore store, TimeProvider time, IMessageBus bus, SubstitutionAttempts attempts, SubstitutionActivity activity, SubstitutionResolver resolver,
+    IOptionsMonitor<SubstitutionOptions> options, ILogger<TrackSubstitutions> logger)
     : ITrackSubstitutions
 {
     public async Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
@@ -218,22 +275,46 @@ public sealed class TrackSubstitutions(
             r => new SubstitutionInfo(r.OriginalDeezerTrackId, r.ReplacementDeezerTrackId, r.Kind, r.ReplacementArtist, r.ReplacementTitle, r.ReplacementAlbumId, r.ReplacementDurationSeconds));
     }
 
-    public async Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
+    public async Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(
+        IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct, long? deezerPlaylistId = null)
     {
         if (requests.Count == 0)
             return [];
 
         var distinct = requests.GroupBy(r => r.OriginalDeezerTrackId).Select(g => g.First()).ToList();
-        var known = await store.FindKnownOriginalsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var replacements = await store.FindActiveReplacementsAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
-        var todo = distinct.Where(r => !known.Contains(r.OriginalDeezerTrackId) && !replacements.Contains(r.OriginalDeezerTrackId) && !attempts.RecentlyNone(r.OriginalDeezerTrackId)).ToList();
+        var left = await resolver.LeftAsync([.. distinct.Select(r => r.OriginalDeezerTrackId)], ct);
+        var todo = distinct.Where(r => left.Contains(r.OriginalDeezerTrackId)).ToList();
         if (todo.Count == 0)
             return [];
 
         CatalogueLog.SubstitutionsQueued(logger, todo.Count, origin.ToString());
-        await bus.SendAsync(new ResolveSubstitutions(todo, origin));
+        // Noté avant l'envoi : la file peut traiter le message avant que cet appel ne rende la main.
+        activity.Queued(left, deezerPlaylistId);
+        await bus.SendAsync(new ResolveSubstitutions(todo, origin, deezerPlaylistId));
         return todo;
     }
+
+    public async Task<SubstitutionSearch> PeekSearchAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct)
+    {
+        var ids = originalDeezerTrackIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new SubstitutionSearch(0, 0, 0, SubstitutionSearchState.Done, null);
+
+        // L'état d'abord, la base ensuite, les remplacés en dernier : un titre est enregistré avant de quitter la file, donc une recherche qui finit pendant cette lecture se lit
+        // « en cours » ou « finie », jamais « à l'arrêt », et son titre jamais « sans solution ».
+        var (state, since) = activity.StateOf(ids);
+        var searchable = await resolver.LeftAsync(ids, ct);
+        var active = await store.FindActiveAsync(ids, ct);
+        var left = searchable.Except(active.Select(a => a.OriginalDeezerTrackId)).Count();
+        var withoutVersion = ids.Count - active.Count - left;
+        if (left > 0)
+            return new SubstitutionSearch(active.Count, withoutVersion, left, state, since);
+
+        var last = active.Select(a => (DateTimeOffset?)a.CreatedAt).Concat(ids.Select(attempts.NoneAt)).Max();
+        return new SubstitutionSearch(active.Count, withoutVersion, 0, SubstitutionSearchState.Done, last);
+    }
+
+    public SubstitutionsInProgress InProgress() => activity.InProgress();
 
     public async Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
     {

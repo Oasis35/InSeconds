@@ -8,7 +8,7 @@ describe('AdminPlaylistsApi', () => {
   const raw = {
     id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
     lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
-    silent: 1, replaced: 0, sentSilent: 0, checkedAt: new Date('2026-12-20T09:00:00Z'), nextCheckAt: undefined, gone: false, stale: false, problem: true,
+    silent: 1, replaced: 0, sentSilent: 0, checkedAt: new Date('2026-12-20T09:00:00Z'), nextCheckAt: undefined, gone: false, stale: false, searching: true, problem: true,
   };
 
   function create(): AdminPlaylistsApi {
@@ -23,7 +23,7 @@ describe('AdminPlaylistsApi', () => {
 
     expect(playlist).toMatchObject({
       id: 3, creatorPseudo: null, createdAt: '2026-12-01T10:00:00.000Z', lastPlayedAt: null, announced: null, playable: 10, silent: 1,
-      checkedAt: '2026-12-20T09:00:00.000Z', nextCheckAt: null, problem: true,
+      checkedAt: '2026-12-20T09:00:00.000Z', nextCheckAt: null, searching: true, problem: true,
     });
   });
 
@@ -39,6 +39,14 @@ describe('AdminPlaylistsApi', () => {
     expect(client.getAdminPlaylist).toHaveBeenCalledWith(3);
     expect(detail.tracks[0]).toMatchObject({ state: 'replaced', substitution: 'same_isrc', silentNotedAt: null });
     expect(detail.pool[0]).toMatchObject({ state: 'unknown', addedAt: '2026-12-03T10:00:00.000Z', checkedAt: null, replacementArtist: null });
+    expect(detail.search).toBeNull();
+  });
+
+  it('convertit l\'avancement de la recherche des muets', async () => {
+    const search = { replaced: 2, withoutVersion: 1, left: 4, state: 'running', since: new Date('2026-12-20T09:00:00Z') };
+    client.getAdminPlaylist.mockReturnValue(of({ playlist: raw, tracks: [], pool: [], search }));
+
+    expect((await create().find(3)).search).toEqual({ ...search, since: '2026-12-20T09:00:00.000Z' });
   });
 
   it('relance la vérification d\'une playlist', async () => {

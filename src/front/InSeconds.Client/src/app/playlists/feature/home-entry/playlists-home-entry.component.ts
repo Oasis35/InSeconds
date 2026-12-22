@@ -319,7 +319,7 @@ export class PlaylistsHomeEntryComponent {
       case 'cancelled':
         break;
       case 'ready':
-        // Un défi qui demande un choix avant de jouer (petite playlist, peu de morceaux retrouvés, très longue) : l'écran du défi prêt s'en charge.
+        // Un défi qui mérite un coup d'œil avant de jouer (petite playlist, ou très longue) : l'écran du défi prêt s'en charge.
         await this.router.navigate(['/playlists/new'], { state: { challenge: result.challenge } });
         break;
       default:

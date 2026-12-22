@@ -443,8 +443,12 @@ public class SpotifyPlaylistTests
                 ? new Dictionary<long, SubstitutionInfo> { [original] = new(original, replacement, InSeconds.Api.Modules.Catalogue.Contracts.SubstitutionKind.CloseVersion, "Artiste", "Version jouable", 7, 200) }
                 : new Dictionary<long, SubstitutionInfo>());
 
-        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) =>
+        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct, long? deezerPlaylistId = null) =>
             Task.FromResult<IReadOnlyList<SubstitutionRequest>>([.. requests]);
+
+        public Task<SubstitutionSearch> PeekSearchAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) => throw new NotSupportedException();
+
+        public SubstitutionsInProgress InProgress() => SubstitutionsInProgress.None;
 
         public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 
@@ -602,7 +606,7 @@ public class SpotifyPlaylistTests
         // Une recherche sur dix ne répond pas (sous les 20 % : la lecture est rendue, mais incomplète).
         var search = new FakeSearch(q => q.EndsWith("Titre 3", StringComparison.Ordinal) ? new SearchLookup.Unavailable() : AnswerAll(q));
         var first = await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
-        Assert.IsType<PlaylistReading.Found>(first);
+        Assert.True(Assert.IsType<PlaylistReading.Found>(first).Playlist.Partial);
         Assert.Empty(store.Rows);
 
         // La lecture suivante refait les recherches, au lieu de garder pour longtemps une liste amputée.

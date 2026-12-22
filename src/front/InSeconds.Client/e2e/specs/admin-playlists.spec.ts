@@ -8,7 +8,7 @@ import { AdminPage } from '../pages/admin.page';
 // L'écran « Playlists » de l'admin : un testeur crée un défi sur la playlist du faux Deezer, puis l'admin la retrouve (titre, déposant, compteurs), ouvre sa fiche,
 // lit son historique (deux lignes fictives, semées par `/api/e2e/seed-playlist-journal`) et tente une vérification (refusée : la playlist vient d'être lue).
 // Les titres muets (le faux Deezer n'en a pas : la réponse de la fiche est complétée par le test) se paginent et s'exportent sur ordinateur, et ont leur écran sur
-// téléphone.
+// téléphone ; la recherche de leurs versions jouables avance sous les yeux de l'admin, sans un clic.
 
 const PLAYLIST_LINK = 'https://www.deezer.com/fr/playlist/424242';
 const PLAYLIST_ID = 424242;
@@ -121,5 +121,42 @@ test.describe('Admin - playlists', () => {
     await page.goBack();
     await expect(page.getByTestId('admin-detail')).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/playlists$/);
+  });
+
+  test('la synchronisation des muets : la fiche se relit seule jusqu\'à la fin de la recherche', async ({ page, api }) => {
+    await createPlaylist(page, api);
+    // Le faux Deezer n'a pas de muet : la recherche de la fiche est jouée par le test, une étape à chaque lecture.
+    const since = new Date(Date.now() - 40_000).toISOString();
+    const steps = [
+      { replaced: 1, withoutVersion: 1, left: 4, state: 'running', since },
+      { replaced: 3, withoutVersion: 1, left: 2, state: 'running', since },
+      { replaced: 4, withoutVersion: 2, left: 0, state: 'done', since },
+    ];
+    let reads = 0;
+    await page.route(/\/api\/admin\/playlists\/\d+$/, async route => {
+      const search = steps[Math.min(reads++, steps.length - 1)];
+      const response = await route.fetch();
+      const body = await response.json();
+      const playlist = { ...body.playlist, silent: search.withoutVersion + search.left, searching: search.state === 'running', problem: search.state === 'done' };
+      await route.fulfill({ response, json: { ...body, playlist, search } });
+    });
+
+    const admin = new AdminPage(page);
+    await admin.login();
+    await admin.clickTab('Playlists');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('open-playlist').click();
+
+    await expect(page.getByTestId('sync-state')).toHaveText('En cours');
+    await expect(page.getByTestId('sync-counts')).toHaveText('1 remplacés · 1 sans solution · 4 restent');
+    await expect(page.getByTestId('sync-note')).toContainText('Lancée il y a');
+    // Sans un clic : la fiche avance, puis finit.
+    await expect(page.getByTestId('sync-counts')).toHaveText('3 remplacés · 1 sans solution · 2 restent', { timeout: 10_000 });
+    await expect(page.getByTestId('sync-state')).toHaveText('Terminée', { timeout: 10_000 });
+
+    // La ligne de la liste a suivi la fiche.
+    await page.goBack();
+    await expect(page.getByTestId('admin-detail')).toHaveCount(0);
+    await expect(page.getByTestId('admin-playlist')).toContainText('2 muets sans solution');
   });
 });
