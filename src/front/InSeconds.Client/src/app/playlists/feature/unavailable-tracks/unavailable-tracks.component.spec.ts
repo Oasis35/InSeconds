@@ -70,13 +70,14 @@ describe('UnavailableTracksComponent', () => {
     const { all, settle, searches } = await render({ tracks: lost, announcedTracks: 80, sourceCapped: false });
     expect(all('unavailable-row')).toHaveLength(2);
     expect(all('unavailable-find')).toHaveLength(1);
+    expect(all('unavailable-count')[0].textContent).toContain('playlists.unavailable.lostMany');
 
     all('lost-find')[1].click();
     await settle();
 
     expect(searches).toEqual([{ code: 'ABCD2345', lost: { artist: 'Artiste 1', title: 'Titre 1' } }]);
     expect(all('unavailable-row')).toHaveLength(1);
-    expect(all('unavailable-count')[0].textContent).toContain('playlists.unavailable.one');
+    expect(all('unavailable-count')[0].textContent).toContain('playlists.unavailable.lostOne');
   });
 
   it('retrouver un titre ne fait pas disparaître les autres quand on repasse sous 10 %', async () => {

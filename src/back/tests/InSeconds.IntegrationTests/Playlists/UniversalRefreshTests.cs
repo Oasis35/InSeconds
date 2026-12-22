@@ -100,6 +100,23 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Piege16_UneConversionPartielle_NeDonnePasSesCompteurs_EtEstRefaiteALaVerification()
+    {
+        var alice = await NewTesterAsync("Alice");
+        var whole = (PlaylistReading.Found)ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
+        _source.Reading = new PlaylistReading.Found(whole.Playlist with { Partial = true });
+        _source.Check = new PlaylistCheck.Found(10, "aaa");
+        Assert.Equal(System.Net.HttpStatusCode.OK, (await CreateAsync(alice, SpotifyLink)).StatusCode);
+        Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE playable_tracks IS NULL AND silent_tracks IS NULL"));
+
+        // Deezer répond de nouveau : la même page est reconvertie, bien qu'inchangée.
+        _source.Reading = whole;
+        _game.Time.Advance(TimeSpan.FromMinutes(20));
+        await MineAsync(alice);
+        await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE playable_tracks = 8 AND silent_tracks = 2").GetAwaiter().GetResult() == 1);
+    }
+
+    [Fact]
     public async Task UnePanneDeSpotify_NeChangeRien_Piege16()
     {
         var alice = await NewTesterAsync("Alice");

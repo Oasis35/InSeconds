@@ -2141,12 +2141,14 @@
     "back": "Retour au jeu"
   },
   "playlists": {
-    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.", "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."},
+    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres disponibles sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps.", "capped": "Spotify ne nous laisse lire que les 100 premiers morceaux d'une playlist."},
     "unavailable": {
       "many": "{{ count }} titres de ta playlist ne sont pas disponibles : ils ne sortiront pas dans le jeu.",
       "one": "1 titre de ta playlist n'est pas disponible : il ne sortira pas dans le jeu.",
-      "why": "Pas d'extrait chez Deezer, et aucune autre version trouvée.",
-      "find": "Tu peux en chercher une toi-même : elle rejoindra tes prochains tirages.",
+      "lostMany": "{{ count }} titres de ta playlist sont introuvables chez Deezer : ils ne sortiront pas dans le jeu.",
+      "lostOne": "1 titre de ta playlist est introuvable chez Deezer : il ne sortira pas dans le jeu.",
+      "why": "Pas d'extrait chez Deezer, et pas d'autre version trouvée pour l'instant.",
+      "find": "Tu peux chercher une autre version toi-même : elle rejoindra tes prochains tirages.",
       "more": "+ {{ count }} autres",
       "moreOne": "+ 1 autre"
     },

@@ -606,7 +606,7 @@ public class SpotifyPlaylistTests
         // Une recherche sur dix ne répond pas (sous les 20 % : la lecture est rendue, mais incomplète).
         var search = new FakeSearch(q => q.EndsWith("Titre 3", StringComparison.Ordinal) ? new SearchLookup.Unavailable() : AnswerAll(q));
         var first = await CachedSource(Playlist(10), search, store, out _).ReadAsync(Id, 100, CancellationToken.None);
-        Assert.IsType<PlaylistReading.Found>(first);
+        Assert.True(Assert.IsType<PlaylistReading.Found>(first).Playlist.Partial);
         Assert.Empty(store.Rows);
 
         // La lecture suivante refait les recherches, au lieu de garder pour longtemps une liste amputée.
