@@ -29,6 +29,7 @@ public static class PlaylistsModule
         // Les vérifications de playlists en attente, comptées dans toute l'API (plafonnées par Playlists:RefreshQueueMax).
         services.AddSingleton<PlaylistRefreshBacklog>();
         services.AddSingleton<PlaylistsMetrics>();
+        services.AddExceptionHandler<PlaylistReportFailedExceptionHandler>();
         services.AddHostedService<Infrastructure.Observability.EagerSingleton<PlaylistsMetrics>>();
         services.AddScoped<IPlaylistAdminQueries, EfPlaylistAdminQueries>();
         services.AddScoped<IPlaySessionStore, EfPlaySessionStore>();
