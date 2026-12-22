@@ -1,6 +1,8 @@
 using FluentValidation;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
+using ITrackMetadataSource = InSeconds.Deezer.ITrackMetadataSource;
+using TrackMetadataLookup = InSeconds.Deezer.TrackMetadataLookup;
 using PlayableVersionFinder = InSeconds.Deezer.PlayableVersionFinder;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine;
@@ -160,5 +162,72 @@ public static class RestoreSubstitutionEndpoint
     {
         if (loaded.Row!.Status == SubstitutionStatus.Rejected)
             await review.RestoreAsync(loaded.Row.Id, time.GetUtcNow(), ct);
+    }
+}
+
+/// <summary>Le remplaçant que l'admin a choisi : son identifiant Deezer (un résultat de la recherche, avec un extrait).</summary>
+public sealed record ReplaceSubstitution(long DeezerTrackId);
+
+public sealed class ReplaceSubstitutionValidator : AbstractValidator<ReplaceSubstitution>
+{
+    public ReplaceSubstitutionValidator() => RuleFor(x => x.DeezerTrackId).GreaterThan(0);
+}
+
+/// <summary>La ligne à changer, si l'original a déjà un autre remplacement actif (un refus qu'on voudrait remplacer sous un autre), et ce que Deezer dit du remplaçant choisi.</summary>
+public sealed record SubstitutionReplaceLoaded(DeezerSubstitution? Row, bool OriginalTaken, TrackMetadataLookup? Lookup);
+
+public static class ReplaceSubstitutionEndpoint
+{
+    public static async Task<SubstitutionReplaceLoaded> LoadAsync(
+        long id, ReplaceSubstitution request, ISubstitutionReview review, ISubstitutionStore store, ITrackMetadataSource deezer, CancellationToken ct)
+    {
+        var row = await review.FindAsync(id, ct);
+        if (row is null)
+            return new SubstitutionReplaceLoaded(null, false, null);
+
+        var taken = row.Status == SubstitutionStatus.Rejected && (await store.FindActiveAsync([row.OriginalDeezerTrackId], ct)).Count > 0;
+        if (taken)
+            return new SubstitutionReplaceLoaded(row, true, null);
+
+        // Le titre muet lui-même n'est jamais son propre remplaçant : on n'appelle pas Deezer pour le savoir.
+        if (request.DeezerTrackId == row.OriginalDeezerTrackId)
+            return new SubstitutionReplaceLoaded(row, false, new TrackMetadataLookup.NotFound());
+
+        return new SubstitutionReplaceLoaded(row, false, await deezer.GetTrackAsync(request.DeezerTrackId, ct));
+    }
+
+    public static ProblemDetails Validate(SubstitutionReplaceLoaded loaded) => loaded switch
+    {
+        { Row: null } => CatalogueProblems.SubstitutionNotFound(),
+        { OriginalTaken: true } => CatalogueProblems.SubstitutionOriginalTaken(),
+        { Lookup: TrackMetadataLookup.Unavailable } => CatalogueProblems.DeezerUnavailable(),
+        { Lookup: TrackMetadataLookup.Found { Track.PreviewUrl: { Length: > 0 } } } => WolverineContinue.NoProblems,
+        _ => CatalogueProblems.SubstitutionReplacementUnplayable(),
+    };
+
+    /// <summary>
+    /// <c>PUT /api/admin/catalogue/substitutions/{id}/replace</c> : « Changer », l'admin choisit lui-même le remplaçant (un résultat de la recherche Deezer qui a un extrait), 204.
+    /// L'ancienne ligne est refusée, la nouvelle devient le remplacement actif de l'original, relue et verrouillée (choisie à la main, piège 61) ; un refus se change aussi. 404 si la
+    /// ligne n'existe pas, 409 <c>catalogue.substitution_original_taken</c> si l'original a déjà un autre remplacement actif (cas d'un refus), 422
+    /// <c>catalogue.substitution_replacement_unplayable</c> si Deezer n'a pas d'extrait pour ce titre, 503 si Deezer ne répond pas.
+    /// </summary>
+    [WolverinePut("/api/admin/catalogue/substitutions/{id}/replace", OperationId = "replaceSubstitution")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    [EmptyResponse]
+    public static Task Put(ReplaceSubstitution request, [NotBody] SubstitutionReplaceLoaded loaded, ISubstitutionReview review, TimeProvider time, CancellationToken ct)
+    {
+        var row = loaded.Row!;
+        var found = ((TrackMetadataLookup.Found)loaded.Lookup!).Track;
+        var sameRecording = row.Isrc is not null && string.Equals(row.Isrc, found.Isrc, StringComparison.OrdinalIgnoreCase);
+        var reasons = PlayableVersionFinder.Reasons(row.OriginalArtist, row.OriginalTitle, row.OriginalDurationSeconds, found.Artist, found.Title, found.DurationSeconds);
+        var chosen = DeezerSubstitution.Create(
+            row.OriginalDeezerTrackId, row.OriginalArtist, row.OriginalTitle, row.OriginalDurationSeconds,
+            found.DeezerTrackId, found.Artist, found.Title, found.AlbumId, found.DurationSeconds,
+            sameRecording ? found.Isrc : null, sameRecording ? Contracts.SubstitutionKind.SameIsrc : Contracts.SubstitutionKind.CloseVersion, row.Origin, time.GetUtcNow(),
+            matchReasons: string.Join(',', reasons));
+        return review.ChooseAsync(row, chosen, time.GetUtcNow(), ct);
     }
 }

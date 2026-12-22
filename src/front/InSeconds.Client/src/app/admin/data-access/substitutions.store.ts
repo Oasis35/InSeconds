@@ -94,6 +94,22 @@ export const AdminSubstitutionsStore = signalStore(
       confirm: (id: number) => act(id, i => api.confirm(i)),
       reject: (id: number) => act(id, i => api.reject(i)),
       restore: (id: number) => act(id, i => api.restore(i)),
+      /**
+       * « Changer » : pose le remplaçant choisi à la main, puis relit la liste. Rend l'erreur à afficher dans la fenêtre (extrait absent, Deezer sans réponse, titre déjà
+       * remplacé), ou `null`.
+       */
+      async replace(id: number, deezerTrackId: number): Promise<AppError | null> {
+        patchState(store, { actingId: id, actionError: null });
+        try {
+          await api.replace(id, deezerTrackId);
+        } catch (error) {
+          patchState(store, { actingId: null });
+          return toAppError(error);
+        }
+        patchState(store, { actingId: null });
+        await read();
+        return null;
+      },
       dismissError: () => patchState(store, { actionError: null }),
       cancelPendingRead(): void {
         if (timer !== null) { clearTimeout(timer); timer = null; }

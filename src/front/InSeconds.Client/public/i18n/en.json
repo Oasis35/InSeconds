@@ -73,6 +73,7 @@
       "substitution_not_found": "This replacement no longer exists: reload the list.",
       "substitution_not_active": "This replacement is already rejected: reload the list.",
       "substitution_original_taken": "This track already has another replacement: reject it first.",
+      "substitution_replacement_unplayable": "Deezer has no preview for this version: pick another one.",
       "playlist_invalid": "Paste a Deezer playlist link (deezer.com/…/playlist/… or a link.deezer.com/s/… share link) or its id.",
       "playlist_not_found": "This playlist can't be found on Deezer.",
       "playlist_already_followed": "This playlist is already followed.",
@@ -598,6 +599,16 @@
       "cancel": "Cancel",
       "rejectTitle": "Reject this replacement?",
       "rejectBody": "\"{{ artist }} · {{ title }}\" has no preview again for the next draws. This replacement will never be proposed again.",
+      "change": {
+        "button": "Change",
+        "title": "Pick the replacement",
+        "search": "Search on Deezer",
+        "searchButton": "Search",
+        "loading": "Searching on Deezer…",
+        "searchError": "The Deezer search failed: try again.",
+        "empty": "No version with a preview for this search: refine it.",
+        "choose": "Choose"
+      },
       "pages": "Pages",
       "previous": "Previous",
       "next": "Next"

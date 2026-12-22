@@ -67,20 +67,21 @@ export type SubstitutionPlayState = 'idle' | 'loading' | 'playing' | 'failed';
           {{ 'admin.substitutions.reason.' + reason | translate }}
         </span>
       }
-      @if (substitution().decision === 'confirmed') {
+      @if (substitution().rejected) {
+        <span data-testid="substitution-rejected" class="inline-flex items-center h-6 px-2 rounded-full" style="border:1px solid var(--color-fail);color:var(--color-fail)">{{ 'admin.substitutions.rejected' | translate }}</span>
+      } @else if (substitution().decision === 'confirmed') {
         <span data-testid="substitution-reviewed" class="inline-flex items-center h-6 px-2 rounded-full" style="border:1px solid var(--color-success);color:var(--color-success)">{{ 'admin.substitutions.reviewed' | translate }}</span>
       } @else if (substitution().decision === 'chosen') {
         <span data-testid="substitution-chosen" class="inline-flex items-center h-6 px-2 rounded-full" style="border:1px solid var(--color-success);color:var(--color-success)">{{ 'admin.substitutions.chosen' | translate }}</span>
-      }
-      @if (substitution().rejected) {
-        <span data-testid="substitution-rejected" class="inline-flex items-center h-6 px-2 rounded-full" style="border:1px solid var(--color-fail);color:var(--color-fail)">{{ 'admin.substitutions.rejected' | translate }}</span>
       }
     </div>
 
     <div class="flex flex-wrap items-center gap-2 pt-2">
       @if (substitution().rejected) {
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-substitution" [disabled]="busy()" (click)="changeRequested.emit(substitution())">{{ 'admin.substitutions.change.button' | translate }}</button>
         <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="restore-substitution" [disabled]="busy()" (click)="restore.emit(substitution())">{{ 'admin.substitutions.restore' | translate }}</button>
       } @else {
+        <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-substitution" [disabled]="busy()" (click)="changeRequested.emit(substitution())">{{ 'admin.substitutions.change.button' | translate }}</button>
         @if (substitution().decision === 'unreviewed') {
           <button type="button" appButton variant="secondary" size="sm" class="min-h-11 lg:min-h-8" data-testid="confirm-substitution" [disabled]="busy()" (click)="confirm.emit(substitution())">{{ 'admin.substitutions.confirm' | translate }}</button>
         }
@@ -99,6 +100,7 @@ export class SubstitutionCardComponent {
   readonly confirm = output<AdminSubstitution>();
   readonly reject = output<AdminSubstitution>();
   readonly restore = output<AdminSubstitution>();
+  readonly changeRequested = output<AdminSubstitution>();
 
   protected readonly close = computed(() => this.substitution().kind === 'close_version');
   protected readonly sign = computed(() => gapSign(this.substitution().gapSeconds ?? 0));

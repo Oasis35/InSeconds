@@ -19,13 +19,13 @@ describe('SubstitutionsPage', () => {
 
   let api: FakeAdminSubstitutionsApi;
   let catalogue: FakeCatalogueApi;
-  let modal: { confirm: ReturnType<typeof vi.fn> };
+  let modal: { confirm: ReturnType<typeof vi.fn>; open: ReturnType<typeof vi.fn> };
 
   async function render(options: { items?: AdminSubstitution[]; api?: Partial<FakeAdminSubstitutionsApi>; counts?: Partial<ReturnType<typeof substitutionPage>['counts']> } = {}) {
     const items = options.items ?? [close, same];
     api = fakeAdminSubstitutionsApi({ list: vi.fn(async () => substitutionPage(items, { counts: { toReview: items.length, reviewed: 3, rejected: 0, chosen: 0, closeVersions: 1, ...options.counts } })), ...options.api });
     catalogue = fakeCatalogueApi({ findPreviewUrl: vi.fn(async () => 'https://cdn.example/preview.mp3') });
-    modal = { confirm: vi.fn(async () => true) };
+    modal = { confirm: vi.fn(async () => true), open: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideAdminSubstitutionsApiFake(api), provideCatalogueApiFake(catalogue),
@@ -171,6 +171,18 @@ describe('SubstitutionsPage', () => {
 
     expect(player.playing()).toBe(false);
     expect(player.key()).toBeNull();
+  });
+
+  it('« Changer » ouvre la fenêtre centrée avec la ligne, et coupe le son', async () => {
+    const { click, player } = await render();
+    await click('[data-testid="listen-substitution"]');
+    modal.open = vi.fn();
+
+    await click('[data-testid="change-substitution"]');
+
+    expect(modal.open).toHaveBeenCalledTimes(1);
+    expect(modal.open.mock.calls[0][1]).toMatchObject({ data: expect.objectContaining({ id: 1 }) });
+    expect(player.playing()).toBe(false);
   });
 
   it('un refus annulé ne change rien', async () => {

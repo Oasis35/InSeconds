@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AudioPreviewPlayer } from '../../../core/audio-preview/audio-preview.player';
 import { errorMessageKey } from '../../../core/errors/error-messages';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { ChangeSubstitutionDialog } from './change-substitution/change-substitution.dialog';
 import { CatalogueApi } from '../../data-access/catalogue.api';
 import { AdminSubstitutionsStore } from '../../data-access/substitutions.store';
 import { AdminSubstitution, SubstitutionView } from '../../domain/admin-substitution';
@@ -11,6 +12,9 @@ import { CountChipComponent } from '../../ui/count-chip/count-chip.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { SubstitutionCardComponent, SubstitutionPlayState } from '../../ui/substitutions/substitution-card/substitution-card.component';
+
+/** Largeur de la fenêtre « Changer », centrée sur l'écran. */
+const DIALOG_MAX_WIDTH = '30rem';
 
 /**
  * `/admin/remplacements` : la revue des remplacements automatiques (un titre sans extrait remplacé par une version jouable). Les compteurs d'en-tête sont des
@@ -79,7 +83,7 @@ import { SubstitutionCardComponent, SubstitutionPlayState } from '../../ui/subst
           <ul class="flex flex-col" data-testid="substitutions-list" [attr.aria-busy]="!store.isFulfilled()">
             @for (item of store.items(); track item.id) {
               <li appSubstitutionCard [substitution]="item" [playState]="playStateOf(item)" [busy]="store.actingId() !== null"
-                (listen)="listen($event)" (confirm)="store.confirm($event.id)" (reject)="reject($event)" (restore)="store.restore($event.id)"></li>
+                (listen)="listen($event)" (changeRequested)="change($event)" (confirm)="store.confirm($event.id)" (reject)="reject($event)" (restore)="store.restore($event.id)"></li>
             }
           </ul>
           @if (store.pageCount() > 1) {
@@ -105,6 +109,7 @@ export class SubstitutionsPage {
   private readonly catalogue = inject(CatalogueApi);
   private readonly modal = inject(ModalService);
   private readonly translate = inject(TranslateService);
+  private readonly injector = inject(Injector);
 
   protected readonly views: readonly SubstitutionView[] = ['toReview', 'reviewed', 'rejected', 'chosen'];
   /** La vue allumée : aucune pendant l'échantillon, qui n'est pas une vue. */
@@ -154,6 +159,12 @@ export class SubstitutionsPage {
       this.player.stop();
       this.failedId.set(item.id);
     }
+  }
+
+  /** « Changer » : la fenêtre centrée où l'admin choisit lui-même le remplaçant (le lecteur et le store de la page lui sont fournis par l'injecteur). */
+  protected change(item: AdminSubstitution): void {
+    this.player.stop();
+    this.modal.open(ChangeSubstitutionDialog, { data: item, maxWidth: DIALOG_MAX_WIDTH, injector: this.injector });
   }
 
   /** Refuse après confirmation : le titre redevient muet pour les prochains tirages, et le couple n'est plus jamais reproposé. */

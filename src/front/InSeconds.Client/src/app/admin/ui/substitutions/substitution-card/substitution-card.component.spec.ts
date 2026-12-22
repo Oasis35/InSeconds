@@ -6,7 +6,7 @@ import { SubstitutionCardComponent, SubstitutionPlayState } from './substitution
 
 @Component({
   imports: [SubstitutionCardComponent],
-  template: `<ul><li appSubstitutionCard [substitution]="item()" [playState]="play()" (listen)="events.push('listen')" (confirm)="events.push('confirm')" (reject)="events.push('reject')" (restore)="events.push('restore')"></li></ul>`,
+  template: `<ul><li appSubstitutionCard [substitution]="item()" [playState]="play()" (listen)="events.push('listen')" (confirm)="events.push('confirm')" (reject)="events.push('reject')" (restore)="events.push('restore')" (changeRequested)="events.push('change')"></li></ul>`,
 })
 class HostComponent {
   readonly item = signal(substitution());
@@ -40,7 +40,9 @@ describe('SubstitutionCardComponent', () => {
     (el.querySelector('[data-testid="reject-substitution"]') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(host.events).toEqual(['listen', 'confirm', 'reject']);
+    (el.querySelector('[data-testid="change-substitution"]') as HTMLButtonElement).click();
+
+    expect(host.events).toEqual(['listen', 'confirm', 'reject', 'change']);
   });
 
   it('une ligne relue n\'offre plus « c\'est bon », un refus offre « rétablir »', () => {
@@ -55,6 +57,16 @@ describe('SubstitutionCardComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="restore-substitution"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="reject-substitution"]')).toBeNull();
+  });
+
+  it('une ligne refusée qui était choisie ne montre que « refusé »', () => {
+    const { fixture, host, el } = create();
+
+    host.item.set(substitution({ rejected: true, decision: 'chosen' }));
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="substitution-rejected"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="substitution-chosen"]')).toBeNull();
   });
 
   it('le bouton ▶ suit l\'état de lecture', () => {

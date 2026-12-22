@@ -182,10 +182,112 @@ public class SubstitutionReviewTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(0, await _app.Api.ScalarAsync<int>($"SELECT decision::int FROM catalogue.deezer_substitutions WHERE id = {id}"));
     }
 
+    private async Task<HttpResponseMessage> ReplaceAsync(long id, long deezerTrackId) =>
+        await _app.Admin().PutAsJsonAsync($"/api/admin/catalogue/substitutions/{id}/replace", new ReplaceSubstitution(deezerTrackId), Ct);
+
+    [Fact]
+    public async Task Changer_RefuseLAncienneLigne_EtPoseLeRemplacantChoisi_RelEtVerrouille()
+    {
+        await SeedAsync();
+        var id = await IdOfAsync(2);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ReplaceAsync(id, 2002)).StatusCode);
+
+        Assert.Equal(1, await _app.Api.ScalarAsync<int>($"SELECT status::int FROM catalogue.deezer_substitutions WHERE id = {id}"));
+        Assert.Equal(2002, await _app.Api.ScalarAsync<long>("SELECT replacement_deezer_track_id FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2 AND status = 0"));
+        Assert.Equal(2, await _app.Api.ScalarAsync<int>("SELECT decision::int FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2 AND status = 0"));
+        Assert.Equal(["2"], Originals(await ListAsync("?view=chosen")));
+    }
+
+    [Fact]
+    public async Task Changer_PoseUneVersionProche_SansIsrcHerite_EtUnIdentifiantNul_EstUn400()
+    {
+        await SeedAsync();
+        var first = await IdOfAsync(1);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ReplaceAsync(first, 2002)).StatusCode);
+
+        Assert.Equal(2, await _app.Api.ScalarAsync<int>("SELECT kind::int FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 1 AND status = 0"));
+        Assert.True(await _app.Api.ScalarAsync<bool>("SELECT isrc IS NULL FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 1 AND status = 0"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await ReplaceAsync(first, 0)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Changer_VersUnTitreSansExtrait_EstRefuse_EtRienNeBouge()
+    {
+        await SeedAsync();
+        var id = await IdOfAsync(2);
+
+        await AssertProblemAsync(await ReplaceAsync(id, 9_000_000_001L), HttpStatusCode.UnprocessableEntity, "catalogue.substitution_replacement_unplayable");
+
+        Assert.Equal(0, await _app.Api.ScalarAsync<int>($"SELECT status::int FROM catalogue.deezer_substitutions WHERE id = {id}"));
+    }
+
+    [Fact]
+    public async Task Changer_VersLeTitreMuetLuiMeme_OuUnIdentifiantInconnu_EstRefuse()
+    {
+        await SeedAsync();
+        var id = await IdOfAsync(2);
+
+        await AssertProblemAsync(await ReplaceAsync(id, 2), HttpStatusCode.UnprocessableEntity, "catalogue.substitution_replacement_unplayable");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await ReplaceAsync(id, 8_000_000_001L)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Piege16_Changer_DeezerSansReponse_EstUn503_EtLaLigneResteActive()
+    {
+        await SeedAsync();
+        var id = await IdOfAsync(2);
+
+        await AssertProblemAsync(await ReplaceAsync(id, 7_000_000_001L), HttpStatusCode.ServiceUnavailable, "catalogue.deezer_unavailable");
+
+        Assert.Equal(0, await _app.Api.ScalarAsync<int>($"SELECT status::int FROM catalogue.deezer_substitutions WHERE id = {id}"));
+    }
+
+    [Fact]
+    public async Task Changer_LeMemeRemplacant_NeFaitQueLeVerrouiller()
+    {
+        await SeedAsync();
+        var id = await IdOfAsync(2);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ReplaceAsync(id, 12)).StatusCode);
+
+        Assert.Equal(1, await _app.Api.ScalarAsync<int>("SELECT count(*)::int FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2"));
+        Assert.Equal(2, await _app.Api.ScalarAsync<int>($"SELECT decision::int FROM catalogue.deezer_substitutions WHERE id = {id}"));
+    }
+
+    [Fact]
+    public async Task Changer_UnRefus_PoseUnNouveauRemplacant_SaufSiLOriginalEnAdejaUnActif()
+    {
+        await SeedAsync();
+        var refused = await IdOfAsync(5);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ReplaceAsync(refused, 3003)).StatusCode);
+        Assert.Equal(3003, await _app.Api.ScalarAsync<long>("SELECT replacement_deezer_track_id FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 5 AND status = 0"));
+
+        // L'ancien refus reste refusé ; un second « Changer » sur lui est refusé tant que l'original a un actif.
+        await AssertProblemAsync(await ReplaceAsync(refused, 3004), HttpStatusCode.Conflict, "catalogue.substitution_original_taken");
+    }
+
+    [Fact]
+    public async Task Changer_VersUnCoupleDejaRefuse_LeRetablitSansLeDoubler()
+    {
+        await SeedAsync();
+        var id = await IdOfAsync(2);
+        await ReplaceAsync(id, 2002);
+        var second = await _app.Api.ScalarAsync<long>("SELECT id FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2 AND status = 0");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ReplaceAsync(second, 12)).StatusCode);
+
+        Assert.Equal(2, await _app.Api.ScalarAsync<int>("SELECT count(*)::int FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2"));
+        Assert.Equal(12, await _app.Api.ScalarAsync<long>("SELECT replacement_deezer_track_id FROM catalogue.deezer_substitutions WHERE original_deezer_track_id = 2 AND status = 0"));
+    }
+
     [Fact]
     public async Task UneLigneInconnue_Est404_EtUnAnonymeEst401()
     {
         await AssertProblemAsync(await _app.Admin().PutAsync("/api/admin/catalogue/substitutions/999999/confirm", null, Ct), HttpStatusCode.NotFound, "catalogue.substitution_not_found");
+        await AssertProblemAsync(await ReplaceAsync(999999, 2002), HttpStatusCode.NotFound, "catalogue.substitution_not_found");
         Assert.Equal(HttpStatusCode.Unauthorized, (await _app.Api.CreateClient().GetAsync("/api/admin/catalogue/substitutions", Ct)).StatusCode);
     }
 

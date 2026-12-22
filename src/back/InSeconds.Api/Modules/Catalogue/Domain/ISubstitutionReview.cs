@@ -46,6 +46,13 @@ public interface ISubstitutionReview
     /// <summary>Refuse la ligne active : l'original redevient muet, le couple n'est jamais reproposé. Rend faux si la ligne n'est pas active.</summary>
     Task<bool> RejectAsync(long id, DateTimeOffset now, CancellationToken ct);
 
+    /// <summary>
+    /// « Changer » : l'admin choisit lui-même le remplaçant. La ligne <paramref name="current"/> est refusée si elle est active, puis <paramref name="chosen"/> devient le remplacement actif de
+    /// l'original, relu et verrouillé comme choisi à la main (un couple déjà connu, refusé compris, est rétabli plutôt que doublé). Le refus et la pose sont atomiques par la transaction de la
+    /// route. Rend faux, sans rien changer, si la ligne active vient d'être décidée par un autre admin.
+    /// </summary>
+    Task<bool> ChooseAsync(DeezerSubstitution current, DeezerSubstitution chosen, DateTimeOffset now, CancellationToken ct);
+
     /// <summary>Rétablit un refus (la ligne redevient active, à relire), sauf si l'original a déjà un autre remplacement actif. Rend faux dans ce cas.</summary>
     Task<bool> RestoreAsync(long id, DateTimeOffset now, CancellationToken ct);
 }

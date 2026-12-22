@@ -5,7 +5,7 @@ import { NO_SUBSTITUTION_FILTERS } from '../domain/admin-substitution';
 import { AdminSubstitutionsApi } from './substitutions.api';
 
 describe('AdminSubstitutionsApi', () => {
-  const client = { listSubstitutions: vi.fn(), confirmSubstitution: vi.fn(), rejectSubstitution: vi.fn(), restoreSubstitution: vi.fn() };
+  const client = { listSubstitutions: vi.fn(), replaceSubstitution: vi.fn(), confirmSubstitution: vi.fn(), rejectSubstitution: vi.fn(), restoreSubstitution: vi.fn() };
   const raw = {
     id: 5, originalDeezerTrackId: 11, originalArtist: 'A', originalTitle: 'T', originalDurationSeconds: undefined, replacementDeezerTrackId: 12, replacementArtist: 'B',
     replacementTitle: 'U', replacementDurationSeconds: 200, isrc: undefined, kind: 'close_version', origin: 'spotify', status: 'rejected', decision: 'unreviewed', foundBy: undefined,
@@ -32,6 +32,14 @@ describe('AdminSubstitutionsApi', () => {
     await create().list({ view: 'reviewed', closeOnly: true, text: ' daft ', sample: true }, 2, 30);
 
     expect(client.listSubstitutions).toHaveBeenCalledWith('reviewed', 2, undefined, undefined, 'daft', undefined, 2, 30, 20);
+  });
+
+  it('« Changer » envoie l\'identifiant Deezer choisi', async () => {
+    client.replaceSubstitution.mockReturnValue(of(undefined));
+
+    await create().replace(5, 777);
+
+    expect(client.replaceSubstitution).toHaveBeenCalledWith(5, { deezerTrackId: 777 });
   });
 
   it('confirme, refuse et rétablit par identifiant', async () => {

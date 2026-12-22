@@ -19,6 +19,7 @@ function defaults() {
     list: vi.fn<(filters: SubstitutionFilters, page: number, pageSize: number) => Promise<SubstitutionPage>>(() => Promise.resolve(substitutionPage([]))),
     confirm: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
     reject: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
+    replace: vi.fn<(id: number, deezerTrackId: number) => Promise<void>>(() => Promise.resolve()),
     restore: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
   } satisfies Record<keyof AdminSubstitutionsApi, unknown>;
 }
