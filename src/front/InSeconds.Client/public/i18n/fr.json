@@ -586,8 +586,6 @@
           "closed": "Le défi de demain est déjà tiré."
         }
       },
-      "cooldown": "cooldown {{ days }} j",
-      "cooldownHint": "Un morceau tiré redevient tirable après ce délai, calculé sur la taille du catalogue (réglage dans la page Réglages).",
       "selected": "{{ count }} sélectionné(s)",
       "deselectAll": "Tout déselectionner",
       "delete": "Supprimer ({{ count }})",
@@ -618,17 +616,12 @@
       "colTitle": "Titre",
       "colPreview": "Extrait",
       "colStatus": "Statut",
-      "colLastUsed": "Dernière utilisation",
-      "colUnlockDate": "Date de déblocage",
-      "colUsageCount": "Nb. utilisations",
       "ok": "OK",
       "listenTitle": "Écouter l'extrait",
       "noPreviewTitle": "Pas d'extrait : rien à écouter",
       "colActions": "Actions",
       "tracksCount": "morceau(x)",
       "page": "page {{ current }}/{{ total }}",
-      "lastUsedFrom": "Utilisé depuis le",
-      "lastUsedTo": "Utilisé jusqu'au",
       "deleteUsedSelection": "La sélection contient un morceau déjà utilisé dans un défi : suppression impossible",
       "disable": "Désactiver",
       "enable": "Réactiver",
@@ -642,19 +635,8 @@
       "disableError": "La modification a échoué, réessaie.",
       "totalCount": "{{ count }} morceau(x)",
       "missingPreviewCount": "{{ count }} sans extrait",
-      "colUsage": "Joué par",
       "colGenre": "Genre",
       "allGenres": "Tous les genres",
-      "neverPlayed": "Jamais joué",
-      "allPlayedBy": "Joué par : tous",
-      "playedByNone": "Joué par : aucun mode",
-      "playedBy": "Joué par {{ mode }}",
-      "openInPoolTitle": "Ouvrir dans le Pool (pour agir sur ce morceau)",
-      "views": {
-        "label": "Vue du pool",
-        "pool": "Pool",
-        "daily": "Défi du jour"
-      },
       "filters": "Filtres",
       "filtersActive": "Filtres ({{ count }})",
       "summary": {
@@ -680,8 +662,6 @@
       "hardestFirst": "Les moins trouvés",
       "noGenre": "Sans genre",
       "countFilters": "Filtrer par compteur",
-      "availableCount": "{{ count }} disponible(s)",
-      "usedCount": "{{ count }} utilisé(s)",
       "detail": {
         "listen": "Écouter l'extrait",
         "edit": "Modifier l'artiste ou le titre",
@@ -1207,10 +1187,6 @@
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
         "ciFailure": "CI en échec : {{ subject }}",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
-      },
-      "settingsLink": {
-        "title": "Réglages",
-        "hint": "Les valeurs du jeu modifiables à chaud : défi, score, série, indices."
       }
     },
     "settings": {
@@ -1223,9 +1199,9 @@
       "empty": "Aucun réglage ne correspond.",
       "save": "Enregistrer",
       "saved": "Enregistré",
+      "unsavedDot": "Saisie non enregistrée",
       "resetDefaultTo": "Remettre le défaut : {{ value }}",
       "defaultIs": "Défaut : {{ value }}",
-      "modifiedDot": "Valeur modifiée",
       "cancel": "Annuler",
       "domainsLabel": "Domaines des réglages",
       "on": "Activé",

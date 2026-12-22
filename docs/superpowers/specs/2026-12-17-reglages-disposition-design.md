@@ -26,10 +26,10 @@ Deezer (Deezer, Contrôle de nuit, Formes d'onde) ; Catalogue (Contributeurs, Vo
 
 **PC (`lg`, 1024 px)** : le plafond `max-w-5xl` de `settings.page.ts` saute, largeur fluide plafonnée vers 1600 px. Cartes en CSS multi-colonnes (`columns-1`, 2 dès `lg`, 3 dès `2xl`), `break-inside: avoid`. Rubriques ouvertes par défaut, repliables.
 
-**Téléphone** : une colonne, domaines en segments qui défilent, rubriques repliées (une seule ouverte à la fois), point ambre sur une rubrique repliée qui contient une valeur modifiée.
+**Téléphone** : une colonne, domaines en segments qui défilent, rubriques repliées (une seule ouverte à la fois), point ambre sur une rubrique repliée qui contient une saisie non enregistrée.
 
 **Ligne** : libellé à gauche (une ligne, coupée proprement), « i » collé au libellé, ↺ puis contrôle à droite. Hauteur 52 px, cibles 44 px.
-- Valeur modifiée : point ambre devant le libellé. Fin de la pastille « défaut X » et de la ligne « Défaut » (option 1 choisie).
+- Valeur modifiée : aucun point, seulement ↺. Fin de la pastille « défaut X » et de la ligne « Défaut » (option 1 choisie).
 - ↺ remet le défaut ; son `aria-label` et son infobulle disent « Remettre le défaut : X » ; sur téléphone le défaut est écrit dans l'aide dépliée par « i ».
 - « Enregistrer » : sur PC sur la ligne, à gauche du champ ; sur téléphone une ligne « Annuler / Enregistrer » sous la ligne, seulement pendant l'édition.
 - Listes (seuils d'indices, parts par tranche d'années) : champs de largeur égale sur une rangée (sur téléphone, sous le libellé).
@@ -40,5 +40,5 @@ Deezer (Deezer, Contrôle de nuit, Formes d'onde) ; Catalogue (Contributeurs, Vo
 
 ## À la charge du builder
 - Fichiers : `hot-settings-list.component.ts` (+ spec), `settings.page.ts`, `domain/hot-settings.ts` (+ spec), `styles.scss`, `fr.json` / `en.json`.
-- Tests : specs adaptées (domaines, ↺, point ambre, accordéon), E2E admin si un sélecteur change, `lint:arch`, `build`, `gardien-da`, `relecteur-pr`.
+- Tests : specs adaptées (domaines, ↺, accordéon), E2E admin si un sélecteur change, `lint:arch`, `build`, `gardien-da`, `relecteur-pr`.
 - Une PR = ce brief : brouillon vers `env/staging`.

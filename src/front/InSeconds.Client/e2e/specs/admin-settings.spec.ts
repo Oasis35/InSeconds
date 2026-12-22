@@ -36,7 +36,7 @@ test.describe('Admin - Réglages', () => {
       await page.reload();
       await page.getByTestId('domain-game').click();
       await expect(line.getByTestId('setting-input')).toHaveValue('3');
-      await expect(line.getByTestId('setting-modified-dot')).toBeVisible();
+      await expect(line.getByTestId('setting-reset')).toBeVisible();
     } finally {
       await page.request.put('/api/admin/settings/Daily:StreakFreezeMax', { data: { value: 2 } });
     }

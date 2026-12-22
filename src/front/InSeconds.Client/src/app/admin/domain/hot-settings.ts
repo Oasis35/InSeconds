@@ -133,7 +133,7 @@ export function sameValue(a: HotSettingValue, b: HotSettingValue): boolean {
   return a === b;
 }
 
-/** Le réglage ne vaut plus son défaut : le filtre « Modifiés » et la pastille « défaut » en parlent. */
+/** Le réglage ne vaut plus son défaut : le filtre « Modifiés » en parle. */
 export function isModified(setting: HotSetting): boolean {
   return !sameValue(setting.value, setting.default);
 }

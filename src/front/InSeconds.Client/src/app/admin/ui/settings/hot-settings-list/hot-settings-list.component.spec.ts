@@ -150,12 +150,12 @@ describe('HotSettingsListComponent', () => {
     expect(line.querySelector('[data-testid="setting-saved"]')).not.toBeNull();
   });
 
-  it('le point ambre dit une valeur modifiée, l\'icône du défaut la remet dans le champ, sans rien enregistrer', () => {
+  it('une valeur modifiée n\'a aucun point, l\'icône du défaut la remet dans le champ, sans rien enregistrer', () => {
     const { fixture, element, host } = mount();
     host.settings.set(FAKE_HOT_SETTINGS.map(s => (s.key === 'Daily:RetryScorePercent' ? { ...s, value: 40 } : s)));
     fixture.detectChanges();
     const line = row(element, 'Daily:RetryScorePercent');
-    expect(line.querySelector('[data-testid="setting-modified-dot"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="domain-unsaved"], [data-testid="group-unsaved"], [data-testid="setting-modified-dot"]')).toBeNull();
     const reset = line.querySelector<HTMLButtonElement>('[data-testid="setting-reset"]')!;
     expect(reset.getAttribute('aria-label')).toBe('admin.settings.resetDefaultTo');
 
@@ -202,20 +202,6 @@ describe('HotSettingsListComponent', () => {
     expect(element.querySelectorAll('[data-testid="hot-setting"]')).toHaveLength(4);
   });
 
-  it('un point ambre sur l\'onglet et sur la rubrique qui contiennent une valeur modifiée', () => {
-    const { fixture, element, host } = mount(true, null);
-    expect(element.querySelector('[data-testid="domain-modified"]')).toBeNull();
-
-    host.settings.set(FAKE_HOT_SETTINGS.map(s => (s.key === 'Daily:HintsPerChallenge' ? { ...s, value: 4 } : s)));
-    fixture.detectChanges();
-
-    expect(element.querySelector('[data-testid="domain-game"] [data-testid="domain-modified"]')).not.toBeNull();
-    expect(element.querySelector('[data-testid="domain-catalogue"] [data-testid="domain-modified"]')).toBeNull();
-    pick(fixture, element, 'game');
-    expect(element.querySelector('[data-group="hints"] [data-testid="group-modified"]')).not.toBeNull();
-    expect(element.querySelector('[data-group="daily"] [data-testid="group-modified"]')).toBeNull();
-  });
-
   it('téléphone : les rubriques sont repliées, une seule s\'ouvre à la fois', () => {
     const { fixture, element } = mount(false);
     const toggle = (group: string) => element.querySelector<HTMLButtonElement>(`[data-group="${group}"] [data-testid="group-toggle"]`)!;
@@ -237,14 +223,17 @@ describe('HotSettingsListComponent', () => {
     expect(element.querySelector('[data-group="contributions"] [data-testid="hot-setting"]')).not.toBeNull();
   });
 
-  it('un brouillon non enregistré allume le point de la rubrique et de l\'onglet', () => {
-    const { fixture, element } = mount();
-    expect(element.querySelector('[data-testid="group-modified"]')).toBeNull();
+  it('un brouillon non enregistré allume le point de la rubrique et de l\'onglet, pas une valeur modifiée', () => {
+    const { fixture, element, host } = mount();
+    host.settings.set(FAKE_HOT_SETTINGS.map(s => (s.key === 'Daily:HintsPerChallenge' ? { ...s, value: 4 } : s)));
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="group-unsaved"], [data-testid="domain-unsaved"]')).toBeNull();
 
     type(fixture, row(element, 'Daily:RetryScorePercent').querySelector('input')!, '40');
 
-    expect(element.querySelector('[data-group="daily"] [data-testid="group-modified"]')).not.toBeNull();
-    expect(element.querySelector('[data-testid="domain-game"] [data-testid="domain-modified"]')).not.toBeNull();
+    expect(element.querySelector('[data-group="daily"] [data-testid="group-unsaved"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="domain-game"] [data-testid="domain-unsaved"]')).not.toBeNull();
+    expect(element.querySelector('[data-group="hints"] [data-testid="group-unsaved"]')).toBeNull();
   });
 
   it('téléphone : « Annuler » et « Enregistrer » sont sur une ligne sous le champ modifié, « Annuler » rend la valeur en vigueur', () => {

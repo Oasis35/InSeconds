@@ -2,17 +2,14 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
-import { CooldownSettings, cooldownTone } from '../domain/cooldown';
 import {
   HARDEST_FIRST, NO_FILTERS, PoolFilters, PoolSort, PreviewFilter, SortColumn,
   StatusFilter, clampPage, filterTracks, nextSort, pageOf, sortTracks, statusOf, totalPages,
 } from '../domain/pool-filters';
 import {
-  PoolTheme, PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, isUsed, summarizeRecheck, trackLabel,
+  PoolTheme, PoolTrack, PreviewRecheckResult, RECHECK_MAX_PER_REQUEST, RecheckSummary, isUsed, summarizeRecheck,
 } from '../domain/pool-track';
 import { PoolHeadcounts, poolHeadcounts } from '../domain/pool-headcounts';
-import { POOL_VIEW } from '../domain/pool-views';
-import { CooldownApi } from './cooldown.api';
 import { CatalogueApi } from './catalogue.api';
 
 /** Le bilan d'un contrôle d'extraits disparaît au bout de ce délai. */
@@ -32,8 +29,6 @@ function toToggleError(error: AppError | null): ToggleError | null {
 
 interface PoolState {
   tracks: readonly PoolTrack[];
-  /** La vue affichée : le pool général (`pool`) ou celle d'un mode, en lecture seule (son identifiant). */
-  view: string;
   filters: PoolFilters;
   sort: PoolSort | null;
   /** Page demandée, à partir de 0 ; la page affichée est ramenée dans les bornes (`page`). */
@@ -48,11 +43,6 @@ interface PoolState {
   recheckSummary: RecheckSummary | null;
   /** Le dernier contrôle a échoué (réseau, erreur de l'API) : rien n'a été dit par Deezer, les états sont ceux d'avant. */
   recheckFailed: boolean;
-  /**
-   * Le cooldown appliqué aujourd'hui (#275) : la part du pool réglée et les jours qu'elle donne. Il suit la taille du pool, il est donc
-   * relu avec la liste ; `null` tant qu'il n'est pas lu, ou si sa lecture a échoué (l'onglet ne l'affiche pas).
-   */
-  cooldown: CooldownSettings | null;
   /** La liste des thèmes de l'admin ; vide tant qu'elle n'est pas lue. */
   themes: readonly PoolTheme[];
   /** L'instant de la dernière lecture du pool (millisecondes, jamais un objet `Date` dans l'état) : « tirables demain » se calcule sur lui, pas sur une horloge figée à la première évaluation. */
@@ -63,18 +53,17 @@ interface PoolState {
  * Le pool de l'admin : liste des morceaux, filtres, tri, pagination, sélection, et les actions qui
  * le modifient (ajout, renommage, désactivation, suppression). Aucune mutation locale : après
  * chaque action réussie, la liste est relue (l'usage et les dates de déblocage viennent de l'API).
- * Les actions qui ouvrent une fenêtre rendent l'erreur à afficher dans celle-ci, ou `null`. Le réglage du cooldown (la part du pool
- * bloquée après un tirage) vit ici aussi : il est replié en tête de l'onglet Morceaux.
+ * Les actions qui ouvrent une fenêtre rendent l'erreur à afficher dans celle-ci, ou `null`.
  */
 export const PoolStore = signalStore(
   withRequestStatus(),
   withState<PoolState>({
-    tracks: [], view: POOL_VIEW, filters: NO_FILTERS, sort: null, requestedPage: 0, selectedIds: [], togglingIds: [], toggleError: null,
-    recheckingIds: [], recheckSummary: null, recheckFailed: false, cooldown: null, themes: [], readAt: Date.now(),
+    tracks: [], filters: NO_FILTERS, sort: null, requestedPage: 0, selectedIds: [], togglingIds: [], toggleError: null,
+    recheckingIds: [], recheckSummary: null, recheckFailed: false, themes: [], readAt: Date.now(),
   }),
-  withComputed(({ tracks, view, filters, sort, requestedPage, selectedIds, readAt }) => {
-    const filtered = computed(() => filterTracks(tracks(), filters(), view()));
-    const sorted = computed(() => sortTracks(filtered(), sort(), view()));
+  withComputed(({ tracks, filters, sort, requestedPage, selectedIds, readAt }) => {
+    const filtered = computed(() => filterTracks(tracks(), filters()));
+    const sorted = computed(() => sortTracks(filtered(), sort()));
     const pages = computed(() => totalPages(filtered().length));
     const page = computed(() => clampPage(requestedPage(), filtered().length));
     const pageTracks = computed(() => pageOf(sorted(), page()));
@@ -87,9 +76,6 @@ export const PoolStore = signalStore(
       pageSelected: computed(() => pageTracks().length > 0 && pageTracks().every(t => selectedIds().includes(t.id))),
       /** Jouables et tirables demain, définis une fois (`domain/pool-headcounts.ts`) : calculés sur tout le pool, pas sur la page filtrée. */
       headcounts: computed<PoolHeadcounts>(() => poolHeadcounts(tracks(), new Date(readAt()))),
-      /** Disponibles et utilisés, vus de la vue : tous modes confondus dans le pool, ce mode seul dans sa vue. */
-      availableCount: computed(() => tracks().filter(t => statusOf(t, view()) === 'available').length),
-      usedCount: computed(() => tracks().filter(t => statusOf(t, view()) === 'used').length),
       disabledCount: computed(() => tracks().filter(t => t.isDisabled).length),
       /** Les genres présents dans le pool, par ordre alphabétique : de quoi remplir le filtre « Genre ». */
       genres: computed(() => [...new Set(tracks().flatMap(t => t.genres))].sort((a, b) => a.localeCompare(b))),
@@ -103,16 +89,10 @@ export const PoolStore = signalStore(
       }),
     };
   }),
-  withComputed(({ pages, cooldown }) => ({
-    /** Les jours de cooldown appliqués aujourd'hui ; `null` s'ils ne sont pas lus. */
-    cooldownDays: computed(() => cooldown()?.days ?? null),
-    cooldownTone: computed(() => {
-      const current = cooldown();
-      return current === null ? null : cooldownTone(current.days);
-    }),
+  withComputed(({ pages }) => ({
     hasMultiplePages: computed(() => pages() > 1),
   })),
-  withMethods((store, api = inject(CatalogueApi), settings = inject(CooldownApi)) => {
+  withMethods((store, api = inject(CatalogueApi)) => {
     const resetPage = () => patchState(store, { requestedPage: 0 });
     const setFilter = (change: Partial<PoolFilters>) => {
       patchState(store, { filters: { ...store.filters(), ...change }, requestedPage: 0 });
@@ -121,16 +101,6 @@ export const PoolStore = signalStore(
     /** Numéro de la lecture la plus récente : une réponse plus ancienne, arrivée après elle, n'écrit rien. */
     let latestLoad = 0;
     let recheckTimer: ReturnType<typeof setTimeout> | undefined;
-
-    /** Le cooldown suit le pool (ajout, désactivation) : relu à chaque lecture de la liste ; un échec ne bloque pas le pool. */
-    async function loadCooldown(mine: number): Promise<void> {
-      try {
-        const cooldown = await settings.getCooldown();
-        if (mine === latestLoad) patchState(store, { cooldown });
-      } catch {
-        if (mine === latestLoad) patchState(store, { cooldown: null });
-      }
-    }
 
     /** Les thèmes sont relus avec la liste (leur nombre de morceaux change avec elle) ; un échec ne bloque pas le pool. */
     async function loadThemes(mine: number): Promise<void> {
@@ -145,7 +115,6 @@ export const PoolStore = signalStore(
     async function load(): Promise<void> {
       const mine = ++latestLoad;
       patchState(store, setPending());
-      const settingRead = loadCooldown(mine);
       const themesRead = loadThemes(mine);
       try {
         const tracks = await api.listTracks();
@@ -160,7 +129,6 @@ export const PoolStore = signalStore(
         const appError = await toAppError(error);
         if (mine === latestLoad) patchState(store, setError(appError));
       }
-      await settingRead;
       await themesRead;
     }
 
@@ -203,26 +171,8 @@ export const PoolStore = signalStore(
       setText: (text: string) => setFilter({ text }),
       setStatus: (status: StatusFilter) => setFilter({ status }),
       setPreview: (preview: PreviewFilter) => setFilter({ preview }),
-      setPlayedBy: (playedBy: string) => setFilter({ playedBy }),
       setGenre: (genre: string) => setFilter({ genre }),
-      setLastUsedFrom: (lastUsedFrom: string) => setFilter({ lastUsedFrom }),
-      setLastUsedTo: (lastUsedTo: string) => setFilter({ lastUsedTo }),
       resetFilters: () => patchState(store, { filters: NO_FILTERS, requestedPage: 0 }),
-      /** Change de vue : les filtres propres à une vue et le tri ne valent plus, le texte cherché reste. */
-      setView(view: string): void {
-        if (view === store.view()) return;
-        patchState(store, {
-          view, requestedPage: 0, sort: null, selectedIds: [],
-          filters: { ...NO_FILTERS, text: store.filters().text },
-        });
-      },
-      /** Depuis la vue d'un mode : retrouve le morceau dans le pool général, où l'on agit dessus. */
-      openInPool(track: PoolTrack): void {
-        patchState(store, {
-          view: POOL_VIEW, requestedPage: 0, sort: null, selectedIds: [],
-          filters: { ...NO_FILTERS, text: trackLabel(track).replace(' - ', ' ') },
-        });
-      },
       sortBy: (column: SortColumn) => patchState(store, { sort: nextSort(store.sort(), column) }),
       /** « Les moins trouvés » : trie par taux de réussite croissant, depuis la première page. */
       sortByHardest: () => patchState(store, { sort: HARDEST_FIRST, requestedPage: 0 }),

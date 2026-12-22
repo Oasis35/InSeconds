@@ -6,7 +6,6 @@ import { PreviewTrackDialog } from '../../../core/audio-preview/preview-track.di
 import { MemoryStoragePort, StoragePort } from '../../../core/storage/storage.port';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { FakeCatalogueApi, fakeCatalogueApi, poolTrack, problem, provideCatalogueApiFake } from '../../data-access/testing/fake-catalogue-api';
-import { fakeCooldownApi, provideCooldownApiFake } from '../../data-access/testing/fake-cooldown-api';
 import { PoolTheme, PoolTrack } from '../../domain/pool-track';
 import { THEME_PAGE_SIZE_KEY, ThemesPage } from './themes.page';
 import { flushMicrotasks } from '../../../core/testing/settle';
@@ -38,7 +37,7 @@ describe('ThemesPage', () => {
     if (options.pageSize) storage.set(THEME_PAGE_SIZE_KEY, options.pageSize);
     TestBed.configureTestingModule({
       providers: [
-        provideTranslateService(), provideCatalogueApiFake(api), provideCooldownApiFake(fakeCooldownApi()),
+        provideTranslateService(), provideCatalogueApiFake(api),
         { provide: ModalService, useValue: modal },
         { provide: Router, useValue: router },
         { provide: StoragePort, useValue: storage },

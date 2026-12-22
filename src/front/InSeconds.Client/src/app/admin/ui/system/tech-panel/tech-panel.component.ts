@@ -257,7 +257,7 @@ export interface CiLine {
     .alert-row { white-space: normal; align-items: flex-start; }
     /*
      * Une grille de cartes : autant de colonnes de 19 rem que la largeur en permet (une sur téléphone, trois sur un écran large). Les alertes
-     * prennent toute la largeur, en tête. Ce que la page projette (réglages, Demain, identifiant du navigateur) est posé dans la même grille.
+     * prennent toute la largeur, en tête. Ce que la page projette (la carte « Demain ») est posé dans la même grille.
      */
     .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; align-items: start; }
     .tech-card { background: var(--bg-surface); backdrop-filter: var(--blur-tile); -webkit-backdrop-filter: var(--blur-tile); border-radius: 0.75rem; padding: 1rem; min-width: 0; }

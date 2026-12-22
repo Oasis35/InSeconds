@@ -18,14 +18,12 @@ import { ForcedTracksStore } from '../../data-access/forced-tracks.store';
 import { PoolStore } from '../../data-access/pool.store';
 import { forceBlockOf } from '../../domain/forced-tracks';
 import { DeezerResult, PoolTrack } from '../../domain/pool-track';
-import { MODE_VIEWS, POOL_VIEW } from '../../domain/pool-views';
 import { PoolForcedTracksComponent } from '../../ui/pool/pool-forced-tracks/pool-forced-tracks.component';
 import { PoolActionsMenuComponent } from '../../ui/pool/pool-actions-menu/pool-actions-menu.component';
 import { PoolSummaryComponent } from '../../ui/pool/pool-summary/pool-summary.component';
 import { PoolFilterBarComponent } from '../../ui/pool/pool-filter-bar/pool-filter-bar.component';
 import { PoolTableComponent } from '../../ui/pool/pool-table/pool-table.component';
 import { PoolToolbarComponent } from '../../ui/pool/pool-toolbar/pool-toolbar.component';
-import { PoolViewSelectorComponent } from '../../ui/pool/pool-view-selector/pool-view-selector.component';
 import { SearchPanelComponent } from '../../ui/pool/search-panel/search-panel.component';
 import { DeleteTrackDialog } from './delete-track/delete-track.dialog';
 import { ResultAction, ResultActionsSheet } from './result-actions/result-actions.sheet';
@@ -36,18 +34,15 @@ const TOGGLE_ERROR_VISIBLE_MS = 4000;
 const DIALOG_MAX_WIDTH = '26rem';
 
 /**
- * `/admin/catalogue` (onglet « Morceaux ») : le pool de morceaux, commun à tous les modes. En tête, le cooldown de réutilisation, replié
- * en une ligne (on le déplie pour le régler). Puis un sélecteur donne le pool général (tableau
- * filtrable, triable et paginé, panneau de recherche Deezer pour ajouter, fenêtres d'écoute, de renommage et de
- * suppression) ou la vue d'un mode, en lecture seule (écouter, retrouver le morceau dans le pool). La vue (`?view=daily`,
- * absente pour le pool général) et la page de la grille (`?page=3`, à partir de 1) vivent dans l'adresse : un
- * rechargement ou un lien partagé rouvre la même vue et la même page.
+ * `/admin/catalogue` (onglet « Morceaux ») : le pool de morceaux, commun à tous les modes. Un tableau filtrable, triable et paginé,
+ * le panneau de recherche Deezer pour ajouter, les fenêtres d'écoute, de renommage et de suppression. La page de la grille
+ * (`?page=3`, à partir de 1) vit dans l'adresse : un rechargement ou un lien partagé rouvre la même page.
  */
 @Component({
   selector: 'app-catalogue-page',
   imports: [
     TranslatePipe, AdminLoadErrorComponent, PoolToolbarComponent, PoolFilterBarComponent, PoolTableComponent,
-    SearchPanelComponent, PoolViewSelectorComponent, PoolSummaryComponent, PoolActionsMenuComponent, PoolForcedTracksComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
+    SearchPanelComponent, PoolSummaryComponent, PoolActionsMenuComponent, PoolForcedTracksComponent, AdminDetailComponent, TrackDetailComponent, NgTemplateOutlet,
   ],
   providers: [PoolStore, ForcedTracksStore, DeezerSearchStore, AudioPreviewPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,31 +50,22 @@ const DIALOG_MAX_WIDTH = '26rem';
   // tableau et déborderait de l'écran du téléphone au lieu de faire défiler le tableau seul.
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
-    <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null">
+    <div class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none">
 
-      <app-pool-view-selector [view]="pool.view()" (viewChange)="setView($event)" />
-
-      @if (isPool()) {
-        <app-pool-forced-tracks [forced]="forced.forced()" [tracks]="pool.tracks()" [saving]="forced.saving()"
-          (remove)="forced.remove($event)" (clear)="forced.clear()" />
-        @if (forced.error(); as forcedError) {
-          <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="forced-error">{{ errorMessageKey(forcedError.code) | translate }}</p>
-        }
+      <app-pool-forced-tracks [forced]="forced.forced()" [tracks]="pool.tracks()" [saving]="forced.saving()"
+        (remove)="forced.remove($event)" (clear)="forced.clear()" />
+      @if (forced.error(); as forcedError) {
+        <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="forced-error">{{ errorMessageKey(forcedError.code) | translate }}</p>
       }
 
-      @if (isPool() && pool.tracks().length > 0) {
+      @if (pool.tracks().length > 0) {
         <app-pool-summary [headcounts]="pool.headcounts()" />
       }
 
       <app-pool-toolbar
-        [view]="pool.view()"
         [totalCount]="pool.tracks().length"
-        [availableCount]="pool.availableCount()"
-        [usedCount]="pool.usedCount()"
         [disabledCount]="pool.disabledCount()"
         [missingPreviewCount]="pool.missingPreviewCount()"
-        [cooldownDays]="pool.cooldownDays()"
-        [cooldownTone]="pool.cooldownTone()"
         [statusFilter]="pool.filters().status"
         [previewFilter]="pool.filters().preview"
         (statusChange)="pool.setStatus($event)"
@@ -95,7 +81,7 @@ const DIALOG_MAX_WIDTH = '26rem';
           (recheck)="pool.recheckPreviews(pool.selectedIds())" />
       </app-pool-toolbar>
 
-      @if (isPool() && search.open()) {
+      @if (search.open()) {
         <app-search-panel
           [query]="search.query()"
           [results]="search.results()"
@@ -113,15 +99,11 @@ const DIALOG_MAX_WIDTH = '26rem';
 
       <app-pool-filter-bar
         [filters]="pool.filters()"
-        [view]="pool.view()"
         [genres]="pool.genres()"
         (textChange)="onFilterText($event)"
         (previewChange)="pool.setPreview($event)"
-        (playedByChange)="pool.setPlayedBy($event)"
         (genreChange)="pool.setGenre($event)"
         (statusChange)="pool.setStatus($event)"
-        (lastUsedFromChange)="pool.setLastUsedFrom($event)"
-        (lastUsedToChange)="pool.setLastUsedTo($event)"
         (resetFilters)="pool.resetFilters()" />
 
       @if (!selected()) {
@@ -136,10 +118,8 @@ const DIALOG_MAX_WIDTH = '26rem';
       @if (!pool.error() || pool.tracks().length > 0) {
       <app-pool-table
         [tracks]="pool.pageTracks()"
-        [view]="pool.view()"
         [selectedIds]="pool.selectedIds()"
         [wide]="wide()"
-        [openId]="selected()?.id ?? null"
         [sort]="pool.sort()"
         [page]="pool.page()"
         [pages]="pool.pages()"
@@ -161,12 +141,12 @@ const DIALOG_MAX_WIDTH = '26rem';
     </div>
 
     @if (selected(); as track) {
-      <app-admin-detail [heading]="track.artist" [mode]="wide() ? 'panel' : 'modal'" (closed)="detail.close()">
+      <app-admin-detail [heading]="track.artist" mode="modal" (closed)="detail.close()">
         <ng-container *ngTemplateOutlet="feedback" />
-        <app-track-detail [track]="track" [view]="pool.view()"
+        <app-track-detail [track]="track"
           [rechecking]="pool.recheckingIds().includes(track.id)" [toggling]="pool.togglingIds().includes(track.id)"
           (listen)="listen($event)" (edit)="edit($event)" (replace)="replace($event)" (delete)="deleteTracks([$event])"
-          (recheck)="pool.recheckPreviews([$event.id])" (toggleDisabled)="pool.toggleDisabled($event)" (openInPool)="openInPool($event)" />
+          (recheck)="pool.recheckPreviews([$event.id])" (toggleDisabled)="pool.toggleDisabled($event)" />
       </app-admin-detail>
     }
 
@@ -195,7 +175,6 @@ export class CataloguePage {
   private readonly player = inject(AudioPreviewPlayer);
   private readonly catalogue = inject(CatalogueApi);
   protected readonly errorMessageKey = errorMessageKey;
-  protected readonly isPool = computed(() => this.pool.view() === POOL_VIEW);
   private readonly modal = inject(ModalService);
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
@@ -214,8 +193,8 @@ export class CataloguePage {
   protected readonly failedId = signal<number | null>(null);
   protected readonly selected = computed(() => {
     const value = this.detail.value();
-    // Le pool général sur PC n'a pas de feuille de détail (ses actions sont sur la ligne) : une adresse `?morceau=` s'y referme.
-    if (value === null || (this.wide() && this.isPool())) return null;
+    // Sur PC il n'y a pas de feuille de détail (les actions sont sur la ligne) : une adresse `?morceau=` s'y referme.
+    if (value === null || this.wide()) return null;
     return this.pool.tracks().find(t => t.id === Number(value)) ?? null;
   });
 
@@ -238,10 +217,7 @@ export class CataloguePage {
   ));
 
   constructor() {
-    // La vue (`?view=`) puis la page de la grille (`?page=3`, numérotée à partir de 1) vivent dans l'adresse : un
-    // rechargement ou un lien partagé rouvre la même vue et la même page. La vue d'abord : en changer remet la page à zéro.
-    const view = this.route.snapshot.queryParamMap.get('view');
-    if (MODE_VIEWS.some(mode => mode.id === view)) this.pool.setView(view as string);
+    // La page de la grille (`?page=3`, numérotée à partir de 1) vit dans l'adresse : un rechargement ou un lien partagé rouvre la même.
     void this.forced.load();
     const page = Number(this.route.snapshot.queryParamMap.get('page'));
     if (Number.isInteger(page) && page >= 1) this.pool.goToPage(page - 1);
@@ -249,15 +225,14 @@ export class CataloguePage {
     // (actifs seulement) ; le paramètre est retiré ensuite.
     if (this.route.snapshot.queryParamMap.get('extrait') === 'absent') this.pool.setPreview('missingActive');
 
-    // Vue et page → adresse, seulement une fois le pool chargé (avant, la grille n'a qu'une page et celle de
-    // l'adresse serait effacée). `replaceUrl` : « précédent » ne revient pas page par page, ni vue par vue.
+    // Page → adresse, seulement une fois le pool chargé (avant, la grille n'a qu'une page et celle de
+    // l'adresse serait effacée). `replaceUrl` : « précédent » ne revient pas page par page.
     effect(() => {
       if (!this.pool.isFulfilled()) return;
       const current = this.pool.page() + 1;
-      const view = this.pool.view();
       untracked(() => void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { page: current > 1 ? current : null, view: view === POOL_VIEW ? null : view, extrait: null },
+        queryParams: { page: current > 1 ? current : null, extrait: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       }));
@@ -293,20 +268,6 @@ export class CataloguePage {
   protected showAllTracks(): void {
     this.pool.setStatus('all');
     this.pool.setPreview('all');
-  }
-
-  /** Un morceau d'une vue de mode s'ouvre dans le pool : la feuille se ferme, le pool est filtré sur lui. */
-  protected openInPool(track: PoolTrack): void {
-    this.detail.close();
-    this.pool.openInPool(track);
-  }
-
-  // --- panneau de recherche : liaison avec le filtre du tableau ---
-
-  /** Change de vue ; le panneau d'ajout (propre au pool général) se ferme et son lecteur s'arrête. */
-  protected setView(view: string): void {
-    if (view !== POOL_VIEW && this.search.open()) this.togglePanel();
-    this.pool.setView(view);
   }
 
   protected togglePanel(): void {
