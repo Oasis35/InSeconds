@@ -49,7 +49,8 @@ public sealed class PlaylistSource
 
 /// <summary>Ce que la liste montre d'une playlist Deezer.</summary>
 public sealed record PlaylistSourceInfo(
-    long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null, int? PlayableTracks = null, int? SilentTracks = null, int UnchangedStreak = 0);
+    long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null, int? PlayableTracks = null, int? SilentTracks = null, int UnchangedStreak = 0,
+    DateTimeOffset? NextCheckAt = null);
 
 /// <summary>
 /// L'accès aux sources de playlists. Chaque écriture est une instruction SQL qui part tout de suite (<c>INSERT … ON CONFLICT</c>, <c>UPDATE</c>) : deux
@@ -82,6 +83,12 @@ public interface IPlaylistSourceStore
     /// reçoit une (jamais vérifiée). Deux ouvertures simultanées ne se partagent jamais la même playlist.
     /// </summary>
     Task<IReadOnlyList<long>> ClaimStaleAsync(IReadOnlyCollection<long> playlistIds, DateTimeOffset staleBefore, DateTimeOffset now, int max, CancellationToken ct);
+
+    /// <summary>
+    /// Réserve la vérification d'une playlist à la demande de l'admin, sans attendre sa prochaine échéance : refusée (<c>false</c>) si elle a été vérifiée ou réservée après
+    /// <paramref name="notAfter"/> (la pause entre deux relances).
+    /// </summary>
+    Task<bool> ForceClaimAsync(long playlistId, DateTimeOffset now, DateTimeOffset notAfter, CancellationToken ct);
 
     /// <summary>Supprime les lignes dont plus aucun défi ne se sert (la purge des défis les laisse sans objet). Rend le nombre de lignes supprimées.</summary>
     Task<int> DeleteOrphansAsync(CancellationToken ct);

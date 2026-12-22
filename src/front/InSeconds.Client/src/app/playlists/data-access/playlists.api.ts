@@ -17,6 +17,12 @@ export type CreateOutcome =
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
+/** Où en est la recherche des versions jouables d'un premier dépôt : combien de titres restent, et si Deezer a coupé la recherche ; ou un refus, ou une erreur. */
+export type PrepareOutcome =
+  | { readonly kind: 'ok'; readonly left: number; readonly unavailable: boolean }
+  | { readonly kind: PlaylistsRefusal }
+  | { readonly kind: 'error' };
+
 /** La recherche d'un morceau perdu : les résultats jouables, ou une panne (Deezer ne répond pas, trop de demandes, autre erreur). */
 export type SearchOutcome =
   | { readonly kind: 'ok'; readonly hits: readonly SearchHit[] }
@@ -41,6 +47,16 @@ export class PlaylistsApi {
   /** Crée un défi sur la playlist collée : Deezer (lien, lien court ou identifiant) ou Spotify (lien). */
   create(playlist: string): Promise<CreateOutcome> {
     return this.write(() => firstValueFrom(this.client.createPlaylistChallenge({ playlist: playlist.trim() })));
+  }
+
+  /** Premier dépôt : lit la playlist et cherche, par lots, la version jouable de ses titres sans extrait ; à rappeler tant qu'il en reste (`left` > 0). Ne crée rien. */
+  async prepare(playlist: string): Promise<PrepareOutcome> {
+    try {
+      const response = await firstValueFrom(this.client.preparePlaylist({ playlist: playlist.trim() }));
+      return { kind: 'ok', left: response.left, unavailable: response.unavailable };
+    } catch (error) {
+      return { kind: (await refusalOf(error)) ?? 'error' };
+    }
   }
 
   /** Crée un défi sur une playlist composée à la main : les morceaux choisis (identifiants Deezer) et un nom facultatif. */

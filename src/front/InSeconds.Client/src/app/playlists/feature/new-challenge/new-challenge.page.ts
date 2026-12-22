@@ -22,6 +22,7 @@ import { ComposePlaylistComponent } from '../compose-playlist/compose-playlist.c
 import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 import { PlaylistCoverComponent } from '../../ui/playlist-cover/playlist-cover.component';
 import { SourceCountComponent } from '../../ui/source-count/source-count.component';
+import { PrepareProgressComponent } from '../../ui/prepare-progress/prepare-progress.component';
 
 /**
  * La création d'un défi sur playlist (`/playlists/new`) : on colle le lien d'une playlist Deezer publique, le serveur en tire 5 morceaux et rend le
@@ -33,13 +34,15 @@ const REFRESH_RELOAD_MS = 4000;
 
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PasteFieldComponent, PlaylistCoverComponent, SourceCountComponent, ComposePlaylistComponent, MyPlaylistsComponent],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PasteFieldComponent, PlaylistCoverComponent, SourceCountComponent, PrepareProgressComponent, ComposePlaylistComponent, MyPlaylistsComponent],
   providers: [ChallengeShare, PlaylistLauncher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge.page.html',
 })
 export class NewChallengePage {
   protected readonly session = inject(SessionStore);
+  /** La recherche des versions jouables du premier dépôt, tant qu'elle court. */
+  protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly share = inject(ChallengeShare);
   private readonly api = inject(PlaylistsApi);
   private readonly launcher = inject(PlaylistLauncher);

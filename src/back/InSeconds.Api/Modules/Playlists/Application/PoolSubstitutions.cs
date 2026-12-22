@@ -47,14 +47,19 @@ public static class PoolSubstitutions
         var adjusted = counts.ToDictionary(c => c.Key, c => c.Value);
         foreach (var (playlistId, members) in pools)
         {
-            var replaced = members.Silent.Count(applied.ContainsKey);
-            if (replaced == 0 || !adjusted.TryGetValue(playlistId, out var current))
-                continue;
-            // La même règle que le tirage : une version déjà au pool, ou choisie par deux muets, ne compte qu'une fois.
-            adjusted[playlistId] = new PoolCounts(current.Playable + PoolReplacements.Needed(members, applied).Count, Math.Max(0, current.Silent - replaced));
+            if (adjusted.TryGetValue(playlistId, out var current))
+                adjusted[playlistId] = AdjustOne(current, members, applied);
         }
 
         return adjusted;
+    }
+
+    /// <summary>Les compteurs d'un seul pool après remplacements (la règle d'<see cref="AdjustCountsAsync"/>, que l'écran Playlists de l'admin reprend tel quel).</summary>
+    public static PoolCounts AdjustOne(PoolCounts current, PoolMembers members, IReadOnlyDictionary<long, SubstitutionInfo> applied)
+    {
+        var replaced = members.Silent.Count(applied.ContainsKey);
+        // La même règle que le tirage : une version déjà au pool, ou choisie par deux muets, ne compte qu'une fois.
+        return replaced == 0 ? current : new PoolCounts(current.Playable + PoolReplacements.Needed(members, applied).Count, Math.Max(0, current.Silent - replaced));
     }
 
     /// <summary>

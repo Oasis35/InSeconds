@@ -1215,6 +1215,328 @@ export class PlaylistsClient {
     /**
      * @return OK
      */
+    listAdminPlaylists(): Observable<AdminPlaylistsResponse> {
+        let url_ = this.baseUrl + "/api/admin/playlists";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListAdminPlaylists(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListAdminPlaylists(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminPlaylistsResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminPlaylistsResponse>;
+        }));
+    }
+
+    protected processListAdminPlaylists(response: HttpResponseBase): Observable<AdminPlaylistsResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminPlaylistsResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getAdminPlaylist(id: number): Observable<AdminPlaylistDetailResponse> {
+        let url_ = this.baseUrl + "/api/admin/playlists/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAdminPlaylist(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAdminPlaylist(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminPlaylistDetailResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminPlaylistDetailResponse>;
+        }));
+    }
+
+    protected processGetAdminPlaylist(response: HttpResponseBase): Observable<AdminPlaylistDetailResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminPlaylistDetailResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    refreshAdminPlaylist(id: number): Observable<void> {
+        let url_ = this.baseUrl + "/api/admin/playlists/{id}/refresh";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRefreshAdminPlaylist(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRefreshAdminPlaylist(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processRefreshAdminPlaylist(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 503) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result503: any = null;
+            result503 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Service Unavailable", status, _responseText, _headers, result503);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getAdminPlaylistHistory(id: number): Observable<AdminPlaylistHistoryResponse> {
+        let url_ = this.baseUrl + "/api/admin/playlists/{id}/history";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAdminPlaylistHistory(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAdminPlaylistHistory(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminPlaylistHistoryResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminPlaylistHistoryResponse>;
+        }));
+    }
+
+    protected processGetAdminPlaylistHistory(response: HttpResponseBase): Observable<AdminPlaylistHistoryResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminPlaylistHistoryResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getAdminPlaylistRun(id: number, runId: number): Observable<AdminRefreshRunDetailResponse> {
+        let url_ = this.baseUrl + "/api/admin/playlists/{id}/history/{runId}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (runId === undefined || runId === null)
+            throw new globalThis.Error("The parameter 'runId' must be defined.");
+        url_ = url_.replace("{runId}", encodeURIComponent("" + runId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetAdminPlaylistRun(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetAdminPlaylistRun(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AdminRefreshRunDetailResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AdminRefreshRunDetailResponse>;
+        }));
+    }
+
+    protected processGetAdminPlaylistRun(response: HttpResponseBase): Observable<AdminRefreshRunDetailResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AdminRefreshRunDetailResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     startPlaylistSession(code: string): Observable<StartPlaylistSessionResponse> {
         let url_ = this.baseUrl + "/api/playlists/{code}/sessions";
         if (code === undefined || code === null)
@@ -1828,12 +2150,213 @@ export class PlaylistsClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * @return OK
+     */
+    preparePlaylist(body: PreparePlaylist): Observable<PreparePlaylistResponse> {
+        let url_ = this.baseUrl + "/api/playlists/prepare";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processPreparePlaylist(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processPreparePlaylist(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PreparePlaylistResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PreparePlaylistResponse>;
+        }));
+    }
+
+    protected processPreparePlaylist(response: HttpResponseBase): Observable<PreparePlaylistResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as PreparePlaylistResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 503) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result503: any = null;
+            result503 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Service Unavailable", status, _responseText, _headers, result503);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 export interface AddPoolTrack {
     deezerTrackId: number;
     sourceArtist: string;
     sourceTitle: string;
+
+    [key: string]: any;
+}
+
+export interface AdminChallengeTrackResponse {
+    position: number;
+    artist: string;
+    title: string;
+    state: string;
+    substitution: string | undefined;
+    silentNotedAt: Date | undefined;
+
+    [key: string]: any;
+}
+
+export interface AdminPlaylistDetailResponse {
+    playlist: AdminPlaylistResponse;
+    tracks: AdminChallengeTrackResponse[];
+    pool: AdminPoolTrackResponse[];
+    silent: AdminSilentTrackResponse[] | undefined;
+    originUrl: string | undefined;
+
+    [key: string]: any;
+}
+
+export interface AdminPlaylistHistoryResponse {
+    runs: AdminRefreshRunResponse[];
+
+    [key: string]: any;
+}
+
+export interface AdminPlaylistResponse {
+    id: number;
+    title: string;
+    kind: string;
+    creatorPseudo: string | undefined;
+    createdAt: Date;
+    lastPlayedAt: Date | undefined;
+    lastActivityAt: Date;
+    challenges: number;
+    sessions: number;
+    finished: number;
+    abandoned: number;
+    announced: number | undefined;
+    playable: number | undefined;
+    silent: number | undefined;
+    replaced: number;
+    sentSilent: number;
+    checkedAt: Date | undefined;
+    nextCheckAt: Date | undefined;
+    gone: boolean;
+    stale: boolean;
+    problem: boolean;
+
+    [key: string]: any;
+}
+
+export interface AdminPlaylistsResponse {
+    playlists: AdminPlaylistResponse[];
+
+    [key: string]: any;
+}
+
+export interface AdminPoolTrackResponse {
+    artist: string;
+    title: string;
+    state: string;
+    addedAt: Date;
+    checkedAt: Date | undefined;
+    replacementArtist: string | undefined;
+    replacementTitle: string | undefined;
+    replacementKind: string | undefined;
+
+    [key: string]: any;
+}
+
+export interface AdminRefreshChangeResponse {
+    artist: string;
+    title: string;
+    kind: string;
+
+    [key: string]: any;
+}
+
+export interface AdminRefreshRunDetailResponse {
+    run: AdminRefreshRunResponse;
+    changes: AdminRefreshChangeResponse[];
+
+    [key: string]: any;
+}
+
+export interface AdminRefreshRunResponse {
+    id: number;
+    at: Date;
+    scope: string;
+    forced: boolean;
+    gone: boolean;
+    announcedBefore: number | undefined;
+    announcedAfter: number | undefined;
+    playableBefore: number | undefined;
+    playableAfter: number | undefined;
+    silentBefore: number | undefined;
+    silentAfter: number | undefined;
+    changedTracks: number;
+
+    [key: string]: any;
+}
+
+export interface AdminSilentTrackResponse {
+    artist: string;
+    title: string;
 
     [key: string]: any;
 }
@@ -2117,6 +2640,19 @@ export interface PlaylistSearchResponse {
 export interface PlaylistTrackSlot {
     position: number;
     previewUrl: string;
+
+    [key: string]: any;
+}
+
+export interface PreparePlaylist {
+    playlist: string;
+
+    [key: string]: any;
+}
+
+export interface PreparePlaylistResponse {
+    left: number;
+    unavailable: boolean;
 
     [key: string]: any;
 }

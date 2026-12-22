@@ -60,7 +60,7 @@ describe('NewChallengePage', () => {
 
     await submit('  https://link.deezer.com/s/3xK9  ');
 
-    expect(api.calls).toEqual(['create:https://link.deezer.com/s/3xK9']);
+    expect(api.calls).toEqual(['prepare:https://link.deezer.com/s/3xK9', 'create:https://link.deezer.com/s/3xK9']);
     expect(text(el, 'challenge-title')).toBe('Road trip été 2019');
     expect(el.querySelector('[data-testid="playlist-cover"]')?.getAttribute('src')).toBe(CHALLENGE.coverUrl);
     expect(el.querySelector('[data-testid="new-challenge"]')).toBeNull();
@@ -131,7 +131,7 @@ describe('NewChallengePage', () => {
 
     await click('challenge-redraw');
 
-    expect(api.calls).toEqual(['create:https://link.deezer.com/s/3xK9', 'redraw:ABCD2345']);
+    expect(api.calls).toEqual(['prepare:https://link.deezer.com/s/3xK9', 'create:https://link.deezer.com/s/3xK9', 'redraw:ABCD2345']);
     expect(el.querySelector('[data-testid="challenge-ready"]')).not.toBeNull();
     // Le défi montré est le nouveau : son lien est celui qu'on envoie.
     await click('challenge-share');

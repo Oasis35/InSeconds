@@ -1,0 +1,178 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { errorMessageKey } from '../../../core/errors/error-messages';
+import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
+import { AdminPlaylistsStore } from '../../data-access/playlists.store';
+import { AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
+import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
+import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
+import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
+import { OwnerListComponent } from '../../ui/playlists/owner-list/owner-list.component';
+import { PlaylistDetailComponent } from '../../ui/playlists/playlist-detail/playlist-detail.component';
+import { PlaylistRowComponent } from '../../ui/playlists/playlist-row/playlist-row.component';
+import { injectDetailParam } from '../detail/detail-param';
+
+/**
+ * `/admin/playlists` : les playlists déposées par les joueurs, la plus récemment active d'abord, en **lecture seule**. Une recherche (titre ou pseudo du déposant),
+ * des vues (tout, en problème, jamais jouées, anciennes), l'origine, et « Par déposant » qui remonte à toutes les playlists d'une personne. Choisir une playlist ouvre sa
+ * fiche (`?playlist=<id>` : plein écran sur téléphone, panneau à droite sur PC) : dates de vérification, compteurs, morceaux du dernier défi et pool. La liste n'est lue
+ * qu'à l'ouverture ; un échec de lecture se réessaie sur place. Jamais le code du lien, ni pochette ni audio.
+ */
+@Component({
+  selector: 'app-admin-playlists-page',
+  imports: [TranslatePipe, AdminDetailComponent, AdminEmptyStateComponent, AdminLoadErrorComponent, PlaylistRowComponent, PlaylistDetailComponent, OwnerListComponent],
+  providers: [AdminPlaylistsStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex w-full min-w-0 justify-center' },
+  template: `
+    <section class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null" data-testid="admin-playlists-page">
+      <div class="rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
+        <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+          <h2 class="text-sm font-semibold" style="color:var(--text-muted)">
+            {{ 'admin.playlists.title' | translate }}
+            @if (store.isFulfilled() && store.playlists().length > 0) {
+              <span class="font-normal tabular-nums" data-testid="playlists-count">· {{ store.filtered().length }} / {{ store.playlists().length }}</span>
+            }
+          </h2>
+          <label for="playlists-filter-text" class="sr-only">{{ 'admin.playlists.filterPlaceholder' | translate }}</label>
+          <input id="playlists-filter-text" type="search" [value]="store.filters().text" (input)="store.setText($any($event.target).value)"
+            [placeholder]="'admin.playlists.filterPlaceholder' | translate" class="app-input w-full sm:w-64 px-3 py-2 rounded-lg text-sm outline-none" />
+        </div>
+
+        @if (store.isFulfilled() && store.playlists().length > 0) {
+          <div class="flex flex-wrap items-center gap-2 px-4 pb-3" data-testid="playlists-filters">
+            @for (view of views; track view) {
+              <button type="button" data-testid="view-chip" (click)="store.setView(view)" [attr.aria-pressed]="store.filters().view === view"
+                class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
+                [style.border]="chipBorder(store.filters().view === view)" [style.color]="chipColor(store.filters().view === view)">
+                {{ 'admin.playlists.view.' + view | translate }}@if (view === 'problems' && store.problemCount() > 0) { <span class="tabular-nums"> · {{ store.problemCount() }}</span> }
+              </button>
+            }
+            @for (origin of origins; track origin) {
+              <button type="button" data-testid="origin-chip" (click)="store.setOrigin(store.filters().origin === origin ? 'all' : origin)" [attr.aria-pressed]="store.filters().origin === origin"
+                class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
+                [style.border]="chipBorder(store.filters().origin === origin)" [style.color]="chipColor(store.filters().origin === origin)">
+                {{ 'admin.playlists.kind.' + origin | translate }}
+              </button>
+            }
+            <button type="button" data-testid="owners-toggle" (click)="ownersOpen.set(!ownersOpen())" [attr.aria-expanded]="ownersOpen()"
+              class="min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer"
+              [style.border]="store.filters().owner !== null ? '1px solid var(--color-accent-3)' : '1px solid var(--border-neutral)'" [style.color]="store.filters().owner !== null ? 'var(--color-accent-3)' : 'var(--text-muted)'">
+              {{ store.filters().owner ?? ('admin.playlists.byOwner' | translate) }} <span aria-hidden="true">{{ ownersOpen() ? '▴' : '▾' }}</span>
+            </button>
+            @if (store.filters().owner !== null) {
+              <button type="button" data-testid="owner-clear" (click)="store.setOwner(null)" [attr.aria-label]="'admin.playlists.ownerClear' | translate"
+                class="min-h-11 min-w-11 rounded-(--radius-button) text-sm cursor-pointer" style="border:1px solid var(--border-neutral);color:var(--text-light)"><span aria-hidden="true">✕</span></button>
+            }
+          </div>
+          @if (ownersOpen()) {
+            <app-admin-owner-list [owners]="store.owners()" [selected]="store.filters().owner" (chosen)="chooseOwner($event)" />
+          }
+        }
+
+        @if (store.error(); as error) {
+          <div class="px-4 pb-4">
+            <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
+          </div>
+        } @else if (!store.isFulfilled()) {
+          <p class="text-sm px-4 pb-4" role="status" style="color:var(--text-muted)" data-testid="playlists-loading">{{ 'admin.playlists.loading' | translate }}</p>
+        } @else if (store.playlists().length === 0) {
+          <app-admin-empty-state messageKey="admin.playlists.empty" />
+        } @else if (store.filtered().length === 0) {
+          <app-admin-empty-state messageKey="admin.playlists.noMatch" actionKey="admin.common.clearFilters" (action)="store.clearFilters()" />
+        } @else {
+          <div class="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_5.5rem_minmax(0,1fr)_minmax(0,11rem)_4rem_9rem] gap-3 px-4 py-2.5 text-xs"
+            style="border-top:1px solid var(--border-medium);color:var(--text-muted)" aria-hidden="true">
+            <span>{{ 'admin.playlists.colPlaylist' | translate }}</span>
+            <span>{{ 'admin.playlists.colOrigin' | translate }}</span>
+            <span>{{ 'admin.playlists.colOwner' | translate }}</span>
+            <span>{{ 'admin.playlists.colCounts' | translate }}</span>
+            <span class="text-right">{{ 'admin.playlists.colGames' | translate }}</span>
+            <span>{{ 'admin.playlists.colChecked' | translate }}</span>
+          </div>
+          <ul class="flex flex-col">
+            @for (playlist of store.filtered(); track playlist.id) {
+              <li appPlaylistRow [playlist]="playlist" [open]="selected()?.id === playlist.id" (opened)="detail.open(playlist.id.toString())"></li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    @if (selected(); as playlist) {
+      <app-admin-detail [heading]="playlist.title" [modal]="!wide()" (closed)="detail.close()">
+        <app-playlist-detail [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" />
+      </app-admin-detail>
+    }
+  `,
+})
+export class PlaylistsPage {
+  protected readonly store = inject(AdminPlaylistsStore);
+  protected readonly messageKey = errorMessageKey;
+  /** PC : le panneau à droite, la liste reste visible ; téléphone : la feuille plein écran. */
+  protected readonly wide = inject(WIDE_SCREEN);
+  /** La fiche d'une playlist : son identifiant dans l'adresse (`?playlist=…`), Retour la ferme. */
+  protected readonly detail = injectDetailParam('playlist');
+  protected readonly views: readonly AdminPlaylistView[] = ['all', 'problems', 'neverPlayed', 'stale'];
+  protected readonly origins: readonly AdminPlaylistKind[] = ['deezer', 'spotify', 'hand'];
+  protected chipBorder(active: boolean): string {
+    return active ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)';
+  }
+
+  protected chipColor(active: boolean): string {
+    return active ? 'var(--text-hi)' : 'var(--text-muted)';
+  }
+
+  protected readonly ownersOpen = signal(false);
+  protected readonly selected = computed(() => {
+    const value = this.detail.value();
+    if (value === null) return null;
+    return this.store.playlists().find(p => p.id === Number(value)) ?? null;
+  });
+  protected readonly detailErrorKey = computed(() => {
+    const error = this.store.selectedDetail()?.error;
+    return error ? errorMessageKey(error.code) : null;
+  });
+
+  protected readonly historyErrorKey = computed(() => {
+    const error = this.store.journal().error;
+    return error ? errorMessageKey(error.code) : null;
+  });
+  protected readonly runErrorKey = computed(() => {
+    const error = this.store.journal().runError;
+    return error ? errorMessageKey(error.code) : null;
+  });
+  protected readonly refreshErrorKey = computed(() => {
+    const error = this.store.selectedDetail()?.refreshError;
+    return error ? errorMessageKey(error.code) : null;
+  });
+
+  constructor() {
+    // La fiche se lit pour la playlist de l'adresse ; la feuille fermée (ou un lien périmé) la remet à zéro.
+    effect(() => {
+      const value = this.detail.value();
+      const id = value === null || Number.isNaN(Number(value)) ? null : Number(value);
+      untracked(() => void this.store.show(id));
+    });
+    // Une playlist de l'adresse que la liste ne connaît pas (purgée, lien périmé) : la feuille se referme.
+    effect(() => {
+      if (this.store.isFulfilled() && this.detail.value() !== null && this.selected() === null) untracked(() => this.detail.close());
+    });
+
+    void this.store.load();
+  }
+
+  /** Quelques secondes après « Actualiser » : la fiche et la liste se relisent pour montrer ce que la vérification a trouvé. */
+  protected reloadAfterRefresh(): void {
+    void this.store.reloadDetail();
+    // Le journal déjà lu se relit : la vérification vient peut-être d'y ajouter une ligne.
+    if (this.store.journal().runs !== null) void this.store.loadHistory();
+    void this.store.load();
+  }
+
+  /** Un déposant choisi dans « Par déposant » : la liste se filtre et le panneau se replie ; `null` relâche le filtre. */
+  protected chooseOwner(owner: string | null): void {
+    this.store.setOwner(owner);
+    if (owner !== null) this.ownersOpen.set(false);
+  }
+}

@@ -56,7 +56,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
         }
 
         // 2. Une version proche, par artiste et titre.
-        var query = $"artist:\"{Clean(original.Artist)}\" track:\"{Clean(original.Title)}\"";
+        var query = $"artist:\"{Clean(original.Artist)}\" track:\"{SearchTitle(original.Title)}\"";
         if (await search.SearchAsync(query, SearchLimit, ct) is not SearchLookup.Found found)
             return new PlayableVersionLookup.Unavailable();
 
@@ -93,7 +93,10 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
     }
 
     /// <summary>Le titre sans « (…) », « [...] » ni suffixe « - … », normalisé : « Song (Remastered 2011) » et « Song - Live » ont le même cœur que « Song ».</summary>
-    internal static string CoreTitle(string title)
+    internal static string CoreTitle(string title) => Normalize(StripVersion(title));
+
+    /// <summary>Le titre sans « (…) », « [...] » ni suffixe « - … » (vide si rien ne reste).</summary>
+    private static string StripVersion(string title)
     {
         var sb = new StringBuilder(title.Length);
         var depth = 0;
@@ -109,7 +112,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
 
         var text = sb.ToString();
         var dash = text.IndexOf(" - ", StringComparison.Ordinal);
-        return Normalize(dash > 0 ? text[..dash] : text);
+        return dash > 0 ? text[..dash] : text;
     }
 
     /// <summary>Minuscules, sans accents, sans ponctuation, espaces simples : de quoi comparer deux noms écrits à la main.</summary>
@@ -128,6 +131,16 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
     }
 
     private static bool ContainsWord(string normalizedText, string word) => $" {normalizedText} ".Contains($" {word} ", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Le titre cherché : sans « (…) », « [...] » ni suffixe « - … ». La recherche avancée de Deezer est stricte sur <c>track:"…"</c> : « We Will Rock You (Remastered 2011) » ne
+    /// rend rien, alors que « We Will Rock You » rend toutes les versions, que <see cref="IsCloseVersion"/> trie ensuite. Un titre qui ne serait fait que de parenthèses reste tel quel.
+    /// </summary>
+    internal static string SearchTitle(string title)
+    {
+        var core = Clean(StripVersion(title));
+        return core.Length > 0 ? core : Clean(title);
+    }
 
     /// <summary>Le nom sans guillemet (qui casserait la requête avancée de Deezer).</summary>
     private static string Clean(string text) => text.Replace("\"", " ").Trim();

@@ -127,6 +127,9 @@ public sealed class PlaylistsRules(IOptionsMonitor<PlaylistsOptions> options, IR
 
     public int PurgeAfterDays => options.CurrentValue.EffectivePurgeAfterDays;
 
+    /// <summary>Combien de jours le journal des vérifications d'une playlist est gardé (valeur fixe : un journal d'audit, pas un réglage du jeu).</summary>
+    public const int JournalRetentionDays = 180;
+
     public int MaxPlaylistTracksRead => options.CurrentValue.EffectiveMaxPlaylistTracksRead;
 
     /// <summary>Le délai après lequel une playlist est « à revérifier ».</summary>
@@ -263,6 +266,12 @@ public static class PlaylistsErrorCodes
     /// <summary>Modifier la liste des morceaux n'a de sens que pour une playlist composée à la main.</summary>
     public const string NotAHandMadePlaylist = "playlists.not_a_hand_made_playlist";
 
+    /// <summary>L'admin a relancé la vérification d'une playlist qui vient d'être vérifiée : il faut attendre un peu.</summary>
+    public const string RefreshTooSoon = "playlists.refresh_too_soon";
+
+    /// <summary>La file des vérifications est pleine : la relance de l'admin n'a pas été prise.</summary>
+    public const string RefreshBusy = "playlists.refresh_busy";
+
     /// <summary>Deezer dit que ce morceau n'existe pas ou n'a pas d'extrait : il ne se joue pas.</summary>
     public const string TrackNotPlayable = "playlists.track_not_playable";
 
@@ -334,6 +343,12 @@ internal static class PlaylistsProblems
 
     public static ProblemDetails DeezerUnavailable() =>
         ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.DeezerUnavailable, "Deezer ne répond pas pour le moment. Réessaie dans un instant.");
+
+    public static ProblemDetails RefreshTooSoon() =>
+        ApiProblem.Of(StatusCodes.Status429TooManyRequests, PlaylistsErrorCodes.RefreshTooSoon, "Cette playlist vient d'être vérifiée, réessaie dans quelques minutes.");
+
+    public static ProblemDetails RefreshBusy() =>
+        ApiProblem.Of(StatusCodes.Status503ServiceUnavailable, PlaylistsErrorCodes.RefreshBusy, "La file de vérification est pleine, réessaie dans un instant.");
 
     public static ProblemDetails NotASpotifyPlaylist() =>
         ApiProblem.Of(StatusCodes.Status409Conflict, PlaylistsErrorCodes.NotASpotifyPlaylist, "Seul un défi tiré d'une playlist Spotify a des morceaux à retrouver.");

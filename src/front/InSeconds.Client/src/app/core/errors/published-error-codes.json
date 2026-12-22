@@ -92,6 +92,8 @@
   "playlists.not_allowed",
   "playlists.not_enough_tracks",
   "playlists.playlist_not_found",
+  "playlists.refresh_busy",
+  "playlists.refresh_too_soon",
   "playlists.session_not_found",
   "playlists.spotify_unavailable",
   "playlists.track_lock_not_released",
