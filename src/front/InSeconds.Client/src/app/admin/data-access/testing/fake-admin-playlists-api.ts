@@ -6,7 +6,7 @@ export function adminPlaylist(overrides: Partial<AdminPlaylist> = {}): AdminPlay
   return {
     id: 1, title: 'Années 80', kind: 'deezer', creatorPseudo: 'Alice', createdAt: '2026-12-01T10:00:00Z', lastPlayedAt: '2026-12-10T10:00:00Z',
     lastActivityAt: '2026-12-10T10:00:00Z', challenges: 1, sessions: 2, finished: 1, abandoned: 1, announced: 40, playable: 38, silent: 0, replaced: 0,
-    sentSilent: 0, checkedAt: '2026-12-20T09:00:00Z', nextCheckAt: '2026-12-21T09:00:00Z', gone: false, stale: false, problem: false, ...overrides,
+    sentSilent: 0, checkedAt: '2026-12-20T09:00:00Z', nextCheckAt: '2026-12-21T09:00:00Z', gone: false, stale: false, searching: false, problem: false, ...overrides,
   };
 }
 
@@ -17,6 +17,7 @@ export function adminPlaylistDetail(overrides: Partial<AdminPlaylistDetail> = {}
     pool: [],
     silent: null,
     originUrl: null,
+    search: null,
     ...overrides,
   };
 }

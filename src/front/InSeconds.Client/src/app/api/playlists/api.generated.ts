@@ -2267,6 +2267,7 @@ export interface AdminPlaylistDetailResponse {
     pool: AdminPoolTrackResponse[];
     silent: AdminSilentTrackResponse[] | undefined;
     originUrl: string | undefined;
+    search: AdminSilentSearchResponse | undefined;
 
     [key: string]: any;
 }
@@ -2298,6 +2299,7 @@ export interface AdminPlaylistResponse {
     nextCheckAt: Date | undefined;
     gone: boolean;
     stale: boolean;
+    searching: boolean;
     problem: boolean;
 
     [key: string]: any;
@@ -2350,6 +2352,16 @@ export interface AdminRefreshRunResponse {
     silentBefore: number | undefined;
     silentAfter: number | undefined;
     changedTracks: number;
+
+    [key: string]: any;
+}
+
+export interface AdminSilentSearchResponse {
+    replaced: number;
+    withoutVersion: number;
+    left: number;
+    state: string;
+    since: Date | undefined;
 
     [key: string]: any;
 }

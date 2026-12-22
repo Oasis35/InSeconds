@@ -28,6 +28,13 @@ describe('PlaylistRowComponent', () => {
     expect(text('admin-playlist-checked')).toContain('20/12 09:00');
   });
 
+  it('pendant la recherche d\'une version jouable, le nombre de muets est provisoire : ni rouge, ni « sans solution »', () => {
+    const { row, text } = mount(adminPlaylist({ silent: 2, searching: true }));
+    expect(text('admin-playlist-counts')?.replace(/\s+/g, ' ')).toContain('38 / 2…');
+    expect(text('admin-playlist-searching')).toBe('admin.playlists.silentSearching');
+    expect(row.querySelector('b')).toBeNull();
+  });
+
   it('empilée, la ligne dit aussi le nombre de parties', () => {
     const { row } = mount(adminPlaylist({ sessions: 7 }));
     expect(row.textContent).toContain('admin.playlists.gamesCount');

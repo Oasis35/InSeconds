@@ -903,6 +903,7 @@
       "gamesCount": "Parties : {{ count }}",
       "playableCount": "{{ count }} jouables",
       "silentCount": "{{ count }} muets sans solution",
+      "silentSearching": "{{ count }} muets, recherche en cours",
       "replacedCount": "{{ count }} remplacés",
       "checkedAt": "Vérifiée le {{ date }}",
       "neverChecked": "Jamais vérifiée",
@@ -945,6 +946,24 @@
         "playable": "jouables",
         "silent": "muets",
         "replaced": "remplacés"
+      },
+      "sync": {
+        "title": "Synchronisation des muets",
+        "state": {
+          "running": "En cours",
+          "done": "Terminée",
+          "unavailable": "Bloquée",
+          "stalled": "Bloquée",
+          "idle": "À relancer"
+        },
+        "counts": "{{ replaced }} remplacés · {{ without }} sans solution · {{ left }} restent",
+        "note": {
+          "running": "Lancée {{ ago }}. La page se relit toute seule.",
+          "done": "Dernier titre traité le {{ date }}.",
+          "unavailable": "Deezer ne répondait plus : arrêtée le {{ date }}. « Actualiser » la relance.",
+          "stalled": "Plus aucun titre traité depuis le {{ date }}. « Actualiser » la relance.",
+          "idle": "Aucune recherche en cours. « Actualiser » la lance."
+        }
       },
       "history": {
         "empty": "Aucun changement depuis la première vérification.",

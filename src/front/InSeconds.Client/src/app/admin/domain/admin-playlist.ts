@@ -1,3 +1,5 @@
+import { AdminSilentSearch } from './silent-search';
+
 /** L'origine d'une playlist déposée : un lien Deezer, un lien Spotify converti, ou une playlist composée à la main. */
 export type AdminPlaylistKind = 'deezer' | 'spotify' | 'hand';
 
@@ -30,7 +32,9 @@ export interface AdminPlaylist {
   gone: boolean;
   /** La dernière vérification de la source date de plus de 24 h : une information, jamais un problème. */
   stale: boolean;
-  /** Au moins un muet sans solution, ou une playlist disparue. */
+  /** Une version jouable de ses muets est en train d'être cherchée : leur nombre va encore baisser. */
+  searching: boolean;
+  /** Au moins un muet sans solution une fois la recherche finie, ou une playlist disparue. */
   problem: boolean;
 }
 
@@ -76,6 +80,8 @@ export interface AdminPlaylistDetail {
   silent: readonly AdminMutedTrack[] | null;
   /** Le lien public de la playlist d'origine ; `null` pour une playlist faite à la main. */
   originUrl: string | null;
+  /** La recherche des versions jouables de ses muets ; `null` sans muet, pour une playlist Spotify, ou quand la liste n'est pas en mémoire côté serveur. */
+  search: AdminSilentSearch | null;
 }
 
 /** Ce que la liste montre : tout, les playlists en problème, celles que personne n'a jouées, ou celles pas vérifiées depuis plus de 24 h. */

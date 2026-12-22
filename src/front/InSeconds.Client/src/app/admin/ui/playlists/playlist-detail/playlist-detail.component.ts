@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, untracked } from '@angular/core';
+import { DOCUMENT, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail } from '../../../domain/admin-playlist';
@@ -7,18 +7,22 @@ import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.compo
 import { MutedTracksComponent } from '../muted-tracks/muted-tracks.component';
 import { PlaylistHistoryComponent } from '../playlist-history/playlist-history.component';
 import { PlaylistPoolComponent } from '../playlist-pool/playlist-pool.component';
+import { SilentSyncComponent } from '../silent-sync/silent-sync.component';
 import { trackTone } from '../track-tone';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
 /** Le même délai quand la liste d'une playlist Spotify n'est pas en mémoire : le serveur la reconvertit (une centaine de recherches espacées, une quinzaine de secondes). */
 const CONVERSION_DELAY_MS = 20_000;
+/** Tant que la recherche des versions jouables tourne, la fiche se relit à ce rythme (onglet visible seulement). */
+const SEARCH_POLL_MS = 4000;
 
 /** Les listes de la fiche : les titres muets, le dernier tirage, les morceaux ajoutés à la main et le journal des vérifications. */
 export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
 
 /**
- * La fiche d'une playlist : le déposant, les dates de vérification, les compteurs, puis ses listes (titres muets sans solution, morceaux du défi le plus récent avec
+ * La fiche d'une playlist : le déposant, les dates de vérification, les compteurs, l'avancement de la recherche des versions jouables (la fiche se relit seule tant qu'elle
+ * tourne), puis ses listes (titres muets sans solution, morceaux du défi le plus récent avec
  * leur état, pool d'une playlist faite à la main ou convertie avec la version jouable de chaque muet qui en a une, journal des vérifications). Sur PC (`wide`), les
  * listes sont des onglets sous la fiche, les muets ouverts d'office ; sur téléphone, la fiche est courte et chaque ligne ouvre l'écran d'une liste. La page tient la liste
  * ouverte dans l'adresse (`list`), pour que Retour du navigateur revienne à la fiche.
@@ -26,9 +30,9 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
  */
 @Component({
   selector: 'app-playlist-detail',
-  imports: [DatePipe, TranslatePipe, ButtonComponent, AdminLoadErrorComponent, MutedTracksComponent, PlaylistHistoryComponent, PlaylistPoolComponent],
+  imports: [DatePipe, TranslatePipe, ButtonComponent, AdminLoadErrorComponent, MutedTracksComponent, PlaylistHistoryComponent, PlaylistPoolComponent, SilentSyncComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4', 'data-testid': 'admin-playlist-detail' },
+  host: { class: 'flex flex-col gap-4', 'data-testid': 'admin-playlist-detail', '(document:visibilitychange)': 'visible.set(isVisible())' },
   template: `
     @if (detail(); as d) {
       @if (subScreen(); as name) {
@@ -71,6 +75,8 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
             </div>
           }
         </div>
+
+        @if (d.search; as search) { <app-silent-sync [search]="search" /> }
 
         <div class="flex flex-col gap-1">
           <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-refresh" [disabled]="refreshing()" (click)="refresh.emit()">
@@ -173,9 +179,14 @@ export class PlaylistDetailComponent {
   readonly runChosen = output<number | null>();
   /** Quelques secondes après une relance prise : la page relit la fiche. */
   readonly reloadRequested = output();
+  /** La recherche des versions jouables tourne : la page relit la fiche en silence. */
+  readonly pollRequested = output();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly doc = inject(DOCUMENT);
+  protected readonly visible = signal(this.isVisible());
+  private readonly searching = computed(() => this.detail()?.search?.state === 'running');
   protected readonly tone = trackTone;
 
   /** Les listes proposées, avec leur effectif (`null` quand il n'est pas connu) ; pas de pool vide. */
@@ -220,14 +231,23 @@ export class PlaylistDetailComponent {
       const timer = setTimeout(() => this.reloadRequested.emit(), converting ? CONVERSION_DELAY_MS : RELOAD_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
     });
+    effect(onCleanup => {
+      if (!this.searching() || !this.visible()) return;
+      const timer = setInterval(() => this.pollRequested.emit(), SEARCH_POLL_MS);
+      onCleanup(() => clearInterval(timer));
+    });
   }
 
-  /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge. */
+  protected isVisible(): boolean {
+    return this.doc.visibilityState !== 'hidden';
+  }
+
+  /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge, une fois la recherche finie. */
   protected counters(p: AdminPlaylistDetail['playlist']): readonly { key: string; value: number | null; alert: boolean }[] {
     return [
       { key: 'announced', value: p.announced, alert: false },
       { key: 'playable', value: p.playable, alert: false },
-      { key: 'silent', value: p.silent, alert: (p.silent ?? 0) > 0 },
+      { key: 'silent', value: p.silent, alert: (p.silent ?? 0) > 0 && !p.searching },
       { key: 'replaced', value: p.replaced, alert: false },
     ];
   }
