@@ -32,6 +32,13 @@ export interface PrepareProgress {
   readonly left: number;
 }
 
+/** Ce qu'on retient d'un tour de recherche à l'autre. */
+interface PrepareState {
+  total: number;
+  previousLeft: number;
+  stalled: number;
+}
+
 /** Ce que donne un ▶ : jamais « prêt », le défi se rejoue sans passer par l'écran du défi prêt. */
 export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' }>;
 
@@ -59,25 +66,30 @@ export class PlaylistLauncher {
    * continue en arrière-plan.
    */
   private async prepare(text: string): Promise<LaunchResult | null> {
-    let total = 0;
-    let previousLeft = Number.MAX_SAFE_INTEGER;
-    let stalled = 0;
+    const state: PrepareState = { total: 0, previousLeft: Number.MAX_SAFE_INTEGER, stalled: 0 };
     try {
       for (let round = 0; round < MAX_PREPARE_ROUNDS; round++) {
-        const outcome = await this.api.prepare(text);
-        if (outcome.kind !== 'ok') return outcome.kind !== 'error' && round === 0 ? { kind: outcome.kind } : null;
-        if (outcome.left === 0) return null;
-        total = round === 0 ? outcome.left : total;
-        this.preparing.set({ total: Math.max(total, outcome.left), left: outcome.left });
-        stalled = outcome.left < previousLeft ? 0 : stalled + 1;
-        previousLeft = outcome.left;
-        if (stalled >= MAX_STALLED_ROUNDS) return null;
-        if (outcome.unavailable) await this.pause();
+        const result = await this.prepareRound(text, round, state);
+        if (result !== 'more') return result;
       }
       return null;
     } finally {
       this.preparing.set(null);
     }
+  }
+
+  /** Un tour de recherche : `'more'` s'il reste des titres à chercher, sinon la fin (un refus au premier tour, ou rien). */
+  private async prepareRound(text: string, round: number, state: PrepareState): Promise<LaunchResult | 'more' | null> {
+    const outcome = await this.api.prepare(text);
+    if (outcome.kind !== 'ok') return outcome.kind !== 'error' && round === 0 ? { kind: outcome.kind } : null;
+    if (outcome.left === 0) return null;
+    if (round === 0) state.total = outcome.left;
+    this.preparing.set({ total: Math.max(state.total, outcome.left), left: outcome.left });
+    state.stalled = outcome.left < state.previousLeft ? 0 : state.stalled + 1;
+    state.previousLeft = outcome.left;
+    if (state.stalled >= MAX_STALLED_ROUNDS) return null;
+    if (outcome.unavailable) await this.pause();
+    return 'more';
   }
 
   private pause(): Promise<void> {
