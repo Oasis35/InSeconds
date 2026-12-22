@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace InSeconds.IntegrationTests.Social;
 
 /// <summary>
-/// La modération des groupes dans l'admin : la liste (nom, membres, créateur, date, jamais le code d'invitation), le renommage, la remise à zéro d'un
+/// La modération des groupes dans l'admin : la liste (nom, membres, créateur, jamais le code d'invitation), le renommage, la remise à zéro d'un
 /// nom inapproprié et la suppression, et ce que le journal en garde (des identifiants, jamais un nom). Les 401 / 403 de ces routes sont vérifiés pour
 /// toutes les routes admin par <c>Security/SecurityTests</c> ; le refus d'un joueur simple l'est aussi ici, avec ses conséquences.
 /// </summary>
@@ -42,7 +42,7 @@ public class AdminGroupsTests(PostgresFixture postgres) : IAsyncLifetime
         (await _admin.GetFromJsonAsync<AdminGroupsResponse>(Route, Ct))!.Groups;
 
     [Fact]
-    public async Task Liste_NomMembresCreateurEtDate_JamaisLeCodeNiLesMembres()
+    public async Task Liste_NomMembresEtCreateur_JamaisLeCodeNiLesMembres()
     {
         var (alice, bob) = (await _game.NewPlayerAsync("Alice"), await _game.NewPlayerAsync("Bob"));
         var first = await CreateAsync(alice, "Les copains");
@@ -59,6 +59,7 @@ public class AdminGroupsTests(PostgresFixture postgres) : IAsyncLifetime
         var body = await response.Content.ReadAsStringAsync(Ct);
         Assert.DoesNotContain(first.InviteCode, body, StringComparison.Ordinal);
         Assert.DoesNotContain("inviteCode", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("createdAt", body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

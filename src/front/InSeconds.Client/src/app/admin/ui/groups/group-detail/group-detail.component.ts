@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
@@ -9,22 +8,20 @@ import { GroupMembersComponent, MemberRemoval } from '../group-members/group-mem
 type ModerationMode = 'idle' | 'rename' | 'reset' | 'delete';
 
 /**
- * Le contenu de la feuille de détail d'un groupe (le contenant est `AdminDetailComponent`) : ce qu'on sait du groupe (créateur, création, membres),
+ * Le contenu de la feuille de détail d'un groupe (le contenant est `AdminDetailComponent`) : ce qu'on sait du groupe (créateur, membres),
  * la liste de ses membres (chacun peut être retiré, ou devenir créateur), puis la modération (renommer, remettre le nom à zéro, supprimer). Remettre
  * le nom à zéro et supprimer demandent encore une confirmation sur place (jamais de fenêtre) ; passer à un autre groupe l'annule. Le composant
  * n'appelle rien : il émet, et la modération se referme quand l'attente de la page se termine sans erreur. Jamais le code d'invitation.
  */
 @Component({
   selector: 'app-group-detail',
-  imports: [DatePipe, TranslatePipe, ButtonComponent, GroupMembersComponent],
+  imports: [TranslatePipe, ButtonComponent, GroupMembersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4', 'data-testid': 'group-detail' },
   template: `
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm" data-testid="group-facts">
       <dt style="color:var(--text-muted)">{{ 'admin.groups.colOwner' | translate }}</dt>
       <dd class="text-right truncate" style="color:var(--text-hi)">{{ group().ownerPseudo ?? '-' }}</dd>
-      <dt style="color:var(--text-muted)">{{ 'admin.groups.colCreated' | translate }}</dt>
-      <dd class="text-right tabular-nums" style="color:var(--text-hi)">{{ group().createdAt | date: 'dd/MM/yyyy' }}</dd>
       <dt style="color:var(--text-muted)">{{ 'admin.groups.colMembers' | translate }}</dt>
       <dd class="text-right tabular-nums" style="color:var(--text-hi)">{{ group().memberCount }}</dd>
     </dl>

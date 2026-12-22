@@ -6,11 +6,11 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Social.Application;
 
 // Modération des groupes, dans l'onglet Groupes de l'admin. Toute route /api/admin* reçoit la policy Admin automatiquement (401 sans joueur, 403 sans le
-// rôle). L'admin voit le nom, le nombre de membres, le créateur (son pseudo) et la date : jamais le code d'invitation (un secret qui donne l'accès), ni
+// rôle). L'admin voit le nom, le nombre de membres et le créateur (son pseudo) : jamais le code d'invitation (un secret qui donne l'accès), ni
 // la liste des membres, qui ne se lit qu'à la demande, un groupe à la fois.
 
 /// <param name="OwnerPseudo">Le pseudo du créateur (toujours un compte) ; vide s'il est introuvable.</param>
-public sealed record AdminGroupResponse(int Id, string Name, int MemberCount, Guid OwnerId, string? OwnerPseudo, DateTimeOffset CreatedAt);
+public sealed record AdminGroupResponse(int Id, string Name, int MemberCount, Guid OwnerId, string? OwnerPseudo);
 
 public sealed record AdminGroupsResponse(IReadOnlyList<AdminGroupResponse> Groups);
 
@@ -36,7 +36,7 @@ public static class ListAdminGroupsEndpoint
     {
         var groups = await queries.ListAllGroupsAsync(ct);
         var pseudos = await players.GetPseudosAsync([.. groups.Select(g => g.OwnerId).Distinct()], ct);
-        return new AdminGroupsResponse([.. groups.Select(g => new AdminGroupResponse(g.Id, g.Name, g.MemberCount, g.OwnerId, pseudos.GetValueOrDefault(g.OwnerId), g.CreatedAt))]);
+        return new AdminGroupsResponse([.. groups.Select(g => new AdminGroupResponse(g.Id, g.Name, g.MemberCount, g.OwnerId, pseudos.GetValueOrDefault(g.OwnerId)))]);
     }
 }
 

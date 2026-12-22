@@ -1214,8 +1214,7 @@
           "name",
           "memberCount",
           "ownerId",
-          "ownerPseudo",
-          "createdAt"
+          "ownerPseudo"
         ],
         "type": "object",
         "properties": {
@@ -1239,10 +1238,6 @@
               "null",
               "string"
             ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       },

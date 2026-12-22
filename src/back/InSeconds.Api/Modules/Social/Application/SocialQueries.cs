@@ -10,7 +10,7 @@ public sealed record GroupMemberEntry(Guid PlayerId, DateTimeOffset JoinedAt);
 public sealed record GroupView(int Id, string Name, string InviteCode, Guid OwnerId, DateTimeOffset CreatedAt, IReadOnlyList<GroupMemberEntry> Members);
 
 /// <summary>Un groupe tel que l'admin le lit pour le modérer : jamais le code d'invitation (les membres se lisent à part, un groupe à la fois).</summary>
-public sealed record AdminGroupView(int Id, string Name, int MemberCount, Guid OwnerId, DateTimeOffset CreatedAt);
+public sealed record AdminGroupView(int Id, string Name, int MemberCount, Guid OwnerId);
 
 /// <summary>Les membres d'un groupe tels que l'admin les lit : le créateur, puis les adhésions, la plus ancienne d'abord.</summary>
 public sealed record AdminGroupMembersView(Guid OwnerId, IReadOnlyList<GroupMemberEntry> Members);

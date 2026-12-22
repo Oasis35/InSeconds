@@ -54,12 +54,11 @@ import { injectDetailParam } from '../detail/detail-param';
         } @else if (store.filteredGroups().length === 0) {
           <app-admin-empty-state messageKey="admin.groups.noMatch" actionKey="admin.common.clearFilters" (action)="store.setFilter('')" />
         } @else {
-          <div class="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_5rem_minmax(0,1fr)_6rem] gap-3 px-4 py-2.5 text-xs"
+          <div class="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_5rem_minmax(0,1fr)] gap-3 px-4 py-2.5 text-xs"
             style="border-top:1px solid var(--border-medium);color:var(--text-muted)" aria-hidden="true">
             <span>{{ 'admin.groups.colName' | translate }}</span>
             <span class="text-right">{{ 'admin.groups.colMembers' | translate }}</span>
             <span>{{ 'admin.groups.colOwner' | translate }}</span>
-            <span>{{ 'admin.groups.colCreated' | translate }}</span>
           </div>
           <ul class="flex flex-col">
             @for (group of store.filteredGroups(); track group.id) {

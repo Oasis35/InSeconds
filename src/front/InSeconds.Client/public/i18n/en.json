@@ -950,7 +950,6 @@
       "colName": "Name",
       "colMembers": "Members",
       "colOwner": "Creator",
-      "colCreated": "Created",
       "membersTitle": "Members ({{ count }})",
       "membersEmpty": "No members.",
       "membersLoading": "Loading members...",
