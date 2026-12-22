@@ -3,7 +3,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Wolverine.Http;
 using Wolverine.Runtime;
@@ -16,15 +15,13 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
-        private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_catalogue_candidates_id_preview(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_catalogue_candidates_id_preview(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _serviceScopeFactory = serviceScopeFactory;
-            _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _timeProvider = timeProvider;
             _wolverineRuntime = wolverineRuntime;
         }
@@ -41,59 +38,33 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var previewProvider = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPreviewProvider>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint").SetTag("http.route", "/api/admin/catalogue/candidates/{id}/preview").SetTag("http.request.method", "GET");
+            string id_rawValue = (string?)httpContext.GetRouteValue("id");
+            int id = default;
+
+            if (id_rawValue != null && int.TryParse(id_rawValue, System.Globalization.CultureInfo.InvariantCulture, out id))
+            {
+            }
+            else
+            {
+                httpContext.Response.StatusCode = 404;
+                return;
+            }
+
+            var candidatePreviewLookup = await InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint.LoadAsync(id, efCandidateStore, previewProvider, httpContext.RequestAborted).ConfigureAwait(false);
+            var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint.Validate(candidatePreviewLookup);
+            // Evaluate whether the processing should stop if there are any problems
+            if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
+            {
+                await WriteProblems(problemDetails1, httpContext, 400).ConfigureAwait(false);
+                return;
+            }
+
             
-            // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
-            var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
-            await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
-            // Start the actual database transaction if one does not already exist
-            if (inSecondsDbContext.Database.CurrentTransaction == null)
-            {
-                await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
-            }
+            // The actual HTTP request handler execution
+            var candidatePreview_response = InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint.Get(candidatePreviewLookup);
 
-            try
-            {
-                string id_rawValue = (string?)httpContext.GetRouteValue("id");
-                int id = default;
-
-                if (id_rawValue != null && int.TryParse(id_rawValue, System.Globalization.CultureInfo.InvariantCulture, out id))
-                {
-                }
-                else
-                {
-                    httpContext.Response.StatusCode = 404;
-                    return;
-                }
-
-                var candidatePreviewLookup = await InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint.LoadAsync(id, efCandidateStore, previewProvider, httpContext.RequestAborted).ConfigureAwait(false);
-                var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint.Validate(candidatePreviewLookup);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
-                    return;
-                }
-
-                
-                // The actual HTTP request handler execution
-                var candidatePreview_response = InSeconds.Api.Modules.Catalogue.Application.GetCandidatePreviewEndpoint.Get(candidatePreviewLookup);
-
-                
-                // Added by EF Core Transaction Middleware
-                var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
-
-                // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
-                await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
-                // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
-                await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
-                // Writing the response body to JSON because this was the first 'return variable' in the method signature
-                await WriteJsonAsync(httpContext, candidatePreview_response, 404);
-            }
-            catch (System.Exception)
-            {
-                await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
-                throw;
-            }
+            // Writing the response body to JSON because this was the first 'return variable' in the method signature
+            await WriteJsonAsync(httpContext, candidatePreview_response, 404);
         }
     }
 

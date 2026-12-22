@@ -36,13 +36,13 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var trackSearch = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.ITrackSearch>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.AdminDeezerSearchEndpoint").SetTag("http.route", "/api/admin/catalogue/deezer-search").SetTag("http.request.method", "GET");
-            var q = httpContext.Request.Query["q"];
+            string? q = httpContext.Request.Query["q"];
             var searchLookup = await InSeconds.Api.Modules.Catalogue.Application.AdminDeezerSearchEndpoint.LoadAsync(q, trackSearch, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.AdminDeezerSearchEndpoint.Validate(searchLookup);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
             {
-                await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
+                await WriteProblems(problemDetails1, httpContext, 400).ConfigureAwait(false);
                 return;
             }
 
