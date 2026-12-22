@@ -2122,7 +2122,15 @@
     "back": "Back to the game"
   },
   "playlists": {
-    "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every track has come up. The next draws start again with the ones drawn longest ago."},
+    "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every track has come up. The next draws start again with the ones drawn longest ago.", "capped": "Spotify only lets us read the first 100 tracks of a playlist."},
+    "unavailable": {
+      "many": "{{ count }} tracks of your playlist aren't available: they won't come up in the game.",
+      "one": "1 track of your playlist isn't available: it won't come up in the game.",
+      "why": "No preview on Deezer, and no other version found.",
+      "find": "You can look for one yourself: it will join your next draws.",
+      "more": "+ {{ count }} more",
+      "moreOne": "+ 1 more"
+    },
     "mine": {
       "infoHelp": "Where you are on {{title}}",
       "edit": "Edit the list of {{title}}",
@@ -2323,35 +2331,17 @@
       "record": "Your best:",
       "again": "5 more tracks"
     },
-    "source": {
-      "found": "{{ found }} / {{ read }} found",
-      "explain": "Understand this number",
-      "convert": "We look up each track of your playlist on Deezer: the ones we can't find, or that have no preview, are left out.",
-      "cap": "Spotify only lets us read the first 100 tracks of a playlist."
-    },
     "warn": {
       "close": "Close",
-      "low": {
-        "title": "Few tracks found",
-        "body": "{{ found }} tracks out of {{ read }} exist on Deezer. You will soon get the same ones again."
-      },
       "capped": {
         "title": "Very long playlist",
         "body": "{{ announced }} tracks, that's a lot! Only the first {{ limit }} are read, on purpose. To play with the whole playlist, contact us: contact@inseconds.cc"
       },
       "play": "Play anyway",
-      "other": "Another playlist",
-      "find": "Find the {{ count }} missing",
-      "findOne": "Find the missing one"
+      "other": "Another playlist"
     },
     "lost": {
-      "link": "See the {{ count }} not found",
-      "linkOne": "See the one not found",
-      "title": "{{ count }} not found on Deezer",
-      "titleOne": "1 not found on Deezer",
-      "intro": "Spotify returned them, Deezer doesn't have them (or has no preview). Look for another version: it will join your next draws.",
       "search": "Search",
-      "more": "+ {{ count }} more",
       "searchTitle": "Find this track",
       "searchLabel": "Artist and title",
       "searching": "Searching…",
@@ -2511,7 +2501,7 @@
         },
         "BatchPauseSeconds": {
           "label": "Pause between batches (s)",
-          "help": "Pause between two search batches, to let the game through on the shared Deezer quota (0 to 20)."
+          "help": "Pause between two search batches, to let the game through on the shared Deezer quota (0 to 8)."
         },
         "DormantDays": {
           "label": "Dormant replacement (days)",

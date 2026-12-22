@@ -3,8 +3,8 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { PlaylistsApi, PlaylistsRefusal } from '../../data-access/playlists.api';
-import { CreatedChallenge, isPlaylistInputValid, playWarning } from '../../domain/challenge';
-import { PlayWarningChoice, PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
+import { CreatedChallenge, isPlaylistInputValid, isTruncated } from '../../domain/challenge';
+import { PlayWarningComponent, PlayWarningData } from '../../ui/play-warning/play-warning.component';
 
 /** Ce que donne un lancement : le jeu s'ouvre, le défi est prêt mais demande un choix avant de jouer, le joueur a renoncé, ou une issue qui n'est pas une réussite. */
 export type LaunchResult =
@@ -14,12 +14,9 @@ export type LaunchResult =
   | { readonly kind: PlaylistsRefusal }
   | { readonly kind: 'error' };
 
-/**
- * Un défi qui mérite un coup d'œil avant de jouer : un avertissement (peu de morceaux retrouvés, très longue), une petite playlist, ou une playlist Spotify, dont
- * le bilan « N / M retrouvés » et les morceaux perdus (à retrouver à la main) se lisent sur l'écran du défi prêt. Une playlist Deezer sans réserve ouvre le jeu tout de suite.
- */
+/** Un défi qui mérite un coup d'œil avant de jouer : une playlist très longue ou une petite. Toute autre, Deezer comme Spotify, ouvre le jeu tout de suite. */
 function needsReview(challenge: CreatedChallenge): boolean {
-  return playWarning(challenge) !== null || challenge.smallPlaylist || challenge.sourceTracks !== null;
+  return isTruncated(challenge) || challenge.smallPlaylist;
 }
 
 /** Combien de tours de recherche au plus avant de réessayer la création quand même, et combien de tours sans progrès on tolère. */
@@ -45,8 +42,7 @@ export type ReplayResult = Exclude<LaunchResult, { readonly kind: 'ready' }>;
 /**
  * Le chemin le plus court vers le premier son, partagé par l'accueil, l'écran de création et « Rejouer » : le lien collé devient un défi, puis le jeu
  * s'ouvre tout de suite sur le premier morceau (`autoStart`, résolu avant le changement d'écran), sans écran « défi prêt » ni d'arrivée entre les deux.
- * Un défi qui mérite un coup d'œil (avertissement, ou playlist Spotify) revient en `ready` : la page montre alors le défi prêt, où
- * l'avertissement garde sa place. Le texte collé n'est jamais gardé ni remonté.
+ * Un défi qui mérite un coup d'œil (`needsReview`) revient en `ready` : la page montre alors le défi prêt, où l'avertissement garde sa place. Le texte collé n'est jamais gardé ni remonté.
  */
 @Injectable()
 export class PlaylistLauncher {
@@ -116,8 +112,8 @@ export class PlaylistLauncher {
   async replay(code: string): Promise<ReplayResult> {
     const outcome = await this.api.redraw(code);
     if (outcome.kind !== 'ok') return { kind: outcome.kind };
-    // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu. Les autres
-    // avertissements (petite playlist, peu de morceaux retrouvés) ne se disent qu'à la création, pas à chaque ▶.
+    // La playlist a été relue pour ce tirage : si elle est devenue plus longue que le plafond de lecture, on le dit avant de lancer le jeu. Une petite
+    // playlist ne se dit qu'à la création, pas à chaque ▶.
     if (!(await this.confirmPlay(outcome.challenge))) return { kind: 'cancelled' };
     return (await this.open(outcome.challenge.code)) ? { kind: 'started' } : { kind: 'error' };
   }
@@ -128,9 +124,9 @@ export class PlaylistLauncher {
   }
 
   private async confirmPlay(challenge: CreatedChallenge): Promise<boolean> {
-    if (playWarning(challenge) !== 'capped') return true;
-    const ref = this.modal.open<PlayWarningChoice, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
-      data: { kind: 'capped', playable: challenge.playableTracks, read: challenge.sourceTracks, lost: 0, announced: challenge.truncatedFrom, limit: challenge.truncatedAt },
+    if (!isTruncated(challenge)) return true;
+    const ref = this.modal.open<boolean, PlayWarningData, PlayWarningComponent>(PlayWarningComponent, {
+      data: { announced: challenge.truncatedFrom, limit: challenge.truncatedAt },
       injector: this.injector,
     });
     return (await firstValueFrom(ref.closed)) === true;
