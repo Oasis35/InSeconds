@@ -19,11 +19,11 @@ export type AdminDetailMode = 'panel' | 'modal' | 'inline';
   selector: 'app-admin-detail',
   imports: [CdkTrapFocus, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // Une feuille fixe ne prend aucune place dans la page (ni colonne vide, ni écart) ; la carte, elle, est la colonne.
+  // Une feuille fixe commence sous le bandeau d'environnement (hauteur nulle en prod) et ne prend aucune place dans la page (ni colonne vide, ni écart) ; la carte, elle, est la colonne.
   host: { '[class]': "inline() ? 'block min-w-0' : 'contents'" },
   template: `
     <section #sheet [cdkTrapFocus]="modal()" cdkTrapFocusAutoCapture
-      [class]="inline() ? 'flex flex-col rounded-xl scroll-mt-[calc(var(--env-banner-h)+1rem)]' : 'fixed z-20 flex flex-col overflow-hidden inset-0 lg:inset-y-0 lg:left-auto lg:w-[26rem] lg:border-l'"
+      [class]="inline() ? 'flex flex-col rounded-xl scroll-mt-[calc(var(--env-banner-h)+1rem)]' : 'fixed z-20 flex flex-col overflow-hidden inset-x-0 bottom-0 top-(--env-banner-h) lg:left-auto lg:w-[26rem] lg:border-l'"
       [style.background]="inline() ? 'var(--bg-surface)' : 'var(--bg-surface-2)'" style="border-color:var(--border-medium)"
       [attr.role]="modal() ? 'dialog' : 'complementary'" [attr.aria-modal]="modal() ? 'true' : null" [attr.aria-labelledby]="titleId"
       data-testid="admin-detail" (keydown.escape)="closed.emit()">
