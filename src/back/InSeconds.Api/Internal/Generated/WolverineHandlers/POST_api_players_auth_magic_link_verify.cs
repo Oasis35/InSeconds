@@ -89,7 +89,7 @@ namespace Internal.Generated.WolverineHandlers
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))
                 {
-                    await WriteProblems(problemDetails2, httpContext).ConfigureAwait(false);
+                    await WriteProblems(problemDetails2, httpContext, 400).ConfigureAwait(false);
                     return;
                 }
 
@@ -98,7 +98,7 @@ namespace Internal.Generated.WolverineHandlers
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails3, Wolverine.Http.WolverineContinue.NoProblems)))
                 {
-                    await WriteProblems(problemDetails3, httpContext).ConfigureAwait(false);
+                    await WriteProblems(problemDetails3, httpContext, 400).ConfigureAwait(false);
                     return;
                 }
 

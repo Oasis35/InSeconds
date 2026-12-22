@@ -41,13 +41,12 @@ namespace Internal.Generated.WolverineHandlers
             var efDailyStatsQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStatsQueries(inSecondsDbContext);
             var postgresDayStatsRecomputeLock = new InSeconds.Api.Modules.Daily.Persistence.PostgresDayStatsRecomputeLock(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Daily.Application.RecomputeAllDayStatsEndpoint").SetTag("http.route", "/api/admin/daily/challenges/stats/recompute-all").SetTag("http.request.method", "POST");
-            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             var recomputeLockHandle = await InSeconds.Api.Modules.Daily.Application.RecomputeAllDayStatsEndpoint.LoadAsync(postgresDayStatsRecomputeLock, httpContext.RequestAborted).ConfigureAwait(false);
             var problemDetails1 = InSeconds.Api.Modules.Daily.Application.RecomputeAllDayStatsEndpoint.Validate(recomputeLockHandle);
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
             {
-                await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
+                await WriteProblems(problemDetails1, httpContext, 400).ConfigureAwait(false);
                 return;
             }
 

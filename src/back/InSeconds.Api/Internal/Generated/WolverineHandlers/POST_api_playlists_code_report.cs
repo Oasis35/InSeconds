@@ -98,7 +98,6 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
-            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             var code = (string?)httpContext.GetRouteValue("code");
             if(code == null)
             {
@@ -111,7 +110,7 @@ namespace Internal.Generated.WolverineHandlers
             // Evaluate whether the processing should stop if there are any problems
             if (!(ReferenceEquals(problemDetails2, Wolverine.Http.WolverineContinue.NoProblems)))
             {
-                await WriteProblems(problemDetails2, httpContext).ConfigureAwait(false);
+                await WriteProblems(problemDetails2, httpContext, 400).ConfigureAwait(false);
                 return;
             }
 

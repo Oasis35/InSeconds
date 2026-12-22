@@ -65,7 +65,6 @@ namespace Internal.Generated.WolverineHandlers
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             var efPlaylistAdminQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistAdminQueries(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Playlists.Application.ListAdminPlaylistsEndpoint").SetTag("http.route", "/api/admin/playlists").SetTag("http.request.method", "GET");
-            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             
             // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
             var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
