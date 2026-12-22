@@ -908,6 +908,7 @@
         "muted": {
           "search": "Artiste ou titre",
           "export": "Exporter les muets (CSV)",
+          "exportKo": "Exporter les KO : {{ count }} (CSV)",
           "none": "Aucun muet sans solution.",
           "noMatch": "Aucun titre ne correspond.",
           "unavailable": "Cette liste n'est pas en mémoire : « Actualiser cette playlist » la relit.",
@@ -917,7 +918,9 @@
           "next": "Suivant",
           "more": "Voir {{ count }} de plus",
           "csvArtist": "Artiste",
-          "csvTitle": "Titre"
+          "csvTitle": "Titre",
+          "csvStatus": "Statut",
+          "reason": { "not_found": "Introuvable", "refused": "Version refusée" }
         },
         "refresh": "Actualiser cette playlist",
         "refreshing": "Vérification en cours…",
@@ -960,7 +963,7 @@
         "silent": "muets",
         "changedTracks": { "one": "{{ count }} morceau", "other": "{{ count }} morceaux" },
         "noTracks": "Aucun morceau concerné.",
-        "change": { "added": "Ajouté", "removed": "Retiré", "turned_silent": "Devenu muet", "playable_again": "Redevenu jouable" }
+        "change": { "added": "Ajouté", "removed": "Retiré", "turned_silent": "Devenu muet", "playable_again": "Redevenu jouable", "replaced": "Remplacé", "no_version": "Sans version" }
       },
       "trackState": { "playable": "Jouable", "silent": "Muet", "replaced": "Remplacé" },
       "poolState": { "unknown": "Pas vérifié", "playable": "Jouable", "silent": "Muet, sans solution", "replaced": "Muet, remplaçable" },

@@ -82,7 +82,7 @@ public class RefreshJournalTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task LaRechercheDesMuetsFinie_EcritUneLigneQuandLesCompteursBougent_UneSeuleFois()
+    public async Task LaRechercheDesMuetsFinie_JournaliseLesCompteursEtChaqueTitreCherche_UneSeuleFois()
     {
         var alice = await NewTesterAsync("Alice");
         _source.Reading = ScriptedPlaylistSource.Found("Road trip", 12);
@@ -97,11 +97,13 @@ public class RefreshJournalTests(PostgresFixture postgres) : IAsyncLifetime
         for (var i = 0; i < 2; i++)
         {
             await using var scope = _game.Api.Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IPlaylistSearchListener>().SearchEndedAsync(id, Ct);
+            await scope.ServiceProvider.GetRequiredService<IPlaylistSearchListener>().SearchEndedAsync(id, i == 0 ? [new SearchedTitle(1, "A", "Trouvé", true, "A2", "Version"), new SearchedTitle(2, "B", "Rien", false)] : [], Ct);
         }
 
         Assert.Equal(baseline + 1, await RunsAsync());
         Assert.Equal(1, await RunsAsync("playable_before = 10 AND playable_after = 12 AND silent_before = 2 AND silent_after = 0"));
+        Assert.Equal("A2 · Version", await _game.Api.ScalarAsync<string>("SELECT replacement_artist || ' · ' || replacement_title FROM playlists.refresh_run_changes WHERE kind = 4"));
+        Assert.Equal("4:Trouvé,5:Rien", await _game.Api.ScalarAsync<string>("SELECT string_agg(kind || ':' || title, ',' ORDER BY kind) FROM playlists.refresh_run_changes"));
     }
 
     [Fact]

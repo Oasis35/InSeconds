@@ -264,7 +264,8 @@ public abstract record PlayableVersionLookup
     public sealed record Found(DeezerTrack Track, SubstitutionKind Kind) : PlayableVersionLookup;
 
     /// <summary>Réponse déterminée : Deezer a répondu et aucune version ne passe les garde-fous.</summary>
-    public sealed record NoneFound : PlayableVersionLookup;
+    /// <param name="Refused">Deezer a au moins une version jouable de ce morceau, mais les garde-fous la refusent (live, remix, autre durée, artiste trop différent).</param>
+    public sealed record NoneFound(bool Refused = false) : PlayableVersionLookup;
 
     /// <summary>Pas de réponse exploitable (quota, panne) : on ne conclut rien, jamais « sans version ».</summary>
     public sealed record Unavailable : PlayableVersionLookup;

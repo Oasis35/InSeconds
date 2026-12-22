@@ -908,6 +908,7 @@
         "muted": {
           "search": "Artist or title",
           "export": "Export silent tracks (CSV)",
+          "exportKo": "Export failed: {{ count }} (CSV)",
           "none": "No silent track without a fix.",
           "noMatch": "No track matches.",
           "unavailable": "This list is not in memory: “Refresh this playlist” reads it again.",
@@ -917,7 +918,9 @@
           "next": "Next",
           "more": "Show {{ count }} more",
           "csvArtist": "Artist",
-          "csvTitle": "Title"
+          "csvTitle": "Title",
+          "csvStatus": "Status",
+          "reason": { "not_found": "Not found", "refused": "Version refused" }
         },
         "refresh": "Refresh this playlist",
         "refreshing": "Checking…",
@@ -960,7 +963,7 @@
         "silent": "silent",
         "changedTracks": { "one": "{{ count }} track", "other": "{{ count }} tracks" },
         "noTracks": "No track involved.",
-        "change": { "added": "Added", "removed": "Removed", "turned_silent": "Turned silent", "playable_again": "Playable again" }
+        "change": { "added": "Added", "removed": "Removed", "turned_silent": "Turned silent", "playable_again": "Playable again", "replaced": "Replaced", "no_version": "No version" }
       },
       "trackState": { "playable": "Playable", "silent": "Silent", "replaced": "Replaced" },
       "poolState": { "unknown": "Not checked", "playable": "Playable", "silent": "Silent, no fix", "replaced": "Silent, replaceable" },

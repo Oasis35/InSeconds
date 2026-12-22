@@ -182,7 +182,7 @@ describe('PlaylistsPage', () => {
 
     await click('[data-testid="muted-export"]');
 
-    expect(download.saveText).toHaveBeenCalledWith('titres-muets-rock.csv', expect.stringContaining('"Kavinsky";"Nightcall"'), 'text/csv;charset=utf-8');
+    expect(download.saveText).toHaveBeenCalledWith(expect.stringMatching(/^inseconds-muets-rock-\d{4}-\d{2}-\d{2}\.csv$/), expect.stringContaining('"Kavinsky";"Nightcall"'), 'text/csv;charset=utf-8');
     expect(download.saveText.mock.calls[0][1]).toContain('"\'=cmd";"U"');
   });
 

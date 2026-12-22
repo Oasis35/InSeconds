@@ -12,12 +12,16 @@ namespace InSeconds.Deezer;
 /// </summary>
 /// <remarks>
 /// Garde-fous de la version proche : même artiste (« &amp; », « and » et « et » se valent), même titre (sans parenthèses ni suffixe « - … »), durée à <see cref="PlayableVersionQuery.DurationToleranceSeconds"/>
-/// secondes près quand celle de l'original est connue, et aucun des mots de <see cref="MarkerWords"/> dans le titre du candidat que le titre de l'original n'a pas
+/// secondes près quand celle de l'original est connue ; un nom d'artiste partiel ou un numéro de partie en plus ne passent qu'à <see cref="PartialMatchToleranceSeconds"/> secondes près. Un remaster est accepté.
+/// Aucun des mots de <see cref="MarkerWords"/> dans le titre du candidat que le titre de l'original n'a pas
 /// aussi (une reprise « live » d'un titre « live » reste permise). Plusieurs candidats : la durée la plus proche, puis le meilleur rang.
 /// </remarks>
 public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSearch search, DeezerMetrics? metrics = null) : IPlayableVersionFinder
 {
-    public const int DefaultDurationToleranceSeconds = 10;
+    public const int DefaultDurationToleranceSeconds = 60;
+
+    /// <summary>L'écart de durée exigé quand l'artiste ou le titre ne concorde qu'en partie (voir les garde-fous), quel que soit le réglage.</summary>
+    public const int PartialMatchToleranceSeconds = 10;
 
     /// <summary>Les appels à Deezer d'une recherche, au plus : ISRC, recherche par champs, recherche libre.</summary>
     public const int MaxCalls = 3;
@@ -26,7 +30,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
     internal const int SearchLimit = 25;
 
     /// <summary>Les mots qui font une autre version (testés sur le titre normalisé, mots entiers) ; « sped up » est cherché en deux mots.</summary>
-    internal static readonly string[] MarkerWords = ["live", "remix", "remaster", "remastered", "acoustic", "sped up", "karaoke", "tribute", "instrumental", "cover", "demo", "unplugged", "piano"];
+    internal static readonly string[] MarkerWords = ["live", "remix", "acoustic", "sped up", "karaoke", "tribute", "instrumental", "cover", "demo", "unplugged", "piano"];
 
     public async Task<PlayableVersionLookup> FindAsync(PlayableVersionQuery original, CancellationToken ct = default)
     {
@@ -63,11 +67,12 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
         var artist = Clean(original.Artist);
         var title = SearchTitle(original.Title);
         var byFields = await SearchCloseAsync(original, $"artist:\"{artist}\" track:\"{title}\"", ct);
-        if (byFields is not PlayableVersionLookup.NoneFound)
+        if (byFields is not PlayableVersionLookup.NoneFound missed)
             return byFields;
 
         // 3. La recherche par champs de Deezer oublie des morceaux qu'il a pourtant (Moby « Honey », Björk « Joga » : zéro résultat) ; le texte libre les rend.
-        return await SearchCloseAsync(original, $"{artist} {title}", ct);
+        var freeText = await SearchCloseAsync(original, $"{artist} {title}", ct);
+        return freeText is PlayableVersionLookup.NoneFound none && missed.Refused ? none with { Refused = true } : freeText;
     }
 
     private async Task<PlayableVersionLookup> SearchCloseAsync(PlayableVersionQuery original, string query, CancellationToken ct)
@@ -77,22 +82,40 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
 
         var best = found.Tracks
             .Where(t => IsPlayable(t) && t.DeezerTrackId != original.OriginalDeezerTrackId && IsCloseVersion(original, t))
-            .OrderBy(t => original.DurationSeconds is { } d && t.DurationSeconds is { } td ? Math.Abs(td - d) : 0)
+            .OrderBy(t => IsPartialMatch(original, t))
+            .ThenBy(t => original.DurationSeconds is { } d && t.DurationSeconds is { } td ? Math.Abs(td - d) : 0)
             .ThenByDescending(t => t.Rank ?? 0)
             .FirstOrDefault();
 
-        return best is null ? new PlayableVersionLookup.NoneFound() : new PlayableVersionLookup.Found(best, SubstitutionKind.CloseVersion);
+        if (best is not null)
+            return new PlayableVersionLookup.Found(best, SubstitutionKind.CloseVersion);
+
+        return new PlayableVersionLookup.NoneFound(found.Tracks.Any(t => IsPlayable(t) && t.DeezerTrackId != original.OriginalDeezerTrackId && IsSameSong(original, t)));
     }
 
     private static bool IsPlayable(DeezerTrack track) => !string.IsNullOrEmpty(track.PreviewUrl);
 
+    /// <summary>Le même morceau (artiste et titre, même en partie), quelles que soient sa version et sa durée.</summary>
+    private static bool IsSameSong(PlayableVersionQuery original, DeezerTrack candidate)
+    {
+        var core = CoreTitle(original.Title);
+        var candidateCore = CoreTitle(candidate.Title);
+        return (ArtistKey(candidate.Artist) == ArtistKey(original.Artist) || IsPartialArtist(original.Artist, candidate))
+            && (candidateCore == core || IsNumberedPart(core, candidateCore));
+    }
+
     internal static bool IsCloseVersion(PlayableVersionQuery original, DeezerTrack candidate)
     {
-        if (ArtistKey(candidate.Artist) != ArtistKey(original.Artist))
+        var sameArtist = ArtistKey(candidate.Artist) == ArtistKey(original.Artist);
+        var core = CoreTitle(original.Title);
+        var sameTitle = CoreTitle(candidate.Title) == core;
+        if (!sameArtist && !IsPartialArtist(original.Artist, candidate))
+            return false;
+        if (!sameTitle && !IsNumberedPart(core, CoreTitle(candidate.Title)))
             return false;
 
-        var core = CoreTitle(original.Title);
-        if (CoreTitle(candidate.Title) != core)
+        // Une concordance partielle ne tient qu'avec une durée connue et presque identique.
+        if ((!sameArtist || !sameTitle) && !DurationWithin(original, candidate, PartialMatchToleranceSeconds))
             return false;
 
         // Deux titres faits d'une seule parenthèse (« (Intro) », « (Outro) ») ont le même cœur vide : c'est le titre complet qui compte.
@@ -106,10 +129,51 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
             return false;
 
         // La durée : sans durée chez l'original, rien à comparer ; sans durée chez le candidat alors qu'on en attend une, on ne conclut pas.
-        if (original.DurationSeconds is { } duration)
-            return candidate.DurationSeconds is { } candidateDuration && Math.Abs(candidateDuration - duration) <= original.DurationToleranceSeconds;
+        return original.DurationSeconds is null || DurationWithin(original, candidate, original.DurationToleranceSeconds);
+    }
 
-        return true;
+    private static bool DurationWithin(PlayableVersionQuery original, DeezerTrack candidate, int tolerance) =>
+        original.DurationSeconds is { } duration && candidate.DurationSeconds is { } other && Math.Abs(other - duration) <= tolerance;
+
+    private static bool IsPartialMatch(PlayableVersionQuery original, DeezerTrack candidate) =>
+        ArtistKey(candidate.Artist) != ArtistKey(original.Artist) || CoreTitle(candidate.Title) != CoreTitle(original.Title);
+
+    /// <summary>
+    /// Le même artiste sous un nom plus court ou plus long : la tête d'un nom composé (« Asaf Avidan &amp; the Mojos » et « Asaf Avidan »), le nom de famille seul (« Tomoyasu Hotei »
+    /// et « Hotei »), ou un titre publié sous un autre nom qui crédite l'original en « feat. » (LSD, « Genius (feat. Sia) »).
+    /// </summary>
+    private static bool IsPartialArtist(string original, DeezerTrack candidate) =>
+        IsHeadOrLastName(original, candidate.Artist) || IsHeadOrLastName(candidate.Artist, original) || IsFeatured(original, candidate.Title);
+
+    private static bool IsHeadOrLastName(string longName, string shortName)
+    {
+        var key = ArtistKey(shortName);
+        var parts = longName.Split(ArtistSeparators, 2, StringSplitOptions.None);
+        if (parts.Length == 2 && ArtistKey(parts[0]) == key)
+            return true;
+
+        var words = Normalize(longName).Split(' ');
+        return words.Length == 2 && words[1] == key && words[0] is not ("and" or "et" or "the" or "les" or "le" or "la");
+    }
+
+    private static readonly string[] ArtistSeparators = [" & ", " and ", " et ", " feat. ", " feat ", ", "];
+
+    /// <summary>L'original nommé après « feat. » dans le titre du candidat.</summary>
+    private static bool IsFeatured(string artist, string title)
+    {
+        var words = Normalize(title);
+        var feat = $" {words} ".IndexOf(" feat ", StringComparison.Ordinal);
+        return feat >= 0 && ContainsWord($" {words} "[(feat + 6)..].Trim(), Normalize(artist));
+    }
+
+    /// <summary>« Another Brick in the Wall, Pt. 2 » pour un original « Another Brick in the Wall » : le numéro de partie que l'original ne dit pas.</summary>
+    private static bool IsNumberedPart(string core, string candidateCore)
+    {
+        if (core.Length == 0 || !candidateCore.StartsWith(core + " ", StringComparison.Ordinal))
+            return false;
+
+        var rest = candidateCore[(core.Length + 1)..].Split(' ');
+        return rest is ["pt" or "part", var number] && number.All(char.IsDigit);
     }
 
     /// <summary>

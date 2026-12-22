@@ -5,7 +5,7 @@ import { FileDownload } from '../../../core/download/file-download';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AdminPlaylistsStore } from '../../data-access/playlists.store';
 import { AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
-import { mutedCsv, mutedFileName } from '../../domain/muted-tracks';
+import { MutedExport, koTracks, mutedCsv, mutedFileName } from '../../domain/muted-tracks';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
@@ -105,7 +105,7 @@ import { injectNestedDetailParam } from '../detail/detail-param';
 
     @if (selected(); as playlist) {
       <app-admin-detail [heading]="playlist.title" [mode]="wide() ? 'inline' : 'modal'" [contentKey]="playlist.id" (closed)="detail.close()">
-        <app-playlist-detail [wide]="wide()" [list]="detail.inner()" (listChosen)="showList($event)" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (pollRequested)="store.poll()" (exportRequested)="exportMuted()" />
+        <app-playlist-detail [wide]="wide()" [list]="detail.inner()" (listChosen)="showList($event)" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (pollRequested)="store.poll()" (exportRequested)="exportMuted($event)" />
       </app-admin-detail>
     }
     </div>
@@ -183,12 +183,14 @@ export class PlaylistsPage {
     else this.detail.openInner(list, !this.wide());
   }
 
-  /** « Exporter les muets (CSV) » : tous les titres muets de la playlist ouverte, et eux seuls, quelle que soit la recherche. */
-  protected exportMuted(): void {
+  /** Les exports CSV : tous les muets de la playlist ouverte, ou ses KO seuls, quelle que soit la recherche. */
+  protected exportMuted(kind: MutedExport): void {
     const detail = this.store.selectedDetail()?.detail;
-    if (!detail?.silent?.length) return;
-    const headers = { artist: this.translate.instant('admin.playlists.detail.muted.csvArtist'), title: this.translate.instant('admin.playlists.detail.muted.csvTitle') };
-    this.download.saveText(mutedFileName(detail.playlist.title, detail.playlist.id), mutedCsv(detail.silent, headers), 'text/csv;charset=utf-8');
+    const tracks = kind === 'ko' ? koTracks(detail?.silent ?? []) : detail?.silent;
+    if (!detail || !tracks?.length) return;
+    const label = (key: string): string => this.translate.instant(`admin.playlists.detail.muted.${key}`);
+    const labels = { artist: label('csvArtist'), title: label('csvTitle'), status: label('csvStatus'), not_found: label('reason.not_found'), refused: label('reason.refused') };
+    this.download.saveText(mutedFileName(detail.playlist.title, detail.playlist.id, new Date(), kind), mutedCsv(tracks, labels), 'text/csv;charset=utf-8');
   }
 
   /** Un déposant choisi dans « Par déposant » : la liste se filtre et le panneau se replie ; `null` relâche le filtre. */

@@ -9,6 +9,8 @@ import { PlaylistHistoryComponent } from '../playlist-history/playlist-history.c
 import { PlaylistPoolComponent } from '../playlist-pool/playlist-pool.component';
 import { SilentSyncComponent } from '../silent-sync/silent-sync.component';
 import { trackTone } from '../track-tone';
+import { AdminMutedTrack } from '../../../domain/admin-playlist';
+import { MutedExport, koTracks } from '../../../domain/muted-tracks';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
@@ -121,14 +123,17 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
             }
           </ul>
           @if (d.silent?.length) {
-            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-export" (click)="exportRequested.emit()">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-export" (click)="exportRequested.emit('muted')">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+            @if (ko(d.silent); as count) {
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-export-ko" (click)="exportRequested.emit('ko')">{{ 'admin.playlists.detail.muted.exportKo' | translate: { count } }}</button>
+            }
           }
         }
       }
 
       @switch (section()) {
         @case ('silent') {
-          <app-muted-tracks [tracks]="d.silent" [wide]="wide()" [resetKey]="d.playlist.id" (exportRequested)="exportRequested.emit()" />
+          <app-muted-tracks [tracks]="d.silent" [wide]="wide()" [resetKey]="d.playlist.id" (exportRequested)="exportRequested.emit($event)" />
         }
         @case ('tracks') {
           <ul class="flex flex-col" data-testid="detail-tracks">
@@ -179,7 +184,11 @@ export class PlaylistDetailComponent {
   /** Une liste choisie (onglet, ligne), ou `null` pour revenir à la fiche. */
   readonly listChosen = output<DetailSection | null>();
   /** « Exporter les muets (CSV) » : la page écrit le fichier de tous les titres muets. */
-  readonly exportRequested = output();
+  readonly exportRequested = output<MutedExport>();
+
+  protected ko(tracks: readonly AdminMutedTrack[]): number {
+    return koTracks(tracks).length;
+  }
 
   /** Les lignes du journal ; `null` tant qu'elles ne sont pas lues. */
   readonly history = input<readonly AdminRefreshRun[] | null>(null);

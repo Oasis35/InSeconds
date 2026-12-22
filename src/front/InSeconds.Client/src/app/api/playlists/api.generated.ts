@@ -2502,6 +2502,8 @@ export interface AdminRefreshChangeResponse {
     artist: string;
     title: string;
     kind: string;
+    replacementArtist: string | undefined;
+    replacementTitle: string | undefined;
 
     [key: string]: any;
 }
@@ -2543,6 +2545,7 @@ export interface AdminSilentSearchResponse {
 export interface AdminSilentTrackResponse {
     artist: string;
     title: string;
+    reason: string | undefined;
 
     [key: string]: any;
 }

@@ -56,7 +56,10 @@ export function beforeAfter(before: number | null, after: number | null): string
                     <ul class="flex flex-col">
                       @for (change of detail.changes; track $index) {
                         <li class="flex items-center justify-between gap-2 py-1 text-xs" data-testid="history-change">
-                          <span class="min-w-0 truncate">{{ change.artist }} · {{ change.title }}</span>
+                          <span class="min-w-0">
+                            <span class="block truncate">{{ change.artist }} · {{ change.title }}</span>
+                            @if (change.replacement) { <span class="block truncate" style="color:var(--text-muted)" data-testid="history-replacement">→ {{ change.replacement }}</span> }
+                          </span>
                           <span class="shrink-0 font-semibold" [style.color]="tone(change.kind)">{{ 'admin.playlists.history.change.' + change.kind | translate }}</span>
                         </li>
                       }
@@ -92,8 +95,8 @@ export class PlaylistHistoryComponent {
 
   protected readonly beforeAfter = beforeAfter;
 
-  /** Devenu muet en rouge, le reste en sourdine. */
+  /** Devenu muet ou sans version en rouge, le reste en sourdine. */
   protected tone(kind: string): string {
-    return kind === 'turned_silent' ? 'var(--color-fail)' : 'var(--text-muted)';
+    return kind === 'turned_silent' || kind === 'no_version' ? 'var(--color-fail)' : 'var(--text-muted)';
   }
 }

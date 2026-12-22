@@ -71,6 +71,9 @@ describe('AdminPlaylistsApi', () => {
 
     expect(await api.history(3)).toEqual([expect.objectContaining({ id: 9, at: '2026-12-20T09:00:00.000Z', scope: 'pool', forced: true, announcedBefore: null, playableAfter: 5 })]);
     expect((await api.run(3, 9)).changes).toEqual([{ artist: 'A', title: 'T', kind: 'turned_silent' }]);
+
+    client.getAdminPlaylistRun.mockReturnValue(of({ run, changes: [{ artist: 'A', title: 'T', kind: 'replaced', replacementArtist: 'B', replacementTitle: 'U' }] }));
+    expect((await api.run(3, 9)).changes[0].replacement).toBe('B · U');
     expect(client.getAdminPlaylistRun).toHaveBeenCalledWith(3, 9);
   });
 });

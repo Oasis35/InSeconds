@@ -164,6 +164,10 @@ public class DeezerPlaylistSourceTests
 
         public SubstitutionsInProgress InProgress() => SubstitutionsInProgress.None;
 
+        public void ForgetFailures(IEnumerable<long> originalDeezerTrackIds) => throw new NotSupportedException();
+
+        public IReadOnlyDictionary<long, bool> PeekFailures(IEnumerable<long> originalDeezerTrackIds) => throw new NotSupportedException();
+
         /// <summary>Les titres déjà cherchés sans succès : ils ne sont plus mis en file.</summary>
         public HashSet<long> SearchedInVain { get; } = [];
 

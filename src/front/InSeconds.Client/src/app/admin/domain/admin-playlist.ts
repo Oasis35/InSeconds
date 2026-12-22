@@ -70,6 +70,8 @@ export interface AdminPoolTrack {
 export interface AdminMutedTrack {
   artist: string;
   title: string;
+  /** `not_found` : rien chez Deezer ; `refused` : des versions refusées ; absent : pas cherché. */
+  reason?: 'not_found' | 'refused';
 }
 
 /** Ce qui explique les compteurs de la fiche : annoncés = jouables + muets + doublons + titres non donnés par Deezer + titres au-delà de la limite de lecture. */
@@ -176,12 +178,14 @@ export interface AdminRefreshRun {
   changedTracks: number;
 }
 
-export type AdminChangeKind = 'added' | 'removed' | 'turned_silent' | 'playable_again';
+export type AdminChangeKind = 'added' | 'removed' | 'turned_silent' | 'playable_again' | 'replaced' | 'no_version';
 
 export interface AdminRefreshChange {
   artist: string;
   title: string;
   kind: AdminChangeKind;
+  /** La version jouable trouvée, pour un titre remplacé : « Artiste · Titre ». */
+  replacement?: string;
 }
 
 export interface AdminRefreshRunDetail {

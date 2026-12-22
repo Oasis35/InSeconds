@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, outp
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { AdminMutedTrack } from '../../../domain/admin-playlist';
-import { filterMuted } from '../../../domain/muted-tracks';
+import { MutedExport, filterMuted, koTracks } from '../../../domain/muted-tracks';
 
 /** PC : les lignes d'une page. */
 const PAGE_SIZE = 10;
@@ -26,7 +26,10 @@ const STEP = 20;
         <div class="flex flex-wrap gap-2">
           <input type="search" class="app-input min-w-40 flex-1 px-3 py-2 rounded-lg text-sm" data-testid="muted-search" [value]="query()" (input)="query.set($any($event.target).value)"
             [attr.aria-label]="'admin.playlists.detail.muted.search' | translate" [placeholder]="'admin.playlists.detail.muted.search' | translate" />
-          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="muted-export" (click)="exportRequested.emit()">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="muted-export" (click)="exportRequested.emit('muted')">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+          @if (ko().length) {
+            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="muted-export-ko" (click)="exportRequested.emit('ko')">{{ 'admin.playlists.detail.muted.exportKo' | translate: { count: ko().length } }}</button>
+          }
         </div>
         @if (filtered().length === 0) {
           <p class="text-sm" role="status" style="color:var(--text-muted)" data-testid="muted-no-match">{{ 'admin.playlists.detail.muted.noMatch' | translate }}</p>
@@ -36,6 +39,7 @@ const STEP = 20;
             <li class="py-2 text-sm" style="border-top:1px solid var(--border-subtle)">
               <span class="block truncate" style="color:var(--text-hi)" [title]="track.title">{{ track.title }}</span>
               <span class="block truncate text-xs" style="color:var(--text-muted)" [title]="track.artist">{{ track.artist }}</span>
+              @if (track.reason) { <span class="block text-xs" style="color:var(--text-faint)" data-testid="muted-reason">{{ 'admin.playlists.detail.muted.reason.' + track.reason | translate }}</span> }
             </li>
           }
         </ul>
@@ -67,7 +71,7 @@ export class MutedTracksComponent {
   readonly wide = input(false);
   /** La playlist affichée : en changer remet la recherche et la page au début (une simple relecture les garde). */
   readonly resetKey = input<number | null>(null);
-  readonly exportRequested = output();
+  readonly exportRequested = output<MutedExport>();
 
   protected readonly query = linkedSignal(() => {
     this.resetKey();
@@ -84,6 +88,7 @@ export class MutedTracksComponent {
     return STEP;
   });
 
+  protected readonly ko = computed(() => koTracks(this.tracks() ?? []));
   protected readonly filtered = computed(() => filterMuted(this.tracks() ?? [], this.query()));
   protected readonly pageCount = computed(() => Math.max(1, Math.ceil(this.filtered().length / PAGE_SIZE)));
   /** La page demandée, ramenée dans la liste : une relecture peut l'avoir raccourcie. */

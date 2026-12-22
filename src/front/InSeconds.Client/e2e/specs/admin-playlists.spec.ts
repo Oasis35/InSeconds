@@ -95,7 +95,7 @@ test.describe('Admin - playlists', () => {
     const downloading = page.waitForEvent('download');
     await page.getByTestId('muted-export').click();
     const download = await downloading;
-    expect(download.suggestedFilename()).toBe('titres-muets-road-trip-e2e.csv');
+    expect(download.suggestedFilename()).toMatch(/^inseconds-muets-road-trip-e2e-\d{4}-\d{2}-\d{2}\.csv$/);
     const rows = (await readFile(await download.path(), 'utf8')).split('\r\n').filter(Boolean);
     expect(rows).toHaveLength(24);
     expect(rows[23]).toBe('"Artiste 23";"\'=Titre 23"');

@@ -153,20 +153,44 @@ public class PlayableVersionFinderTests
     [Theory]
     [InlineData("Milk Coffee and Sugar", "Milk Coffee & Sugar", true)]
     [InlineData("Simon et Garfunkel", "Simon & Garfunkel", true)]
-    [InlineData("Milk Coffee and Sugar", "Milk Coffee", false)]
+    [InlineData("Milk Coffee and Sugar", "Coffee", false)]
     [InlineData("And One", "One", false)]
     public void LesMotsDeLiaisonDUnArtiste_NeComptentPas(string original, string candidate, bool same) =>
         Assert.Equal(same, PlayableVersionFinder.IsCloseVersion(new PlayableVersionQuery(1, original, "T"), Track(2, candidate, "T")));
+
+    [Theory]
+    [InlineData("One More Time (Live)", true)]
+    [InlineData("Autre chose", false)]
+    public async Task SansVersion_DitSiDeezerEnAUneRefusee(string title, bool refused)
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(3, title: title)]), new SearchLookup.Found([]));
+
+        Assert.Equal(new PlayableVersionLookup.NoneFound(refused), await Finder(search: search).FindAsync(Original(), Ct));
+    }
+
+    [Theory]
+    [InlineData("Asaf Avidan & the Mojos", "One Day", "Asaf Avidan", "One Day", 213, true)]
+    [InlineData("Tomoyasu Hotei", "Battle", "Hotei", "Battle", 213, true)]
+    [InlineData("Hotei", "Battle", "Tomoyasu Hotei", "Battle", 213, true)]
+    [InlineData("Sia", "Genius", "LSD", "Genius (feat. Sia, Diplo & Labrinth)", 213, true)]
+    [InlineData("Pink Floyd", "Another Brick In The Wall (2001 Remastered Version)", "Pink Floyd", "Another Brick in the Wall, Pt. 2", 213, true)]
+    [InlineData("Tomoyasu Hotei", "Battle", "Hotei", "Battle", 230, false)] // partiel : durée stricte
+    [InlineData("Pink Floyd", "Another Brick", "Pink Floyd", "Another Brick, Pt. 1", 160, false)]
+    [InlineData("The Who", "Song", "Who", "Song", 213, false)]
+    [InlineData("Sia", "Genius", "LSD", "Genius (feat. Diplo)", 213, false)]
+    [InlineData("Daft Punk", "Song", "Daft Punk", "Song Again", 213, false)]
+    public void ConcordancePartielle_SeulementAvecUneDureePresqueIdentique(string artist, string title, string candidateArtist, string candidateTitle, int duration, bool accepted) =>
+        Assert.Equal(accepted, PlayableVersionFinder.IsCloseVersion(new PlayableVersionQuery(1, artist, title, 213), Track(2, candidateArtist, candidateTitle, duration: duration)));
 
     // ---------- Garde-fous de la version proche ----------
 
     [Theory]
     [InlineData("Daft Punk", "One More Time", 320, true)]
     [InlineData("daft punk", "ONE MORE TIME", 315, true)]
-    [InlineData("Daft Punk", "One More Time", 331, false)] // durée hors des 10 s
-    [InlineData("Daft Punk", "One More Time", 330, true)] // pile à la tolérance
-    [InlineData("Daft Punk", "One More Time (Remastered 2011)", 320, false)] // remaster
-    [InlineData("Daft Punk", "One More Time - Remastered", 320, false)]
+    [InlineData("Daft Punk", "One More Time", 381, false)] // durée hors des 60 s
+    [InlineData("Daft Punk", "One More Time", 380, true)] // pile à la tolérance
+    [InlineData("Daft Punk", "One More Time (Remastered 2011)", 320, true)] // remaster accepté
+    [InlineData("Daft Punk", "One More Time - Remastered", 320, true)]
     [InlineData("Daft Punk", "One More Time (Live)", 320, false)]
     [InlineData("Daft Punk", "One More Time (Sped Up)", 320, false)]
     [InlineData("Daft Punk", "One More Time (Karaoke Version)", 320, false)]

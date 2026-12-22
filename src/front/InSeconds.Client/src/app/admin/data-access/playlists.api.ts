@@ -34,14 +34,17 @@ export class AdminPlaylistsApi {
   /** Une ligne du journal avec les morceaux dont l'état a changé ; 404 `playlists.challenge_not_found`. */
   async run(id: number, runId: number): Promise<AdminRefreshRunDetail> {
     const detail = await firstValueFrom(this.client.getAdminPlaylistRun(id, runId));
-    return { run: toRun(detail.run), changes: detail.changes.map(c => ({ artist: c.artist, title: c.title, kind: c.kind as AdminChangeKind })) };
+    return { run: toRun(detail.run), changes: detail.changes.map(c => ({
+      artist: c.artist, title: c.title, kind: c.kind as AdminChangeKind,
+      replacement: c.replacementArtist && c.replacementTitle ? `${c.replacementArtist} · ${c.replacementTitle}` : undefined,
+    })) };
   }
 
   /** La fiche d'une playlist (n'importe lequel de ses défis la désigne) ; 404 `playlists.challenge_not_found`. */
   async find(id: number): Promise<AdminPlaylistDetail> {
     const detail: AdminPlaylistDetailResponse = await firstValueFrom(this.client.getAdminPlaylist(id));
     return { playlist: toPlaylist(detail.playlist), tracks: detail.tracks.map(toTrack), pool: detail.pool.map(toPoolTrack),
-      silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title })) : null, originUrl: detail.originUrl ?? null,
+      silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title, reason: (t.reason ?? undefined) as 'not_found' | 'refused' | undefined })) : null, originUrl: detail.originUrl ?? null,
       search: detail.search ? toSearch(detail.search) : null,
       composition: detail.composition ? toComposition(detail.composition) : null };
   }

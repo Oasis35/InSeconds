@@ -59,7 +59,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler");
             
             // The actual message execution
-            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler.Handle(resolveSubstitutions, substitutionResolver, _substitutionActivity, playlistSearchListenerIEnumerable, _optionsMonitorOfSubstitutionOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
+            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutionsHandler.Handle(resolveSubstitutions, substitutionResolver, _substitutionActivity, playlistSearchListenerIEnumerable, _optionsMonitorOfSubstitutionOptions, context, _loggerForMessage, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

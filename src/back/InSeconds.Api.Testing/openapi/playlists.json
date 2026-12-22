@@ -2634,7 +2634,9 @@
         "required": [
           "artist",
           "title",
-          "kind"
+          "kind",
+          "replacementArtist",
+          "replacementTitle"
         ],
         "type": "object",
         "properties": {
@@ -2646,6 +2648,18 @@
           },
           "kind": {
             "type": "string"
+          },
+          "replacementArtist": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacementTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2786,7 +2800,8 @@
       "AdminSilentTrackResponse": {
         "required": [
           "artist",
-          "title"
+          "title",
+          "reason"
         ],
         "type": "object",
         "properties": {
@@ -2795,6 +2810,12 @@
           },
           "title": {
             "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
