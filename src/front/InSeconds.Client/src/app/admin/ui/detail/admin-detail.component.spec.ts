@@ -51,6 +51,14 @@ describe('AdminDetailComponent', () => {
     expect(sheet().getAttribute('aria-modal')).toBe('true');
   });
 
+  it.each(['panel', 'modal'] as const)('une feuille fixe (%s) commence sous le bandeau d\'environnement, qui cacherait son titre', mode => {
+    const { host, fixture, sheet } = render();
+    host.mode.set(mode);
+    fixture.detectChanges();
+
+    expect(sheet().classList).toContain('top-(--env-banner-h)');
+  });
+
   it('PC : un panneau à côté de la liste (complementary, pas de fenêtre modale)', () => {
     const { sheet } = render();
 

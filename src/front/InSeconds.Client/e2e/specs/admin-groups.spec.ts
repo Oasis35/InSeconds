@@ -66,7 +66,8 @@ test.describe('Admin - groupes', () => {
     await page.getByTestId('open-group').click();
 
     const sheet = page.getByTestId('admin-detail');
-    const overflow = () => sheet.evaluate(element => [element, ...element.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible' && !e.classList.contains('truncate')).length);
+    // La feuille et son corps (qui défile en plein écran) : aucun contenu plus large qu'eux.
+    const overflow = () => sheet.evaluate(element => [element, ...element.children].filter(e => e.scrollWidth > e.clientWidth + 1).length);
     const insideSheet = async (testId: string) => {
       const [outer, inner] = [(await sheet.boundingBox())!, (await sheet.getByTestId(testId).last().boundingBox())!];
       expect(inner.x + inner.width, `${testId} dans la feuille`).toBeLessThanOrEqual(outer.x + outer.width);
@@ -90,5 +91,7 @@ test.describe('Admin - groupes', () => {
     const [name, button] = [(await sheet.getByTestId('member-open').last().boundingBox())!, (await sheet.getByTestId('member-remove').last().boundingBox())!];
     expect(button.y, 'les boutons sous le pseudo').toBeGreaterThanOrEqual(name.y + name.height);
     expect(button.height, 'cible tactile').toBeGreaterThanOrEqual(44);
+    await sheet.getByTestId('member-remove').last().click();
+    expect((await sheet.getByTestId('confirm-remove-member').boundingBox())!.height, 'cible tactile de la confirmation').toBeGreaterThanOrEqual(44);
   });
 });

@@ -67,8 +67,8 @@ export interface MemberRemoval {
                           {{ 'admin.groups.makeOwnerWarning' | translate: { pseudo: pseudo, owner: ownerPseudo() ?? '-' } }}
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
-                          <button type="button" appButton variant="neutral" size="sm" data-testid="confirm-make-owner" [disabled]="pending()" (click)="ownerChanged.emit(pseudo)">{{ 'admin.groups.makeOwnerYes' | translate }}</button>
-                          <button type="button" appButton variant="ghost" size="sm" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
+                          <button type="button" appButton variant="neutral" size="sm" class="max-lg:min-h-11!" data-testid="confirm-make-owner" [disabled]="pending()" (click)="ownerChanged.emit(pseudo)">{{ 'admin.groups.makeOwnerYes' | translate }}</button>
+                          <button type="button" appButton variant="ghost" size="sm" class="max-lg:min-h-11!" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       } @else if (member.isOwner && others().length > 0) {
                         <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.groups.removeOwnerWarning' | translate: { pseudo: pseudo } }}</p>
@@ -81,16 +81,16 @@ export interface MemberRemoval {
                               <option [value]="other">{{ other }}</option>
                             }
                           </select>
-                          <button type="button" appButton variant="danger" size="sm" data-testid="confirm-remove-owner" [disabled]="pending() || successor() === ''" (click)="removed.emit({ pseudo: pseudo, successor: successor() })">{{ 'admin.groups.removeOwnerYes' | translate }}</button>
-                          <button type="button" appButton variant="ghost" size="sm" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
+                          <button type="button" appButton variant="danger" size="sm" class="max-lg:min-h-11!" data-testid="confirm-remove-owner" [disabled]="pending() || successor() === ''" (click)="removed.emit({ pseudo: pseudo, successor: successor() })">{{ 'admin.groups.removeOwnerYes' | translate }}</button>
+                          <button type="button" appButton variant="ghost" size="sm" class="max-lg:min-h-11!" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       } @else {
                         <p class="text-sm" style="color:var(--text-muted)">
                           {{ (list.length === 1 ? 'admin.groups.removeLastWarning' : 'admin.groups.removeMemberConfirm') | translate: { pseudo: pseudo } }}
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
-                          <button type="button" appButton variant="danger" size="sm" data-testid="confirm-remove-member" [disabled]="pending()" (click)="removed.emit({ pseudo: pseudo, successor: null })">{{ (list.length === 1 ? 'admin.groups.removeLastYes' : 'admin.groups.removeMemberYes') | translate }}</button>
-                          <button type="button" appButton variant="ghost" size="sm" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
+                          <button type="button" appButton variant="danger" size="sm" class="max-lg:min-h-11!" data-testid="confirm-remove-member" [disabled]="pending()" (click)="removed.emit({ pseudo: pseudo, successor: null })">{{ (list.length === 1 ? 'admin.groups.removeLastYes' : 'admin.groups.removeMemberYes') | translate }}</button>
+                          <button type="button" appButton variant="ghost" size="sm" class="max-lg:min-h-11!" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       }
                       @if (errorKey(); as key) {
