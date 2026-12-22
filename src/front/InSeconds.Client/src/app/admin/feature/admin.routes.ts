@@ -58,6 +58,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'themes', loadComponent: () => import('./themes/themes.page').then(m => m.ThemesPage) },
       { path: 'a-valider', loadComponent: () => import('./candidates/candidates.page').then(m => m.CandidatesPage) },
       { path: 'playlists', loadComponent: () => import('./playlists/playlists.page').then(m => m.PlaylistsPage) },
+      { path: 'remplacements', loadComponent: () => import('./substitutions/substitutions.page').then(m => m.SubstitutionsPage) },
       { path: 'sources', loadComponent: () => import('./sources/sources.page').then(m => m.SourcesPage) },
       { path: 'systeme', loadComponent: () => import('./system/system.page').then(m => m.SystemPage) },
       { path: 'reglages', loadComponent: () => import('./settings/settings.page').then(m => m.SettingsPage) },

@@ -556,6 +556,52 @@
       "members": "{{count}} members",
       "hidden": "{{count}} more results: refine your search."
     },
+    "substitutions": {
+      "title": "Replacements",
+      "filterPlaceholder": "Artist or title",
+      "loading": "Loading replacements…",
+      "empty": "No replacement to review for now.",
+      "noMatch": "No replacement matches these filters.",
+      "view": {
+        "toReview": "To review",
+        "reviewed": "Reviewed",
+        "rejected": "Rejected",
+        "chosen": "Chosen"
+      },
+      "closeOnly": "Close versions",
+      "sample": "Sample of 20",
+      "sampleNote": "The sample ignores the search and “Close versions”: the riskiest first, completed at random on each read.",
+      "original": "Track without a preview",
+      "replacement": "Replaced by",
+      "openOnDeezer": "See the original on Deezer",
+      "listen": "Listen to the replacement's preview",
+      "pause": "Pause",
+      "listenFailed": "Preview not found on Deezer",
+      "kind": {
+        "same_isrc": "Same recording",
+        "close_version": "Close version"
+      },
+      "gap": "Gap {{ gap }}",
+      "reason": {
+        "partial_artist": "Shorter or longer artist name",
+        "numbered_part": "Part number",
+        "remaster": "Remaster",
+        "extra_precision": "Extra detail",
+        "large_gap": "Different length"
+      },
+      "reviewed": "Reviewed",
+      "chosen": "Chosen by hand",
+      "rejected": "Rejected",
+      "confirm": "Looks good",
+      "reject": "Reject",
+      "restore": "Restore",
+      "cancel": "Cancel",
+      "rejectTitle": "Reject this replacement?",
+      "rejectBody": "\"{{ artist }} · {{ title }}\" has no preview again for the next draws. This replacement will never be proposed again.",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next"
+    },
     "nav": {
       "label": "Admin navigation",
       "pilotage": "Control",
@@ -567,6 +613,7 @@
       "candidates": "To review",
       "sources": "Sources",
       "playlists": "Playlists",
+      "substitutions": "Replaced",
       "attention": "needs a look",
       "pool": "Tracks",
       "themes": "Themes",

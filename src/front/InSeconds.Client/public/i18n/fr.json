@@ -556,6 +556,52 @@
       "members": "{{count}} membres",
       "hidden": "{{count}} autres résultats : précise ta recherche."
     },
+    "substitutions": {
+      "title": "Remplacements",
+      "filterPlaceholder": "Artiste ou titre",
+      "loading": "Chargement des remplacements…",
+      "empty": "Aucun remplacement à relire pour l'instant.",
+      "noMatch": "Aucun remplacement ne correspond à ces filtres.",
+      "view": {
+        "toReview": "À relire",
+        "reviewed": "Relus",
+        "rejected": "Refusés",
+        "chosen": "Choisis"
+      },
+      "closeOnly": "Versions proches",
+      "sample": "Échantillon de 20",
+      "sampleNote": "L'échantillon ignore la recherche et « Versions proches » : les plus risqués d'abord, complétés au hasard à chaque lecture.",
+      "original": "Titre sans extrait",
+      "replacement": "Remplacé par",
+      "openOnDeezer": "Voir l'original chez Deezer",
+      "listen": "Écouter l'extrait du remplaçant",
+      "pause": "Mettre en pause",
+      "listenFailed": "Extrait introuvable chez Deezer",
+      "kind": {
+        "same_isrc": "Même enregistrement",
+        "close_version": "Version proche"
+      },
+      "gap": "Écart {{ gap }}",
+      "reason": {
+        "partial_artist": "Artiste plus court ou plus long",
+        "numbered_part": "Numéro de partie",
+        "remaster": "Remaster",
+        "extra_precision": "Précision en plus",
+        "large_gap": "Durée différente"
+      },
+      "reviewed": "Relu",
+      "chosen": "Choisi à la main",
+      "rejected": "Refusé",
+      "confirm": "C'est bon",
+      "reject": "Refuser",
+      "restore": "Rétablir",
+      "cancel": "Annuler",
+      "rejectTitle": "Refuser ce remplacement ?",
+      "rejectBody": "« {{ artist }} · {{ title }} » redevient sans extrait pour les prochains tirages. Ce remplaçant ne sera plus jamais reproposé.",
+      "pages": "Pages",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
     "nav": {
       "label": "Navigation de l'admin",
       "pilotage": "Pilotage",
@@ -567,6 +613,7 @@
       "candidates": "À valider",
       "sources": "Sources",
       "playlists": "Playlists",
+      "substitutions": "Remplacés",
       "attention": "à regarder",
       "pool": "Morceaux",
       "themes": "Thèmes",

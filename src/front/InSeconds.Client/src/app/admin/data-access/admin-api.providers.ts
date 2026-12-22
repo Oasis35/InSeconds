@@ -16,6 +16,7 @@ import { DashboardApi } from './dashboard.api';
 import { StatsApi } from './stats.api';
 import { AdminGroupsApi } from './groups.api';
 import { AdminPlaylistsApi } from './playlists.api';
+import { AdminSubstitutionsApi } from './substitutions.api';
 import { GithubCiApi } from './github-ci.api';
 import { JobsApi } from './jobs.api';
 import { AdminPlayersApi } from './players.api';
@@ -43,6 +44,6 @@ export function provideAdminApi(): Provider[] {
     { provide: PLAYLISTS_API_BASE_URL, useValue: environment.apiUrl },
     { provide: JOBS_DASHBOARD_URL, useValue: `${environment.apiUrl}/jobs` },
     AdminClient, CatalogueClient, DailyClient, SocialClient, PlaylistsClient,
-    ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminPlaylistsApi, AdminSearchApi, SystemApi, GithubCiApi,
+    ForcedTracksApi, TodayRepairApi, HotSettingsApi, CatalogueApi, CandidateCount, SourcesAttention, ChallengesApi, DashboardApi, StatsApi, JobsApi, AdminPlayersApi, AdminGroupsApi, AdminPlaylistsApi, AdminSubstitutionsApi, AdminSearchApi, SystemApi, GithubCiApi,
   ];
 }
