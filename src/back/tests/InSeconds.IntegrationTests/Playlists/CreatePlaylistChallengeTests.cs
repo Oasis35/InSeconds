@@ -98,6 +98,23 @@ public class CreatePlaylistChallengeTests(PostgresFixture postgres) : IAsyncLife
         Assert.Equal((12, 5, true), (small.PlayableTracks, small.SeenTracks, small.SmallPlaylist));
     }
 
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(2, true)]
+    public async Task Creation_LesTitresDontOnChercheEncoreUneVersionJouable_ComptentPourDirePetite(int pending, bool small)
+    {
+        var alice = await NewTesterAsync("Alice");
+        var found = (PlaylistReading.Found)ScriptedPlaylistSource.Found("En préparation", 12);
+        _deezer.Reading = new PlaylistReading.Found(found.Playlist with
+        {
+            Pending = [.. Enumerable.Range(100, pending).Select(i => new SubstitutionRequest(i, $"A{i}", $"T{i}"))],
+        });
+
+        var created = (await (await CreateAsync(alice)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+
+        Assert.Equal((12, small), (created.PlayableTracks, created.SmallPlaylist));
+    }
+
     [Fact]
     public async Task Creation_PlaylistPlusLongueQueLePlafond_LeDit_SousLePlafond_RienNEstDit()
     {
