@@ -84,7 +84,7 @@ public sealed record RefreshRunEntry(
 
 public sealed record RefreshChangeEntry(long DeezerTrackId, string Artist, string Title, RefreshChangeKind Kind);
 
-/// <summary>Le journal des vérifications : écrit par la vérification, purgé la nuit. La lecture vient avec l'écran.</summary>
+/// <summary>Le journal des vérifications : écrit par la vérification, purgé la nuit, lu par l'écran Playlists de l'admin (<see cref="IPlaylistAdminQueries"/>).</summary>
 public interface IRefreshJournal
 {
     /// <summary>Écrit une ligne et ses changements.</summary>
@@ -93,3 +93,8 @@ public interface IRefreshJournal
     /// <summary>Supprime les lignes plus anciennes que <paramref name="before"/>, puis celles d'une playlist dont plus aucun défi ne se sert. Rend le nombre de lignes supprimées.</summary>
     Task<int> PurgeAsync(DateTimeOffset before, CancellationToken ct);
 }
+
+/// <summary>Une ligne du journal d'une playlist, avec le nombre de morceaux dont l'état a changé.</summary>
+public sealed record RefreshRunRow(
+    long Id, RefreshScope Scope, DateTimeOffset At, bool Forced, bool Gone, int? AnnouncedBefore, int? AnnouncedAfter, int? PlayableBefore, int? PlayableAfter, int? SilentBefore,
+    int? SilentAfter, int ChangeCount);

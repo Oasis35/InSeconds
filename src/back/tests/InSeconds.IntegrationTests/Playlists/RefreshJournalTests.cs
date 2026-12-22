@@ -183,4 +183,38 @@ public class RefreshJournalTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(1L, await RunsAsync());
         Assert.Equal(1L, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.refresh_run_changes"));
     }
+
+    [Fact]
+    public async Task Historique_ListeLesVerificationsLaPlusRecenteDAbord_EtLeDetailDUneLigne()
+    {
+        var alice = await NewTesterAsync("Alice");
+        var created = (await (await alice.Client.PostAsJsonAsync("/api/playlists/custom", new CreateHandMadePlaylist("Mes tubes", [1, 2, 3, 4, 5, 6]), Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
+        var id = await AdminIdAsync();
+        await alice.Client.PutAsJsonAsync($"/api/playlists/{created.Code}/pool", new EditHandMadePool(null, [1, 2, 3, 4, 5, 7]), Ct);
+        _game.Time.Advance(TimeSpan.FromMinutes(1));
+        await alice.Client.PutAsJsonAsync($"/api/playlists/{created.Code}/pool", new EditHandMadePool(null, [1, 2, 3, 4, 5, 8]), Ct);
+
+        var history = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistHistoryResponse>($"/api/admin/playlists/{id}/history", Ct))!;
+
+        Assert.Equal(2, history.Runs.Count);
+        Assert.True(history.Runs[0].At >= history.Runs[1].At);
+        Assert.All(history.Runs, r => Assert.Equal("pool", r.Scope));
+        Assert.Equal(2, history.Runs[0].ChangedTracks);
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminRefreshRunDetailResponse>($"/api/admin/playlists/{id}/history/{history.Runs[0].Id}", Ct))!;
+        Assert.Contains(detail.Changes, c => c.Kind == "added");
+        Assert.Contains(detail.Changes, c => c.Kind == "removed");
+    }
+
+    [Fact]
+    public async Task Historique_PlaylistOuLigneInconnue_404_JoueurOrdinaire_403()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await alice.Client.PostAsJsonAsync("/api/playlists/custom", new CreateHandMadePlaylist("Mes tubes", [1, 2, 3, 4, 5, 6]), Ct);
+        var id = await AdminIdAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _game.App.Admin().GetAsync("/api/admin/playlists/999/history", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _game.App.Admin().GetAsync($"/api/admin/playlists/{id}/history/12345", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await alice.Client.GetAsync($"/api/admin/playlists/{id}/history", Ct)).StatusCode);
+    }
 }
