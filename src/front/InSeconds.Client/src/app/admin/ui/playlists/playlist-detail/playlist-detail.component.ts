@@ -2,14 +2,13 @@ import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail, gapReasons } from '../../../domain/admin-playlist';
+import { AdminMutedTrack, AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail, gapReasons } from '../../../domain/admin-playlist';
 import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.component';
 import { MutedTracksComponent } from '../muted-tracks/muted-tracks.component';
 import { PlaylistHistoryComponent } from '../playlist-history/playlist-history.component';
 import { PlaylistPoolComponent } from '../playlist-pool/playlist-pool.component';
 import { SilentSyncComponent } from '../silent-sync/silent-sync.component';
 import { trackTone } from '../track-tone';
-import { AdminMutedTrack } from '../../../domain/admin-playlist';
 import { MutedExport, koTracks } from '../../../domain/muted-tracks';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
