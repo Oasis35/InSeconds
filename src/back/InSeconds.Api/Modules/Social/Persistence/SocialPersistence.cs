@@ -120,7 +120,7 @@ public sealed class EfSocialQueries(InSecondsDbContext db) : ISocialQueries
     public async Task<IReadOnlyList<AdminGroupView>> ListAllGroupsAsync(CancellationToken ct) =>
         await db.Set<Group>().AsNoTracking()
             .OrderByDescending(g => g.CreatedAt).ThenByDescending(g => g.Id)
-            .Select(g => new AdminGroupView(g.Id, g.Name, g.Members.Count, g.OwnerId, g.CreatedAt))
+            .Select(g => new AdminGroupView(g.Id, g.Name, g.Members.Count, g.OwnerId))
             .ToListAsync(ct);
 
     public async Task<AdminGroupMembersView?> FindGroupMembersAsync(int groupId, CancellationToken ct)

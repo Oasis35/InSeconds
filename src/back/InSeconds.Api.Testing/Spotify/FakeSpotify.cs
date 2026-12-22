@@ -14,7 +14,7 @@ public sealed class FakeSpotifyPlaylists : ISpotifyPlaylists
 
     public const string UnavailableId = "E2ESPOTIFYPLAYLIST0002";
 
-    public const int FoundTracks = 10;
+    public const int FoundTracks = FakeDeezerHandler.NamedTrackCount;
 
     public const int LostTracks = 6;
 
