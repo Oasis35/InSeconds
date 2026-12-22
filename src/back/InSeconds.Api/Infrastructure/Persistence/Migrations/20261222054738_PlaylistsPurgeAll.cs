@@ -9,8 +9,8 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
     {
         /// <summary>
         /// Vide d'un coup toutes les données du mode playlist (défis, morceaux figés, parties et réponses, défis de groupe, sources, morceaux ajoutés à la main, journal des
-        /// vérifications), compteurs d'identifiants remis à zéro. Irréversible, voulu par Clément. Les remplacements d'extraits (<c>catalogue.deezer_substitutions</c>) ne sont
-        /// pas des données de joueur : ils restent.
+        /// vérifications) et les remplacements d'extraits (<c>catalogue.deezer_substitutions</c>, refusés compris), compteurs d'identifiants remis à zéro : le mode repart
+        /// comme neuf. Irréversible, voulu par Clément.
         /// </summary>
         public const string PurgeSql = """
             TRUNCATE TABLE
@@ -22,7 +22,8 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                 playlists.playlist_pool_additions,
                 playlists.playlist_sources,
                 playlists.refresh_run_changes,
-                playlists.refresh_runs
+                playlists.refresh_runs,
+                catalogue.deezer_substitutions
             RESTART IDENTITY CASCADE;
             """;
 

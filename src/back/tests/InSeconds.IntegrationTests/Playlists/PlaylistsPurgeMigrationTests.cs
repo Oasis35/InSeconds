@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InSeconds.IntegrationTests.Playlists;
 
-/// <summary>La migration <c>PlaylistsPurgeAll</c> : toutes les données du mode playlist partent d'un coup, les remplacements d'extraits (pas de donnée de joueur) restent.</summary>
+/// <summary>La migration <c>PlaylistsPurgeAll</c> : toutes les données du mode playlist partent d'un coup, remplacements d'extraits compris (le mode repart comme neuf).</summary>
 public class PlaylistsPurgeMigrationTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -34,7 +34,7 @@ public class PlaylistsPurgeMigrationTests(PostgresFixture postgres) : IAsyncLife
     public ValueTask DisposeAsync() => _game.DisposeAsync();
 
     [Fact]
-    public async Task LaPurge_VideToutesLesTablesDuMode_EtGardeLesRemplacements()
+    public async Task LaPurge_VideToutesLesTablesDuMode_RemplacementsCompris()
     {
         var gamer = await _game.NewPlayerAsync("Alice");
         await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{gamer.Id}', 'players.tester', now())");
@@ -56,7 +56,7 @@ public class PlaylistsPurgeMigrationTests(PostgresFixture postgres) : IAsyncLife
 
         foreach (var table in Tables)
             Assert.Equal(0, await _game.Api.ScalarAsync<long>($"SELECT count(*) FROM playlists.{table}"));
-        Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
+        Assert.Equal(0, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.deezer_substitutions"));
         Assert.Equal(1, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM players.players"));
     }
 }
