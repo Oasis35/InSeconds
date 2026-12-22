@@ -2191,6 +2191,7 @@
       "placeholder": "Deezer or Spotify link",
       "submit": "Play",
       "preparing": "{{ done }} / {{ total }}",
+      "preparingLabel": "Finding playable tracks",
       "submitting": "Reading…",
       "failed": "The challenge couldn't be created. Try again in a moment.",
       "compose": "Or build it by hand",

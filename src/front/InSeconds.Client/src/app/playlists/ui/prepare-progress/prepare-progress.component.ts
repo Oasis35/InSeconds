@@ -17,6 +17,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   },
   template: `
     <span class="absolute inset-y-0 left-0" style="background:rgb(var(--rgb-accent-3) / 0.35)" aria-hidden="true" [style.width.%]="percent()"></span>
+    <span class="sr-only">{{ 'playlists.create.preparingLabel' | translate }}</span>
     <span class="relative" data-testid="prepare-count">{{ 'playlists.create.preparing' | translate: { done: done(), total: total() } }}</span>
   `,
 })

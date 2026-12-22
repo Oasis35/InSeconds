@@ -39,10 +39,10 @@ public static class SubstitutionInfoExtensions
             new TrackSubstitution(info.OriginalDeezerTrackId, info.Kind));
 }
 
-/// <summary>Un titre muet dont on cherche une version jouable. <paramref name="Isrc"/> : facultatif (Spotify n'en donne pas).</summary>
 /// <summary>Où en est la recherche faite tout de suite : combien de titres restent à chercher (hors ceux déjà remplacés, refusés ou sans version connue), et si Deezer a coupé la recherche (quota, panne).</summary>
 public sealed record SubstitutionProgress(int Left, bool Unavailable);
 
+/// <summary>Un titre muet dont on cherche une version jouable. <paramref name="Isrc"/> : facultatif (Spotify n'en donne pas).</summary>
 public sealed record SubstitutionRequest(long OriginalDeezerTrackId, string Artist, string Title, int? DurationSeconds = null, string? Isrc = null);
 
 /// <summary>
