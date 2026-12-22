@@ -39,7 +39,10 @@ public class PlaylistsPurgeMigrationTests(PostgresFixture postgres) : IAsyncLife
         var gamer = await _game.NewPlayerAsync("Alice");
         await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{gamer.Id}', 'players.tester', now())");
         _source.Reading = ScriptedPlaylistSource.Found("Road trip", 12);
-        Assert.True((await gamer.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("123"), Ct)).IsSuccessStatusCode);
+        var created = await gamer.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("123"), Ct);
+        Assert.True(created.IsSuccessStatusCode);
+        var code = (await created.Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!.Code;
+        Assert.True((await gamer.Client.PostAsync($"/api/playlists/{code}/sessions", null, Ct)).IsSuccessStatusCode);
         Assert.True((await gamer.Client.PostAsJsonAsync("/api/playlists/custom", new CreateHandMadePlaylist("Mes tubes", [1, 2, 3, 4, 5, 6, 7]), Ct)).IsSuccessStatusCode);
         await _game.Api.ExecuteAsync("""
             INSERT INTO catalogue.deezer_substitutions (original_deezer_track_id, original_artist, original_title, replacement_deezer_track_id, replacement_artist, replacement_title, kind, origin, status, created_at, last_read_at)
@@ -47,6 +50,7 @@ public class PlaylistsPurgeMigrationTests(PostgresFixture postgres) : IAsyncLife
             """);
         Assert.True(await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenges") > 0);
         Assert.True(await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_challenge_tracks") > 0);
+        Assert.True(await _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.play_sessions") > 0);
 
         await _game.Api.ExecuteAsync(PlaylistsPurgeAll.PurgeSql);
 
