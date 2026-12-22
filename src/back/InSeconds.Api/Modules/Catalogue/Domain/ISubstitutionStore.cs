@@ -6,6 +6,9 @@ public interface ISubstitutionStore
     /// <summary>Les remplacements actifs de ces originaux.</summary>
     Task<IReadOnlyList<DeezerSubstitution>> FindActiveAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
 
+    /// <summary>Les lignes refusées de ces originaux (toutes, un original peut en avoir eu plusieurs).</summary>
+    Task<IReadOnlyList<DeezerSubstitution>> FindRejectedAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
+
     /// <summary>Les originaux qui ont déjà une ligne, active ou refusée : ils ne sont pas cherchés de nouveau.</summary>
     Task<IReadOnlySet<long>> FindKnownOriginalsAsync(IReadOnlyCollection<long> originalIds, CancellationToken ct);
 

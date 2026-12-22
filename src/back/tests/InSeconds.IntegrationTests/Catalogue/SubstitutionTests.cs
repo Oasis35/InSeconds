@@ -302,6 +302,21 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PeekRefusedAsync_RendLesCouplesRefuses_AvecLOriginal_SansRienEcrire()
+    {
+        _finder.Answer = new PlayableVersionLookup.Found(Replacement(), InSeconds.Deezer.SubstitutionKind.CloseVersion);
+        await ResolveAsync(Muet);
+        Assert.Empty(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().PeekRefusedAsync([100], Ct)));
+
+        Assert.True(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().RejectAsync(100, Ct)));
+        var refused = await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().PeekRefusedAsync([100, 999], Ct));
+
+        var line = Assert.Single(refused);
+        Assert.Equal((100L, Replacement().DeezerTrackId, Muet.Artist, Muet.Title), (line.OriginalDeezerTrackId, line.ReplacementDeezerTrackId, line.OriginalArtist, line.OriginalTitle));
+        Assert.Empty(await InScope(sp => sp.GetRequiredService<ITrackSubstitutions>().PeekRefusedAsync([], Ct)));
+    }
+
+    [Fact]
     public async Task UnRemplacant_NEstJamaisCherchePourLuiMeme_AucuneChaine()
     {
         _finder.Answer = new PlayableVersionLookup.Found(Replacement(200), InSeconds.Deezer.SubstitutionKind.CloseVersion);

@@ -158,6 +158,8 @@ public class DeezerPlaylistSourceTests
         public Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<long, SubstitutionInfo>>(Applied.Where(a => originalDeezerTrackIds.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value));
 
+        public Task<IReadOnlyList<RefusedSubstitution>> PeekRefusedAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) => Task.FromResult<IReadOnlyList<RefusedSubstitution>>([]);
+
         public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 
         public Task<SubstitutionSearch> PeekSearchAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) => throw new NotSupportedException();

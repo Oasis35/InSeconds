@@ -124,6 +124,8 @@ public static class StartPlaylistSessionEndpoint
         if (challenge is null)
             return new StartPlayContext(playerId, null, null, null);
 
+        // Avant la partie (qui fige les morceaux) et avant les extraits : un remplacement refusé ou changé depuis le tirage se voit dès ce démarrage.
+        await ChallengeRealignment.RealignAsync(challenge, challenges, substitutions, ct);
         var session = await sessions.FindAsync(playerId, challenge.Id, ct);
         var previews = session is { IsOver: true }
             ? null
