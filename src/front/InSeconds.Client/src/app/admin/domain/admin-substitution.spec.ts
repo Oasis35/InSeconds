@@ -1,4 +1,4 @@
-import { LARGE_GAP_SECONDS, deezerTrackUrl, gapSign, isLargeGap } from './admin-substitution';
+import { LARGE_GAP_SECONDS, NO_SUBSTITUTION_COUNTS, NO_SUBSTITUTION_FILTERS, deezerTrackUrl, filtersForPlaylist, gapSign, isLargeGap, playlistTally } from './admin-substitution';
 
 describe('admin-substitution', () => {
   it('le lien Deezer d\'un titre', () => {
@@ -16,5 +16,15 @@ describe('admin-substitution', () => {
     expect(isLargeGap(LARGE_GAP_SECONDS + 1)).toBe(true);
     expect(isLargeGap(-(LARGE_GAP_SECONDS + 1))).toBe(true);
     expect(isLargeGap(null)).toBe(false);
+  });
+
+  it('les remplacés d\'une playlist sont les lignes actives, les relus ceux qui ont une décision ; un refus n\'est plus un remplacement', () => {
+    expect(playlistTally({ ...NO_SUBSTITUTION_COUNTS, toReview: 40, reviewed: 7, chosen: 3, rejected: 5 })).toEqual({ replaced: 50, reviewed: 10 });
+    expect(playlistTally(NO_SUBSTITUTION_COUNTS)).toEqual({ replaced: 0, reviewed: 0 });
+  });
+
+  it('ouvrir une playlist commence par toutes ses lignes, sans playlist par « À relire »', () => {
+    expect(filtersForPlaylist(4)).toEqual({ ...NO_SUBSTITUTION_FILTERS, playlist: 4, view: 'all' });
+    expect(filtersForPlaylist(null)).toEqual(NO_SUBSTITUTION_FILTERS);
   });
 });

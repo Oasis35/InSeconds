@@ -40,6 +40,7 @@ export const ERROR_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   'catalogue.substitution_not_found': 'errors.catalogue.substitution_not_found',
   'catalogue.substitution_not_active': 'errors.catalogue.substitution_not_active',
   'catalogue.substitution_original_taken': 'errors.catalogue.substitution_original_taken',
+  'catalogue.substitution_playlist_not_found': 'errors.catalogue.substitution_playlist_not_found',
   'catalogue.substitution_replacement_unplayable': 'errors.catalogue.substitution_replacement_unplayable',
   'catalogue.theme_in_use': 'errors.catalogue.theme_in_use',
   'catalogue.theme_name_taken': 'errors.catalogue.theme_name_taken',

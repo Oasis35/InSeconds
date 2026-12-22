@@ -95,6 +95,8 @@ public static class WolverineSetup
         // construire cette réunion lui-même, il la demande au conteneur ; le tirage du Daily demande de même son propre port.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Contracts.ITrackPoolUsage>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Daily.Application.IDailyTrackUsage>();
+        // La revue des remplacements demande à chaque mode qui garde des playlists (plusieurs ISubstitutionUsage enregistrés) quels titres une playlist utilise : le conteneur les assemble.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionPlaylistLinks>();
         // L'export et l'effacement d'un joueur appellent tous les contributeurs enregistrés (un par mode) : le code généré ne les énumère pas, il
         // demande ces deux services au conteneur (et un test peut y ajouter un contributeur).
         opts.CodeGeneration.AlwaysUseServiceLocationFor<InSeconds.Api.Modules.Players.Application.PlayerDataExporter>();

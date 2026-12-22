@@ -9,7 +9,7 @@ describe('AdminSubstitutionsApi', () => {
   const raw = {
     id: 5, originalDeezerTrackId: 11, originalArtist: 'A', originalTitle: 'T', originalDurationSeconds: undefined, replacementDeezerTrackId: 12, replacementArtist: 'B',
     replacementTitle: 'U', replacementDurationSeconds: 200, isrc: undefined, kind: 'close_version', origin: 'spotify', status: 'rejected', decision: 'unreviewed', foundBy: undefined,
-    durationGapSeconds: undefined, reasons: ['remaster'], createdAt: new Date('2026-12-01T10:00:00Z'), decidedAt: undefined, rejectedAt: undefined,
+    durationGapSeconds: undefined, reasons: ['remaster'], playlists: [{ id: 3, title: 'Mes tubes' }], createdAt: new Date('2026-12-01T10:00:00Z'), decidedAt: undefined, rejectedAt: undefined,
   };
 
   function create(): AdminSubstitutionsApi {
@@ -22,16 +22,26 @@ describe('AdminSubstitutionsApi', () => {
 
     const page = await create().list(NO_SUBSTITUTION_FILTERS, 1, 30);
 
-    expect(page.items[0]).toMatchObject({ id: 5, originalDurationSeconds: null, rejected: true, gapSeconds: null, reasons: ['remaster'] });
+    expect(page.items[0]).toMatchObject({ id: 5, originalDurationSeconds: null, rejected: true, gapSeconds: null, reasons: ['remaster'], playlists: [{ id: 3, title: 'Mes tubes' }] });
+    expect(page.playlist).toBeNull();
     expect(page.counts).toEqual({ toReview: 4, reviewed: 3, rejected: 2, chosen: 1, closeVersions: 5 });
   });
 
   it('envoie la vue, les versions proches, le texte et la taille de l\'échantillon', async () => {
     client.listSubstitutions.mockReturnValue(of({ items: [], total: 0, toReview: 0, reviewed: 0, rejected: 0, chosen: 0, closeVersions: 0 }));
 
-    await create().list({ view: 'reviewed', closeOnly: true, text: ' daft ', sample: true }, 2, 30);
+    await create().list({ view: 'reviewed', closeOnly: true, text: ' daft ', sample: true, playlist: null }, 2, 30);
 
-    expect(client.listSubstitutions).toHaveBeenCalledWith('reviewed', 2, undefined, undefined, 'daft', undefined, 2, 30, 20);
+    expect(client.listSubstitutions).toHaveBeenCalledWith('reviewed', 2, undefined, undefined, 'daft', undefined, 2, 30, 20, undefined);
+  });
+
+  it('envoie la playlist et rend son en-tête (taille annoncée inconnue : null)', async () => {
+    client.listSubstitutions.mockReturnValue(of({ items: [], total: 0, toReview: 0, reviewed: 0, rejected: 0, chosen: 0, closeVersions: 0, playlist: { id: 4, title: 'Mes tubes' } }));
+
+    const page = await create().list({ ...NO_SUBSTITUTION_FILTERS, playlist: 4, view: 'all' }, 1, 30);
+
+    expect(client.listSubstitutions).toHaveBeenCalledWith('all', undefined, undefined, undefined, undefined, undefined, 1, 30, undefined, 4);
+    expect(page.playlist).toEqual({ id: 4, title: 'Mes tubes', announced: null });
   });
 
   it('« Changer » envoie l\'identifiant Deezer choisi', async () => {

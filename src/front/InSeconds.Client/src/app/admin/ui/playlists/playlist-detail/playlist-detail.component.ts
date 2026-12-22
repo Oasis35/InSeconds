@@ -30,7 +30,7 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
  * leur état, pool d'une playlist faite à la main ou convertie avec la version jouable de chaque muet qui en a une, journal des vérifications). Sur PC (`wide`), les
  * listes sont des onglets sous la fiche, les muets ouverts d'office ; sur téléphone, la fiche est courte et chaque ligne ouvre l'écran d'une liste. La page tient la liste
  * ouverte dans l'adresse (`list`), pour que Retour du navigateur revienne à la fiche.
- * Seule action : « Actualiser » relance la vérification, rien ne se modifie. Ni code de lien, ni pochette, ni audio.
+ * Seule action : « Actualiser » relance la vérification, rien ne se modifie (« Voir ses N remplacements » ne fait qu'ouvrir la revue des remplacements sur cette playlist). Ni code de lien, ni pochette, ni audio.
  */
 @Component({
   selector: 'app-playlist-detail',
@@ -88,6 +88,12 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
               <li>{{ ('admin.playlists.detail.gap.' + reason.key + '.' + (reason.count === 1 ? 'one' : 'other')) | translate: { count: reason.count } }}</li>
             }
           </ul>
+        }
+
+        @if (d.composition?.replaced; as replaced) {
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-replacements" (click)="replacementsRequested.emit(d.playlist.id)">
+            {{ ('admin.playlists.detail.viewReplacements.' + (replaced === 1 ? 'one' : 'other')) | translate: { count: replaced } }}
+          </button>
         }
 
         @if (d.search; as search) { <app-silent-sync [search]="search" /> }
@@ -182,6 +188,8 @@ export class PlaylistDetailComponent {
   readonly list = input<string | null>(null);
   /** Une liste choisie (onglet, ligne), ou `null` pour revenir à la fiche. */
   readonly listChosen = output<DetailSection | null>();
+  /** « Voir ses N remplacements » : la revue des remplacements, limitée à cette playlist (son identifiant). */
+  readonly replacementsRequested = output<number>();
   /** « Exporter les muets (CSV) » : la page écrit le fichier de tous les titres muets. */
   readonly exportRequested = output<MutedExport>();
 

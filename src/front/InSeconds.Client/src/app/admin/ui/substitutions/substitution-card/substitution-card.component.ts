@@ -4,13 +4,16 @@ import { SecondsPipe } from '../../../../ui/format/seconds.pipe';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { AdminSubstitution, deezerTrackUrl, gapSign, isLargeGap } from '../../../domain/admin-substitution';
 
+/** Au-delà, les playlists d'un remplacement se résument en « + N » (un titre très repris : la liste serait plus haute que la ligne). */
+const MAX_PLAYLIST_CHIPS = 6;
+
 /** L'état du bouton ▶ du remplaçant. */
 export type SubstitutionPlayState = 'idle' | 'loading' | 'playing' | 'failed';
 
 /**
  * Un remplacement dans la revue : à gauche le titre muet d'origine (avec son lien Deezer, seule façon de l'écouter), à droite le remplaçant, avec le
  * bouton rond cyan ▶ qui joue **son** extrait (celui du tableau des Morceaux : un seul clic, aucun panneau). Dessous, pourquoi le moteur l'a accepté et
- * l'écart de durée ; puis « C'est bon » et « Refuser » (« Rétablir » pour un refus). Une version proche se lit en jaune, un écart de plus de 10 s aussi.
+ * l'écart de durée ; puis les playlists qui l'utilisent (« Utilisé dans », une puce par playlist qui ouvre la revue sur elle) ; puis « C'est bon » et « Refuser » (« Rétablir » pour un refus). Une version proche se lit en jaune, un écart de plus de 10 s aussi.
  * Une seule mise en page qui s'adapte à la largeur de la liste : empilée à l'étroit, côte à côte au large. Que des noms et des durées, ni pochette ni audio.
  */
 @Component({
@@ -76,6 +79,20 @@ export type SubstitutionPlayState = 'idle' | 'loading' | 'playing' | 'failed';
       }
     </div>
 
+    @if (substitution().playlists.length > 0) {
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 text-xs" data-testid="substitution-playlists">
+        <span style="color:var(--text-muted)">{{ 'admin.substitutions.usedIn' | translate }}</span>
+        @for (playlist of shownPlaylists(); track playlist.id) {
+          <button type="button" data-testid="substitution-playlist" (click)="playlistRequested.emit(playlist.id)" [attr.title]="playlist.title"
+            class="inline-flex items-center min-h-11 lg:min-h-8 max-w-full px-2.5 rounded-(--radius-button) cursor-pointer bg-transparent hover:text-(--text-hi)"
+            style="border:1px solid var(--border-neutral);color:var(--text-light)"><span class="truncate">{{ playlist.title }}</span></button>
+        }
+        @if (hiddenPlaylists() > 0) {
+          <span data-testid="substitution-playlists-more" class="tabular-nums" style="color:var(--text-muted)">{{ ('admin.substitutions.usedInMore.' + (hiddenPlaylists() === 1 ? 'one' : 'other')) | translate: { count: hiddenPlaylists() } }}</span>
+        }
+      </div>
+    }
+
     <div class="flex flex-wrap items-center gap-2 pt-2">
       @if (substitution().rejected) {
         <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-substitution" [disabled]="busy()" (click)="changeRequested.emit(substitution())">{{ 'admin.substitutions.change.button' | translate }}</button>
@@ -96,6 +113,8 @@ export class SubstitutionCardComponent {
   /** Une décision est en cours sur une ligne : les boutons attendent. */
   readonly busy = input(false);
 
+  /** Une puce de playlist : la revue se limite à ses titres. */
+  readonly playlistRequested = output<number>();
   readonly listen = output<AdminSubstitution>();
   readonly confirm = output<AdminSubstitution>();
   readonly reject = output<AdminSubstitution>();
@@ -103,6 +122,8 @@ export class SubstitutionCardComponent {
   readonly changeRequested = output<AdminSubstitution>();
 
   protected readonly close = computed(() => this.substitution().kind === 'close_version');
+  protected readonly shownPlaylists = computed(() => this.substitution().playlists.slice(0, MAX_PLAYLIST_CHIPS));
+  protected readonly hiddenPlaylists = computed(() => Math.max(0, this.substitution().playlists.length - MAX_PLAYLIST_CHIPS));
   protected readonly sign = computed(() => gapSign(this.substitution().gapSeconds ?? 0));
   protected readonly absGap = computed(() => Math.abs(this.substitution().gapSeconds ?? 0));
   protected readonly largeGap = computed(() => isLargeGap(this.substitution().gapSeconds));

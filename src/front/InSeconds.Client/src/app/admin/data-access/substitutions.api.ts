@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CatalogueClient, SubstitutionResponse } from '../../api/catalogue/api.generated';
 import {
-  AdminSubstitution, SAMPLE_SIZE, SubstitutionCounts, SubstitutionDecisionName, SubstitutionFilters, SubstitutionKindName, SubstitutionReason,
+  AdminSubstitution, SAMPLE_SIZE, SubstitutionCounts, SubstitutionDecisionName, SubstitutionFilters, SubstitutionKindName, SubstitutionPlaylistFilter, SubstitutionReason,
 } from '../domain/admin-substitution';
 
 /** Une page de la revue : les lignes, le nombre qui passe les filtres, et les compteurs (indépendants des filtres). */
@@ -10,6 +10,8 @@ export interface SubstitutionPage {
   readonly items: AdminSubstitution[];
   readonly total: number;
   readonly counts: SubstitutionCounts;
+  /** Avec le filtre par playlist : la playlist demandée ; `null` sinon. */
+  readonly playlist: SubstitutionPlaylistFilter | null;
 }
 
 /**
@@ -24,11 +26,13 @@ export class AdminSubstitutionsApi {
   async list(filters: SubstitutionFilters, page: number, pageSize: number): Promise<SubstitutionPage> {
     const text = filters.text.trim();
     const response = await firstValueFrom(this.client.listSubstitutions(
-      filters.view, filters.closeOnly ? 2 : undefined, undefined, undefined, text === '' ? undefined : text, undefined, page, pageSize, filters.sample ? SAMPLE_SIZE : undefined));
+      filters.view, filters.closeOnly ? 2 : undefined, undefined, undefined, text === '' ? undefined : text, undefined, page, pageSize, filters.sample ? SAMPLE_SIZE : undefined,
+      filters.playlist ?? undefined));
     return {
       items: response.items.map(toSubstitution),
       total: response.total,
       counts: { toReview: response.toReview, reviewed: response.reviewed, rejected: response.rejected, chosen: response.chosen, closeVersions: response.closeVersions },
+      playlist: response.playlist ? { id: response.playlist.id, title: response.playlist.title, announced: response.playlist.announced ?? null } : null,
     };
   }
 
@@ -69,5 +73,6 @@ function toSubstitution(s: SubstitutionResponse): AdminSubstitution {
     decision: s.decision as SubstitutionDecisionName,
     gapSeconds: s.durationGapSeconds ?? null,
     reasons: s.reasons as SubstitutionReason[],
+    playlists: s.playlists.map(p => ({ id: p.id, title: p.title })),
   };
 }

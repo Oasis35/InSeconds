@@ -33,6 +33,8 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSubstitutionReview = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionReview(inSecondsDbContext);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var substitutionPlaylistLinks = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Application.SubstitutionPlaylistLinks>(serviceScope.ServiceProvider);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint").SetTag("http.route", "/api/admin/catalogue/substitutions").SetTag("http.request.method", "GET");
             string? view = httpContext.Request.Query["view"];
             string kind_rawValue = httpContext.Request.Query["kind"];
@@ -115,9 +117,31 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
+            string playlist_rawValue = httpContext.Request.Query["playlist"];
+            System.Nullable<int> playlist = default;
+
+            if (playlist_rawValue != null && int.TryParse(playlist_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var playlist_parsed))
+            {
+                playlist = playlist_parsed;
+            }
+            else if (!string.IsNullOrEmpty(playlist_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "playlist", playlist_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
+            var substitutionsListLoaded = await InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint.LoadAsync(playlist, substitutionPlaylistLinks, httpContext.RequestAborted).ConfigureAwait(false);
+            var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint.Validate(substitutionsListLoaded);
+            // Evaluate whether the processing should stop if there are any problems
+            if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
+            {
+                await WriteProblems(problemDetails1, httpContext, 400).ConfigureAwait(false);
+                return;
+            }
+
             
             // The actual HTTP request handler execution
-            var substitutionsResponse_response = await InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint.Get(efSubstitutionReview, view, kind, minGap, origin, text, sort, page, pageSize, sample, httpContext.RequestAborted).ConfigureAwait(false);
+            var substitutionsResponse_response = await InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint.Get(substitutionsListLoaded, efSubstitutionReview, substitutionPlaylistLinks, view, kind, minGap, origin, text, sort, page, pageSize, sample, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, substitutionsResponse_response, 404);

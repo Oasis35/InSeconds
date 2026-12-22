@@ -6,12 +6,12 @@ export function adminSubstitution(overrides: Partial<AdminSubstitution> = {}): A
   return {
     id: 1, originalDeezerTrackId: 11, originalArtist: 'Asaf Avidan & the Mojos', originalTitle: 'One Day', originalDurationSeconds: 220,
     replacementDeezerTrackId: 12, replacementArtist: 'Asaf Avidan', replacementTitle: 'One Day (Remix)', replacementDurationSeconds: 330,
-    kind: 'close_version', rejected: false, decision: 'unreviewed', gapSeconds: 110, reasons: ['partial_artist', 'large_gap'], ...overrides,
+    kind: 'close_version', rejected: false, decision: 'unreviewed', gapSeconds: 110, reasons: ['partial_artist', 'large_gap'], playlists: [], ...overrides,
   };
 }
 
 export function substitutionPage(items: AdminSubstitution[], overrides: Partial<SubstitutionPage> = {}): SubstitutionPage {
-  return { items, total: items.length, counts: { ...NO_SUBSTITUTION_COUNTS, toReview: items.length }, ...overrides };
+  return { items, total: items.length, counts: { ...NO_SUBSTITUTION_COUNTS, toReview: items.length }, playlist: null, ...overrides };
 }
 
 function defaults() {

@@ -85,6 +85,8 @@ public static class CatalogueModule
         services.AddScoped<IWaveformLock, PostgresWaveformLock>();
         // L'usage des morceaux est fourni par chaque mode (ITrackUsage, ajouté, jamais remplacé) ; Catalogue les réunit.
         services.AddScoped<ITrackPoolUsage, TrackPoolUsage>();
+        // Ce que chaque mode qui garde des playlists dit à la revue des remplacements (ISubstitutionUsage, ajouté, jamais remplacé) ; Catalogue les réunit.
+        services.AddScoped<SubstitutionPlaylistLinks>();
         services.AddScheduledJob<RefreshPreviewsJob>(RefreshPreviewsJob.Id, RefreshPreviewsJob.DefaultCron);
         services.AddScoped<FindClipsRunner>();
         services.AddScoped<CheckClipsRunner>();

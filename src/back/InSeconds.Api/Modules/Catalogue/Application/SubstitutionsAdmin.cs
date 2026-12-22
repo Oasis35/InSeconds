@@ -25,15 +25,22 @@ public sealed record SubstitutionResponse(
     long Id, long OriginalDeezerTrackId, string OriginalArtist, string OriginalTitle, int? OriginalDurationSeconds,
     long ReplacementDeezerTrackId, string ReplacementArtist, string ReplacementTitle, int? ReplacementDurationSeconds,
     string? Isrc, string Kind, string Origin, string Status, string Decision, string? FoundBy, int? DurationGapSeconds, IReadOnlyList<string> Reasons,
-    DateTimeOffset CreatedAt, DateTimeOffset? DecidedAt, DateTimeOffset? RejectedAt);
+    DateTimeOffset CreatedAt, DateTimeOffset? DecidedAt, DateTimeOffset? RejectedAt, IReadOnlyList<SubstitutionPlaylistResponse> Playlists);
+
+/// <summary>Une playlist qui utilise ce titre, et l'identifiant qui mène à sa fiche dans l'admin.</summary>
+public sealed record SubstitutionPlaylistResponse(int Id, string Title);
+
+/// <summary>La playlist à laquelle la liste est limitée : son nom et sa taille annoncée (<c>null</c> si inconnue).</summary>
+public sealed record SubstitutionPlaylistFilterResponse(int Id, string Title, int? Announced);
 
 /// <param name="Total">Les lignes qui passent les filtres (toutes pages) ; la taille de l'échantillon pour un échantillon.</param>
+/// <param name="Playlist">Avec <c>playlist</c> : la playlist demandée ; les compteurs ne parlent alors que de ses titres. <c>null</c> sinon.</param>
 public sealed record SubstitutionsResponse(
-    IReadOnlyList<SubstitutionResponse> Items, int Total, int ToReview, int Reviewed, int Rejected, int Chosen, int CloseVersions);
+    IReadOnlyList<SubstitutionResponse> Items, int Total, int ToReview, int Reviewed, int Rejected, int Chosen, int CloseVersions, SubstitutionPlaylistFilterResponse? Playlist = null);
 
 internal static class SubstitutionMapping
 {
-    public static SubstitutionResponse ToResponse(DeezerSubstitution s) => new(
+    public static SubstitutionResponse ToResponse(DeezerSubstitution s, IReadOnlyList<SubstitutionPlaylist>? playlists = null) => new(
         s.Id, s.OriginalDeezerTrackId, s.OriginalArtist, s.OriginalTitle, s.OriginalDurationSeconds,
         s.ReplacementDeezerTrackId, s.ReplacementArtist, s.ReplacementTitle, s.ReplacementDurationSeconds,
         s.Isrc, s.Kind == SubstitutionKind.SameIsrc ? "same_isrc" : "close_version",
@@ -48,8 +55,11 @@ internal static class SubstitutionMapping
             : s.Kind == SubstitutionKind.SameIsrc && s.OriginalDurationSeconds == s.ReplacementDurationSeconds
             ? []
             : PlayableVersionFinder.Reasons(s.OriginalArtist, s.OriginalTitle, s.OriginalDurationSeconds, s.ReplacementArtist, s.ReplacementTitle, s.ReplacementDurationSeconds),
-        s.CreatedAt, s.DecidedAt, s.RejectedAt);
+        s.CreatedAt, s.DecidedAt, s.RejectedAt, [.. (playlists ?? []).Select(p => new SubstitutionPlaylistResponse(p.Id, p.Title))]);
 }
+
+/// <param name="Scope">La playlist demandée et ses titres d'origine ; <c>null</c> sans <c>playlist</c>, ou si aucun mode ne la connaît.</param>
+public sealed record SubstitutionsListLoaded(bool PlaylistRequested, SubstitutionPlaylistScope? Scope);
 
 public static class ListSubstitutionsEndpoint
 {
@@ -58,25 +68,39 @@ public static class ListSubstitutionsEndpoint
     public const int MaxTextLength = 100;
     public const int MaxSample = 100;
 
+    /// <summary>La playlist demandée, lue chez les modes qui gardent des playlists (Catalogue n'en connaît aucun) : le premier qui la connaît répond.</summary>
+    public static async Task<SubstitutionsListLoaded> LoadAsync([FromQuery] int? playlist, SubstitutionPlaylistLinks links, CancellationToken ct) =>
+        playlist is { } id ? new SubstitutionsListLoaded(true, await links.ScopeOfAsync(id, ct)) : new SubstitutionsListLoaded(false, null);
+
+    public static ProblemDetails Validate(SubstitutionsListLoaded loaded) =>
+        loaded is { PlaylistRequested: true, Scope: null } ? CatalogueProblems.SubstitutionPlaylistNotFound() : WolverineContinue.NoProblems;
+
     /// <summary>
     /// <c>GET /api/admin/catalogue/substitutions</c> : les remplacements, du plus risqué au moins risqué par défaut. <c>view</c> : <c>toReview</c> (défaut), <c>reviewed</c>,
     /// <c>rejected</c>, <c>chosen</c>, <c>all</c> ; <c>kind</c> (1 ou 2), <c>minGap</c> (secondes), <c>origin</c> (1 à 4), <c>text</c> (artiste, titre ou « Artiste Titre »), <c>sort</c> : <c>risk</c>
     /// (défaut) ou <c>recent</c>, <c>page</c> (à partir de 1) et <c>pageSize</c> (au plus 100, 30 par défaut). <c>sample</c> (1 à 100) rend à la place un échantillon à relire :
-    /// d'abord les plus risqués (versions proches, écart de plus de 10 s), complétés au hasard. Les compteurs ne dépendent d'aucun filtre.
+    /// d'abord les plus risqués (versions proches, écart de plus de 10 s), complétés au hasard. Les compteurs ne dépendent d'aucun filtre, sauf <c>playlist</c> (l'identifiant d'une playlist
+    /// de l'écran Playlists) : la liste, l'échantillon et les compteurs se limitent alors aux titres d'origine de cette playlist (muets de son pool, de sa liste en cache, remplacés dans son
+    /// dernier défi), et la réponse porte la playlist ; 404 <c>catalogue.substitution_playlist_not_found</c> si aucun mode ne la connaît. Chaque ligne dit dans quelles playlists son titre est utilisé.
     /// </summary>
     [WolverineGet("/api/admin/catalogue/substitutions", OperationId = "listSubstitutions")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public static async Task<SubstitutionsResponse> Get(
-        ISubstitutionReview review, [FromQuery] string? view, [FromQuery] int? kind, [FromQuery] int? minGap, [FromQuery] int? origin, [FromQuery] string? text,
-        [FromQuery] string? sort, [FromQuery] int? page, [FromQuery] int? pageSize, [FromQuery] int? sample, CancellationToken ct)
+        [NotBody] SubstitutionsListLoaded loaded, ISubstitutionReview review, SubstitutionPlaylistLinks links, [FromQuery] string? view, [FromQuery] int? kind, [FromQuery] int? minGap,
+        [FromQuery] int? origin, [FromQuery] string? text, [FromQuery] string? sort, [FromQuery] int? page, [FromQuery] int? pageSize, [FromQuery] int? sample, CancellationToken ct)
     {
         var query = new SubstitutionReviewQuery(
             view switch { "reviewed" => SubstitutionReviewView.Reviewed, "rejected" => SubstitutionReviewView.Rejected, "chosen" => SubstitutionReviewView.Chosen, "all" => SubstitutionReviewView.All, _ => SubstitutionReviewView.ToReview },
             kind is 1 or 2 ? kind : null, minGap is > 0 ? minGap : null, origin is >= 1 and <= 4 ? origin : null, text is { Length: > MaxTextLength } ? text[..MaxTextLength] : text,
             sort == "recent" ? SubstitutionReviewSort.Recent : SubstitutionReviewSort.Risk,
-            Math.Clamp(page ?? 1, 1, MaxPage), Math.Clamp(pageSize ?? 30, 1, MaxPageSize), sample is >= 1 ? Math.Min(sample.Value, MaxSample) : null);
+            Math.Clamp(page ?? 1, 1, MaxPage), Math.Clamp(pageSize ?? 30, 1, MaxPageSize), sample is >= 1 ? Math.Min(sample.Value, MaxSample) : null, loaded.Scope?.Originals);
         var result = await review.ListAsync(query, ct);
         var c = result.Counts;
-        return new SubstitutionsResponse([.. result.Rows.Select(SubstitutionMapping.ToResponse)], result.Total, c.ToReview, c.Reviewed, c.Rejected, c.Chosen, c.CloseVersions);
+        var originals = result.Rows.Select(r => r.OriginalDeezerTrackId).Distinct().ToList();
+        var used = await links.UsedByAsync(originals, ct);
+        return new SubstitutionsResponse(
+            [.. result.Rows.Select(r => SubstitutionMapping.ToResponse(r, used.GetValueOrDefault(r.OriginalDeezerTrackId)))], result.Total, c.ToReview, c.Reviewed, c.Rejected, c.Chosen, c.CloseVersions,
+            loaded.Scope is { } scope ? new SubstitutionPlaylistFilterResponse(scope.Playlist.Id, scope.Playlist.Title, scope.Announced) : null);
     }
 }
 

@@ -7,7 +7,7 @@ import { PlaylistDetailComponent } from './playlist-detail.component';
 
 @Component({
   imports: [PlaylistDetailComponent],
-  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [list]="list()" (listChosen)="list.set($event)" [history]="history()" (reloadRequested)="reloads = reloads + 1" (pollRequested)="polls = polls + 1" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
+  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [list]="list()" (listChosen)="list.set($event)" [history]="history()" (reloadRequested)="reloads = reloads + 1" (replacementsRequested)="replacementRequests.push($event)" (pollRequested)="polls = polls + 1" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
 })
 class HostComponent {
   detail = signal<AdminPlaylistDetail | null>(null);
@@ -16,6 +16,7 @@ class HostComponent {
   list = signal<string | null>(null);
   history = signal<readonly AdminRefreshRun[] | null>(null);
   reloads = 0;
+  replacementRequests: number[] = [];
   polls = 0;
   errorKey = signal<string | null>(null);
   retries = 0;
@@ -66,6 +67,26 @@ describe('PlaylistDetailComponent', () => {
     expect([...element.querySelectorAll('[data-testid="detail-counters"] b')].map(b => b.textContent)).toEqual(['444', '416', '0', '1']);
     expect(find('detail-replaced')?.textContent?.trim()).toBe('admin.playlists.detail.replacedNote.other');
     expect([...find('detail-gap')!.querySelectorAll('li')].map(li => li.textContent!.trim())).toEqual(['admin.playlists.detail.gap.duplicates.other']);
+  });
+
+  it('« Voir ses N remplacements » ouvre la revue de cette playlist ; rien sans remplacé ni sans la liste', () => {
+    const { host, find, click } = render(adminPlaylistDetail({
+      playlist: adminPlaylist({ id: 7, announced: 444, playable: 416, silent: 0 }), composition: { replaced: 102, duplicates: 0, missing: 0, overLimit: 0 },
+    }));
+    expect(find('detail-replacements')?.textContent?.trim()).toBe('admin.playlists.detail.viewReplacements.other');
+
+    click('detail-replacements');
+    expect(host.replacementRequests).toEqual([7]);
+
+  });
+
+  it('aucun remplacé, ou liste pas en mémoire : pas de bouton « Voir ses remplacements »', () => {
+    const none = render(adminPlaylistDetail({ composition: { replaced: 0, duplicates: 0, missing: 0, overLimit: 0 } }));
+    expect(none.find('detail-replacements')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const unknown = render(adminPlaylistDetail({ composition: null }));
+    expect(unknown.find('detail-replacements')).toBeNull();
   });
 
   it('compte juste, ou liste pas en mémoire : aucune ligne d\'écart, et des remplacés inconnus sans la liste', () => {

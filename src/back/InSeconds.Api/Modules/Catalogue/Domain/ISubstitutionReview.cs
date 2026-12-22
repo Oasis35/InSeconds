@@ -22,8 +22,9 @@ public enum SubstitutionReviewSort
 /// <param name="Origin">La liste d'où vient la demande (1 à 4) ; <c>null</c> : toutes.</param>
 /// <param name="Text">Artiste, titre ou « Artiste Titre » de l'original ou du remplaçant (piège 28).</param>
 /// <param name="SampleSize">Un échantillon à relire : les lignes à relire les plus risquées d'abord, complétées au hasard ; <c>null</c> : la liste paginée.</param>
+/// <param name="OriginalIds">Se limiter aux remplacements de ces titres d'origine (ceux d'une playlist), compteurs compris ; <c>null</c> : tous.</param>
 public sealed record SubstitutionReviewQuery(
-    SubstitutionReviewView View, int? Kind, int? MinGapSeconds, int? Origin, string? Text, SubstitutionReviewSort Sort, int Page, int PageSize, int? SampleSize);
+    SubstitutionReviewView View, int? Kind, int? MinGapSeconds, int? Origin, string? Text, SubstitutionReviewSort Sort, int Page, int PageSize, int? SampleSize, IReadOnlyCollection<long>? OriginalIds = null);
 
 /// <summary>Les effectifs de l'écran, indépendants des filtres : ce sont les compteurs-filtres.</summary>
 public sealed record SubstitutionReviewCounts(int ToReview, int Reviewed, int Rejected, int Chosen, int CloseVersions);

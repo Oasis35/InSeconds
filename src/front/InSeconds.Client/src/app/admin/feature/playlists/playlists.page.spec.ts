@@ -120,6 +120,15 @@ describe('PlaylistsPage', () => {
     expect(element.querySelector('app-admin-detail [data-testid="admin-playlist-detail"]')).not.toBeNull();
   });
 
+  it('« Voir ses N remplacements » ouvre la revue des remplacements limitée à cette playlist', async () => {
+    const find = vi.fn(async () => adminPlaylistDetail({ playlist: ko, composition: { replaced: 12, duplicates: 0, missing: 0, overLimit: 0 } }));
+    const { click } = await render({ api: { find }, query: { playlist: '2' } });
+
+    await click('[data-testid="detail-replacements"]');
+
+    expect(router.navigate).toHaveBeenLastCalledWith(['/admin/remplacements'], { queryParams: { playlist: 2 } });
+  });
+
   it('un lien vers une playlist inconnue referme la feuille', async () => {
     await render({ query: { playlist: '99' } });
     expect(location.back).not.toHaveBeenCalled();
