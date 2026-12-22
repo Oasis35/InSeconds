@@ -11,7 +11,7 @@ describe('AdminGroupsApi', () => {
     return TestBed.inject(AdminGroupsApi);
   }
 
-  it('convertit les groupes : date en texte, créateur sans pseudo en null', async () => {
+  it('convertit les groupes : créateur sans pseudo en null', async () => {
     client.listAdminGroups.mockReturnValue(of({
       groups: [
         { id: 2, name: 'Les voisins', memberCount: 1, ownerId: 'b', ownerPseudo: 'Bob' },

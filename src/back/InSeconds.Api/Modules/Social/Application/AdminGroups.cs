@@ -6,7 +6,7 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Social.Application;
 
 // Modération des groupes, dans l'onglet Groupes de l'admin. Toute route /api/admin* reçoit la policy Admin automatiquement (401 sans joueur, 403 sans le
-// rôle). L'admin voit le nom, le nombre de membres, le créateur (son pseudo) : jamais le code d'invitation (un secret qui donne l'accès), ni
+// rôle). L'admin voit le nom, le nombre de membres et le créateur (son pseudo) : jamais le code d'invitation (un secret qui donne l'accès), ni
 // la liste des membres, qui ne se lit qu'à la demande, un groupe à la fois.
 
 /// <param name="OwnerPseudo">Le pseudo du créateur (toujours un compte) ; vide s'il est introuvable.</param>
