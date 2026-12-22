@@ -23,7 +23,7 @@ export interface PlayWarningData {
 export type PlayWarningChoice = boolean | 'find';
 
 /**
- * L'avertissement avant de jouer son propre défi quand la playlist offre peu de morceaux (moins de la moitié retrouvée chez Deezer, une petite playlist) ou une playlist plus longue que le plafond de lecture : deux
+ * L'avertissement avant de jouer son propre défi quand la playlist offre peu de morceaux (moins de la moitié retrouvée chez Deezer) ou une playlist plus longue que le plafond de lecture : deux
  * phrases, deux boutons. Se ferme sur `true` (jouer quand même), `false` (choisir une autre playlist) ou `'find'` (retrouver les morceaux perdus, quand il y en a).
  */
 @Component({
@@ -32,7 +32,7 @@ export type PlayWarningChoice = boolean | 'find';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-frame [title]="'playlists.warn.' + data.kind + '.title' | translate">
-      <p data-testid="warning-body">{{ 'playlists.warn.' + data.kind + '.body' | translate: { found: data.playable, read: data.read, count: data.playable, announced: data.announced, limit: data.limit } }}</p>
+      <p data-testid="warning-body">{{ 'playlists.warn.' + data.kind + '.body' | translate: { found: data.playable, read: data.read, announced: data.announced, limit: data.limit } }}</p>
       <div modalActions class="flex flex-col gap-2.5 pt-5">
         <button appButton type="button" [block]="true" cdkFocusInitial data-testid="warning-play" (click)="ref.close(true)">{{ 'playlists.warn.play' | translate }}</button>
         @if (data.kind === 'low' && data.lost > 0) {

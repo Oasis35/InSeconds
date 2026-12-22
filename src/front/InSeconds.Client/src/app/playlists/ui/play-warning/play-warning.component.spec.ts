@@ -23,10 +23,10 @@ describe('PlayWarningComponent', () => {
     expect(closed).toEqual([true, false]);
   });
 
-  it('dit la raison de l\'avertissement : peu retrouvés, ou petite playlist', () => {
+  it('dit la raison de l\'avertissement : peu retrouvés, ou playlist trop longue', () => {
     expect(render({ kind: 'low', playable: 38, read: 100, lost: 0 }).el.textContent).toContain('playlists.warn.low.body');
     TestBed.resetTestingModule();
-    expect(render({ kind: 'small', playable: 9, read: null, lost: 0 }).el.textContent).toContain('playlists.warn.small.body');
+    expect(render({ kind: 'capped', playable: 9, read: null, lost: 0 }).el.textContent).toContain('playlists.warn.capped.body');
   });
 
   it('une playlist plus longue que le plafond dit que ce n\'est pas un bug', () => {
@@ -44,6 +44,6 @@ describe('PlayWarningComponent', () => {
     TestBed.resetTestingModule();
     expect(render({ kind: 'low', playable: 38, read: 100, lost: 0 }).el.querySelector('[data-testid="warning-find"]')).toBeNull();
     TestBed.resetTestingModule();
-    expect(render({ kind: 'small', playable: 9, read: null, lost: 3 }).el.querySelector('[data-testid="warning-find"]')).toBeNull();
+    expect(render({ kind: 'capped', playable: 9, read: null, lost: 3 }).el.querySelector('[data-testid="warning-find"]')).toBeNull();
   });
 });

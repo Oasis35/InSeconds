@@ -17,6 +17,9 @@
         <app-playlist-cover [url]="current.coverUrl" />
         <p class="text-sm" [class.mt-2.5]="current.coverUrl" style="color:var(--text-muted)">{{ 'playlists.ready.label' | translate }}</p>
         <h1 class="my-1 text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="challenge-title">{{ current.title }}</h1>
+        @if (current.smallPlaylist) {
+          <p class="mb-3 rounded-[10px] px-3 py-2.5 text-left text-sm leading-snug" style="color:var(--text-hi);border:1px solid var(--color-warn)" data-testid="challenge-small">{{ 'playlists.ready.small' | translate }}</p>
+        }
         @if (current.sourceTracks !== null) {
           <app-source-count [class.mb-3]="current.lostTracks.length === 0" [found]="current.playableTracks" [read]="current.sourceTracks" [capped]="current.sourceCapped" />
           @if (current.lostTracks.length > 0) {
@@ -26,10 +29,6 @@
               </button>
             </p>
           }
-        } @else {
-          <p class="mb-3 text-[15px] leading-snug" style="color:var(--text-muted)" data-testid="challenge-seen">
-            {{ 'playlists.ready.seen' | translate: { seen: current.seenTracks, total: current.playableTracks } }}
-          </p>
         }
 
         <div class="mt-3 flex flex-col gap-2.5">

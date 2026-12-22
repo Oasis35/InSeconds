@@ -50,7 +50,7 @@
   <ul class="divide-y" style="border-color:var(--border-medium)">
     @for (playlist of visible(); track playlist.code; let first = $first) {
       <li data-testid="mine-row">
-        <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" [announced]="playlist.announcedTracks" [truncatedAt]="playlist.truncatedAt" [seen]="playlist.seenTracks ?? 0" [playable]="playlist.playableTracks ?? null" [fresh]="playlist.newTracks ?? null" [currentPlayable]="playlist.currentPlayableTracks ?? null" [silent]="playlist.silentTracks ?? null" [silentChip]="true" [sentSilent]="playlist.sentSilentTracks ?? 0" (sentSilentExplained)="explainSentSilent(playlist)" [editable]="playlist.kind === 'hand'" [locale]="locale()" (played)="play(playlist)" (edited)="edit(playlist)" (explained)="explain(playlist)" (silentExplained)="explainSilent(playlist)" />
+        <app-playlist-row [title]="playlist.title" [coverUrl]="playlist.coverUrl" [kind]="playlist.kind" [ago]="agoOf(playlist)" [state]="stateOf(playlist)" [accent]="first && view() === 'all'" [announced]="playlist.announcedTracks" [seen]="playlist.seenTracks ?? 0" [fresh]="playlist.newTracks ?? null" [info]="true" [editable]="playlist.kind === 'hand'" [locale]="locale()" (played)="play(playlist)" (edited)="edit(playlist)" (infoAsked)="explain(playlist)" />
       </li>
     } @empty {
       <li class="py-3 text-sm" style="color:var(--text-muted)" data-testid="mine-empty">{{ 'playlists.mine.noMatch' | translate }}</li>
