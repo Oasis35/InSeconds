@@ -66,7 +66,7 @@ describe('PlaylistDetailComponent', () => {
     const { element, host, fixture } = renderHost(HostComponent);
     host.detail.set(adminPlaylistDetail({ silent: [{ artist: 'Kavinsky', title: 'Nightcall' }, { artist: 'B', title: 'U' }], originUrl: 'https://www.deezer.com/playlist/1' }));
     fixture.detectChanges();
-    expect(element.querySelectorAll('[data-testid="detail-silent"] li').length).toBe(2);
+    expect(element.querySelectorAll('[data-testid="detail-silent"] li')).toHaveLength(2);
     const link = element.querySelector<HTMLAnchorElement>('[data-testid="detail-origin"]')!;
     expect(link.href).toBe('https://www.deezer.com/playlist/1');
     expect(link.target).toBe('_blank');
@@ -86,10 +86,10 @@ describe('PlaylistDetailComponent', () => {
     const base = { addedAt: '2026-12-01T10:00:00Z', checkedAt: null, replacementArtist: null, replacementTitle: null, replacementKind: null };
     host.detail.set(adminPlaylistDetail({ pool: [{ artist: 'A', title: 'ok', state: 'playable', ...base }, { artist: 'B', title: 'muet', state: 'silent', ...base }] }));
     fixture.detectChanges();
-    expect(element.querySelectorAll('[data-testid="detail-pool"] li').length).toBe(2);
+    expect(element.querySelectorAll('[data-testid="detail-pool"] li')).toHaveLength(2);
     element.querySelector<HTMLButtonElement>('[data-testid="detail-pool-silent-only"]')!.click();
     fixture.detectChanges();
-    expect(element.querySelectorAll('[data-testid="detail-pool"] li').length).toBe(1);
+    expect(element.querySelectorAll('[data-testid="detail-pool"] li')).toHaveLength(1);
   });
 
   it('« Actualiser » émet la relance, se grise pendant qu\'elle court, et montre son refus', () => {
