@@ -17,8 +17,7 @@ public sealed record ArrivalCount(string Source, int Count);
 /// <summary>Un joueur créé un jour donné, avec ce qu'on a noté de sa première visite (vide avant qu'on le note, ou pour un lien de connexion).</summary>
 /// <param name="Day">Le jour UTC de sa création.</param>
 /// <param name="Source">D'où il vient (<c>instagram</c>, <c>share</c>, <c>direct</c>, un domaine, <c>other</c>).</param>
-/// <param name="DeviceClass">Son appareil de la première visite : <c>phone</c>, <c>tablet</c> ou <c>desktop</c>.</param>
-public sealed record PlayerArrival(Guid PlayerId, DateOnly Day, string? Source, string? DeviceClass);
+public sealed record PlayerArrival(Guid PlayerId, DateOnly Day, string? Source);
 
 /// <summary>Ce que les autres modules ont besoin de savoir d'un joueur.</summary>
 public interface IPlayerDirectory

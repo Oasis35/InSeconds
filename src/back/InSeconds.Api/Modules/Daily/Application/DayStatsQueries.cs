@@ -19,15 +19,6 @@ public sealed record ChallengeListRow(int Id, DateOnly Date, IReadOnlyList<Chall
 /// <summary>Une partie d'un joueur, pour son historique dans l'admin.</summary>
 public sealed record PlayerHistoryRow(DateOnly Date, SessionStatus Status, int TotalScore, int FreezesUsed, bool FreezeEarned);
 
-/// <summary>Les parties d'un jour de défi pour les pages Audience et Jeu de l'admin : par statut, et les joueurs du jour (toute partie, tout statut) dont la toute première.</summary>
-public sealed record DaySessionCounts(DateOnly Date, int Completed, int Abandoned, int Expired, int Players, int FirstTimePlayers);
-
-/// <summary>Le score d'une partie terminée et le jour de son défi : de quoi sortir une médiane par jour et une médiane de la période.</summary>
-public sealed record DayScore(DateOnly Date, int Score);
-
-/// <summary>Les réponses d'une période : totaux, et le nombre de réponses par palier écouté.</summary>
-public sealed record AnswerTotals(int Total, int ArtistFound, int TitleFound, IReadOnlyDictionary<decimal, int> ByListened);
-
 /// <summary>
 /// Lectures des statistiques, en agrégats. **Les joueurs effacés n'y figurent pas** : l'effacement (<c>AccountErasure</c>) supprime leurs
 /// parties.
@@ -90,23 +81,14 @@ public interface IDailyStatsQueries
     /// <summary>Parties **terminées** par jour de défi, depuis <paramref name="since"/> (les jours sans partie sont absents).</summary>
     Task<IReadOnlyDictionary<DateOnly, int>> GetCompletedCountsByDayAsync(DateOnly since, CancellationToken ct);
 
-    /// <summary>Les parties de chaque jour de défi depuis <paramref name="since"/> (les jours sans partie sont absents), pour les pages Audience et Jeu de l'admin.</summary>
-    Task<IReadOnlyList<DaySessionCounts>> GetSessionCountsByDayAsync(DateOnly since, CancellationToken ct);
-
-    /// <summary>Les scores des parties **terminées** des défis depuis <paramref name="since"/>, avec le jour de leur défi.</summary>
-    Task<IReadOnlyList<DayScore>> GetCompletedScoresSinceAsync(DateOnly since, CancellationToken ct);
-
-    /// <summary>Les joueurs différents qui ont une partie (tout statut) sur un défi depuis <paramref name="since"/> : les « actifs » d'une période.</summary>
-    Task<int> CountPlayersSinceAsync(DateOnly since, CancellationToken ct);
-
-    /// <summary>Les réponses des parties des défis depuis <paramref name="since"/>, tous statuts : trouvé et palier écouté.</summary>
-    Task<AnswerTotals> GetAnswerTotalsSinceAsync(DateOnly since, CancellationToken ct);
+    /// <summary>Le jour du premier défi ; vide sans défi.</summary>
+    Task<DateOnly?> FindFirstChallengeDateAsync(CancellationToken ct);
 
     /// <summary>
-    /// Les jours de défi joués (une partie, tout statut) par ces joueurs, du jour <paramref name="first"/> au jour <paramref name="last"/> compris ;
-    /// un joueur sans partie sur la période n'y figure pas.
+    /// Les parties (tout statut) des défis du <paramref name="first"/> au <paramref name="last"/> compris, une ligne par joueur et par jour,
+    /// pour la page Audience de l'admin. « Première » se juge sur toutes les parties du joueur, celles d'avant <paramref name="first"/> comprises.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, IReadOnlyList<DateOnly>>> GetPlayedDatesAsync(IReadOnlyCollection<Guid> playerIds, DateOnly first, DateOnly last, CancellationToken ct);
+    Task<IReadOnlyList<PlayedDay>> ListPlayedDaysAsync(DateOnly first, DateOnly last, CancellationToken ct);
 
     /// <summary>Le meilleur score de ce joueur sur ses parties terminées, tous jours confondus ; vide sans partie terminée.</summary>
     Task<int?> GetBestScoreAsync(Guid playerId, CancellationToken ct);

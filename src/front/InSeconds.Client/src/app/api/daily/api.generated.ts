@@ -2493,15 +2493,6 @@ export interface StartSessionResponse {
     [key: string]: any;
 }
 
-export interface StatsAnswersResponse {
-    total: number;
-    artistFound: number;
-    titleFound: number;
-    byListened: StatsListenedResponse[];
-
-    [key: string]: any;
-}
-
 export interface StatsCohortResponse {
     key: string;
     new: number;
@@ -2513,35 +2504,30 @@ export interface StatsCohortResponse {
     [key: string]: any;
 }
 
-export interface StatsDayResponse {
-    date: Date;
-    completed: number;
-    abandoned: number;
-    expired: number;
-    players: number;
-    firstTimePlayers: number;
-    medianScore: number | undefined;
-
-    [key: string]: any;
-}
-
-export interface StatsListenedResponse {
-    seconds: number;
-    count: number;
+export interface StatsFiguresResponse {
+    playersPerDay: number;
+    regulars: number;
+    stayed: number;
+    stayedEligible: number;
 
     [key: string]: any;
 }
 
 export interface StatsResponse {
     days: number;
-    daily: StatsDayResponse[];
-    medianScore: number | undefined;
-    activePlayers: number;
-    arrivedWhoPlayed: number;
-    overall: StatsCohortResponse;
+    current: StatsFiguresResponse;
+    previous: StatsFiguresResponse | undefined;
+    weeks: StatsWeekResponse[];
     sources: StatsCohortResponse[];
-    devices: StatsCohortResponse[];
-    answers: StatsAnswersResponse;
+
+    [key: string]: any;
+}
+
+export interface StatsWeekResponse {
+    start: Date;
+    regulars: number;
+    others: number;
+    newcomers: number;
 
     [key: string]: any;
 }

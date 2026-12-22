@@ -3,7 +3,7 @@ using InSeconds.Api.Modules.Players.Contracts;
 namespace InSeconds.Api.Modules.Daily.Domain;
 
 /// <summary>
-/// Les joueurs d'un groupe (une source d'arrivée, une classe d'appareil, ou tous) et ceux qui sont revenus : un jour après leur création (J+1),
+/// Les joueurs d'un groupe (une source d'arrivée) et ceux qui sont revenus : un jour après leur création (J+1),
 /// ou sept jours après (J+7). Un joueur ne compte dans l'un des deux retours que si ce jour-là est terminé (jamais aujourd'hui) : sinon
 /// les derniers arrivés feraient baisser le taux avant d'avoir pu revenir.
 /// </summary>

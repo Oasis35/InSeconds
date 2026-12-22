@@ -27,10 +27,11 @@ public sealed class Player
     /// <summary>
     /// La classe de l'appareil de la première visite (<c>phone</c>, <c>tablet</c> ou <c>desktop</c>), déduite de l'en-tête du navigateur à la
     /// création de l'invité, jamais changée ensuite. Vide pour un joueur créé par un lien de connexion, ou avant qu'on la note.
+    /// **Plus notée** : seules restent les valeurs d'avant, pour la copie des données du joueur.
     /// </summary>
     public string? DeviceClass { get; private set; }
 
 
-    public static Player CreateGuest(Guid id, DateTimeOffset now, string? acquisitionSource = null, string? deviceClass = null) =>
-        new() { Id = id, CreatedAt = now, LastSeenAt = now, AcquisitionSource = acquisitionSource, DeviceClass = deviceClass };
+    public static Player CreateGuest(Guid id, DateTimeOffset now, string? acquisitionSource = null) =>
+        new() { Id = id, CreatedAt = now, LastSeenAt = now, AcquisitionSource = acquisitionSource };
 }

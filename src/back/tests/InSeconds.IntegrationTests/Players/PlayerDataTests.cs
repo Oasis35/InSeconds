@@ -110,6 +110,8 @@ public class PlayerDataTests(PostgresFixture postgres) : IAsyncLifetime
         var browser = _app.Browser();
         browser.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1");
         (await browser.PostAsJsonAsync("/api/players/guest", new CreateGuest("instagram"), Ct)).EnsureSuccessStatusCode();
+        // Une classe d'appareil notée avant qu'on arrête reste dans la copie.
+        await _app.Api.ExecuteAsync("UPDATE players.players SET device_class = 'phone' WHERE acquisition_source = 'instagram'");
 
         var export = (await browser.GetFromJsonAsync<PlayerDataExport>("/api/players/me/export", Ct))!;
 

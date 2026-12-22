@@ -7,8 +7,8 @@ public class ReturnCohortsTests
 {
     private static readonly DateOnly Today = new(2026, 11, 25);
 
-    private static PlayerArrival Arrival(Guid id, int daysAgo, string? source = "share", string? device = "phone") =>
-        new(id, Today.AddDays(-daysAgo), source, device);
+    private static PlayerArrival Arrival(Guid id, int daysAgo, string? source = "share") =>
+        new(id, Today.AddDays(-daysAgo), source);
 
     private static Dictionary<Guid, IReadOnlyList<DateOnly>> Played(params (Guid Id, int[] DaysAgo)[] rows) =>
         rows.ToDictionary(r => r.Id, r => (IReadOnlyList<DateOnly>)r.DaysAgo.Select(d => Today.AddDays(-d)).ToList());
