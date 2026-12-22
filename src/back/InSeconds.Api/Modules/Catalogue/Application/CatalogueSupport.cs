@@ -20,6 +20,9 @@ public static class CatalogueErrorCodes
     public const string ThemeNameTaken = "catalogue.theme_name_taken";
     public const string ThemeInUse = "catalogue.theme_in_use";
     public const string CandidateNotFound = "catalogue.candidate_not_found";
+    public const string SubstitutionNotFound = "catalogue.substitution_not_found";
+    public const string SubstitutionNotActive = "catalogue.substitution_not_active";
+    public const string SubstitutionOriginalTaken = "catalogue.substitution_original_taken";
     public const string CandidatePreviewMissing = "catalogue.candidate_preview_missing";
     public const string PlaylistInvalid = "catalogue.playlist_invalid";
     public const string PlaylistNotFound = "catalogue.playlist_not_found";
@@ -45,6 +48,17 @@ internal static class CatalogueProblems
 
     public static ProblemDetails ThemeNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.ThemeNotFound, "Thème introuvable.");
+
+    public static ProblemDetails SubstitutionNotFound() =>
+        ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.SubstitutionNotFound, "Remplacement introuvable.");
+
+    /// <summary>Confirmer ou refuser un remplacement déjà refusé : rien à faire, l'écran se relit.</summary>
+    public static ProblemDetails SubstitutionNotActive() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.SubstitutionNotActive, "Ce remplacement est déjà refusé.");
+
+    /// <summary>Rétablir un refus alors que le titre a déjà un autre remplacement actif.</summary>
+    public static ProblemDetails SubstitutionOriginalTaken() =>
+        ApiProblem.Of(StatusCodes.Status409Conflict, CatalogueErrorCodes.SubstitutionOriginalTaken, "Ce titre a déjà un autre remplacement : refuse-le d'abord.");
 
     public static ProblemDetails CandidateNotFound() =>
         ApiProblem.Of(StatusCodes.Status404NotFound, CatalogueErrorCodes.CandidateNotFound, "Candidat introuvable.");

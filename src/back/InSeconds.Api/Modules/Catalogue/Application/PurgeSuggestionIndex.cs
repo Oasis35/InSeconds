@@ -21,7 +21,7 @@ public static class PurgeSuggestionIndexHandler
     }
 }
 
-/// <summary>Supprime les remplacements d'extraits actifs que plus aucun mode ne lit depuis <c>Catalogue:Substitution:DormantDays</c> ; un couple refusé est toujours gardé.</summary>
+/// <summary>Supprime les remplacements d'extraits actifs que plus aucun mode ne lit depuis <c>Catalogue:Substitution:DormantDays</c> ; un couple refusé et une ligne relue ou choisie par l'admin sont toujours gardés.</summary>
 public sealed record PurgeDormantSubstitutions;
 
 public static class PurgeDormantSubstitutionsHandler

@@ -542,6 +542,20 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<short>("Decision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("decision");
+
+                    b.Property<short?>("FoundBy")
+                        .HasColumnType("smallint")
+                        .HasColumnName("found_by");
+
                     b.Property<string>("Isrc")
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)")
@@ -554,6 +568,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("LastReadAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_read_at");
+
+                    b.Property<string>("MatchReasons")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("match_reasons");
 
                     b.Property<short>("Origin")
                         .HasColumnType("smallint")
@@ -628,7 +647,11 @@ namespace InSeconds.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("deezer_substitutions", "catalogue", t =>
                         {
+                            t.HasCheckConstraint("ck_deezer_substitutions_decision", "decision IN (0, 1, 2)");
+
                             t.HasCheckConstraint("ck_deezer_substitutions_distinct", "original_deezer_track_id <> replacement_deezer_track_id");
+
+                            t.HasCheckConstraint("ck_deezer_substitutions_found_by", "found_by IS NULL OR found_by IN (1, 2, 3)");
 
                             t.HasCheckConstraint("ck_deezer_substitutions_kind", "kind IN (1, 2)");
 

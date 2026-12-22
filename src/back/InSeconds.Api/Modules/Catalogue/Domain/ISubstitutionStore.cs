@@ -24,6 +24,6 @@ public interface ISubstitutionStore
     /// <summary>Refuse le remplacement actif de cet original (la ligne reste). Rend faux s'il n'y en avait pas.</summary>
     Task<bool> RejectAsync(long originalId, DateTimeOffset now, CancellationToken ct);
 
-    /// <summary>Supprime les remplacements actifs pas lus depuis <paramref name="cutoff"/> ; un couple refusé est toujours gardé.</summary>
+    /// <summary>Supprime les remplacements actifs pas lus depuis <paramref name="cutoff"/> ; un couple refusé est toujours gardé, et une ligne relue ou choisie par l'admin aussi (piège 61).</summary>
     Task<int> PurgeDormantAsync(DateTimeOffset cutoff, CancellationToken ct);
 }
