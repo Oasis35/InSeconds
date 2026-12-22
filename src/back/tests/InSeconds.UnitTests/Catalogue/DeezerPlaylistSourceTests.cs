@@ -114,6 +114,9 @@ public class DeezerPlaylistSourceTests
             return Task.FromResult<IReadOnlyDictionary<long, SubstitutionInfo>>(Applied.Where(a => originalDeezerTrackIds.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value));
         }
 
+        public Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<long, SubstitutionInfo>>(Applied.Where(a => originalDeezerTrackIds.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value));
+
         public Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
         {
             Queued.AddRange(requests.Select(r => (r, origin)));

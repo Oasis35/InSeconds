@@ -49,7 +49,8 @@ public sealed class PlaylistSource
 
 /// <summary>Ce que la liste montre d'une playlist Deezer.</summary>
 public sealed record PlaylistSourceInfo(
-    long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null, int? PlayableTracks = null, int? SilentTracks = null, int UnchangedStreak = 0);
+    long PlaylistId, int? AnnouncedTracks, DateTimeOffset CheckedAt, bool Gone, string? Checksum = null, int? PlayableTracks = null, int? SilentTracks = null, int UnchangedStreak = 0,
+    DateTimeOffset? NextCheckAt = null);
 
 /// <summary>
 /// L'accès aux sources de playlists. Chaque écriture est une instruction SQL qui part tout de suite (<c>INSERT … ON CONFLICT</c>, <c>UPDATE</c>) : deux
