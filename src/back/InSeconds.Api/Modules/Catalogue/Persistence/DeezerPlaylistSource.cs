@@ -163,13 +163,12 @@ public sealed class DeezerPlaylistSource(
 
         var applied = await substitutions.ApplyAsync([.. silent.Select(t => t.DeezerTrackId)], ct);
         var silentIds = silent.Select(t => t.DeezerTrackId).ToHashSet();
-        var pending = tracks
+        var unsolved = tracks
             .Where(t => silentIds.Contains(t.DeezerTrackId) && !applied.ContainsKey(t.DeezerTrackId))
             .DistinctBy(t => t.DeezerTrackId)
             .Select(t => new SubstitutionRequest(t.DeezerTrackId, t.Artist, t.Title, t.DurationSeconds, t.Isrc))
             .ToList();
-        if (pending.Count > 0)
-            await substitutions.QueueAsync(pending, SubstitutionOrigin.DeezerPlaylist, ct);
+        var pending = unsolved.Count > 0 ? await substitutions.QueueAsync(unsolved, SubstitutionOrigin.DeezerPlaylist, ct) : [];
         content = content with { Pending = pending.Count > 0 ? pending : null };
         if (applied.Count == 0)
             return content;

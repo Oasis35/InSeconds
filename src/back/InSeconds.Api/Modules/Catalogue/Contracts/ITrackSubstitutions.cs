@@ -64,13 +64,14 @@ public interface ITrackSubstitutions
     Task<IReadOnlyDictionary<long, SubstitutionInfo>> ApplyAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct);
 
     /// <summary>
-    /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (tous les titres, traités par lots de <c>MaxPerBackgroundRun</c> ; un message à la
-    /// fois). Un titre qui a déjà une ligne (remplacé, ou refusé) n'est pas cherché de nouveau.
+    /// Met en file la recherche d'une version jouable pour ces titres, en arrière-plan (tous les titres, un message par lot de <c>MaxPerBackgroundRun</c>, un message à la
+    /// fois). Un titre qui a déjà une ligne (remplacé, ou refusé) ou cherché sans succès depuis moins de 24 h n'est pas cherché de nouveau. Rend les titres qui restent
+    /// vraiment à chercher.
     /// </summary>
-    Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);
+    Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct);
 
     /// <summary>
-    /// Cherche **maintenant** une version jouable pour ces titres, au plus <c>MaxInlinePerRead</c> à la fois (le premier dépôt d'une playlist : l'écran attend et rappelle
+    /// Cherche **maintenant** une version jouable pour ces titres, au plus <c>MaxInlinePerRead</c> à la fois (une playlist qui n'a pas assez de titres jouables pour un défi : l'écran attend et rappelle
     /// jusqu'à ce que plus rien ne reste). Un titre déjà remplacé, refusé ou sans version connue n'est pas cherché. Un Deezer qui ne répond pas ne change rien (piège 16) :
     /// la progression le dit, sans erreur.
     /// </summary>

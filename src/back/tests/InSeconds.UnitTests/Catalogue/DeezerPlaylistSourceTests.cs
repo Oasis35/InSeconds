@@ -66,6 +66,18 @@ public class DeezerPlaylistSourceTests
     }
 
     [Fact]
+    public async Task Read_MutedTracksAlreadySearchedInVain_StaySilent_ButAreNoLongerPending()
+    {
+        var lists = new FakeLists { Tracks = [Track(1), Track(2, preview: null), Track(3, preview: null)] };
+        var substitutions = new FakeSubstitutions { SearchedInVain = { 2, 3 } };
+
+        var found = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
+
+        Assert.Equal([2L, 3L], found.Silent!.Select(t => t.DeezerTrackId));
+        Assert.Null(found.Pending);
+    }
+
+    [Fact]
     public async Task Read_WithoutMutedTracks_NothingIsQueued()
     {
         var substitutions = new FakeSubstitutions();
@@ -121,10 +133,14 @@ public class DeezerPlaylistSourceTests
 
         public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 
-        public Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
+        /// <summary>Les titres déjà cherchés sans succès : ils ne sont plus mis en file.</summary>
+        public HashSet<long> SearchedInVain { get; } = [];
+
+        public Task<IReadOnlyList<SubstitutionRequest>> QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
         {
-            Queued.AddRange(requests.Select(r => (r, origin)));
-            return Task.CompletedTask;
+            var todo = requests.Where(r => !SearchedInVain.Contains(r.OriginalDeezerTrackId)).ToList();
+            Queued.AddRange(todo.Select(r => (r, origin)));
+            return Task.FromResult<IReadOnlyList<SubstitutionRequest>>(todo);
         }
 
         public Task<bool> RejectAsync(long originalDeezerTrackId, CancellationToken ct) => Task.FromResult(false);

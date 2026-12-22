@@ -22,11 +22,11 @@ function needsReview(challenge: CreatedChallenge): boolean {
   return playWarning(challenge) !== null || challenge.smallPlaylist || challenge.sourceTracks !== null;
 }
 
-/** Combien de tours de recherche au plus avant de créer quand même (la recherche continue en arrière-plan), et combien de tours sans progrès on tolère. */
+/** Combien de tours de recherche au plus avant de réessayer la création quand même, et combien de tours sans progrès on tolère. */
 const MAX_PREPARE_ROUNDS = 80;
 const MAX_STALLED_ROUNDS = 3;
 
-/** Où en est la recherche des versions jouables d'un premier dépôt : combien de titres sans extrait y étaient au début, et combien restent. */
+/** Où en est la recherche des versions jouables d'une playlist : combien de titres sans extrait y étaient au début, et combien restent. */
 export interface PrepareProgress {
   readonly total: number;
   readonly left: number;

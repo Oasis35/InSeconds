@@ -168,7 +168,7 @@ public static class ChallengeCreationFlow
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),
-            // Petite : à juger avec les titres sans extrait dont on cherche encore une version jouable, sinon un premier dépôt (qui n'attend pas la recherche) le dirait à tort.
+            // Petite : à juger avec les titres sans extrait dont on cherche encore une version jouable, sinon une playlist jamais lue (on n'attend pas la recherche) le serait à tort.
             playlist.Tracks.Count + (playlist.Pending?.Count ?? 0) < rules.SmallPlaylistTracks && !creation.HandMade, playlist.SourceTracks, playlist.SourceTracks >= PlaylistContent.ConversionTrackLimit,
             playlist.LostTracks?.Select(l => new LostTrackResponse(l.Artist, l.Title)).ToList(),
             truncated ? playlist.AnnouncedTrackCount : null, truncated ? rules.MaxPlaylistTracksRead : null);

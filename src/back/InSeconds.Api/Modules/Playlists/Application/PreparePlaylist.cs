@@ -10,7 +10,7 @@ using Wolverine.Http;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
 
-/// <summary>Le corps de la préparation d'un premier dépôt : le lien collé, comme pour la création.</summary>
+/// <summary>Le corps de la préparation d'une playlist : le lien collé, comme pour la création.</summary>
 public sealed record PreparePlaylist(string Playlist);
 
 /// <summary>Où en est la recherche des versions jouables : <c>Left</c> titres restent à chercher (0 : la playlist est prête), <c>Unavailable</c> : Deezer a coupé la recherche, à rappeler plus tard.</summary>

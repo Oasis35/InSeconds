@@ -41,7 +41,7 @@ const REFRESH_RELOAD_MS = 4000;
 })
 export class NewChallengePage {
   protected readonly session = inject(SessionStore);
-  /** La recherche des versions jouables du premier dépôt, tant qu'elle court. */
+  /** La recherche des versions jouables (playlist sans assez de titres jouables), tant qu'elle court. */
   protected readonly preparing = computed(() => this.launcher.preparing());
   protected readonly share = inject(ChallengeShare);
   private readonly api = inject(PlaylistsApi);

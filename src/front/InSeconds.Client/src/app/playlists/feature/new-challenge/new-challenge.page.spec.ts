@@ -113,6 +113,27 @@ describe('NewChallengePage', () => {
     expect(el.querySelector('[data-testid="challenge-ready"]')).not.toBeNull();
   });
 
+  it('pas assez de titres jouables : la barre remplace le bouton sans message d\'erreur, puis le défi se crée', async () => {
+    const { fixture, el, submit, settle } = render();
+    await settle();
+    let release!: () => void;
+    api.outcomes = [{ kind: 'not_enough_tracks' }, { kind: 'ok', challenge: SMALL }];
+    api.prepareOutcomes = [{ kind: 'ok', left: 3, unavailable: false }, { kind: 'ok', left: 0, unavailable: false }];
+    api.prepareHolds = [Promise.resolve(), new Promise<void>(resolve => (release = resolve))];
+
+    const pending = submit('https://link.deezer.com/s/3xK9');
+    await vi.waitFor(() => { fixture.detectChanges(); expect(el.querySelector('[data-testid="prepare-progress"]')).not.toBeNull(); });
+
+    expect(el.querySelector('[data-testid="new-challenge-submit"]')).toBeNull();
+    expect(el.querySelector('[data-testid="new-challenge-error"]')).toBeNull();
+    release();
+    await pending;
+    await settle();
+    expect(api.calls.map(call => call.split(':')[0])).toEqual(['create', 'prepare', 'prepare', 'create']);
+    expect(el.querySelector('[data-testid="prepare-progress"]')).toBeNull();
+    expect(el.querySelector('[data-testid="challenge-ready"]')).not.toBeNull();
+  });
+
   it('« Envoyer à mes amis » partage le titre et le lien court /p/<code>', async () => {
     const { submit, click } = render();
     await submit('https://link.deezer.com/s/3xK9');
