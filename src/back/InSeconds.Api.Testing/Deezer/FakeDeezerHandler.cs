@@ -65,6 +65,9 @@ public sealed partial class FakeDeezerHandler(FakeDeezerState state) : HttpMessa
 
     public const long PlaylistFirstTrackId = 5001;
 
+    /// <summary>Les morceaux « E2E Track 50xx » que la recherche retrouve par leur nom : ceux de la fausse playlist et les suivants, pour la fausse playlist Spotify (qui en a besoin d'assez pour ne pas être « petite »).</summary>
+    public const int NamedTrackCount = 20;
+
     /// <summary>La seule playlist que le faux Deezer connaît : toute autre (hors les seuils de quota et d'inconnu) répond 404, comme avant.</summary>
     public const long KnownPlaylistId = 424242;
 
@@ -116,9 +119,9 @@ public sealed partial class FakeDeezerHandler(FakeDeezerState state) : HttpMessa
             var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace('+', ' '));
             if (query.Contains("maison-test", StringComparison.OrdinalIgnoreCase))
                 return Json(HandMadeSearch);
-            // Une playlist Spotify du faux Spotify nomme « E2E Track 50xx » : la recherche rend ce morceau de la fausse playlist, comme le vrai Deezer rend le morceau cherché.
+            // Une playlist Spotify du faux Spotify nomme « E2E Track 50xx » : la recherche rend ce morceau, comme le vrai Deezer rend le morceau cherché.
             if (PlaylistTrackInQuery().Match(query) is { Success: true } named && long.Parse(named.Groups["id"].Value) is var namedId
-                && namedId >= PlaylistFirstTrackId && namedId < PlaylistFirstTrackId + PlaylistTrackCount)
+                && namedId >= PlaylistFirstTrackId && namedId < PlaylistFirstTrackId + NamedTrackCount)
                 return Json($$"""
                     { "data": [ { "id": {{namedId}}, "title": "E2E Track {{namedId}}", "preview": "{{PreviewUrl}}", "rank": {{500_000 + namedId % 1000}},
                       "artist": { "id": 1, "name": "E2E Artist" }, "album": { "id": {{AlbumIdOf(namedId)}}, "cover_medium": null } } ] }

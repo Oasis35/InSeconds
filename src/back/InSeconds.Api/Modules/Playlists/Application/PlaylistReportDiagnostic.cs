@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using InSeconds.Api.Infrastructure.Errors;
+using InSeconds.Api.Modules.Playlists.Domain;
 
 namespace InSeconds.Api.Modules.Playlists.Application;
 
@@ -20,7 +21,7 @@ public sealed record ReportClient(string? AppVersion = null, string? Language = 
 /// <param name="Silent">Les titres sans extrait et sans version jouable ; <c>null</c> quand la liste n'est pas en cache (on ne la demande jamais au service).</param>
 public sealed record PlaylistReportDiagnostic(
     DateTimeOffset SentAt, string TraceId, Guid PlayerId, string Pseudo, AdminPlaylistResponse Playlist, long PlaylistId, string ChallengeCode, string? OriginUrl, string AdminUrl,
-    IReadOnlyList<SilentPlaylistTrack>? Silent, ReportClient Client, string? Browser)
+    IReadOnlyList<UnavailableTrack>? Silent, ReportClient Client, string? Browser)
 {
     public const string FileName = "diagnostic.txt";
 
@@ -50,7 +51,7 @@ public sealed record PlaylistReportDiagnostic(
         Section(text, "État");
         Line(text, "Titres annoncés", Number(Playlist.Announced));
         Line(text, "Titres jouables", Number(Playlist.Playable));
-        Line(text, "Titres muets", Number(Playlist.Silent));
+        Line(text, "Titres muets", $"{Number(Playlist.Silent)}{(Playlist.Searching ? " (recherche de versions jouables en cours)" : "")}");
         Line(text, "Titres remplacés dans le dernier défi", Number(Playlist.Replaced));
         Line(text, "Titres devenus muets dans le dernier défi", Number(Playlist.SentSilent));
         Line(text, "Dernière vérification", CheckedAt is { } at ? Date(at) : "jamais");

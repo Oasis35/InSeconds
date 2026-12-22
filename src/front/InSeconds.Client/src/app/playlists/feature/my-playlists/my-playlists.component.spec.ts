@@ -54,7 +54,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-info');
 
-    expect(sheets).toEqual([{ title: 'Playlist 1', seen: new Intl.NumberFormat('fr-FR').format(1200), all: false }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: new Intl.NumberFormat('fr-FR').format(1200), all: false }]);
   });
 
   it('le « i » dit « tout joué » quand tous les titres sont sortis', async () => {
@@ -62,7 +62,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-info');
 
-    expect(sheets).toEqual([{ title: 'Playlist 1', seen: '12', all: true }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '12', all: true }]);
   });
 
   it('« tout joué » se juge sur les titres jouables, pas sur ceux que la playlist annonce', async () => {
@@ -70,7 +70,7 @@ describe('MyPlaylistsComponent', () => {
 
     await click('row-info');
 
-    expect(sheets).toEqual([{ title: 'Playlist 1', seen: '24', all: true }]);
+    expect(sheets).toEqual([{ code: 'C1', title: 'Playlist 1', seen: '24', all: true }]);
   });
 
   it('le crayon n\'apparaît que sur une playlist faite à la main et ouvre son écran d\'édition', async () => {
@@ -115,7 +115,7 @@ describe('MyPlaylistsComponent', () => {
 
     await play(0);
 
-    expect(opened).toEqual([{ kind: 'capped', playable: 600, read: null, lost: 0, announced: 1500, limit: 1200 }]);
+    expect(opened).toEqual([{ announced: 1500, limit: 1200 }]);
     expect(navigate).not.toHaveBeenCalled();
   });
 

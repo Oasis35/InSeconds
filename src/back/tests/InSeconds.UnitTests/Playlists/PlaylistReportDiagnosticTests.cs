@@ -9,11 +9,11 @@ public class PlaylistReportDiagnosticTests
     private static readonly Guid Player = Guid.Parse("0b1f6f0e-6f5c-4a55-9d3c-2a1b7c1d2e3f");
 
     private static readonly AdminPlaylistResponse Deezer = new(
-        12, "Road trip", "deezer", null, Now.AddDays(-3), Now.AddDays(-1), Now.AddDays(-1), 4, 9, 7, 1, 300, 110, 188, 3, 2, Now.AddHours(-1), Now.AddHours(1), Gone: false, Stale: false, Problem: true);
+        12, "Road trip", "deezer", null, Now.AddDays(-3), Now.AddDays(-1), Now.AddDays(-1), 4, 9, 7, 1, 300, 110, 188, 3, 2, Now.AddHours(-1), Now.AddHours(1), Gone: false, Stale: false, Searching: false, Problem: true);
 
     private static PlaylistReportDiagnostic Diagnostic(AdminPlaylistResponse playlist) => new(
         Now, "4bf92f3577b34da6a3ce929d0e0e4736", Player, "Alice", playlist, 9876543210, "ABCD2345", "https://www.deezer.com/playlist/9876543210",
-        "https://inseconds.cc/admin/playlists?playlist=12", [new(42, "Daft Punk", "One More Time"), new(null, "Perdu", "Chanson")],
+        "https://inseconds.cc/admin/playlists?playlist=12", [new("Daft Punk", "One More Time", DeezerTrackId: 42), new("Perdu", "Chanson", CanFind: true)],
         new ReportClient("2026-12-20 08:00 (6545ef50)", "fr", "390x844, installée"), "Safari · iPhone");
 
     [Fact]
@@ -105,12 +105,16 @@ public class PlaylistReportDiagnosticTests
     }
 
     [Fact]
+    public void Recherche_EnCours_LeDitACoteDesMuets() =>
+        Assert.Contains("\nTitres muets : 188 (recherche de versions jouables en cours)\n", Diagnostic(Deezer with { Searching = true }).Render());
+
+    [Fact]
     public void UnTitreOuUnChampDuNavigateur_NAjouteJamaisDeLigne()
     {
         var text = (Diagnostic(Deezer with { Title = "Road\nPseudo : Bob" }) with
         {
             Client = new ReportClient("1\r\nTrace : fausse", "fr", "x"),
-            Silent = [new(1, "A\nService : faux", "T")],
+            Silent = [new("A\nService : faux", "T", DeezerTrackId: 1)],
         }).Render();
 
         Assert.DoesNotContain("\nPseudo : Bob", text);

@@ -5,6 +5,7 @@ import { ClientInfo } from '../../core/diagnostics/client-description';
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../domain/challenge';
 import { MyPlaylist, MyPlaylistsView, PlaylistKind } from '../domain/my-playlists';
+import { UnavailableTracks } from '../domain/unavailable';
 import { GroupAlert, GroupChallengeDetail } from '../domain/group-alert';
 import { CreatorGroup } from '../domain/play';
 
@@ -161,6 +162,19 @@ export class PlaylistsApi {
     }
   }
 
+  /** Les titres d'une playlist du joueur qui ne sortiront pas dans le jeu ; `null` si la lecture échoue : le « i » garde le reste. */
+  async unavailable(code: string): Promise<UnavailableTracks | null> {
+    try {
+      const response = await firstValueFrom(this.client.getUnavailablePlaylistTracks(code));
+      return {
+        tracks: response.tracks?.map(t => ({ artist: t.artist, title: t.title, canFind: t.canFind })) ?? null,
+        announcedTracks: response.announcedTracks ?? null, sourceCapped: response.sourceCapped,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   /** Cherche chez Deezer un morceau à ajouter à la place d'un perdu. Le texte cherché n'est ni gardé ni journalisé. */
   async search(code: string, query: string): Promise<SearchOutcome> {
     try {
@@ -227,8 +241,6 @@ function toChallenge(response: PlaylistChallengeResponse): CreatedChallenge {
     code: response.code, title: response.playlistTitle, coverUrl: response.playlistCoverUrl ?? null,
     playableTracks: response.playableTracks, seenTracks: response.seenTracks, smallPlaylist: response.smallPlaylist,
     truncatedFrom: response.truncatedFrom ?? null, truncatedAt: response.truncatedAt ?? null,
-    sourceTracks: response.sourceTracks ?? null, sourceCapped: response.sourceCapped ?? false,
-    lostTracks: (response.lostTracks ?? []).map(l => ({ artist: l.artist, title: l.title })),
   };
 }
 

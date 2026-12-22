@@ -64,7 +64,8 @@ public class SubstitutionTests(PostgresFixture postgres) : IAsyncLifetime
             var before = _finder.Calls;
             var message = next;
             next = await InScope(sp => ResolveSubstitutionsHandler.Handle(
-                message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct));
+                message, sp.GetRequiredService<SubstitutionResolver>(), sp.GetRequiredService<SubstitutionActivity>(), sp.GetServices<IPlaylistSearchListener>(),
+                sp.GetRequiredService<IOptionsMonitor<SubstitutionOptions>>(), Ct));
             perMessage.Add(_finder.Calls - before);
         }
 

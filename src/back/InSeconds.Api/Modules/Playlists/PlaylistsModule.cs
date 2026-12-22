@@ -1,4 +1,5 @@
 using InSeconds.Api.Infrastructure.Jobs;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Players.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
 using InSeconds.Api.Modules.Playlists.Domain;
@@ -25,6 +26,7 @@ public static class PlaylistsModule
         services.AddScoped<IGroupChallengeStore, EfGroupChallengeStore>();
         services.AddScoped<GroupChallengeViewer>();
         services.AddScoped<IPlaylistSourceStore, EfPlaylistSourceStore>();
+        services.AddScoped<IPlaylistSearchListener, PlaylistCountsAfterSearch>();
         services.AddScoped<IRefreshJournal, EfRefreshJournal>();
         // Les vérifications de playlists en attente, comptées dans toute l'API (plafonnées par Playlists:RefreshQueueMax).
         services.AddSingleton<PlaylistRefreshBacklog>();

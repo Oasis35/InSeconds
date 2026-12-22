@@ -180,7 +180,7 @@ public sealed class DeezerPlaylistSource(
             .DistinctBy(t => t.DeezerTrackId)
             .Select(t => new SubstitutionRequest(t.DeezerTrackId, t.Artist, t.Title, t.DurationSeconds, t.Isrc))
             .ToList();
-        var pending = unsolved.Count > 0 ? await substitutions.QueueAsync(unsolved, SubstitutionOrigin.DeezerPlaylist, ct) : [];
+        var pending = unsolved.Count > 0 ? await substitutions.QueueAsync(unsolved, SubstitutionOrigin.DeezerPlaylist, ct, info.PlaylistId) : [];
         return WithReplacements(content with { Pending = pending.Count > 0 ? pending : null }, silent, applied);
     }
 
@@ -215,6 +215,7 @@ public sealed class DeezerPlaylistSource(
             .DistinctBy(t => t.DeezerTrackId)
             .Select(toTrack)
             .ToList();
-        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum, Silent: silent);
+        return new PlaylistContent(info.PlaylistId, info.Title, info.TrackCount, playable, info.PictureUrl, Checksum: info.Checksum, Silent: silent,
+            SilentOriginals: [.. silent.Select(t => t.DeezerTrackId)]);
     }
 }

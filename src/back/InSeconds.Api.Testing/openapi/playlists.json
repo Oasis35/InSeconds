@@ -2211,6 +2211,86 @@
           }
         }
       }
+    },
+    "/api/playlists/{code}/unavailable": {
+      "get": {
+        "tags": [
+          "Playlists"
+        ],
+        "operationId": "getUnavailablePlaylistTracks",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailablePlaylistTracksResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2280,7 +2360,8 @@
           "tracks",
           "pool",
           "silent",
-          "originUrl"
+          "originUrl",
+          "search"
         ],
         "type": "object",
         "properties": {
@@ -2312,6 +2393,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "search": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminSilentSearchResponse"
+              }
             ]
           }
         }
@@ -2352,6 +2443,7 @@
           "nextCheckAt",
           "gone",
           "stale",
+          "searching",
           "problem"
         ],
         "type": "object",
@@ -2450,6 +2542,9 @@
             "type": "boolean"
           },
           "stale": {
+            "type": "boolean"
+          },
+          "searching": {
             "type": "boolean"
           },
           "problem": {
@@ -2640,6 +2735,40 @@
           "changedTracks": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AdminSilentSearchResponse": {
+        "required": [
+          "replaced",
+          "withoutVersion",
+          "left",
+          "state",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "replaced": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "withoutVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "since": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -3101,21 +3230,6 @@
           }
         }
       },
-      "LostTrackResponse": {
-        "required": [
-          "artist",
-          "title"
-        ],
-        "type": "object",
-        "properties": {
-          "artist": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          }
-        }
-      },
       "MyPlaylistResponse": {
         "required": [
           "code",
@@ -3323,26 +3437,6 @@
           },
           "smallPlaylist": {
             "type": "boolean"
-          },
-          "sourceTracks": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "sourceCapped": {
-            "type": "boolean",
-            "default": false
-          },
-          "lostTracks": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/LostTrackResponse"
-            }
           },
           "truncatedFrom": {
             "type": [
@@ -3868,6 +3962,54 @@
           }
         }
       },
+      "UnavailablePlaylistTrackResponse": {
+        "required": [
+          "artist",
+          "title",
+          "canFind"
+        ],
+        "type": "object",
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "canFind": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UnavailablePlaylistTracksResponse": {
+        "required": [
+          "tracks",
+          "announcedTracks",
+          "sourceCapped"
+        ],
+        "type": "object",
+        "properties": {
+          "tracks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/UnavailablePlaylistTrackResponse"
+            }
+          },
+          "announcedTracks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "sourceCapped": {
+            "type": "boolean"
+          }
+        }
+      },
       "UpdatePlaylistListening": {
         "required": [
           "position",
@@ -3971,6 +4113,9 @@
     },
     {
       "name": "ReportPlaylistProblemEndpoint"
+    },
+    {
+      "name": "GetUnavailablePlaylistTracksEndpoint"
     }
   ]
 }

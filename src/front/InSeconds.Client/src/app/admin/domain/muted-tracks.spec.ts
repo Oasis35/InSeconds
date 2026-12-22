@@ -24,6 +24,7 @@ describe('muted-tracks', () => {
 
   it('nomme le fichier d\'après la playlist, sinon d\'après son identifiant', () => {
     expect(mutedFileName('Soirée années 2000 !', 7)).toBe('titres-muets-soiree-annees-2000.csv');
+    expect(mutedFileName('  « Été » : 80/90', 7)).toBe('titres-muets-ete-80-90.csv');
     expect(mutedFileName('♥♥♥', 7)).toBe('titres-muets-7.csv');
   });
 });
