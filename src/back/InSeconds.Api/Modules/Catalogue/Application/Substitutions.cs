@@ -21,7 +21,7 @@ public sealed class SubstitutionOptions
     public const int DefaultDurationToleranceSeconds = PlayableVersionFinder.DefaultDurationToleranceSeconds;
     public const int DefaultMaxPerBackgroundRun = 100;
     public const int DefaultBatchPauseSeconds = 2;
-    public const int MaxBatchPauseSeconds = 8;
+    public const int MaxBatchPauseSeconds = 5;
     /// <summary>730 jours (le maximum) tant qu'on mesure la robustesse des remplacements : on ne nettoie pas pour l'instant. À redescendre (90) une fois le système rodé.</summary>
     public const int DefaultDormantDays = 730;
 
@@ -33,11 +33,11 @@ public sealed class SubstitutionOptions
     [HotSetting(Group = "substitution", Min = 1, Max = 60, Effective = nameof(EffectiveDurationToleranceSeconds))]
     public int DurationToleranceSeconds { get; set; } = DefaultDurationToleranceSeconds;
 
-    /// <summary>Titres cherchés au plus par lot en arrière-plan (à partir de 1, sans plafond) : les lots s'enchaînent tout seuls, séparés de <see cref="BatchPauseSeconds"/> ; chaque recherche prend un appel du quota Deezer partagé.</summary>
+    /// <summary>Titres cherchés au plus par lot en arrière-plan (à partir de 1, sans plafond) : les lots s'enchaînent tout seuls, séparés de <see cref="BatchPauseSeconds"/> ; chaque recherche prend un à trois appels du quota Deezer partagé.</summary>
     [HotSetting(Group = "substitution", Min = 1, Effective = nameof(EffectiveMaxPerBackgroundRun))]
     public int MaxPerBackgroundRun { get; set; } = DefaultMaxPerBackgroundRun;
 
-    /// <summary>Pause entre deux lots de recherches, en secondes (de 0 à 8 : elle se prend dans le message du lot, qui doit finir en moins de 60 s, soit 20 s de lot, 30 s au plus pour la recherche commencée juste avant, et cette pause), pour laisser passer le jeu sur le quota Deezer partagé.</summary>
+    /// <summary>Pause entre deux lots de recherches, en secondes (de 0 à 5 : elle se prend dans le message du lot, qui doit finir en moins de 60 s, soit 6 s de lot, 45 s au plus pour la recherche commencée juste avant, et cette pause), pour laisser passer le jeu sur le quota Deezer partagé.</summary>
     [HotSetting(Group = "substitution", Min = 0, Max = MaxBatchPauseSeconds, Effective = nameof(EffectiveBatchPauseSeconds))]
     public int BatchPauseSeconds { get; set; } = DefaultBatchPauseSeconds;
 
@@ -58,7 +58,7 @@ public sealed class SubstitutionOptions
 
 /// <summary>
 /// La mémoire (en processus, 24 h, bornée) des titres cherchés sans trouver de version jouable : sans elle, chaque lecture d'une playlist remettrait en file la
-/// même recherche, un appel du quota Deezer partagé à chaque fois (piège 16). Jamais une panne de Deezer : seule une réponse « sans version » s'y note. Rien n'est
+/// même recherche, jusqu'à trois appels du quota Deezer partagé à chaque fois (piège 16). Jamais une panne de Deezer : seule une réponse « sans version » s'y note. Rien n'est
 /// écrit en base ; un redémarrage l'oublie, le titre est alors cherché une fois de plus.
 /// </summary>
 public sealed class SubstitutionAttempts(TimeProvider time)
@@ -101,7 +101,7 @@ public sealed record SubstitutionRunResult(int Resolved, int None, IReadOnlyList
 }
 
 /// <summary>
-/// La recherche d'une version jouable pour des titres muets, au plus <c>max</c> à la fois et <see cref="MaxRunDuration"/>, un par un. Chaque remplacement trouvé est enregistré tout de
+/// La recherche d'une version jouable pour des titres muets, au plus <c>max</c> à la fois et pendant une durée bornée, un par un. Chaque remplacement trouvé est enregistré tout de
 /// suite. Deezer sans réponse (quota, panne) arrête le passage : rien n'est créé, refusé ni supprimé (piège 16) et les titres restants sont cherchés plus tard.
 /// Aucune ligne pour « sans version » : le titre est noté 24 h en mémoire (<see cref="SubstitutionAttempts"/>), puis cherché de nouveau.
 /// </summary>
@@ -110,9 +110,13 @@ public sealed class SubstitutionResolver(
     SubstitutionActivity activity, ILogger<SubstitutionResolver> logger)
 {
     /// <summary>
-    /// La durée au-delà de laquelle un passage ne commence plus de recherche : Wolverine coupe un message à 60 s, et une seule recherche peut en prendre 30 (deux appels de 15 s au plus).
+    /// La durée au-delà de laquelle un passage ne commence plus de recherche : Wolverine coupe un message à 60 s, et une seule recherche peut en prendre 45 (trois appels de 15 s au plus,
+    /// <see cref="PlayableVersionFinder.MaxCalls"/>), plus la pause.
     /// </summary>
-    public static readonly TimeSpan MaxRunDuration = TimeSpan.FromSeconds(20);
+    public static readonly TimeSpan MaxRunDuration = TimeSpan.FromSeconds(6);
+
+    /// <summary>La même limite pour une recherche faite dans une requête HTTP (<c>prepare</c>), que Wolverine ne coupe pas.</summary>
+    public static readonly TimeSpan MaxInlineDuration = TimeSpan.FromSeconds(20);
 
     /// <summary>
     /// Ceux de ces titres qui restent à chercher : ni remplacés, ni refusés, ni cherchés sans succès depuis moins de 24 h, ni eux-mêmes la version jouable d'un autre. La seule
@@ -125,7 +129,8 @@ public sealed class SubstitutionResolver(
         return originalIds.Where(id => !known.Contains(id) && !replacements.Contains(id) && !attempts.RecentlyNone(id)).ToHashSet();
     }
 
-    public async Task<SubstitutionRunResult> ResolveAsync(IReadOnlyList<SubstitutionRequest> allRequests, SubstitutionOrigin origin, int max, CancellationToken ct)
+    public async Task<SubstitutionRunResult> ResolveAsync(
+        IReadOnlyList<SubstitutionRequest> allRequests, SubstitutionOrigin origin, int max, TimeSpan maxDuration, CancellationToken ct)
     {
         // Relu au moment de traiter : un titre mis en file puis remplacé ou refusé entre-temps n'est plus cherché (un refus n'est jamais contourné par
         // un autre remplaçant, et un même titre en file deux fois ne coûte qu'un appel).
@@ -137,7 +142,7 @@ public sealed class SubstitutionResolver(
         int resolved = 0, none = 0, handled = 0;
         foreach (var request in requests.Take(Math.Max(0, max)))
         {
-            if (handled > 0 && time.GetElapsedTime(started) >= MaxRunDuration)
+            if (handled > 0 && time.GetElapsedTime(started) >= maxDuration)
                 break;
             handled++;
             var query = new PlayableVersionQuery(request.OriginalDeezerTrackId, request.Artist, request.Title, request.DurationSeconds, request.Isrc, tolerance);
@@ -182,7 +187,7 @@ public sealed record ResolveSubstitutions(IReadOnlyList<SubstitutionRequest> Req
 
 public static class ResolveSubstitutionsHandler
 {
-    // Pas de rejeu Wolverine : chaque recherche prend un appel du quota Deezer. Un Deezer sans réponse arrête tout (les titres restants sont remis en file par la
+    // Pas de rejeu Wolverine : chaque recherche prend des appels du quota Deezer. Un Deezer sans réponse arrête tout (les titres restants sont remis en file par la
     // lecture suivante, piège 16).
     public static void Configure(Wolverine.Runtime.Handlers.HandlerChain chain) => chain.OnAnyException().MoveToErrorQueue();
 
@@ -214,7 +219,7 @@ public static class ResolveSubstitutionsHandler
         ResolveSubstitutions message, IReadOnlySet<long> titles, SubstitutionResolver resolver, SubstitutionActivity activity, IEnumerable<IPlaylistSearchListener> listeners,
         SubstitutionOptions settings, ILogger logger, CancellationToken ct)
     {
-        var result = await resolver.ResolveAsync(message.Requests, message.Origin, settings.EffectiveMaxPerBackgroundRun, ct);
+        var result = await resolver.ResolveAsync(message.Requests, message.Origin, settings.EffectiveMaxPerBackgroundRun, SubstitutionResolver.MaxRunDuration, ct);
         var rest = result.Rest.Select(r => r.OriginalDeezerTrackId).ToHashSet();
         activity.Settled(titles.Except(rest));
         if (result.Unavailable || result.Left == 0)
@@ -320,7 +325,7 @@ public sealed class TrackSubstitutions(
     {
         if (requests.Count == 0)
             return new SubstitutionProgress(0, false);
-        var result = await resolver.ResolveAsync([.. requests], origin, options.CurrentValue.EffectiveMaxInlinePerRead, ct);
+        var result = await resolver.ResolveAsync([.. requests], origin, options.CurrentValue.EffectiveMaxInlinePerRead, SubstitutionResolver.MaxInlineDuration, ct);
         return new SubstitutionProgress(result.Left, result.Unavailable);
     }
 

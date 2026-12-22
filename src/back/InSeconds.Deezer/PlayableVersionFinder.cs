@@ -4,19 +4,23 @@ using System.Text;
 namespace InSeconds.Deezer;
 
 /// <summary>
-/// Cherche une version jouable d'un titre Deezer sans extrait. Deux étapes, au plus deux appels (tous par le budget d'appels, piège 16) :
-/// l'ISRC de l'original (le même enregistrement sous un autre identifiant), puis une recherche artiste et titre filtrée par des garde-fous.
+/// Cherche une version jouable d'un titre Deezer sans extrait. Trois étapes, au plus <see cref="MaxCalls"/> appels (tous par le budget d'appels, piège 16) :
+/// l'ISRC de l'original (le même enregistrement sous un autre identifiant), une recherche par champs (artiste, titre), puis, si elle ne donne rien, la même en texte libre ; les deux
+/// recherches sont filtrées par les mêmes garde-fous.
 /// Jamais de texte cherché dans un journal (piège 36). Une panne n'est jamais « sans version » (piège 16) : seule une réponse de Deezer
 /// sans candidat qui passe les garde-fous rend <see cref="PlayableVersionLookup.NoneFound"/>.
 /// </summary>
 /// <remarks>
-/// Garde-fous de la version proche : même artiste, même titre (sans parenthèses ni suffixe « - … »), durée à <see cref="PlayableVersionQuery.DurationToleranceSeconds"/>
+/// Garde-fous de la version proche : même artiste (« &amp; », « and » et « et » se valent), même titre (sans parenthèses ni suffixe « - … »), durée à <see cref="PlayableVersionQuery.DurationToleranceSeconds"/>
 /// secondes près quand celle de l'original est connue, et aucun des mots de <see cref="MarkerWords"/> dans le titre du candidat que le titre de l'original n'a pas
 /// aussi (une reprise « live » d'un titre « live » reste permise). Plusieurs candidats : la durée la plus proche, puis le meilleur rang.
 /// </remarks>
 public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSearch search, DeezerMetrics? metrics = null) : IPlayableVersionFinder
 {
     public const int DefaultDurationToleranceSeconds = 10;
+
+    /// <summary>Les appels à Deezer d'une recherche, au plus : ISRC, recherche par champs, recherche libre.</summary>
+    public const int MaxCalls = 3;
 
     /// <summary>Résultats demandés à la recherche : assez pour retrouver une version parmi les remix et les lives, sans alourdir la réponse.</summary>
     internal const int SearchLimit = 25;
@@ -56,7 +60,18 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
         }
 
         // 2. Une version proche, par artiste et titre.
-        var query = $"artist:\"{Clean(original.Artist)}\" track:\"{SearchTitle(original.Title)}\"";
+        var artist = Clean(original.Artist);
+        var title = SearchTitle(original.Title);
+        var byFields = await SearchCloseAsync(original, $"artist:\"{artist}\" track:\"{title}\"", ct);
+        if (byFields is not PlayableVersionLookup.NoneFound)
+            return byFields;
+
+        // 3. La recherche par champs de Deezer oublie des morceaux qu'il a pourtant (Moby « Honey », Björk « Joga » : zéro résultat) ; le texte libre les rend.
+        return await SearchCloseAsync(original, $"{artist} {title}", ct);
+    }
+
+    private async Task<PlayableVersionLookup> SearchCloseAsync(PlayableVersionQuery original, string query, CancellationToken ct)
+    {
         if (await search.SearchAsync(query, SearchLimit, ct) is not SearchLookup.Found found)
             return new PlayableVersionLookup.Unavailable();
 
@@ -73,10 +88,15 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
 
     internal static bool IsCloseVersion(PlayableVersionQuery original, DeezerTrack candidate)
     {
-        if (Normalize(candidate.Artist) != Normalize(original.Artist))
+        if (ArtistKey(candidate.Artist) != ArtistKey(original.Artist))
             return false;
 
-        if (CoreTitle(candidate.Title) != CoreTitle(original.Title))
+        var core = CoreTitle(original.Title);
+        if (CoreTitle(candidate.Title) != core)
+            return false;
+
+        // Deux titres faits d'une seule parenthèse (« (Intro) », « (Outro) ») ont le même cœur vide : c'est le titre complet qui compte.
+        if (core.Length == 0 && Normalize(candidate.Title) != Normalize(original.Title))
             return false;
 
         // Un mot de version que l'original ne porte pas (« remix », « live »… dans le titre complet, parenthèses comprises) en fait une autre version.
@@ -90,6 +110,16 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
             return candidate.DurationSeconds is { } candidateDuration && Math.Abs(candidateDuration - duration) <= original.DurationToleranceSeconds;
 
         return true;
+    }
+
+    /// <summary>
+    /// Le nom d'artiste normalisé, sans mot de liaison entre deux mots : « Milk Coffee and Sugar » et « Milk Coffee &amp; Sugar » sont le même. En tête ou en fin de nom, le mot
+    /// reste (« And One » n'est pas « One »).
+    /// </summary>
+    private static string ArtistKey(string artist)
+    {
+        var words = Normalize(artist).Split(' ');
+        return string.Join(' ', words.Where((word, i) => i == 0 || i == words.Length - 1 || word is not ("and" or "et")));
     }
 
     /// <summary>Le titre sans « (…) », « [...] » ni suffixe « - … », normalisé : « Song (Remastered 2011) » et « Song - Live » ont le même cœur que « Song ».</summary>

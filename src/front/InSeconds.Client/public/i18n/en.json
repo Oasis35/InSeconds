@@ -2472,7 +2472,7 @@
         },
         "MaxPerBackgroundRun": {
           "label": "Tracks searched per batch",
-          "help": "Size of a background search batch (from 1): batches chain on their own, each search takes one call of the shared Deezer quota."
+          "help": "Size of a background search batch (from 1): batches chain on their own, each search takes one to three calls of the shared Deezer quota."
         },
         "BatchPauseSeconds": {
           "label": "Pause between batches (s)",
