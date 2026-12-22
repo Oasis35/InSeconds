@@ -43,7 +43,7 @@ public sealed record AdminPoolTrackResponse(
 /// <summary>Un morceau que Deezer annonce sans extrait, sans version jouable : de quoi le retrouver chez soi ou le remplacer.</summary>
 public sealed record AdminSilentTrackResponse(string Artist, string Title);
 
-/// <param name="Silent">Pour une playlist Deezer : tous ses morceaux muets sans solution (pas seulement ceux du dernier tirage), lus dans le cache de la playlist ; <c>null</c> pour les autres playlists (leur pool dit déjà l'état de chaque morceau) ou quand la lecture n'a pas abouti.</param>
+/// <param name="Silent">Tous les morceaux muets sans solution de la playlist (pas seulement ceux du dernier tirage) : chez Deezer, ceux que la liste en cache donne sans extrait ; chez Spotify, les morceaux perdus pas encore retrouvés à la main puis les muets du pool ; à la main, les muets du pool. <c>null</c> quand la lecture chez Deezer ou Spotify n'a pas abouti.</param>
 /// <param name="OriginUrl">Le lien public de la playlist d'origine (Deezer ou Spotify) ; <c>null</c> pour une playlist faite à la main, qui n'existe que chez nous.</param>
 public sealed record AdminPlaylistDetailResponse(
     AdminPlaylistResponse Playlist, IReadOnlyList<AdminChallengeTrackResponse> Tracks, IReadOnlyList<AdminPoolTrackResponse> Pool, IReadOnlyList<AdminSilentTrackResponse>? Silent,
@@ -149,7 +149,7 @@ public static class GetAdminPlaylistEndpoint
             return new AdminPoolTrackResponse(p.Artist, p.Title, state, p.AddedAt, p.CheckedAt, replacement?.ReplacementArtist, replacement?.ReplacementTitle, KindName(replacement?.Kind));
         }).ToList();
         var origin = (await challenges.PlaylistsOfCreatorAsync(detail.Row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == detail.Row.PlaylistId)?.OriginReference;
-        return new AdminPlaylistDetailResponse(summary, tracks, pool, await SilentTracksAsync(detail.Row, source, rules, ct), OriginUrl(detail.Row, origin));
+        return new AdminPlaylistDetailResponse(summary, tracks, pool, await SilentTracksAsync(detail, origin, applied, source, rules, ct), OriginUrl(detail.Row, origin));
     }
 
     /// <summary>
@@ -164,17 +164,26 @@ public static class GetAdminPlaylistEndpoint
     };
 
     /// <summary>
-    /// Les muets sans solution d'une playlist Deezer, depuis ce que le cache en sait (même périmé : l'admin n'attend pas Deezer ; sans rien en cache, une lecture ordinaire).
-    /// Une panne ou une playlist disparue : <c>null</c>, jamais une conclusion (piège 16). Une playlist convertie ou faite à la main : <c>null</c>, son pool le dit déjà.
+    /// Tous les muets sans solution de la playlist, pour la liste et l'export de la fiche. Chez Deezer et Spotify, depuis ce que le cache sait de la source (même périmé :
+    /// l'admin n'attend pas le service ; sans rien en cache, une lecture ordinaire). Spotify : les morceaux perdus que le créateur n'a pas retrouvés à la main, puis les muets
+    /// de son pool sans version jouable ; à la main : les muets de son pool. Une panne ou une playlist disparue : <c>null</c>, jamais une conclusion (piège 16).
     /// </summary>
-    private static async Task<IReadOnlyList<AdminSilentTrackResponse>?> SilentTracksAsync(AdminPlaylistRow row, IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
+    private static async Task<IReadOnlyList<AdminSilentTrackResponse>?> SilentTracksAsync(
+        AdminPlaylistDetail detail, string? originReference, IReadOnlyDictionary<long, SubstitutionInfo> applied, IPlaylistSource source, PlaylistsRules rules, CancellationToken ct)
     {
-        if (row.Kind != "deezer")
+        var pooled = detail.Pool.Where(p => p.State == PreviewState.Silent && !applied.ContainsKey(p.DeezerTrackId)).Select(p => new AdminSilentTrackResponse(p.Artist, p.Title));
+        if (detail.Row.Kind == "hand")
+            return [.. pooled];
+
+        var input = detail.Row.Kind == "spotify" ? originReference : detail.Row.PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (input is null || await source.ReadCachedAsync(input, rules.MaxPlaylistTracksRead, ct) is not PlaylistReading.Found found)
             return null;
-        var reading = await source.ReadCachedAsync(row.PlaylistId.ToString(System.Globalization.CultureInfo.InvariantCulture), rules.MaxPlaylistTracksRead, ct);
-        return reading is PlaylistReading.Found { Playlist.Silent: { } silent }
-            ? [.. silent.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title))]
-            : null;
+        if (detail.Row.Kind == "deezer")
+            return found.Playlist.Silent is { } silent ? [.. silent.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title))] : null;
+        if (found.Playlist.LostTracks is not { } lost)
+            return null;
+        var retrieved = detail.Pool.Select(p => p.SourceKey).ToHashSet();
+        return [.. lost.Where(l => !retrieved.Contains(PoolAddition.KeyOf(l.Artist, l.Title))).Select(l => new AdminSilentTrackResponse(l.Artist, l.Title)), .. pooled];
     }
 
     private static string? KindName(SubstitutionKind? kind) => kind switch { SubstitutionKind.SameIsrc => "same_isrc", SubstitutionKind.CloseVersion => "close_version", _ => null };
