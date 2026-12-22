@@ -3,7 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { AppError, toAppError } from '../../core/errors/app-error';
 import { setError, setFulfilled, setPending, withRequestStatus } from '../../core/store/with-request-status';
 import {
-  AdminPlaylist, AdminPlaylistDetail, AdminPlaylistFilters, AdminPlaylistKind, AdminPlaylistView, NO_PLAYLIST_FILTERS, filterPlaylists, ownersOf,
+  AdminPlaylist, AdminPlaylistDetail, AdminPlaylistFilters, AdminPlaylistKind, AdminPlaylistView, AdminRefreshRun, AdminRefreshRunDetail, NO_PLAYLIST_FILTERS, filterPlaylists, ownersOf,
 } from '../domain/admin-playlist';
 import { AdminPlaylistsApi } from './playlists.api';
 
@@ -23,6 +23,14 @@ interface PlaylistsState {
   refreshError: AppError | null;
   /** La relance a été prise : la fiche annonce qu'elle se mettra à jour. */
   refreshQueued: boolean;
+  /** Le journal de la playlist ouverte, lu quand l'onglet Historique s'ouvre ; `null` tant qu'il n'est pas lu. */
+  history: readonly AdminRefreshRun[] | null;
+  historyStatus: DetailStatus;
+  historyError: AppError | null;
+  /** La ligne du journal dont le détail est ouvert, et ce détail une fois lu. */
+  openRunId: number | null;
+  runDetail: AdminRefreshRunDetail | null;
+  runError: AppError | null;
 }
 
 /**
@@ -31,8 +39,9 @@ interface PlaylistsState {
  */
 export const AdminPlaylistsStore = signalStore(
   withRequestStatus(),
-  withState<PlaylistsState>({ playlists: [], filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false }),
-  withComputed(({ playlists, filters, selectedId, details, detailStatus, detailError, refreshing, refreshError, refreshQueued }) => ({
+  withState<PlaylistsState>({ playlists: [], filters: NO_PLAYLIST_FILTERS, selectedId: null, details: {}, detailStatus: 'idle', detailError: null, refreshing: false, refreshError: null, refreshQueued: false,
+    history: null, historyStatus: 'idle', historyError: null, openRunId: null, runDetail: null, runError: null }),
+  withComputed(({ playlists, filters, selectedId, details, detailStatus, detailError, refreshing, refreshError, refreshQueued, history, historyStatus, historyError, openRunId, runDetail, runError }) => ({
     filtered: computed(() => filterPlaylists(playlists(), filters())),
     owners: computed(() => ownersOf(playlists())),
     problemCount: computed(() => playlists().filter(p => p.problem).length),
@@ -40,6 +49,8 @@ export const AdminPlaylistsStore = signalStore(
       const f = filters();
       return f.text.trim() !== '' || f.view !== 'all' || f.origin !== 'all' || f.owner !== null;
     }),
+    /** Le journal de la playlist ouverte : ses lignes, l'état de sa lecture, et le détail de la ligne ouverte. */
+    journal: computed(() => ({ runs: history(), status: historyStatus(), error: historyError(), openRunId: openRunId(), runDetail: runDetail(), runError: runError() })),
     /** La fiche de la playlist ouverte (`null` tant qu'aucune lecture n'a abouti) et l'état de sa lecture. */
     selectedDetail: computed(() => {
       const id = selectedId();
@@ -93,6 +104,34 @@ export const AdminPlaylistsStore = signalStore(
         }
       },
 
+      /** Lit le journal de la playlist ouverte (à l'ouverture de l'onglet Historique, ou « Réessayer »). */
+      async loadHistory(): Promise<void> {
+        const id = store.selectedId();
+        if (id === null || store.historyStatus() === 'loading') return;
+        patchState(store, { historyStatus: 'loading', historyError: null });
+        try {
+          const runs = await api.history(id);
+          if (store.selectedId() === id) patchState(store, { history: runs, historyStatus: 'idle' });
+        } catch (error) {
+          const appError = await toAppError(error);
+          if (store.selectedId() === id) patchState(store, { historyStatus: 'error', historyError: appError });
+        }
+      },
+
+      /** Ouvre le détail d'une ligne du journal (ou le ferme avec `null`) ; le détail est relu à chaque ouverture. */
+      async openRun(runId: number | null): Promise<void> {
+        const id = store.selectedId();
+        patchState(store, { openRunId: runId, runDetail: null, runError: null });
+        if (id === null || runId === null) return;
+        try {
+          const detail = await api.run(id, runId);
+          if (store.selectedId() === id && store.openRunId() === runId) patchState(store, { runDetail: detail });
+        } catch (error) {
+          const appError = await toAppError(error);
+          if (store.selectedId() === id && store.openRunId() === runId) patchState(store, { runError: appError });
+        }
+      },
+
       /** Relit la fiche ouverte (« Réessayer » après un échec). */
       async reloadDetail(): Promise<void> {
         const id = store.selectedId();
@@ -103,6 +142,8 @@ export const AdminPlaylistsStore = signalStore(
     async function read(id: number | null): Promise<void> {
       const mine = ++latestDetail;
       patchState(store, { refreshError: null, refreshQueued: false });
+      // Une autre playlist : son journal est à lire. La même relue (« Actualiser », « Réessayer ») garde le sien.
+      if (id !== store.selectedId()) patchState(store, { history: null, historyStatus: 'idle', historyError: null, openRunId: null, runDetail: null, runError: null });
       if (id === null) {
         patchState(store, { selectedId: null, detailStatus: 'idle', detailError: null });
         return;

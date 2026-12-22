@@ -4,7 +4,7 @@ import { PlaylistsClient } from '../../api/playlists/api.generated';
 import { AdminPlaylistsApi } from './playlists.api';
 
 describe('AdminPlaylistsApi', () => {
-  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn() };
+  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn(), refreshAdminPlaylist: vi.fn(), getAdminPlaylistHistory: vi.fn(), getAdminPlaylistRun: vi.fn() };
   const raw = {
     id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
     lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
@@ -45,5 +45,16 @@ describe('AdminPlaylistsApi', () => {
     client.refreshAdminPlaylist.mockReturnValue(of(undefined));
     await create().refresh(7);
     expect(client.refreshAdminPlaylist).toHaveBeenCalledWith(7);
+  });
+
+  it('convertit le journal et le détail d\'une ligne', async () => {
+    const run = { id: 9, at: new Date('2026-12-20T09:00:00Z'), scope: 'pool', forced: true, gone: false, announcedBefore: undefined, announcedAfter: undefined, playableBefore: 6, playableAfter: 5, silentBefore: 0, silentAfter: 1, changedTracks: 1 };
+    client.getAdminPlaylistHistory.mockReturnValue(of({ runs: [run] }));
+    client.getAdminPlaylistRun.mockReturnValue(of({ run, changes: [{ artist: 'A', title: 'T', kind: 'turned_silent' }] }));
+    const api = create();
+
+    expect(await api.history(3)).toEqual([expect.objectContaining({ id: 9, at: '2026-12-20T09:00:00.000Z', scope: 'pool', forced: true, announcedBefore: null, playableAfter: 5 })]);
+    expect((await api.run(3, 9)).changes).toEqual([{ artist: 'A', title: 'T', kind: 'turned_silent' }]);
+    expect(client.getAdminPlaylistRun).toHaveBeenCalledWith(3, 9);
   });
 });

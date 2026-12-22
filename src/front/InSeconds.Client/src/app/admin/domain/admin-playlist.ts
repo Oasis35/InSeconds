@@ -118,3 +118,38 @@ export function ownersOf(playlists: readonly AdminPlaylist[]): readonly AdminPla
   }
   return [...byPseudo.values()].sort((a, b) => b.problems - a.problems || b.playlists - a.playlists || a.pseudo.localeCompare(b.pseudo));
 }
+
+/** Ce que le journal d'une playlist a retenu d'une vérification : `source` (la playlist chez Deezer ou Spotify) ou `pool` (la liste et les extraits stockés chez nous). */
+export type AdminRunScope = 'source' | 'pool';
+
+/** Une ligne du journal : seulement les vérifications qui ont changé quelque chose. */
+export interface AdminRefreshRun {
+  id: number;
+  /** Instant ISO avec fuseau. */
+  at: string;
+  scope: AdminRunScope;
+  /** Demandée par l'admin (« Actualiser »). */
+  forced: boolean;
+  gone: boolean;
+  announcedBefore: number | null;
+  announcedAfter: number | null;
+  playableBefore: number | null;
+  playableAfter: number | null;
+  silentBefore: number | null;
+  silentAfter: number | null;
+  /** Le nombre de morceaux dont l'état a changé. */
+  changedTracks: number;
+}
+
+export type AdminChangeKind = 'added' | 'removed' | 'turned_silent' | 'playable_again';
+
+export interface AdminRefreshChange {
+  artist: string;
+  title: string;
+  kind: AdminChangeKind;
+}
+
+export interface AdminRefreshRunDetail {
+  run: AdminRefreshRun;
+  changes: readonly AdminRefreshChange[];
+}

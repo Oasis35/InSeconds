@@ -915,6 +915,7 @@
         "gamesValue": "{{ sessions }} · {{ finished }} finies · {{ abandoned }} abandons",
         "challenges": "Tirages",
         "alert": "Alerte créateur",
+        "tab": { "tracks": "Morceaux", "history": "Historique" },
         "refresh": "Actualiser cette playlist",
         "refreshing": "Vérification en cours…",
         "refreshQueued": "Vérification lancée : la fiche se met à jour dans quelques secondes.",
@@ -925,6 +926,17 @@
         "replaced": "remplacés",
         "tracks": "Morceaux du dernier tirage",
         "pool": "Pool ({{ count }})"
+      },
+      "history": {
+        "empty": "Aucun changement depuis la première vérification.",
+        "scope": { "source": "Playlist", "pool": "Liste et extraits" },
+        "forced": "demandée",
+        "announced": "Annoncés",
+        "playable": "jouables",
+        "silent": "muets",
+        "changedTracks": { "one": "{{ count }} morceau", "other": "{{ count }} morceaux" },
+        "noTracks": "Aucun morceau concerné.",
+        "change": { "added": "Ajouté", "removed": "Retiré", "turned_silent": "Devenu muet", "playable_again": "Redevenu jouable" }
       },
       "trackState": { "playable": "Jouable", "silent": "Muet", "replaced": "Remplacé" },
       "poolState": { "unknown": "Pas vérifié", "playable": "Jouable", "silent": "Muet, sans solution", "replaced": "Muet, remplaçable" },
