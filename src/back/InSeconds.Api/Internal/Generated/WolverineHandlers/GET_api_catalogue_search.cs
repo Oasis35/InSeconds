@@ -40,7 +40,7 @@ namespace Internal.Generated.WolverineHandlers
             var cachedTrackSearch = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.CachedTrackSearch>(serviceScope.ServiceProvider);
             var suggestionSearch = new InSeconds.Api.Modules.Catalogue.Application.SuggestionSearch(cachedTrackSearch, _suggestionIndex, _optionsMonitorOfSuggestionIndexOptions);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.SearchTracksEndpoint").SetTag("http.route", "/api/catalogue/search").SetTag("http.request.method", "GET");
-            var q = httpContext.Request.Query["q"];
+            string? q = httpContext.Request.Query["q"];
             
             // The actual HTTP request handler execution
             var trackSuggestionIReadOnlyList_response = await InSeconds.Api.Modules.Catalogue.Application.SearchTracksEndpoint.Get(q, suggestionSearch, httpContext.RequestAborted).ConfigureAwait(false);

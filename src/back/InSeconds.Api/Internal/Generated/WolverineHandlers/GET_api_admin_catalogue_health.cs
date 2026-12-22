@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Wolverine.Http;
 using Wolverine.Runtime;
@@ -21,19 +20,17 @@ namespace Internal.Generated.WolverineHandlers
         private readonly InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate _searchQuotaGate;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> _optionsMonitorOfClipSearchOptions;
-        private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly System.TimeProvider _timeProvider1;
         private readonly System.TimeProvider _timeProvider2;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_catalogue_health(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.LastSuggestionRun lastSuggestionRun, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_catalogue_health(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.LastSuggestionRun lastSuggestionRun, InSeconds.Api.Modules.Catalogue.Application.SearchQuotaGate searchQuotaGate, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ClipSearchOptions> optionsMonitorOfClipSearchOptions, System.TimeProvider __timeProvider1, System.TimeProvider __timeProvider2, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _lastSuggestionRun = lastSuggestionRun;
             _searchQuotaGate = searchQuotaGate;
             _serviceScopeFactory = serviceScopeFactory;
             _optionsMonitorOfClipSearchOptions = optionsMonitorOfClipSearchOptions;
-            _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _timeProvider1 = __timeProvider1;
             _timeProvider2 = __timeProvider2;
             _wolverineRuntime = wolverineRuntime;
@@ -51,37 +48,11 @@ namespace Internal.Generated.WolverineHandlers
             var efCatalogueQueries = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueQueries(inSecondsDbContext, _timeProvider1);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.GetCatalogueHealthEndpoint").SetTag("http.route", "/api/admin/catalogue/health").SetTag("http.request.method", "GET");
             
-            // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
-            var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
-            await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
-            // Start the actual database transaction if one does not already exist
-            if (inSecondsDbContext.Database.CurrentTransaction == null)
-            {
-                await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
-            }
+            // The actual HTTP request handler execution
+            var catalogueHealthResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetCatalogueHealthEndpoint.Get(efCatalogueQueries, efCandidateStore, _searchQuotaGate, _lastSuggestionRun, _optionsMonitorOfClipSearchOptions, httpContext.RequestAborted).ConfigureAwait(false);
 
-            try
-            {
-                
-                // The actual HTTP request handler execution
-                var catalogueHealthResponse_response = await InSeconds.Api.Modules.Catalogue.Application.GetCatalogueHealthEndpoint.Get(efCatalogueQueries, efCandidateStore, _searchQuotaGate, _lastSuggestionRun, _optionsMonitorOfClipSearchOptions, httpContext.RequestAborted).ConfigureAwait(false);
-
-                
-                // Added by EF Core Transaction Middleware
-                var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
-
-                // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
-                await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
-                // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
-                await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
-                // Writing the response body to JSON because this was the first 'return variable' in the method signature
-                await WriteJsonAsync(httpContext, catalogueHealthResponse_response, 404);
-            }
-            catch (System.Exception)
-            {
-                await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
-                throw;
-            }
+            // Writing the response body to JSON because this was the first 'return variable' in the method signature
+            await WriteJsonAsync(httpContext, catalogueHealthResponse_response, 404);
         }
     }
 

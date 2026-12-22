@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Wolverine.Http;
 using Wolverine.Runtime;
@@ -20,16 +19,14 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> _optionsMonitorOfContributionOptions;
-        private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_catalogue_contrib_status(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> optionsMonitorOfContributionOptions, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_catalogue_contrib_status(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.ContributionOptions> optionsMonitorOfContributionOptions, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _httpContextAccessor = httpContextAccessor;
             _serviceScopeFactory = serviceScopeFactory;
             _optionsMonitorOfContributionOptions = optionsMonitorOfContributionOptions;
-            _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _wolverineRuntime = wolverineRuntime;
         }
 
@@ -44,47 +41,21 @@ namespace Internal.Generated.WolverineHandlers
             var efPlayerPermissions = new InSeconds.Api.Modules.Players.Persistence.EfPlayerPermissions(inSecondsDbContext);
             var claimsCurrentPlayer = new InSeconds.Api.Modules.Players.Auth.ClaimsCurrentPlayer(_httpContextAccessor);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint").SetTag("http.route", "/api/catalogue/contrib/status").SetTag("http.request.method", "GET");
+            var contribStatusLookup = await InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerPermissions, _optionsMonitorOfContributionOptions, httpContext.RequestAborted).ConfigureAwait(false);
+            var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.Validate(contribStatusLookup);
+            // Evaluate whether the processing should stop if there are any problems
+            if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
+            {
+                await WriteProblems(problemDetails1, httpContext, 400).ConfigureAwait(false);
+                return;
+            }
+
             
-            // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
-            var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
-            await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
-            // Start the actual database transaction if one does not already exist
-            if (inSecondsDbContext.Database.CurrentTransaction == null)
-            {
-                await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
-            }
+            // The actual HTTP request handler execution
+            var contribStatusResponse_response = InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.Get(contribStatusLookup);
 
-            try
-            {
-                var contribStatusLookup = await InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.LoadAsync(claimsCurrentPlayer, efPlayerPermissions, _optionsMonitorOfContributionOptions, httpContext.RequestAborted).ConfigureAwait(false);
-                var problemDetails1 = InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.Validate(contribStatusLookup);
-                // Evaluate whether the processing should stop if there are any problems
-                if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
-                {
-                    await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
-                    return;
-                }
-
-                
-                // The actual HTTP request handler execution
-                var contribStatusResponse_response = InSeconds.Api.Modules.Catalogue.Application.ContribStatusEndpoint.Get(contribStatusLookup);
-
-                
-                // Added by EF Core Transaction Middleware
-                var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
-
-                // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
-                await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
-                // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
-                await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
-                // Writing the response body to JSON because this was the first 'return variable' in the method signature
-                await WriteJsonAsync(httpContext, contribStatusResponse_response, 404);
-            }
-            catch (System.Exception)
-            {
-                await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
-                throw;
-            }
+            // Writing the response body to JSON because this was the first 'return variable' in the method signature
+            await WriteJsonAsync(httpContext, contribStatusResponse_response, 404);
         }
     }
 

@@ -144,6 +144,8 @@ public static class WolverineSetup
             // Aucune entité n'a de jeton de concurrence optimiste : la V7 documenterait sinon un 409 « Conflict » que ces routes ne renvoient
             // jamais. Les vrais conflits (unicité) ont leurs propres 409 et codes (UniqueViolationExceptionHandler).
             opts.DoNotMapConcurrencyFailuresToConflict();
+            // Un corps JSON illisible reste un 400 (la V7.2 répond 422 par défaut) : le code et le document OpenAPI publiés ne changent pas.
+            opts.InvalidRequestBodyStatusCode = 400;
             // Tout /api/admin exige la policy Admin : un endpoint admin ne peut pas être oublié.
             opts.ConfigureEndpoints(chain =>
             {
