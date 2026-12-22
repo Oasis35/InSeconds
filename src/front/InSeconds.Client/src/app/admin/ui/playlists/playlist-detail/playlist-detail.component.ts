@@ -98,7 +98,8 @@ export class PlaylistDetailComponent {
   /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge. */
   /** La couleur de l'état d'un morceau : muet en rouge, remplacé en jaune, le reste en sourdine. */
   protected tone(state: string): string {
-    return state === 'silent' ? 'var(--color-fail)' : state === 'replaced' ? 'var(--color-warn)' : 'var(--text-muted)';
+    if (state === 'silent') return 'var(--color-fail)';
+    return state === 'replaced' ? 'var(--color-warn)' : 'var(--text-muted)';
   }
 
   protected counters(p: AdminPlaylistDetail['playlist']): readonly { key: string; value: number | null; alert: boolean }[] {

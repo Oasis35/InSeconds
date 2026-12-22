@@ -10,13 +10,13 @@ export function fakeDetailRouting(param: string, initial: Record<string, string>
   const params$ = new BehaviorSubject(convertToParamMap(initial));
   const publish = () => params$.next(convertToParamMap(Object.fromEntries(query)));
   const router = {
-    navigate: vi.fn(async (_commands: unknown, extras: { queryParams?: Record<string, unknown> }) => {
+    navigate: vi.fn((_commands: unknown, extras: { queryParams?: Record<string, unknown> }) => {
       const value = extras.queryParams?.[param];
       if (extras.queryParams && param in extras.queryParams) {
-        if (value === null) query.delete(param); else query.set(param, String(value));
+        if (value === null) query.delete(param); else query.set(param, `${value as string | number}`);
         publish();
       }
-      return true;
+      return Promise.resolve(true);
     }),
   };
   const location = { back: vi.fn(() => { query.delete(param); publish(); }) };
