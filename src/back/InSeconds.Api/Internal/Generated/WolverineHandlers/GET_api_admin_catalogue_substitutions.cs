@@ -3,7 +3,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Wolverine.Http;
 using Wolverine.Runtime;
@@ -16,14 +15,12 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
-        private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public GET_api_admin_catalogue_substitutions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public GET_api_admin_catalogue_substitutions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _serviceScopeFactory = serviceScopeFactory;
-            _domainEventScraperIEnumerable = domainEventScraperIEnumerable;
             _wolverineRuntime = wolverineRuntime;
         }
 
@@ -37,119 +34,93 @@ namespace Internal.Generated.WolverineHandlers
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efSubstitutionReview = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionReview(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint").SetTag("http.route", "/api/admin/catalogue/substitutions").SetTag("http.request.method", "GET");
+            string? view = httpContext.Request.Query["view"];
+            string kind_rawValue = httpContext.Request.Query["kind"];
+            System.Nullable<int> kind = default;
+
+            if (kind_rawValue != null && int.TryParse(kind_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var kind_parsed))
+            {
+                kind = kind_parsed;
+            }
+            else if (!string.IsNullOrEmpty(kind_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "kind", kind_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
+            string minGap_rawValue = httpContext.Request.Query["minGap"];
+            System.Nullable<int> minGap = default;
+
+            if (minGap_rawValue != null && int.TryParse(minGap_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var minGap_parsed))
+            {
+                minGap = minGap_parsed;
+            }
+            else if (!string.IsNullOrEmpty(minGap_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "minGap", minGap_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
+            string origin_rawValue = httpContext.Request.Query["origin"];
+            System.Nullable<int> origin = default;
+
+            if (origin_rawValue != null && int.TryParse(origin_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var origin_parsed))
+            {
+                origin = origin_parsed;
+            }
+            else if (!string.IsNullOrEmpty(origin_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "origin", origin_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
+            string? text = httpContext.Request.Query["text"];
+            string? sort = httpContext.Request.Query["sort"];
+            string page_rawValue = httpContext.Request.Query["page"];
+            System.Nullable<int> page = default;
+
+            if (page_rawValue != null && int.TryParse(page_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var page_parsed))
+            {
+                page = page_parsed;
+            }
+            else if (!string.IsNullOrEmpty(page_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "page", page_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
+            string pageSize_rawValue = httpContext.Request.Query["pageSize"];
+            System.Nullable<int> pageSize = default;
+
+            if (pageSize_rawValue != null && int.TryParse(pageSize_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var pageSize_parsed))
+            {
+                pageSize = pageSize_parsed;
+            }
+            else if (!string.IsNullOrEmpty(pageSize_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "pageSize", pageSize_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
+            string sample_rawValue = httpContext.Request.Query["sample"];
+            System.Nullable<int> sample = default;
+
+            if (sample_rawValue != null && int.TryParse(sample_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var sample_parsed))
+            {
+                sample = sample_parsed;
+            }
+            else if (!string.IsNullOrEmpty(sample_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "sample", sample_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
             
-            // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
-            var efCoreEnvelopeTransaction = new Wolverine.EntityFrameworkCore.Internals.EfCoreEnvelopeTransaction(inSecondsDbContext, messageContext, _domainEventScraperIEnumerable);
-            await messageContext.EnlistInOutboxAsync(efCoreEnvelopeTransaction).ConfigureAwait(false);
-            // Start the actual database transaction if one does not already exist
-            if (inSecondsDbContext.Database.CurrentTransaction == null)
-            {
-                await inSecondsDbContext.Database.BeginTransactionAsync(httpContext.RequestAborted).ConfigureAwait(false);
-            }
+            // The actual HTTP request handler execution
+            var substitutionsResponse_response = await InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint.Get(efSubstitutionReview, view, kind, minGap, origin, text, sort, page, pageSize, sample, httpContext.RequestAborted).ConfigureAwait(false);
 
-            try
-            {
-                var view = httpContext.Request.Query["view"];
-                string kind_rawValue = httpContext.Request.Query["kind"];
-                System.Nullable<int> kind = default;
-
-                if (kind_rawValue != null && int.TryParse(kind_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var kind_parsed))
-                {
-                    kind = kind_parsed;
-                }
-                else if (!string.IsNullOrEmpty(kind_rawValue))
-                {
-                    await WriteQueryValueParsingProblem(httpContext, "kind", kind_rawValue, "int").ConfigureAwait(false);
-                    return;
-                }
-
-                string minGap_rawValue = httpContext.Request.Query["minGap"];
-                System.Nullable<int> minGap = default;
-
-                if (minGap_rawValue != null && int.TryParse(minGap_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var minGap_parsed))
-                {
-                    minGap = minGap_parsed;
-                }
-                else if (!string.IsNullOrEmpty(minGap_rawValue))
-                {
-                    await WriteQueryValueParsingProblem(httpContext, "minGap", minGap_rawValue, "int").ConfigureAwait(false);
-                    return;
-                }
-
-                string origin_rawValue = httpContext.Request.Query["origin"];
-                System.Nullable<int> origin = default;
-
-                if (origin_rawValue != null && int.TryParse(origin_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var origin_parsed))
-                {
-                    origin = origin_parsed;
-                }
-                else if (!string.IsNullOrEmpty(origin_rawValue))
-                {
-                    await WriteQueryValueParsingProblem(httpContext, "origin", origin_rawValue, "int").ConfigureAwait(false);
-                    return;
-                }
-
-                var text = httpContext.Request.Query["text"];
-                var sort = httpContext.Request.Query["sort"];
-                string page_rawValue = httpContext.Request.Query["page"];
-                System.Nullable<int> page = default;
-
-                if (page_rawValue != null && int.TryParse(page_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var page_parsed))
-                {
-                    page = page_parsed;
-                }
-                else if (!string.IsNullOrEmpty(page_rawValue))
-                {
-                    await WriteQueryValueParsingProblem(httpContext, "page", page_rawValue, "int").ConfigureAwait(false);
-                    return;
-                }
-
-                string pageSize_rawValue = httpContext.Request.Query["pageSize"];
-                System.Nullable<int> pageSize = default;
-
-                if (pageSize_rawValue != null && int.TryParse(pageSize_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var pageSize_parsed))
-                {
-                    pageSize = pageSize_parsed;
-                }
-                else if (!string.IsNullOrEmpty(pageSize_rawValue))
-                {
-                    await WriteQueryValueParsingProblem(httpContext, "pageSize", pageSize_rawValue, "int").ConfigureAwait(false);
-                    return;
-                }
-
-                string sample_rawValue = httpContext.Request.Query["sample"];
-                System.Nullable<int> sample = default;
-
-                if (sample_rawValue != null && int.TryParse(sample_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var sample_parsed))
-                {
-                    sample = sample_parsed;
-                }
-                else if (!string.IsNullOrEmpty(sample_rawValue))
-                {
-                    await WriteQueryValueParsingProblem(httpContext, "sample", sample_rawValue, "int").ConfigureAwait(false);
-                    return;
-                }
-
-                
-                // The actual HTTP request handler execution
-                var substitutionsResponse_response = await InSeconds.Api.Modules.Catalogue.Application.ListSubstitutionsEndpoint.Get(efSubstitutionReview, view, kind, minGap, origin, text, sort, page, pageSize, sample, httpContext.RequestAborted).ConfigureAwait(false);
-
-                
-                // Added by EF Core Transaction Middleware
-                var result_of_SaveChangesAsync = await inSecondsDbContext.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
-
-                // Commit the EF Core transaction before writing the response (GH-2917). The outbox flush follows in its own frame (GH-4742)
-                await efCoreEnvelopeTransaction.CommitAsync(httpContext.RequestAborted, flushOutgoingMessages: false).ConfigureAwait(false);
-                // GH-2917/GH-4742: flush the outbox after the commit and before the response is written
-                await Wolverine.EntityFrameworkCore.EfCoreOutboxFlushing.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
-                // Writing the response body to JSON because this was the first 'return variable' in the method signature
-                await WriteJsonAsync(httpContext, substitutionsResponse_response, 404);
-            }
-            catch (System.Exception)
-            {
-                await efCoreEnvelopeTransaction.RollbackAsync().ConfigureAwait(false);
-                throw;
-            }
+            // Writing the response body to JSON because this was the first 'return variable' in the method signature
+            await WriteJsonAsync(httpContext, substitutionsResponse_response, 404);
         }
     }
 
