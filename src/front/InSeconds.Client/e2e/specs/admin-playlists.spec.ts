@@ -1,9 +1,14 @@
+import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
+import type { ApiTestClient } from '../fixtures/api-client';
 import { test, expect } from '../fixtures/test';
 import { loginAsPlayer } from '../fixtures/player-login';
 import { AdminPage } from '../pages/admin.page';
 
 // L'écran « Playlists » de l'admin : un testeur crée un défi sur la playlist du faux Deezer, puis l'admin la retrouve (titre, déposant, compteurs), ouvre sa fiche,
 // lit son historique (deux lignes fictives, semées par `/api/e2e/seed-playlist-journal`) et tente une vérification (refusée : la playlist vient d'être lue).
+// Les titres muets (le faux Deezer n'en a pas : la réponse de la fiche est complétée par le test) se paginent et s'exportent sur ordinateur, et ont leur écran sur
+// téléphone.
 
 const PLAYLIST_LINK = 'https://www.deezer.com/fr/playlist/424242';
 const PLAYLIST_ID = 424242;
@@ -13,13 +18,17 @@ test.describe('Admin - playlists', () => {
     await api.reset();
   });
 
-  test('la liste, la fiche, l\'historique d\'une playlist et le bouton Actualiser', async ({ page, api }) => {
+  async function createPlaylist(page: Page, api: ApiTestClient): Promise<void> {
     const playerId = await loginAsPlayer(page, 'deposant@e2e.test', 'DeposantE2E');
     await api.grantPermission(playerId, 'players.tester');
     await page.goto('/playlists/new');
     await page.getByTestId('new-challenge-input').fill(PLAYLIST_LINK);
     await page.getByTestId('new-challenge-submit').click();
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
+  }
+
+  test('la liste, la fiche, l\'historique d\'une playlist et le bouton Actualiser', async ({ page, api }) => {
+    await createPlaylist(page, api);
     await api.seedPlaylistJournal(PLAYLIST_ID);
 
     const admin = new AdminPage(page);
@@ -40,6 +49,13 @@ test.describe('Admin - playlists', () => {
     // Fiche ouverte sur un écran de 1200 px : la liste s'empile, le nom reste lisible (il avait une largeur nulle en colonnes).
     await page.setViewportSize({ width: 1200, height: 800 });
     await expect(row.getByTestId('admin-playlist-title')).toBeVisible();
+    // Deux colonnes : la fiche à droite de la liste, les muets ouverts d'office (le faux Deezer n'en a aucun).
+    const listBox = (await page.getByTestId('admin-playlists-page').boundingBox())!;
+    const detailBox = (await page.getByTestId('admin-detail').boundingBox())!;
+    expect(detailBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
+    await expect(page.getByTestId('detail-tab-silent')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('detail-silent-none')).toBeVisible();
+    await page.getByTestId('detail-tab-tracks').click();
     await expect(page.getByTestId('detail-tracks')).toBeVisible();
 
     // L'historique : deux lignes, la plus récente d'abord ; un clic déplie les morceaux dont l'état a changé.
@@ -55,5 +71,41 @@ test.describe('Admin - playlists', () => {
     await page.getByTestId('detail-tab-tracks').click();
     await page.getByTestId('detail-refresh').click();
     await expect(page.getByTestId('detail-refresh-error')).toBeVisible();
+  });
+
+  test('les titres muets : paginés et exportés sur ordinateur, un écran à part sur téléphone', async ({ page, api }) => {
+    await createPlaylist(page, api);
+    await page.route(/\/api\/admin\/playlists\/\d+$/, async route => {
+      const response = await route.fetch();
+      const silent = Array.from({ length: 23 }, (_, i) => ({ artist: `Artiste ${i + 1}`, title: `=Titre ${i + 1}` }));
+      await route.fulfill({ response, json: { ...(await response.json()), silent } });
+    });
+
+    const admin = new AdminPage(page);
+    await admin.login();
+    await admin.clickTab('Playlists');
+    await page.getByTestId('open-playlist').click();
+    const lines = page.getByTestId('detail-silent').getByRole('listitem');
+    await expect(lines).toHaveCount(10);
+    await page.getByTestId('muted-next').click();
+    await page.getByTestId('muted-next').click();
+    await expect(lines).toHaveCount(3);
+
+    // L'export contient tous les muets, pas seulement la page affichée, et neutralise les débuts de formule.
+    const downloading = page.waitForEvent('download');
+    await page.getByTestId('muted-export').click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe('titres-muets-road-trip-e2e.csv');
+    const rows = (await readFile(await download.path(), 'utf8')).split('\r\n').filter(Boolean);
+    expect(rows).toHaveLength(24);
+    expect(rows[23]).toBe('"Artiste 23";"\'=Titre 23"');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('detail-row-silent').click();
+    await expect(lines).toHaveCount(20);
+    await page.getByTestId('muted-more').click();
+    await expect(lines).toHaveCount(23);
+    await page.getByTestId('detail-back').click();
+    await expect(page.getByTestId('detail-row-silent')).toBeVisible();
   });
 });

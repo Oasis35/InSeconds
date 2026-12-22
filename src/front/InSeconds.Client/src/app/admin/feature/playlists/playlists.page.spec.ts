@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
+import { FileDownload } from '../../../core/download/file-download';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { problem } from '../../data-access/testing/fake-catalogue-api';
 import { FakeAdminPlaylistsApi, adminPlaylist, adminPlaylistDetail, fakeAdminPlaylistsApi, provideAdminPlaylistsApiFake } from '../../data-access/testing/fake-admin-playlists-api';
@@ -19,6 +20,7 @@ describe('PlaylistsPage', () => {
   let api: FakeAdminPlaylistsApi;
   let router: { navigate: ReturnType<typeof vi.fn> };
   let location: { back: ReturnType<typeof vi.fn> };
+  let download: { saveText: ReturnType<typeof vi.fn> };
   let params$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   async function render(options: { playlists?: AdminPlaylist[]; api?: Partial<FakeAdminPlaylistsApi>; wide?: boolean; query?: Record<string, string> } = {}) {
@@ -27,11 +29,12 @@ describe('PlaylistsPage', () => {
     router = routing.router;
     location = routing.location;
     params$ = routing.params$;
+    download = { saveText: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(), provideAdminPlaylistsApiFake(api), { provide: WIDE_SCREEN, useValue: signal(options.wide ?? true) },
         { provide: Router, useValue: router }, { provide: Location, useValue: location },
-        { provide: ActivatedRoute, useValue: routing.route },
+        { provide: ActivatedRoute, useValue: routing.route }, { provide: FileDownload, useValue: download },
       ],
     });
     const fixture = TestBed.createComponent(PlaylistsPage);
@@ -124,6 +127,32 @@ describe('PlaylistsPage', () => {
     await render({ query: { playlist: '99' } });
     expect(location.back).not.toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { playlist: null } }));
+  });
+
+  it('PC : la fiche est une colonne de la page ; téléphone : une feuille plein écran', async () => {
+    const wide = await render({ query: { playlist: '2' } });
+    expect(wide.element.querySelector('[data-testid="admin-detail"]')?.getAttribute('role')).toBe('complementary');
+    expect(wide.element.querySelector('[data-testid="detail-tab-silent"]')).not.toBeNull();
+    TestBed.resetTestingModule();
+
+    const narrow = await render({ query: { playlist: '2' }, wide: false });
+    expect(narrow.element.querySelector('[data-testid="admin-detail"]')?.getAttribute('role')).toBe('dialog');
+    expect(narrow.element.querySelector('[data-testid="detail-menu"]')).not.toBeNull();
+  });
+
+  it('« Exporter en CSV » écrit tous les muets de la playlist ouverte, quelle que soit la recherche', async () => {
+    const silent = [{ artist: 'Kavinsky', title: 'Nightcall' }, { artist: '=cmd', title: 'U' }];
+    const find = vi.fn(async () => adminPlaylistDetail({ playlist: ko, silent }));
+    const { element, click, settle } = await render({ api: { find }, query: { playlist: '2' } });
+    const search = element.querySelector<HTMLInputElement>('[data-testid="muted-search"]')!;
+    search.value = 'night';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+
+    await click('[data-testid="muted-export"]');
+
+    expect(download.saveText).toHaveBeenCalledWith('titres-muets-rock.csv', expect.stringContaining('"Kavinsky";"Nightcall"'), 'text/csv;charset=utf-8');
+    expect(download.saveText.mock.calls[0][1]).toContain('"\'=cmd";"U"');
   });
 
   it('l\'onglet Historique lit le journal de la playlist ouverte', async () => {

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { errorMessageKey } from '../../../core/errors/error-messages';
+import { FileDownload } from '../../../core/download/file-download';
 import { WIDE_SCREEN } from '../../../core/layout/wide-screen';
 import { AdminPlaylistsStore } from '../../data-access/playlists.store';
 import { AdminPlaylistKind, AdminPlaylistView } from '../../domain/admin-playlist';
+import { mutedCsv, mutedFileName } from '../../domain/muted-tracks';
 import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
@@ -15,8 +17,8 @@ import { injectDetailParam } from '../detail/detail-param';
 /**
  * `/admin/playlists` : les playlists déposées par les joueurs, la plus récemment active d'abord, en **lecture seule**. Une recherche (titre ou pseudo du déposant),
  * des vues (tout, en problème, jamais jouées, anciennes), l'origine, et « Par déposant » qui remonte à toutes les playlists d'une personne. Choisir une playlist ouvre sa
- * fiche (`?playlist=<id>` : plein écran sur téléphone, panneau à droite sur PC) : dates de vérification, compteurs, morceaux du dernier défi et pool. La liste n'est lue
- * qu'à l'ouverture ; un échec de lecture se réessaie sur place. Jamais le code du lien, ni pochette ni audio.
+ * fiche (`?playlist=<id>` : plein écran sur téléphone, colonne de droite de la page sur PC, qui défile avec elle) : dates de vérification, compteurs, titres muets (avec
+ * leur export CSV), morceaux du dernier défi, pool et journal. La liste n'est lue qu'à l'ouverture ; un échec de lecture se réessaie sur place. Jamais le code du lien, ni pochette ni audio.
  */
 @Component({
   selector: 'app-admin-playlists-page',
@@ -25,7 +27,9 @@ import { injectDetailParam } from '../detail/detail-param';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
-    <section class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null" data-testid="admin-playlists-page">
+    <!-- PC, fiche ouverte : deux colonnes, comme l'écran Jour. -->
+    <div [class]="selected() ? 'grid w-full min-w-0 max-w-2xl gap-4 lg:max-w-none lg:grid-cols-2 lg:items-start' : 'flex w-full min-w-0 max-w-2xl flex-col lg:max-w-none'">
+    <section class="flex min-w-0 flex-col gap-4" data-testid="admin-playlists-page">
       <div class="@container rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
           <h2 class="text-sm font-semibold" style="color:var(--text-muted)">
@@ -100,16 +104,19 @@ import { injectDetailParam } from '../detail/detail-param';
     </section>
 
     @if (selected(); as playlist) {
-      <app-admin-detail [heading]="playlist.title" [modal]="!wide()" (closed)="detail.close()">
-        <app-playlist-detail [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" />
+      <app-admin-detail [class]="wide() ? 'block min-w-0' : 'contents'" [heading]="playlist.title" [modal]="!wide()" [inline]="wide()" [contentKey]="playlist.id" (closed)="detail.close()">
+        <app-playlist-detail [wide]="wide()" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (exportRequested)="exportMuted()" />
       </app-admin-detail>
     }
+    </div>
   `,
 })
 export class PlaylistsPage {
   protected readonly store = inject(AdminPlaylistsStore);
   protected readonly messageKey = errorMessageKey;
-  /** PC : le panneau à droite, la liste reste visible ; téléphone : la feuille plein écran. */
+  private readonly download = inject(FileDownload);
+  private readonly translate = inject(TranslateService);
+  /** PC : la fiche en colonne à droite, la liste reste visible ; téléphone : la feuille plein écran. */
   protected readonly wide = inject(WIDE_SCREEN);
   /** La fiche d'une playlist : son identifiant dans l'adresse (`?playlist=…`), Retour la ferme. */
   protected readonly detail = injectDetailParam('playlist');
@@ -168,6 +175,14 @@ export class PlaylistsPage {
     // Le journal déjà lu se relit : la vérification vient peut-être d'y ajouter une ligne.
     if (this.store.journal().runs !== null) void this.store.loadHistory();
     void this.store.load();
+  }
+
+  /** « Exporter en CSV » : tous les titres muets de la playlist ouverte, et eux seuls, quelle que soit la recherche. */
+  protected exportMuted(): void {
+    const detail = this.store.selectedDetail()?.detail;
+    if (!detail?.silent?.length) return;
+    const headers = { artist: this.translate.instant('admin.playlists.detail.muted.csvArtist'), title: this.translate.instant('admin.playlists.detail.muted.csvTitle') };
+    this.download.saveText(mutedFileName(detail.playlist.title, detail.playlist.id), mutedCsv(detail.silent, headers), 'text/csv;charset=utf-8');
   }
 
   /** Un déposant choisi dans « Par déposant » : la liste se filtre et le panneau se replie ; `null` relâche le filtre. */

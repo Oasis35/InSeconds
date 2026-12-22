@@ -7,13 +7,15 @@ import { AdminDetailComponent } from './admin-detail.component';
   imports: [AdminDetailComponent],
   template: `
     <button type="button" data-testid="opener">ouvrir</button>
-    <app-admin-detail heading="Eminem" [modal]="modal()" (closed)="closed()">
+    <app-admin-detail heading="Eminem" [modal]="modal()" [inline]="inline()" [contentKey]="key()" (closed)="closed()">
       <button type="button" data-testid="inside">dedans</button>
     </app-admin-detail>
   `,
 })
 class HostComponent {
   readonly modal = signal(false);
+  readonly inline = signal(false);
+  readonly key = signal(1);
   readonly closed = vi.fn();
 }
 
@@ -55,6 +57,31 @@ describe('AdminDetailComponent', () => {
 
     expect(sheet().getAttribute('role')).toBe('complementary');
     expect(sheet().getAttribute('aria-modal')).toBeNull();
+  });
+
+  it('dans la page (inline) : une carte sans position fixe ni défilement propre', () => {
+    const { host, fixture, sheet } = render();
+    expect(sheet().className).toContain('fixed');
+
+    host.inline.set(true);
+    fixture.detectChanges();
+
+    expect(sheet().className).not.toContain('fixed');
+    expect(sheet().innerHTML).not.toContain('overflow-y-auto');
+    expect(sheet().getAttribute('role')).toBe('complementary');
+  });
+
+  it('dans la page : un autre élément ramène la carte sortie par le haut de l\'écran', async () => {
+    const { host, fixture, sheet } = render();
+    host.inline.set(true);
+    await fixture.whenStable();
+    vi.spyOn(sheet(), 'getBoundingClientRect').mockReturnValue({ top: -200 } as DOMRect);
+    const scroll = vi.spyOn(sheet(), 'scrollIntoView').mockImplementation(() => undefined);
+
+    host.key.set(2);
+    await fixture.whenStable();
+
+    expect(scroll).toHaveBeenCalledWith({ block: 'start' });
   });
 
   it('se ferme par la croix, qui fait au moins 44 px, et par Échap', () => {
