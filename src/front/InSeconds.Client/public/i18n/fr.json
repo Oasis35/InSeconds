@@ -970,7 +970,6 @@
       "colName": "Nom",
       "colMembers": "Membres",
       "colOwner": "Créateur",
-      "colCreated": "Créé le",
       "membersTitle": "Membres ({{ count }})",
       "membersEmpty": "Aucun membre.",
       "membersLoading": "Chargement des membres...",

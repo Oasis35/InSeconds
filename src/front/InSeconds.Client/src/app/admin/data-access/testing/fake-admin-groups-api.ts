@@ -3,7 +3,7 @@ import { AdminGroup, AdminGroupMember } from '../../domain/admin-group';
 import { AdminGroupsApi } from '../groups.api';
 
 export function adminGroup(overrides: Partial<AdminGroup> = {}): AdminGroup {
-  return { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: 'Alice', createdAt: '2026-11-01T10:00:00Z', ...overrides };
+  return { id: 1, name: 'Les copains', memberCount: 3, ownerId: 'a', ownerPseudo: 'Alice', ...overrides };
 }
 
 export function adminGroupMember(overrides: Partial<AdminGroupMember> = {}): AdminGroupMember {

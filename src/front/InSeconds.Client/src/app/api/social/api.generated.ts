@@ -1408,7 +1408,6 @@ export interface AdminGroupResponse {
     memberCount: number;
     ownerId: string;
     ownerPseudo: string | undefined;
-    createdAt: Date;
 
     [key: string]: any;
 }

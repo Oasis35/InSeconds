@@ -8,18 +8,17 @@ import { GroupRowComponent } from './group-row.component';
   template: `<ul><li appGroupRow [group]="group()" [open]="open()" (opened)="opens = opens + 1"></li></ul>`,
 })
 class HostComponent {
-  group = signal(adminGroup({ id: 4, name: 'Les copains', memberCount: 3, ownerPseudo: 'Alice', createdAt: '2026-11-01T10:00:00Z' }));
+  group = signal(adminGroup({ id: 4, name: 'Les copains', memberCount: 3, ownerPseudo: 'Alice' }));
   open = signal(false);
   opens = 0;
 }
 
 describe('GroupRowComponent', () => {
-  it('montre le nom, le nombre de membres, le créateur et la création', () => {
+  it('montre le nom, le nombre de membres et le créateur', () => {
     const { element } = renderHost(HostComponent);
     const row = element.querySelector('[data-testid="admin-group"]')!;
     expect(row.querySelector('[data-testid="admin-group-name"]')?.textContent).toBe('Les copains');
     expect(row.textContent).toContain('Alice');
-    expect(row.textContent).toContain('01/11/2026');
     expect(row.querySelector('[data-testid="admin-group-members"]')?.textContent).toBe('3');
   });
 
