@@ -2,7 +2,7 @@ import { CreatedChallenge, HandMadePool, LostTrack, SearchHit } from '../../doma
 import { MyPlaylist, MyPlaylistsView } from '../../domain/my-playlists';
 import { GroupAlert, GroupChallengeDetail } from '../../domain/group-alert';
 import { CreatorGroup } from '../../domain/play';
-import { AddOutcome, CreateOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, SearchOutcome } from '../playlists.api';
+import { AddOutcome, CreateOutcome, EditOutcome, PlaylistsApi, PrepareOutcome, ReportOutcome, SearchOutcome } from '../playlists.api';
 
 export const CHALLENGE: CreatedChallenge = {
   code: 'ABCD2345', title: 'Road trip été 2019', coverUrl: 'https://cdn-images.dzcdn.net/images/playlist/abc/250x250-000000-80-0-0.jpg',
@@ -126,6 +126,15 @@ export class FakePlaylistsApi {
   editHandMadePool(code: string, title: string, deezerTrackIds: readonly number[]): Promise<EditOutcome> {
     this.calls.push(`edit:${code}:${title.trim()}:${deezerTrackIds.join(',')}`);
     return Promise.resolve(this.editOutcome);
+  }
+
+  /** Le résultat du prochain signalement. */
+  reportOutcome: ReportOutcome = { kind: 'ok' };
+
+  async report(code: string, message: string): Promise<ReportOutcome> {
+    this.calls.push(`report:${code}:${message}`);
+    if (this.hold) await this.hold;
+    return this.reportOutcome;
   }
 
   private async next(): Promise<CreateOutcome> {
