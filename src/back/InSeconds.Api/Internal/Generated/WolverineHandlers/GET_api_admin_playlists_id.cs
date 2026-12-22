@@ -107,7 +107,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var adminPlaylistDetailResponse_response = await InSeconds.Api.Modules.Playlists.Application.GetAdminPlaylistEndpoint.Get(loaded, efPlayerDirectory, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var adminPlaylistDetailResponse_response = await InSeconds.Api.Modules.Playlists.Application.GetAdminPlaylistEndpoint.Get(loaded, efPlayerDirectory, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

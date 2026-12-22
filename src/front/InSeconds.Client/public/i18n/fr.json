@@ -885,7 +885,7 @@
       "playableCount": "{{ count }} jouables",
       "silentCount": "{{ count }} muets sans solution",
       "silentSearching": "{{ count }} muets, recherche en cours",
-      "replacedCount": "{{ count }} remplacés",
+      "replacedCount": "{{ count }} remplacés au dernier tirage",
       "checkedAt": "Vérifiée le {{ date }}",
       "neverChecked": "Jamais vérifiée",
       "detailLoading": "Chargement de la fiche…",
@@ -926,7 +926,12 @@
         "announced": "annoncés",
         "playable": "jouables",
         "silent": "muets",
-        "replaced": "remplacés"
+        "replaced": "remplacés",
+        "gap": {
+          "duplicates": { "one": "{{ count }} titre en double, compté une seule fois.", "other": "{{ count }} titres en double, comptés une seule fois." },
+          "missing": { "one": "{{ count }} titre annoncé par Deezer mais absent ou illisible dans sa liste.", "other": "{{ count }} titres annoncés par Deezer mais absents ou illisibles dans sa liste." },
+          "overLimit": { "one": "{{ count }} titre au-delà de la limite de lecture.", "other": "{{ count }} titres au-delà de la limite de lecture." }
+        }
       },
       "sync": {
         "title": "Synchronisation des muets",

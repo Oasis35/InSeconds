@@ -40,6 +40,7 @@ describe('AdminPlaylistsApi', () => {
     expect(detail.tracks[0]).toMatchObject({ state: 'replaced', substitution: 'same_isrc', silentNotedAt: null });
     expect(detail.pool[0]).toMatchObject({ state: 'unknown', addedAt: '2026-12-03T10:00:00.000Z', checkedAt: null, replacementArtist: null });
     expect(detail.search).toBeNull();
+    expect(detail.composition).toBeNull();
   });
 
   it('convertit l\'avancement de la recherche des muets', async () => {
@@ -47,6 +48,13 @@ describe('AdminPlaylistsApi', () => {
     client.getAdminPlaylist.mockReturnValue(of({ playlist: raw, tracks: [], pool: [], search }));
 
     expect((await create().find(3)).search).toEqual({ ...search, since: '2026-12-20T09:00:00.000Z' });
+  });
+
+  it('convertit le compte de la playlist', async () => {
+    const composition = { replaced: 129, duplicates: 21, missing: 7, overLimit: 0 };
+    client.getAdminPlaylist.mockReturnValue(of({ playlist: raw, tracks: [], pool: [], composition }));
+
+    expect((await create().find(3)).composition).toEqual(composition);
   });
 
   it('relance la vérification d\'une playlist', async () => {

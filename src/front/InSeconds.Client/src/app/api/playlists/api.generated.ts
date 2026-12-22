@@ -2441,6 +2441,7 @@ export interface AdminPlaylistDetailResponse {
     silent: AdminSilentTrackResponse[] | undefined;
     originUrl: string | undefined;
     search: AdminSilentSearchResponse | undefined;
+    composition: PlaylistComposition | undefined;
 
     [key: string]: any;
 }
@@ -2757,6 +2758,15 @@ export interface PlaylistChallengeView {
     creatorScore?: number | undefined;
     creatorPseudo?: string | undefined;
     groupChallenge?: GroupChallengeView | undefined;
+
+    [key: string]: any;
+}
+
+export interface PlaylistComposition {
+    replaced: number;
+    duplicates: number;
+    missing: number;
+    overLimit: number;
 
     [key: string]: any;
 }

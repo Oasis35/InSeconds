@@ -885,7 +885,7 @@
       "playableCount": "{{ count }} playable",
       "silentCount": "{{ count }} silent without a fix",
       "silentSearching": "{{ count }} silent, search in progress",
-      "replacedCount": "{{ count }} replaced",
+      "replacedCount": "{{ count }} replaced in the last draw",
       "checkedAt": "Checked on {{ date }}",
       "neverChecked": "Never checked",
       "detailLoading": "Loading the playlist…",
@@ -926,7 +926,12 @@
         "announced": "announced",
         "playable": "playable",
         "silent": "silent",
-        "replaced": "replaced"
+        "replaced": "replaced",
+        "gap": {
+          "duplicates": { "one": "{{ count }} duplicate track, counted only once.", "other": "{{ count }} duplicate tracks, counted only once." },
+          "missing": { "one": "{{ count }} track announced by Deezer but missing or unreadable in its list.", "other": "{{ count }} tracks announced by Deezer but missing or unreadable in its list." },
+          "overLimit": { "one": "{{ count }} track beyond the reading limit.", "other": "{{ count }} tracks beyond the reading limit." }
+        }
       },
       "sync": {
         "title": "Silent tracks sync",
