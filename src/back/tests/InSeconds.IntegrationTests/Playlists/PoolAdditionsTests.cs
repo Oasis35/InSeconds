@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace InSeconds.IntegrationTests.Playlists;
 
 /// <summary>
-/// Retrouver à la main chez Deezer un morceau qu'une playlist Spotify n'a pas donné : la liste des perdus rendue au créateur, la recherche, l'ajout au pool des
+/// Retrouver à la main chez Deezer un morceau qu'une playlist Spotify n'a pas donné : la recherche, l'ajout au pool des
 /// prochains tirages (jamais aux défis déjà tirés), les refus, et ce qui s'efface avec le compte.
 /// </summary>
 public class PoolAdditionsTests(PostgresFixture postgres) : IAsyncLifetime
@@ -59,21 +59,7 @@ public class PoolAdditionsTests(PostgresFixture postgres) : IAsyncLifetime
         (await response.Content.ReadFromJsonAsync<ProblemDetails>(Ct))!.Extensions["code"]!.ToString()!;
 
     [Fact]
-    public async Task Creation_DepuisSpotify_RendLesMorceauxPerdus_EtUnePlaylistDeezerAucun()
-    {
-        var alice = await NewTesterAsync("Alice");
-
-        var spotify = await CreateSpotifyChallengeAsync(alice, found: 40, read: 100);
-        _source.Reading = ScriptedPlaylistSource.Found("Deezer", 20);
-        var deezer = (await (await alice.Client.PostAsJsonAsync("/api/playlists", new CreatePlaylistChallenge("123"), Ct)).Content.ReadFromJsonAsync<PlaylistChallengeResponse>(Ct))!;
-
-        Assert.Equal(60, spotify.LostTracks!.Count);
-        Assert.Equal(new LostTrackResponse("Perdu 41", "Chanson 41"), spotify.LostTracks[0]);
-        Assert.Null(deezer.LostTracks);
-    }
-
-    [Fact]
-    public async Task Ajout_RejointLePoolDuProchainTirage_EtRetireLeMorceauDesPerdus()
+    public async Task Ajout_RejointLePoolDuProchainTirage()
     {
         var alice = await NewTesterAsync("Alice");
         var created = await CreateSpotifyChallengeAsync(alice);
@@ -83,8 +69,6 @@ public class PoolAdditionsTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NoContent, added.StatusCode);
         Assert.Equal(41, redraw.PlayableTracks);
-        Assert.Equal(59, redraw.LostTracks!.Count);
-        Assert.DoesNotContain(redraw.LostTracks, l => l.Title == "Chanson 41");
     }
 
     [Fact]
