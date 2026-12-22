@@ -2175,6 +2175,8 @@ export interface AdminPlaylistDetailResponse {
     playlist: AdminPlaylistResponse;
     tracks: AdminChallengeTrackResponse[];
     pool: AdminPoolTrackResponse[];
+    silent: AdminSilentTrackResponse[] | undefined;
+    originUrl: string | undefined;
 
     [key: string]: any;
 }
@@ -2258,6 +2260,13 @@ export interface AdminRefreshRunResponse {
     silentBefore: number | undefined;
     silentAfter: number | undefined;
     changedTracks: number;
+
+    [key: string]: any;
+}
+
+export interface AdminSilentTrackResponse {
+    artist: string;
+    title: string;
 
     [key: string]: any;
 }
