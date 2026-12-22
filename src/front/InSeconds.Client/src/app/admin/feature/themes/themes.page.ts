@@ -72,7 +72,7 @@ type DeezerStatus = 'loading' | 'success' | 'error';
     </div>
 
     @if (adding() && selected(); as theme) {
-      <app-admin-detail [heading]="'admin.themes.addTracks' | translate" [modal]="!wide()" (closed)="adding.set(false)">
+      <app-admin-detail [heading]="'admin.themes.addTracks' | translate" [mode]="wide() ? 'panel' : 'modal'" (closed)="adding.set(false)">
         <app-theme-add [sheet]="true" [poolTracks]="pool.tracks()" [themeId]="theme.id" [deezerQuery]="search.query()" [deezerResults]="search.results()"
           [searching]="search.searching()" [searchErrorKey]="searchErrorKey()" [statuses]="deezerStatuses()"
           (closed)="adding.set(false)" (listen)="listen($event)" (previewResult)="previewResult($event)"

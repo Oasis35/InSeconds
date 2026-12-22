@@ -105,7 +105,21 @@ test.describe('Admin - playlists', () => {
     await expect(lines).toHaveCount(20);
     await page.getByTestId('muted-more').click();
     await expect(lines).toHaveCount(23);
+    // La ligne Retour reste à portée au bout de la liste ; elle revient à la fiche.
+    await lines.last().scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('detail-back')).toBeInViewport();
     await page.getByTestId('detail-back').click();
     await expect(page.getByTestId('detail-row-silent')).toBeVisible();
+
+    // Le Retour du navigateur aussi revient de la liste à la fiche, puis ferme la fiche.
+    await page.getByTestId('detail-row-tracks').click();
+    await expect(page).toHaveURL(/playlist=\d+&liste=tracks/);
+    await expect(page.getByTestId('detail-tracks')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('detail-menu')).toBeVisible();
+    await expect(page).toHaveURL(/playlist=\d+$/);
+    await page.goBack();
+    await expect(page.getByTestId('admin-detail')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/admin\/playlists$/);
   });
 });

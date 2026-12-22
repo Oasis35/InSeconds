@@ -1,23 +1,29 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, output, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, input, output, untracked, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 let nextTitleId = 0;
 
 /**
- * La feuille de détail du kit admin : on choisit une ligne d'une liste, ses actions s'ouvrent ici. Plein écran sur téléphone (`modal`
- * : elle se comporte en fenêtre, le focus y reste), panneau à droite sur PC (la liste reste visible et utilisable à côté) : fixé au
- * bord de l'écran avec son propre défilement, ou, avec `inline`, une carte dans la page que la page place en colonne et qui défile
- * avec elle. Le focus entre dans la feuille à l'ouverture et retourne à l'élément d'origine à la fermeture ; Échap et la croix la
+ * Où la feuille se montre : `modal` (téléphone : plein écran, elle se comporte en fenêtre et le focus y reste), `panel` (PC : fixée au bord droit de l'écran, avec son
+ * propre défilement) ou `inline` (PC : une carte que la page place en colonne et qui défile avec elle).
+ */
+export type AdminDetailMode = 'panel' | 'modal' | 'inline';
+
+/**
+ * La feuille de détail du kit admin : on choisit une ligne d'une liste, ses actions s'ouvrent ici, plein écran sur téléphone, à droite de la liste (qui reste visible et
+ * utilisable) sur PC : son `mode`. Le focus entre dans la feuille à l'ouverture et retourne à l'élément d'origine à la fermeture ; Échap et la croix la
  * ferment. La page tient l'état dans l'adresse (`injectDetailParam`) : Retour du navigateur ferme la feuille.
  */
 @Component({
   selector: 'app-admin-detail',
   imports: [CdkTrapFocus, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Une feuille fixe ne prend aucune place dans la page (ni colonne vide, ni écart) ; la carte, elle, est la colonne.
+  host: { '[class]': "inline() ? 'block min-w-0' : 'contents'" },
   template: `
     <section #sheet [cdkTrapFocus]="modal()" cdkTrapFocusAutoCapture
-      [class]="inline() ? 'flex flex-col rounded-xl' : 'fixed z-20 flex flex-col overflow-hidden inset-0 lg:inset-y-0 lg:left-auto lg:w-[26rem] lg:border-l'"
+      [class]="inline() ? 'flex flex-col rounded-xl scroll-mt-[calc(var(--env-banner-h)+1rem)]' : 'fixed z-20 flex flex-col overflow-hidden inset-0 lg:inset-y-0 lg:left-auto lg:w-[26rem] lg:border-l'"
       [style.background]="inline() ? 'var(--bg-surface)' : 'var(--bg-surface-2)'" style="border-color:var(--border-medium)"
       [attr.role]="modal() ? 'dialog' : 'complementary'" [attr.aria-modal]="modal() ? 'true' : null" [attr.aria-labelledby]="titleId"
       data-testid="admin-detail" (keydown.escape)="closed.emit()">
@@ -37,15 +43,14 @@ let nextTitleId = 0;
 export class AdminDetailComponent {
   /** Le titre de la feuille (le nom de l'élément). */
   readonly heading = input.required<string>();
-  /** Téléphone : la feuille est plein écran et retient le focus, comme une fenêtre. */
-  readonly modal = input(false);
-  /** La feuille est une carte dans la page (la page la place), sans position fixe ni défilement propre. */
-  readonly inline = input(false);
-  /** L'élément montré : quand il change sans que la feuille se ferme, une carte sortie par le haut de l'écran y revient. */
+  readonly mode = input<AdminDetailMode>('panel');
+  /** L'élément montré : quand il change sans que la feuille se ferme, une carte sortie par le haut de l'écran (ou glissée sous le bandeau d'environnement) y revient. */
   readonly contentKey = input<unknown>(null);
 
   readonly closed = output();
 
+  protected readonly modal = computed(() => this.mode() === 'modal');
+  protected readonly inline = computed(() => this.mode() === 'inline');
   protected readonly titleId = `admin-detail-title-${nextTitleId++}`;
   private readonly sheet = viewChild.required<ElementRef<HTMLElement>>('sheet');
 
@@ -54,7 +59,7 @@ export class AdminDetailComponent {
       this.contentKey();
       if (!untracked(this.inline)) return;
       const element = untracked(this.sheet).nativeElement;
-      if (element.getBoundingClientRect().top < 0) element.scrollIntoView({ block: 'start' });
+      if (element.getBoundingClientRect().top < (Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0)) element.scrollIntoView({ block: 'start' });
     });
   }
 }

@@ -1,5 +1,7 @@
 import { Component, signal } from '@angular/core';
-import { AdminMutedTrack } from '../../../domain/muted-tracks';
+import { TestBed } from '@angular/core/testing';
+import { TranslateService } from '@ngx-translate/core';
+import { AdminMutedTrack } from '../../../domain/admin-playlist';
 import { renderHost } from '../../testing/host';
 import { MutedTracksComponent } from './muted-tracks.component';
 
@@ -46,7 +48,47 @@ describe('MutedTracksComponent', () => {
     expect(element.querySelector<HTMLButtonElement>('[data-testid="muted-next"]')!.disabled).toBe(true);
   });
 
-  it('sur téléphone, 20 titres puis « Voir 20 de plus » jusqu\'au bout', () => {
+  it('une relecture qui raccourcit la liste ramène à la dernière page, jamais à une page vide', () => {
+    const { rows, click, host, fixture, element } = render();
+    click('muted-next');
+    click('muted-next');
+
+    host.tracks.set(many(12));
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0].textContent).toContain('Titre 11');
+    expect(element.querySelector<HTMLButtonElement>('[data-testid="muted-next"]')!.disabled).toBe(true);
+
+    click('muted-previous');
+    expect(rows()[0].textContent).toContain('Titre 1');
+    expect(rows()).toHaveLength(10);
+
+    // Une seule page : plus de pagination.
+    host.tracks.set(many(4));
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(4);
+    expect(element.querySelector('[data-testid="muted-pager"]')).toBeNull();
+  });
+
+  it('dit la plage affichée et combien de titres « Voir N de plus » ajoute', () => {
+    const { host, fixture, element, click } = render();
+    const text = (testId: string) => element.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('fr', { admin: { playlists: { detail: { muted: { range: '{{ from }} à {{ to }} sur {{ total }}', more: 'Voir {{ count }} de plus' } } } } });
+    translate.use('fr');
+    fixture.detectChanges();
+    click('muted-next');
+    expect(text('muted-range')).toBe('11 à 20 sur 25');
+
+    host.wide.set(false);
+    host.tracks.set(many(45));
+    fixture.detectChanges();
+    expect(text('muted-more')).toBe('Voir 20 de plus');
+    click('muted-more');
+    expect(text('muted-more')).toBe('Voir 5 de plus');
+  });
+
+  it('sur téléphone, 20 titres puis « Voir N de plus » jusqu\'au bout', () => {
     const { rows, click, host, fixture, element } = render();
     host.wide.set(false);
     host.tracks.set(many(45));
@@ -85,7 +127,7 @@ describe('MutedTracksComponent', () => {
     expect(rows()[0].textContent).toContain('Titre 1');
   });
 
-  it('« Exporter en CSV » est demandé à la page', () => {
+  it('« Exporter les muets (CSV) » est demandé à la page', () => {
     const { click, host } = render();
 
     click('muted-export');
@@ -93,7 +135,7 @@ describe('MutedTracksComponent', () => {
     expect(host.exports).toBe(1);
   });
 
-  it('aucun muet, ou source muette : un message, sans recherche ni export', () => {
+  it('aucun muet, ou liste pas en mémoire : un message, sans recherche ni export', () => {
     const { host, fixture, element } = render();
 
     host.tracks.set([]);

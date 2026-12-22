@@ -1,16 +1,20 @@
 import { Component, signal } from '@angular/core';
-import { AdminPlaylistDetail } from '../../../domain/admin-playlist';
+import { AdminPlaylistDetail, AdminRefreshRun } from '../../../domain/admin-playlist';
 import { adminPlaylist, adminPlaylistDetail } from '../../../data-access/testing/fake-admin-playlists-api';
 import { renderHost } from '../../testing/host';
 import { PlaylistDetailComponent } from './playlist-detail.component';
 
 @Component({
   imports: [PlaylistDetailComponent],
-  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
+  template: `<app-playlist-detail [detail]="detail()" [wide]="wide()" [list]="list()" (listChosen)="list.set($event)" [history]="history()" (reloadRequested)="reloads = reloads + 1" [errorKey]="errorKey()" [refreshing]="refreshing()" [refreshErrorKey]="refreshError()" [refreshQueued]="queued()" (refresh)="refreshes = refreshes + 1" (historyRequested)="historyLoads = historyLoads + 1" (retry)="retries = retries + 1" (exportRequested)="exports = exports + 1" />`,
 })
 class HostComponent {
   detail = signal<AdminPlaylistDetail | null>(null);
   wide = signal(true);
+  /** La liste ouverte : tenue par l'adresse dans la page, ici par l'hôte. */
+  list = signal<string | null>(null);
+  history = signal<readonly AdminRefreshRun[] | null>(null);
+  reloads = 0;
   errorKey = signal<string | null>(null);
   retries = 0;
   historyLoads = 0;
@@ -82,14 +86,14 @@ describe('PlaylistDetailComponent', () => {
     expect(link.rel).toContain('noopener');
   });
 
-  it('liste des muets illisible : l\'onglet sans nombre et un message ; pas de lien d\'origine', () => {
+  it('la liste des muets pas en mémoire : l\'onglet sans nombre et un message ; pas de lien d\'origine', () => {
     const { find } = render();
     expect(find('detail-tab-silent')?.textContent).not.toContain('·');
     expect(find('muted-unavailable')).not.toBeNull();
     expect(find('detail-origin')).toBeNull();
   });
 
-  it('« Exporter en CSV » est demandé à la page, sur PC comme sur téléphone', () => {
+  it('« Exporter les muets (CSV) » est demandé à la page, sur PC comme sur téléphone', () => {
     const { click, host, fixture } = render(adminPlaylistDetail({ silent }));
     click('muted-export');
     host.wide.set(false);
@@ -98,18 +102,13 @@ describe('PlaylistDetailComponent', () => {
     expect(host.exports).toBe(2);
   });
 
-  it('montre le pool et la version jouable d\'un muet, filtrable sur les muets sans solution', () => {
+  it('l\'onglet du pool n\'existe que s\'il y a un pool, avec son effectif', () => {
     const { element, find, click } = render(adminPlaylistDetail({
-      pool: [
-        { artist: 'A', title: 'T', state: 'replaced', ...poolBase, replacementArtist: 'A2', replacementTitle: 'T2', replacementKind: 'close_version' },
-        { artist: 'B', title: 'muet', state: 'silent', ...poolBase },
-      ],
+      pool: [{ artist: 'A', title: 'T', state: 'playable', ...poolBase }, { artist: 'B', title: 'muet', state: 'silent', ...poolBase }],
     }));
+    expect(find('detail-tab-pool')?.textContent).toContain('2');
     click('detail-tab-pool');
-    expect(find('pool-replacement')?.textContent).toContain('A2 · T2');
     expect(element.querySelectorAll('[data-testid="detail-pool"] li')).toHaveLength(2);
-    click('detail-pool-silent-only');
-    expect(element.querySelectorAll('[data-testid="detail-pool"] li')).toHaveLength(1);
   });
 
   it('téléphone : une fiche courte avec des lignes, chacune ouvre son écran, Retour revient à la fiche', async () => {
@@ -132,20 +131,47 @@ describe('PlaylistDetailComponent', () => {
     expect(document.activeElement).toBe(find('detail-row-silent'));
   });
 
+  it('téléphone : la liste enlevée de l\'adresse (Retour du navigateur) revient à la fiche, le focus sur sa ligne', async () => {
+    const { find, click, host, fixture } = render(adminPlaylistDetail({ silent }), false);
+    click('detail-row-tracks');
+    await fixture.whenStable();
+
+    host.list.set(null);
+    await fixture.whenStable();
+
+    expect(find('detail-menu')).not.toBeNull();
+    expect(document.activeElement).toBe(find('detail-row-tracks'));
+  });
+
+  it('une liste inconnue dans l\'adresse laisse la fiche telle qu\'à l\'ouverture', () => {
+    const { find, host, fixture } = render(adminPlaylistDetail({ silent }));
+    host.list.set('pool');
+    fixture.detectChanges();
+    expect(find('detail-tab-silent')?.getAttribute('aria-selected')).toBe('true');
+  });
+
   it('téléphone : sans muet, pas de bouton d\'export sur la fiche', () => {
     const { find } = render(adminPlaylistDetail({ silent: [] }), false);
     expect(find('detail-export')).toBeNull();
   });
 
-  it('une autre playlist revient à l\'ouverture de la fiche', () => {
-    const { find, click, host, fixture } = render(adminPlaylistDetail({ silent }), false);
-    click('detail-row-tracks');
+  it.each([
+    { cas: 'liste en mémoire', detail: adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'spotify' }), silent }), before: 5_000, after: 6_000 },
+    { cas: 'Spotify à reconvertir : la conversion prend plus longtemps', detail: adminPlaylistDetail({ playlist: adminPlaylist({ kind: 'spotify' }), silent: null }), before: 19_000, after: 20_000 },
+  ])('relance prise : la fiche se relit après un délai ($cas)', ({ detail, before, after }) => {
+    vi.useFakeTimers();
+    try {
+      const { host, fixture } = render(detail);
+      host.queued.set(true);
+      fixture.detectChanges();
 
-    host.detail.set(adminPlaylistDetail({ playlist: adminPlaylist({ id: 2 }), silent }));
-    fixture.detectChanges();
-
-    expect(find('detail-menu')).not.toBeNull();
-    expect(find('detail-tracks')).toBeNull();
+      vi.advanceTimersByTime(before);
+      expect(host.reloads).toBe(0);
+      vi.advanceTimersByTime(after - before);
+      expect(host.reloads).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('« Actualiser » émet la relance, se grise pendant qu\'elle court, et montre son refus', () => {
@@ -172,5 +198,14 @@ describe('PlaylistDetailComponent', () => {
     click('detail-tab-tracks');
     expect(find('detail-tracks')).not.toBeNull();
     expect(find('admin-playlist-history')).toBeNull();
+  });
+
+  it('le journal déjà lu n\'est pas redemandé à la réouverture de l\'onglet', () => {
+    const { click, host } = render();
+    host.history.set([]);
+
+    click('detail-tab-history');
+
+    expect(host.historyLoads).toBe(0);
   });
 });

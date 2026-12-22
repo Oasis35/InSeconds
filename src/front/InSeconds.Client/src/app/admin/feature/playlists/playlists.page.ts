@@ -10,14 +10,14 @@ import { AdminDetailComponent } from '../../ui/detail/admin-detail.component';
 import { AdminEmptyStateComponent } from '../../ui/load-state/admin-empty-state.component';
 import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.component';
 import { OwnerListComponent } from '../../ui/playlists/owner-list/owner-list.component';
-import { PlaylistDetailComponent } from '../../ui/playlists/playlist-detail/playlist-detail.component';
+import { DetailSection, PlaylistDetailComponent } from '../../ui/playlists/playlist-detail/playlist-detail.component';
 import { PlaylistRowComponent } from '../../ui/playlists/playlist-row/playlist-row.component';
-import { injectDetailParam } from '../detail/detail-param';
+import { injectNestedDetailParam } from '../detail/detail-param';
 
 /**
  * `/admin/playlists` : les playlists déposées par les joueurs, la plus récemment active d'abord, en **lecture seule**. Une recherche (titre ou pseudo du déposant),
  * des vues (tout, en problème, jamais jouées, anciennes), l'origine, et « Par déposant » qui remonte à toutes les playlists d'une personne. Choisir une playlist ouvre sa
- * fiche (`?playlist=<id>` : plein écran sur téléphone, colonne de droite de la page sur PC, qui défile avec elle) : dates de vérification, compteurs, titres muets (avec
+ * fiche (`?playlist=<id>` : plein écran sur téléphone, colonne de droite de la page sur PC, qui défile avec elle ; `&liste=` pour la liste ouverte) : dates de vérification, compteurs, titres muets (avec
  * leur export CSV), morceaux du dernier défi, pool et journal. La liste n'est lue qu'à l'ouverture ; un échec de lecture se réessaie sur place. Jamais le code du lien, ni pochette ni audio.
  */
 @Component({
@@ -104,8 +104,8 @@ import { injectDetailParam } from '../detail/detail-param';
     </section>
 
     @if (selected(); as playlist) {
-      <app-admin-detail [class]="wide() ? 'block min-w-0' : 'contents'" [heading]="playlist.title" [modal]="!wide()" [inline]="wide()" [contentKey]="playlist.id" (closed)="detail.close()">
-        <app-playlist-detail [wide]="wide()" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (exportRequested)="exportMuted()" />
+      <app-admin-detail [heading]="playlist.title" [mode]="wide() ? 'inline' : 'modal'" [contentKey]="playlist.id" (closed)="detail.close()">
+        <app-playlist-detail [wide]="wide()" [list]="detail.inner()" (listChosen)="showList($event)" [detail]="store.selectedDetail()?.detail ?? null" [errorKey]="detailErrorKey()" [traceId]="store.selectedDetail()?.error?.traceId ?? null" [refreshing]="store.selectedDetail()?.refreshing ?? false" [refreshErrorKey]="refreshErrorKey()" [refreshQueued]="store.selectedDetail()?.refreshQueued ?? false" (retry)="store.reloadDetail()" [history]="store.journal().runs" [historyErrorKey]="historyErrorKey()" [openRunId]="store.journal().openRunId" [runDetail]="store.journal().runDetail" [runErrorKey]="runErrorKey()" (historyRequested)="store.loadHistory()" (runChosen)="store.openRun($event)" (refresh)="store.refresh()" (reloadRequested)="reloadAfterRefresh()" (exportRequested)="exportMuted()" />
       </app-admin-detail>
     }
     </div>
@@ -118,8 +118,8 @@ export class PlaylistsPage {
   private readonly translate = inject(TranslateService);
   /** PC : la fiche en colonne à droite, la liste reste visible ; téléphone : la feuille plein écran. */
   protected readonly wide = inject(WIDE_SCREEN);
-  /** La fiche d'une playlist : son identifiant dans l'adresse (`?playlist=…`), Retour la ferme. */
-  protected readonly detail = injectDetailParam('playlist');
+  /** La fiche d'une playlist : son identifiant dans l'adresse (`?playlist=…`), Retour la ferme ; sa liste ouverte aussi (`&liste=…`), Retour revient d'abord à la fiche sur téléphone. */
+  protected readonly detail = injectNestedDetailParam('playlist', 'liste');
   protected readonly views: readonly AdminPlaylistView[] = ['all', 'problems', 'neverPlayed', 'stale'];
   protected readonly origins: readonly AdminPlaylistKind[] = ['deezer', 'spotify', 'hand'];
   protected chipBorder(active: boolean): string {
@@ -177,7 +177,13 @@ export class PlaylistsPage {
     void this.store.load();
   }
 
-  /** « Exporter en CSV » : tous les titres muets de la playlist ouverte, et eux seuls, quelle que soit la recherche. */
+  /** Une liste de la fiche : un écran à part sur téléphone (l'adresse s'empile), un onglet sur PC ; `null` revient à la fiche. */
+  protected showList(list: DetailSection | null): void {
+    if (list === null) this.detail.closeInner();
+    else this.detail.openInner(list, !this.wide());
+  }
+
+  /** « Exporter les muets (CSV) » : tous les titres muets de la playlist ouverte, et eux seuls, quelle que soit la recherche. */
   protected exportMuted(): void {
     const detail = this.store.selectedDetail()?.detail;
     if (!detail?.silent?.length) return;

@@ -1,34 +1,39 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
 import { AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail } from '../../../domain/admin-playlist';
 import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.component';
 import { MutedTracksComponent } from '../muted-tracks/muted-tracks.component';
 import { PlaylistHistoryComponent } from '../playlist-history/playlist-history.component';
+import { PlaylistPoolComponent } from '../playlist-pool/playlist-pool.component';
+import { trackTone } from '../track-tone';
 
 /** Le délai avant de relire la fiche après une relance : la vérification passe par une file serveur, qui rend la main en quelques secondes. */
 const RELOAD_DELAY_MS = 6000;
+/** Le même délai quand la liste d'une playlist Spotify n'est pas en mémoire : le serveur la reconvertit (une centaine de recherches espacées, une quinzaine de secondes). */
+const CONVERSION_DELAY_MS = 20_000;
 
 /** Les listes de la fiche : les titres muets, le dernier tirage, les morceaux ajoutés à la main et le journal des vérifications. */
-type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
+export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
 
 /**
  * La fiche d'une playlist : le déposant, les dates de vérification, les compteurs, puis ses listes (titres muets sans solution, morceaux du défi le plus récent avec
  * leur état, pool d'une playlist faite à la main ou convertie avec la version jouable de chaque muet qui en a une, journal des vérifications). Sur PC (`wide`), les
- * listes sont des onglets sous la fiche, les muets ouverts d'office ; sur téléphone, la fiche est courte et chaque ligne ouvre l'écran d'une liste.
+ * listes sont des onglets sous la fiche, les muets ouverts d'office ; sur téléphone, la fiche est courte et chaque ligne ouvre l'écran d'une liste. La page tient la liste
+ * ouverte dans l'adresse (`list`), pour que Retour du navigateur revienne à la fiche.
  * Seule action : « Actualiser » relance la vérification, rien ne se modifie. Ni code de lien, ni pochette, ni audio.
  */
 @Component({
   selector: 'app-playlist-detail',
-  imports: [DatePipe, TranslatePipe, ButtonComponent, AdminLoadErrorComponent, MutedTracksComponent, PlaylistHistoryComponent],
+  imports: [DatePipe, TranslatePipe, ButtonComponent, AdminLoadErrorComponent, MutedTracksComponent, PlaylistHistoryComponent, PlaylistPoolComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4', 'data-testid': 'admin-playlist-detail' },
   template: `
     @if (detail(); as d) {
       @if (subScreen(); as name) {
-        <div class="flex items-center gap-2">
-          <button type="button" data-testid="detail-back" (click)="back()" [attr.aria-label]="'admin.playlists.detail.back' | translate"
+        <div class="sticky -top-4 z-10 -mx-4 -mt-4 flex items-center gap-2 px-4 py-2" style="background:var(--bg-surface-2)" data-testid="detail-back-row">
+          <button type="button" data-testid="detail-back" (click)="listChosen.emit(null)" [attr.aria-label]="'admin.playlists.detail.back' | translate"
             class="inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-button) text-lg cursor-pointer" style="border:1px solid var(--border-neutral);color:var(--text-light)"><span aria-hidden="true">‹</span></button>
           <h3 class="text-base font-semibold" style="color:var(--text-hi)" data-testid="detail-screen-title">
             {{ 'admin.playlists.detail.menu.' + name | translate }}@if (countOf(name) !== null) {<span class="tabular-nums"> · {{ countOf(name) }}</span>}
@@ -58,7 +63,7 @@ type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           }
         </dl>
 
-        <div class="grid grid-cols-4 gap-1.5" data-testid="detail-counters">
+        <div class="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4" data-testid="detail-counters">
           @for (counter of counters(d.playlist); track counter.key) {
             <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)">
               <b class="block text-base tabular-nums" [style.color]="counter.alert ? 'var(--color-fail)' : null">{{ counter.value ?? '-' }}</b>
@@ -68,7 +73,7 @@ type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
         </div>
 
         <div class="flex flex-col gap-1">
-          <button type="button" appButton variant="neutral" size="sm" data-testid="detail-refresh" [disabled]="refreshing()" (click)="refresh.emit()">
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-refresh" [disabled]="refreshing()" (click)="refresh.emit()">
             {{ (refreshing() ? 'admin.playlists.detail.refreshing' : 'admin.playlists.detail.refresh') | translate }}
           </button>
           @if (refreshQueued()) { <p class="text-xs" style="color:var(--text-muted)" role="status" data-testid="detail-refresh-queued">{{ 'admin.playlists.detail.refreshQueued' | translate }}</p> }
@@ -76,11 +81,11 @@ type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
         </div>
 
         @if (wide()) {
-          <div class="flex flex-wrap gap-1.5" role="tablist">
+          <div class="flex flex-wrap gap-1.5" role="tablist" [attr.aria-label]="'admin.playlists.detail.lists' | translate">
             @for (entry of sections(); track entry.name) {
-              <button type="button" role="tab" [attr.data-testid]="'detail-tab-' + entry.name" [attr.aria-selected]="section() === entry.name" (click)="show(entry.name)"
+              <button type="button" role="tab" [attr.data-testid]="'detail-tab-' + entry.name" [attr.aria-selected]="section() === entry.name" (click)="listChosen.emit(entry.name)"
                 class="min-h-11 px-3 rounded-(--radius-button) text-sm whitespace-nowrap cursor-pointer"
-                [style.border]="section() === entry.name ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'" [style.color]="section() === entry.name ? 'var(--text-hi)' : 'var(--text-muted)'">
+                [style.background]="section() === entry.name ? 'var(--bg-inactive)' : null" [style.border]="section() === entry.name ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'" [style.color]="section() === entry.name ? 'var(--text-hi)' : 'var(--text-muted)'">
                 {{ 'admin.playlists.detail.tab.' + entry.name | translate }}@if (entry.count !== null) {<span class="tabular-nums"> · {{ entry.count }}</span>}
               </button>
             }
@@ -89,7 +94,7 @@ type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           <ul class="flex flex-col" data-testid="detail-menu">
             @for (entry of sections(); track entry.name) {
               <li style="border-top:1px solid var(--border-subtle)">
-                <button type="button" [attr.data-testid]="'detail-row-' + entry.name" (click)="open(entry.name)" class="flex min-h-14 w-full items-center justify-between gap-2 text-left text-sm cursor-pointer">
+                <button type="button" [attr.data-testid]="'detail-row-' + entry.name" (click)="listChosen.emit(entry.name)" class="flex min-h-14 w-full items-center justify-between gap-2 text-left text-sm cursor-pointer">
                   <span style="color:var(--text-hi)">{{ 'admin.playlists.detail.menu.' + entry.name | translate }}</span>
                   <span class="shrink-0 tabular-nums" style="color:var(--text-muted)">{{ entry.count }} <span aria-hidden="true">›</span></span>
                 </button>
@@ -97,7 +102,7 @@ type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
             }
           </ul>
           @if (d.silent?.length) {
-            <button type="button" appButton variant="neutral" size="sm" data-testid="detail-export" (click)="exportRequested.emit()">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+            <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-export" (click)="exportRequested.emit()">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
           }
         }
       }
@@ -120,28 +125,7 @@ type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           </ul>
         }
         @case ('pool') {
-          <section class="flex flex-col gap-1">
-            <button type="button" class="self-start min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer" data-testid="detail-pool-silent-only" [attr.aria-pressed]="silentOnly()" (click)="silentOnly.set(!silentOnly())"
-              [style.border]="silentOnly() ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'" [style.color]="silentOnly() ? 'var(--text-hi)' : 'var(--text-muted)'">
-              {{ 'admin.playlists.detail.silentOnly' | translate }}
-            </button>
-            <ul class="flex flex-col" data-testid="detail-pool">
-              @for (track of poolShown(d.pool); track $index) {
-                <li class="flex flex-col gap-0.5 py-2 text-sm" style="border-top:1px solid var(--border-subtle)">
-                  <span class="flex items-center justify-between gap-2">
-                    <span class="min-w-0 truncate">{{ track.artist }} · {{ track.title }}</span>
-                    <span class="shrink-0 text-xs font-semibold" [style.color]="tone(track.state)">{{ 'admin.playlists.poolState.' + track.state | translate }}</span>
-                  </span>
-                  @if (track.state === 'replaced') {
-                    <span class="text-xs truncate" style="color:var(--text-muted)" data-testid="pool-replacement">
-                      → {{ track.replacementArtist }} · {{ track.replacementTitle }}
-                      @if (track.replacementKind) { · {{ 'admin.playlists.substitution.' + track.replacementKind | translate }} }
-                    </span>
-                  }
-                </li>
-              }
-            </ul>
-          </section>
+          <app-playlist-pool [tracks]="d.pool" />
         }
         @case ('history') {
           <app-playlist-history [runs]="history()" [errorKey]="historyErrorKey()" [openRunId]="openRunId()" [runDetail]="runDetail()" [runErrorKey]="runErrorKey()"
@@ -171,7 +155,11 @@ export class PlaylistDetailComponent {
   readonly refreshQueued = input(false);
   /** « Actualiser » : relancer la vérification de cette playlist. */
   readonly refresh = output();
-  /** « Exporter en CSV » : la page écrit le fichier de tous les titres muets. */
+  /** La liste ouverte, tenue par l'adresse ; `null` ou inconnue : aucune (les muets sur PC, la fiche courte sur téléphone). */
+  readonly list = input<string | null>(null);
+  /** Une liste choisie (onglet, ligne), ou `null` pour revenir à la fiche. */
+  readonly listChosen = output<DetailSection | null>();
+  /** « Exporter les muets (CSV) » : la page écrit le fichier de tous les titres muets. */
   readonly exportRequested = output();
 
   /** Les lignes du journal ; `null` tant qu'elles ne sont pas lues. */
@@ -188,11 +176,7 @@ export class PlaylistDetailComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private readonly playlistId = computed(() => this.detail()?.playlist.id ?? null);
-  /** La liste demandée ; `null` : aucune (les muets sur PC, la fiche courte sur téléphone). */
-  private readonly chosen = signal<DetailSection | null>(null);
-  /** Le filtre du pool : seulement les muets sans solution. */
-  protected readonly silentOnly = signal(false);
+  protected readonly tone = trackTone;
 
   /** Les listes proposées, avec leur effectif (`null` quand il n'est pas connu) ; pas de pool vide. */
   protected readonly sections = computed<readonly { name: DetailSection; count: number | null }[]>(() => {
@@ -206,12 +190,7 @@ export class PlaylistDetailComponent {
     ];
   });
   /** La liste montrée ; `null` sur la fiche courte du téléphone. */
-  protected readonly section = computed<DetailSection | null>(() => {
-    const chosen = this.chosen();
-    const offered = chosen !== null && this.sections().some(s => s.name === chosen);
-    if (offered) return chosen;
-    return this.wide() ? 'silent' : null;
-  });
+  protected readonly section = computed<DetailSection | null>(() => this.sections().find(s => s.name === this.list())?.name ?? (this.wide() ? 'silent' : null));
   /** Téléphone : la liste qui occupe tout l'écran, à la place de la fiche. */
   protected readonly subScreen = computed(() => (this.wide() ? null : this.section()));
 
@@ -219,54 +198,28 @@ export class PlaylistDetailComponent {
     return this.sections().find(s => s.name === name)?.count ?? null;
   }
 
-  protected show(name: DetailSection): void {
-    this.chosen.set(name);
-    if (name === 'history' && this.history() === null) this.historyRequested.emit();
-  }
-
-  /** Téléphone : ouvre l'écran d'une liste, le focus sur son Retour. */
-  protected open(name: DetailSection): void {
-    this.show(name);
-    this.focusOnNextRender('detail-back');
-  }
-
-  /** Téléphone : revient à la fiche, le focus sur la ligne d'où l'on vient. */
-  protected back(): void {
-    const from = this.section();
-    this.chosen.set(null);
-    this.focusOnNextRender(`detail-row-${from}`);
-  }
-
   private focusOnNextRender(testId: string): void {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus(), { injector: this.injector });
   }
 
-  protected poolShown(pool: AdminPlaylistDetail['pool']): AdminPlaylistDetail['pool'] {
-    return this.silentOnly() ? pool.filter(t => t.state === 'silent') : pool;
-  }
-
   constructor() {
-    // Une autre playlist : on revient à l'ouverture de la fiche.
+    // Le journal se lit quand sa liste s'ouvre, par un clic comme par un lien.
     effect(() => {
-      const id = this.playlistId();
-      untracked(() => {
-        if (id !== null) {
-          this.chosen.set(null);
-          this.silentOnly.set(false);
-        }
-      });
+      if (this.section() === 'history' && untracked(this.history) === null) untracked(() => this.historyRequested.emit());
+    });
+    // Téléphone : le focus suit l'écran, par nos boutons comme par le Retour du navigateur : sur Retour à l'ouverture d'une liste, sur sa ligne au retour à la fiche.
+    let shown: DetailSection | null = null;
+    effect(() => {
+      const from = shown;
+      shown = this.subScreen();
+      if (shown !== from) this.focusOnNextRender(shown === null ? `detail-row-${from}` : 'detail-back');
     });
     effect(onCleanup => {
       if (!this.refreshQueued()) return;
-      const timer = setTimeout(() => this.reloadRequested.emit(), RELOAD_DELAY_MS);
+      const converting = untracked(() => this.detail()?.playlist.kind === 'spotify' && this.detail()?.silent === null);
+      const timer = setTimeout(() => this.reloadRequested.emit(), converting ? CONVERSION_DELAY_MS : RELOAD_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
     });
-  }
-
-  /** La couleur de l'état d'un morceau : muet en rouge, remplacé en jaune, le reste en sourdine. */
-  protected tone(state: string): string {
-    if (state === 'silent') return 'var(--color-fail)';
-    return state === 'replaced' ? 'var(--color-warn)' : 'var(--text-muted)';
   }
 
   /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge. */

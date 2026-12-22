@@ -1,10 +1,4 @@
-import { normalizeSearch } from './admin-playlist';
-
-/** Un titre que la playlist ne peut pas jouer (ni extrait, ni version de remplacement) : artiste et titre, rien d'autre. */
-export interface AdminMutedTrack {
-  artist: string;
-  title: string;
-}
+import { AdminMutedTrack, normalizeSearch } from './admin-playlist';
 
 /** Les titres dont « artiste titre » contient la recherche (sans accent ni casse), l'ordre gardé ; une recherche vide les garde tous. */
 export function filterMuted(tracks: readonly AdminMutedTrack[], query: string): readonly AdminMutedTrack[] {

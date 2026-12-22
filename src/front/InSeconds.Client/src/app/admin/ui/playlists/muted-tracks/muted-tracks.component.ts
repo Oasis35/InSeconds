@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { AdminMutedTrack, filterMuted } from '../../../domain/muted-tracks';
+import { AdminMutedTrack } from '../../../domain/admin-playlist';
+import { filterMuted } from '../../../domain/muted-tracks';
 
 /** PC : les lignes d'une page. */
 const PAGE_SIZE = 10;
-/** Téléphone : les lignes montrées d'abord, puis ajoutées par « Voir 20 de plus ». */
+/** Téléphone : les lignes montrées d'abord, puis ajoutées au plus à chaque « Voir N de plus ». */
 const STEP = 20;
 
 /**
@@ -25,7 +26,7 @@ const STEP = 20;
         <div class="flex flex-wrap gap-2">
           <input type="search" class="app-input min-w-40 flex-1 px-3 py-2 rounded-lg text-sm" data-testid="muted-search" [value]="query()" (input)="query.set($any($event.target).value)"
             [attr.aria-label]="'admin.playlists.detail.muted.search' | translate" [placeholder]="'admin.playlists.detail.muted.search' | translate" />
-          <button type="button" appButton variant="neutral" size="sm" data-testid="muted-export" (click)="exportRequested.emit()">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="muted-export" (click)="exportRequested.emit()">{{ 'admin.playlists.detail.muted.export' | translate }}</button>
         </div>
         @if (filtered().length === 0) {
           <p class="text-sm" role="status" style="color:var(--text-muted)" data-testid="muted-no-match">{{ 'admin.playlists.detail.muted.noMatch' | translate }}</p>
@@ -40,16 +41,18 @@ const STEP = 20;
         </ul>
         @if (wide()) {
           @if (pageCount() > 1) {
-            <div class="flex items-center justify-between gap-2" data-testid="muted-pager">
-              <button type="button" data-testid="muted-previous" (click)="page.set(currentPage() - 1)" [disabled]="currentPage() === 0" [attr.aria-label]="'admin.playlists.detail.muted.previous' | translate"
-                class="inline-flex size-11 items-center justify-center rounded-(--radius-button) cursor-pointer disabled:opacity-40 disabled:cursor-default" style="border:1px solid var(--border-neutral)"><span aria-hidden="true">‹</span></button>
-              <span class="text-sm tabular-nums" role="status" style="color:var(--text-muted)" data-testid="muted-range">{{ 'admin.playlists.detail.muted.range' | translate: range() }}</span>
-              <button type="button" data-testid="muted-next" (click)="page.set(currentPage() + 1)" [disabled]="currentPage() >= pageCount() - 1" [attr.aria-label]="'admin.playlists.detail.muted.next' | translate"
-                class="inline-flex size-11 items-center justify-center rounded-(--radius-button) cursor-pointer disabled:opacity-40 disabled:cursor-default" style="border:1px solid var(--border-neutral)"><span aria-hidden="true">›</span></button>
-            </div>
+            <nav class="flex items-center justify-between gap-2" [attr.aria-label]="'admin.playlists.detail.muted.pagination' | translate" data-testid="muted-pager">
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="currentPage() === 0" (click)="page.set(currentPage() - 1)" data-testid="muted-previous">
+                ← {{ 'admin.playlists.detail.muted.previous' | translate }}
+              </button>
+              <span class="text-xs tabular-nums" role="status" style="color:var(--text-muted)" data-testid="muted-range">{{ 'admin.playlists.detail.muted.range' | translate: range() }}</span>
+              <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="currentPage() >= pageCount() - 1" (click)="page.set(currentPage() + 1)" data-testid="muted-next">
+                {{ 'admin.playlists.detail.muted.next' | translate }} →
+              </button>
+            </nav>
           }
         } @else if (visible().length < filtered().length) {
-          <button type="button" appButton variant="neutral" size="sm" data-testid="muted-more" (click)="shown.set(shown() + step)">{{ 'admin.playlists.detail.muted.more' | translate }}</button>
+          <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="muted-more" (click)="shown.set(shown() + nextStep())">{{ 'admin.playlists.detail.muted.more' | translate: { count: nextStep() } }}</button>
         }
       }
     } @else {
@@ -58,15 +61,14 @@ const STEP = 20;
   `,
 })
 export class MutedTracksComponent {
-  /** Tous les muets ; `null` quand la source de la playlist n'a pas répondu. */
+  /** Tous les muets ; `null` quand la liste de la playlist n'est pas en mémoire côté serveur. */
   readonly tracks = input<readonly AdminMutedTrack[] | null>(null);
-  /** PC : des pages de 10 ; téléphone : « Voir 20 de plus ». */
+  /** PC : des pages de 10 ; téléphone : « Voir N de plus ». */
   readonly wide = input(false);
   /** La playlist affichée : en changer remet la recherche et la page au début (une simple relecture les garde). */
   readonly resetKey = input<number | null>(null);
   readonly exportRequested = output();
 
-  protected readonly step = STEP;
   protected readonly query = linkedSignal(() => {
     this.resetKey();
     return '';
@@ -91,6 +93,8 @@ export class MutedTracksComponent {
     const start = this.currentPage() * PAGE_SIZE;
     return this.filtered().slice(start, start + PAGE_SIZE);
   });
+  /** Ce que « Voir N de plus » ajoute : le reste, 20 au plus. */
+  protected readonly nextStep = computed(() => Math.min(STEP, this.filtered().length - this.visible().length));
   protected readonly range = computed(() => {
     const start = this.currentPage() * PAGE_SIZE;
     return { from: start + 1, to: start + this.visible().length, total: this.filtered().length };
