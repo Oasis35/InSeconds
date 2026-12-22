@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Playlists.Application;
+using InSeconds.Api.Modules.Playlists.Domain;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -232,6 +233,63 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("close_version", replaced.ReplacementKind);
         Assert.Single(detail.Pool, p => p.State == "silent");
         Assert.Equal(5, detail.Pool.Count(p => p.State == "playable"));
+    }
+
+    [Fact]
+    public async Task Fiche_UnePlaylistDeezer_ListeTousSesMuetsSansSolution_Pas_Seulement_CeuxDuTirage()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice);
+        _source.Reading = new PlaylistReading.Found(new PlaylistContent(
+            9876543210, "Road trip", 14, [.. Enumerable.Range(1, 12).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", null))],
+            Silent: [new PlaylistTrack(901, "Muet A", "Titre A", "Titre A", null), new PlaylistTrack(902, "Muet B", "Titre B", "Titre B", null)]));
+        var id = (await ListAsync()).Single().Id;
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
+
+        Assert.NotNull(detail.Silent);
+        Assert.Equal(["Muet A", "Muet B"], detail.Silent.Select(t => t.Artist));
+    }
+
+    [Fact]
+    public async Task Fiche_PlaylistDeezerIllisible_OuPlaylistFaiteALaMain_NAPasDeListeDeMuets_SiPiege16()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice);
+        _source.Reading = new PlaylistReading.Unavailable();
+        var id = (await ListAsync()).Single().Id;
+        Assert.Null((await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!.Silent);
+
+        var bob = await NewTesterAsync("Bob");
+        await CreateHandMadeAsync(bob, 7);
+        var handMadeId = (await ListAsync()).Single(p => p.Kind == "hand").Id;
+        var handMade = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{handMadeId}", Ct))!;
+        Assert.Null(handMade.Silent);
+        Assert.Null(handMade.OriginUrl);
+    }
+
+    [Fact]
+    public async Task Fiche_UnePlaylistDeezer_RendLeLienDeSaPlaylistChezDeezer()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice);
+        var id = (await ListAsync()).Single().Id;
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
+
+        Assert.Equal("https://www.deezer.com/playlist/9876543210", detail.OriginUrl);
+    }
+
+    [Theory]
+    [InlineData("https://open.spotify.com/playlist/abc?si=zz", "https://open.spotify.com/playlist/abc")]
+    [InlineData("http://open.spotify.com/playlist/abc", null)]
+    [InlineData("https://evil.example/playlist/abc", null)]
+    [InlineData(null, null)]
+    public void LienSpotify_N_EstRendu_QueSiIlMeneAOpenSpotify(string? reference, string? expected)
+    {
+        var row = new AdminPlaylistRow(1, Guid.NewGuid(), -5, "t", "spotify", DateTimeOffset.UnixEpoch, null, DateTimeOffset.UnixEpoch, 1, 0, 0, 0, null, null, 0, 0);
+
+        Assert.Equal(expected, GetAdminPlaylistEndpoint.OriginUrl(row, reference));
     }
 
     [Fact]

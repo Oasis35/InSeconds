@@ -23,6 +23,10 @@ const RELOAD_DELAY_MS = 6000;
       <dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
         <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.owner' | translate }}</dt>
         <dd data-testid="detail-owner">{{ d.playlist.creatorPseudo ?? '-' }} · {{ 'admin.playlists.kind.' + d.playlist.kind | translate }}</dd>
+        @if (d.originUrl) {
+          <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.origin' | translate }}</dt>
+          <dd><a [href]="d.originUrl" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--text-hi)" data-testid="detail-origin">{{ 'admin.playlists.detail.originLink' | translate }}</a></dd>
+        }
         <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.checked' | translate }}</dt>
         <dd data-testid="detail-checked" [style.color]="d.playlist.stale ? 'var(--color-warn)' : null">{{ d.playlist.checkedAt ? (d.playlist.checkedAt | date: 'dd/MM/yyyy HH:mm') : '-' }}</dd>
         <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.next' | translate }}</dt>
@@ -85,11 +89,29 @@ const RELOAD_DELAY_MS = 6000;
         </ul>
       </section>
 
+      @if (d.silent; as silent) {
+        <section class="flex flex-col gap-1">
+          <h3 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.playlists.detail.silentList' | translate: { count: silent.length } }}</h3>
+          @if (silent.length === 0) {
+            <p class="text-sm" style="color:var(--text-muted)" data-testid="detail-silent-none">{{ 'admin.playlists.detail.silentNone' | translate }}</p>
+          }
+          <ul class="flex flex-col" data-testid="detail-silent">
+            @for (track of silent; track $index) {
+              <li class="py-2 text-sm truncate" style="border-top:1px solid var(--border-subtle)">{{ track.artist }} · {{ track.title }}</li>
+            }
+          </ul>
+        </section>
+      }
+
       @if (d.pool.length > 0) {
         <section class="flex flex-col gap-1">
           <h3 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.playlists.detail.pool' | translate: { count: d.pool.length } }}</h3>
+          <button type="button" class="self-start min-h-11 px-3 rounded-(--radius-button) text-sm cursor-pointer" data-testid="detail-pool-silent-only" [attr.aria-pressed]="silentOnly()" (click)="silentOnly.set(!silentOnly())"
+            [style.border]="silentOnly() ? '1px solid var(--text-hi)' : '1px solid var(--border-neutral)'" [style.color]="silentOnly() ? 'var(--text-hi)' : 'var(--text-muted)'">
+            {{ 'admin.playlists.detail.silentOnly' | translate }}
+          </button>
           <ul class="flex flex-col" data-testid="detail-pool">
-            @for (track of d.pool; track $index) {
+            @for (track of poolShown(d.pool); track $index) {
               <li class="flex flex-col gap-0.5 py-2 text-sm" style="border-top:1px solid var(--border-subtle)">
                 <span class="flex items-center justify-between gap-2">
                   <span class="min-w-0 truncate">{{ track.artist }} · {{ track.title }}</span>
@@ -140,6 +162,11 @@ export class PlaylistDetailComponent {
   readonly runChosen = output<number | null>();
 
   private readonly playlistId = computed(() => this.detail()?.playlist.id ?? null);
+  /** Le filtre du pool : seulement les muets sans solution. */
+  protected readonly silentOnly = signal(false);
+  protected poolShown(pool: AdminPlaylistDetail['pool']): AdminPlaylistDetail['pool'] {
+    return this.silentOnly() ? pool.filter(t => t.state === 'silent') : pool;
+  }
   protected readonly tabs = ['tracks', 'history'] as const;
   protected readonly tab = signal<'tracks' | 'history'>('tracks');
 

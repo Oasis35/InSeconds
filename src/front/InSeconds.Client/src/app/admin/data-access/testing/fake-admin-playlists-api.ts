@@ -15,6 +15,8 @@ export function adminPlaylistDetail(overrides: Partial<AdminPlaylistDetail> = {}
     playlist: adminPlaylist(),
     tracks: [{ position: 1, artist: 'Daft Punk', title: 'One More Time', state: 'playable', substitution: null, silentNotedAt: null }],
     pool: [],
+    silent: null,
+    originUrl: null,
     ...overrides,
   };
 }
