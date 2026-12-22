@@ -116,9 +116,9 @@
     },
     "playlists": {
       "not_allowed": "La création de défis sur playlist n'est pas encore ouverte à ton compte.",
-      "invalid_playlist": "Colle le lien d'une playlist Deezer ou Spotify.",
+      "invalid_playlist": "On n'arrive pas à lire ce lien. Colle celui d'une playlist Deezer ou Spotify.",
       "playlist_not_found": "Playlist introuvable : vérifie qu'elle existe et qu'elle est publique.",
-      "not_enough_tracks": "Il faut au moins 5 morceaux jouables dans la playlist.",
+      "not_enough_tracks": "Il nous faut au moins 5 titres jouables dans cette playlist.",
       "limit_reached": "Tu as déjà le nombre maximum de défis sur playlist.",
       "challenge_not_found": "Ce défi n'existe pas ou n'existe plus.",
       "group_not_found": "Ce groupe n'existe pas ou tu n'en fais pas partie.",
@@ -127,7 +127,7 @@
       "invalid_answer": "Cette réponse ne correspond à aucun morceau du défi.",
       "refresh_too_soon": "Cette playlist vient d'être vérifiée, réessaie dans quelques minutes.",
       "refresh_busy": "La file de vérification est pleine, réessaie dans un instant.",
-      "deezer_unavailable": "Deezer ne répond pas pour le moment. Réessaie dans un instant.",
+      "deezer_unavailable": "Le service de musique ne répond pas pour l'instant. Réessaie dans un moment.",
       "session_not_found": "Cette partie n'existe plus.",
       "already_played": "Tu as déjà joué ce défi.",
       "already_answered": "Tu as déjà répondu à ce morceau.",
@@ -2109,10 +2109,9 @@
     "back": "Retour au jeu"
   },
   "playlists": {
+    "info": {"seen": "Titres déjà sortis dans tes défis : {{ seen }}. Les prochains tirages prennent d'abord les autres.", "allSeen": "Tous les titres sont déjà sortis. Les prochains tirages reprennent ceux sortis il y a le plus longtemps."},
     "mine": {
-      "sentSilentOne": "1 titre sauté chez tes amis",
-      "sentSilentOther": "{{count}} titres sautés chez tes amis",
-      "sentSilentHelp": "Des titres de ton dernier défi n'ont plus d'extrait. Que faire ?",
+      "infoHelp": "Où tu en es sur {{title}}",
       "edit": "Modifier la liste de {{title}}",
       "title": "Rejouer",
       "all": "Toutes",
@@ -2126,14 +2125,8 @@
       "gone": "Introuvable (supprimée ou privée)",
       "down": "Ne répond pas",
       "play": "Jouer {{title}}",
-      "seen": "{{ seen }} / {{ total }} vus",
-      "allSeen": "Tout vu",
       "fresh": { "one": "+1 nouveau titre", "other": "+{{ count }} nouveaux titres" },
-      "count": "{{ count }} titres",
-      "cappedHelp": "{{ count }} titres : seuls les {{ limit }} premiers sont lus. Pourquoi ?",
-      "playable": "{{ playable }} jouables sur {{ total }}",
-      "silentChip": "{{ count }} sans extrait",
-      "silentHelp": "{{ count }} titres sans extrait ne sont jamais tirés. Pourquoi ?"
+      "count": "{{ count }} titres"
     },
     "groupAlert": {
       "label": "Défi de groupe",
@@ -2198,7 +2191,7 @@
       "submit": "Jouer",
       "preparing": "{{ done }} / {{ total }}",
       "preparingLabel": "Recherche des titres jouables",
-      "submitting": "Lecture…",
+      "submitting": "On prépare…",
       "failed": "Le défi n'a pas pu être créé. Réessaie dans un instant.",
       "compose": "Ou compose-la à la main",
       "cancel": "Retour à l'accueil",
@@ -2252,8 +2245,8 @@
       "back": "Coller un lien plutôt"
     },
     "ready": {
+      "small": "Ta playlist est courte : tu retrouveras vite les mêmes titres.",
       "label": "Blind test maison",
-      "seen": "Morceaux vus : {{ seen }} sur {{ total }}",
       "share": "Envoyer à mes amis",
       "copied": "Lien copié.",
       "shareFailed": "Le lien n'a pas pu être copié.",
@@ -2314,10 +2307,7 @@
       "copied": "Résultat copié",
       "failed": "Le résultat n'a pas pu être copié.",
       "redrawFailed": "Le nouveau tirage n'a pas pu se faire. Réessaie dans un instant.",
-      "seen": "titres vus",
-      "record": "ton record",
-      "silentOne": "1 titre de ce défi n'avait plus d'extrait chez Deezer : il a été passé. Un nouveau tirage en prend un autre.",
-      "silentMany": "{{ count }} titres de ce défi n'avaient plus d'extrait chez Deezer : ils ont été passés. Un nouveau tirage en prend d'autres.",
+      "record": "Ton record :",
       "again": "Encore 5 morceaux"
     },
     "source": {
@@ -2332,24 +2322,9 @@
         "title": "Peu de morceaux retrouvés",
         "body": "{{ found }} morceaux sur {{ read }} existent chez Deezer. Tu retrouveras vite les mêmes."
       },
-      "sentSilent": {
-        "title": "Des titres sont sautés chez tes amis",
-        "bodyOne": "1 titre de ton dernier défi n'a plus d'extrait chez Deezer : tes amis le passent et jouent les autres. Un nouveau tirage en prend un autre.",
-        "bodyOther": "{{count}} titres de ton dernier défi n'ont plus d'extrait chez Deezer : tes amis les passent et jouent les autres. Un nouveau tirage en prend d'autres.",
-        "redraw": "Tirer 5 autres",
-        "edit": "Modifier la playlist"
-      },
-      "silent": {
-        "title": "Titres sans extrait",
-        "body": "{{ silent }} titres de cette playlist n'ont pas d'extrait de 30 secondes chez Deezer : ils ne sont jamais tirés. La playlist reste jouable avec les autres."
-      },
       "capped": {
         "title": "Playlist très longue",
         "body": "{{ announced }} titres, c'est beaucoup ! Seuls les {{ limit }} premiers sont lus, c'est voulu. Pour jouer avec toute la playlist, contacte-nous : contact@inseconds.cc"
-      },
-      "small": {
-        "title": "Petite playlist",
-        "body": "Seulement {{ count }} morceaux jouables. Tu retrouveras vite les mêmes."
       },
       "play": "Jouer quand même",
       "other": "Autre playlist",

@@ -118,20 +118,8 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           }
         }
         @if (canRedraw()) {
-          @if (silentCount() > 0) {
-            <p class="text-center text-sm leading-snug" style="color:var(--color-warn)" data-testid="play-silent">{{ (silentCount() === 1 ? 'playlists.end.silentOne' : 'playlists.end.silentMany') | translate: { count: silentCount() } }}</p>
-          }
-          @if (progress(); as p) {
-            <div class="flex flex-col gap-2 text-center" data-testid="play-progress">
-              <p class="text-sm leading-snug" style="color:var(--text-light)">
-                {{ title() }} : <b style="color:var(--text-hi)">{{ seenText() }}</b> {{ 'playlists.end.seen' | translate }}@if (recordText(); as record) { · {{ 'playlists.end.record' | translate }} <b style="color:var(--text-hi)" data-testid="play-record">{{ record }}</b> }
-              </p>
-              @if (seenPercent(); as percent) {
-                <span class="block h-1 w-full overflow-hidden rounded-full" style="background:var(--border-medium)" aria-hidden="true">
-                  <span class="block h-full rounded-full" style="background:var(--color-accent-3)" [style.width.%]="percent"></span>
-                </span>
-              }
-            </div>
+          @if (progress() && recordText(); as record) {
+            <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-progress">{{ 'playlists.end.record' | translate }} <b style="color:var(--text-hi)" data-testid="play-record">{{ record }}</b></p>
           }
           <button appButton type="button" variant="neutral" [block]="true" [disabled]="redrawing()" (click)="redraw.emit()" data-testid="play-redraw">
             {{ (redrawing() ? 'playlists.ready.redrawing' : progress() ? 'playlists.end.again' : 'playlists.ready.redraw') | translate }}
@@ -171,11 +159,9 @@ export class PlayEndComponent {
   readonly fastest = input<FastestFind | null>(null);
   /** Le joueur est le créateur : « Tirer 5 autres » lui est ouvert. */
   readonly canRedraw = input(false);
-  /** Combien de morceaux du défi n'avaient plus d'extrait et ont été passés (le créateur en est averti, jamais un ami). */
-  readonly silentCount = input(0);
   /** Un invité qui finit un défi qui n'est pas le sien : « Créer un compte pour garder tes parties » sous « Jouer le défi du jour ». */
   readonly accountNudge = input(false);
-  /** Où en est le créateur sur la playlist (morceaux vus, meilleur score avant cette partie) ; `null` pour un ami ou sans donnée. */
+  /** Où en est le créateur sur la playlist (son meilleur score avant cette partie) ; `null` pour un ami ou sans donnée. */
   readonly progress = input<PlaylistProgress | null>(null);
   /** Le score de cette partie compte pour le record : une partie finie, pas une partie abandonnée (le serveur ne retient que les parties terminées). */
   readonly countsForRecord = input(true);
@@ -217,18 +203,6 @@ export class PlayEndComponent {
     return Array.from({ length: shown }, (_, i) => (i === mine ? 'me' : 'other'));
   });
   private readonly numbers = computed(() => new Intl.NumberFormat(this.lang() === 'en' ? 'en-GB' : 'fr-FR'));
-  /** « 50 / 87 » quand la taille de la playlist est connue, sinon « 50 ». */
-  protected readonly seenText = computed(() => {
-    const p = this.progress();
-    if (!p) return '';
-    return p.playableTracks && p.playableTracks > 0
-      ? `${this.numbers().format(Math.min(p.seenTracks, p.playableTracks))} / ${this.numbers().format(p.playableTracks)}`
-      : this.numbers().format(p.seenTracks);
-  });
-  protected readonly seenPercent = computed(() => {
-    const p = this.progress();
-    return p?.playableTracks && p.playableTracks > 0 && p.seenTracks > 0 ? Math.min(100, Math.round((p.seenTracks / p.playableTracks) * 100)) : null;
-  });
   /** Le record du créateur sur cette playlist : le plus grand de ses parties d'avant et de celle qu'il vient de faire ; vide tant qu'il n'a rien marqué. */
   protected readonly recordText = computed(() => {
     const best = Math.max(this.progress()?.previousBest ?? 0, this.countsForRecord() ? this.score() : 0);

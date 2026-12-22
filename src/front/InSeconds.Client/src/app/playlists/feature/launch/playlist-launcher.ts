@@ -15,11 +15,11 @@ export type LaunchResult =
   | { readonly kind: 'error' };
 
 /**
- * Un défi qui mérite un coup d'œil avant de jouer : un avertissement (petite playlist, peu de morceaux retrouvés, très longue), ou une playlist Spotify, dont
+ * Un défi qui mérite un coup d'œil avant de jouer : un avertissement (peu de morceaux retrouvés, très longue), une petite playlist, ou une playlist Spotify, dont
  * le bilan « N / M retrouvés » et les morceaux perdus (à retrouver à la main) se lisent sur l'écran du défi prêt. Une playlist Deezer sans réserve ouvre le jeu tout de suite.
  */
 function needsReview(challenge: CreatedChallenge): boolean {
-  return playWarning(challenge) !== null || challenge.sourceTracks !== null;
+  return playWarning(challenge) !== null || challenge.smallPlaylist || challenge.sourceTracks !== null;
 }
 
 /** Combien de tours de recherche au plus avant de créer quand même (la recherche continue en arrière-plan), et combien de tours sans progrès on tolère. */

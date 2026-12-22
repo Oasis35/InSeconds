@@ -10,7 +10,7 @@ import { GroupAlert } from '../../domain/group-alert';
 import { MyPlaylist } from '../../domain/my-playlists';
 import { MyPlaylistsComponent } from './my-playlists.component';
 
-const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n), announcedTracks: null, truncatedAt: null, gone: false });
+const make = (n: number): MyPlaylist => ({ code: `C${n}`, title: `Playlist ${n}`, coverUrl: null, kind: 'deezer', lastActivityAt: new Date(2026, 10, 30 - n), announcedTracks: null, gone: false });
 const many = (count: number) => Array.from({ length: count }, (_, i) => make(i + 1));
 
 describe('MyPlaylistsComponent', () => {
@@ -19,7 +19,6 @@ describe('MyPlaylistsComponent', () => {
   let opened: unknown[];
   let sheets: unknown[];
   let answer: boolean | undefined;
-  let sheetAnswer: string | undefined;
 
   function render(playlists: MyPlaylist[], alerts: GroupAlert[] = [], initialTab: 'playlists' | 'groups' = 'playlists', seen: string | null = null) {
     api = new FakePlaylistsApi();
@@ -28,8 +27,7 @@ describe('MyPlaylistsComponent', () => {
     opened = [];
     sheets = [];
     answer = true;
-    sheetAnswer = undefined;
-    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(sheetAnswer) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: ModalService, useValue: { open: (_c: unknown, options: { data: unknown }) => { opened.push(options.data); return { closed: of(answer) }; }, openSheet: (_c: unknown, options: { data: unknown }) => { sheets.push(options.data); return { closed: of(undefined) }; } } }, provideRouter([]), provideFakePlaylistsApi(api), { provide: StoragePort, useValue: storage }] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(MyPlaylistsComponent);
     fixture.componentRef.setInput('playlists', playlists);
@@ -51,12 +49,28 @@ describe('MyPlaylistsComponent', () => {
     expect(el.querySelector<HTMLButtonElement>('[data-testid="row-play"]')!.disabled).toBe(true);
   });
 
-  it('la pastille ⚠ d\'une playlist plus longue que le plafond ouvre l\'explication avec ses deux nombres', async () => {
-    const { click } = render([{ ...make(1), announcedTracks: 1500, truncatedAt: 1200 }]);
+  it('le « i » ouvre le panneau avec le nombre de titres déjà joués', async () => {
+    const { click } = render([{ ...make(1), announcedTracks: 1500, seenTracks: 1200 }]);
 
-    await click('row-capped');
+    await click('row-info');
 
-    expect(sheets).toEqual([{ announced: new Intl.NumberFormat('fr-FR').format(1500), limit: new Intl.NumberFormat('fr-FR').format(1200) }]);
+    expect(sheets).toEqual([{ title: 'Playlist 1', seen: new Intl.NumberFormat('fr-FR').format(1200), all: false }]);
+  });
+
+  it('le « i » dit « tout joué » quand tous les titres sont sortis', async () => {
+    const { click } = render([{ ...make(1), announcedTracks: 12, seenTracks: 12 }]);
+
+    await click('row-info');
+
+    expect(sheets).toEqual([{ title: 'Playlist 1', seen: '12', all: true }]);
+  });
+
+  it('« tout joué » se juge sur les titres jouables, pas sur ceux que la playlist annonce', async () => {
+    const { click } = render([{ ...make(1), announcedTracks: 30, currentPlayableTracks: 24, seenTracks: 24 }]);
+
+    await click('row-info');
+
+    expect(sheets).toEqual([{ title: 'Playlist 1', seen: '24', all: true }]);
   });
 
   it('le crayon n\'apparaît que sur une playlist faite à la main et ouvre son écran d\'édition', async () => {
@@ -68,34 +82,6 @@ describe('MyPlaylistsComponent', () => {
     pencils[0].click();
     await settle();
 
-    expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
-  });
-
-  it('la pastille des titres sautés ouvre le panneau, et « Tirer 5 autres » relance un tirage', async () => {
-    const [playlist] = many(1);
-    const { el, settle } = render([{ ...playlist, sentSilentTracks: 2 }]);
-    sheetAnswer = 'redraw';
-
-    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
-    await settle();
-
-    expect(sheets).toEqual([{ count: 2, hand: false }]);
-    expect(api.calls).toEqual(['redraw:C1']);
-  });
-
-  it('« Modifier la playlist » ouvre l\'édition d\'une playlist à la main ; fermer le panneau sans choisir ne fait rien', async () => {
-    const [playlist] = many(1);
-    const { el, settle, navigate } = render([{ ...playlist, kind: 'hand', code: 'HAND1', sentSilentTracks: 1 }]);
-
-    sheetAnswer = undefined;
-    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
-    await settle();
-    expect(navigate).not.toHaveBeenCalled();
-    expect(api.calls).toEqual([]);
-
-    sheetAnswer = 'edit';
-    el.querySelector<HTMLElement>('[data-testid="row-sent-silent"]')!.click();
-    await settle();
     expect(navigate).toHaveBeenCalledWith(['/playlists', 'HAND1', 'edit']);
   });
 
