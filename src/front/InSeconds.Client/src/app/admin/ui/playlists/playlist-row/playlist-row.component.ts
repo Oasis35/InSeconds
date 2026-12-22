@@ -6,8 +6,8 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
 /**
  * Une playlist déposée dans la liste de l'écran Playlists de l'admin : le titre, l'origine, le déposant, les compteurs (jouables, muets sans solution, remplacés),
  * le nombre de parties et la dernière vérification. La choisir ouvre sa fiche (rendue par la page). Une seule mise en page qui s'adapte à la largeur de la liste (et non de l'écran, la fiche ouverte la rétrécit) : empilée
- * à l'étroit, en colonnes alignées sur celles de l'en-tête de la page au large. Un muet sans solution ou une playlist disparue se lit en rouge, une vérification
- * ancienne en jaune. Jamais le code du lien.
+ * à l'étroit, en colonnes alignées sur celles de l'en-tête de la page au large. Un muet sans solution ou une playlist disparue se lit en rouge (en gris tant qu'une version
+ * jouable est cherchée), une vérification ancienne en jaune. Jamais le code du lien.
  */
 @Component({
   selector: 'li[appPlaylistRow]',
@@ -33,7 +33,8 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
       </div>
       <p class="text-xs pb-1 @4xl:hidden" style="color:var(--text-muted)">
         @if (playlist().playable !== null) { {{ 'admin.playlists.playableCount' | translate: { count: playlist().playable } }} }
-        @if ((playlist().silent ?? 0) > 0) { · <b style="color:var(--color-fail)">{{ 'admin.playlists.silentCount' | translate: { count: playlist().silent } }}</b> }
+        @if (searchingSilent()) { · <span data-testid="admin-playlist-searching">{{ 'admin.playlists.silentSearching' | translate: { count: playlist().silent } }}</span> }
+        @else if ((playlist().silent ?? 0) > 0) { · <b style="color:var(--color-fail)">{{ 'admin.playlists.silentCount' | translate: { count: playlist().silent } }}</b> }
         @if (playlist().replaced > 0) { · {{ 'admin.playlists.replacedCount' | translate: { count: playlist().replaced } }} }
         · {{ 'admin.playlists.gamesCount' | translate: { count: playlist().sessions } }}
       </p>
@@ -45,7 +46,8 @@ import { AdminPlaylist } from '../../../domain/admin-playlist';
     <span class="hidden @4xl:block truncate" style="color:var(--text-muted)" data-testid="admin-playlist-owner">{{ playlist().creatorPseudo ?? '-' }}</span>
     <span class="hidden @4xl:block tabular-nums" style="color:var(--text-hi)" data-testid="admin-playlist-counts">
       {{ playlist().playable ?? '-' }}
-      @if ((playlist().silent ?? 0) > 0) { <b style="color:var(--color-fail)">/ {{ playlist().silent }}</b> } @else { <span style="color:var(--text-muted)">/ 0</span> }
+      @if (searchingSilent()) { <span style="color:var(--text-muted)" [title]="'admin.playlists.silentSearching' | translate: { count: playlist().silent }">/ {{ playlist().silent }}…</span> }
+      @else if ((playlist().silent ?? 0) > 0) { <b style="color:var(--color-fail)">/ {{ playlist().silent }}</b> } @else { <span style="color:var(--text-muted)">/ 0</span> }
       @if (playlist().gone) { <span class="ml-1 font-semibold" style="color:var(--color-fail)">{{ 'admin.playlists.gone' | translate }}</span> }
     </span>
     <span class="hidden @4xl:block text-right tabular-nums" style="color:var(--text-hi)" data-testid="admin-playlist-games">{{ playlist().sessions }}</span>
@@ -60,6 +62,11 @@ export class PlaylistRowComponent {
   readonly open = input(false);
   /** Un clic sur la ligne ou sur le titre : ouvrir la fiche. */
   readonly opened = output();
+
+  /** Des muets dont on cherche encore une version jouable : un nombre provisoire, en gris. */
+  protected searchingSilent(): boolean {
+    return this.playlist().searching && (this.playlist().silent ?? 0) > 0;
+  }
 
   protected kindKey(): string {
     return `admin.playlists.kind.${this.playlist().kind}`;

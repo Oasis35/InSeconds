@@ -43,6 +43,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 | `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player` |
 | `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait) |
 | `ITrackSubstitutions` | Catalogue | `TrackSubstitutions` | Playlists (le pool stocké, l'écran de l'admin, les titres indisponibles) |
+| `IPlaylistSearchListener` | Catalogue | `PlaylistCountsAfterSearch` **dans Playlists** (recompte les jouables et les muets) | Catalogue, à la fin de la recherche en arrière-plan des versions jouables d'une playlist Deezer (`ResolveSubstitutionsHandler`) |
 | `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
 | `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau) |
 | `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, ajouté au conteneur (un futur mode ajoute le sien) | Catalogue, par `ITrackPoolUsage` |
@@ -57,7 +58,7 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 
 Exemple : `IPlayerSessions.GetStatusAsync` renvoie un `DeviceSessionStatus(IsActive, IsAdmin, LastSeenAt, Permissions)`. L'authentification n'a pas besoin de savoir qu'il existe une table `players.device_sessions`, une colonne `revoked_at` ou une suppression du joueur : elle reçoit juste « actif ou pas ». Si Players change ses tables, l'authentification ne bouge pas.
 
-`ITrackUsage` montre l'inversion : Catalogue a besoin de savoir si un morceau a déjà servi, mais l'usage se calcule sur les tables des modes (`daily.challenge_tracks`, et les parties de chaque futur mode). Catalogue déclare le port dans ses propres `Contracts`, chaque mode l'implémente, et `ITrackPoolUsage` les réunit : Catalogue ne connaît aucun mode. Un consommateur n'injecte jamais `ITrackUsage` seul (il recevrait celui du dernier mode enregistré). `IPlayerDataContributor` et `IMemberScoreSource` suivent le même schéma.
+`ITrackUsage` montre l'inversion : Catalogue a besoin de savoir si un morceau a déjà servi, mais l'usage se calcule sur les tables des modes (`daily.challenge_tracks`, et les parties de chaque futur mode). Catalogue déclare le port dans ses propres `Contracts`, chaque mode l'implémente, et `ITrackPoolUsage` les réunit : Catalogue ne connaît aucun mode. Un consommateur n'injecte jamais `ITrackUsage` seul (il recevrait celui du dernier mode enregistré). `IPlayerDataContributor`, `IMemberScoreSource` et `IPlaylistSearchListener` suivent le même schéma.
 
 ## 4. Comment la règle est vérifiée
 

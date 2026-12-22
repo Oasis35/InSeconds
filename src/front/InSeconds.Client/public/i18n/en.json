@@ -883,6 +883,7 @@
       "gamesCount": "Games: {{ count }}",
       "playableCount": "{{ count }} playable",
       "silentCount": "{{ count }} silent without a fix",
+      "silentSearching": "{{ count }} silent, search in progress",
       "replacedCount": "{{ count }} replaced",
       "checkedAt": "Checked on {{ date }}",
       "neverChecked": "Never checked",
@@ -925,6 +926,24 @@
         "playable": "playable",
         "silent": "silent",
         "replaced": "replaced"
+      },
+      "sync": {
+        "title": "Silent tracks sync",
+        "state": {
+          "running": "In progress",
+          "done": "Done",
+          "unavailable": "Stopped",
+          "stalled": "Stopped",
+          "idle": "Not running"
+        },
+        "counts": "{{ replaced }} replaced · {{ without }} without a fix · {{ left }} left",
+        "note": {
+          "running": "Started {{ ago }}. This page refreshes itself.",
+          "done": "Last track handled on {{ date }}.",
+          "unavailable": "Deezer stopped answering: halted on {{ date }}. “Refresh” relaunches it.",
+          "stalled": "No track handled since {{ date }}. “Refresh” relaunches it.",
+          "idle": "No search running. “Refresh” starts it."
+        }
       },
       "history": {
         "empty": "No change since the first check.",

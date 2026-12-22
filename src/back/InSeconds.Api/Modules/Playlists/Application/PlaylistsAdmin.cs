@@ -24,10 +24,11 @@ namespace InSeconds.Api.Modules.Playlists.Application;
 /// <param name="NextCheckAt">La prochaine vérification prévue de la source ; <c>null</c> pour une playlist faite à la main.</param>
 /// <param name="Gone">Le service d'origine ne trouve plus la playlist.</param>
 /// <param name="Stale">La dernière vérification de la source date de plus de 24 h : rien ne la relit hors des visites de son créateur, ce n'est donc qu'une information.</param>
-/// <param name="Problem">Au moins un muet sans solution, ou une playlist disparue.</param>
+/// <param name="Searching">Une version jouable de ses muets est en train d'être cherchée en arrière-plan : <paramref name="Silent"/> va encore baisser.</param>
+/// <param name="Problem">Au moins un muet sans solution une fois la recherche finie, ou une playlist disparue.</param>
 public sealed record AdminPlaylistResponse(
     int Id, string Title, string Kind, string? CreatorPseudo, DateTimeOffset CreatedAt, DateTimeOffset? LastPlayedAt, DateTimeOffset LastActivityAt, int Challenges, int Sessions, int Finished, int Abandoned,
-    int? Announced, int? Playable, int? Silent, int Replaced, int SentSilent, DateTimeOffset? CheckedAt, DateTimeOffset? NextCheckAt, bool Gone, bool Stale, bool Problem);
+    int? Announced, int? Playable, int? Silent, int Replaced, int SentSilent, DateTimeOffset? CheckedAt, DateTimeOffset? NextCheckAt, bool Gone, bool Stale, bool Searching, bool Problem);
 
 public sealed record AdminPlaylistsResponse(IReadOnlyList<AdminPlaylistResponse> Playlists);
 
@@ -45,13 +46,54 @@ public sealed record AdminSilentTrackResponse(string Artist, string Title);
 
 /// <param name="Silent">Tous les morceaux muets sans solution de la playlist (pas seulement ceux du dernier tirage) : chez Deezer, ceux que la liste en cache donne sans extrait ; chez Spotify, les morceaux perdus pas encore retrouvés à la main puis les muets du pool ; à la main, les muets du pool. <c>null</c> quand la liste d'une playlist Deezer ou Spotify n'est pas en cache (la fiche ne la demande jamais au service : « Actualiser » la relit).</param>
 /// <param name="OriginUrl">Le lien public de la playlist d'origine (Deezer ou Spotify) ; <c>null</c> pour une playlist faite à la main, qui n'existe que chez nous.</param>
+/// <param name="Search">Où en est la recherche des versions jouables de ses muets ; <c>null</c> sans muet, pour une playlist Spotify, ou quand la liste d'une playlist Deezer n'est pas en cache.</param>
 public sealed record AdminPlaylistDetailResponse(
     AdminPlaylistResponse Playlist, IReadOnlyList<AdminChallengeTrackResponse> Tracks, IReadOnlyList<AdminPoolTrackResponse> Pool, IReadOnlyList<AdminSilentTrackResponse>? Silent,
-    string? OriginUrl);
+    string? OriginUrl, AdminSilentSearchResponse? Search);
+
+/// <param name="Replaced">Les muets qui ont une version jouable.</param>
+/// <param name="WithoutVersion">Les muets sans solution (cherchés sans succès, ou refusés).</param>
+/// <param name="Left">Les muets encore à chercher.</param>
+/// <param name="State"><c>running</c>, <c>done</c>, <c>unavailable</c> (Deezer n'a pas répondu, la recherche s'est arrêtée), <c>stalled</c> (la file n'avance plus) ou <c>idle</c> (rien en cours, « Actualiser » la lance).</param>
+/// <param name="Since">En cours : son début ; arrêtée : son arrêt ; finie : le dernier titre traité ; <c>null</c> si inconnu.</param>
+public sealed record AdminSilentSearchResponse(int Replaced, int WithoutVersion, int Left, string State, DateTimeOffset? Since);
 
 public sealed record AdminPlaylistsLoaded(
     IReadOnlyList<AdminPlaylistRow> Rows, IReadOnlyDictionary<long, PlaylistSourceInfo> Infos, IReadOnlyDictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot> Pools,
-    IReadOnlyDictionary<long, SubstitutionInfo> Applied);
+    IReadOnlyDictionary<long, SubstitutionInfo> Applied, SubstitutionsInProgress InProgress);
+
+/// <summary>La recherche des versions jouables d'une playlist, vue de l'admin (lecture seule : rien n'est demandé à Deezer).</summary>
+internal static class AdminSilentSearch
+{
+    /// <summary>
+    /// Les muets d'une playlist Deezer sont ceux de sa liste en cache, ceux d'une playlist faite à la main sont ceux de son pool. <c>null</c> : aucun muet, liste inconnue, ou playlist
+    /// Spotify (ses muets sont surtout des morceaux jamais retrouvés chez Deezer, donc sans identifiant : aucune version n'est cherchée pour eux, le décompte ne serait pas celui de la fiche).
+    /// </summary>
+    public static async Task<SubstitutionSearch?> ReadAsync(AdminPlaylistDetail detail, PlaylistContent? content, ITrackSubstitutions substitutions, CancellationToken ct)
+    {
+        IReadOnlyList<long> silent = detail.Row.Kind switch
+        {
+            "deezer" => content?.SilentOriginals ?? [],
+            "hand" => [.. detail.Pool.Where(p => p.State == PreviewState.Silent).Select(p => p.DeezerTrackId)],
+            _ => [],
+        };
+        return silent.Count == 0 ? null : await substitutions.PeekSearchAsync(silent, ct);
+    }
+
+    /// <summary>Il reste des titres à chercher et rien ne les cherche : « Actualiser » n'attend pas la pause ordinaire.</summary>
+    public static bool IsStopped(SubstitutionSearch? search) => search is { Left: > 0, State: not SubstitutionSearchState.Running };
+
+    public static AdminSilentSearchResponse? ToResponse(SubstitutionSearch? search) => search is null
+        ? null
+        : new AdminSilentSearchResponse(search.Replaced, search.WithoutVersion, search.Left, search.State switch
+        {
+            SubstitutionSearchState.Running => "running",
+            SubstitutionSearchState.Done => "done",
+            SubstitutionSearchState.Unavailable => "unavailable",
+            SubstitutionSearchState.Stalled => "stalled",
+            _ => "idle",
+        }, search.Since);
+}
 
 internal static class AdminPlaylistsSteps
 {
@@ -65,7 +107,7 @@ internal static class AdminPlaylistsSteps
         var infos = await sources.FindAsync([.. rows.Where(r => r.Kind is "deezer" or "spotify").Select(r => r.PlaylistId).Distinct()], ct);
         // Les muets d'un pool qui ont une version jouable n'en sont plus : la même lecture de la table que « Tes playlists », mais **sans rien écrire** (PeekAsync : pas de date de lecture touchée).
         var applied = await substitutions.PeekAsync([.. pools.Values.SelectMany(p => p.Members.Silent).Distinct()], ct);
-        return new AdminPlaylistsLoaded(rows, infos, pools, applied);
+        return new AdminPlaylistsLoaded(rows, infos, pools, applied, substitutions.InProgress());
     }
 
     public static AdminPlaylistResponse ToResponse(AdminPlaylistRow row, AdminPlaylistsLoaded loaded, IReadOnlyDictionary<Guid, string> pseudos, DateTimeOffset now)
@@ -79,9 +121,11 @@ internal static class AdminPlaylistsSteps
 
         var checkedAt = info?.CheckedAt ?? snapshot?.LastCheckedAt;
         var gone = info?.Gone ?? false;
+        var searching = row.Kind == "deezer" ? loaded.InProgress.DeezerPlaylists.Contains(row.PlaylistId) : snapshot?.Members.Silent.Any(loaded.InProgress.Titles.Contains) ?? false;
         return new AdminPlaylistResponse(
             row.ChallengeId, row.Title, row.Kind, pseudos.GetValueOrDefault(row.CreatorId), row.CreatedAt, row.LastPlayedAt, row.LastActivityAt, row.Challenges, row.Sessions, row.Finished, row.Abandoned,
-            announced, playable, silent, row.Replaced, row.SentSilent, checkedAt, info?.NextCheckAt, gone, PlaylistHealth.IsStale(info, now), PlaylistHealth.IsProblem(gone, silent));
+            announced, playable, silent, row.Replaced, row.SentSilent, checkedAt, info?.NextCheckAt, gone, PlaylistHealth.IsStale(info, now), searching,
+            PlaylistHealth.IsProblem(gone, silent, searching));
     }
 }
 
@@ -108,7 +152,7 @@ public static class GetAdminPlaylistEndpoint
 {
     /// <param name="OriginReference">L'origine gardée par le défi (le lien Spotify) ; <c>null</c> pour une playlist Deezer ou faite à la main.</param>
     /// <param name="Silent">Les muets sans solution ; <c>null</c> si la liste de la playlist n'est pas en cache.</param>
-    public sealed record Loaded(AdminPlaylistDetail? Detail, AdminPlaylistsLoaded? Context, string? OriginReference = null, IReadOnlyList<AdminSilentTrackResponse>? Silent = null);
+    public sealed record Loaded(AdminPlaylistDetail? Detail, AdminPlaylistsLoaded? Context, string? OriginReference = null, IReadOnlyList<AdminSilentTrackResponse>? Silent = null, SubstitutionSearch? Search = null);
 
     public static async Task<Loaded> LoadAsync(
         int id, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistSource source, IChallengeStore challenges, PlaylistsRules rules,
@@ -129,7 +173,8 @@ public static class GetAdminPlaylistEndpoint
         var origin = (await challenges.PlaylistsOfCreatorAsync(detail.Row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == detail.Row.PlaylistId)?.OriginReference;
         // Ouvrir une fiche n'appelle ni Deezer ni Spotify et n'écrit rien : seulement ce que le cache garde de la liste.
         var content = detail.Row.Kind == "hand" ? null : await source.PeekAsync(detail.Row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct);
-        return new Loaded(detail, WithCountsOf(content, context), origin, SilentTracks(detail, content, context.Applied));
+        return new Loaded(
+            detail, WithCountsOf(content, context), origin, SilentTracks(detail, content, context.Applied), await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct));
     }
 
     /// <summary>Les compteurs de la fiche suivent la liste qu'elle montre : ceux de la dernière vérification peuvent dater d'une autre lecture. Sans liste, ils restent.</summary>
@@ -156,7 +201,11 @@ public static class GetAdminPlaylistEndpoint
         var summary = AdminPlaylistsSteps.ToResponse(detail.Row, loaded.Context!, pseudos, time.GetUtcNow());
         // Quand la liste est connue, « Muets » et « En problème » en découlent : le chiffre est toujours celui de l'onglet.
         if (loaded.Silent is { } known)
-            summary = summary with { Silent = known.Count, Problem = PlaylistHealth.IsProblem(summary.Gone, known.Count) };
+            summary = summary with { Silent = known.Count };
+        // L'état de la carte et celui de la ligne sont le même, calculé sur les titres de la fiche.
+        if (loaded.Search is { } search)
+            summary = summary with { Searching = search.State == SubstitutionSearchState.Running };
+        summary = summary with { Problem = PlaylistHealth.IsProblem(summary.Gone, summary.Silent, summary.Searching) };
         var applied = loaded.Context!.Applied;
 
         var tracks = detail.Tracks.Select(t => new AdminChallengeTrackResponse(
@@ -167,7 +216,7 @@ public static class GetAdminPlaylistEndpoint
             var state = replacement is not null ? "replaced" : p.State switch { PreviewState.Playable => "playable", PreviewState.Silent => "silent", _ => "unknown" };
             return new AdminPoolTrackResponse(p.Artist, p.Title, state, p.AddedAt, p.CheckedAt, replacement?.ReplacementArtist, replacement?.ReplacementTitle, KindName(replacement?.Kind));
         }).ToList();
-        return new AdminPlaylistDetailResponse(summary, tracks, pool, loaded.Silent, OriginUrl(detail.Row, loaded.OriginReference));
+        return new AdminPlaylistDetailResponse(summary, tracks, pool, loaded.Silent, OriginUrl(detail.Row, loaded.OriginReference), AdminSilentSearch.ToResponse(loaded.Search));
     }
 
     /// <summary>
@@ -199,17 +248,23 @@ public static class RefreshAdminPlaylistEndpoint
     /// <summary>La pause entre deux relances d'une même playlist : la dernière vérification **aboutie** (une source qui n'a pas répondu ne compte pas) doit dater de plus que cela.</summary>
     public static readonly TimeSpan MinInterval = TimeSpan.FromMinutes(5);
 
+    /// <summary>La même pause quand la recherche des versions jouables s'est arrêtée avant la fin : la relancer n'attend pas cinq minutes.</summary>
+    public static readonly TimeSpan StoppedSearchInterval = TimeSpan.FromSeconds(30);
+
     public static async Task<AdminRefreshLoaded> LoadAsync(
-        int id, IPlaylistAdminQueries queries, IChallengeStore challenges, IPlaylistSourceStore sources, IPoolAdditionStore pool, PlaylistsRules rules, PlaylistRefreshBacklog backlog,
-        TimeProvider time, CancellationToken ct)
+        int id, IPlaylistAdminQueries queries, IChallengeStore challenges, IPlaylistSourceStore sources, IPoolAdditionStore pool, IPlaylistSource source, ITrackSubstitutions substitutions,
+        PlaylistsRules rules, PlaylistRefreshBacklog backlog, TimeProvider time, CancellationToken ct)
     {
         var detail = await queries.FindAsync(id, ct);
         if (detail is null)
             return new AdminRefreshLoaded(AdminRefreshOutcome.NotFound, []);
         var row = detail.Row;
         var now = time.GetUtcNow();
-        var notAfter = now - MinInterval;
         var origin = (await challenges.PlaylistsOfCreatorAsync(row.CreatorId, ct)).FirstOrDefault(r => r.PlaylistId == row.PlaylistId)?.OriginReference;
+
+        var content = row.Kind == "deezer" ? await source.PeekAsync(row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct) : null;
+        var stopped = AdminSilentSearch.IsStopped(await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct));
+        var notAfter = now - (stopped ? StoppedSearchInterval : MinInterval);
 
         var wantsSource = row.Kind is "deezer" or "spotify";
         var wantsPool = row.Kind is "hand" or "spotify";
@@ -270,8 +325,9 @@ public static class RefreshAdminPlaylistEndpoint
 
     /// <summary>
     /// <c>POST /api/admin/playlists/{id}/refresh</c> : relance, sans attendre sa prochaine échéance, la vérification de cette seule playlist (sa source Deezer ou Spotify, et
-    /// les extraits de son pool s'il en a un). Ne change rien d'autre : les remplacements ne se pilotent pas. Mise en file, le résultat se voit à la relecture de la fiche. 404
-    /// <c>playlists.challenge_not_found</c>, 429 <c>playlists.refresh_too_soon</c> (vérifiée il y a moins de 5 minutes), 503 <c>playlists.refresh_busy</c> (file pleine).
+    /// les extraits de son pool s'il en a un) ; ses muets pas encore cherchés repartent en file. Ne change rien d'autre : les remplacements ne se pilotent pas. Mise en file, le
+    /// résultat se voit à la relecture de la fiche. 404 <c>playlists.challenge_not_found</c>, 429 <c>playlists.refresh_too_soon</c> (vérifiée il y a moins de 5 minutes, ou de 30
+    /// secondes quand la recherche des muets s'est arrêtée avant la fin), 503 <c>playlists.refresh_busy</c> (file pleine).
     /// </summary>
     [WolverinePost("/api/admin/playlists/{id}/refresh", OperationId = "refreshAdminPlaylist")]
     [EmptyResponse]

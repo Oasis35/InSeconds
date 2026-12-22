@@ -145,9 +145,11 @@ public sealed record TrackSubstitution(long OriginalDeezerTrackId, SubstitutionK
 /// <param name="Silent">Les morceaux que Deezer annonce sans extrait (muets), sans doublon : jamais tirés, mais comptés (« N jouables sur M »). <c>null</c> quand la source ne les distingue pas (playlist convertie, faite à la main).</param>
 /// <param name="Pending">Les titres muets d'une playlist Deezer dont on cherche encore une version jouable (leur recherche est en file), sans ceux déjà cherchés sans succès ou refusés : de quoi les chercher tout de suite quand il n'y a pas assez de titres jouables ; <c>null</c> sinon.</param>
 /// <param name="Partial">Une conversion où Deezer n'a pas répondu à quelques recherches : elle se joue, mais ses comptes et ses perdus ne concluent rien (piège 16) et elle n'est pas gardée.</param>
+/// <param name="SilentOriginals">Les identifiants de tous les titres que Deezer donne sans extrait, ceux qui ont une version jouable compris (<paramref name="Silent"/> ne les a plus) : de quoi suivre leur recherche (<see cref="ITrackSubstitutions.PeekSearchAsync"/>) ; <c>null</c> quand la source ne les distingue pas.</param>
 public sealed record PlaylistContent(
     long PlaylistId, string Title, int AnnouncedTrackCount, IReadOnlyList<PlaylistTrack> Tracks, string? CoverUrl = null, PlaylistOrigin? Origin = null,
-    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null, IReadOnlyList<SubstitutionRequest>? Pending = null, bool Partial = false)
+    int? SourceTracks = null, IReadOnlyList<LostTrack>? LostTracks = null, string? Checksum = null, IReadOnlyList<PlaylistTrack>? Silent = null, IReadOnlyList<SubstitutionRequest>? Pending = null,
+    IReadOnlyList<long>? SilentOriginals = null, bool Partial = false)
 {
     /// <summary>Le nombre de morceaux qu'un service converti (Spotify) rend au plus pour une playlist : une playlist qui en rend autant en a sans doute davantage, qu'on ne peut pas lire.</summary>
     public const int ConversionTrackLimit = 100;
