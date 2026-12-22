@@ -900,6 +900,7 @@
       "ownerPlaylists": { "one": "{{ count }} playlist", "other": "{{ count }} playlists" },
       "ownerProblems": { "one": "{{ count }} with problems", "other": "{{ count }} with problems" },
       "gone": "Gone",
+      "gamesCount": "Games: {{ count }}",
       "playableCount": "{{ count }} playable",
       "silentCount": "{{ count }} silent without a fix",
       "replacedCount": "{{ count }} replaced",

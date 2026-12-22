@@ -28,6 +28,11 @@ describe('PlaylistRowComponent', () => {
     expect(text('admin-playlist-checked')).toContain('20/12 09:00');
   });
 
+  it('empilée, la ligne dit aussi le nombre de parties', () => {
+    const { row } = mount(adminPlaylist({ sessions: 7 }));
+    expect(row.textContent).toContain('admin.playlists.gamesCount');
+  });
+
   it('une playlist disparue le dit, un déposant introuvable donne un trait', () => {
     const { row, text } = mount(adminPlaylist({ gone: true, creatorPseudo: null, playable: null, silent: null }));
     expect(row.querySelector('[data-testid="admin-playlist-gone"]')).not.toBeNull();

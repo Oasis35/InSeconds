@@ -26,7 +26,7 @@ import { injectDetailParam } from '../detail/detail-param';
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
     <section class="flex flex-col gap-4 w-full max-w-2xl lg:max-w-none" [style.padding-right]="wide() && selected() ? '27rem' : null" data-testid="admin-playlists-page">
-      <div class="rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
+      <div class="@container rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
           <h2 class="text-sm font-semibold" style="color:var(--text-muted)">
             {{ 'admin.playlists.title' | translate }}
@@ -81,7 +81,7 @@ import { injectDetailParam } from '../detail/detail-param';
         } @else if (store.filtered().length === 0) {
           <app-admin-empty-state messageKey="admin.playlists.noMatch" actionKey="admin.common.clearFilters" (action)="store.clearFilters()" />
         } @else {
-          <div class="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_5.5rem_minmax(0,1fr)_minmax(0,11rem)_4rem_9rem] gap-3 px-4 py-2.5 text-xs"
+          <div class="hidden @4xl:grid @4xl:grid-cols-[minmax(0,2fr)_5.5rem_minmax(0,1fr)_minmax(0,11rem)_4rem_9rem] gap-3 px-4 py-2.5 text-xs"
             style="border-top:1px solid var(--border-medium);color:var(--text-muted)" aria-hidden="true">
             <span>{{ 'admin.playlists.colPlaylist' | translate }}</span>
             <span>{{ 'admin.playlists.colOrigin' | translate }}</span>
