@@ -65,20 +65,23 @@ export class PlaylistLauncher {
     try {
       for (let round = 0; round < MAX_PREPARE_ROUNDS; round++) {
         const outcome = await this.api.prepare(text);
-        if (outcome.kind === 'error') return null;
-        if (outcome.kind !== 'ok') return round === 0 ? { kind: outcome.kind } : null;
+        if (outcome.kind !== 'ok') return outcome.kind !== 'error' && round === 0 ? { kind: outcome.kind } : null;
         if (outcome.left === 0) return null;
-        if (round === 0) total = outcome.left;
+        total = round === 0 ? outcome.left : total;
         this.preparing.set({ total: Math.max(total, outcome.left), left: outcome.left });
         stalled = outcome.left < previousLeft ? 0 : stalled + 1;
         previousLeft = outcome.left;
         if (stalled >= MAX_STALLED_ROUNDS) return null;
-        if (outcome.unavailable) await new Promise<void>(resolve => setTimeout(resolve, this.retryDelayMs));
+        if (outcome.unavailable) await this.pause();
       }
       return null;
     } finally {
       this.preparing.set(null);
     }
+  }
+
+  private pause(): Promise<void> {
+    return new Promise<void>(resolve => setTimeout(resolve, this.retryDelayMs));
   }
 
   /** Crée le défi sur le texte collé puis lance le jeu, sauf si le défi demande un choix d'abord. */
