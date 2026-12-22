@@ -116,12 +116,11 @@ public static class ChallengeCreationFlow
         var added = all.Where(a => a.IsDrawable).ToList();
         if (all.Count == 0)
             return reading;
-        var keys = all.Select(a => a.SourceKey).ToHashSet();
         var replacements = await PoolSubstitutions.ReplacementsAsync(all, substitutions, SubstitutionOrigin.SpotifyPlaylist, ct);
         return new PlaylistReading.Found(playlist with
         {
             Tracks = [.. playlist.Tracks.Concat(added.Select(a => a.ToTrack())).Concat(replacements).DistinctBy(t => t.DeezerTrackId)],
-            LostTracks = playlist.LostTracks?.Where(l => !keys.Contains(PoolAddition.KeyOf(l.Artist, l.Title))).ToList(),
+            LostTracks = playlist.LostTracks is { } lost ? PoolAddition.StillLost(lost, all.Select(a => a.SourceKey)) : null,
         });
     }
 

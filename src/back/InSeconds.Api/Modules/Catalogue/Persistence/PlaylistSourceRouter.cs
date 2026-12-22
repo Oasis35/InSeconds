@@ -28,6 +28,12 @@ public sealed class PlaylistSourceRouter(IEnumerable<IPlaylistSourceAdapter> ada
         return ForInput(input).ReadInputCachedAsync(input, maxTracks, ct);
     }
 
+    public Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTracks, 0);
+        return ForOrigin(originReference).PeekAsync(playlistId, originReference, maxTracks, ct);
+    }
+
     public Task<bool> RefreshAsync(long deezerPlaylistId, int maxTracks, bool force, CancellationToken ct) => deezer.RefreshAsync(deezerPlaylistId, maxTracks, force, ct);
 
     public Task<PlaylistPreviews> GetPreviewUrlsAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct) =>

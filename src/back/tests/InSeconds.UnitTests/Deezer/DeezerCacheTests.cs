@@ -283,6 +283,33 @@ public class DeezerCacheTests
     }
 
     [Fact]
+    public async Task Regarder_NAppellePasDeezer_NeToucheNiLaLigneNiLaMemoire()
+    {
+        var store = new FakeStore();
+        var seed = new CachedTrackListSource(new ScriptedLists(new PlaylistInfoLookup.Found(PlaylistInfo), new TrackListLookup.Found([Track(1), Track(2)])), new RecordingMemoryCache(), Options, store);
+        await seed.GetPlaylistInfoAsync(7, Ct);
+        await seed.GetPlaylistTracksAsync(7, 100, Ct);
+        var readsBefore = store.Reads;
+        var memory = new RecordingMemoryCache();
+        var inner = new ScriptedLists(new PlaylistInfoLookup.Unavailable(), new TrackListLookup.Unavailable());
+        var lists = new CachedTrackListSource(inner, memory, Options, store);
+
+        var valid = await lists.PeekPlaylistAsync(7, 100, Ct);
+        store.Age = TimeSpan.FromDays(5);
+        var stale = await lists.PeekPlaylistAsync(7, 100, Ct);
+        var nothing = await lists.PeekPlaylistAsync(8, 100, Ct);
+
+        Assert.Equal([1L, 2L], valid!.Tracks.Select(t => t.DeezerTrackId));
+        Assert.False(valid.Stale);
+        Assert.True(stale!.Stale);
+        Assert.Null(nothing);
+        Assert.Equal((0, 0), (inner.InfoCalls, inner.TracksCalls));
+        // La lecture ordinaire de la base (GetAsync) avance la date de dernière lecture de la ligne : elle n'est jamais appelée.
+        Assert.Equal(readsBefore, store.Reads);
+        Assert.Empty(memory.Entries);
+    }
+
+    [Fact]
     public async Task Cache_ConservationAZero_UneListePerimeeNEstJamaisServie()
     {
         var store = new FakeStore();
@@ -425,8 +452,14 @@ public class DeezerCacheTests
         /// <summary>Les lignes ont dépassé leur plafond : la lecture ordinaire ne les rend plus, la lecture périmée oui.</summary>
         public bool Expired { get; set; }
 
-        public Task<StoredCacheEntry?> GetAsync(string key, TimeSpan sliding, TimeSpan max, CancellationToken ct = default) =>
-            Task.FromResult(!Expired && Rows.TryGetValue(key, out var json) ? new StoredCacheEntry(json, Age) : null);
+        /// <summary>Les lectures ordinaires, celles qui peuvent réécrire la date de dernière lecture.</summary>
+        public int Reads { get; private set; }
+
+        public Task<StoredCacheEntry?> GetAsync(string key, TimeSpan sliding, TimeSpan max, CancellationToken ct = default)
+        {
+            Reads++;
+            return Task.FromResult(!Expired && Rows.TryGetValue(key, out var json) ? new StoredCacheEntry(json, Age) : null);
+        }
 
         public Task<StoredCacheEntry?> GetStaleAsync(string key, TimeSpan max, TimeSpan stale, CancellationToken ct = default) =>
             Task.FromResult(Rows.TryGetValue(key, out var json) ? new StoredCacheEntry(json, Age) : null);

@@ -62,9 +62,11 @@ public class UniversalRefreshTests(PostgresFixture postgres) : IAsyncLifetime
         _source.Reading = ScriptedPlaylistSource.FoundFromSpotify("Sons du week-end", found: 8, read: 10);
         _source.Check = new PlaylistCheck.Found(10, "aaa");
         await CreateAsync(alice, SpotifyLink);
+        _source.CacheEmpty = true;
         _game.Time.Advance(TimeSpan.FromMinutes(20));
 
-        // Première vérification : la ligne n'a pas d'empreinte connue, la taille est la même : rien ne change, aucune relecture de la conversion.
+        // Première vérification : la ligne n'a pas d'empreinte connue, la taille est la même : rien ne change, aucune relecture de la conversion, même si le cache s'est
+        // vidé (seul « Actualiser » de l'admin reconvertit pour le remplir).
         await MineAsync(alice);
         await WaitForAsync(() => _source.Checked.Count == 1);
         await WaitForAsync(() => _game.Api.ScalarAsync<long>("SELECT count(*) FROM playlists.playlist_sources WHERE refresh_claimed_at IS NOT NULL").GetAwaiter().GetResult() == 0);

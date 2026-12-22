@@ -23,6 +23,9 @@ public interface IPlaylistSourceAdapter
     /// <summary>Comme <see cref="ReadInputAsync"/> sans attendre le service quand un cache sait déjà quelque chose ; par défaut, une lecture ordinaire.</summary>
     Task<PlaylistReading> ReadInputCachedAsync(string input, int maxTracks, CancellationToken ct) => ReadInputAsync(input, maxTracks, ct);
 
+    /// <summary>Ce que le cache garde de la playlist, sans appeler le service ni rien écrire ; <c>null</c> sans rien de gardé (<see cref="IPlaylistSource.PeekAsync"/>).</summary>
+    Task<PlaylistContent?> PeekAsync(long playlistId, string? originReference, int maxTracks, CancellationToken ct);
+
     /// <summary>Ce que le service dit aujourd'hui de la playlist (taille et empreinte, ou disparue, ou pas de réponse), sans passer par un cache.</summary>
     Task<PlaylistCheck> CheckAsync(long playlistId, string? originReference, CancellationToken ct);
 }
