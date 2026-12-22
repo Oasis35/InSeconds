@@ -8,15 +8,15 @@ public class SubstitutionOptionsTests
     [Fact]
     public void LaPauseLaPlusLongue_TientDansLeMessageDuLot()
     {
-        var lastSearch = TimeSpan.FromSeconds(30);
+        var lastSearch = TimeSpan.FromSeconds(15 * InSeconds.Deezer.PlayableVersionFinder.MaxCalls);
 
         Assert.True(SubstitutionResolver.MaxRunDuration + lastSearch + TimeSpan.FromSeconds(SubstitutionOptions.MaxBatchPauseSeconds) < TimeSpan.FromSeconds(60));
     }
 
     [Theory]
     [InlineData(0, 0)]
-    [InlineData(8, 8)]
-    [InlineData(9, SubstitutionOptions.DefaultBatchPauseSeconds)]
+    [InlineData(5, 5)]
+    [InlineData(6, SubstitutionOptions.DefaultBatchPauseSeconds)]
     [InlineData(-1, SubstitutionOptions.DefaultBatchPauseSeconds)]
     public void Pause_HorsBornes_RetombeSurLeDefaut(int configured, int effective) =>
         Assert.Equal(effective, new SubstitutionOptions { BatchPauseSeconds = configured }.EffectiveBatchPauseSeconds);

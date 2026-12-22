@@ -9,7 +9,7 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 /// </summary>
 public sealed class SubstitutionActivity(TimeProvider time)
 {
-    /// <summary>Sans aucun titre traité depuis ce délai, la file n'avance plus : une recherche dure 30 s au pire et la pause entre deux lots 8 s au plus (<see cref="SubstitutionOptions.MaxBatchPauseSeconds"/>).</summary>
+    /// <summary>Sans aucun titre traité depuis ce délai, la file n'avance plus : une recherche dure 45 s au pire et la pause entre deux lots 5 s au plus (<see cref="SubstitutionOptions.MaxBatchPauseSeconds"/>).</summary>
     public static readonly TimeSpan StalledAfter = TimeSpan.FromMinutes(2);
 
     /// <summary>Au-delà, tout est oublié (une borne dure, jamais une fuite).</summary>

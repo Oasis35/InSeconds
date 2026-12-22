@@ -2467,7 +2467,7 @@
         },
         "MaxPerBackgroundRun": {
           "label": "Titres cherchés par lot",
-          "help": "Taille d'un lot de recherches en arrière-plan (à partir de 1) : les lots s'enchaînent seuls, chaque recherche prend un appel du quota Deezer partagé."
+          "help": "Taille d'un lot de recherches en arrière-plan (à partir de 1) : les lots s'enchaînent seuls, chaque recherche prend un à trois appels du quota Deezer partagé."
         },
         "BatchPauseSeconds": {
           "label": "Pause entre deux lots (s)",

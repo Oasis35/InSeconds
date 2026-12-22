@@ -97,7 +97,7 @@ public class PlayableVersionFinderTests
 
         await Finder(search: search).FindAsync(new PlayableVersionQuery(1, "Guns \"N\" Roses", "Don't Cry"), Ct);
 
-        Assert.Equal("artist:\"Guns  N  Roses\" track:\"Don't Cry\"", search.LastQuery);
+        Assert.Equal(["artist:\"Guns  N  Roses\" track:\"Don't Cry\"", "Guns  N  Roses Don't Cry"], search.Queries);
         Assert.Equal(25, search.LastLimit);
     }
 
@@ -114,8 +114,49 @@ public class PlayableVersionFinderTests
 
         await Finder(search: search).FindAsync(new PlayableVersionQuery(1, "Queen", title), Ct);
 
-        Assert.Equal($"artist:\"Queen\" track:\"{searched}\"", search.LastQuery);
+        Assert.Equal([$"artist:\"Queen\" track:\"{searched}\"", $"Queen {searched}"], search.Queries);
     }
+
+    [Fact]
+    public async Task RechercheParChampsSansCandidat_LaRechercheLibreLeTrouve_SousLesMemesGardeFous()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(2, title: "One More Time (Live)")]), new SearchLookup.Found([Track(4, artist: "Un autre"), Track(3)]));
+
+        var found = Assert.IsType<PlayableVersionLookup.Found>(await Finder(search: search).FindAsync(Original(), Ct));
+
+        Assert.Equal((3, SubstitutionKind.CloseVersion), (found.Track.DeezerTrackId, found.Kind));
+        Assert.Equal(["artist:\"Daft Punk\" track:\"One More Time\"", "Daft Punk One More Time"], search.Queries);
+    }
+
+    [Fact]
+    public async Task RechercheParChampsQuiTrouve_PasDeRechercheLibre()
+    {
+        var search = new FakeSearch(new SearchLookup.Found([Track(3)]));
+
+        await Finder(search: search).FindAsync(Original(), Ct);
+
+        Assert.Equal(1, search.Calls);
+    }
+
+    [Fact]
+    public async Task Piege16_RechercheLibreIndisponible_Indisponible_PasSansVersion() =>
+        Assert.IsType<PlayableVersionLookup.Unavailable>(
+            await Finder(search: new FakeSearch(new SearchLookup.Found([]), new SearchLookup.Unavailable())).FindAsync(Original(), Ct));
+
+    [Fact]
+    public void TitreFaitDUneSeuleParenthese_CompareEnEntier()
+    {
+        Assert.False(PlayableVersionFinder.IsCloseVersion(Original(title: "(Intro)"), Track(2, title: "(Outro)")));
+        Assert.True(PlayableVersionFinder.IsCloseVersion(Original(title: "(Intro)"), Track(2, title: "(intro)")));
+    }
+
+    [Theory]
+    [InlineData("Milk Coffee and Sugar", "Milk Coffee & Sugar", true)]
+    [InlineData("Simon et Garfunkel", "Simon & Garfunkel", true)]
+    [InlineData("Milk Coffee and Sugar", "Milk Coffee", false)]
+    [InlineData("And One", "One", false)]
+    public void LesMotsDeLiaisonDUnArtiste_NeComptentPas(string original, string candidate, bool same) =>
+        Assert.Equal(same, PlayableVersionFinder.IsCloseVersion(new PlayableVersionQuery(1, original, "T"), Track(2, candidate, "T")));
 
     // ---------- Garde-fous de la version proche ----------
 
@@ -277,20 +318,19 @@ public class PlayableVersionFinderTests
         }
     }
 
-    private sealed class FakeSearch(SearchLookup answer) : ITrackSearch
+    private sealed class FakeSearch(params SearchLookup[] answers) : ITrackSearch
     {
-        public int Calls { get; private set; }
+        public int Calls => Queries.Count;
 
-        public string? LastQuery { get; private set; }
+        public List<string> Queries { get; } = [];
 
         public int LastLimit { get; private set; }
 
         public Task<SearchLookup> SearchAsync(string query, int limit, CancellationToken ct = default)
         {
-            Calls++;
-            LastQuery = query;
+            Queries.Add(query);
             LastLimit = limit;
-            return Task.FromResult(answer);
+            return Task.FromResult(answers[Math.Min(Queries.Count, answers.Length) - 1]);
         }
     }
 }
