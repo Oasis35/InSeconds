@@ -1207,10 +1207,6 @@
         "jobLate": "Tâche pas relancée depuis plus de 26 h : {{ subject }}",
         "ciFailure": "CI en échec : {{ subject }}",
         "nextChallengeInsufficient": "Pas assez de morceaux pour le défi de demain"
-      },
-      "settingsLink": {
-        "title": "Réglages",
-        "hint": "Les valeurs du jeu modifiables à chaud : défi, score, série, indices."
       }
     },
     "settings": {
