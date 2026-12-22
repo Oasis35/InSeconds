@@ -1225,7 +1225,6 @@
       "saved": "Enregistré",
       "resetDefaultTo": "Remettre le défaut : {{ value }}",
       "defaultIs": "Défaut : {{ value }}",
-      "modifiedDot": "Valeur modifiée",
       "cancel": "Annuler",
       "domainsLabel": "Domaines des réglages",
       "on": "Activé",

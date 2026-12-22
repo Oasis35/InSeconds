@@ -1225,7 +1225,6 @@
       "saved": "Saved",
       "resetDefaultTo": "Reset to default: {{ value }}",
       "defaultIs": "Default: {{ value }}",
-      "modifiedDot": "Changed value",
       "cancel": "Cancel",
       "domainsLabel": "Settings areas",
       "on": "On",
