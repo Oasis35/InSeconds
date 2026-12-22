@@ -7,8 +7,8 @@ public class ReturnCohortsTests
 {
     private static readonly DateOnly Today = new(2026, 11, 25);
 
-    private static PlayerArrival Arrival(Guid id, int daysAgo, string? source = "share", string? device = "phone") =>
-        new(id, Today.AddDays(-daysAgo), source, device);
+    private static PlayerArrival Arrival(Guid id, int daysAgo, string? source = "share") =>
+        new(id, Today.AddDays(-daysAgo), source);
 
     private static Dictionary<Guid, IReadOnlyList<DateOnly>> Played(params (Guid Id, int[] DaysAgo)[] rows) =>
         rows.ToDictionary(r => r.Id, r => (IReadOnlyList<DateOnly>)r.DaysAgo.Select(d => Today.AddDays(-d)).ToList());
@@ -52,15 +52,15 @@ public class ReturnCohortsTests
     }
 
     [Fact]
-    public void Groupes_ParValeur_LePlusNombreuxDAbord_SansValeurIgnore()
+    public void Groupes_ParValeur_LePlusNombreuxDAbord()
     {
-        var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToArray();
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
         PlayerArrival[] arrivals =
         [
-            Arrival(ids[0], 3, "instagram"), Arrival(ids[1], 3, "share"), Arrival(ids[2], 3, "share"), Arrival(ids[3], 3, null),
+            Arrival(ids[0], 3, "instagram"), Arrival(ids[1], 3, "share"), Arrival(ids[2], 3, "share"),
         ];
 
-        var rows = ReturnCohorts.By(arrivals, Played(), Today, a => a.Source);
+        var rows = ReturnCohorts.By(arrivals, Played(), Today, a => a.Source!);
 
         Assert.Equal(["share", "instagram"], rows.Select(r => r.Key));
         Assert.Equal([2, 1], rows.Select(r => r.New));

@@ -1,106 +1,55 @@
 // Les jours sont des textes `aaaa-mm-jj` (jour UTC), comme dans `dashboard.ts`.
 
-/** Une ligne de la page Audience : un groupe de joueurs (une source d'arrivée, une classe d'appareil, ou tous) et ses retours. */
-export interface CohortRow {
-  /** La source (`instagram`, un domaine…), la classe d'appareil (`phone`, `tablet`, `desktop`), `unknown`, ou `all`. */
+/** Les chiffres d'une période de la page Audience. */
+export interface AudienceFigures {
+  /** Les joueurs par jour, en moyenne, à une décimale. */
+  playersPerDay: number;
+  /** Au moins 4 jours joués sur les 7 derniers de la période. */
+  regulars: number;
+  /** Les nouveaux qui ont rejoué une semaine après leur arrivée, parmi `stayedEligible` (ceux dont ce jour tombe dans la période). */
+  stayed: number;
+  stayedEligible: number;
+}
+
+/** Sept jours pleins à partir de `start` ; chaque joueur y compte une fois : habitué d'abord, sinon nouveau, sinon autre. */
+export interface AudienceWeek {
+  start: string;
+  regulars: number;
+  others: number;
+  newcomers: number;
+}
+
+/** Les arrivés d'une source et ceux qui sont revenus ; « éligible » : le jour du retour est déjà passé. */
+export interface AudienceSource {
+  /** `instagram`, `tiktok`, `share`, `direct`, `search`, `other` ou `unknown` (sans source notée). */
   key: string;
-  /** Les joueurs arrivés sur la période. */
-  newPlayers: number;
+  arrived: number;
   day1Eligible: number;
   day1Returned: number;
   day7Eligible: number;
   day7Returned: number;
 }
 
-/**
- * L'activité d'un jour : les parties par issue, les joueurs (une partie chacun) et, parmi eux, ceux dont c'est la toute première partie.
- * Ce qui n'est ni terminé, ni abandonné, ni expiré est en cours.
- */
-export interface StatsDay {
-  day: string;
-  completed: number;
-  abandoned: number;
-  expired: number;
-  players: number;
-  firstTimePlayers: number;
-  /** La médiane des scores des parties terminées ; `null` sans partie terminée. */
-  medianScore: number | null;
-}
-
-export interface ListenedBucket {
-  seconds: number;
-  count: number;
-}
-
-export interface StatsAnswers {
-  total: number;
-  artistFound: number;
-  titleFound: number;
-  byListened: readonly ListenedBucket[];
-}
-
 export interface Stats {
   days: number;
-  /** Les jours qui ont des parties, du plus ancien au plus récent : les jours sans partie sont absents (`fillDays` les rend). */
-  daily: readonly StatsDay[];
-  medianScore: number | null;
-  /** Les joueurs différents qui ont joué (une partie, tout statut) sur la période. */
-  activePlayers: number;
-  /** Parmi les arrivés de la période, ceux qui ont joué au moins une partie. */
-  arrivedWhoPlayed: number;
-  overall: CohortRow;
-  sources: readonly CohortRow[];
-  devices: readonly CohortRow[];
-  answers: StatsAnswers;
+  current: AudienceFigures;
+  /** La période d'avant, de même durée ; `null` si le jeu n'existait pas encore à son début. */
+  previous: AudienceFigures | null;
+  /** De la plus ancienne à la plus récente. */
+  weeks: readonly AudienceWeek[];
+  sources: readonly AudienceSource[];
 }
 
 /** Les périodes proposées, comme côté serveur. */
 export const STATS_PERIODS: readonly number[] = [7, 30, 90];
 export const DEFAULT_STATS_PERIOD = 30;
 
-/** Part en pourcentage entier ; `null` quand personne n'est encore éligible (pas de 0 % trompeur). */
-export function percentOf(part: number, whole: number): number | null {
-  return whole > 0 ? Math.round((part / whole) * 100) : null;
+/** L'écart avec la période d'avant, à une décimale (pas de 0,30000000000000004) ; `null` sans période d'avant. */
+export function gapWith(current: number, previous: number | undefined): number | null {
+  return previous === undefined ? null : Math.round((current - previous) * 10) / 10;
 }
 
-/** Les joueurs revenus au jour J+1, en pourcentage de ceux qui ont eu le temps de revenir. */
-export function day1Rate(row: CohortRow): number | null {
-  return percentOf(row.day1Returned, row.day1Eligible);
-}
-
-export function day7Rate(row: CohortRow): number | null {
-  return percentOf(row.day7Returned, row.day7Eligible);
-}
-
-/** Le jour `aaaa-mm-jj` décalé de `delta` jours (jour UTC, sans fuseau). */
-export function shiftIsoDay(day: string, delta: number): string {
-  const date = new Date(`${day}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + delta);
-  return date.toISOString().slice(0, 10);
-}
-
-/** Le premier jour de jeu : avant lui, pas de défi, donc ni point ni « jour sans partie » (les données d'avant ont été purgées). */
-export const GAME_LAUNCH_DAY = '2026-09-15';
-
-/**
- * Un point par jour de la période, de `today - (days - 1)` à `today` : un jour sans partie, absent de la réponse, revient à zéro (et sans
- * médiane) au lieu de disparaître du graphique, ce qui ferait croire à une activité continue.
- */
-export function fillDays(daily: readonly StatsDay[], days: number, today: string): StatsDay[] {
-  const byDay = new Map(daily.map(d => [d.day, d]));
-  return Array.from({ length: days }, (_, index) => shiftIsoDay(today, index - (days - 1)))
-    .filter(day => day >= GAME_LAUNCH_DAY)
-    .map(day => byDay.get(day) ?? { day, completed: 0, abandoned: 0, expired: 0, players: 0, firstTimePlayers: 0, medianScore: null });
-}
-
-/** Sous cet effectif d'éligibles, un taux de retour est trop fragile pour être lu : il s'affiche grisé. */
-export const SMALL_COHORT = 10;
-
-export function isSmallCohort(eligible: number): boolean {
-  return eligible < SMALL_COHORT;
-}
-
-/** Les joueurs arrivés sur la période dont on n'a pas noté la source (arrivés avant qu'on la note, ou par lien de connexion). */
-export function unknownSourceCount(stats: Pick<Stats, 'overall' | 'sources'>): number {
-  return Math.max(0, stats.overall.newPlayers - stats.sources.reduce((sum, s) => sum + s.newPlayers, 0));
+/** Les revenus d'une source ; `null` quand personne n'a encore eu le temps de revenir (pas de 0 trompeur). */
+export function returnedOrNull(returned: number, eligible: number): number | null {
+  return eligible > 0 ? returned : null;
 }

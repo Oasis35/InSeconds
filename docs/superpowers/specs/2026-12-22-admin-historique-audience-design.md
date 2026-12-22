@@ -17,11 +17,11 @@ L'onglet Jeu devient **Historique** et ne garde qu'un bloc : le tableau des déf
 - Supprimés : le sélecteur 7 / 30 / 90 jours, le résumé des parties, les parties par jour, le score médian par jour, les réponses et paliers. Pas de remplacement, pas d'alerte dans Jour.
 - Front seulement. Les composants et traductions qui ne servent plus sont retirés ; `StatsStore` reste pour Audience. Tests E2E du tableau du mois et règle `.claude/rules/front/admin.md` mis à jour.
 
-## Lot 2 : Communauté › Audience (proposé, à confirmer)
+## Lot 2 : Communauté › Audience (validé le 22/12/2026)
 
 Trois blocs, périodes 7, 30 et 90 jours.
 
-1. **Trois chiffres** : joueurs par jour (moyenne) ; habitués (au moins 4 jours joués sur les 7 derniers) ; nouveaux restés (rejoué 7 jours après leur arrivée, sur ceux qui en ont eu le temps). Écart avec la période précédente sur 7 et 30 jours seulement : le jeu a démarré le 15/09, il n'y a pas 90 jours d'avant.
+1. **Trois chiffres** : joueurs par jour (moyenne) ; habitués (au moins 4 jours joués sur les 7 derniers) ; nouveaux restés (rejoué 7 jours après leur arrivée, sur ceux qui en ont eu le temps). Écart avec la période précédente, sauf si le jeu n'existait pas encore à son début (le cas sur 90 jours : il a démarré le 15/09).
 2. **Joueurs par semaine** : habitués, autres, nouveaux.
 3. **D'où viennent les nouveaux**, en personnes : arrivés, revenus le lendemain, revenus une semaine après. Les adresses d'un même site sont regroupées, les moteurs de recherche sur une ligne.
 
@@ -29,7 +29,7 @@ Supprimés : arrivés / ont joué / actifs, connus et vus, les retours par appar
 
 Demande un changement serveur (habitués, semaines, période précédente) sur `GET /api/admin/daily/stats`. Les réponses et paliers, que seul Jeu affichait, en sortent.
 
-**À trancher avant ce lot** : la classe d'appareil n'aurait plus d'usage dans l'admin. Soit on cesse de la noter (et `/privacy` et `docs/conformite/rgpd.md` suivent), soit on garde un affichage.
+**Classe d'appareil** : plus d'usage dans l'admin, on cesse de la noter (`/privacy` et `docs/conformite/rgpd.md` suivent). Les valeurs déjà en base restent, sans être lues hors de la copie des données ; supprimer la colonne, irréversible, est une décision à part.
 
 ## Approches envisagées pour l'historique
 

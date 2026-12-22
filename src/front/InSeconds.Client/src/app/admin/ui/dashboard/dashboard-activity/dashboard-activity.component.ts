@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BarChartComponent, BarChartSeries } from '../../../../ui/charts/bar-chart/bar-chart.component';
-import { DayActivity, fillActivity, todayUtc } from '../../../domain/dashboard';
-import { GAME_LAUNCH_DAY } from '../../../domain/stats';
+import { GAME_LAUNCH_DAY, DayActivity, fillActivity, todayUtc } from '../../../domain/dashboard';
 
 /** Les jours montrés : les 30 derniers. */
 const ACTIVITY_DAYS = 30;

@@ -26,7 +26,7 @@ public sealed record DeviceExport(string? Label, DateTimeOffset CreatedAt, DateT
 
 /// <summary>Ce que Players garde d'un joueur.</summary>
 /// <param name="AcquisitionSource">D'où vient le joueur (<c>instagram</c>, <c>google.com</c>, <c>direct</c>…), notée à la création de l'invité.</param>
-/// <param name="DeviceClass">La classe de l'appareil de la première visite (<c>phone</c>, <c>tablet</c>, <c>desktop</c>), notée à la création de l'invité.</param>
+/// <param name="DeviceClass">La classe de l'appareil de la première visite (<c>phone</c>, <c>tablet</c>, <c>desktop</c>), qui n'est plus notée : vide pour un joueur récent.</param>
 /// <param name="Account">Rien pour un invité.</param>
 public sealed record PlayerRecordExport(
     DateTimeOffset CreatedAt, DateTimeOffset? LastSeenAt, string? AcquisitionSource, string? DeviceClass, AccountExport? Account,

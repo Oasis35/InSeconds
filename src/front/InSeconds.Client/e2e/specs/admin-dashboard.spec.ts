@@ -45,10 +45,13 @@ test.describe('Admin - défis de Jour', () => {
 
     // Un mois passé (le seed a un défi il y a 30 jours ou plus) : Retour depuis Jour y revient, pas au mois en cours.
     await page.goto('/admin/historique');
+    const currentLabel = await page.getByTestId('month-label').innerText();
     await page.getByTestId('month-previous').click();
     await expect(page).toHaveURL(/\?mois=\d{4}-\d{2}$/);
     const browsed = page.url();
     expect(browsed).not.toContain(monthPrefix);
+    // L'adresse change avant l'écran : lire le mois sans attendre rendrait encore celui d'avant.
+    await expect(page.getByTestId('month-label')).not.toHaveText(currentLabel);
     const browsedLabel = await page.getByTestId('month-label').innerText();
     await page.getByTestId('challenge-table-row').first().click();
     await expect(page).toHaveURL(/\/admin\/dashboard\?jour=/);

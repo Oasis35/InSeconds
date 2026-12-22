@@ -14,43 +14,27 @@ describe('AudiencePage', () => {
 
   const byId = (e: HTMLElement, id: string) => e.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-  it('charge 30 jours et les joueurs connus, et montre les blocs', async () => {
+  it('charge 30 jours et montre les trois blocs', async () => {
     const { api, element } = await setup();
 
     expect(api.getStats).toHaveBeenCalledWith(30);
-    expect(api.getPlayers).toHaveBeenCalledTimes(1);
-    for (const id of ['audience-figures', 'figure-known', 'dashboard-arrivals', 'stats-sources', 'stats-devices', 'audience-days']) {
-      expect(byId(element, id), id).not.toBeNull();
-    }
-    // L'écran de la durée du jeu n'est pas ici.
-    expect(byId(element, 'stats-games')).toBeNull();
+    for (const id of ['audience-figures', 'audience-weeks', 'audience-sources']) expect(byId(element, id), id).not.toBeNull();
+    expect(element.querySelectorAll('[data-testid="figure-before"]')).toHaveLength(3);
+    expect(element.querySelectorAll('[data-testid="source-row"]')).toHaveLength(3);
   });
 
-  it('arrivés, ont joué, actifs : les chiffres de la période', async () => {
-    const { element } = await setup();
+  it("sans période d'avant, les chiffres restent sans comparaison", async () => {
+    const { element } = await setup(fakeStatsApi({ getStats: vi.fn(async () => stats({ previous: null })) }));
 
-    expect(byId(element, 'figure-arrived')!.textContent).toContain('20');
-    expect(byId(element, 'figure-played')!.textContent).toContain('18');
-    expect(byId(element, 'figure-active')!.textContent).toContain('14');
+    expect(byId(element, 'figure-per-day')!.textContent).toContain('19');
+    expect(byId(element, 'figure-before')).toBeNull();
   });
 
-  it('la ligne « Tous » ouvre le tableau par source', async () => {
-    const { element } = await setup();
-    const first = byId(element, 'stats-sources')!.querySelector('[data-testid="cohort-row"]')!;
+  it('sans arrivé, le message seul, sans la légende du tableau', async () => {
+    const { element } = await setup(fakeStatsApi({ getStats: vi.fn(async () => stats({ sources: [] })) }));
 
-    expect(first.textContent).toContain('admin.stats.all');
-    expect(first.textContent).toContain('20');
-  });
-
-  it('les arrivés sans source notée sont dits sous la barre des sources', async () => {
-    const { element } = await setup();
-
-    // 20 arrivés, 12 + 6 + 2 avec une source : aucun sans source ici.
-    expect(byId(element, 'arrivals-unknown')).toBeNull();
-    TestBed.resetTestingModule();
-    const base = stats();
-    const more = await setup(fakeStatsApi({ getStats: vi.fn(async () => stats({ overall: { ...base.overall, newPlayers: 25 } })) }));
-    expect(byId(more.element, 'arrivals-unknown')).not.toBeNull();
+    expect(byId(element, 'sources-empty')).not.toBeNull();
+    expect(byId(element, 'sources-hint')).toBeNull();
   });
 
   it('un clic sur 7 jours relit la période', async () => {
@@ -74,12 +58,5 @@ describe('AudiencePage', () => {
 
     expect(failing).toHaveBeenCalledTimes(2);
     expect(element.querySelector('app-error-message')).toBeNull();
-  });
-
-  it('les joueurs connus qui ne se lisent pas masquent leur bloc sans casser la page', async () => {
-    const { element } = await setup(fakeStatsApi({ getPlayers: vi.fn(() => Promise.reject(new Error('x'))) }));
-
-    expect(byId(element, 'audience-figures')).not.toBeNull();
-    expect(byId(element, 'figure-known')).toBeNull();
   });
 });

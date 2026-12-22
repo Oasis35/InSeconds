@@ -39,6 +39,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
             var efPlayerDirectory = new InSeconds.Api.Modules.Players.Persistence.EfPlayerDirectory(inSecondsDbContext);
+            var efDailyHistoryQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyHistoryQueries(inSecondsDbContext);
             var efDailyStatsQueries = new InSeconds.Api.Modules.Daily.Persistence.EfDailyStatsQueries(inSecondsDbContext);
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint").SetTag("http.route", "/api/admin/daily/stats").SetTag("http.request.method", "GET");
             
@@ -76,7 +77,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var statsResponse_response = await InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint.Get(days, efDailyStatsQueries, efPlayerDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
+                var statsResponse_response = await InSeconds.Api.Modules.Daily.Application.GetStatsEndpoint.Get(days, efDailyStatsQueries, efDailyHistoryQueries, efPlayerDirectory, _gameCalendar, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

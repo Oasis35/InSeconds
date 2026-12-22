@@ -1,49 +1,53 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
-import { PlayerBreakdown } from '../../../domain/dashboard';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { AudienceFigures } from '../../../domain/stats';
 import { AudienceFiguresComponent } from './audience-figures.component';
 
 describe('AudienceFiguresComponent', () => {
-  function render(players: PlayerBreakdown | null) {
+  const current: AudienceFigures = { playersPerDay: 19.3, regulars: 16, stayed: 11, stayedEligible: 196 };
+
+  function render(previous: AudienceFigures | null) {
     TestBed.configureTestingModule({ imports: [AudienceFiguresComponent], providers: [provideTranslateService()] });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('fr', { admin: { audience: {
+      perDay: 'par jour', regulars: 'habitués', stayed: 'restés, sur {{ total }}', gap: '{{ gap }}', gapNone: 'pareil', stayedBefore: '{{ stayed }} sur {{ total }} avant',
+    } } });
+    translate.use('fr');
     const fixture = TestBed.createComponent(AudienceFiguresComponent);
-    fixture.componentRef.setInput('arrived', 20);
-    fixture.componentRef.setInput('arrivedWhoPlayed', 18);
-    fixture.componentRef.setInput('active', 31);
-    fixture.componentRef.setInput('days', 30);
-    fixture.componentRef.setInput('players', players);
+    fixture.componentRef.setInput('current', current);
+    fixture.componentRef.setInput('previous', previous);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
-  const text = (element: HTMLElement, id: string) => element.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+  const texts = (element: HTMLElement, id: string) =>
+    Array.from(element.querySelectorAll(`[data-testid="figure-${id}"] p`)).map(p => p.textContent);
 
-  it('arrivés, ont joué et actifs : trois chiffres', () => {
-    const element = render(null);
+  it('trois chiffres, avec les écarts et ce que valaient les restés avant', () => {
+    const element = render({ playersPerDay: 17.1, regulars: 18, stayed: 3, stayedEligible: 40 });
 
-    expect(text(element, 'figure-arrived')).toContain('20');
-    expect(text(element, 'figure-played')).toContain('18');
-    expect(text(element, 'figure-active')).toContain('31');
+    expect(texts(element, 'per-day')).toEqual(['19,3', 'par jour', '+2,2']);
+    expect(texts(element, 'regulars')).toEqual(['16', 'habitués', '-2']);
+    expect(texts(element, 'stayed')).toEqual(['11', 'restés, sur 196', '3 sur 40 avant']);
   });
 
-  it('chaque chiffre a sa définition écrite sous les tuiles, pas en infobulle', () => {
+  it('un écart nul se dit, il ne disparaît pas', () => {
+    expect(texts(render({ ...current }), 'regulars')).toEqual(['16', 'habitués', 'pareil']);
+  });
+
+  it("sans période d'avant, aucune comparaison", () => {
     const element = render(null);
 
-    for (const key of ['arrivedDef', 'playedDef', 'activeDef']) expect(text(element, 'figure-definitions')).toContain(`admin.audience.${key}`);
+    expect(element.querySelector('[data-testid="figure-before"]')).toBeNull();
+    expect(element.textContent).not.toContain('admin.audience.beforeDefinition');
+  });
+
+  it('les définitions sont écrites, pas en infobulle', () => {
+    const element = render(current);
+    const definitions = element.querySelector('[data-testid="figure-definitions"]')?.textContent;
+
+    expect(definitions).toContain('admin.audience.definitions');
+    expect(definitions).toContain('admin.audience.beforeDefinition');
     expect(element.querySelector('[title]')).toBeNull();
-  });
-
-  it('les joueurs connus et vus, avec leur définition, seulement quand ils sont lus', () => {
-    TestBed.resetTestingModule();
-    const element = render({ totalGuests: 40, totalRegistered: 12, activeLast7Days: 21, activeLast30Days: 35 });
-    const known = text(element, 'figure-known');
-
-    expect(known).toContain('52');
-    expect(known).toContain('21');
-    expect(known).toContain('35');
-    expect(known).toContain('admin.audience.seenDef');
-
-    TestBed.resetTestingModule();
-    expect(render(null).querySelector('[data-testid="figure-known"]')).toBeNull();
   });
 });

@@ -2997,35 +2997,6 @@
           }
         }
       },
-      "StatsAnswersResponse": {
-        "required": [
-          "total",
-          "artistFound",
-          "titleFound",
-          "byListened"
-        ],
-        "type": "object",
-        "properties": {
-          "total": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "artistFound": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "titleFound": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "byListened": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StatsListenedResponse"
-            }
-          }
-        }
-      },
       "StatsCohortResponse": {
         "required": [
           "key",
@@ -3062,63 +3033,28 @@
           }
         }
       },
-      "StatsDayResponse": {
+      "StatsFiguresResponse": {
         "required": [
-          "date",
-          "completed",
-          "abandoned",
-          "expired",
-          "players",
-          "firstTimePlayers",
-          "medianScore"
+          "playersPerDay",
+          "regulars",
+          "stayed",
+          "stayedEligible"
         ],
         "type": "object",
         "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "completed": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "abandoned": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "expired": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "players": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "firstTimePlayers": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "medianScore": {
-            "type": [
-              "null",
-              "number"
-            ],
-            "format": "double"
-          }
-        }
-      },
-      "StatsListenedResponse": {
-        "required": [
-          "seconds",
-          "count"
-        ],
-        "type": "object",
-        "properties": {
-          "seconds": {
+          "playersPerDay": {
             "type": "number",
             "format": "double"
           },
-          "count": {
+          "regulars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stayed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stayedEligible": {
             "type": "integer",
             "format": "int32"
           }
@@ -3127,14 +3063,10 @@
       "StatsResponse": {
         "required": [
           "days",
-          "daily",
-          "medianScore",
-          "activePlayers",
-          "arrivedWhoPlayed",
-          "overall",
-          "sources",
-          "devices",
-          "answers"
+          "current",
+          "previous",
+          "weeks",
+          "sources"
         ],
         "type": "object",
         "properties": {
@@ -3142,44 +3074,57 @@
             "type": "integer",
             "format": "int32"
           },
-          "daily": {
+          "current": {
+            "$ref": "#/components/schemas/StatsFiguresResponse"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatsFiguresResponse"
+              }
+            ]
+          },
+          "weeks": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StatsDayResponse"
+              "$ref": "#/components/schemas/StatsWeekResponse"
             }
-          },
-          "medianScore": {
-            "type": [
-              "null",
-              "number"
-            ],
-            "format": "double"
-          },
-          "activePlayers": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "arrivedWhoPlayed": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "overall": {
-            "$ref": "#/components/schemas/StatsCohortResponse"
           },
           "sources": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StatsCohortResponse"
             }
+          }
+        }
+      },
+      "StatsWeekResponse": {
+        "required": [
+          "start",
+          "regulars",
+          "others",
+          "newcomers"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date"
           },
-          "devices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StatsCohortResponse"
-            }
+          "regulars": {
+            "type": "integer",
+            "format": "int32"
           },
-          "answers": {
-            "$ref": "#/components/schemas/StatsAnswersResponse"
+          "others": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newcomers": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

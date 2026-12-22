@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { formatDayLong, todayUtc } from '../../../domain/dashboard';
-import { GAME_LAUNCH_DAY } from '../../../domain/stats';
+import { GAME_LAUNCH_DAY, formatDayLong, todayUtc } from '../../../domain/dashboard';
 import { DashboardDayCalendarComponent } from '../dashboard-day-calendar/dashboard-day-calendar.component';
 
 /**
