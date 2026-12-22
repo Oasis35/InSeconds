@@ -18,6 +18,7 @@ export function adminPlaylistDetail(overrides: Partial<AdminPlaylistDetail> = {}
     silent: null,
     originUrl: null,
     search: null,
+    composition: null,
     ...overrides,
   };
 }

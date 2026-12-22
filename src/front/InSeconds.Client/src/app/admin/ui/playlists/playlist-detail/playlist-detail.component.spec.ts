@@ -59,6 +59,22 @@ describe('PlaylistDetailComponent', () => {
     expect(host.retries).toBe(1);
   });
 
+  it('les remplacés sont ceux de toute la playlist, et chaque titre annoncé a sa raison', () => {
+    const { element, find } = render(adminPlaylistDetail({
+      playlist: adminPlaylist({ announced: 444, playable: 416, silent: 0, replaced: 0 }), composition: { replaced: 129, duplicates: 27, missing: 1, overLimit: 0 },
+    }));
+    expect([...element.querySelectorAll('[data-testid="detail-counters"] b')].map(b => b.textContent)).toEqual(['444', '416', '0', '129']);
+    expect([...find('detail-gap')!.querySelectorAll('li')].map(li => li.textContent!.trim())).toEqual(['admin.playlists.detail.gap.duplicates.other', 'admin.playlists.detail.gap.missing.one']);
+  });
+
+  it('compte juste, ou liste pas en mémoire : aucune ligne d\'écart, et des remplacés inconnus sans la liste', () => {
+    const { element, find } = render(adminPlaylistDetail({ playlist: adminPlaylist({ replaced: 3 }) }));
+    expect(find('detail-gap')).toBeNull();
+    expect(element.querySelectorAll('[data-testid="detail-counters"] b')[3].textContent).toBe('-');
+    TestBed.resetTestingModule();
+    expect(render(adminPlaylistDetail({ composition: { replaced: 3, duplicates: 0, missing: 0, overLimit: 0 } })).find('detail-gap')).toBeNull();
+  });
+
   it('montre le déposant, les dates, les compteurs et les morceaux du dernier tirage avec leur état', () => {
     const { element, find, click } = render(adminPlaylistDetail({
       playlist: adminPlaylist({ creatorPseudo: 'Alice', silent: 1, sentSilent: 2 }),

@@ -2,7 +2,7 @@ import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../../ui/button/button.component';
-import { AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail } from '../../../domain/admin-playlist';
+import { AdminPlaylistDetail, AdminRefreshRun, AdminRefreshRunDetail, gapReasons } from '../../../domain/admin-playlist';
 import { AdminLoadErrorComponent } from '../../load-state/admin-load-error.component';
 import { MutedTracksComponent } from '../muted-tracks/muted-tracks.component';
 import { PlaylistHistoryComponent } from '../playlist-history/playlist-history.component';
@@ -71,13 +71,20 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
         </dl>
 
         <div class="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4" data-testid="detail-counters">
-          @for (counter of counters(d.playlist); track counter.key) {
+          @for (counter of counters(d); track counter.key) {
             <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)">
               <b class="block text-base tabular-nums" [style.color]="counter.alert ? 'var(--color-fail)' : null">{{ counter.value ?? '-' }}</b>
               <small style="color:var(--text-muted)">{{ 'admin.playlists.detail.' + counter.key | translate }}</small>
             </div>
           }
         </div>
+        @if (gap().length > 0) {
+          <ul class="flex flex-col gap-0.5 text-xs" style="color:var(--text-muted)" data-testid="detail-gap">
+            @for (reason of gap(); track reason.key) {
+              <li>{{ ('admin.playlists.detail.gap.' + reason.key + '.' + (reason.count === 1 ? 'one' : 'other')) | translate: { count: reason.count } }}</li>
+            }
+          </ul>
+        }
 
         @if (d.search; as search) { <app-silent-sync [search]="search" /> }
 
@@ -260,13 +267,16 @@ export class PlaylistDetailComponent {
     return this.doc.visibilityState !== 'hidden';
   }
 
-  /** Les quatre compteurs de la fiche, dans l'ordre ; les muets sans solution se lisent en rouge, une fois la recherche finie. */
-  protected counters(p: AdminPlaylistDetail['playlist']): readonly { key: string; value: number | null; alert: boolean }[] {
+  /** Les titres annoncés qui ne sont ni jouables ni muets, avec leur raison. */
+  protected readonly gap = computed(() => { const c = this.detail()?.composition; return c ? gapReasons(c) : []; });
+
+  /** Les quatre compteurs de la fiche, dans l'ordre (remplacés : toute la playlist, inconnu sans sa liste) ; les muets sans solution se lisent en rouge, une fois la recherche finie. */
+  protected counters({ playlist: p, composition }: AdminPlaylistDetail): readonly { key: string; value: number | null; alert: boolean }[] {
     return [
       { key: 'announced', value: p.announced, alert: false },
       { key: 'playable', value: p.playable, alert: false },
       { key: 'silent', value: p.silent, alert: (p.silent ?? 0) > 0 && !p.searching },
-      { key: 'replaced', value: p.replaced, alert: false },
+      { key: 'replaced', value: composition?.replaced ?? null, alert: false },
     ];
   }
 }

@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistsClient,
+  AdminChallengeTrackResponse, AdminPlaylistDetailResponse, AdminPlaylistResponse, AdminPoolTrackResponse, AdminRefreshRunResponse, AdminSilentSearchResponse, PlaylistComposition, PlaylistsClient,
 } from '../../api/playlists/api.generated';
 import {
-  AdminChangeKind, AdminChallengeTrack, AdminPlaylist, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
+  AdminChangeKind, AdminChallengeTrack, AdminPlaylist, AdminPlaylistComposition, AdminPlaylistDetail, AdminPlaylistKind, AdminPoolState, AdminPoolTrack, AdminRefreshRun, AdminRefreshRunDetail, AdminRunScope, AdminTrackState,
 } from '../domain/admin-playlist';
 import { AdminSearchState, AdminSilentSearch } from '../domain/silent-search';
 
@@ -42,7 +42,8 @@ export class AdminPlaylistsApi {
     const detail: AdminPlaylistDetailResponse = await firstValueFrom(this.client.getAdminPlaylist(id));
     return { playlist: toPlaylist(detail.playlist), tracks: detail.tracks.map(toTrack), pool: detail.pool.map(toPoolTrack),
       silent: detail.silent ? detail.silent.map(t => ({ artist: t.artist, title: t.title })) : null, originUrl: detail.originUrl ?? null,
-      search: detail.search ? toSearch(detail.search) : null };
+      search: detail.search ? toSearch(detail.search) : null,
+      composition: detail.composition ? toComposition(detail.composition) : null };
   }
 }
 
@@ -75,6 +76,10 @@ function toPlaylist(p: AdminPlaylistResponse): AdminPlaylist {
     searching: p.searching,
     problem: p.problem,
   };
+}
+
+function toComposition(c: PlaylistComposition): AdminPlaylistComposition {
+  return { replaced: c.replaced, duplicates: c.duplicates, missing: c.missing, overLimit: c.overLimit };
 }
 
 function toSearch(s: AdminSilentSearchResponse): AdminSilentSearch {

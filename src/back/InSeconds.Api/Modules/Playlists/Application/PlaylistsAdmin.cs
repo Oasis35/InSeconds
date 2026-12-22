@@ -47,9 +47,10 @@ public sealed record AdminSilentTrackResponse(string Artist, string Title);
 /// <param name="Silent">Tous les morceaux muets sans solution de la playlist (pas seulement ceux du dernier tirage) : chez Deezer, ceux que la liste en cache donne sans extrait ; chez Spotify, les morceaux perdus pas encore retrouvés à la main puis les muets du pool ; à la main, les muets du pool. <c>null</c> quand la liste d'une playlist Deezer ou Spotify n'est pas en cache (la fiche ne la demande jamais au service : « Actualiser » la relit).</param>
 /// <param name="OriginUrl">Le lien public de la playlist d'origine (Deezer ou Spotify) ; <c>null</c> pour une playlist faite à la main, qui n'existe que chez nous.</param>
 /// <param name="Search">Où en est la recherche des versions jouables de ses muets ; <c>null</c> sans muet, pour une playlist Spotify, ou quand la liste d'une playlist Deezer n'est pas en cache.</param>
+/// <param name="Composition">Ce qui explique les compteurs : remplacés de toute la playlist, doublons, titres que Deezer ne donne pas ; <c>null</c> quand la liste n'est pas en cache.</param>
 public sealed record AdminPlaylistDetailResponse(
     AdminPlaylistResponse Playlist, IReadOnlyList<AdminChallengeTrackResponse> Tracks, IReadOnlyList<AdminPoolTrackResponse> Pool, IReadOnlyList<AdminSilentTrackResponse>? Silent,
-    string? OriginUrl, AdminSilentSearchResponse? Search);
+    string? OriginUrl, AdminSilentSearchResponse? Search, PlaylistComposition? Composition);
 
 /// <param name="Replaced">Les muets qui ont une version jouable.</param>
 /// <param name="WithoutVersion">Les muets sans solution (cherchés sans succès, ou refusés).</param>
@@ -152,7 +153,10 @@ public static class GetAdminPlaylistEndpoint
 {
     /// <param name="OriginReference">L'origine gardée par le défi (le lien Spotify) ; <c>null</c> pour une playlist Deezer ou faite à la main.</param>
     /// <param name="Silent">Les muets sans solution ; <c>null</c> si la liste de la playlist n'est pas en cache.</param>
-    public sealed record Loaded(AdminPlaylistDetail? Detail, AdminPlaylistsLoaded? Context, string? OriginReference = null, IReadOnlyList<UnavailableTrack>? Silent = null, SubstitutionSearch? Search = null);
+    /// <param name="Content">La liste de la playlist en cache ; <c>null</c> sans cache, ou pour une playlist faite à la main.</param>
+    public sealed record Loaded(
+        AdminPlaylistDetail? Detail, AdminPlaylistsLoaded? Context, string? OriginReference = null, IReadOnlyList<UnavailableTrack>? Silent = null, SubstitutionSearch? Search = null,
+        PlaylistContent? Content = null);
 
     public static async Task<Loaded> LoadAsync(
         int id, IPlaylistAdminQueries queries, IPlaylistSourceStore sources, ITrackSubstitutions substitutions, IPlaylistSource source, IChallengeStore challenges, PlaylistsRules rules,
@@ -174,7 +178,7 @@ public static class GetAdminPlaylistEndpoint
         // Ouvrir une fiche n'appelle ni Deezer ni Spotify et n'écrit rien : seulement ce que le cache garde de la liste.
         var content = detail.Row.Kind == "hand" ? null : await source.PeekAsync(detail.Row.PlaylistId, origin, rules.MaxPlaylistTracksRead, ct);
         return new Loaded(
-            detail, WithCountsOf(content, context), origin, SilentTracks(detail, content, context.Applied), await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct));
+            detail, WithCountsOf(content, context), origin, SilentTracks(detail, content, context.Applied), await AdminSilentSearch.ReadAsync(detail, content, substitutions, ct), content);
     }
 
     /// <summary>Les compteurs de la fiche suivent la liste qu'elle montre : ceux de la dernière vérification peuvent dater d'une autre lecture. Sans liste, ils restent.</summary>
@@ -182,7 +186,7 @@ public static class GetAdminPlaylistEndpoint
     {
         if (content is null || !context.Infos.TryGetValue(content.PlaylistId, out var info) || (content.Silent?.Count ?? content.LostTracks?.Count) is not { } silent)
             return context;
-        return context with { Infos = new Dictionary<long, PlaylistSourceInfo> { [content.PlaylistId] = info with { PlayableTracks = content.Tracks.Count, SilentTracks = silent } } };
+        return context with { Infos = new Dictionary<long, PlaylistSourceInfo> { [content.PlaylistId] = info with { AnnouncedTracks = content.AnnouncedTrackCount, PlayableTracks = content.Tracks.Count, SilentTracks = silent } } };
     }
 
     public static ProblemDetails Validate(Loaded loaded) => loaded.Detail is null ? PlaylistsProblems.ChallengeNotFound() : WolverineContinue.NoProblems;
@@ -194,7 +198,7 @@ public static class GetAdminPlaylistEndpoint
     /// </summary>
     [WolverineGet("/api/admin/playlists/{id}", OperationId = "getAdminPlaylist")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public static async Task<AdminPlaylistDetailResponse> Get([NotBody] Loaded loaded, IPlayerDirectory players, TimeProvider time, CancellationToken ct)
+    public static async Task<AdminPlaylistDetailResponse> Get([NotBody] Loaded loaded, IPlayerDirectory players, PlaylistsRules rules, TimeProvider time, CancellationToken ct)
     {
         var detail = loaded.Detail!;
         var summary = Summarize(loaded, await players.GetPseudosAsync([detail.Row.CreatorId], ct), time.GetUtcNow());
@@ -210,7 +214,16 @@ public static class GetAdminPlaylistEndpoint
         }).ToList();
         return new AdminPlaylistDetailResponse(
             summary, tracks, pool, loaded.Silent?.Select(t => new AdminSilentTrackResponse(t.Artist, t.Title)).ToList(), OriginUrl(detail.Row, loaded.OriginReference),
-            AdminSilentSearch.ToResponse(loaded.Search));
+            AdminSilentSearch.ToResponse(loaded.Search), CompositionOf(loaded, summary, rules.MaxPlaylistTracksRead));
+    }
+
+    /// <summary>De quoi faire tomber le compte juste ; rien ne se conclut d'une liste qui n'est pas en cache (piège 16).</summary>
+    private static PlaylistComposition? CompositionOf(Loaded loaded, AdminPlaylistResponse summary, int maxTracksRead)
+    {
+        if (loaded.Silent is null || summary is not { Announced: { } announced, Playable: { } playable, Silent: { } silent })
+            return null;
+        var poolReplaced = loaded.Detail!.Pool.Count(p => p.State == PreviewState.Silent && loaded.Context!.Applied.ContainsKey(p.DeezerTrackId));
+        return PlaylistComposition.Of(loaded.Content, poolReplaced, announced, announced - playable - silent, maxTracksRead);
     }
 
     /// <summary>Les compteurs, les dates et l'état de la playlist, les mêmes pour la fiche de l'admin et pour le diagnostic d'un signalement.</summary>
@@ -220,6 +233,9 @@ public static class GetAdminPlaylistEndpoint
         // Quand la liste est connue, « Muets » et « En problème » en découlent : le chiffre est toujours celui de l'onglet.
         if (loaded.Silent is { } known)
             summary = summary with { Silent = known.Count };
+        // À la main, la taille est celle du pool : deux muets remplacés par la même version restent deux titres.
+        if (loaded.Detail!.Row.Kind == "hand" && loaded.Detail.Pool.Count > 0)
+            summary = summary with { Announced = loaded.Detail.Pool.Count };
         // L'état de la carte et celui de la ligne sont le même, calculé sur les titres de la fiche.
         if (loaded.Search is { } search)
             summary = summary with { Searching = search.State == SubstitutionSearchState.Running };

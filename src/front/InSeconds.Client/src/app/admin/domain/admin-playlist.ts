@@ -24,6 +24,7 @@ export interface AdminPlaylist {
   playable: number | null;
   /** Les muets **sans solution** (ceux qui ont une version jouable n'en font plus partie). */
   silent: number | null;
+  /** Les remplacés du **dernier tirage** seulement ; ceux de toute la playlist sont dans la fiche (`composition`). */
   replaced: number;
   sentSilent: number;
   /** La dernière vérification (de la source, ou des extraits du pool) ; `null` si jamais faite. */
@@ -71,6 +72,22 @@ export interface AdminMutedTrack {
   title: string;
 }
 
+/** Ce qui explique les compteurs de la fiche : annoncés = jouables + muets + doublons + titres non donnés par Deezer + titres au-delà de la limite de lecture. */
+export interface AdminPlaylistComposition {
+  /** Les titres sans extrait de toute la playlist qui ont une version jouable. */
+  replaced: number;
+  /** Leur version jouable est déjà dans la liste, ou sert à un autre titre : comptés une seule fois. */
+  duplicates: number;
+  /** Comptés par Deezer, mais absents de la liste qu'il donne. */
+  missing: number;
+  overLimit: number;
+}
+
+/** Les raisons de l'écart entre annoncés et jouables, celles qui comptent au moins un titre ; vide quand le compte tombe juste. */
+export function gapReasons(c: AdminPlaylistComposition): readonly { key: 'duplicates' | 'missing' | 'overLimit'; count: number }[] {
+  return (['duplicates', 'missing', 'overLimit'] as const).map(key => ({ key, count: c[key] })).filter(r => r.count > 0);
+}
+
 /** La fiche d'une playlist : ses compteurs, les morceaux de son défi le plus récent et son pool stocké. */
 export interface AdminPlaylistDetail {
   playlist: AdminPlaylist;
@@ -82,6 +99,8 @@ export interface AdminPlaylistDetail {
   originUrl: string | null;
   /** La recherche des versions jouables de ses muets ; `null` sans muet, pour une playlist Spotify, ou quand la liste n'est pas en mémoire côté serveur. */
   search: AdminSilentSearch | null;
+  /** `null` quand la liste n'est pas en mémoire côté serveur. */
+  composition: AdminPlaylistComposition | null;
 }
 
 /** Ce que la liste montre : tout, les playlists en problème, celles que personne n'a jouées, ou celles pas vérifiées depuis plus de 24 h. */

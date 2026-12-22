@@ -1,7 +1,12 @@
 import { adminPlaylist } from '../data-access/testing/fake-admin-playlists-api';
-import { NO_PLAYLIST_FILTERS, filterPlaylists, normalizeSearch, ownersOf } from './admin-playlist';
+import { NO_PLAYLIST_FILTERS, filterPlaylists, gapReasons, normalizeSearch, ownersOf } from './admin-playlist';
 
 describe('admin-playlist', () => {
+  it('les raisons de l\'écart : seulement celles qui comptent un titre', () => {
+    expect(gapReasons({ replaced: 129, duplicates: 21, missing: 7, overLimit: 0 })).toEqual([{ key: 'duplicates', count: 21 }, { key: 'missing', count: 7 }]);
+    expect(gapReasons({ replaced: 3, duplicates: 0, missing: 0, overLimit: 0 })).toEqual([]);
+  });
+
   const alice = adminPlaylist({ id: 1, title: 'Années 80', creatorPseudo: 'Léa', problem: true, silent: 2 });
   const bob = adminPlaylist({ id: 2, title: 'Rock', creatorPseudo: 'Bob', kind: 'spotify', sessions: 0, stale: true });
   const hand = adminPlaylist({ id: 3, title: 'Ma sélection', creatorPseudo: 'Léa', kind: 'hand' });

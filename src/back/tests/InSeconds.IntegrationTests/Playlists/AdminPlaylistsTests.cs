@@ -251,6 +251,40 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(["Muet A", "Muet B"], detail.Silent.Select(t => t.Artist));
     }
 
+    [Fact]
+    public async Task Fiche_LeCompteTombeJuste_RemplacesDeToutePlaylist_Doublons_EtTitresQueDeezerNeDonnePas()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateDeezerAsync(alice, 12);
+        // 20 annoncés : 12 jouables tels quels, 4 sans extrait remplacés (dont 2 par une version déjà comptée), 1 muet, 3 que Deezer ne donne pas.
+        var tracks = Enumerable.Range(1, 12).Select(i => new PlaylistTrack(i, $"Artiste {i}", $"Titre {i}", $"Titre {i}", null))
+            .Concat([new PlaylistTrack(801, "R", "A", "A", null, new TrackSubstitution(901, SubstitutionKind.SameIsrc)), new PlaylistTrack(802, "R", "B", "B", null, new TrackSubstitution(902, SubstitutionKind.SameIsrc))]);
+        _source.Reading = new PlaylistReading.Found(new PlaylistContent(
+            9876543210, "Road trip", 20, [.. tracks], Silent: [new PlaylistTrack(905, "Muet", "Titre", "Titre", null)], SilentOriginals: [901, 902, 903, 904, 905]));
+        var id = (await ListAsync()).Single().Id;
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
+
+        Assert.Equal((20, 14, 1), (detail.Playlist.Announced, detail.Playlist.Playable, detail.Playlist.Silent));
+        Assert.Equal(new PlaylistComposition(Replaced: 4, Duplicates: 2, Missing: 3, OverLimit: 0), detail.Composition);
+    }
+
+    [Fact]
+    public async Task Fiche_PlaylistFaiteALaMain_DeuxMuetsRemplacesParLaMemeVersion_LeCompteTombeJuste()
+    {
+        var alice = await NewTesterAsync("Alice");
+        await CreateHandMadeAsync(alice, 7);
+        await _game.Api.ExecuteAsync("UPDATE playlists.playlist_pool_additions SET preview_state = 2 WHERE deezer_track_id IN (1, 2)");
+        await AddSubstitutionAsync(1, 101);
+        await AddSubstitutionAsync(2, 101);
+        var id = (await ListAsync()).Single().Id;
+
+        var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{id}", Ct))!;
+
+        Assert.Equal((7, 6, 0), (detail.Playlist.Announced, detail.Playlist.Playable, detail.Playlist.Silent));
+        Assert.Equal(new PlaylistComposition(Replaced: 2, Duplicates: 1, Missing: 0, OverLimit: 0), detail.Composition);
+    }
+
     private const string SpotifyLink = "https://open.spotify.com/playlist/37i9dQZF1DX8a1tdzq5tbM";
 
     private async Task CreateFromAsync(Gamer gamer, string kind)
@@ -279,6 +313,7 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         var detail = (await _game.App.Admin().GetFromJsonAsync<AdminPlaylistDetailResponse>($"/api/admin/playlists/{row.Id}", Ct))!;
 
         Assert.Null(detail.Silent);
+        Assert.Null(detail.Composition);
         // Les compteurs restent ceux de la dernière vérification.
         Assert.Equal(row, detail.Playlist);
         Assert.Equal(calls, (_source.Reads, _source.CachedReads, _source.Checked.Count, _source.Refreshed.Count));
@@ -317,6 +352,7 @@ public class AdminPlaylistsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Null(detail.OriginUrl);
         // Deux muets : l'un remplacé, l'autre jamais cherché (aucune recherche en cours).
         Assert.Equal(new AdminSilentSearchResponse(1, 0, 1, "idle", null), detail.Search);
+        Assert.Equal(new PlaylistComposition(1, 0, 0, 0), detail.Composition);
     }
 
     [Fact]
