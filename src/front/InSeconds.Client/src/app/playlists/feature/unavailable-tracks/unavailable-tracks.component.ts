@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injector, OnInit, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import { LanguageService } from '../../../core/i18n/language.service';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { PlaylistsApi } from '../../data-access/playlists.api';
@@ -22,9 +23,9 @@ import { TrackSearchData, TrackSearchSheetComponent } from '../track-search-shee
       <p class="mt-3 text-[13px]" style="color:var(--text-muted)" data-testid="info-capped">{{ 'playlists.info.capped' | translate }}</p>
     }
     @if (shown().length > 0) {
-      <p class="mt-3" data-testid="unavailable-count">{{ (shown().length === 1 ? 'playlists.unavailable.one' : 'playlists.unavailable.many') | translate: { count: shown().length } }}</p>
+      <p class="mt-3" data-testid="unavailable-count">{{ countKey() | translate: { count: format(shown().length) } }}</p>
       <p class="mt-3 mb-2 text-[13px] leading-snug" style="color:var(--text-muted)">
-        {{ 'playlists.unavailable.why' | translate }}
+        @if (!onlyLost()) { {{ 'playlists.unavailable.why' | translate }} }
         @if (findable()) { <span data-testid="unavailable-find">{{ 'playlists.unavailable.find' | translate }}</span> }
       </p>
       <ul style="border-bottom:1px solid var(--border-medium)">
@@ -41,7 +42,7 @@ import { TrackSearchData, TrackSearchSheetComponent } from '../track-search-shee
         }
       </ul>
       @if (hidden() > 0) {
-        <button appButton type="button" variant="ghost" [block]="true" data-testid="unavailable-more" (click)="more()">{{ (hidden() === 1 ? 'playlists.unavailable.moreOne' : 'playlists.unavailable.more') | translate: { count: hidden() } }}</button>
+        <button appButton type="button" variant="ghost" [block]="true" data-testid="unavailable-more" (click)="more()">{{ (hidden() === 1 ? 'playlists.unavailable.moreOne' : 'playlists.unavailable.more') | translate: { count: format(hidden()) } }}</button>
       }
     }
   `,
@@ -52,15 +53,27 @@ export class UnavailableTracksComponent implements OnInit {
 
   private readonly api = inject(PlaylistsApi);
   private readonly modal = inject(ModalService);
+  private readonly language = inject(LanguageService);
   private readonly injector = inject(Injector);
 
   protected readonly capped = signal(false);
   /** Les titres montrés, choisis à la lecture : en retrouver un ne fait pas disparaître les autres d'un coup. */
   protected readonly shown = signal<readonly UnavailableTrack[]>([]);
   protected readonly findable = computed(() => this.shown().some(t => t.canFind));
+  /** Seulement des perdus de Spotify : on dit « introuvables », jamais un total des indisponibles (sous 10 %, les autres ne sont pas listés). */
+  protected readonly onlyLost = computed(() => this.shown().every(t => t.canFind));
+  protected readonly countKey = computed(() => {
+    const one = this.shown().length === 1;
+    if (this.onlyLost()) return one ? 'playlists.unavailable.lostOne' : 'playlists.unavailable.lostMany';
+    return one ? 'playlists.unavailable.one' : 'playlists.unavailable.many';
+  });
   private readonly limit = signal(UNAVAILABLE_FIRST);
   protected readonly visible = computed(() => this.shown().slice(0, this.limit()));
   protected readonly hidden = computed(() => this.shown().length - this.visible().length);
+
+  protected format(count: number): string {
+    return new Intl.NumberFormat(this.language.current() === 'en' ? 'en-GB' : 'fr-FR').format(count);
+  }
 
   ngOnInit(): void {
     void this.load();

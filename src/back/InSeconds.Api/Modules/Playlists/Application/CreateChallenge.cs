@@ -152,10 +152,11 @@ public static class ChallengeCreationFlow
             playableTracks: playlist.Tracks.Count, announcedTracks: creation.HandMade ? null : playlist.AnnouncedTrackCount);
         store.Add(challenge);
         // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une faite à la main).
+        // Une conversion partielle ne donne pas ses compteurs : absents, ils font reconvertir la playlist à la prochaine vérification (piège 16).
         if (sources is not null && !creation.HandMade)
             await sources.RecordReadAsync(
-                playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Silent is null && playlist.LostTracks is null ? null : playlist.Tracks.Count,
-                playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
+                playlist.PlaylistId, playlist.AnnouncedTrackCount, playlist.Checksum, playlist.Partial || (playlist.Silent is null && playlist.LostTracks is null) ? null : playlist.Tracks.Count,
+                playlist.Partial ? null : playlist.Silent?.Count ?? playlist.LostTracks?.Count, time.GetUtcNow(), time.GetUtcNow() + (playlist.Origin is null ? rules.RefreshAfter : rules.SpotifyRefreshMinInterval), ct);
         PlaylistsLog.ChallengeCreated(logger, challenge.Id, creation.PlayerId);
         return new PlaylistChallengeResponse(
             challenge.Code, challenge.PlaylistTitle, challenge.PlaylistCoverUrl, playlist.Tracks.Count, ChallengeDraw.CountSeen(playlist.Tracks, lastDrawn, tracks),

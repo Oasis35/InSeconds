@@ -2142,12 +2142,14 @@
     "back": "Back to the game"
   },
   "playlists": {
-    "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every track has come up. The next draws start again with the ones drawn longest ago.", "capped": "Spotify only lets us read the first 100 tracks of a playlist."},
+    "info": {"seen": "Tracks already in your challenges: {{ seen }}. The next draws pick the others first.", "allSeen": "Every available track has come up. The next draws start again with the ones drawn longest ago.", "capped": "Spotify only lets us read the first 100 tracks of a playlist."},
     "unavailable": {
       "many": "{{ count }} tracks of your playlist aren't available: they won't come up in the game.",
       "one": "1 track of your playlist isn't available: it won't come up in the game.",
-      "why": "No preview on Deezer, and no other version found.",
-      "find": "You can look for one yourself: it will join your next draws.",
+      "lostMany": "We couldn't find {{ count }} tracks of your playlist on Deezer: they won't come up in the game.",
+      "lostOne": "We couldn't find 1 track of your playlist on Deezer: it won't come up in the game.",
+      "why": "No preview on Deezer, and no other version found so far.",
+      "find": "You can look for another version yourself: it will join your next draws.",
       "more": "+ {{ count }} more",
       "moreOne": "+ 1 more"
     },
