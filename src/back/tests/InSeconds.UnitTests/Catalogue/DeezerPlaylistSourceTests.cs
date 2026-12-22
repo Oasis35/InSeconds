@@ -61,6 +61,8 @@ public class DeezerPlaylistSourceTests
         var queued = Assert.Single(substitutions.Queued);
         Assert.Equal(new SubstitutionRequest(2, "Artiste", "Titre", 210, "FRZ039800212"), queued.Request);
         Assert.Equal(SubstitutionOrigin.DeezerPlaylist, queued.Origin);
+        var content = Assert.IsType<PlaylistReading.Found>(await Source(lists, substitutions: substitutions).ReadAsync("123456", 100, CancellationToken.None)).Playlist;
+        Assert.Equal(queued.Request, Assert.Single(content.Pending!));
     }
 
     [Fact]
@@ -116,6 +118,8 @@ public class DeezerPlaylistSourceTests
 
         public Task<IReadOnlyDictionary<long, SubstitutionInfo>> PeekAsync(IReadOnlyCollection<long> originalDeezerTrackIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<long, SubstitutionInfo>>(Applied.Where(a => originalDeezerTrackIds.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value));
+
+        public Task<SubstitutionProgress> ResolveNowAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct) => Task.FromResult(new SubstitutionProgress(0, false));
 
         public Task QueueAsync(IReadOnlyCollection<SubstitutionRequest> requests, SubstitutionOrigin origin, CancellationToken ct)
         {

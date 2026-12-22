@@ -170,6 +170,7 @@ public sealed class DeezerPlaylistSource(
             .ToList();
         if (pending.Count > 0)
             await substitutions.QueueAsync(pending, SubstitutionOrigin.DeezerPlaylist, ct);
+        content = content with { Pending = pending.Count > 0 ? pending : null };
         if (applied.Count == 0)
             return content;
 
