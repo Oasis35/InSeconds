@@ -12,6 +12,28 @@ public sealed class EfPlaylistAdminQueries(InSecondsDbContext db) : IPlaylistAdm
         return [.. rows.OrderByDescending(r => r.LastActivityAt).Take(max)];
     }
 
+    public async Task<long?> PlaylistIdOfAsync(int challengeId, CancellationToken ct) =>
+        await db.Set<Challenge>().AsNoTracking().Where(c => c.Id == challengeId).Select(c => (long?)c.PlaylistId).FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<RefreshRunRow>> ListRunsAsync(long playlistId, int max, CancellationToken ct) =>
+        await db.Set<RefreshRun>().AsNoTracking().Where(r => r.PlaylistId == playlistId).OrderByDescending(r => r.At).ThenByDescending(r => r.Id).Take(max)
+            .Select(r => new RefreshRunRow(
+                r.Id, r.Scope, r.At, r.Forced, r.Gone, r.AnnouncedBefore, r.AnnouncedAfter, r.PlayableBefore, r.PlayableAfter, r.SilentBefore, r.SilentAfter, r.Changes.Count))
+            .ToListAsync(ct);
+
+    public async Task<(RefreshRunRow Run, IReadOnlyList<RefreshChangeEntry> Changes)?> FindRunAsync(long playlistId, long runId, CancellationToken ct)
+    {
+        var run = await db.Set<RefreshRun>().AsNoTracking().Where(r => r.Id == runId && r.PlaylistId == playlistId)
+            .Select(r => new RefreshRunRow(
+                r.Id, r.Scope, r.At, r.Forced, r.Gone, r.AnnouncedBefore, r.AnnouncedAfter, r.PlayableBefore, r.PlayableAfter, r.SilentBefore, r.SilentAfter, r.Changes.Count))
+            .FirstOrDefaultAsync(ct);
+        if (run is null)
+            return null;
+        var changes = await db.Set<RefreshChange>().AsNoTracking().Where(c => c.RunId == runId).OrderBy(c => c.Kind).ThenBy(c => c.Artist).ThenBy(c => c.Title)
+            .Select(c => new RefreshChangeEntry(c.DeezerTrackId, c.Artist, c.Title, c.Kind)).ToListAsync(ct);
+        return (run, changes);
+    }
+
     public async Task<AdminPlaylistDetail?> FindAsync(int challengeId, CancellationToken ct)
     {
         var key = await db.Set<Challenge>().AsNoTracking().Where(c => c.Id == challengeId).Select(c => new { c.CreatorId, c.PlaylistId }).FirstOrDefaultAsync(ct);

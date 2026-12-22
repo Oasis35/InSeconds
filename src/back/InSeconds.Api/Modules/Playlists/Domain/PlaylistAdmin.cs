@@ -36,6 +36,15 @@ public interface IPlaylistAdminQueries
     /// <summary>La playlist de ce défi (n'importe lequel de ses défis), avec les morceaux de son défi le plus récent et son pool ; <c>null</c> si le défi n'existe pas.</summary>
     Task<AdminPlaylistDetail?> FindAsync(int challengeId, CancellationToken ct);
 
+    /// <summary>L'identifiant Deezer de la playlist de ce défi ; <c>null</c> si le défi n'existe pas.</summary>
+    Task<long?> PlaylistIdOfAsync(int challengeId, CancellationToken ct);
+
+    /// <summary>Le journal de cette playlist, la vérification la plus récente d'abord, au plus <paramref name="max"/>.</summary>
+    Task<IReadOnlyList<RefreshRunRow>> ListRunsAsync(long playlistId, int max, CancellationToken ct);
+
+    /// <summary>Une ligne du journal de cette playlist et ses morceaux changés ; <c>null</c> si elle n'existe pas (ou est d'une autre playlist).</summary>
+    Task<(RefreshRunRow Run, IReadOnlyList<RefreshChangeEntry> Changes)?> FindRunAsync(long playlistId, long runId, CancellationToken ct);
+
     /// <summary>Les pools stockés de tous les créateurs, par (créateur, playlist).</summary>
     Task<IReadOnlyDictionary<(Guid CreatorId, long PlaylistId), AdminPoolSnapshot>> ListPoolsAsync(CancellationToken ct);
 }

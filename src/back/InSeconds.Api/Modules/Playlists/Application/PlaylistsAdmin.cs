@@ -244,3 +244,82 @@ public static class RefreshAdminPlaylistEndpoint
         return messages;
     }
 }
+
+/// <summary>Une vérification du journal d'une playlist (le résumé du tableau de l'historique).</summary>
+/// <param name="Scope"><c>source</c> (la playlist chez Deezer ou Spotify) ou <c>pool</c> (les extraits et la liste stockés chez nous).</param>
+/// <param name="Forced">Demandée par l'admin (« Actualiser »).</param>
+/// <param name="ChangedTracks">Le nombre de morceaux dont l'état a changé (le détail est dans la ligne).</param>
+public sealed record AdminRefreshRunResponse(
+    long Id, DateTimeOffset At, string Scope, bool Forced, bool Gone, int? AnnouncedBefore, int? AnnouncedAfter, int? PlayableBefore, int? PlayableAfter, int? SilentBefore,
+    int? SilentAfter, int ChangedTracks);
+
+public sealed record AdminPlaylistHistoryResponse(IReadOnlyList<AdminRefreshRunResponse> Runs);
+
+/// <param name="Kind"><c>added</c>, <c>removed</c>, <c>turned_silent</c> ou <c>playable_again</c>.</param>
+public sealed record AdminRefreshChangeResponse(string Artist, string Title, string Kind);
+
+public sealed record AdminRefreshRunDetailResponse(AdminRefreshRunResponse Run, IReadOnlyList<AdminRefreshChangeResponse> Changes);
+
+internal static class AdminHistoryMapping
+{
+    public static AdminRefreshRunResponse ToResponse(RefreshRunRow r) => new(
+        r.Id, r.At, r.Scope == RefreshScope.Source ? "source" : "pool", r.Forced, r.Gone, r.AnnouncedBefore, r.AnnouncedAfter, r.PlayableBefore, r.PlayableAfter, r.SilentBefore, r.SilentAfter,
+        r.ChangeCount);
+}
+
+public static class GetAdminPlaylistHistoryEndpoint
+{
+    /// <summary>Les lignes rendues au plus : le journal garde 180 jours, un historique plus long que cela ne se lit pas d'un coup.</summary>
+    public const int MaxRuns = 200;
+
+    public sealed record Loaded(bool Found, IReadOnlyList<RefreshRunRow> Runs);
+
+    public static async Task<Loaded> LoadAsync(int id, IPlaylistAdminQueries queries, CancellationToken ct)
+    {
+        var playlistId = await queries.PlaylistIdOfAsync(id, ct);
+        return playlistId is null ? new Loaded(false, []) : new Loaded(true, await queries.ListRunsAsync(playlistId.Value, MaxRuns, ct));
+    }
+
+    public static ProblemDetails Validate(Loaded loaded) => loaded.Found ? WolverineContinue.NoProblems : PlaylistsProblems.ChallengeNotFound();
+
+    /// <summary>
+    /// <c>GET /api/admin/playlists/{id}/history</c> : le journal de la playlist, la vérification la plus récente d'abord (200 au plus) : ce qui a changé à chaque vérification
+    /// (taille, jouables, muets, playlist disparue, morceaux du pool), sans le détail des morceaux. Une vérification qui ne change rien n'y figure pas. 404 <c>playlists.challenge_not_found</c>.
+    /// </summary>
+    [WolverineGet("/api/admin/playlists/{id}/history", OperationId = "getAdminPlaylistHistory")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public static AdminPlaylistHistoryResponse Get([NotBody] Loaded loaded) => new([.. loaded.Runs.Select(AdminHistoryMapping.ToResponse)]);
+}
+
+public static class GetAdminPlaylistRunEndpoint
+{
+    public sealed record Loaded((RefreshRunRow Run, IReadOnlyList<RefreshChangeEntry> Changes)? Found);
+
+    public static async Task<Loaded> LoadAsync(int id, long runId, IPlaylistAdminQueries queries, CancellationToken ct)
+    {
+        var playlistId = await queries.PlaylistIdOfAsync(id, ct);
+        return new Loaded(playlistId is null ? null : await queries.FindRunAsync(playlistId.Value, runId, ct));
+    }
+
+    public static ProblemDetails Validate(Loaded loaded) => loaded.Found is null ? PlaylistsProblems.ChallengeNotFound() : WolverineContinue.NoProblems;
+
+    /// <summary>
+    /// <c>GET /api/admin/playlists/{id}/history/{runId}</c> : une ligne du journal avec ses morceaux (ajoutés, retirés, devenus muets, redevenus jouables), artiste et titre seulement.
+    /// 404 <c>playlists.challenge_not_found</c> (playlist inconnue, ou ligne d'une autre playlist).
+    /// </summary>
+    [WolverineGet("/api/admin/playlists/{id}/history/{runId}", OperationId = "getAdminPlaylistRun")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public static AdminRefreshRunDetailResponse Get([NotBody] Loaded loaded)
+    {
+        var (run, changes) = loaded.Found!.Value;
+        return new AdminRefreshRunDetailResponse(
+            AdminHistoryMapping.ToResponse(run),
+            [.. changes.Select(c => new AdminRefreshChangeResponse(c.Artist, c.Title, c.Kind switch
+            {
+                RefreshChangeKind.Added => "added",
+                RefreshChangeKind.Removed => "removed",
+                RefreshChangeKind.TurnedSilent => "turned_silent",
+                _ => "playable_again",
+            }))]);
+    }
+}
