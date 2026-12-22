@@ -1,0 +1,43 @@
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { PlaylistsClient } from '../../api/playlists/api.generated';
+import { AdminPlaylistsApi } from './playlists.api';
+
+describe('AdminPlaylistsApi', () => {
+  const client = { listAdminPlaylists: vi.fn(), getAdminPlaylist: vi.fn() };
+  const raw = {
+    id: 3, title: 'Rock', kind: 'spotify', creatorPseudo: undefined, createdAt: new Date('2026-12-01T10:00:00Z'), lastPlayedAt: undefined,
+    lastActivityAt: new Date('2026-12-02T10:00:00Z'), challenges: 1, sessions: 0, finished: 0, abandoned: 0, announced: undefined, playable: 10,
+    silent: 1, replaced: 0, sentSilent: 0, checkedAt: new Date('2026-12-20T09:00:00Z'), nextCheckAt: undefined, gone: false, stale: false, problem: true,
+  };
+
+  function create(): AdminPlaylistsApi {
+    TestBed.configureTestingModule({ providers: [AdminPlaylistsApi, { provide: PlaylistsClient, useValue: client }] });
+    return TestBed.inject(AdminPlaylistsApi);
+  }
+
+  it('convertit la liste : dates en texte, valeurs absentes en null', async () => {
+    client.listAdminPlaylists.mockReturnValue(of({ playlists: [raw] }));
+
+    const [playlist] = await create().list();
+
+    expect(playlist).toMatchObject({
+      id: 3, creatorPseudo: null, createdAt: '2026-12-01T10:00:00.000Z', lastPlayedAt: null, announced: null, playable: 10, silent: 1,
+      checkedAt: '2026-12-20T09:00:00.000Z', nextCheckAt: null, problem: true,
+    });
+  });
+
+  it('convertit la fiche : morceaux et pool', async () => {
+    client.getAdminPlaylist.mockReturnValue(of({
+      playlist: raw,
+      tracks: [{ position: 1, artist: 'A', title: 'T', state: 'replaced', substitution: 'same_isrc', silentNotedAt: undefined }],
+      pool: [{ artist: 'B', title: 'U', state: 'unknown', addedAt: new Date('2026-12-03T10:00:00Z'), checkedAt: undefined, replacementArtist: undefined, replacementTitle: undefined, replacementKind: undefined }],
+    }));
+
+    const detail = await create().find(3);
+
+    expect(client.getAdminPlaylist).toHaveBeenCalledWith(3);
+    expect(detail.tracks[0]).toMatchObject({ state: 'replaced', substitution: 'same_isrc', silentNotedAt: null });
+    expect(detail.pool[0]).toMatchObject({ state: 'unknown', addedAt: '2026-12-03T10:00:00.000Z', checkedAt: null, replacementArtist: null });
+  });
+});

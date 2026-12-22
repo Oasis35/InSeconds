@@ -1,0 +1,59 @@
+import { Component, signal } from '@angular/core';
+import { AdminPlaylistDetail } from '../../../domain/admin-playlist';
+import { adminPlaylist, adminPlaylistDetail } from '../../../data-access/testing/fake-admin-playlists-api';
+import { renderHost } from '../../testing/host';
+import { PlaylistDetailComponent } from './playlist-detail.component';
+
+@Component({
+  imports: [PlaylistDetailComponent],
+  template: `<app-playlist-detail [detail]="detail()" [errorKey]="errorKey()" (retry)="retries = retries + 1" />`,
+})
+class HostComponent {
+  detail = signal<AdminPlaylistDetail | null>(null);
+  errorKey = signal<string | null>(null);
+  retries = 0;
+}
+
+describe('PlaylistDetailComponent', () => {
+  it('chargement : un message, rien d\'autre', () => {
+    const { element } = renderHost(HostComponent);
+    expect(element.querySelector('[data-testid="detail-loading"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="detail-tracks"]')).toBeNull();
+  });
+
+  it('un échec se montre et se réessaie', () => {
+    const { element, host, fixture } = renderHost(HostComponent);
+    host.errorKey.set('errors.generic');
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="detail-loading"]')).toBeNull();
+    (element.querySelector('button') as HTMLElement).click();
+    expect(host.retries).toBe(1);
+  });
+
+  it('montre le déposant, les dates, les compteurs et les morceaux avec leur état', () => {
+    const { element, host, fixture } = renderHost(HostComponent);
+    host.detail.set(adminPlaylistDetail({
+      playlist: adminPlaylist({ creatorPseudo: 'Alice', silent: 1, sentSilent: 2 }),
+      tracks: [
+        { position: 1, artist: 'A', title: 'Muet', state: 'silent', substitution: null, silentNotedAt: '2026-12-10T10:00:00Z' },
+        { position: 2, artist: 'B', title: 'Ok', state: 'replaced', substitution: 'same_isrc', silentNotedAt: null },
+      ],
+    }));
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="detail-owner"]')?.textContent).toContain('Alice');
+    expect(element.querySelector('[data-testid="detail-checked"]')?.textContent).toContain('20/12/2026 09:00');
+    expect(element.querySelector('[data-testid="detail-next"]')?.textContent).toContain('21/12/2026 09:00');
+    expect(element.querySelector('[data-testid="detail-alert"]')).not.toBeNull();
+    expect(element.querySelectorAll('[data-testid="detail-tracks"] li')).toHaveLength(2);
+    expect(element.querySelector('[data-testid="detail-pool"]')).toBeNull();
+  });
+
+  it('montre le pool et la version jouable d\'un muet', () => {
+    const { element, host, fixture } = renderHost(HostComponent);
+    host.detail.set(adminPlaylistDetail({
+      pool: [{ artist: 'A', title: 'T', state: 'replaced', addedAt: '2026-12-01T10:00:00Z', checkedAt: null, replacementArtist: 'A2', replacementTitle: 'T2', replacementKind: 'close_version' }],
+    }));
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="pool-replacement"]')?.textContent).toContain('A2 · T2');
+  });
+});
