@@ -14,9 +14,8 @@ namespace InSeconds.IntegrationTests.Daily;
 /// </summary>
 public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    private const string SettingsRoute = "/api/admin/daily/settings";
     private const string SettingKey = "Daily:TrackCooldownPoolPercent";
-    // La part du pool s'écrit par le moteur de l'écran Réglages (garde du pool compris) ; le cooldown calculé se lit ici.
+    // La part du pool s'écrit par le moteur de l'écran Réglages (garde du pool compris) ; le cooldown calculé se lit dans la politique du Daily.
     private const string CooldownRoute = "/api/admin/settings/" + SettingKey;
 
     private GameApi _game = null!;
@@ -29,15 +28,18 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     private Task<HttpResponseMessage> PutAsync(int percent) =>
         _game.App.Admin().PutAsJsonAsync(CooldownRoute, new { value = percent }, Ct);
 
-    private async Task<AdminDailySettingsResponse> CurrentAsync() =>
-        (await _game.App.Admin().GetFromJsonAsync<AdminDailySettingsResponse>(SettingsRoute, Ct))!;
+    private async Task<TrackCooldownState> CurrentAsync()
+    {
+        using var scope = _game.Api.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<TrackCooldownPolicy>().CurrentAsync(Ct);
+    }
 
     private Task<long> SettingRowsAsync() => _game.Api.ScalarAsync<long>($"SELECT count(*) FROM infra.settings WHERE key = '{SettingKey}'");
 
     [Fact]
     public async Task SansReglage_TroisQuartsDuPool_SoitQuinzeJoursPourCentMorceaux()
     {
-        Assert.Equal(new AdminDailySettingsResponse(75, 15, 100), await CurrentAsync());
+        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 100, Days: 15), await CurrentAsync());
     }
 
     [Fact]
@@ -65,12 +67,12 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task LeCooldown_SuitLaTailleDuPool()
     {
         await _game.App.AddPlayableTracksAsync(100, firstId: 101);
-        Assert.Equal(new AdminDailySettingsResponse(75, 30, 200), await CurrentAsync());
+        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 200, Days: 30), await CurrentAsync());
 
         // Désactivés ou sans extrait : ils ne comptent pas dans le pool jouable.
         await _game.App.AddTracksAsync(50, firstId: 201, previewStatus: 1, disabled: true);
         await _game.App.AddTracksAsync(50, firstId: 251, previewStatus: 2);
-        Assert.Equal(new AdminDailySettingsResponse(75, 30, 200), await CurrentAsync());
+        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 200, Days: 30), await CurrentAsync());
     }
 
     [Fact]
@@ -78,7 +80,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     {
         await _game.SetSettingAsync("Daily:TracksPerChallenge", "3");
 
-        Assert.Equal(25, (await CurrentAsync()).TrackCooldownDays);
+        Assert.Equal(25, (await CurrentAsync()).Days);
     }
 
     [Fact]
@@ -88,7 +90,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("50", await _game.Api.ScalarAsync<string>($"SELECT value::text FROM infra.settings WHERE key = '{SettingKey}'"));
-        Assert.Equal(new AdminDailySettingsResponse(50, 10, 100), await CurrentAsync());
+        Assert.Equal(new TrackCooldownState(PoolPercent: 50, PlayableCount: 100, Days: 10), await CurrentAsync());
     }
 
     [Fact]
@@ -98,7 +100,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
         await PutAsync(60);
 
         Assert.Equal(1L, await SettingRowsAsync());
-        Assert.Equal(60, (await CurrentAsync()).TrackCooldownPoolPercent);
+        Assert.Equal(60, (await CurrentAsync()).PoolPercent);
     }
 
     [Fact]
@@ -151,7 +153,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(0L, await SettingRowsAsync());
-        Assert.Equal(75, (await CurrentAsync()).TrackCooldownPoolPercent);
+        Assert.Equal(75, (await CurrentAsync()).PoolPercent);
     }
 
     [Theory]
@@ -160,7 +162,7 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task LesLimitesSontAcceptees(int percent)
     {
         Assert.Equal(HttpStatusCode.OK, (await PutAsync(percent)).StatusCode);
-        Assert.Equal(percent, (await CurrentAsync()).TrackCooldownPoolPercent);
+        Assert.Equal(percent, (await CurrentAsync()).PoolPercent);
     }
 
     [Fact]
@@ -169,25 +171,24 @@ public class AdminCooldownTests(PostgresFixture postgres) : IAsyncLifetime
         await _game.SetSettingAsync(SettingKey, "100");
 
         // Le tirage retombe sur la valeur par défaut : on affiche celle-là, pas la valeur écrite.
-        Assert.Equal(new AdminDailySettingsResponse(75, 15, 100), await CurrentAsync());
+        Assert.Equal(new TrackCooldownState(PoolPercent: 75, PlayableCount: 100, Days: 15), await CurrentAsync());
     }
 
     [Fact]
     public async Task ReserveAUnAdmin_401Et403()
     {
-        foreach (var (method, route) in new[] { (HttpMethod.Get, SettingsRoute), (HttpMethod.Put, CooldownRoute) })
+        using (var anonymous = new HttpRequestMessage(HttpMethod.Put, CooldownRoute) { Content = JsonContent.Create(new { value = 50 }) })
         {
-            using var anonymous = new HttpRequestMessage(method, route) { Content = Body(method) };
             Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().SendAsync(anonymous, Ct)).StatusCode);
+        }
 
-            using var player = new HttpRequestMessage(method, route) { Content = Body(method) };
+        using (var player = new HttpRequestMessage(HttpMethod.Put, CooldownRoute) { Content = JsonContent.Create(new { value = 50 }) })
+        {
             Assert.Equal(HttpStatusCode.Forbidden, (await _game.Api.CreateClient(TestUser.Player).SendAsync(player, Ct)).StatusCode);
         }
 
         // Aucune des deux requêtes refusées n'a écrit quoi que ce soit.
         Assert.Equal(0L, await SettingRowsAsync());
-
-        static JsonContent? Body(HttpMethod method) => method == HttpMethod.Put ? JsonContent.Create(new { value = 50 }) : null;
     }
 
     private async Task<TrackUsage> UsageAsync(int trackId)
