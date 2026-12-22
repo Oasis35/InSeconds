@@ -93,7 +93,10 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
     }
 
     /// <summary>Le titre sans « (…) », « [...] » ni suffixe « - … », normalisé : « Song (Remastered 2011) » et « Song - Live » ont le même cœur que « Song ».</summary>
-    internal static string CoreTitle(string title)
+    internal static string CoreTitle(string title) => Normalize(StripVersion(title));
+
+    /// <summary>Le titre sans « (…) », « [...] » ni suffixe « - … » (vide si rien ne reste).</summary>
+    private static string StripVersion(string title)
     {
         var sb = new StringBuilder(title.Length);
         var depth = 0;
@@ -109,7 +112,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
 
         var text = sb.ToString();
         var dash = text.IndexOf(" - ", StringComparison.Ordinal);
-        return Normalize(dash > 0 ? text[..dash] : text);
+        return dash > 0 ? text[..dash] : text;
     }
 
     /// <summary>Minuscules, sans accents, sans ponctuation, espaces simples : de quoi comparer deux noms écrits à la main.</summary>
@@ -135,21 +138,7 @@ public sealed class PlayableVersionFinder(ITrackIsrcLookup isrcLookup, ITrackSea
     /// </summary>
     internal static string SearchTitle(string title)
     {
-        var sb = new StringBuilder(title.Length);
-        var depth = 0;
-        foreach (var c in title)
-        {
-            if (c is '(' or '[')
-                depth++;
-            else if (c is ')' or ']')
-                depth = Math.Max(0, depth - 1);
-            else if (depth == 0)
-                sb.Append(c);
-        }
-
-        var text = sb.ToString();
-        var dash = text.IndexOf(" - ", StringComparison.Ordinal);
-        var core = Clean(dash > 0 ? text[..dash] : text);
+        var core = Clean(StripVersion(title));
         return core.Length > 0 ? core : Clean(title);
     }
 

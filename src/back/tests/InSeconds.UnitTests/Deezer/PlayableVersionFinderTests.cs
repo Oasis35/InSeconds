@@ -106,6 +106,8 @@ public class PlayableVersionFinderTests
     [InlineData("Song - Remastered 2011", "Song")]
     [InlineData("Song [Live] (Remix)", "Song")]
     [InlineData("(Intro)", "(Intro)")]
+    [InlineData("Song (a (b))", "Song")]
+    [InlineData("- Live", "- Live")]
     public async Task LaRequete_SansParenthesesNiSuffixDeVersion(string title, string searched)
     {
         var search = new FakeSearch(new SearchLookup.Found([]));
