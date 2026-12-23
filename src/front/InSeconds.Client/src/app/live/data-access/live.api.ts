@@ -82,6 +82,7 @@ function toState(response: LiveStateResponse): LiveState {
     trip: trip
       ? {
           length: trip.length, totalScore: trip.totalScore, completed: trip.completed,
+          averageAnswerSeconds: trip.averageAnswerSeconds ?? null, averageWaitSeconds: trip.averageWaitSeconds ?? null,
           stops: trip.stops.map(s => ({ stopNumber: s.stopNumber, artistCorrect: s.artistCorrect, titleCorrect: s.titleCorrect, score: s.score })),
         }
       : null,

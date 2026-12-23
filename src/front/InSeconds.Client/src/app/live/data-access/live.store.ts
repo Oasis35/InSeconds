@@ -9,6 +9,8 @@ import { scoreBreakdown } from '../../gameplay/domain/score-breakdown';
 import { stakeAt } from '../../gameplay/domain/stake';
 import { RoundSubmission } from '../../gameplay/domain/track-round';
 import { LiveOther, LiveReveal, LiveState, LiveStop, LiveTrip, secondsLeft, toRoundResult, tripPosition } from '../domain/live-state';
+import { RecordOutcome, recordOutcome } from '../domain/record-outcome';
+import { LiveRecord } from './live-record';
 import { LiveApi, LiveOutcome } from './live.api';
 
 /** L'état du train se relit à ce rythme : c'est aussi le signe de présence du joueur (le serveur n'attend plus un absent après 10 s). */
@@ -44,11 +46,15 @@ interface LiveStoreState {
   others: readonly LiveOther[];
   /** « Voir le résultat » : le trajet terminé à l'écran, gardé même si le serveur l'oublie. */
   ended: LiveTrip | null;
+  /** Le meilleur trajet sur cet appareil ; `null` avant le premier. */
+  record: number | null;
+  /** Le trajet terminé face au record d'avant lui. */
+  outcome: RecordOutcome | null;
 }
 
 const initialState: LiveStoreState = {
   train: null, receivedAt: 0, now: 0, refusal: null, failures: 0, joined: false, boarding: false, boardFailed: false,
-  startedStop: 0, reveal: null, others: [], ended: null,
+  startedStop: 0, reveal: null, others: [], ended: null, record: null, outcome: null,
 };
 
 /**
@@ -74,6 +80,8 @@ export const LiveStore = signalStore(
       remaining,
       /** Les durées pleines, pour l'anneau des chronos. */
       trackSeconds: computed(() => stop()?.totalSeconds ?? 0),
+      /** Les points d'un morceau entièrement trouvé au premier palier. */
+      maxScore: computed(() => Math.max(0, ...(store.train()?.durationScores ?? []).map(d => d.score))),
       pauseSeconds: computed(() => store.train()?.pauseSeconds ?? 0),
       /** Le compte à rebours avant le prochain morceau ; `null` hors compte à rebours. */
       nextIn: computed(() => {
@@ -92,10 +100,12 @@ export const LiveStore = signalStore(
       breakdown: computed(() => { const r = store.reveal(); return r ? scoreBreakdown({ durationScores: store.train()?.durationScores ?? [] }, r) : null; }),
     };
   }),
-  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService)) => {
+  withMethods((store, api = inject(LiveApi), round = inject(TrackRoundStore), sounds = inject(SoundService), records = inject(LiveRecord)) => {
     let disposed = false;
     /** Monte à chaque demande : seule la réponse à la dernière compte, une plus ancienne arrivée en retard rendrait un état dépassé. */
     let epoch = 0;
+    /** Le trajet en cours a déjà été comparé au record. */
+    let settled = false;
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
 
     const startRound = (stop: LiveStop, train: LiveState) => {
@@ -126,6 +136,16 @@ export const LiveStore = signalStore(
       sounds.play(answerSound(stop.reveal.artistCorrect, stop.reveal.titleCorrect));
     };
 
+    /** Le trajet est fini : on le compare au record d'avant, une seule fois, et on garde le meilleur. */
+    const settle = (trip: LiveTrip) => {
+      if (settled) return;
+      settled = true;
+      const record = store.record();
+      const best = Math.max(trip.totalScore, record ?? 0);
+      if (best > (record ?? 0)) records.save(best);
+      patchState(store, { outcome: recordOutcome(trip.totalScore, record), record: best > 0 ? best : null });
+    };
+
     const receive = (train: LiveState) => {
       const now = performance.now();
       patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
@@ -136,6 +156,7 @@ export const LiveStore = signalStore(
         patchState(store, { joined: false, startedStop: 0, reveal: null, others: [] });
         return;
       }
+      if (train.trip?.completed) settle(train.trip);
       const stop = train.stop;
       // La réponse à un envoi peut arriver après le départ du morceau suivant : l'écran ne revient jamais en arrière.
       if (!stop || stop.number < store.startedStop()) return;
@@ -178,6 +199,9 @@ export const LiveStore = signalStore(
 
     return {
       refresh,
+      loadRecord(): void {
+        patchState(store, { record: records.read() });
+      },
       tick(): void {
         patchState(store, { now: performance.now() });
       },
@@ -198,7 +222,8 @@ export const LiveStore = signalStore(
         patchState(store, { boarding: false, boardFailed: outcome.kind === 'error' });
         if (outcome.kind === 'ok') {
           round.reset();
-          patchState(store, { joined: true, ended: null, startedStop: 0, reveal: null, others: [] });
+          settled = false;
+          patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [] });
         }
         accept(outcome);
       },
@@ -236,6 +261,7 @@ export const LiveStore = signalStore(
   withHooks({
     onInit(store) {
       const doc = inject(DOCUMENT);
+      store.loadRecord();
       let timer: ReturnType<typeof setTimeout> | undefined;
       let stopped = false;
       // Une relecture à la fois : la suivante part deux secondes après la réponse de la précédente.

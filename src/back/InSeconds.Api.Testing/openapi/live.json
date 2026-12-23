@@ -705,6 +705,8 @@
           "length",
           "totalScore",
           "completed",
+          "averageAnswerSeconds",
+          "averageWaitSeconds",
           "stops"
         ],
         "type": "object",
@@ -719,6 +721,20 @@
           },
           "completed": {
             "type": "boolean"
+          },
+          "averageAnswerSeconds": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "averageWaitSeconds": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           },
           "stops": {
             "type": "array",

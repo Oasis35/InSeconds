@@ -156,7 +156,7 @@ public sealed class LiveTrain
         if (passenger.Round.Answer(claimedSeconds, artist, title, Stop!.Track.Names, matcher).Outcome is not { } outcome)
             return LiveRefusal.BelowFloor;
 
-        passenger.Record(new StopResult(stopNumber, outcome.ArtistCorrect, outcome.TitleCorrect, scoring.Score(outcome), outcome.ListenedSeconds, true));
+        passenger.Record(new StopResult(stopNumber, outcome.ArtistCorrect, outcome.TitleCorrect, scoring.Score(outcome), outcome.ListenedSeconds, true, now - Stop.StartsAt));
         return LiveRefusal.None;
     }
 
@@ -262,8 +262,13 @@ public sealed class LiveTrain
     private void Close(LiveStop stop, DateTimeOffset at)
     {
         stop.ClosedAt = at;
-        foreach (var passenger in _passengers.Values.Where(p => p.IsPlaying(stop)))
-            passenger.Record(StopResult.Missed(stop.Number, passenger.Round.ListenedSeconds));
+        foreach (var passenger in _passengers.Values)
+        {
+            if (passenger.IsPlaying(stop))
+                passenger.Record(StopResult.Missed(stop.Number, passenger.Round.ListenedSeconds, stop.EndsAt - stop.StartsAt));
+            else
+                passenger.Close(stop, at);
+        }
     }
 
     /// <summary>Le morceau part maintenant, pas à l'heure prévue : personne ne perd les secondes d'un extrait arrivé en retard.</summary>

@@ -45,7 +45,9 @@ public sealed record LiveRevealResponse(
 
 /// <summary>Le trajet du joueur : ses morceaux dans l'ordre et son total.</summary>
 /// <param name="Length">Le nombre de morceaux d'un trajet.</param>
-public sealed record LiveTripResponse(int Length, int TotalScore, bool Completed, IReadOnlyList<LiveTripStopResponse> Stops);
+/// <param name="AverageAnswerSeconds">Le temps moyen mis à répondre, en secondes entières ; vide avant le premier résultat.</param>
+/// <param name="AverageWaitSeconds">Le temps moyen passé à attendre les autres après sa réponse, en secondes entières.</param>
+public sealed record LiveTripResponse(int Length, int TotalScore, bool Completed, double? AverageAnswerSeconds, double? AverageWaitSeconds, IReadOnlyList<LiveTripStopResponse> Stops);
 
 public sealed record LiveTripStopResponse(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered);
 
@@ -98,8 +100,10 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
         : new LiveOtherResponse(other.Pseudo, false, false, false, 0);
 
     private static LiveTripResponse Trip(LivePassenger passenger) =>
-        new(LiveTrain.StopsPerTrip, passenger.TotalScore, passenger.TripCompleted,
+        new(LiveTrain.StopsPerTrip, passenger.TotalScore, passenger.TripCompleted, Whole(passenger.AverageAnswer), Whole(passenger.AverageWait),
             [.. passenger.Results.Select(r => new LiveTripStopResponse(r.StopNumber, r.ArtistCorrect, r.TitleCorrect, r.Score, r.ListenedSeconds, r.Answered))]);
+
+    private static double? Whole(TimeSpan? time) => time is { } t ? Math.Round(t.TotalSeconds) : null;
 
     private static double Until(DateTimeOffset moment, DateTimeOffset now) => Math.Max(0, Math.Round((moment - now).TotalSeconds, 1));
 }

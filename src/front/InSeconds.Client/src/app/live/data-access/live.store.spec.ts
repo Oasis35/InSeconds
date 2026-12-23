@@ -4,6 +4,8 @@ import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
 import { FakeAudioPort, provideFakeAudio } from '../../gameplay/data-access/testing/fake-audio.port';
 import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-access/testing/fake-waveform.port';
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
+import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
+import { LIVE_RECORD_KEY } from './live-record';
 import { LiveState, LiveStop } from '../domain/live-state';
 import { LIVE_POLL_MS, LiveStore } from './live.store';
 import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, provideFakeLiveApi } from './testing/fake-live-api';
@@ -16,6 +18,7 @@ const SUBMISSION = { trackId: 7, listenedSeconds: 1, wasExtended: false, artist:
 describe('LiveStore', () => {
   let api: FakeLiveApi;
   let audio: FakeAudioPort;
+  let storage: MemoryStoragePort;
   let store: InstanceType<typeof LiveStore>;
   let round: InstanceType<typeof TrackRoundStore>;
 
@@ -23,9 +26,12 @@ describe('LiveStore', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
     api = new FakeLiveApi();
     audio = new FakeAudioPort();
+    storage = new MemoryStoragePort();
+    storage.set(LIVE_RECORD_KEY, '600');
     TestBed.configureTestingModule({
       providers: [
         provideFakeLiveApi(api), provideFakeAudio(audio), provideFakeWaveform(new FakeWaveformPort()),
+        { provide: StoragePort, useValue: storage },
         { provide: SoundPort, useValue: new FakeSoundPort() }, provideSoundsAvailable(), TrackRoundStore, LiveStore,
       ],
     });
@@ -248,6 +254,19 @@ describe('LiveStore', () => {
     expect(api.reads).toBe(2);
   });
 
+  it('un trajet terminé se compare une seule fois au record d\'avant, et le meilleur est gardé sur l\'appareil', async () => {
+    expect(store.record()).toBe(600);
+    await store.board();
+    await reads(LIVE_PLAYING);
+    expect(store.outcome()).toBeNull();
+    await reads(LIVE_DONE);
+    await reads(LIVE_DONE);
+
+    expect(store.outcome()).toEqual({ kind: 'beaten', gap: 250 });
+    expect(store.record()).toBe(850);
+    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
+  });
+
   it('« Rester à bord » après la fin repart pour un trajet neuf', async () => {
     await store.board();
     await reads(LIVE_PLAYING);
@@ -261,6 +280,7 @@ describe('LiveStore', () => {
 
     await store.board();
     expect(store.screen()).toBe('waiting');
+    expect(store.outcome()).toBeNull();
   });
 
   it('descendre coupe la manche et prévient le serveur', async () => {

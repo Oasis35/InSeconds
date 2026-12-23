@@ -489,4 +489,29 @@ public class LiveTrainTests
 
         Assert.Equal("Léa2", _train.Find(_lea)!.Pseudo);
     }
+
+    [Fact]
+    public void LesTempsMoyens_DisentLaReponseEtLAttenteDesAutres()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        Run(4, _lea, _tom);
+        Answer(_lea);
+        Assert.Equal((TimeSpan.FromSeconds(4), null), (_train.Find(_lea)!.AverageAnswer, _train.Find(_lea)!.AverageWait));
+
+        Run(6, _lea, _tom);
+        Answer(_tom);
+        Assert.Equal((TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(6)), (_train.Find(_lea)!.AverageAnswer, _train.Find(_lea)!.AverageWait));
+        Assert.Equal((TimeSpan.FromSeconds(10), TimeSpan.Zero), (_train.Find(_tom)!.AverageAnswer, _train.Find(_tom)!.AverageWait));
+    }
+
+    [Fact]
+    public void LeTempsEcouleSansReponse_CompteEntier_SansAttente()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Run(63, _lea);
+
+        Assert.Equal((TimeSpan.FromSeconds(60), null), (_train.Find(_lea)!.AverageAnswer, _train.Find(_lea)!.AverageWait));
+    }
 }

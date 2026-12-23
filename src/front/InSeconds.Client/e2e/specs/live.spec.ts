@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { ApiTestClient } from '../fixtures/api-client';
 import { loginAsPlayer } from '../fixtures/player-login';
+import { inSequence } from '../fixtures/sequence';
 import { test } from '../fixtures/test';
 import { BlindRoundPage } from '../pages/blind-round.page';
 
@@ -49,6 +50,46 @@ test.describe('Live', () => {
 
     await page.getByTestId('live-leave').click();
     await expect(page.getByTestId('live-entry')).toBeVisible();
+  });
+
+  test('un trajet entier : le record battu, puis un second trajet à zéro', async ({ page, api }) => {
+    test.slow();
+    await page.clock.install({ time: Date.now() });
+    // Un record posé un autre jour sur cet appareil.
+    await page.addInitScript(() => localStorage.getItem('inseconds.live.record') ?? localStorage.setItem('inseconds.live.record', '500'));
+    const playerId = await loginAsPlayer(page, 'testeur-trajet@e2e.test', 'TesteurTrajet');
+    await api.grantPermission(playerId, 'players.tester');
+    const round = new BlindRoundPage(page);
+    const progress = page.getByTestId('live-progress');
+
+    await page.goto('/live');
+    await expect(page.getByTestId('live-record')).toContainText('500');
+    await page.getByTestId('live-board-button').click();
+
+    // Le premier morceau trouvé au premier palier, les quatre autres sans réponse.
+    await round.waitForAutoStart();
+    await round.typeAnswer(await api.liveAnswer());
+    await round.submit();
+    await expect(round.roundScore).toContainText('1000');
+    await inSequence([2, 3, 4, 5], async stop => {
+      await expect(progress).toHaveAttribute('data-current', String(stop), { timeout: 15_000 });
+      await round.submitEmpty();
+      await expect(round.roundScore).toBeVisible();
+    });
+
+    await page.getByRole('button', { name: 'Voir le résultat' }).click();
+    const end = page.getByTestId('live-ended');
+    await expect(end.getByTestId('live-total')).toHaveText(/1.?000/);
+    await expect(end.getByTestId('live-record-outcome')).toHaveAttribute('data-kind', 'beaten');
+    await expect(end.getByTestId('live-bar')).toHaveCount(5);
+
+    await page.getByTestId('live-stay').click();
+    await expect(progress).toHaveAttribute('data-current', '1', { timeout: 15_000 });
+    await expect(progress).toContainText('Total 0');
+    await page.getByTestId('live-leave').click();
+
+    await page.goto('/live');
+    await expect(page.getByTestId('live-record')).toContainText(/1.?000/);
   });
 
   test('sans le droit testeur, ni bouton sur l\'accueil ni accès à la page', async ({ page }) => {

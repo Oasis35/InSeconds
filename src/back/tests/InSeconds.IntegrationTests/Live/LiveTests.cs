@@ -108,6 +108,7 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(5, tracks.Count);
         var end = await StateAsync(_lea);
         Assert.Equal(("parked", true, 5000, 5), (end.Phase, end.Trip!.Completed, end.Trip.TotalScore, end.Trip.Stops.Count));
+        Assert.Equal((0.0, 0.0), (end.Trip.AverageAnswerSeconds, end.Trip.AverageWaitSeconds));
         Assert.Equal(2125, (await StateAsync(_tom)).Trip!.TotalScore);
 
         // « Rester à bord » : un nouveau trajet, à zéro.
