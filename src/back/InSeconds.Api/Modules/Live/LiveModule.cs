@@ -15,6 +15,10 @@ public static class LiveModule
         services.AddOptions<LiveOptions>().BindConfiguration(LiveOptions.Section);
         services.AddHotSettings<LiveOptions>(LiveOptions.Section);
         services.AddSingleton<LiveRules>();
+        services.AddSingleton<LiveStation>();
+        services.AddScoped<LiveDispatcher>();
+        services.AddScoped<LiveGate>();
+        services.AddScoped<LiveStateReader>();
         return services;
     }
 }

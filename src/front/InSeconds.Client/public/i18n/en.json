@@ -119,6 +119,14 @@
       "group_not_found": "This group no longer exists.",
       "invalid_date": "This day doesn't exist, or it hasn't happened yet."
     },
+    "live": {
+      "closed": "Live is closed for now.",
+      "not_allowed": "Live is only open to testers.",
+      "not_playing": "You are not playing this track: wait for the next one.",
+      "track_over": "Time is up for this track.",
+      "already_answered": "You already answered this track.",
+      "listened_duration_below_verified_minimum": "The listening time you sent is shorter than what you already played."
+    },
     "playlists": {
       "not_allowed": "Creating playlist challenges isn't open to your account yet.",
       "invalid_playlist": "We can't read this link. Paste one from a Deezer or Spotify playlist.",

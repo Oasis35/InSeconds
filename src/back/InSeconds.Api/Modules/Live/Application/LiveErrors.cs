@@ -1,0 +1,56 @@
+using InSeconds.Api.Infrastructure.Errors;
+using InSeconds.Api.Modules.Live.Domain;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine.Http;
+
+namespace InSeconds.Api.Modules.Live.Application;
+
+/// <summary>Codes d'erreur du live, stables : le front les traduit (<c>ERROR_MESSAGE_KEYS</c>).</summary>
+public static class LiveErrorCodes
+{
+    /// <summary>Le mode est fermé (<c>Live:Enabled</c>).</summary>
+    public const string Closed = "live.closed";
+
+    /// <summary>Le mode est en test : il faut le droit testeur.</summary>
+    public const string NotAllowed = "live.not_allowed";
+
+    /// <summary>Le joueur n'est pas à bord, ou ce morceau n'est pas celui qu'il joue.</summary>
+    public const string NotPlaying = "live.not_playing";
+
+    /// <summary>Le temps de ce morceau est écoulé.</summary>
+    public const string TrackOver = "live.track_over";
+
+    public const string AlreadyAnswered = "live.already_answered";
+
+    /// <summary>Le palier annoncé est sous ce que le serveur a vu écouter (piège 35).</summary>
+    public const string ListenedBelowMinimum = "live.listened_duration_below_verified_minimum";
+}
+
+/// <summary>Problèmes du live, en <c>ProblemDetails</c> avec leur code.</summary>
+internal static class LiveProblems
+{
+    /// <summary>Le refus de cette demande, ou « rien à signaler ».</summary>
+    public static ProblemDetails For(LiveTurn turn) => turn switch
+    {
+        { Access: LiveAccess.Closed } => ApiProblem.Of(StatusCodes.Status404NotFound, LiveErrorCodes.Closed, "Le live est fermé."),
+        { Access: LiveAccess.NotAllowed } => ApiProblem.Of(StatusCodes.Status403Forbidden, LiveErrorCodes.NotAllowed, "Le live est réservé aux testeurs."),
+        { Refusal: LiveRefusal.NotPlaying } => Conflict(LiveErrorCodes.NotPlaying, "Tu ne joues pas ce morceau."),
+        { Refusal: LiveRefusal.TrackOver } => Conflict(LiveErrorCodes.TrackOver, "Le temps est écoulé pour ce morceau."),
+        { Refusal: LiveRefusal.AlreadyAnswered } => Conflict(LiveErrorCodes.AlreadyAnswered, "Tu as déjà répondu à ce morceau."),
+        { Refusal: LiveRefusal.BelowFloor } => ApiProblem.Of(
+            StatusCodes.Status400BadRequest, LiveErrorCodes.ListenedBelowMinimum, "La durée annoncée est inférieure à celle déjà écoutée."),
+        _ => WolverineContinue.NoProblems,
+    };
+
+    private static ProblemDetails Conflict(string code, string title) => ApiProblem.Of(StatusCodes.Status409Conflict, code, title);
+}
+
+/// <summary>Journaux du live : des nombres et l'identifiant interne du morceau, jamais un joueur, un pseudo, une saisie ni l'adresse d'un extrait.</summary>
+internal static partial class LiveLog
+{
+    [LoggerMessage(EventId = 1700, Level = LogLevel.Information, Message = "Live : morceau {TrackId} parti avec {Players} joueurs (arrêt {StopNumber})")]
+    public static partial void StopStarted(ILogger logger, int trackId, int players, int stopNumber);
+
+    [LoggerMessage(EventId = 1701, Level = LogLevel.Warning, Message = "Live : aucun morceau préparé après {Attempts} essais, le train attend")]
+    public static partial void PreparationFailed(ILogger logger, int attempts);
+}

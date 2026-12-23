@@ -1,0 +1,89 @@
+using InSeconds.Api.Modules.Gameplay.Contracts;
+using InSeconds.Api.Modules.Live.Domain;
+using InSeconds.Api.Modules.Players.Contracts;
+
+namespace InSeconds.Api.Modules.Live.Application;
+
+/// <summary>
+/// Le train vu par un joueur, relu toutes les deux secondes. Les moments sont des **durées** (« dans 3 s »), jamais des heures : l'horloge d'un téléphone
+/// peut être décalée.
+/// </summary>
+/// <param name="Phase"><c>parked</c> (à l'arrêt), <c>countdown</c> (un morceau va partir) ou <c>playing</c>.</param>
+/// <param name="Aboard">Le joueur est à bord (il a appuyé sur « Monter »).</param>
+/// <param name="NextInSeconds">Avant le départ du prochain morceau ; vide hors compte à rebours. À 0, le morceau se fait attendre (Deezer).</param>
+/// <param name="WaitingForOthers">Les autres joueurs qui cherchent encore : un nombre, jamais leurs noms.</param>
+/// <param name="Stop">Le morceau en cours, ou le dernier pendant le compte à rebours.</param>
+/// <param name="Trip">Le trajet du joueur ; vide s'il n'est pas à bord.</param>
+/// <param name="Durations">Les paliers d'écoute et leurs points.</param>
+public sealed record LiveStateResponse(
+    string Phase, bool Aboard, double? NextInSeconds, int WaitingForOthers, LiveStopResponse? Stop, LiveTripResponse? Trip, IReadOnlyList<DurationScore> Durations);
+
+/// <summary>Un morceau du train. Rien ne l'identifie avant que ce joueur ait répondu, ou que son temps soit écoulé (piège 31).</summary>
+/// <param name="Number">À citer pour écouter et répondre.</param>
+/// <param name="RemainingSeconds">Le temps qui reste pour répondre.</param>
+/// <param name="Playing">Le joueur était à bord à son départ : c'est aussi son morceau.</param>
+/// <param name="PreviewUrl">L'extrait, donné au départ du morceau et seulement à ceux qui le jouent.</param>
+/// <param name="Waveform">La forme de l'extrait, en base64 ; vide si elle n'est pas calculée.</param>
+/// <param name="ListenedSeconds">Ce que le serveur l'a vu écouter : le plancher, retrouvé après un rechargement (piège 35).</param>
+/// <param name="Reveal">Son résultat, une fois répondu ou le temps écoulé.</param>
+public sealed record LiveStopResponse(
+    int Number, double RemainingSeconds, bool Playing, string? PreviewUrl, string? Waveform, decimal ListenedSeconds, LiveRevealResponse? Reveal);
+
+/// <summary>Le morceau et ce que le joueur en a trouvé.</summary>
+/// <param name="Answered">Faux : le temps s'est écoulé sans réponse.</param>
+public sealed record LiveRevealResponse(
+    bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered,
+    string CorrectArtist, string CorrectTitle, string? CoverUrl, long DeezerTrackId);
+
+/// <summary>Le trajet du joueur : ses morceaux dans l'ordre et son total.</summary>
+/// <param name="Length">Le nombre de morceaux d'un trajet.</param>
+public sealed record LiveTripResponse(int Length, int TotalScore, bool Completed, IReadOnlyList<LiveTripStopResponse> Stops);
+
+public sealed record LiveTripStopResponse(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered);
+
+/// <summary>Compose l'état du train pour le joueur de la requête, après avoir préparé le morceau suivant s'il manque.</summary>
+public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatcher, IRoundRules round, ICurrentPlayer current)
+{
+    public async Task<LiveStateResponse> ReadAsync(CancellationToken ct)
+    {
+        await dispatcher.PrepareNextAsync(ct);
+        var playerId = current.PlayerId!.Value;
+        return station.Look((train, now, timings) => Compose(train, playerId, now, timings, round.DurationScores));
+    }
+
+    internal static LiveStateResponse Compose(
+        LiveTrain train, Guid playerId, DateTimeOffset now, LiveTimings timings, IReadOnlyList<DurationScore> durations)
+    {
+        var passenger = train.Find(playerId);
+        return new LiveStateResponse(
+            train.Phase switch { LivePhase.Playing => "playing", LivePhase.Countdown => "countdown", _ => "parked" },
+            passenger is not null,
+            train.NextStartsAt is { } next ? Until(next, now) : null,
+            train.WaitingForOthers(playerId, now, timings),
+            train.Stop is { } stop ? Stop(stop, passenger, now) : null,
+            passenger is null ? null : Trip(passenger),
+            durations);
+    }
+
+    private static LiveStopResponse Stop(LiveStop stop, LivePassenger? passenger, DateTimeOffset now)
+    {
+        var remaining = stop.IsOpen ? Until(stop.EndsAt, now) : 0;
+        if (passenger?.StopNumber != stop.Number)
+            return new LiveStopResponse(stop.Number, remaining, false, null, null, 0, null);
+
+        var track = stop.Track;
+        var reveal = passenger!.ResultAt(stop.Number) is { } result
+            ? new LiveRevealResponse(
+                result.ArtistCorrect, result.TitleCorrect, result.Score, result.ListenedSeconds, result.Answered,
+                track.Names.Artist, track.DisplayTitle, track.CoverUrl, track.DeezerTrackId)
+            : null;
+        return new LiveStopResponse(
+            stop.Number, remaining, true, track.PreviewUrl, track.Waveform is { } shape ? Convert.ToBase64String(shape) : null, passenger.Round.ListenedSeconds, reveal);
+    }
+
+    private static LiveTripResponse Trip(LivePassenger passenger) =>
+        new(LiveTrain.StopsPerTrip, passenger.TotalScore, passenger.TripCompleted,
+            [.. passenger.Results.Select(r => new LiveTripStopResponse(r.StopNumber, r.ArtistCorrect, r.TitleCorrect, r.Score, r.ListenedSeconds, r.Answered))]);
+
+    private static double Until(DateTimeOffset moment, DateTimeOffset now) => Math.Max(0, Math.Round((moment - now).TotalSeconds, 1));
+}

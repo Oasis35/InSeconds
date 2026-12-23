@@ -1,0 +1,173 @@
+using FluentValidation;
+using InSeconds.Api.Modules.Gameplay.Contracts;
+using InSeconds.Api.Modules.Live.Domain;
+using InSeconds.Infrastructure.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Wolverine.Attributes;
+using Wolverine.Http;
+
+namespace InSeconds.Api.Modules.Live.Application;
+
+// Les routes du live. Le train est en mémoire : l'action se fait dans LoadAsync, vérification et changement sous le même verrou, Validate traduit le refus et Post
+// rend l'état. Rien n'est écrit en base (NonTransactional) : une transaction resterait ouverte pendant l'appel à Deezer.
+
+/// <summary>Le joueur a écouté ce palier sur ce morceau.</summary>
+public sealed record ListenLive(int StopNumber, decimal ListenedSeconds);
+
+public sealed class ListenLiveValidator : AbstractValidator<ListenLive>
+{
+    public ListenLiveValidator(IRoundRules rules)
+    {
+        RuleFor(x => x.StopNumber).GreaterThan(0);
+        RuleFor(x => x.ListenedSeconds)
+            .Must(seconds => RoundRuleChecks.IsAllowedDuration(rules, seconds))
+            .WithMessage("La durée doit être l'un des paliers autorisés.");
+    }
+}
+
+/// <summary>La réponse au morceau en cours, définitive. <paramref name="ListenedSeconds"/> : le palier annoncé, 0 pour qui n'a rien écouté.</summary>
+public sealed record AnswerLive(int StopNumber, decimal ListenedSeconds, string? Artist, string? Title);
+
+public sealed class AnswerLiveValidator : AbstractValidator<AnswerLive>
+{
+    public AnswerLiveValidator(IRoundRules rules)
+    {
+        RuleFor(x => x.StopNumber).GreaterThan(0);
+        RuleFor(x => x.ListenedSeconds)
+            .Must(seconds => seconds == 0 || RoundRuleChecks.IsAllowedDuration(rules, seconds))
+            .WithMessage("La durée doit être 0 ou l'un des paliers autorisés.");
+        RuleFor(x => x.Artist).MaximumLength(200);
+        RuleFor(x => x.Title).MaximumLength(300);
+    }
+}
+
+/// <summary>Le live est-il ouvert à ce joueur ? Sans erreur ni signe de présence : c'est l'accueil qui demande, pour montrer son bouton.</summary>
+public sealed record LiveAccessResponse(bool Open);
+
+public static class GetLiveAccessEndpoint
+{
+    /// <summary><c>GET /api/live/access</c> : ouvert à ce joueur ou non (mode fermé, pas testeur), toujours en 200.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverineGet("/api/live/access", OperationId = "getLiveAccess")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static async Task<LiveAccessResponse> Get(LiveGate gate, CancellationToken ct) =>
+        new(await gate.CheckAsync(ct) == LiveAccess.Open);
+}
+
+public static class GetLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((_, _, _) => LiveRefusal.None, ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>GET /api/live</c> : où en est le train, relu toutes les deux secondes. Pour un joueur à bord, c'est aussi son signe de présence.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverineGet("/api/live", OperationId = "getLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static Task<LiveStateResponse> Get(LiveStateReader reader, CancellationToken ct) => reader.ReadAsync(ct);
+}
+
+public static class BoardLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((train, playerId, now) =>
+    {
+        train.Board(playerId, now);
+        return LiveRefusal.None;
+    }, ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/board</c> : monter. Déjà à bord, le trajet continue ; trajet terminé, un nouveau commence. Un morceau en cours se joue sans lui : il part au suivant.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/board", OperationId = "boardLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static Task<LiveStateResponse> Post(LiveStateReader reader, CancellationToken ct) => reader.ReadAsync(ct);
+}
+
+public static class ListenLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(ListenLive request, LiveGate gate, CancellationToken ct) =>
+        gate.EnterAsync((train, playerId, now) => train.Listen(playerId, request.StopNumber, request.ListenedSeconds, now), ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/listening</c> : note le palier écouté, le plancher d'écoute du morceau (piège 35).</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/listening", OperationId = "listenLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [EmptyResponse]
+    public static void Post(ListenLive request)
+    {
+        // Déjà noté par LoadAsync, sous le verrou du train.
+    }
+}
+
+public static class AnswerLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(AnswerLive request, LiveGate gate, IAnswerMatcher matcher, IRoundRules rules, CancellationToken ct) =>
+        gate.EnterAsync(
+            (train, playerId, now) => train.Answer(playerId, request.StopNumber, request.ListenedSeconds, request.Artist, request.Title, matcher, rules.Scoring, now), ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/answers</c> : répond au morceau en cours, une seule fois. La réponse rend l'état, résultat compris ; le texte saisi n'est ni gardé ni journalisé.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/answers", OperationId = "answerLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public static Task<LiveStateResponse> Post(AnswerLive request, LiveStateReader reader, CancellationToken ct) => reader.ReadAsync(ct);
+}
+
+public static class LeaveLiveEndpoint
+{
+    public static Task<LiveTurn> LoadAsync(LiveGate gate, CancellationToken ct) => gate.EnterAsync((train, playerId, _) =>
+    {
+        train.Leave(playerId);
+        return LiveRefusal.None;
+    }, ct);
+
+    public static ProblemDetails Validate(LiveTurn turn) => LiveProblems.For(turn);
+
+    /// <summary><c>POST /api/live/leave</c> : descendre. Le trajet est oublié et plus personne ne l'attend ; sans effet s'il n'était pas à bord.</summary>
+    [NonTransactional]
+    [Authorize]
+    [WolverinePost("/api/live/leave", OperationId = "leaveLive")]
+    [EnableRateLimiting(RateLimitPolicies.LivePlay)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [EmptyResponse]
+    public static void Post()
+    {
+        // Déjà fait par LoadAsync, sous le verrou du train.
+    }
+}
