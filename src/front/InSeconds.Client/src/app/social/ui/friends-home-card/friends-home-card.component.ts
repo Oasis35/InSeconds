@@ -7,7 +7,7 @@ import { enterHomeCard } from '../../../ui/motion/motion';
 import { motionReduced } from '../../../ui/motion/reduced-motion';
 import { Group, avatarOf, initialOf } from '../../domain/group';
 import { GroupLineComponent } from '../group-line/group-line.component';
-import { FriendPresence, FriendsCardView, playedCountKey, playedPhrase } from '../../domain/friends-card';
+import { FRIENDS_TOP_SIZE, FriendPresence, FriendsCardView, playedCountKey, playedPhrase } from '../../domain/friends-card';
 
 /** Les segments de la barre d'une ligne du classement, et la longueur d'un balayage qui compte. */
 const BAR_SEGMENTS = 14;
@@ -18,9 +18,9 @@ const PLACES = 5;
 /**
  * La carte amis de l'accueil, sous la carte du défi, sans cadre. Une petite tuile violette (« joué 2/5 ») ouvre le bloc, à côté du nom du groupe et de « Julie et Max ont joué » ;
  * avec plusieurs groupes, leurs noms gardent leur ordre et le trait violet glisse de l'un à l'autre : le groupe suivant arrive quand il est plein (`autoAdvanced`, sans le mémoriser), on
- * passe aussi d'un doigt (balayage) ou en touchant un nom. Le défilement s'arrête pour de bon au premier toucher, et ne démarre pas en mouvement réduit. « Voir » mène au groupe.
- * Tant que le défi du jour reste à faire : un rond nommé par membre, **jamais un score**, et « Inviter » dans la place libre. Défi fait : le haut du classement du jour, une barre
- * par joueur à la mesure du premier, la ligne du joueur en ambre, « Inviter » en dernière ligne. Sans groupe : « Créer un groupe » ; on en crée un autre depuis l'écran Groupes.
+ * passe aussi d'un doigt (balayage) ou en touchant un nom. Le défilement s'arrête pour de bon au premier toucher, et ne démarre pas en mouvement réduit. Le podium, au bout du titre, mène au classement du groupe, comme la liste et « +N ».
+ * Tant que le défi du jour reste à faire : un rond nommé par membre, **jamais un score**. Défi fait : les trois premiers du jour, une barre
+ * par joueur à la mesure du premier, la ligne du joueur en ambre. « Inviter » seulement dans une place libre, jamais une ligne de plus. Sans groupe : « Créer un groupe » ; on en crée un autre depuis l'écran Groupes.
  */
 @Component({
   selector: 'app-friends-home-card',
@@ -43,7 +43,7 @@ const PLACES = 5;
             <!-- Les zones de toucher (44 px) dépassent de la ligne : le titre et sa phrase restent serrés contre la tuile. -->
             <div class="flex items-center gap-3">
               @if (groups().length > 1) {
-                <!-- Les noms gardent leur ordre, coupés au bord ; « Voir » reste hors de la coupe, toujours atteignable. -->
+                <!-- Les noms gardent leur ordre, coupés au bord ; le podium reste hors de la coupe, toujours atteignable. -->
                 <div class="relative -my-3 -ml-1 flex min-w-0 flex-1 py-1 pl-1 items-center gap-4 overflow-hidden whitespace-nowrap" role="group" [attr.aria-label]="'social.home.groups' | translate" data-testid="friends-card-groups">
                   @for (group of groups(); track group.id) {
                     <button type="button" (click)="groupSelected.emit(group.id)" [attr.aria-pressed]="group.id === groupId()" [attr.data-testid]="'friends-card-group-' + group.id"
@@ -58,8 +58,13 @@ const PLACES = 5;
               } @else {
                 <h2 class="min-w-0 flex-1 line-clamp-2 break-words font-(--font-display) text-xl font-extrabold leading-tight text-(--text-hi)" [attr.title]="title()" data-testid="friends-card-title">{{ title() }}</h2>
               }
-              <a routerLink="/ranking" [queryParams]="rankingParams(crew.groupId)" data-testid="friends-card-ranking" [attr.aria-label]="(view().kind === 'revealed' ? 'social.home.seeRankingToday' : 'social.home.seeGroup') | translate"
-                class="-my-2 flex min-h-11 min-w-11 shrink-0 items-center justify-end gap-1.5 text-[15px] font-bold touch-manipulation text-(--text-light)">{{ 'common.see' | translate }} <span aria-hidden="true">›</span></a>
+              <!-- Un podium : le classement de ce groupe-là, sans prendre la largeur de son nom. -->
+              <a #ranking routerLink="/ranking" [queryParams]="rankingParams(crew.groupId)" data-testid="friends-card-ranking" [attr.aria-label]="(view().kind === 'revealed' ? 'social.home.seeRankingToday' : 'social.home.seeGroup') | translate"
+                class="-my-2 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center touch-manipulation text-(--color-violet)">
+                <span class="flex h-9 w-9 items-center justify-center rounded-full" style="border:1px solid rgb(var(--rgb-violet) / 0.6);background:rgb(var(--rgb-violet) / 0.1)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 20V6h6v14M9 11H3v9h18v-6h-6" /></svg>
+                </span>
+              </a>
             </div>
             <p class="text-sm leading-snug text-(--text-muted)" data-testid="friends-card-played">
               @if (crew.total <= 1) { {{ 'social.home.alone' | translate }} } @else { {{ names().key | translate: names().params }} }
@@ -82,8 +87,9 @@ const PLACES = 5;
             }
             @if (hidden() > 0) {
               <li class="min-w-0 text-center" data-testid="friends-card-more">
-                <span class="round text-base font-bold text-(--text-light)" style="border:1px solid var(--border-neutral)" aria-hidden="true">+{{ hidden() }}</span>
-                <span class="sr-only">{{ 'social.home.moreMembers' | translate: { count: hidden() } }}</span>
+                <button type="button" class="w-full touch-manipulation" (click)="open(ranking)" [attr.aria-label]="'social.home.moreMembers' | translate: { count: hidden() }">
+                  <span class="round text-base font-bold text-(--text-light)" style="border:1px solid var(--border-neutral)" aria-hidden="true">+{{ hidden() }}</span>
+                </button>
               </li>
             }
             @if (inviteRound()) {
@@ -99,38 +105,42 @@ const PLACES = 5;
         }
 
         @if (rows(); as rows) {
-          @if (rows.length === 0) {
-            <p class="text-sm leading-snug text-(--text-light)" data-testid="friends-card-nobody">{{ 'social.home.nobodyFinished' | translate }}</p>
-          } @else {
-            <ol class="flex flex-col" data-testid="friends-card-top">
-              @for (row of rows; track $index) {
-                <li class="flex min-h-11 items-center gap-3" data-testid="friends-card-row" [attr.data-me]="row.isMe ? 'true' : null">
-                  <span class="w-5 shrink-0 text-center text-sm tabular-nums" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-muted)'">{{ row.rank }}</span>
-                  <span class="flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full text-[13px] font-bold" aria-hidden="true"
-                    [style.background]="row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')'" style="color:var(--bg-page)">{{ row.initial }}</span>
-                  <span class="w-16 shrink-0 truncate text-[15px] font-bold" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'">
-                    @if (row.isMe) { {{ 'social.ranking.me' | translate }} } @else { {{ row.pseudo }} }
-                  </span>
-                  <span class="flex h-2 min-w-0 flex-1 gap-0.5" aria-hidden="true">
-                    @for (lit of row.bar; track $index) {
-                      <i class="flex-1 rounded-[1px]" [style.background]="lit ? (row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')') : 'rgb(var(--rgb-text) / 0.08)'"></i>
-                    }
-                  </span>
-                  <span class="w-12 text-right text-base font-bold tabular-nums" style="font-family:var(--font-score)" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'"
-                    data-testid="friends-card-score">{{ row.score }}</span>
-                </li>
-              }
-            </ol>
-          }
-        }
-
-        @if (!inviteRound()) {
-          <!-- Pas de place dans la rangée, ou un classement : « Inviter » finit la liste, sous les ronds. -->
-          <button type="button" class="-mt-2 flex min-h-11 items-center gap-3 self-start whitespace-nowrap text-[15px] font-bold touch-manipulation text-(--text-muted)" [class.pl-8]="view().kind === 'revealed'"
-            (click)="invite.emit(crew.groupId)" data-testid="friends-card-invite">
-            <span aria-hidden="true" class="flex w-[30px] h-[30px] shrink-0 items-center justify-center rounded-full text-lg" style="border:1px dashed var(--color-violet);color:var(--color-violet)">+</span>
-            {{ inviteKey() | translate }}
-          </button>
+          <div class="flex flex-col">
+            @if (rows.length === 0) {
+              <p class="text-sm leading-snug text-(--text-light)" data-testid="friends-card-nobody">{{ 'social.home.nobodyFinished' | translate }}</p>
+            } @else {
+              <div class="relative">
+                <ol class="flex flex-col" data-testid="friends-card-top">
+                  @for (row of rows; track $index) {
+                    <li class="flex min-h-11 items-center gap-3" data-testid="friends-card-row" [attr.data-me]="row.isMe ? 'true' : null">
+                      <span class="w-5 shrink-0 text-center text-sm tabular-nums" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-muted)'">{{ row.rank }}</span>
+                      <span class="flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full text-[13px] font-bold" aria-hidden="true"
+                        [style.background]="row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')'" style="color:var(--bg-page)">{{ row.initial }}</span>
+                      <span class="w-16 shrink-0 truncate text-[15px] font-bold" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'">
+                        @if (row.isMe) { {{ 'social.ranking.me' | translate }} } @else { {{ row.pseudo }} }
+                      </span>
+                      <span class="flex h-2 min-w-0 flex-1 gap-0.5" aria-hidden="true">
+                        @for (lit of row.bar; track $index) {
+                          <i class="flex-1 rounded-[1px]" [style.background]="lit ? (row.isMe ? 'var(--color-accent-3)' : 'var(--avatar-' + row.avatar + ')') : 'rgb(var(--rgb-text) / 0.08)'"></i>
+                        }
+                      </span>
+                      <span class="w-12 text-right text-base font-bold tabular-nums" style="font-family:var(--font-score)" [style.color]="row.isMe ? 'var(--color-accent-3)' : 'var(--text-hi)'"
+                        data-testid="friends-card-score">{{ row.score }}</span>
+                    </li>
+                  }
+                </ol>
+                <!-- Toucher la liste ouvre le même classement que le podium, seul des deux à se lire et à se tabuler. -->
+                <button type="button" tabindex="-1" aria-hidden="true" class="absolute inset-0 w-full touch-manipulation" (click)="open(ranking)" data-testid="friends-card-open"></button>
+              </div>
+            }
+            @if (inviteRow()) {
+              <button type="button" class="flex min-h-11 items-center gap-3 self-start whitespace-nowrap pl-8 text-[15px] font-bold touch-manipulation text-(--text-muted)"
+                (click)="invite.emit(crew.groupId)" data-testid="friends-card-invite">
+                <span aria-hidden="true" class="flex w-[30px] h-[30px] shrink-0 items-center justify-center rounded-full text-lg" style="border:1px dashed var(--color-violet);color:var(--color-violet)">+</span>
+                {{ inviteKey() | translate }}
+              </button>
+            }
+          </div>
         }
       } @else {
         <div>
@@ -171,6 +181,8 @@ export class FriendsHomeCardComponent {
   private readonly touched = signal(motionReduced());
   protected readonly turning = computed(() => !this.touched() && this.groups().length > 1);
   private start: { x: number; y: number } | null = null;
+  /** Le geste en cours était un balayage : le clic qui le suit à la souris n'ouvre rien. */
+  private swiped = false;
 
   private readonly numbers = computed(() => new Intl.NumberFormat(this.lang()));
 
@@ -204,8 +216,9 @@ export class FriendsHomeCardComponent {
       .map(member => ({ ...member, initial: initialOf(member.pseudo), avatar: avatarOf(member.pseudo), label: presenceLabel(member) }));
   });
   protected readonly hidden = computed(() => (this.crew()?.members.length ?? 0) - this.members().length);
-  /** « Inviter » prend la place libre au bout de la rangée ; rangée pleine ou classement : une ligne dessous. Dans plusieurs groupes, toujours la ligne : la carte garde sa hauteur quand les groupes défilent. */
-  protected readonly inviteRound = computed(() => this.view().kind === 'pending' && this.groups().length < 2 && (this.crew()?.members.length ?? 0) < PLACES);
+  /** « Inviter » ne prend jamais de hauteur : la place libre de la rangée, ou la ligne qui manque au classement d'un tout petit groupe. Ailleurs, il est sur l'écran Groupes. */
+  protected readonly inviteRound = computed(() => this.view().kind === 'pending' && (this.crew()?.members.length ?? 0) < PLACES);
+  protected readonly inviteRow = computed(() => (this.crew()?.total ?? 0) < FRIENDS_TOP_SIZE);
   protected readonly inviteKey = computed(() => {
     if (this.inviteState() === 'copied') return 'social.invite.copied';
     return this.inviteState() === 'failed' ? 'social.home.inviteFailed' : 'social.home.invite';
@@ -245,6 +258,7 @@ export class FriendsHomeCardComponent {
 
   protected press(event: PointerEvent): void {
     this.stop();
+    this.swiped = false;
     this.start = { x: event.clientX, y: event.clientY };
   }
 
@@ -255,8 +269,14 @@ export class FriendsHomeCardComponent {
     if (!start || this.groups().length < 2) return;
     const dx = event.clientX - start.x;
     if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(event.clientY - start.y)) return;
+    this.swiped = true;
     const next = this.neighbour(dx < 0 ? 1 : -1);
     if (next) this.groupSelected.emit(next.id);
+  }
+
+  /** La liste ou « +N » touché : suit le lien du podium. */
+  protected open(ranking: HTMLAnchorElement): void {
+    if (!this.swiped) ranking.click();
   }
 
   /** Le lien du classement ouvre le groupe ; une fois le défi fait, directement sur « Aujourd'hui », le classement que la carte résume. */

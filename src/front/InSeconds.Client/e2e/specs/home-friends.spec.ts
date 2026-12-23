@@ -86,12 +86,12 @@ test.describe("Accueil : la carte amis", () => {
     await expect(card.getByTestId('friends-card-row')).toHaveCount(2);
     await expect(card.locator('[data-testid="friends-card-row"][data-me="true"]')).toHaveCount(1);
 
-    // « Voir » ouvre le classement du jour de ce groupe.
-    await card.getByTestId('friends-card-ranking').click();
+    // Toucher la liste ouvre le classement du jour de ce groupe, comme le podium.
+    await card.getByTestId('friends-card-open').click();
     await expect(page).toHaveURL(new RegExp(`/ranking\\?group=${group.id}&period=today$`));
   });
 
-  test("dans plusieurs groupes : un nom de groupe change le groupe de la carte, que « Voir » ouvre", async ({ page }) => {
+  test("dans plusieurs groupes : un nom de groupe change le groupe de la carte, que le podium ouvre", async ({ page }) => {
     await loginAsPlayer(page, 'zoe-accueil@e2e.test', 'ZoeAccueil');
     const first = await page.request.post('/api/social/groups', { data: { name: 'Les potes' } });
     const second = await page.request.post('/api/social/groups', { data: { name: 'Le bureau' } });

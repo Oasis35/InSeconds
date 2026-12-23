@@ -65,6 +65,12 @@ describe('carte amis', () => {
       expect(view?.kind === 'revealed' ? view.top.map(row => row.pseudo) : []).toEqual(['Léa', 'Moi']);
     });
 
+    it('défi fait, au-delà de trois : le joueur garde la dernière ligne', () => {
+      const today = [entry('A', 1), entry('B', 2), entry('C', 3), entry('Moi', 4, { isMe: true })];
+      const view = groupCardView({ groupId: 4, name: 'Potes', modes: [scores(today)] });
+      expect(view?.kind === 'revealed' ? view.top.map(row => row.pseudo) : []).toEqual(['A', 'B', 'Moi']);
+    });
+
     it('sans le Défi du jour, pas de carte', () => {
       expect(groupCardView({ groupId: 4, name: 'Potes', modes: [] })).toBeNull();
     });

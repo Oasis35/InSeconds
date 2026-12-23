@@ -8,7 +8,7 @@ export interface FriendPresence {
 }
 
 /** Les lignes de la carte amis une fois le défi fait. */
-export const FRIENDS_TOP_SIZE = 4;
+export const FRIENDS_TOP_SIZE = 3;
 
 /**
  * Ce que montre la carte amis de l'accueil : un compte sans groupe (créer un groupe), qui a joué dans son groupe tant
