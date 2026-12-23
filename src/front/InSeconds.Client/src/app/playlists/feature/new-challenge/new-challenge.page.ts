@@ -65,7 +65,7 @@ export class NewChallengePage {
   /** Le défi prêt ; `null` tant que le formulaire est affiché. */
   protected readonly challenge = signal<CreatedChallenge | null>(this.router.getCurrentNavigation()?.extras.state?.['challenge'] ?? null);
   /** « Compose-la à la main » : l'écran de composition remplace le champ du lien. */
-  protected readonly composing = signal(false);
+  protected readonly composing = signal(this.router.getCurrentNavigation()?.extras.state?.['compose'] === true);
   /** Les playlists déjà collées : `'loading'` pendant la lecture, vide si le compte n'en a pas (ou si la lecture échoue : le formulaire suffit). */
   protected readonly hub = signal<readonly MyPlaylist[] | 'loading'>('loading');
   /** Les défis de groupe du joueur (ouverts, envoyés, terminés depuis moins de 7 jours) ; vide si la lecture échoue : pas d'onglet. */

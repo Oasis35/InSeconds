@@ -113,8 +113,8 @@ test.describe('Blind test maison', () => {
 
     const recent = page.getByTestId('playlists-tile-recent');
     await expect(recent).toBeVisible();
-    await expect(recent.getByTestId('row-title')).toHaveText('Road trip E2E');
-    await recent.getByTestId('row-play').click();
+    await expect(recent.getByTestId('cover-title')).toHaveText('Road trip E2E');
+    await recent.getByTestId('cover-play').click();
 
     await expect(page).toHaveURL(/\/p\/[A-Z0-9]+$/);
     await expect(page.getByTestId('play-header-count')).toHaveAttribute('data-current', '1');
@@ -126,6 +126,7 @@ test.describe('Blind test maison', () => {
     await api.grantPermission(playerId, 'players.tester');
     await page.goto('/');
 
+    await page.getByTestId('playlists-tile-paste').click();
     await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
     await page.getByTestId('playlists-tile-submit').click();
 
@@ -134,7 +135,7 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
   });
 
-  test('avec une playlist, la tuile de l\'accueil ajoute un lien par la ligne « Ajouter une playlist », qui ouvre le champ sur place', async ({ page, api }) => {
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par la case « Ajouter » au bout de la bande, qui ouvre le champ sur place', async ({ page, api }) => {
     await createChallenge(page, api);
     await page.goto('/');
 
