@@ -15,7 +15,7 @@ import { SheriffConfig } from '@softarc/sheriff-core';
  * Un module a le droit d'en importer un autre si **chacun** de ses tags autorise au moins un tag
  * de la cible.
  */
-const DOMAINS = ['gameplay', 'daily', 'social', 'account', 'admin', 'home', 'contribution', 'playlists'] as const;
+const DOMAINS = ['gameplay', 'daily', 'social', 'account', 'admin', 'home', 'contribution', 'playlists', 'live'] as const;
 const LAYERS = ['domain', 'data-access', 'feature', 'ui'] as const;
 
 const domainModules = Object.fromEntries(
@@ -35,6 +35,8 @@ const DOMAIN_DEPENDENCIES: Record<(typeof DOMAINS)[number], string[]> = {
   // Les blind tests sur playlist : la tuile et la création ne lisent que `core` ; le jeu par le lien réutilise la manche (`gameplay`) et lit
   // `SessionLoader` du domaine account (le joueur invité se crée avant la première partie).
   playlists: ['domain:gameplay', 'domain:account'],
+  // Le live (un train où tous jouent le même morceau en même temps) réutilise la manche.
+  live: ['domain:gameplay'],
   account: [],
   // Les contributeurs proposent des morceaux (`/contribuer`) ; la garde de la route attend l'identité, lue par `SessionLoader` du domaine account.
   contribution: ['domain:account'],

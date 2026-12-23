@@ -16,6 +16,19 @@ describe('FriendsHomeCardComponent', () => {
   const all = (element: HTMLElement, id: string) => [...element.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
   const one = (element: HTMLElement, id: string) => element.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
+  it('qui a joué s\'accorde : un, deux, « 1 autre » à trois, « autres » au-delà', () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
+    const fixture = TestBed.createComponent(FriendsHomeCardComponent);
+    const key = (count: number) => {
+      const members = Array.from({ length: count }, (_, i) => ({ pseudo: `J${i}`, isMe: false, played: true }));
+      fixture.componentRef.setInput('view', { kind: 'pending', groupId: 1, name: 'Potes', played: count, total: count + 1, members: [...members, { pseudo: 'Moi', isMe: true, played: false }] });
+      fixture.detectChanges();
+      return one(fixture.nativeElement as HTMLElement, 'friends-card-played')?.textContent?.trim();
+    };
+
+    expect([1, 2, 3, 4].map(key)).toEqual(['social.home.playedOne', 'social.home.playedTwo', 'social.home.playedOneMore', 'social.home.playedMany']);
+  });
+
   it('la pastille « Nouveau » seulement si on la demande, pour un compte sans groupe', () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
     const fixture = TestBed.createComponent(FriendsHomeCardComponent);
@@ -44,7 +57,7 @@ describe('FriendsHomeCardComponent', () => {
 
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
     expect(one(element, 'friends-card-title')?.classList.contains('sr-only')).toBe(false);
-    expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedCount');
+    expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.home.playedTwo');
     const members = all(element, 'friends-card-member');
     expect(members.map(member => member.dataset['played'])).toEqual(['true', 'true', 'false']);
     expect(members[2].dataset['me']).toBe('true');
@@ -52,11 +65,12 @@ describe('FriendsHomeCardComponent', () => {
     expect(one(element, 'friends-card-ranking')?.getAttribute('href')).toBe('/ranking?group=4');
   });
 
-  it("défi à faire, seul dans le groupe : l'invitation à inviter, sans pastilles", () => {
+  it("défi à faire, seul dans le groupe : son rond, « Inviter » à côté", () => {
     const element = render({ kind: 'pending', groupId: 4, name: 'Potes', played: 0, total: 1, members: [{ pseudo: 'Moi', isMe: true, played: false }] });
 
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.home.alone');
-    expect(one(element, 'friends-card-members')).toBeNull();
+    expect(all(element, 'friends-card-member')).toHaveLength(1);
+    expect(one(element, 'friends-card-invite')?.closest('[data-testid="friends-card-members"]')).not.toBeNull();
   });
 
   it("défi à faire, personne n'a encore joué", () => {
@@ -68,15 +82,44 @@ describe('FriendsHomeCardComponent', () => {
     expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedNone');
   });
 
-  it("défi fait : le haut du classement, la ligne du joueur marquée, et le lien « Classement du jour » en bas", () => {
+  it('la petite tuile dit combien ont joué, à l\'œil et au lecteur d\'écran', () => {
     const element = render({
-      kind: 'revealed', groupId: 4, name: 'Potes',
+      kind: 'pending', groupId: 4, name: 'Potes', played: 2, total: 5,
+      members: [{ pseudo: 'Moi', isMe: true, played: false }, { pseudo: 'Léa', isMe: false, played: true }],
+    });
+
+    expect(one(element, 'friends-card-tile')?.textContent).toContain('2/5');
+    expect(one(element, 'friends-card-tile')?.getAttribute('aria-label')).toBe('social.scores.playedCount');
+  });
+
+  it('cinq places : « Inviter » dans la place libre, sous les ronds quand la rangée est pleine, et « +N » quand elle déborde', () => {
+    const crew = (count: number): FriendsCardView => ({
+      kind: 'pending', groupId: 4, name: 'Potes', played: 0, total: count,
+      members: Array.from({ length: count }, (_, i) => ({ pseudo: `J${i}`, isMe: i === 0, played: false })),
+    });
+    const inRow = (element: HTMLElement) => one(element, 'friends-card-invite')?.closest('[data-testid="friends-card-members"]') !== null;
+
+    const four = render(crew(4));
+    expect([all(four, 'friends-card-member').length, inRow(four)]).toEqual([4, true]);
+    TestBed.resetTestingModule();
+    const five = render(crew(5));
+    expect([all(five, 'friends-card-member').length, inRow(five)]).toEqual([5, false]);
+    expect(one(five, 'friends-card-more')).toBeNull();
+    TestBed.resetTestingModule();
+    const seven = render(crew(7));
+    expect([all(seven, 'friends-card-member').length, inRow(seven)]).toEqual([4, false]);
+    expect(one(seven, 'friends-card-more')?.textContent).toContain('+3');
+  });
+
+  it("défi fait : le haut du classement, la ligne du joueur marquée, et « Voir » vers le classement du jour", () => {
+    const element = render({
+      kind: 'revealed', groupId: 4, name: 'Potes', played: 2, total: 2, members: [],
       top: [{ rank: 1, pseudo: 'Théo', isMe: false, played: true, score: 1910 }, { rank: 2, pseudo: 'Moi', isMe: true, played: true, score: 1380 }],
     });
 
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
     expect(one(element, 'friends-card-day')).toBeNull();
-    expect(one(element, 'friends-card-ranking')?.textContent).toContain('social.home.seeRankingToday');
+    expect(one(element, 'friends-card-ranking')?.getAttribute('aria-label')).toBe('social.home.seeRankingToday');
     expect(one(element, 'friends-card-ranking')?.getAttribute('href')).toBe('/ranking?group=4&period=today');
     const rows = all(element, 'friends-card-row');
     expect(rows).toHaveLength(2);
@@ -88,7 +131,7 @@ describe('FriendsHomeCardComponent', () => {
   });
 
   it("défi fait mais personne de classé (abandon sans score) : une phrase plutôt qu'une liste vide", () => {
-    const element = render({ kind: 'revealed', groupId: 4, name: 'Potes', top: [] });
+    const element = render({ kind: 'revealed', groupId: 4, name: 'Potes', played: 1, total: 2, members: [], top: [] });
 
     expect(one(element, 'friends-card-nobody')?.textContent?.trim()).toBe('social.home.nobodyFinished');
     expect(one(element, 'friends-card-top')).toBeNull();
@@ -113,7 +156,7 @@ describe('FriendsHomeCardComponent', () => {
       return fixture;
     }
 
-    it('une pastille par groupe, celui qu\'on regarde marqué ; toucher une autre la signale', () => {
+    it('un nom par groupe, celui qu\'on regarde marqué ; toucher une autre la signale', () => {
       const fixture = renderWith(pending, groups);
       const element = fixture.nativeElement as HTMLElement;
       const chosen: number[] = [];
@@ -128,14 +171,15 @@ describe('FriendsHomeCardComponent', () => {
 
     it('le lien du classement : « Voir le groupe » avant le défi, « Classement du jour » après', () => {
       const element = renderWith(pending, groups).nativeElement as HTMLElement;
-      expect(one(element, 'friends-card-ranking')?.textContent).toContain('social.home.seeGroup');
+      expect(one(element, 'friends-card-ranking')?.textContent).toContain('common.see');
+      expect(one(element, 'friends-card-ranking')?.getAttribute('aria-label')).toBe('social.home.seeGroup');
 
       TestBed.resetTestingModule();
-      const revealed = renderWith({ kind: 'revealed', groupId: 4, name: 'Potes', top: [] }, groups).nativeElement as HTMLElement;
-      expect(one(revealed, 'friends-card-ranking')?.textContent).toContain('social.home.seeRankingToday');
+      const revealed = renderWith({ kind: 'revealed', groupId: 4, name: 'Potes', played: 1, total: 2, members: [], top: [] }, groups).nativeElement as HTMLElement;
+      expect(one(revealed, 'friends-card-ranking')?.getAttribute('aria-label')).toBe('social.home.seeRankingToday');
     });
 
-    it("« Inviter un ami » : un vrai bouton neutre qui signale le groupe en cours, et dit l'état du partage", () => {
+    it("« Inviter » : un bouton qui signale le groupe en cours, et dit l'état du partage", () => {
       const fixture = renderWith(pending, groups);
       const element = fixture.nativeElement as HTMLElement;
       const invited: number[] = [];
@@ -143,8 +187,7 @@ describe('FriendsHomeCardComponent', () => {
 
       const invite = one(element, 'friends-card-invite');
       expect(invite?.tagName).toBe('BUTTON');
-      expect(invite?.classList).toContain('app-button--neutral');
-      expect(invite?.textContent).toContain('social.alone.invite');
+      expect(invite?.textContent).toContain('social.home.invite');
       invite?.click();
       expect(invited).toEqual([4]);
 
@@ -157,27 +200,7 @@ describe('FriendsHomeCardComponent', () => {
       expect(one(render({ kind: 'no_group' }), 'friends-card-invite')).toBeNull();
     });
 
-    it('la pastille « + » : un lien en pointillé à la fin de la rangée des groupes, seulement sous le maximum', () => {
-      TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
-      const fixture = TestBed.createComponent(FriendsHomeCardComponent);
-      fixture.componentRef.setInput('view', pending);
-      fixture.componentRef.setInput('groups', groups.slice(0, 1));
-      fixture.componentRef.setInput('canCreate', true);
-      fixture.detectChanges();
-      const element = fixture.nativeElement as HTMLElement;
-
-      // Même avec un seul groupe, la rangée est là pour porter le « + ».
-      const create = one(element, 'friends-card-new-group');
-      expect(create?.getAttribute('href')).toBe('/ranking/new');
-      expect(create?.closest('[data-testid="friends-card-groups"]')).not.toBeNull();
-      expect(create?.classList).not.toContain('app-button');
-
-      fixture.componentRef.setInput('canCreate', false);
-      fixture.detectChanges();
-      expect(one(element, 'friends-card-new-group')).toBeNull();
-    });
-
-    it("un seul groupe sans pouvoir en créer, un invité ou un compte sans groupe : aucune pastille", () => {
+    it("un seul groupe ou un compte sans groupe : pas de rangée de noms", () => {
       expect(one(renderWith(pending, groups.slice(0, 1)).nativeElement as HTMLElement, 'friends-card-groups')).toBeNull();
       TestBed.resetTestingModule();
       expect(one(renderWith({ kind: 'no_group' }, groups).nativeElement as HTMLElement, 'friends-card-groups')).toBeNull();
@@ -193,5 +216,66 @@ describe('FriendsHomeCardComponent', () => {
     expect(all(element, 'friends-card-member').map(member => member.querySelector('.sr-only')?.textContent?.trim())).toEqual([
       'social.home.memberPlayed', 'social.home.meWaiting',
     ]);
+  });
+
+  describe('le défilement des groupes', () => {
+    const pending: FriendsCardView = { kind: 'pending', groupId: 7, name: 'Famille', played: 0, total: 2, members: [] };
+    const groups = [4, 7, 9].map(id => ({ id, name: `G${id}`, inviteCode: 'A', memberCount: 2, maxMembers: 15, isOwner: true }));
+
+    function renderTurning() {
+      TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
+      const fixture = TestBed.createComponent(FriendsHomeCardComponent);
+      fixture.componentRef.setInput('view', pending);
+      fixture.componentRef.setInput('groups', groups);
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      const seen = { advanced: [] as number[], chosen: [] as number[], stopped: 0 };
+      fixture.componentInstance.autoAdvanced.subscribe(id => seen.advanced.push(id));
+      fixture.componentInstance.groupSelected.subscribe(id => seen.chosen.push(id));
+      fixture.componentInstance.stopped.subscribe(() => seen.stopped++);
+      const names = () => all(element, 'friends-card-groups').flatMap(row => [...row.querySelectorAll('button')].map(b => b.textContent?.trim()));
+      const end = () => one(element, 'group-line-fill')?.dispatchEvent(new Event('animationend'));
+      const pointer = (type: string, x: number) => one(element, 'friends-card')!.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 10, bubbles: true }));
+      return { fixture, element, seen, names, end, pointer };
+    }
+
+    it('les noms gardent leur ordre ; le trait plein appelle le suivant, en boucle', () => {
+      const { fixture, seen, names, end } = renderTurning();
+
+      expect(names()).toEqual(['G4', 'G7', 'G9']);
+      end();
+      fixture.componentRef.setInput('view', { ...pending, groupId: 9, name: 'G9' });
+      fixture.detectChanges();
+      expect(names()).toEqual(['G4', 'G7', 'G9']);
+      end();
+      expect(seen.advanced).toEqual([9, 4]);
+      expect(seen.chosen).toEqual([]);
+    });
+
+    it('un balayage choisit le groupe voisin, dans les deux sens', () => {
+      const { seen, pointer } = renderTurning();
+
+      pointer('pointerdown', 200);
+      pointer('pointerup', 100);
+      pointer('pointerdown', 100);
+      pointer('pointerup', 200);
+      pointer('pointerdown', 100);
+      pointer('pointerup', 120);
+
+      expect(seen.chosen).toEqual([9, 4]);
+    });
+
+    it('le premier toucher arrête le défilement pour de bon', () => {
+      const { fixture, element, seen, pointer, end } = renderTurning();
+
+      pointer('pointerdown', 100);
+      pointer('pointerdown', 100);
+      fixture.detectChanges();
+      end();
+
+      expect(seen.stopped).toBe(1);
+      expect(seen.advanced).toEqual([]);
+      expect(one(element, 'group-line-fill')?.classList.contains('turn-fill')).toBe(false);
+    });
   });
 });

@@ -13,20 +13,22 @@ describe('PlaylistCoverCardComponent', () => {
     return { fixture, el, button: el.querySelector<HTMLButtonElement>('[data-testid="cover-play"]')! };
   }
 
-  it('montre l\'initiale sans image, le titre et l\'origine tant que le nombre de titres est inconnu', () => {
-    const { el } = render({ kind: 'spotify' });
+  it('montre l\'initiale sans image et le titre, sans ligne d\'état quand tout va bien', () => {
+    const { el } = render({});
 
     expect(el.querySelector('[data-testid="playlist-cover"]')).toBeNull();
     expect(el.textContent).toContain('É');
     expect(el.querySelector('[data-testid="cover-title"]')?.textContent?.trim()).toBe('Été 2019');
-    expect(el.querySelector('[data-testid="cover-meta"]')?.textContent?.trim()).toBe('playlists.mine.kind.spotify');
+    expect(el.querySelector('[data-testid="cover-meta"]')).toBeNull();
   });
 
-  it('dit le nombre de titres et la pastille des nouveaux', () => {
-    const { el } = render({ announced: 214, fresh: 3 });
+  it('dit les nouveaux titres en pastille', () => {
+    const { el } = render({ fresh: 3 });
 
-    expect(el.querySelector('[data-testid="cover-meta"]')?.textContent?.trim()).toBe('playlists.mine.count');
-    expect(el.querySelector('[data-testid="cover-fresh"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="cover-fresh"] [aria-hidden="true"]')?.textContent?.trim()).toBe('+3');
+    // Le nom du bouton ne dit que quoi jouer : les nouveaux titres le décrivent.
+    const described = el.querySelector('[data-testid="cover-play"]')!.getAttribute('aria-describedby')!;
+    expect(el.querySelector(`#${described}`)?.textContent?.trim()).toBe('playlists.tile.fresh');
   });
 
   it('un toucher sur la carte entière lance la lecture', () => {

@@ -2904,6 +2904,7 @@ export interface GroupChallengeAlert {
     isMine: boolean;
     isActive: boolean;
     endedAt: Date | undefined;
+    playedBy: string[];
 
     [key: string]: any;
 }

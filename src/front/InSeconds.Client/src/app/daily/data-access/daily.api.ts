@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, retry, throwError, timer } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import {
   ArchiveDayResponse, ArchiveMeResponse, DailyClient, HintResponse, DailyHistoryResponse, DailySettingsResponse, EarProfileResponse, ReplayResponse, WeekReviewResponse, GuessBucketResponse, ResumedAnswer, StartSessionResponse, StreakResponse, SubmitAnswerResponse, TodayResponse,
   TodayStatsResponse,
 } from '../../api/daily/api.generated';
 import { toAppError } from '../../core/errors/app-error';
+import { retrySubmission } from '../../core/errors/retry-submission';
 import {
   AnswerToSend, AnsweredTrack, DailySettings, SubmitOutcome, DailyToday, DayStats, GuessBucket, StartOutcome, StartedSession, TodayState,
 } from '../domain/daily';
@@ -25,10 +26,6 @@ const HINT_LOCKED = 'daily.hint_locked';
 const HINT_LIMIT_REACHED = 'daily.hint_limit_reached';
 /** Les réponses de ce jour ne sont pas publiées (le jour même, un jour sans défi, une date mal écrite). */
 const ARCHIVE_NOT_AVAILABLE = 'daily.archive_not_available';
-
-/** Combien de fois on renvoie une réponse que le réseau ou le serveur ont fait échouer (piège 32), et l'attente entre deux essais. */
-const SUBMIT_RETRIES = 2;
-const SUBMIT_RETRY_DELAY_MS = 1000;
 
 /**
  * Adaptateur de l'API du module Daily : seule porte d'entrée vers le client généré (`api/daily`). Il rend des types du domaine
@@ -93,7 +90,7 @@ export class DailyApi {
       title: answer.title ?? undefined,
     };
     const request = this.client.submitAnswer(sessionId, body).pipe(
-      retry({ count: SUBMIT_RETRIES, delay: error => (isRetryable(error) ? timer(SUBMIT_RETRY_DELAY_MS) : throwError(() => error)) }),
+      retrySubmission(),
     );
     const response = await firstValueFrom(request);
     return response.retry ? { kind: 'retry', artistFound: response.artistCorrect, titleFound: response.titleCorrect } : { kind: 'answered', answered: toAnswered(answer.position, response), nextPreviewUrl: response.nextPreviewUrl ?? null };
@@ -175,12 +172,6 @@ export class DailyApi {
       throw error;
     }
   }
-}
-
-/** Une coupure réseau (statut 0) ou une erreur du serveur (5xx) : la réponse est renvoyée ; un refus applicatif (4xx) ne l'est jamais. */
-function isRetryable(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status;
-  return typeof status === 'number' && (status === 0 || status >= 500);
 }
 
 /** `aaaa-mm-jj` : le client annonce une `Date` mais le JSON livre un texte (et l'adaptateur ne doit pas dépendre du fuseau du navigateur). */
@@ -442,5 +433,6 @@ function toEarProfile(p: EarProfileResponse): EarProfile {
     titleFoundPercent: p.titleFoundPercent ?? null,
     playersArtistFoundPercent: p.playersArtistFoundPercent ?? null,
     playersTitleFoundPercent: p.playersTitleFoundPercent ?? null,
+    countries: p.countries.map(c => ({ country: c.country, percent: c.percent })),
   };
 }

@@ -1,5 +1,5 @@
 # Image de prod de l'API. Contexte de build : src/back.
-# Seuls InSeconds.Api, InSeconds.Deezer, InSeconds.Waveform, InSeconds.YouTube et InSeconds.Infrastructure sont copiés : l'hôte de test (InSeconds.Api.Testing,
+# Seuls InSeconds.Api, InSeconds.Deezer, InSeconds.MusicBrainz, InSeconds.Waveform, InSeconds.YouTube et InSeconds.Infrastructure sont copiés : l'hôte de test (InSeconds.Api.Testing,
 # routes /api/e2e, faux email) ne peut pas s'y retrouver (S9). La CI le vérifie sur l'image construite.
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
@@ -7,6 +7,7 @@ WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY InSeconds.Api/InSeconds.Api.csproj InSeconds.Api/
 COPY InSeconds.Deezer/InSeconds.Deezer.csproj InSeconds.Deezer/
+COPY InSeconds.MusicBrainz/InSeconds.MusicBrainz.csproj InSeconds.MusicBrainz/
 COPY InSeconds.Waveform/InSeconds.Waveform.csproj InSeconds.Waveform/
 COPY InSeconds.YouTube/InSeconds.YouTube.csproj InSeconds.YouTube/
 COPY InSeconds.Infrastructure/InSeconds.Infrastructure.csproj InSeconds.Infrastructure/
@@ -14,6 +15,7 @@ RUN dotnet restore InSeconds.Api/InSeconds.Api.csproj
 
 COPY InSeconds.Api/ InSeconds.Api/
 COPY InSeconds.Deezer/ InSeconds.Deezer/
+COPY InSeconds.MusicBrainz/ InSeconds.MusicBrainz/
 COPY InSeconds.Waveform/ InSeconds.Waveform/
 COPY InSeconds.YouTube/ InSeconds.YouTube/
 COPY InSeconds.Infrastructure/ InSeconds.Infrastructure/

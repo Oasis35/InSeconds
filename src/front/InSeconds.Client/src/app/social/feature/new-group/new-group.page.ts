@@ -18,7 +18,7 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
 };
 
 /**
- * La création d'un groupe (`/ranking/new`) : un nom, trois étapes d'une ligne, et « Créer et inviter » qui crée le groupe, ouvre le partage du
+ * La création d'un groupe (`/ranking/new`) : un nom et « Créer et inviter » qui crée le groupe, ouvre le partage du
  * téléphone avec son lien puis montre son classement. Un groupe exige un compte : sans lui, l'écran invite à en créer un.
  */
 @Component({

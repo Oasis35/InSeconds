@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { enterHomeCard } from '../../../ui/motion/motion';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { GameDayTile } from '../../domain/archive';
@@ -15,23 +16,19 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
  * médiane d'hier en violet, puis le temps qu'il reste en cyan) ; une phrase juste au-dessus du bouton, toujours, à laquelle le libellé du bouton répond
  * (la règle pour qui n'a fini aucune partie, la phrase du jour d'un habitué, sinon une phrase simple) ; « Commencer », puis le relevé de série dans la carte.
  * Une partie en pause (`completedCount`) remplace la ligne d'état et la phrase par l'avancement, « Commencer » par « Reprendre », et propose
- * « Abandonner » en lien discret. Le défi à jouer est la prochaine action : contour orange comme le bouton.
+ * « Abandonner » en lien discret. Sans cadre : la prochaine action est le bouton plein, seul à briller.
  */
 @Component({
   selector: 'app-home-challenge-card',
-  imports: [TranslatePipe, PointsPipe, ButtonComponent, StreakPillComponent, StreakIconComponent],
+  imports: [TranslatePipe, PointsPipe, BlockTileComponent, ButtonComponent, StreakPillComponent, StreakIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="tube-amber rounded-(--radius-card) px-5 pt-5 pb-3 flex flex-col bg-(--bg-surface)" data-testid="home-challenge">
+    <section class="flex flex-col pt-1" data-testid="home-challenge">
       <div class="flex items-center gap-3.5">
         @if (dayTile(); as tile) {
           <!-- La tuile du jour : la date en toutes lettres pour les lecteurs d'écran. -->
-          <div class="flex size-13 shrink-0 flex-col items-center justify-center rounded-(--radius-button)" role="img" [attr.aria-label]="dateLabel()" data-testid="welcome-date"
-            style="border:1px solid rgb(var(--rgb-accent-3) / 0.6);background:rgb(var(--rgb-accent-3) / 0.12);color:var(--color-accent-3)">
-            <span class="text-xs leading-none text-(--text-muted)" aria-hidden="true">{{ tile.weekday }}</span>
-            <b class="text-[22px] leading-[1.1] font-extrabold" style="font-family:var(--font-score)" aria-hidden="true">{{ tile.day }}</b>
-          </div>
+          <app-block-tile [top]="tile.weekday" [value]="tile.day" [label]="dateLabel()" data-testid="welcome-date" />
         }
         <div class="min-w-0 text-left">
           <h2 class="text-xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">
@@ -50,7 +47,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       @if (!paused()) {
         @if (hasScore() || remaining()) {
           <!-- Une ligne d'état, centrée et discrète : le record (jamais en gros : un petit score ne se met pas sous le nez de qui l'a) et le temps qu'il reste. -->
-          <div class="mt-4 border-t pt-3 text-center text-[15px]" style="border-color:rgb(var(--rgb-text) / 0.1);color:var(--text-muted)" data-testid="home-status">
+          <div class="mt-5 text-center text-[15px] text-(--text-muted)" data-testid="home-status">
             @if (bestScore() !== null) {
               <!-- Le record du joueur (ambre : c'est lui) ; jamais le meilleur score des autres, qui découragerait. -->
               <span class="whitespace-nowrap" data-testid="welcome-record">{{ 'daily.welcome.record' | translate }} <b class="font-bold tabular-nums text-(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</b></span>

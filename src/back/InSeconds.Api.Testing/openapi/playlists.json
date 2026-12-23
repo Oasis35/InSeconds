@@ -3250,7 +3250,8 @@
           "groupId",
           "isMine",
           "isActive",
-          "endedAt"
+          "endedAt",
+          "playedBy"
         ],
         "type": "object",
         "properties": {
@@ -3311,6 +3312,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "playedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

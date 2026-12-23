@@ -14,8 +14,8 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
 
 /**
  * L'entrée des groupes sur l'accueil, chargée à la demande, pour les comptes : un compte sans groupe
- * y trouve qu'il peut en créer un, un membre voit son groupe (le dernier regardé, au classement ou ici, sinon le premier) et, dans plusieurs groupes, une
- * pastille chacun pour en changer (`select`, les scores du seul groupe choisi). Les scores du jour n'arrivent qu'une fois
+ * y trouve qu'il peut en créer un, un membre voit son groupe (le dernier regardé, au classement ou ici, sinon le premier) et, dans plusieurs groupes, leurs
+ * noms pour en changer (`select`, les scores du seul groupe choisi). Les scores du jour n'arrivent qu'une fois
  * son propre défi fini : c'est le serveur qui le décide (`todayRevealed`), la carte se relit quand le défi du jour se termine. Un invité n'a pas de carte : l'accueil lui propose le compte à part (tuile sous le défi). Une erreur ne montre
  * rien : la carte est un plus, jamais une panne de l'accueil.
  */
@@ -27,15 +27,13 @@ import { FriendsHomeCardComponent } from '../../ui/friends-home-card/friends-hom
   host: { class: 'block', '[style.order]': 'order()' },
   template: `
     @if (shownView(); as view) {
-      <div class="pt-3">
-        <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()" [canCreate]="canCreate() && !announce.card()"
-          [inviteState]="inviteState()" (groupSelected)="select($event)" (invite)="invite($event)" />
+      <div class="pt-(--space-block)">
+        <app-friends-home-card [view]="view" [lang]="lang()" [showNew]="announce.chip()" [groups]="groups()"
+          [inviteState]="inviteState()" (groupSelected)="select($event)" (autoAdvanced)="advance($event)" (stopped)="stopAdvance()" (invite)="invite($event)" />
       </div>
     } @else if (reserving() && view() === null) {
       <!-- La place de la carte pendant sa lecture : les cartes qui suivent ne sautent pas quand celle-ci arrive au-dessus. -->
-      <div class="pt-3" aria-hidden="true" data-testid="friends-card-placeholder">
-        <div class="rounded-(--radius-card) min-h-36" style="background:var(--bg-surface);border:1px solid var(--border-medium)"></div>
-      </div>
+      <div class="pt-(--space-block) min-h-51" aria-hidden="true" data-testid="friends-card-placeholder"></div>
     }
   `,
 })
@@ -59,11 +57,8 @@ export class SocialHomeEntryComponent {
    * (CSS `order`, l'emplacement est une colonne : le pitch est un seul bouton, l'ordre de lecture reste correct). Sinon, la carte amis est la première (elle porte les scores).
    */
   protected readonly order = computed(() => (this.placement === 'rest' && this.view()?.kind === 'no_group' ? HOME_ENTRY_ORDER.groupsPitch : HOME_ENTRY_ORDER.friends));
-  /** Les groupes du joueur : dès qu'il y en a plusieurs, la carte offre une pastille chacun. */
+  /** Les groupes du joueur : dès qu'il y en a plusieurs, la carte montre leurs noms. */
   protected readonly groups = signal<readonly Group[]>([]);
-  private readonly maxGroups = signal(0);
-  /** Sous le maximum de groupes (`Social:MaxGroupsPerPlayer`, rendu par le serveur) : « Créer un nouveau groupe » reste offert. */
-  protected readonly canCreate = computed(() => this.groups().length > 0 && this.groups().length < this.maxGroups());
   /**
    * La carte amis, sauf pour un compte sans groupe tant que l'annonce des groupes est ouverte : elle dit déjà la même chose
    * (« Créer un groupe »), une seule tuile s'ajoute au défi. Fermée, la carte revient avec sa pastille « Nouveau ».
@@ -80,6 +75,10 @@ export class SocialHomeEntryComponent {
   private selection = 0;
   /** Le groupe touché dont les scores arrivent, jamais montré avant : le chargement de la carte le suit au lieu de le défaire. */
   private chosen: number | null = null;
+  /** Les cartes déjà lues depuis le dernier chargement : le défilement ne redemande pas un groupe à chaque tour. */
+  private readonly seen = new Map<number, FriendsCardView>();
+  /** Un toucher de la carte périme le passage automatique en cours de lecture. */
+  private turn = 0;
   /** Les cartes posées par un chargement : une lecture de pastille commencée avant l'une d'elles est périmée. */
   private loaded = 0;
 
@@ -101,7 +100,6 @@ export class SocialHomeEntryComponent {
     if (!linked) {
       this.announce.setGroups([]);
       this.groups.set([]);
-      this.maxGroups.set(0);
       this.view.set(null);
       this.reserving.set(false);
       return;
@@ -138,8 +136,8 @@ export class SocialHomeEntryComponent {
     }
     if (request !== this.latest) return;
     this.loaded++;
+    this.seen.clear();
     this.groups.set(mine);
-    this.maxGroups.set(max);
     this.view.set(view);
     this.reserving.set(false);
   }
@@ -150,6 +148,26 @@ export class SocialHomeEntryComponent {
     if (group) void this.share.invite(group);
   }
 
+  /** Le défilement de la carte : le groupe suivant, sans devenir « le dernier regardé ». Un échec ne change rien. */
+  protected async advance(groupId: number): Promise<void> {
+    if (this.chosen !== null) return;
+    const turn = ++this.turn;
+    const loaded = this.loaded;
+    let view = this.seen.get(groupId) ?? null;
+    try {
+      view ??= groupCardView(await this.api.scores(groupId));
+    } catch {
+      return;
+    }
+    if (view === null || turn !== this.turn || loaded !== this.loaded || this.chosen !== null) return;
+    this.seen.set(groupId, view);
+    this.view.set(view);
+  }
+
+  protected stopAdvance(): void {
+    this.turn++;
+  }
+
   /**
    * Une pastille touchée : les scores de ce groupe seulement (les autres ne se lisent pas), et il devient tout de suite celui que l'accueil et le
    * classement rouvrent, y compris pour un chargement de la carte en cours (le défi qui se termine). Plusieurs touchers de suite : le dernier
@@ -158,7 +176,10 @@ export class SocialHomeEntryComponent {
   protected async select(groupId: number): Promise<void> {
     const current = this.view();
     if (current === null || (current.kind !== 'pending' && current.kind !== 'revealed')) return;
-    if ((this.chosen ?? current.groupId) === groupId) return;
+    if ((this.chosen ?? current.groupId) === groupId) {
+      this.lastGroup.set(groupId);
+      return;
+    }
     const request = ++this.selection;
     const loaded = this.loaded;
     this.chosen = groupId;

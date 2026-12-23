@@ -23,13 +23,17 @@ describe('DailyGuestTileComponent', () => {
     expect(el.textContent).toContain(`daily.guestTile.${kind}.body`);
     expect(el.querySelector('[data-testid="guest-tile-create"]')?.getAttribute('href')).toBe('/account/login');
     expect(el.querySelector('[data-testid="guest-tile-login"]')?.getAttribute('href')).toBe('/account/login');
-    expect(el.querySelector('app-streak-icon')).not.toBeNull();
     (el.querySelector('[data-testid="guest-tile-dismiss"]') as HTMLButtonElement).click();
     expect(dismissed).toHaveBeenCalledTimes(1);
   });
 
   it('série perdue : sans croix', () => {
     expect(render('lost', 1).el.querySelector('[data-testid="guest-tile-dismiss"]')).toBeNull();
+  });
+
+  it('sa série en petite tuile ; sans série, le titre seul', () => {
+    expect(render('afterGame', 6).el.querySelector('[data-testid="block-tile-value"]')?.textContent).toBe('6');
+    expect(render('afterGame', 0).el.querySelector('app-block-tile')).toBeNull();
   });
 
   it.each([[1, 'one'], [9, 'other']] as const)('série perdue de %s jour(s) : le titre au cas « %s »', (streak, plural) => {

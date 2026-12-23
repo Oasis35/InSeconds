@@ -1,9 +1,9 @@
-<div class="da-bg min-h-app flex flex-col relative text-(--text-body)">
+<div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+    <app-brand [homeLink]="!store.isPlaying()" />
     <header class="pb-2.5">
-      <app-brand [homeLink]="!store.isPlaying()" />
       @if (store.isPlaying() && store.challenge(); as challenge) {
         <app-play-header [title]="challenge.title" [coverUrl]="challenge.coverUrl" [currentIndex]="store.currentIndex()" [trackCount]="store.trackCount()" />
       }
@@ -17,7 +17,7 @@
       }
 
       @case ('not_found') {
-        <section class="flex flex-col gap-3 p-[18px] text-center" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium)" data-testid="play-not-found">
+        <section class="flex flex-col gap-3 text-center" data-testid="play-not-found">
           <h1 class="text-2xl" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'playlists.play.notFoundTitle' | translate }}</h1>
           <p class="text-[15px] text-(--text-light)">{{ 'errors.playlists.challenge_not_found' | translate }}</p>
           <a appButton routerLink="/" [block]="true">{{ 'playlists.play.home' | translate }}</a>
@@ -25,7 +25,7 @@
       }
 
       @case ('error') {
-        <section class="flex flex-col gap-3 p-[18px] text-center" style="background:var(--bg-surface);border-radius:var(--radius-card);border:1px solid var(--border-medium)" data-testid="play-error">
+        <section class="flex flex-col gap-3 text-center" data-testid="play-error">
           <p class="text-[15px] text-(--text-light)" role="alert">{{ 'playlists.play.loadFailed' | translate }}</p>
           <button appButton type="button" [block]="true" (click)="store.load(code())">{{ 'playlists.play.retry' | translate }}</button>
         </section>
@@ -55,9 +55,9 @@
 
       @default {
         <!-- Arrivée : le défi est lu, « Jouer » crée ou reprend la partie. -->
-        <section class="screen-enter flex flex-col gap-3 p-[18px] text-center tube-amber" style="background:var(--bg-surface);border-radius:var(--radius-card);backdrop-filter:var(--blur-tile)" data-testid="play-arrival">
+        <section class="screen-enter flex flex-col gap-4 pt-4 text-center" data-testid="play-arrival">
           @let pseudo = store.challenge()?.creatorPseudo ?? null;
-          <app-playlist-cover [url]="store.challenge()?.coverUrl ?? null" />
+          <app-playlist-cover [url]="store.challenge()?.coverUrl ?? null" [size]="80" [round]="true" />
           @let group = store.challenge()?.groupChallenge ?? null;
           <p class="text-sm text-(--text-muted)" data-testid="play-label">{{ (group && pseudo ? 'playlists.play.labelGroup' : pseudo ? 'playlists.play.labelBy' : 'playlists.play.label') | translate: { pseudo } }}</p>
           @if (group) {
@@ -66,11 +66,12 @@
               {{ 'playlists.play.groupProgress' | translate: { group: group.groupName, played: group.playedCount, total: group.memberCount } }}
             </p>
           }
-          <h1 class="text-2xl break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="play-title">{{ store.challenge()?.title }}</h1>
+          <h1 class="text-4xl font-extrabold break-words" style="font-family:var(--font-display);color:var(--text-hi)" data-testid="play-title">{{ store.challenge()?.title }}</h1>
           <p class="text-lg font-semibold leading-snug text-(--text-hi)" data-testid="play-question">{{ 'playlists.play.question' | translate }}</p>
-          <ul class="flex flex-wrap justify-center gap-2" [attr.aria-label]="'playlists.play.tracks' | translate: { n: store.trackCount() }" data-testid="play-pips">
+          <ul class="flex flex-wrap justify-center m-0 py-1 pl-2.5 list-none" [attr.aria-label]="'playlists.play.tracks' | translate: { n: store.trackCount() }" data-testid="play-pips">
             @for (pip of pips(); track $index) {
-              <li aria-hidden="true" class="flex h-9 w-9 items-center justify-center rounded-full text-base" style="border:1px solid var(--border-neutral);color:var(--text-muted)">?</li>
+              <li aria-hidden="true" class="-ml-2.5 flex h-16 w-16 items-center justify-center rounded-full text-2xl font-extrabold text-(--text-hi)"
+                style="font-family:var(--font-display);box-shadow:0 0 0 3px var(--bg-page);border:2px solid var(--color-accent-2);background:color-mix(in srgb, rgb(var(--rgb-accent-2)) 18%, var(--bg-page))">?</li>
             }
           </ul>
           @let toBeat = store.challenge()?.creatorScore ?? null;

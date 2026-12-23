@@ -1,0 +1,517 @@
+using InSeconds.Api.Modules.Gameplay.Contracts;
+using InSeconds.Api.Modules.Gameplay.Domain;
+using InSeconds.Api.Modules.Live.Domain;
+
+namespace InSeconds.UnitTests.Live;
+
+/// <summary>Le train, seconde par seconde : l'heure est celle du test, et chaque joueur « présent » donne signe de vie à chaque pas.</summary>
+public class LiveTrainTests
+{
+    private static readonly LiveTimings Timings = new(TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10));
+    private static readonly FuzzyAnswerMatcher Matcher = new();
+    private static readonly DurationScoringPolicy Scoring = new(DurationScale.Scores, 0);
+
+    private readonly LiveTrain _train = new();
+    private readonly Guid _lea = Guid.NewGuid();
+    private readonly Guid _tom = Guid.NewGuid();
+    private DateTimeOffset _now = new(2026, 12, 23, 18, 0, 0, TimeSpan.Zero);
+    private int _loaded;
+
+    /// <summary>Le temps passe, seconde par seconde ; les joueurs présents relisent l'état, un morceau est préparé dès qu'il en faut un.</summary>
+    private void Run(double seconds, params Guid[] present)
+    {
+        for (var elapsed = 0; elapsed < seconds; elapsed++)
+        {
+            _now = _now.AddSeconds(1);
+            foreach (var player in present)
+                _train.See(player, _now);
+            Step();
+        }
+    }
+
+    private void Step()
+    {
+        _train.Advance(_now, Timings);
+        if (_train.TryBeginPreparation(_now))
+            _train.Load(Track(++_loaded), _now);
+    }
+
+    private void Board(params Guid[] players)
+    {
+        foreach (var player in players)
+            _train.Board(player, player == _lea ? "Léa" : "Tom", _now);
+        Step();
+    }
+
+    private LiveRefusal Answer(Guid player, bool right = true, decimal seconds = 0.5m, int? stop = null)
+    {
+        var number = stop ?? _train.Stop!.Number;
+        var track = _train.Stop!.Track.Names;
+        var refusal = _train.Answer(player, number, seconds, right ? track.Artist : "Autre chose", right ? track.Title : "Rien à voir", Matcher, Scoring, _now);
+        Step();
+        return refusal;
+    }
+
+    private static LiveTrack Track(int id) => new(id, 1000 + id, new TrackNames($"Groupe numéro {id}", $"Chanson numéro {id}"), $"Chanson numéro {id}", null, $"https://cdn.example/{id}.mp3", null);
+
+    [Fact]
+    public void SansJoueur_LeTrainNePartPas_EtNeDemandeAucunMorceau()
+    {
+        Run(30);
+
+        Assert.Equal(LivePhase.Parked, _train.Phase);
+        Assert.Equal(0, _loaded);
+    }
+
+    [Fact]
+    public void UnJoueurMonte_LeMorceauPartApresLeCompteARebours()
+    {
+        Board(_lea);
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+        Assert.Equal(_now.AddSeconds(5), _train.NextStartsAt);
+
+        Run(4, _lea);
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+        Run(1, _lea);
+
+        Assert.Equal(LivePhase.Playing, _train.Phase);
+        Assert.Equal(_now.AddSeconds(60), _train.Stop!.EndsAt);
+        Assert.Equal(_train.Stop.Number, _train.Find(_lea)!.StopNumber);
+    }
+
+    [Fact]
+    public void Seul_SaReponseFermeLeMorceau_EtLeSuivantPartCinqSecondesApres()
+    {
+        Board(_lea);
+        Run(5, _lea);
+
+        Assert.Equal(LiveRefusal.None, Answer(_lea));
+
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+        Assert.Equal(_now.AddSeconds(5), _train.NextStartsAt);
+        Assert.Equal(1000, _train.Find(_lea)!.TotalScore);
+        Run(5, _lea);
+        Assert.Equal((LivePhase.Playing, 2), (_train.Phase, _train.Stop!.Number));
+    }
+
+    [Fact]
+    public void ADeux_LePlusRapideAttendLeDernier()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+
+        Answer(_lea);
+        Run(20, _lea, _tom);
+
+        Assert.Equal(LivePhase.Playing, _train.Phase);
+        Assert.Equal(1, _train.WaitingForOthers(_lea, _now, Timings));
+        Assert.Equal(0, _train.WaitingForOthers(_tom, _now, Timings));
+        Answer(_tom, right: false);
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+    }
+
+    [Fact]
+    public void LeTempsEcoule_UneReponseManquanteVautZero_EtLeTrainRepart()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Run(61, _lea);
+        Assert.Equal(LivePhase.Playing, _train.Phase);
+
+        Run(1, _lea);
+
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+        var result = Assert.Single(_train.Find(_lea)!.Results);
+        Assert.Equal((0, false), (result.Score, result.Answered));
+        Assert.Equal(LiveRefusal.TrackOver, Answer(_lea));
+    }
+
+    [Fact]
+    public void UneReponseEnvoyeeALaDerniereSeconde_EstEncoreAcceptee()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Run(61, _lea);
+
+        Assert.Equal(LiveRefusal.None, Answer(_lea));
+        Assert.Equal(1000, _train.Find(_lea)!.TotalScore);
+    }
+
+    [Fact]
+    public void QuiMonteEnCoursDeMorceau_AttendLeSuivant()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Board(_tom);
+
+        Assert.Equal(LiveRefusal.NotPlaying, Answer(_tom));
+        Assert.Equal(0, _train.WaitingForOthers(_lea, _now, Timings));
+        Answer(_lea);
+        Run(5, _lea, _tom);
+
+        Assert.Equal(LiveRefusal.None, Answer(_tom));
+        Assert.Single(_train.Find(_tom)!.Results);
+        Assert.Equal(2, _train.Find(_tom)!.StopNumber);
+    }
+
+    [Fact]
+    public void UnJoueurSilencieux_NEstPlusAttendu_EtReprendAuMorceauSuivant()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        Answer(_lea);
+
+        Run(9, _lea);
+        Assert.Equal(LivePhase.Playing, _train.Phase);
+        Run(1, _lea);
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+
+        // Tom est encore absent au départ du deuxième morceau : ce morceau ne compte pas dans son trajet.
+        Run(5, _lea);
+        Assert.Equal(1, _train.Find(_tom)!.StopNumber);
+        Answer(_lea);
+        Run(5, _lea, _tom);
+
+        Assert.Equal(3, _train.Find(_tom)!.StopNumber);
+        Assert.Equal([1], _train.Find(_tom)!.Results.Select(r => r.StopNumber));
+    }
+
+    [Fact]
+    public void QuiDescend_NEstPlusAttendu()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        Answer(_lea);
+
+        _train.Leave(_tom);
+        Step();
+
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+        Assert.Null(_train.Find(_tom));
+    }
+
+    [Fact]
+    public void ToutLeMondeDescend_LeTrainSArrete()
+    {
+        Board(_lea);
+        Run(5, _lea);
+
+        _train.Leave(_lea);
+        Step();
+        Run(30);
+
+        Assert.Equal(LivePhase.Parked, _train.Phase);
+        // Le morceau joué, et celui qui se préparait : plus rien ensuite.
+        Assert.True(_loaded <= 2);
+    }
+
+    [Fact]
+    public void CinqMorceaux_LeTrajetEstFini_EtLeTrainNEmmenePlusLeJoueur()
+    {
+        PlayTrip();
+
+        Assert.True(_train.Find(_lea)!.TripCompleted);
+        Assert.Equal(5000, _train.Find(_lea)!.TotalScore);
+        Run(10, _lea);
+        Assert.Equal(LivePhase.Parked, _train.Phase);
+    }
+
+    [Fact]
+    public void ResterABord_CommenceUnNouveauTrajet()
+    {
+        PlayTrip();
+
+        Board(_lea);
+
+        Assert.Empty(_train.Find(_lea)!.Results);
+        Run(5, _lea);
+        Assert.Equal((LivePhase.Playing, 6), (_train.Phase, _train.Stop!.Number));
+    }
+
+    [Fact]
+    public void Remonter_EnCoursDeTrajet_NeLePerdPas()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+
+        Board(_lea);
+
+        Assert.Single(_train.Find(_lea)!.Results);
+    }
+
+    [Fact]
+    public void Piege35_UnPalierSousCeQueLeServeurAVu_EstRefuse()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Assert.Equal(LiveRefusal.None, _train.Listen(_lea, 1, 3m, _now));
+
+        Assert.Equal(LiveRefusal.BelowFloor, Answer(_lea, seconds: 0.5m));
+        Assert.Equal(LiveRefusal.None, Answer(_lea, seconds: 3m));
+        Assert.Equal(400, _train.Find(_lea)!.TotalScore);
+    }
+
+    [Fact]
+    public void LePlancherRepartAZero_AuMorceauSuivant()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        _train.Listen(_lea, 1, 10m, _now);
+        Answer(_lea, seconds: 10m);
+        Run(5, _lea);
+
+        Assert.Equal(0, _train.Find(_lea)!.Round.ListenedSeconds);
+    }
+
+    [Fact]
+    public void DeuxReponsesAuMemeMorceau_LaSecondeEstRefusee()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        Answer(_lea, right: false);
+
+        Assert.Equal(LiveRefusal.AlreadyAnswered, Answer(_lea));
+        Assert.Equal(0, _train.Find(_lea)!.TotalScore);
+    }
+
+    [Fact]
+    public void DeezerNeRepondPas_LeTrainAttend_EtReessaiePlusTard()
+    {
+        _train.Board(_lea, "Léa", _now);
+        _train.Advance(_now, Timings);
+        Assert.True(_train.TryBeginPreparation(_now));
+        // Un second téléphone ne prépare pas le même morceau.
+        Assert.False(_train.TryBeginPreparation(_now));
+        _train.PreparationFailed(_now);
+        Assert.False(_train.TryBeginPreparation(_now.AddSeconds(2)));
+
+        Run(8, _lea);
+
+        Assert.Equal(LivePhase.Playing, _train.Phase);
+    }
+
+    [Fact]
+    public void UnMorceauPretEnRetard_LaisseToutLeTempsAuJoueur()
+    {
+        _train.Board(_lea, "Léa", _now);
+        _train.Advance(_now, Timings);
+        _train.TryBeginPreparation(_now);
+        _now = _now.AddSeconds(8);
+        _train.See(_lea, _now);
+
+        _train.Load(Track(1), _now);
+        _train.Advance(_now, Timings);
+
+        Assert.Equal(_now.AddSeconds(60), _train.Stop!.EndsAt);
+    }
+
+    [Fact]
+    public void UnTelephoneEnVeille_RetrouveSonTrajet_AvecUnCompteARebours()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+        Run(5, _lea);
+
+        _now = _now.AddMinutes(3);
+        _train.See(_lea, _now);
+        Step();
+
+        Assert.Equal(LivePhase.Countdown, _train.Phase);
+        Assert.Equal(_now.AddSeconds(5), _train.NextStartsAt);
+        Assert.Equal(2, _train.Find(_lea)!.Results.Count);
+    }
+
+    [Fact]
+    public void SansSigneDeVieDepuisDixMinutes_LeTrajetEstOublie()
+    {
+        Board(_lea);
+        _now = _now.AddMinutes(10);
+        Step();
+
+        Assert.Null(_train.Find(_lea));
+    }
+
+    [Fact]
+    public void LeDernierJoueur_QuiRevientApresDixMinutes_NeRetrouvePasSonTrajet()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Answer(_lea);
+
+        _now = _now.AddMinutes(11);
+        _train.See(_lea, _now);
+
+        Assert.Null(_train.Find(_lea));
+        _train.Board(_lea, "Léa", _now);
+        Assert.Empty(_train.Find(_lea)!.Results);
+        Step();
+        Assert.Null(_train.Stop);
+    }
+
+    [Fact]
+    public void UneVeillePendantLeCompteARebours_RelanceUnCompteARebours_EtJetteLExtraitPerime()
+    {
+        Board(_lea);
+        Run(1, _lea);
+
+        // Deux minutes de veille : l'extrait préparé est jeté (piège 14), un autre est demandé, et Léa a son compte à rebours.
+        _now = _now.AddMinutes(2);
+        _train.See(_lea, _now);
+        Step();
+        Assert.Equal((LivePhase.Countdown, _now.AddSeconds(5), 2), (_train.Phase, _train.NextStartsAt, _loaded));
+
+        Run(5, _lea);
+        Assert.Equal(2, _train.Stop!.Track.TrackId);
+    }
+
+    [Fact]
+    public void Piege31_UnMorceauPrepareAvantMinuit_NePartPasLeLendemain()
+    {
+        _now = new DateTimeOffset(2026, 12, 23, 23, 59, 57, TimeSpan.Zero);
+        Board(_lea);
+        Assert.Equal(1, _loaded);
+
+        Run(6, _lea);
+
+        Assert.Equal(2, _train.Stop!.Track.TrackId);
+    }
+
+    [Fact]
+    public void LesMorceauxPartis_OuSansExtrait_SontMisDeCote_JusquAuProchainTour()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        _train.Exclude(42);
+        Assert.Equal([1, 42], _train.SetAside.Order());
+
+        _train.StartNewRound();
+        Assert.Empty(_train.SetAside);
+    }
+
+    private void PlayTrip()
+    {
+        Board(_lea);
+        for (var stop = 0; stop < LiveTrain.StopsPerTrip; stop++)
+        {
+            Run(5, _lea);
+            Answer(_lea);
+        }
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_NeSeVoientQuUneFoisSonPropreResultatConnu()
+    {
+        Board(_tom, _lea);
+        Run(5, _lea, _tom);
+        var stop = _train.Stop!;
+
+        Answer(_tom);
+        Assert.Empty(_train.OthersAt(stop, _lea, _now, Timings));
+        Assert.Equal(["Léa"], _train.OthersAt(stop, _tom, _now, Timings).Select(p => p.Pseudo));
+
+        Answer(_lea, right: false);
+        Assert.Equal(["Tom"], _train.OthersAt(stop, _lea, _now, Timings).Select(p => p.Pseudo));
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_SontCeuxDuMemeMorceau_ParOrdreAlphabetique()
+    {
+        var (zoe, max) = (Guid.NewGuid(), Guid.NewGuid());
+        _train.Board(zoe, "Zoé", _now);
+        _train.Board(max, "max", _now);
+        Board(_lea);
+        Run(5, _lea, zoe, max);
+        Board(_tom);
+
+        Answer(_lea);
+
+        Assert.Equal(["max", "Zoé"], _train.OthersAt(_train.Stop!, _lea, _now, Timings).Select(p => p.Pseudo));
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_GardentLeurResultat_QuandIlsRepartentPourUnTrajet_PasQuandIlsDescendent()
+    {
+        Board(_tom);
+        for (var i = 0; i < 4; i++)
+        {
+            Run(5, _tom);
+            Answer(_tom);
+        }
+        Board(_lea);
+        Run(5, _lea, _tom);
+        var stop = _train.Stop!;
+        Answer(_tom);
+        Board(_tom);
+        Assert.Empty(_train.Find(_tom)!.Results);
+
+        Answer(_lea);
+        Assert.NotNull(Assert.Single(_train.OthersAt(stop, _lea, _now, Timings)).Result);
+
+        _train.Leave(_tom);
+        Assert.Empty(_train.OthersAt(stop, _lea, _now, Timings));
+    }
+
+    [Fact]
+    public void LesAutresJoueurs_SansLesAbsentsQuOnNAttendPlus()
+    {
+        var zoe = Guid.NewGuid();
+        _train.Board(zoe, "Zoé", _now);
+        Board(_lea, _tom);
+        Run(5, _lea, _tom, zoe);
+        Answer(_lea);
+
+        // Zoé s'est mise en veille, Tom cherche toujours : la liste et le compte disent la même chose.
+        Run(11, _lea, _tom);
+        var other = Assert.Single(_train.OthersAt(_train.Stop!, _lea, _now, Timings));
+        Assert.Equal(("Tom", null), (other.Pseudo, other.Result));
+        Assert.Equal(1, _train.WaitingForOthers(_lea, _now, Timings));
+    }
+
+    [Fact]
+    public void UnAutreJoueurSansReponseALaFinDuTemps_EstDitSansReponse()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        var stop = _train.Stop!;
+        Answer(_lea);
+        Run(63, _lea, _tom);
+
+        Assert.False(Assert.Single(_train.OthersAt(stop, _lea, _now, Timings)).Result!.Answered);
+    }
+
+    [Fact]
+    public void RemonterPrendLePseudoDuMoment()
+    {
+        Board(_lea);
+        _train.Board(_lea, "Léa2", _now);
+
+        Assert.Equal("Léa2", _train.Find(_lea)!.Pseudo);
+    }
+
+    [Fact]
+    public void LesTempsMoyens_DisentLaReponseEtLAttenteDesAutres()
+    {
+        Board(_lea, _tom);
+        Run(5, _lea, _tom);
+        Run(4, _lea, _tom);
+        Answer(_lea);
+        Assert.Equal((TimeSpan.FromSeconds(4), null), (_train.Find(_lea)!.AverageAnswer, _train.Find(_lea)!.AverageWait));
+
+        Run(6, _lea, _tom);
+        Answer(_tom);
+        Assert.Equal((TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(6)), (_train.Find(_lea)!.AverageAnswer, _train.Find(_lea)!.AverageWait));
+        Assert.Equal((TimeSpan.FromSeconds(10), TimeSpan.Zero), (_train.Find(_tom)!.AverageAnswer, _train.Find(_tom)!.AverageWait));
+    }
+
+    [Fact]
+    public void LeTempsEcouleSansReponse_CompteEntier_SansAttente()
+    {
+        Board(_lea);
+        Run(5, _lea);
+        Run(63, _lea);
+
+        Assert.Equal((TimeSpan.FromSeconds(60), null), (_train.Find(_lea)!.AverageAnswer, _train.Find(_lea)!.AverageWait));
+    }
+}

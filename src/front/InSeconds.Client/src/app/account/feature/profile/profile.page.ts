@@ -87,6 +87,8 @@ export class ProfilePage implements OnInit {
     return { key: `account.devices.summary.${summaryKey(count)}`, label, count };
   });
 
+  /** Le pseudo en tête de l'écran. */
+  protected readonly pseudo = computed(() => this.session.player()?.pseudo ?? null);
   /** Champ pseudo : mêmes règles que le back, sur la valeur sans espaces autour. */
   protected readonly pseudoForm = form(signal({ pseudo: this.session.player()?.pseudo ?? '' }), path => {
     validate(path.pseudo, ({ value }) => (pseudoIssue(value()) === null ? null : { kind: 'pseudo' }));

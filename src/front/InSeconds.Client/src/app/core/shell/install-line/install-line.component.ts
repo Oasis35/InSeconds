@@ -18,7 +18,7 @@ export const INSTALL_LINE_MIN_GAMES = 2;
   host: { class: 'block' },
   template: `
     @if (visible()) {
-      <section class="flex flex-col gap-2 rounded-(--radius-card) py-1.5 pl-4 pr-2" style="background:var(--bg-surface);border:1px solid var(--border-medium)"
+      <section class="mt-(--space-block) flex flex-col gap-2 py-1.5"
         data-testid="install-line" [attr.aria-label]="'shell.install.lineLabel' | translate">
         <div class="flex items-center gap-3">
           <p class="flex-1 text-[13px] leading-snug text-(--text-light)">{{ 'shell.install.line' | translate }}</p>

@@ -258,7 +258,7 @@ describe('MyPlaylistsComponent', () => {
   describe('onglet Défis de groupe', () => {
     const alert = (code: string, extra: Partial<GroupAlert> = {}): GroupAlert => ({
       code, title: 'Soirée 90s', creatorPseudo: 'Léa', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore: 3000, myRank: 2,
-      groupId: 1, isMine: true, isActive: true, expiresAt: new Date('2026-12-20T00:00:00Z'), endedAt: null, ...extra,
+      groupId: 1, isMine: true, isActive: true, expiresAt: new Date('2026-12-20T00:00:00Z'), endedAt: null, playedBy: [], ...extra,
     });
 
     it('sans défi de groupe, pas de puces', () => {

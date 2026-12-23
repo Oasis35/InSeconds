@@ -10,19 +10,22 @@ import { AccountLinkComponent } from '../../../core/shell/account-link/account-l
 import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { BrandComponent } from '../../../ui/brand/brand.component';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { playedCountKey, playedPhrase } from '../../domain/friends-card';
 import { GroupShare } from '../../data-access/group-share';
 import { GroupsAnnounce } from '../../data-access/groups-announce';
 import { GroupsStore } from '../../data-access/groups.store';
 import { PendingInvite } from '../../data-access/pending-invite';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { Group } from '../../domain/group';
-import { GroupView, groupViewOf, playLinkOf, todayRows, weekRows } from '../../domain/group-scores';
+import { GroupView, crewOf, groupViewOf, playLinkOf, todayRows, weekRows } from '../../domain/group-scores';
 import { LeaveOwnerData, LeaveOwnerSheet } from './leave-owner.sheet';
 import { ManageGroupChoice, ManageGroupData, ManageGroupSheet } from './manage-group.sheet';
 import { RenameGroupData, RenameGroupSheet } from './rename-group.sheet';
+import { GroupLineComponent } from '../../ui/group-line/group-line.component';
 import { ScoreListComponent } from '../../ui/score-list/score-list.component';
 import { TodayPlayedComponent } from '../../ui/today-played/today-played.component';
 
@@ -42,8 +45,7 @@ const VIEWS: readonly { readonly id: GroupView; readonly labelKey: string }[] = 
   selector: 'app-ranking-page',
   imports: [HomeLegalLineComponent,
     TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, AccountLinkComponent, InstagramLinkComponent, ButtonComponent,
-    ScoreListComponent, TodayPlayedComponent,
-  ],
+    ScoreListComponent, TodayPlayedComponent, BlockTileComponent, GroupLineComponent],
   providers: [GroupsStore, GroupShare],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ranking.page.html',
@@ -89,6 +91,14 @@ export class RankingPage {
     const modes = this.store.selectedScores()?.modes ?? [];
     return modes.length > 0 ? modes : null;
   });
+  /** Qui a joué aujourd'hui dans le groupe regardé, pour la tuile et sa phrase ; `null` tant que ses scores ne sont pas lus. */
+  protected readonly crew = computed(() => {
+    const today = this.modes()?.[0]?.today;
+    return today ? { ...crewOf(today), phrase: playedPhrase(today) } : null;
+  });
+  protected readonly playedCountKey = playedCountKey;
+  /** Les noms des groupes servent de titre : le titre de la page reste pour les lecteurs d'écran. */
+  protected readonly titled = computed(() => this.session.isLinked() && this.store.status() === 'ready' && this.store.selected() !== null);
   protected readonly weekRows = weekRows;
   protected readonly todayRows = todayRows;
   protected readonly playLinkOf = playLinkOf;

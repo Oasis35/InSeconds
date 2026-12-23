@@ -25,6 +25,8 @@ class FakeDecor {
 }
 @Component({ selector: 'app-account-link', template: '<i data-testid="account-link"></i>' })
 class FakeAccountLink {}
+@Component({ selector: 'app-header-bell-slot', template: '' })
+class FakeBellSlot {}
 @Component({ selector: 'app-sound-link', template: '' })
 class FakeSoundLink {}
 @Component({ selector: 'app-instagram-link', template: '' })
@@ -62,7 +64,7 @@ function render(initial: HomePhase) {
     ],
   });
   TestBed.overrideComponent(HomePage, {
-    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeInstall, FakeEntries, FakeTile] },
+    set: { imports: [NgComponentOutlet, FakeBrand, FakeDecor, FakeAccountLink, FakeBellSlot, FakeSoundLink, FakeInstagramLink, FakeAnnounce, FakeLegal, FakeInstall, FakeEntries, FakeTile] },
   });
   const fixture = TestBed.createComponent(HomePage);
   fixture.detectChanges();

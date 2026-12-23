@@ -215,6 +215,7 @@ public sealed class EfTrackDirectory(InSecondsDbContext db, IOptionsMonitor<Cata
                 t.CoverHash,
                 t.ReleaseYear,
                 t.DeezerRank,
+                t.ArtistCountry,
                 t.AltTitles,
                 ThemeIds = t.Themes.OrderBy(x => x.Id).Select(x => x.Id).ToList(),
                 Genres = t.Genres.OrderBy(g => g.Name).Select(g => g.Name).ToList(),
@@ -226,6 +227,6 @@ public sealed class EfTrackDirectory(InSecondsDbContext db, IOptionsMonitor<Cata
         var catalogue = options.CurrentValue;
         return tracks.ToDictionary(
             t => t.Id,
-            t => new TrackInfo(t.Id, t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash), t.ReleaseYear, t.DeezerRank, t.Genres, t.ThemeIds, t.AltTitles));
+            t => new TrackInfo(t.Id, t.DeezerTrackId, t.Artist, t.Title, TrackTitles.CleanDisplayTitle(t.Title), catalogue.CoverUrl(t.CoverHash), t.ReleaseYear, t.DeezerRank, t.Genres, t.ThemeIds, t.AltTitles, t.ArtistCountry));
     }
 }

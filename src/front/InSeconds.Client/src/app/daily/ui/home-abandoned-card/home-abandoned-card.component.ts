@@ -8,7 +8,7 @@ import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
 /**
  * La carte du défi du jour abandonné sur l'accueil de la V4. Abandonné après au moins une réponse : le score des morceaux répondus, « partie abandonnée »,
  * une petite barre par morceau et « Détail », qui déplie sur place les morceaux répondus. Abandonné sans réponse : ni score ni détail, seulement ce
- * qui s'est passé. Dans les deux cas, le compte à rebours du prochain défi. Contour discret.
+ * qui s'est passé. Dans les deux cas, le compte à rebours du prochain défi. Sans cadre, comme tout l'accueil.
  */
 @Component({
   selector: 'app-home-abandoned-card',
@@ -16,11 +16,10 @@ import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="rounded-(--radius-card) px-5 py-4 flex flex-col gap-2" data-testid="home-abandoned"
-      style="background:var(--bg-surface);border:1px solid var(--border-medium)">
+    <section class="flex flex-col gap-2" data-testid="home-abandoned">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-sm text-(--text-light)">{{ 'daily.home.label' | translate }}</p>
+          <p class="slash-title text-sm font-bold text-(--text-light)">{{ 'daily.home.label' | translate }}</p>
           @if (score() !== null) {
             <p class="tabular-nums" data-testid="home-abandoned-score"
               style="font-family:var(--font-score);font-size:2.4rem;font-weight:900;line-height:1;letter-spacing:-0.02em;color:var(--text-hi)">{{ score() ?? 0 | appPoints }}</p>
@@ -56,7 +55,7 @@ import { trackBar } from '../../../gameplay/ui/track-results-list/track-bar';
           </span>
         </button>
         @if (detailOpen()) {
-          <div class="-mx-5 -mb-4" style="border-top:1px solid var(--border-medium)" data-testid="home-abandoned-detail">
+          <div class="-mx-5" style="border-top:1px solid var(--border-medium)" data-testid="home-abandoned-detail">
             <app-track-results-list [rows]="rows()" [lang]="lang()" />
           </div>
         }

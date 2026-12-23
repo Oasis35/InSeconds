@@ -1,14 +1,21 @@
-<main class="da-bg relative min-h-app flex flex-col items-center p-4 pt-12 screen-enter">
+<main class="da-bg da-bg--flat relative min-h-app flex flex-col items-center p-4 pt-12 screen-enter">
   <app-decor-background />
 
-  <div class="relative flex w-full max-w-sm flex-col gap-4 py-6">
+  <div class="relative flex w-full max-w-sm flex-col gap-9 py-6">
 
     <h1 class="sr-only">{{ 'account.profile.title' | translate }}</h1>
 
+    @if (pseudo(); as name) {
+      <div class="flex items-center gap-4" data-testid="profile-identity">
+        <span aria-hidden="true" class="w-20 h-20 shrink-0 rounded-full flex items-center justify-center text-4xl font-extrabold"
+          style="background:var(--color-accent-3);color:var(--bg-page);font-family:var(--font-display)">{{ name.charAt(0).toUpperCase() }}</span>
+        <span class="min-w-0 truncate text-3xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ name }}</span>
+      </div>
+    }
+
     <!-- Compte : pseudo et adresse email, un formulaire chacun -->
-    <section class="flex flex-col gap-4 rounded-(--radius-card) p-4" style="background:var(--bg-surface);border:1px solid var(--border-medium)"
-      aria-labelledby="account-title">
-      <h2 id="account-title" class="m-0 text-sm font-semibold" style="font-family:var(--font-display);color:var(--text-muted)">
+    <section class="flex flex-col gap-4" aria-labelledby="account-title">
+      <h2 id="account-title" class="slash-title m-0 text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">
         {{ 'account.profile.account.title' | translate }}
       </h2>
 
@@ -57,12 +64,12 @@
     </section>
 
     <!-- Appareils : la liste est repliée, le bouton « déconnecter les autres » reste visible -->
-    <section class="flex flex-col gap-3 rounded-(--radius-card) p-4" style="background:var(--bg-surface);border:1px solid var(--border-medium)">
+    <section class="flex flex-col gap-3">
       <h2 class="m-0">
         <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left" data-testid="devices-toggle"
           aria-controls="devices-panel" [attr.aria-expanded]="devicesOpen()" (click)="toggleDevices()">
           <span class="min-w-0">
-            <span class="block text-sm font-semibold" style="font-family:var(--font-display);color:var(--text-muted)">
+            <span class="slash-title block text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">
               {{ 'account.devices.title' | translate }}@if (devices.isFulfilled()) { · {{ devices.devices().length }}}
             </span>
             @if (devicesSummary(); as summary) {
@@ -98,9 +105,9 @@
     </section>
 
     <!-- Préférences : la langue, les sons, l'installation -->
-    <section class="flex flex-col rounded-(--radius-card) px-4" style="background:var(--bg-surface);border:1px solid var(--border-medium)"
+    <section class="flex flex-col"
       data-testid="profile-preferences" aria-labelledby="preferences-title">
-      <h2 id="preferences-title" class="sr-only">{{ 'account.profile.preferences.title' | translate }}</h2>
+      <h2 id="preferences-title" class="slash-title m-0 text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">{{ 'account.profile.preferences.title' | translate }}</h2>
       <div class="flex min-h-14 items-center justify-between gap-3" data-testid="profile-language">
         <span class="text-sm text-(--text-body)">{{ 'account.profile.language' | translate }}</span>
         <div class="flex gap-2">
@@ -137,9 +144,8 @@
     </section>
 
     <!-- Tes données (RGPD) -->
-    <section class="flex flex-col gap-3 rounded-(--radius-card) p-4" style="background:var(--bg-surface);border:1px solid var(--border-medium)"
-      aria-labelledby="data-title">
-      <h2 id="data-title" class="m-0 text-sm font-semibold" style="font-family:var(--font-display);color:var(--text-muted)">
+    <section class="flex flex-col gap-3" aria-labelledby="data-title">
+      <h2 id="data-title" class="slash-title m-0 text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">
         {{ 'account.profile.data.title' | translate }}
       </h2>
       @if (exportError(); as error) {

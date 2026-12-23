@@ -1,0 +1,336 @@
+import { TestBed } from '@angular/core/testing';
+import { provideSoundsAvailable } from '../../core/sound/sound-feature';
+import { FakeSoundPort, SoundPort } from '../../core/sound/sound.port';
+import { FakeAudioPort, provideFakeAudio } from '../../gameplay/data-access/testing/fake-audio.port';
+import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-access/testing/fake-waveform.port';
+import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
+import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
+import { LIVE_RECORD_KEY } from './live-record';
+import { LiveOutcome } from './live.api';
+import { LiveState, LiveStop } from '../domain/live-state';
+import { LIVE_POLL_MS, LiveStore } from './live.store';
+import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, provideFakeLiveApi } from './testing/fake-live-api';
+
+const LIVE_DONE: LiveState = { ...LIVE_ANSWERED, trip: { ...LIVE_ANSWERED.trip!, completed: true } };
+/** Le train est reparti sans ce joueur. */
+const WITHOUT_ME: LiveStop = { ...LIVE_STOP, number: 8, playing: false, previewUrl: null };
+const SUBMISSION = { trackId: 7, listenedSeconds: 1, wasExtended: false, artist: 'Daft Punk', title: null };
+
+describe('LiveStore', () => {
+  let api: FakeLiveApi;
+  let audio: FakeAudioPort;
+  let storage: MemoryStoragePort;
+  let store: InstanceType<typeof LiveStore>;
+  let round: InstanceType<typeof TrackRoundStore>;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    api = new FakeLiveApi();
+    audio = new FakeAudioPort();
+    storage = new MemoryStoragePort();
+    storage.set(LIVE_RECORD_KEY, '600');
+    TestBed.configureTestingModule({
+      providers: [
+        provideFakeLiveApi(api), provideFakeAudio(audio), provideFakeWaveform(new FakeWaveformPort()),
+        { provide: StoragePort, useValue: storage },
+        { provide: SoundPort, useValue: new FakeSoundPort() }, provideSoundsAvailable(), TrackRoundStore, LiveStore,
+      ],
+    });
+    store = TestBed.inject(LiveStore);
+    round = TestBed.inject(TrackRoundStore);
+    await pass(0);
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.useRealTimers();
+  });
+
+  const pass = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); TestBed.tick(); };
+  /** La prochaine relecture de l'état rend celui-ci. */
+  const reads = async (state: typeof LIVE_PARKED) => { api.current = ok(state); await pass(LIVE_POLL_MS); };
+
+  it('l\'état se relit toutes les deux secondes, et plus du tout une fois la page quittée', async () => {
+    expect(store.screen()).toBe('board');
+    expect(api.reads).toBe(1);
+    await pass(LIVE_POLL_MS * 3);
+    expect(api.reads).toBe(4);
+
+    TestBed.resetTestingModule();
+    await vi.advanceTimersByTimeAsync(LIVE_POLL_MS * 3);
+    expect(api.reads).toBe(4);
+  });
+
+  it('monter déverrouille le son dans le clic, puis attend le départ', async () => {
+    const boarding = store.board();
+    expect(audio.calls).toContain('unlock');
+    await boarding;
+
+    expect(store.screen()).toBe('waiting');
+    expect(store.nextIn()).toBe(5);
+    await pass(1000);
+    expect(store.nextIn()).toBeCloseTo(4, 1);
+  });
+
+  it('un morceau parti sans lui ne se joue pas : il attend le suivant', async () => {
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, playing: false, previewUrl: null } });
+    expect(store.screen()).toBe('waiting');
+    expect(round.phase()).toBeNull();
+  });
+
+  it('le départ lance la manche une seule fois, les relectures suivantes ne la relancent pas', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, remainingSeconds: 58 } });
+
+    expect(store.screen()).toBe('round');
+    expect(audio.calls.filter(c => c.startsWith('load'))).toEqual(['load https://cdn.example/a.mp3']);
+    expect(api.calls).toContain('listened:7:0.5');
+  });
+
+  it('sans avoir appuyé sur « Monter » (page rechargée), rien ne joue : « Reprendre »', async () => {
+    await reads(LIVE_PLAYING);
+    expect(store.screen()).toBe('board');
+    expect(store.canResume()).toBe(true);
+    expect(round.phase()).toBeNull();
+  });
+
+  it('la réponse montre le résultat tout de suite, avec ceux qu\'on attend encore', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    round.submit({ artist: 'Daft Punk', title: null });
+    await store.submit(SUBMISSION);
+
+    expect(round.phase()).toBe('revealed');
+    expect(store.roundResult()?.correctTitle).toBe('Get Lucky');
+    expect(store.breakdown()).not.toBeNull();
+    expect(store.waitingForOthers()).toBe(2);
+  });
+
+  it('une relecture partie avant la réponse et arrivée après est ignorée', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    let release!: () => void;
+    api.holdState = new Promise<void>(resolve => { release = resolve; });
+    await pass(LIVE_POLL_MS);
+    round.submit({ artist: 'Daft Punk', title: null });
+    await store.submit(SUBMISSION);
+    release();
+    await pass(0);
+
+    expect(store.reveal()).not.toBeNull();
+  });
+
+  it('une réponse en panne garde la saisie et propose « Réessayer » ; le résultat arrivé entre-temps l\'emporte', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    api.answered = { kind: 'error' };
+    round.submit({ artist: 'Daft Punk', title: null });
+    await store.submit(SUBMISSION);
+    expect(round.phase()).toBe('submit-error');
+
+    await reads(LIVE_ANSWERED);
+    expect(round.phase()).toBe('revealed');
+  });
+
+  it('une réponse refusée (temps écoulé) relit l\'état : le résultat vient du serveur', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    api.answered = { kind: 'refused' };
+    api.current = ok(LIVE_ANSWERED);
+    round.submit({ artist: 'Daft Punk', title: null });
+    await store.submit(SUBMISSION);
+    expect(round.phase()).toBe('revealed');
+  });
+
+  it.each(['loading', 'error'] as const)('le temps fermé par le serveur révèle le morceau, lecteur en état « %s »', async state => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    audio.emit(state);
+    TestBed.tick();
+    await pass(0);
+    await reads(LIVE_ANSWERED);
+    expect(round.phase()).toBe('revealed');
+  });
+
+  it('le temps écoulé se dit à zéro, jamais une fois le résultat connu', async () => {
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, remainingSeconds: 1 } });
+    expect(store.timeUp()).toBe(false);
+    await pass(1200);
+    expect(store.timeUp()).toBe(true);
+    await reads(LIVE_ANSWERED);
+    expect(store.timeUp()).toBe(false);
+  });
+
+  it('son trajet fini, le résultat reste à l\'écran quand les autres repartent sans lui', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
+    await reads({ ...LIVE_DONE, stop: WITHOUT_ME });
+
+    expect(store.screen()).toBe('round');
+    expect(store.reveal()?.score).toBe(850);
+    // Celui qui cherchait encore n'est plus annoncé : ce morceau est fini.
+    expect(store.others().map(o => o.pseudo)).toEqual(['Tom']);
+    expect(store.trip()?.completed).toBe(true);
+    expect(round.phase()).toBe('revealed');
+  });
+
+  it.each([[false, 'waiting'], [true, 'ended']] as const)('revenu de veille après le départ du suivant (trajet fini : %s) : sa manche se ferme, écran « %s »', async (completed, screen) => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads({ ...LIVE_ANSWERED, stop: WITHOUT_ME, trip: { ...LIVE_ANSWERED.trip!, completed } });
+
+    expect(store.screen()).toBe(screen);
+    expect(round.phase()).toBeNull();
+  });
+
+  it('deux relectures arrivées dans le désordre : la plus ancienne est ignorée', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    let release!: () => void;
+    api.holdState = new Promise<void>(resolve => { release = resolve; });
+    await pass(LIVE_POLL_MS);
+    api.current = ok({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, number: 8 } });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await pass(0);
+    release();
+    await pass(0);
+
+    expect(store.startedStop()).toBe(8);
+    expect(audio.calls.filter(c => c.startsWith('load'))).toHaveLength(2);
+  });
+
+  it('la réponse à un envoi arrivée après le départ du suivant ne ramène pas en arrière', async () => {
+    await store.board();
+    await reads({ ...LIVE_PLAYING, stop: { ...LIVE_STOP, number: 8 } });
+    await store.submit(SUBMISSION);
+    expect(store.startedStop()).toBe(8);
+    expect(store.reveal()).toBeNull();
+    expect(store.others()).toEqual([]);
+  });
+
+  it('« Monter » en panne le dit, et se réessaie', async () => {
+    api.boarded = { kind: 'error' };
+    await store.board();
+    expect(store.screen()).toBe('board');
+    expect(store.boardFailed()).toBe(true);
+    api.boarded = ok(LIVE_ABOARD);
+    await store.board();
+    expect(store.boardFailed()).toBe(false);
+  });
+
+  it('oublié par le serveur, le joueur retrouve « Monter »', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_PARKED);
+    expect(store.screen()).toBe('board');
+    expect(round.phase()).toBeNull();
+  });
+
+  it('mode fermé ou sans droit : la page le dit', async () => {
+    api.current = { kind: 'closed' };
+    await pass(LIVE_POLL_MS);
+    expect(store.screen()).toBe('closed');
+    api.current = { kind: 'not_allowed' };
+    await pass(LIVE_POLL_MS);
+    expect(store.screen()).toBe('not_allowed');
+  });
+
+  it('la coupure ne se dit qu\'à la troisième relecture ratée, et s\'efface au retour', async () => {
+    api.current = { kind: 'error' };
+    await pass(LIVE_POLL_MS * 2);
+    expect(store.offline()).toBe(false);
+    await pass(LIVE_POLL_MS);
+    expect(store.offline()).toBe(true);
+    await reads(LIVE_PARKED);
+    expect(store.offline()).toBe(false);
+  });
+
+  it('le retour sur la page relit l\'état sans attendre', async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await pass(0);
+    expect(api.reads).toBe(2);
+  });
+
+  it('un trajet terminé se compare une seule fois au record d\'avant, et le meilleur est gardé sur l\'appareil', async () => {
+    expect(store.record()).toBe(600);
+    await store.board();
+    await reads(LIVE_PLAYING);
+    expect(store.outcome()).toBeNull();
+    await reads(LIVE_DONE);
+    await reads(LIVE_DONE);
+
+    expect(store.outcome()).toEqual({ kind: 'beaten', gap: 250 });
+    expect(store.record()).toBe(850);
+    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
+  });
+
+  it('la fin affichée se met à jour : l\'attente du dernier morceau arrive après coup', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
+    store.showEnd();
+    await reads({ ...LIVE_DONE, trip: { ...LIVE_DONE.trip!, averageWaitSeconds: 12 } });
+
+    expect(store.ended()?.averageWaitSeconds).toBe(12);
+  });
+
+  it('un trajet terminé page fermée compte pour le record', async () => {
+    storage.set(LIVE_RECORD_KEY, '700');
+    await reads(LIVE_DONE);
+    expect(store.screen()).toBe('board');
+    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
+  });
+
+  it('un meilleur record posé par un autre onglet reste', async () => {
+    storage.set(LIVE_RECORD_KEY, '900');
+    await reads(LIVE_DONE);
+    expect(store.record()).toBe(900);
+    expect(storage.get(LIVE_RECORD_KEY)).toBe('900');
+  });
+
+  it('la réponse tardive d\'un trajet quitté ne touche pas le nouveau', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    let arrive!: (outcome: LiveOutcome) => void;
+    vi.spyOn(api, 'answer').mockReturnValue(new Promise(resolve => (arrive = resolve)));
+    const sending = store.submit(SUBMISSION);
+    await reads(LIVE_DONE);
+    store.showEnd();
+    api.current = ok(LIVE_PARKED);
+    await store.board();
+    arrive(ok(LIVE_DONE));
+    await sending;
+
+    expect(store.outcome()).toBeNull();
+    expect(store.train()?.trip?.completed ?? false).toBe(false);
+  });
+
+  it('« Rester à bord » après la fin repart pour un trajet neuf', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
+    store.showEnd();
+    expect(store.screen()).toBe('ended');
+    // Le serveur l'a oublié (redéploiement) : son total reste à l'écran.
+    await reads(LIVE_PARKED);
+    expect(store.trip()?.totalScore).toBe(850);
+    expect(round.phase()).toBeNull();
+
+    await store.board();
+    expect(store.screen()).toBe('waiting');
+    expect(store.outcome()).toBeNull();
+  });
+
+  it('descendre coupe la manche et prévient le serveur', async () => {
+    api.boarded = ok(LIVE_ABOARD);
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await store.leave();
+    expect(api.calls).toContain('leave');
+    expect(round.phase()).toBeNull();
+  });
+});

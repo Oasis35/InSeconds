@@ -112,3 +112,8 @@ export interface GroupDayScores {
   readonly revealed: boolean;
   readonly entries: readonly TodayScoreEntry[];
 }
+
+/** Combien de membres ont joué aujourd'hui, sur combien : la petite tuile « joué 2/5 ». */
+export function crewOf(today: readonly TodayScoreEntry[]): { readonly played: number; readonly total: number } {
+  return { played: today.filter(entry => entry.played).length, total: today.length };
+}

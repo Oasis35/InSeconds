@@ -15,6 +15,13 @@ public sealed record AnswerTally(int Total, int ArtistFound, int TitleFound, IRe
     public static AnswerTally Empty { get; } = new(0, 0, 0, new Dictionary<decimal, int>());
 }
 
+/// <summary>Ses réponses sur un morceau : leur nombre et les artistes trouvés.</summary>
+public sealed record TrackTally(int TrackId, int Answers, int ArtistFound);
+
+/// <summary>Un pays du profil : la part de ses réponses sur les artistes de ce pays où il a trouvé l'artiste.</summary>
+/// <param name="Country">Code ISO 3166-1 à deux lettres.</param>
+public sealed record ProfileCountry(string Country, int Percent);
+
 /// <summary>Un point de la courbe du profil : la semaine (ou le mois) qui commence à <c>Start</c>.</summary>
 /// <param name="Average">Sa moyenne sur la période du point ; vide s'il n'y a pas joué.</param>
 /// <param name="PlayersAverage">La moyenne de tous les joueurs ; vide sous <see cref="EarProfile.MinPlayersGames"/> parties.</param>
@@ -48,6 +55,38 @@ public static class EarProfile
 {
     /// <summary>Sous ce nombre de parties de tous les joueurs sur un point, pas de moyenne des joueurs.</summary>
     public const int MinPlayersGames = 5;
+
+    /// <summary>Sous ce nombre de ses réponses sur un pays, le pays n'est pas montré.</summary>
+    public const int MinCountryAnswers = 5;
+
+    /// <summary>Pays montrés au plus : ceux qu'il a le plus entendus.</summary>
+    public const int MaxCountries = 5;
+
+    /// <summary>
+    /// Les pays des artistes qu'il a le plus entendus, du mieux au moins bien reconnu. Vide s'il y en a moins de deux : rien à comparer.
+    /// </summary>
+    public static IReadOnlyList<ProfileCountry> Countries(IReadOnlyCollection<TrackTally> tracks, IReadOnlyDictionary<int, string> countryByTrack)
+    {
+        ArgumentNullException.ThrowIfNull(tracks);
+        ArgumentNullException.ThrowIfNull(countryByTrack);
+        var heard = tracks
+            .Where(t => countryByTrack.ContainsKey(t.TrackId))
+            .GroupBy(t => countryByTrack[t.TrackId], StringComparer.Ordinal)
+            .Select(g => (Country: g.Key, Answers: g.Sum(t => t.Answers), Found: g.Sum(t => t.ArtistFound)))
+            .Where(c => c.Answers >= MinCountryAnswers)
+            .OrderByDescending(c => c.Answers)
+            .ThenBy(c => c.Country, StringComparer.Ordinal)
+            .Take(MaxCountries)
+            .ToList();
+        if (heard.Count < 2)
+            return [];
+
+        return [.. heard
+            .OrderByDescending(c => (double)c.Found / c.Answers)
+            .ThenByDescending(c => c.Answers)
+            .ThenBy(c => c.Country, StringComparer.Ordinal)
+            .Select(c => new ProfileCountry(c.Country, Percent(c.Found, c.Answers)!.Value))];
+    }
 
     /// <summary>Le premier jour de la période (un lundi pour les semaines, un premier du mois sinon).</summary>
     public static DateOnly PeriodStart(string period, DateOnly today, DateOnly? firstGame) => period switch

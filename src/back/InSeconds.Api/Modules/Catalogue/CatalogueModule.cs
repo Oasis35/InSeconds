@@ -23,6 +23,7 @@ public static class CatalogueModule
         services.AddOptions<CatalogueOptions>().BindConfiguration(CatalogueOptions.Section);
         services.AddOptions<RefreshOptions>().BindConfiguration(RefreshOptions.Section);
         services.AddOptions<SpotifyOptions>().BindConfiguration(SpotifyOptions.Section);
+        services.AddOptions<MusicBrainzOptions>().BindConfiguration(MusicBrainzOptions.Section);
         services.AddOptions<SuggestionOptions>().BindConfiguration(SuggestionOptions.Section);
         services.AddOptions<ContributionOptions>().BindConfiguration(ContributionOptions.Section);
         services.AddOptions<VoteOptions>().BindConfiguration(VoteOptions.Section);
@@ -50,6 +51,9 @@ public static class CatalogueModule
         services.AddScoped<ICandidateStore, EfCandidateStore>();
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
         services.AddScoped<ISubstitutionStore, EfSubstitutionStore>();
+        services.AddScoped<IReleaseYearStore, EfReleaseYearStore>();
+        services.AddSingleton<ReleaseYearRequests>();
+        services.AddScoped<ITrackReleaseYears, TrackReleaseYears>();
         services.AddScoped<ISubstitutionReview, EfSubstitutionReview>();
         services.AddSingleton<SubstitutionAttempts>();
         services.AddSingleton<SubstitutionActivity>();

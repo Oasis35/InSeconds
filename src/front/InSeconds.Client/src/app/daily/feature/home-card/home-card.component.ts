@@ -61,10 +61,10 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
             (openStreak)="streakSheet.open()" />
           <!-- « Créer un compte » d'un invité : la tuile juste dessous, seulement s'il a déjà joué ou perdu une série. -->
           @if (weekCard(); as week) {
-            <app-week-review-card [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
+            <app-week-review-card class="mt-6" [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
           }
           @if (store.guestTile(); as tile) {
-            <app-daily-guest-tile [kind]="tile" [streak]="tile === 'lost' ? (store.lostStreak() ?? 0) : store.toastStreak()" (dismissed)="dismissGuestTile()" />
+            <app-daily-guest-tile class="mt-6" [kind]="tile" [streak]="tile === 'lost' ? (store.lostStreak() ?? 0) : store.toastStreak()" (dismissed)="dismissGuestTile()" />
           }
         </div>
       }
@@ -113,10 +113,10 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
               (share)="result.share()" />
           }
           @if (weekCard(); as week) {
-            <app-week-review-card [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
+            <app-week-review-card class="mt-6" [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
           }
           @if (store.guestTile(); as tile) {
-            <app-daily-guest-tile [kind]="tile" [streak]="tile === 'lost' ? (store.lostStreak() ?? 0) : store.toastStreak()" (dismissed)="dismissGuestTile()" />
+            <app-daily-guest-tile class="mt-6" [kind]="tile" [streak]="tile === 'lost' ? (store.lostStreak() ?? 0) : store.toastStreak()" (dismissed)="dismissGuestTile()" />
           }
         </div>
       }
@@ -143,10 +143,10 @@ export const NO_CHALLENGE_REFRESH_MS = 60_000;
             [canShare]="store.canShare()"
             (share)="result.share()" />
           @if (weekCard(); as week) {
-            <app-week-review-card [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
+            <app-week-review-card class="mt-6" [review]="week" [lang]="language.current()" [compact]="true" (closed)="closeWeekCard(week.weekStart)" />
           }
           @if (store.guestTile(); as tile) {
-            <app-daily-guest-tile [kind]="tile" [streak]="tile === 'lost' ? (store.lostStreak() ?? 0) : store.toastStreak()" (dismissed)="dismissGuestTile()" />
+            <app-daily-guest-tile class="mt-6" [kind]="tile" [streak]="tile === 'lost' ? (store.lostStreak() ?? 0) : store.toastStreak()" (dismissed)="dismissGuestTile()" />
           }
         </div>
       }

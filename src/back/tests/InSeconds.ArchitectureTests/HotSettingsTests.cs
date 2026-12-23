@@ -144,6 +144,7 @@ public partial class HotSettingsTests
     [InlineData("InSeconds.Api")]
     [InlineData("InSeconds.Deezer")]
     [InlineData("InSeconds.YouTube")]
+    [InlineData("InSeconds.MusicBrainz")]
     [InlineData("InSeconds.Infrastructure")]
     public void Piege58_UnReglageNeSeCopiePasDansUnChamp(string project)
     {

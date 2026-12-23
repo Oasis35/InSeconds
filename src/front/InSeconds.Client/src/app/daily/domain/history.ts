@@ -80,3 +80,10 @@ export function dayLink(cell: CalendarCell, today: string): readonly string[] | 
   if (cell.state === 'none') return null;
   return cell.date === today || cell.state === 'today' ? ['/daily'] : ['/history/daily', cell.date];
 }
+
+/** Le jour de son meilleur score du mois, le premier en cas d'égalité ; `null` sans partie terminée (une partie à 0 point en est une). */
+export function bestDayOf(days: readonly HistoryDay[]): string | null {
+  let best: { date: string; score: number } | null = null;
+  for (const { date, score } of days) if (score !== null && (best === null || score > best.score)) best = { date, score };
+  return best?.date ?? null;
+}

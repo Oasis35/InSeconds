@@ -1,0 +1,111 @@
+using InSeconds.Api.Modules.Gameplay.Contracts;
+
+namespace InSeconds.Api.Modules.Live.Domain;
+
+/// <summary>Ce qu'un joueur a fait à un arrêt : la correction et les points, jamais le texte qu'il a tapé.</summary>
+/// <param name="ListenedSeconds">Le palier écouté (0 : jamais écouté).</param>
+/// <param name="AnswerTime">Entre le départ du morceau et sa réponse ; tout le temps donné, sans réponse.</param>
+/// <param name="Answered">Faux si le temps s'est écoulé sans réponse.</param>
+public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered, TimeSpan AnswerTime)
+{
+    /// <summary>Ce qu'il a attendu les autres après sa réponse ; vide tant que le morceau n'est pas fini pour tous, ou s'il n'a pas répondu.</summary>
+    public TimeSpan? WaitTime { get; init; }
+
+    /// <summary>Le temps écoulé sans réponse : rien de trouvé, aucun point.</summary>
+    public static StopResult Missed(int stopNumber, decimal listenedSeconds, TimeSpan time) => new(stopNumber, false, false, 0, listenedSeconds, false, time);
+}
+
+/// <summary>Un autre joueur du même morceau, tel qu'on le montre.</summary>
+/// <param name="Result">Vide : il cherche encore.</param>
+public sealed record OtherPlayer(string Pseudo, StopResult? Result);
+
+/// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien n'est écrit en base).</summary>
+public sealed class LivePassenger
+{
+    private readonly List<StopResult> _results = [];
+
+    internal LivePassenger(Guid playerId, string pseudo, DateTimeOffset now)
+    {
+        PlayerId = playerId;
+        Pseudo = pseudo;
+        LastSeenAt = now;
+    }
+
+    public Guid PlayerId { get; }
+
+    /// <summary>Son pseudo, tel qu'il était quand il est monté ; montré aux autres joueurs du même morceau, jamais dans un journal.</summary>
+    public string Pseudo { get; internal set; }
+
+    /// <summary>Le dernier signe de vie (le téléphone relit l'état toutes les deux secondes).</summary>
+    public DateTimeOffset LastSeenAt { get; internal set; }
+
+    /// <summary>Les arrêts de son trajet, dans l'ordre ; ceux partis pendant son absence n'y figurent pas.</summary>
+    public IReadOnlyList<StopResult> Results => _results;
+
+    public int TotalScore => _results.Sum(r => r.Score);
+
+    /// <summary>Le temps moyen mis à répondre sur ce trajet ; vide avant le premier résultat. Avec <see cref="AverageWait"/>, de quoi régler les durées du mode.</summary>
+    public TimeSpan? AverageAnswer => Average(_results.Select(r => r.AnswerTime));
+
+    /// <summary>Le temps moyen passé à attendre les autres après sa réponse, compte à rebours non compris ; vide si aucun morceau répondu n'est fini.</summary>
+    public TimeSpan? AverageWait => Average(_results.Where(r => r.WaitTime is not null).Select(r => r.WaitTime!.Value));
+
+    public bool TripCompleted => _results.Count >= LiveTrain.StopsPerTrip;
+
+    /// <summary>L'arrêt qu'il joue ou vient de jouer ; vide s'il est monté depuis et attend le prochain.</summary>
+    public int? StopNumber { get; private set; }
+
+    /// <summary>Le dernier arrêt qu'il a joué, tel que les autres le voient : il survit à un nouveau trajet, eux sont peut-être encore sur ce morceau.</summary>
+    internal int? LastStopNumber { get; private set; }
+
+    /// <summary>Son résultat à <see cref="LastStopNumber"/> ; vide tant qu'il cherche.</summary>
+    internal StopResult? LastResult { get; private set; }
+
+    /// <summary>Ce que le serveur l'a vu écouter à cet arrêt : le plancher (piège 35).</summary>
+    public TrackRound Round { get; private set; } = TrackRound.Start;
+
+    /// <summary>Son résultat à cet arrêt ; vide tant qu'il n'a pas répondu.</summary>
+    public StopResult? ResultAt(int stopNumber) => _results.LastOrDefault(r => r.StopNumber == stopNumber);
+
+    internal bool IsPresent(DateTimeOffset now, TimeSpan absence) => now - LastSeenAt < absence;
+
+    /// <summary>Il joue cet arrêt et n'a pas encore répondu.</summary>
+    internal bool IsPlaying(LiveStop stop) => StopNumber == stop.Number && ResultAt(stop.Number) is null;
+
+    internal void NewTrip()
+    {
+        _results.Clear();
+        StopNumber = null;
+    }
+
+    internal void Enter(LiveStop stop)
+    {
+        StopNumber = LastStopNumber = stop.Number;
+        LastResult = null;
+        Round = TrackRound.Start;
+    }
+
+    internal void Listen(decimal seconds) => Round = Round.Listen(seconds);
+
+    /// <summary>L'arrêt est fini pour tous : ce qu'il a attendu depuis sa réponse est connu.</summary>
+    internal void Close(LiveStop stop, DateTimeOffset at)
+    {
+        var index = _results.FindLastIndex(r => r.StopNumber == stop.Number && r.Answered);
+        if (index < 0)
+            return;
+        var wait = at - stop.StartsAt - _results[index].AnswerTime;
+        _results[index] = _results[index] with { WaitTime = wait > TimeSpan.Zero ? wait : TimeSpan.Zero };
+    }
+
+    private static TimeSpan? Average(IEnumerable<TimeSpan> times)
+    {
+        var all = times.ToList();
+        return all.Count == 0 ? null : TimeSpan.FromSeconds(all.Average(t => t.TotalSeconds));
+    }
+
+    internal void Record(StopResult result)
+    {
+        _results.Add(result);
+        LastResult = result;
+    }
+}

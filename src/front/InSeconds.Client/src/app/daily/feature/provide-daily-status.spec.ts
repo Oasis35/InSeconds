@@ -1,9 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 import { CHALLENGE_STATUS_SOURCES } from '../../core/shell/challenge-status';
+import { HOME_ENTRY_ORDER, HOME_MODE_ENTRIES } from '../../core/shell/home-mode-entries/home-mode-entries';
 import { DailyApi } from '../data-access/daily.api';
+import { YesterdayEntryComponent } from './yesterday-entry/yesterday-entry.component';
 import { provideDailyStatus } from './provide-daily-status';
 
 describe('provideDailyStatus', () => {
+  it('branche « Hier » en dernier sur l\'accueil, chargé à la demande', async () => {
+    TestBed.configureTestingModule({ providers: [provideDailyStatus()] });
+    const [entry] = TestBed.inject(HOME_MODE_ENTRIES);
+
+    expect(entry.order).toBe(Math.max(...Object.values(HOME_ENTRY_ORDER)));
+    expect(await entry.load()).toBe(YesterdayEntryComponent);
+  });
+
   const cases: [string, boolean | null][] = [
     ['already_played', false],
     ['abandoned', false],

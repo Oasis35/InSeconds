@@ -3,6 +3,9 @@
 
 /* ── Palette InSeconds - DA "IN//SECONDS" (ambre/cyan/violet sur bleu nuit) ──────── */
 :root {
+  /* Le rythme des écrans du joueur : le vide entre deux blocs est le double de celui de l'intérieur d'un bloc. */
+  --space-inner: 1.125rem;
+  --space-block: 2.25rem;
   --env-banner-h: 0px; /* hauteur du bandeau DEV, 2rem quand il est là (html.has-env-banner plus bas) */
   /* Canaux RGB bruts (pour rgba() dynamiques) */
   --rgb-bg:       11 8 30;    /* bleu nuit violacé sombre : la grille s'y lit sans laver les couleurs */
@@ -67,8 +70,7 @@
   --avatar-4: rgb(150 115 235);
 
   /* Waveform du lecteur : couleurs pleines (des couches se superposent, une couleur translucide donnerait deux teintes au pied) */
-  --wave-locked:   rgb(var(--rgb-text) / 0.16);                                          /* pas encore débloqué */
-  --wave-listened: color-mix(in srgb, rgb(var(--rgb-accent-2)) 34%, rgb(var(--rgb-bg))); /* débloqué, ou déjà écouté (lecteur de manche) */
+  --wave-listened: color-mix(in srgb, rgb(var(--rgb-accent-2)) 34%, rgb(var(--rgb-bg))); /* déjà écouté (lecteur de manche) */
   --wave-trail:    color-mix(in srgb, rgb(var(--rgb-accent-2)) 30%, white);              /* traîne derrière la tête de lecture */
   --wave-listened-retry: color-mix(in srgb, rgb(var(--rgb-accent-3)) 34%, rgb(var(--rgb-bg))); /* la même, à la seconde tentative : l'ambre du joueur */
   --wave-trail-retry:    color-mix(in srgb, rgb(var(--rgb-accent-3)) 30%, white);
@@ -89,7 +91,6 @@
   --core-orange: #FFC46B;
   --core-cyan:   #D6FBFF;
   --tube-frame: 0 0 10px rgb(var(--rgb-accent-2) / 0.45);
-  --tube-frame-soft: 0 0 6px rgb(var(--rgb-accent-2) / 0.35); /* le cadre du lecteur de manche */
   /* Un tube par focus d'écran : le cœur clair en filet, un halo serré. Ambre : ce que le joueur fait ; cyan : le son. */
   --tube-amber:  0 0 10px rgb(var(--rgb-accent-3) / 0.45);
   /* Le seul halo d'un bouton plein : un par écran. */
@@ -123,6 +124,11 @@
 html {
   touch-action: manipulation;
 }
+/* L'en-tête collant (`ui/brand`) : ce que le navigateur amène à l'écran (focus au clavier, champ touché) s'arrête dessous, jamais derrière,
+   même quand les accès de droite passent sur deux lignes (admin et contributeur). */
+html:has(app-brand) {
+  scroll-padding-top: calc(var(--env-banner-h) + 6.5rem);
+}
 
 body {
   font-family: var(--font-body);
@@ -141,9 +147,12 @@ h1, h2, h3, .font-display {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Sans `forwards` : un `transform` gardé après l'entrée ferait défiler le décor fixe (`.da-decor`) avec la page. */
 .screen-enter {
-  animation: fade-in 0.25s ease-out both;
+  animation: fade-in 0.25s ease-out backwards;
 }
+/* La page entière porte aussi le décor fixe : elle apparaît sans glisser. */
+.da-bg.screen-enter { animation-name: gel-fade; }
 
 @keyframes slide-up {
   from { opacity: 0; transform: translateY(12px); }
@@ -176,10 +185,23 @@ h1, h2, h3, .font-display {
    Voir ui/decor-background/ pour le composant qui rend la grille+scanlines. */
 
 .da-bg {
+  background: var(--bg-page);
+  overflow-x: clip;
+  isolation: isolate; /* le décor (z-index -1) reste derrière tout le contenu, jamais derrière la page */
+}
+
+/* Le fond ne défile pas : il a la taille de la fenêtre, pas celle de la page. `100lvh` : sa hauteur ne change pas quand la barre
+   d'adresse du téléphone se replie. */
+.da-decor {
+  position: fixed;
+  inset: var(--env-banner-h) 0 auto;
+  z-index: -1;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
   background:
     radial-gradient(ellipse 120% 36% at 50% 0%, rgb(80 40 150 / 0.30), transparent 70%),
     linear-gradient(rgb(24 16 58), var(--bg-page) 55%, var(--bg-page));
-  overflow-x: clip;
 }
 
 .da-grid {
@@ -188,6 +210,28 @@ h1, h2, h3, .font-display {
   overflow: hidden;
   opacity: 0.55;
   pointer-events: none;
+}
+
+/* Les écrans sans tuiles (l'accueil et les autres) et les longs textes : fond uni ; la grille est forte sous l'en-tête, puis effacée sur
+   tout le reste de l'écran. */
+.da-bg--flat .da-decor { background: var(--bg-page); }
+.da-bg--flat .da-grid {
+  opacity: 0.7;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40px, rgb(0 0 0 / 0.2) 140px);
+  mask-image: linear-gradient(to bottom, #000 40px, rgb(0 0 0 / 0.2) 140px);
+}
+
+/* Les titres de l'accueil, sans tuile : le « // » de la marque devant, de la couleur du sens (`--mk` : ambre le joueur, violet les autres). Lu par personne. */
+.slash-title::before {
+  content: '//';
+  content: '//' / '';
+  margin-right: 8px;
+  font-family: var(--font-display);
+  font-size: 1.3em;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -2px;
+  color: var(--mk, var(--color-accent-3));
 }
 
 .da-grid::before {
@@ -211,6 +255,8 @@ h1, h2, h3, .font-display {
   background-image: repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px);
   animation: inseconds-scan 1s linear infinite;
 }
+/* Le décor de l'en-tête est masqué : l'animer ferait recalculer ce masque à chaque image. */
+.brand-veil .scanlines { animation: none; }
 
 /* Le flou suit le fond de tuile : tout élément qui prend `--bg-surface` (en style en ligne ou en classe Tailwind) floute ce qui passe derrière,
    la grille donc, au lieu de la laisser traverser le texte. `--bg-surface-2` (opaque) n'en a pas besoin. Un flou discret, jamais de lueur. */

@@ -37,6 +37,21 @@ public class RefreshPreviewsTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnneeEtPaysDeMusicBrainz_EcritsEnBaseAvecLeCode()
+    {
+        var track = await _app.AddAsync(1001);
+        _app.Deezer.Intercept = (_, _) => Task.FromResult<HttpResponseMessage?>(
+            JsonOk("""{"id":1001,"title":"T","preview":"https://p.mp3","artist":{"name":"A"},"isrc":"SEAYD7601020","release_date":"2008-06-02"}"""));
+        _app.Api.FakeMusicBrainz.Years["SEAYD7601020"] = 1976;
+        _app.Api.FakeMusicBrainz.Countries["SEAYD7601020"] = "SE";
+
+        await RunAsync();
+
+        Assert.Equal(1, await _app.Api.ScalarAsync<long>(
+            $"SELECT count(*) FROM catalogue.tracks WHERE id = {track.Id} AND isrc = 'SEAYD7601020' AND release_year = 1976 AND artist_country = 'SE' AND music_brainz_checked_at IS NOT NULL"));
+    }
+
+    [Fact]
     public async Task FlagCorrompu_EstRepare()
     {
         // Le bug prod du 06/07 : un morceau valide (extrait disponible chez Deezer) marqué à tort « sans preview ».

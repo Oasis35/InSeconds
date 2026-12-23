@@ -49,6 +49,8 @@ Art. IV :
 ### 5. URL d'extrait côté serveur : conforme
 
 Les URL d'extrait ne sont gardées que quelques minutes, **en mémoire du serveur seulement** (signées pour 15 min : on ne garde une adresse que tant qu'il lui reste au moins 12 minutes de validité, `PreviewUrlCache`, piège 14), jamais sur disque ni en base ; l'audio n'est pas gardé du tout. La FAQ autorise le stockage des métadonnées :
+
+Le live en test garde de même, dans la mémoire du serveur seulement, l'adresse du morceau en cours et celle du suivant : deux minutes au plus pour un morceau qui n'est pas parti, dix minutes au plus après la fin d'un morceau. À revoir avant une ouverture au public : tous y entendent le même extrait au même moment, chacun sur son téléphone, ce qui s'éloigne plus que le Défi du jour de l'écoute « strictement privée » des conditions.
 > « Is it possible to store artist and track names locally without stocking the audio? Yes, it is possible. »
 
 C'est ce que fait le cache des playlists (`infra.deezer_cache`, 14 h sans lecture, 48 h au plus ; une playlist périmée reste 30 jours de plus en base pour que le « Jouer » d'un joueur qui revient n'attende pas Deezer, jamais servie à une lecture ordinaire) : artistes, titres, identifiants, hachage de pochette et adresse de l'image de la playlist, jamais l'audio, une image ni une adresse d'extrait. L'index local de l'autocomplétion (`catalogue.answer_suggestions`) garde de même des noms d'artistes et de titres renvoyés par la recherche Deezer, avec le rang Deezer et la date du dernier passage, sans identifiant, pochette ni audio, et se purge chaque nuit (90 jours sans repasser chez Deezer, 200 000 lignes au plus). Un défi sur playlist garde, en plus, l'adresse de l'image de sa playlist (https, `*.dzcdn.net` ou, pour Spotify, `i.scdn.co` ou `*.spotifycdn.com`), jamais l'image elle-même. `catalogue.deezer_substitutions` garde de même des identifiants Deezer et des métadonnées (artiste, titre, durée, identifiant d'album, ISRC), jamais d'audio, d'image ni d'adresse d'extrait.
@@ -70,3 +72,7 @@ Le dépôt est public : une capture de l'app qui montrerait une pochette y stock
 
 - Deezer peut couper l'accès à tout moment, sans préavis (art. II c). Il n'existe ni API payante ni certification.
 - Quota d'environ 50 requêtes par 5 s : respecté par `catalogue-refresh` (lots de 10 toutes les 1,5 s, piège 16) ; le passage de suggestion (bouton « Lancer maintenant » de Sources) fait jusqu'à 6 requêtes par liste suivie (pages de 200, lue en entier jusqu'à 1200 titres, cache partagé avec les défis), puis la lecture des candidats déposés passe par les mêmes lots espacés ; elle lit aussi les fans de l'artiste, **un appel `/artist/{id}` par artiste distinct** après une pause d'un lot (`Refresh:BatchDelay`), jamais deux lots à la fois (file locale `Sequential`).
+
+## Envoi à un tiers
+
+- L'ISRC d'un morceau, lu chez Deezer, est envoyé à **MusicBrainz** (fondation MetaBrainz) pour connaître l'année de première sortie (morceaux du pool, tâche `catalogue-refresh`, et morceaux des défis sur playlist, en arrière-plan, gardé dans `catalogue.track_release_years`) et, pour le pool, le pays de rattachement de l'artiste. Rien d'autre ne part, aucune donnée de joueur. Les conditions Deezer résumées ici ne traitent pas de ce partage.

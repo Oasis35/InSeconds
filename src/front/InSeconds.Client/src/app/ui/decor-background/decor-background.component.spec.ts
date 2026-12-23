@@ -24,4 +24,12 @@ describe('DecorBackgroundComponent', () => {
     vi.useFakeTimers({ now: new Date('2026-12-26T00:00:00') });
     expect(render(true).querySelector('[data-testid="snowfall"]')).toBeNull();
   });
+
+  it('ne pose qu’une grille, dans un décor fixe de la hauteur de la fenêtre', () => {
+    const host = render(false);
+    expect(host.querySelectorAll('.da-grid')).toHaveLength(1);
+    expect(getComputedStyle(host).position).toBe('fixed');
+    expect(host.getBoundingClientRect().height).toBe(window.innerHeight);
+    expect(host.getAttribute('aria-hidden')).toBe('true');
+  });
 });

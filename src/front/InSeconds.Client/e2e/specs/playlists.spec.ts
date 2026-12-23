@@ -135,23 +135,47 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-title')).toHaveText('Road trip E2E');
   });
 
-  test('avec une playlist, la tuile de l\'accueil ajoute un lien par la case « Ajouter » au bout de la bande, qui ouvre le champ sur place', async ({ page, api }) => {
+  test('avec une playlist, la tuile de l\'accueil ajoute un lien par le rond « Ajouter » au bout de la bande, qui ouvre le champ dans un panneau bas', async ({ page, api }) => {
     await createChallenge(page, api);
     await page.goto('/');
 
     const tile = page.getByTestId('playlists-tile');
-    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
-    await tile.getByTestId('playlists-tile-add').click();
-    await expect(tile.getByTestId('playlists-tile-input')).toBeVisible();
+    await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
+    // Le rond tient dans la bande : la ligne du bas ne répète pas « Ajouter ».
+    await expect(tile.getByTestId('playlists-tile-add')).toBeHidden();
+    await tile.getByTestId('playlists-tile-add-circle').click();
+    await expect(page.getByTestId('playlists-tile-input')).toBeVisible();
 
-    await tile.getByTestId('playlists-tile-cancel').click();
-    await expect(tile.getByTestId('playlists-tile-input')).toHaveCount(0);
-    await tile.getByTestId('playlists-tile-add').click();
-    await tile.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
-    await tile.getByTestId('playlists-tile-submit').click();
+    await page.getByTestId('playlists-tile-cancel').click();
+    await expect(page.getByTestId('playlists-tile-input')).toHaveCount(0);
+    await tile.getByTestId('playlists-tile-add-circle').click();
+    await page.getByTestId('playlists-tile-input').fill(PLAYLIST_LINK);
+    await page.getByTestId('playlists-tile-submit').click();
 
     await expect(page).toHaveURL(/\/playlists\/new$/);
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
+  });
+
+  test('le rond « Ajouter » ne finit la bande que s\'il s\'y voit sans défiler, sinon « Ajouter » est sous la bande', async ({ page, api }) => {
+    await createChallenge(page, api);
+    // Trois playlists : la même, rendue trois fois sous d'autres codes.
+    await page.route(/\/api\/playlists\/mine/, async route => {
+      const response = await route.fetch();
+      const view = await response.json();
+      await route.fulfill({ response, json: { ...view, playlists: ['A', 'B', 'C'].map(code => ({ ...view.playlists[0], code })) } });
+    });
+    const circle = page.getByTestId('playlists-tile-add-circle');
+    const line = page.getByTestId('playlists-tile-add');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/');
+    await expect(page.getByTestId('cover-play')).toHaveCount(3);
+    await expect(line).toBeVisible();
+    await expect(circle).toBeHidden();
+
+    await page.setViewportSize({ width: 412, height: 800 });
+    await expect(circle).toBeInViewport({ ratio: 1 });
+    await expect(line).toBeHidden();
   });
 
   test('« Abandonner » demande une confirmation, close la partie et le lien rouvert rend la fin', async ({ page, api }) => {
@@ -352,5 +376,56 @@ test.describe('Blind test maison', () => {
     await page.getByTestId('group-row-open').click();
     await expect(page.getByTestId('group-sheet-member')).toHaveCount(1);
     await expect(page.getByTestId('group-sheet-cancel')).toHaveCount(0);
+  });
+
+  test('un ami voit « Tes défis » sur l\'accueil et dans la cloche, le joue, et la cloche du créateur le dit', async ({ page, api, browser }) => {
+    await page.clock.install({ time: Date.now() });
+    await createChallenge(page, api);
+    await page.goto('/ranking/new');
+    await page.getByTestId('new-group-name').fill('Les copains');
+    await page.getByTestId('new-group-submit').click();
+    await expect(page).toHaveURL(/\/ranking\?group=\d+$/);
+    const groups = (await (await page.request.get('/api/social/groups')).json()) as { groups: { inviteCode: string }[] };
+
+    // L'ami rejoint le groupe avant que le défi parte.
+    const context = await browser.newContext({ locale: 'fr-FR' });
+    const friend = await context.newPage();
+    const friendId = await loginAsPlayer(friend, 'ami-defi@e2e.test', 'AmiDefi');
+    await api.grantPermission(friendId, 'players.tester');
+    await friend.goto(`/ranking/join/${groups.groups[0].inviteCode}`);
+    await friend.getByTestId('join-submit').click();
+    await expect(friend).toHaveURL(/\/ranking\?group=\d+$/);
+
+    await page.goto('/playlists/new');
+    await page.getByTestId('row-play').click();
+    await playTracks(new BlindRoundPage(page), 5);
+    await page.getByTestId('play-group-challenge').click();
+    await expect(page.getByTestId('play-group-sent')).toBeVisible();
+
+    // Personne d'autre n'a joué : pas de cloche chez le créateur, un défi à jouer chez l'ami, à l'écran et dans sa cloche.
+    await page.goto('/');
+    await expect(page.getByTestId('playlists-tile')).toBeVisible();
+    await expect(page.getByTestId('home-bell')).toHaveCount(0);
+    await friend.goto('/');
+    await expect(friend.getByTestId('home-challenge-title')).toContainText('TesteurPlaylists te défie');
+    await expect(friend.getByTestId('home-bell-count')).toHaveText('1');
+    await friend.getByTestId('home-bell').click();
+    await expect(friend.getByTestId('notification-row')).toContainText('TesteurPlaylists te défie');
+    await friend.getByTestId('notification-row').click();
+    await friend.getByTestId('play-start').click();
+    await playTracks(new BlindRoundPage(friend), 5);
+    await friend.goto('/');
+    await expect(friend.getByTestId('playlists-tile')).toBeVisible();
+    await expect(friend.getByTestId('home-challenges')).toHaveCount(0);
+    // Tout le groupe a joué : le défi est terminé, il ne reste dans la cloche que chez son créateur (chez l'ami, il est dans l'Historique).
+    await expect(friend.getByTestId('home-bell')).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId('home-bell-count')).toHaveText('1');
+    await page.getByTestId('home-bell').click();
+    await expect(page.getByTestId('notification-row')).toContainText('AmiDefi a joué ton défi');
+    await page.getByTestId('notification-row').click();
+    await expect(page.getByTestId('group-sheet-member')).toHaveCount(2);
+    await context.close();
   });
 });

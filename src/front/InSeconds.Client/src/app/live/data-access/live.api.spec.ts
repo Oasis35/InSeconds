@@ -1,0 +1,86 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { LIVE_API_BASE_URL, LiveClient } from '../../api/live/api.generated';
+import { flushMicrotasks } from '../../core/testing/settle';
+import { LiveApi, LiveOutcome, STATE_TIMEOUT_MS } from './live.api';
+
+describe('LiveApi', () => {
+  let http: HttpTestingController;
+  let api: LiveApi;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LIVE_API_BASE_URL, useValue: '' }, LiveClient, LiveApi] });
+    http = TestBed.inject(HttpTestingController);
+    api = TestBed.inject(LiveApi);
+  });
+
+  const body = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'application/json' });
+  const refuse = async (call: Promise<LiveOutcome>, status: number, code?: string): Promise<LiveOutcome> => {
+    http.expectOne(() => true).flush(body(code ? { code, status } : {}), { status, statusText: 'x' });
+    return call;
+  };
+
+  it('traduit l\'état : les champs absents deviennent `null`, les paliers gardent leurs points', async () => {
+    const call = api.state();
+    http.expectOne('/api/live').flush(body({
+      phase: 'playing', aboard: true, pauseSeconds: 5, waitingForOthers: 1, stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, listenedSeconds: 1,
+        others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3 }] },
+      trip: { length: 5, totalScore: 0, completed: false, stops: [] }, durations: [{ seconds: 0.5, score: 1000 }],
+    }));
+    expect(await call).toEqual({
+      kind: 'ok',
+      state: {
+        phase: 'playing', aboard: true, nextInSeconds: null, pauseSeconds: 5, waitingForOthers: 1,
+        stop: { number: 3, remainingSeconds: 12.5, totalSeconds: 60, playing: true, previewUrl: null, waveform: null, listenedSeconds: 1, reveal: null,
+          others: [{ pseudo: 'Tom', done: true, artistCorrect: true, titleCorrect: false, listenedSeconds: 3 }] },
+        trip: { length: 5, totalScore: 0, completed: false, averageAnswerSeconds: null, averageWaitSeconds: null, stops: [] }, durationScores: [{ seconds: 0.5, score: 1000 }],
+      },
+    });
+  });
+
+  it('distingue le mode fermé, le droit manquant, le refus et la panne', async () => {
+    expect(await refuse(api.state(), 404, 'live.closed')).toEqual({ kind: 'closed' });
+    expect(await refuse(api.state(), 403, 'live.not_allowed')).toEqual({ kind: 'not_allowed' });
+    expect(await refuse(api.state(), 401, 'players.not_authenticated')).toEqual({ kind: 'not_allowed' });
+    expect(await refuse(api.board(), 409, 'live.not_playing')).toEqual({ kind: 'refused' });
+    expect(await refuse(api.state(), 500)).toEqual({ kind: 'error' });
+  });
+
+  it('retente une réponse que le serveur a fait échouer, jamais un refus', async () => {
+    const submission = { trackId: 3, listenedSeconds: 1, wasExtended: false, artist: 'A', title: null };
+    const call = api.answer(submission);
+    http.expectOne('/api/live/answers').flush(body({}), { status: 503, statusText: 'x' });
+    const retried = await vi.waitFor(() => http.expectOne('/api/live/answers'), { timeout: 3000 });
+    retried.flush(body({ code: 'live.track_over', status: 409 }), { status: 409, statusText: 'x' });
+    expect(await call).toEqual({ kind: 'refused' });
+    http.verify();
+  });
+
+  it('une relecture sans réponse est abandonnée au bout de cinq secondes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    try {
+      const call = api.state();
+      await vi.advanceTimersByTimeAsync(STATE_TIMEOUT_MS + 100);
+      expect(await call).toEqual({ kind: 'error' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('le bouton de l\'accueil reste caché quand la question échoue', async () => {
+    const open = api.isOpen();
+    http.expectOne('/api/live/access').flush(body({ open: true }));
+    expect(await open).toBe(true);
+    const down = api.isOpen();
+    http.expectOne('/api/live/access').flush(body({}), { status: 500, statusText: 'x' });
+    expect(await down).toBe(false);
+  });
+
+  it('descendre n\'échoue jamais pour le joueur', async () => {
+    const leaving = api.leave();
+    http.expectOne('/api/live/leave').flush(body({}), { status: 500, statusText: 'x' });
+    await flushMicrotasks();
+    await expect(leaving).resolves.toBeUndefined();
+  });
+});

@@ -4,19 +4,23 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
 import { ErrorReportingService } from '../../../core/errors/error-reporting.service';
+import { scoreVerdict } from '../../../gameplay/domain/verdict';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { AccountLinkComponent } from '../../../core/shell/account-link/account-link.component';
 import { HistoryEntriesComponent } from '../../../core/shell/history-entries/history-entries.component';
 import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
-import { dayLabel, isMonthText, utcDayOf } from '../../../ui/format/day-label';
+import { isMonthText, utcDayOf } from '../../../ui/format/day-label';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
 import { DailyHistoryStore } from '../../data-access/daily-history.store';
 import { EarProfileStore } from '../../data-access/ear-profile.store';
+import { ReplayStore } from '../../data-access/replay.store';
 import { WeekReviewStore } from '../../data-access/week-review.store';
+import { formatGameDate, gameDayTile } from '../../domain/archive';
 import { EarProfileCardComponent } from '../../ui/ear-profile-card/ear-profile-card.component';
 import { HistoryCalendarComponent } from '../../ui/history-calendar/history-calendar.component';
 import { StatusScreenComponent } from '../../ui/status-screen/status-screen.component';
@@ -30,9 +34,9 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
   selector: 'app-daily-history-page',
   imports: [
     HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, InstagramLinkComponent, AccountLinkComponent,
-    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent,
+    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent, BlockTileComponent,
   ],
-  providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore],
+  providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore, ReplayStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './daily-history.page.html',
 })
@@ -40,6 +44,7 @@ export class DailyHistoryPage {
   protected readonly store = inject(DailyHistoryStore);
   protected readonly profile = inject(EarProfileStore);
   private readonly weekStore = inject(WeekReviewStore);
+  private readonly replay = inject(ReplayStore);
   protected readonly language = inject(LanguageService);
   protected readonly chrome = inject(ShellChromeStore);
   protected readonly errorReporting = inject(ErrorReportingService);
@@ -52,12 +57,14 @@ export class DailyHistoryPage {
 
   private readonly today = utcDayOf(new Date());
 
-  /** Le défi d'aujourd'hui, s'il est dans le mois affiché : à jouer (la tuile de focus) ou joué (son score). */
+  /** Le défi d'aujourd'hui, s'il est dans le mois affiché : à jouer (avec le bouton « Jouer ») ou joué (son score en grand et le mot qui va avec). */
   protected readonly todayDay = computed(() => {
     const day = this.store.history()?.days.find(d => d.date === this.today);
     if (!day) return null;
-    const label = dayLabel(day.date, this.today, this.language.current());
-    return { label: label.text.toLowerCase(), done: day.state !== 'today' || this.chrome.challengePending(DAILY_CHALLENGE_ID) === false, score: day.score };
+    const lang = this.language.current();
+    const max = day.maxPossibleScore;
+    return { label: formatGameDate(day.date, lang, 'weekday'), tile: gameDayTile(day.date, lang), done: day.state !== 'today' || this.chrome.challengePending(DAILY_CHALLENGE_ID) === false, score: day.score,
+      max, verdict: scoreVerdict(day.score, max) };
   });
 
   /** La carte du profil : seulement s'il a joué sur les 8 dernières semaines. */
@@ -72,6 +79,9 @@ export class DailyHistoryPage {
     return review && review.playedCount > 0 ? review : null;
   });
 
+  /** Combien de morceaux ratés l'attendent dans « À réécouter » : « – » pendant la lecture ; `null` sans aucun raté ou en panne, la petite tuile s'efface. */
+  protected readonly missed = computed(() => (this.replay.status() === 'loading' ? '–' : this.replay.status() === 'ready' && this.replay.allCount() || null));
+
   constructor() {
     // Chaque changement de mois dans l'adresse relit l'historique (les flèches sont des liens).
     effect(() => {
@@ -80,6 +90,7 @@ export class DailyHistoryPage {
     });
     void this.profile.load('8w');
     void this.weekStore.load();
+    void this.replay.load('all');
   }
 
   protected retry(): void {

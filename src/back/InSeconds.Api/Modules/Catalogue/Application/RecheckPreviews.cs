@@ -49,6 +49,8 @@ internal static class PreviewLookups
                     track.RecordRank(rank, now);
                 // L'album vient dans la même réponse : aucun appel de plus. Les genres se lisent ensuite, album par album.
                 track.RecordAlbum(found.Track.AlbumId);
+                // Le code de l'enregistrement aussi : MusicBrainz s'en sert pour l'année.
+                track.RecordIsrc(found.Track.Isrc);
                 return new AppliedLookup(check == PreviewCheck.Available ? PreviewOutcome.Available : PreviewOutcome.Missing, changed);
             // Deezer n'a pas répondu : l'état du morceau est inconnu, on n'y touche pas.
             default:

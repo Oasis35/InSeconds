@@ -159,33 +159,18 @@ describe('SocialHomeEntryComponent', () => {
   const title = (fixture: ComponentFixture<unknown>) =>
     (fixture.nativeElement as HTMLElement).querySelector('[data-testid="friends-card-title"]')?.textContent?.trim();
 
-  it('dans plusieurs groupes : une pastille chacun, celle du groupe montré marquée', async () => {
+  it('dans plusieurs groupes : un nom chacun, celui du groupe montré marqué', async () => {
     const fixture = await render(player(false));
 
     expect(chip(fixture, 4)?.getAttribute('aria-pressed')).toBe('true');
     expect(chip(fixture, 7)?.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it("dans un seul groupe : la rangée ne porte que son nom et le « + » ; au maximum de groupes, plus de rangée", async () => {
+  it('dans un seul groupe : son nom fait le titre, sans rangée de noms', async () => {
     api.groups = { groups: [api.groups.groups[0]], maxGroups: 5 };
     const fixture = await render(player(false));
-    const row = (f: ComponentFixture<unknown>) => (f.nativeElement as HTMLElement).querySelector('[data-testid="friends-card-groups"]');
-    expect(row(fixture)).not.toBeNull();
-
-    TestBed.resetTestingModule();
-    api.groups = { groups: [api.groups.groups[0]], maxGroups: 1 };
-    expect(row(await render(player(false)))).toBeNull();
-  });
-
-  const newGroup = (fixture: ComponentFixture<unknown>) =>
-    (fixture.nativeElement as HTMLElement).querySelector('[data-testid="friends-card-new-group"]');
-
-  it('un membre sous le maximum de groupes : la pastille « + » ; au maximum, plus rien', async () => {
-    expect(newGroup(await render(player(false)))).not.toBeNull();
-
-    TestBed.resetTestingModule();
-    api.groups = { ...api.groups, maxGroups: 2 };
-    expect(newGroup(await render(player(false)))).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="friends-card-groups"]')).toBeNull();
+    expect(title(fixture)).toBe('Potes');
   });
 
   const inviteButton = (fixture: ComponentFixture<unknown>) =>
@@ -244,7 +229,7 @@ describe('SocialHomeEntryComponent', () => {
     expect(card(fixture)?.dataset['kind']).toBe('revealed');
     expect(title(fixture)).toBe('Famille');
     expect(chip(fixture, 7)?.getAttribute('aria-pressed')).toBe('true');
-    expect(newGroup(fixture)).not.toBeNull();
+    expect(chip(fixture, 4)).not.toBeNull();
   });
 
   it("une pastille dont la lecture échoue pendant que la carte se relit : la carte revient au groupe d'avant", async () => {
@@ -288,19 +273,6 @@ describe('SocialHomeEntryComponent', () => {
     await settle(fixture);
 
     expect(card(fixture)).toBeNull();
-  });
-
-  it("annonce ouverte : un membre n'a pas, sur la carte amis, le lien « Créer un nouveau groupe » que l'annonce porte déjà", async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-11-21T10:00:00Z'));
-    try {
-      const fixture = await render(player(false), { announceOpen: true });
-
-      expect(card(fixture)?.dataset['kind']).toBe('pending');
-      expect(newGroup(fixture)).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("une pastille touchée : la carte passe à ce groupe, qui n'est lu que lui, et il devient le dernier regardé", async () => {
@@ -373,5 +345,23 @@ describe('SocialHomeEntryComponent', () => {
     await settle(fixture);
     expect(element.querySelector('[data-testid="friends-card-placeholder"]')).toBeNull();
     expect(card(fixture)?.dataset['kind']).toBe('pending');
+  });
+
+  it('le défilement montre le groupe suivant sans le mémoriser ; un toucher abandonne un passage en cours', async () => {
+    api.groups = { groups: [GROUP, { ...GROUP, id: 7, name: 'Famille' }], maxGroups: 5 };
+    const fixture = await render(player(false), { lastGroup: 4 });
+    const entry = fixture.componentInstance as unknown as { advance(id: number): Promise<void>; stopAdvance(): void };
+    const title = () => card(fixture)?.querySelector('[data-testid="friends-card-title"]')?.textContent?.trim();
+
+    await entry.advance(7);
+    await settle(fixture);
+    expect(title()).toBe('Famille');
+    expect(TestBed.inject(LastGroup).get()).toBe(4);
+
+    const late = entry.advance(4);
+    entry.stopAdvance();
+    await late;
+    await settle(fixture);
+    expect(title()).toBe('Famille');
   });
 });

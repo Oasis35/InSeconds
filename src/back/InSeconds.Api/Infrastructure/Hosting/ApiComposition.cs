@@ -11,11 +11,13 @@ using InSeconds.Api.Infrastructure.Time;
 using InSeconds.Api.Modules.Catalogue;
 using InSeconds.Api.Modules.Daily;
 using InSeconds.Api.Modules.Gameplay;
+using InSeconds.Api.Modules.Live;
 using InSeconds.Api.Modules.Players;
 using InSeconds.Api.Modules.Players.Auth;
 using InSeconds.Api.Modules.Playlists;
 using InSeconds.Api.Modules.Social;
 using InSeconds.Deezer;
+using InSeconds.MusicBrainz;
 using InSeconds.YouTube;
 using InSeconds.Infrastructure.Email;
 using InSeconds.Infrastructure.Http;
@@ -62,6 +64,7 @@ public static class ApiComposition
         builder.Services.AddDeezer(configuration);
         builder.Services.AddDeezerHotSettings();
         builder.Services.AddYouTube(configuration);
+        builder.Services.AddMusicBrainz();
         builder.Services.AddSingleton<IPlaylistCacheStore, PostgresPlaylistCacheStore>();
         builder.AddInSecondsWolverine(connectionString);
         builder.Services.AddInSecondsJobs(connectionString, configuration);
@@ -72,6 +75,7 @@ public static class ApiComposition
         builder.Services.AddDaily();
         builder.Services.AddSocial();
         builder.Services.AddPlaylists();
+        builder.Services.AddLive();
         builder.Services.AddPlayerDataContributors();
         return builder;
     }

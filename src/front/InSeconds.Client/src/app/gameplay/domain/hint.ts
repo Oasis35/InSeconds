@@ -1,9 +1,9 @@
-/** Ce qu'un indice révèle : la décennie (premier millésime), les initiales de l'artiste ou celles du titre. */
-export type HintFactKind = 'decade' | 'artist_initials' | 'title_initials';
+/** Ce qu'un indice révèle : la décennie (premier millésime), le pays de l'artiste, ses initiales ou celles du titre. */
+export type HintFactKind = 'decade' | 'country' | 'artist_initials' | 'title_initials';
 
 export interface HintFact {
   readonly kind: HintFactKind;
-  /** `1990` pour la décennie des années 90 ; `D. P.` pour des initiales. */
+  /** `1990` pour la décennie des années 90 ; `SE` (code ISO) pour un pays ; `D. P.` pour des initiales. */
   readonly value: string;
 }
 
@@ -14,7 +14,7 @@ export interface RoundHint {
 }
 
 /**
- * Ce que le bouton annonce avant la prise : le niveau d'indice que l'écoute choisie ouvre (1 décennie, 2 initiales de l'artiste, 3 initiales du
+ * Ce que le bouton annonce avant la prise : le niveau d'indice que l'écoute choisie ouvre (1 décennie, 2 artiste : pays et initiales, 3 initiales du
  * titre, 4 tout) ; 0 tant que le premier seuil n'est pas atteint. Le serveur décide du niveau réel d'après l'écoute qu'il a vue : ceci ne sert
  * qu'à nommer le bouton.
  */

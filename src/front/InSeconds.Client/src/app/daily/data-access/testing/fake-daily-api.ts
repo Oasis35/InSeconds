@@ -291,6 +291,7 @@ export const EAR_PROFILE = (over: Partial<EarProfile> = {}): EarProfile => ({
     { seconds: 2, percent: 30, playersPercent: 22 },
   ],
   notFoundPercent: 40,
+  countries: [{ country: 'FR', percent: 72 }, { country: 'US', percent: 41 }],
   playersNotFoundPercent: 61,
   artistFoundPercent: 78,
   titleFoundPercent: 61,

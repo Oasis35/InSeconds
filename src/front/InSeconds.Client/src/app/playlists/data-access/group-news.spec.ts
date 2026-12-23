@@ -6,7 +6,7 @@ import { GROUP_SEEN_KEY, GroupNews } from './group-news';
 describe('GroupNews', () => {
   const alert = (extra: Partial<GroupAlert> = {}): GroupAlert => ({
     code: 'S', title: 'Soirée', creatorPseudo: 'Alice', groupName: 'Les Bleus', memberCount: 5, playedCount: 2, myScore: 3000, myRank: 1,
-    groupId: 1, isMine: true, isActive: true, expiresAt: new Date('2026-12-20T00:00:00Z'), endedAt: null, ...extra,
+    groupId: 1, isMine: true, isActive: true, expiresAt: new Date('2026-12-20T00:00:00Z'), endedAt: null, playedBy: [], ...extra,
   });
 
   function service(initial?: string) {

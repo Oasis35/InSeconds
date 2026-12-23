@@ -16,15 +16,17 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.RefreshPreviews> _loggerForMessage;
         private readonly Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.WaveformCalculator> _loggerOfWaveformCalculator;
+        private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.MusicBrainzOptions> _optionsMonitorOfMusicBrainzOptions;
         private readonly Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> _optionsMonitorOfRefreshOptions;
         private readonly System.TimeProvider _timeProvider;
 
-        public RefreshPreviewsHandler1793660932(InSeconds.Api.Modules.Catalogue.Application.CatalogueTelemetry catalogueTelemetry, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.RefreshPreviews> loggerForMessage, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.WaveformCalculator> loggerOfWaveformCalculator, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> optionsMonitorOfRefreshOptions, System.TimeProvider timeProvider)
+        public RefreshPreviewsHandler1793660932(InSeconds.Api.Modules.Catalogue.Application.CatalogueTelemetry catalogueTelemetry, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.RefreshPreviews> loggerForMessage, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.WaveformCalculator> loggerOfWaveformCalculator, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.MusicBrainzOptions> optionsMonitorOfMusicBrainzOptions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.RefreshOptions> optionsMonitorOfRefreshOptions, System.TimeProvider timeProvider)
         {
             _catalogueTelemetry = catalogueTelemetry;
             _serviceScopeFactory = serviceScopeFactory;
             _loggerForMessage = loggerForMessage;
             _loggerOfWaveformCalculator = loggerOfWaveformCalculator;
+            _optionsMonitorOfMusicBrainzOptions = optionsMonitorOfMusicBrainzOptions;
             _optionsMonitorOfRefreshOptions = optionsMonitorOfRefreshOptions;
             _timeProvider = timeProvider;
         }
@@ -41,6 +43,10 @@ namespace Internal.Generated.WolverineHandlers
             var efCatalogueStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore(inSecondsDbContext);
             var waveformCalculator = new InSeconds.Api.Modules.Catalogue.Application.WaveformCalculator(previewAudioSource, efCatalogueStore, _timeProvider, _catalogueTelemetry, _loggerOfWaveformCalculator);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var trackPoolUsage = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.ITrackPoolUsage>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var recordingLookup = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.MusicBrainz.IRecordingLookup>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var albumSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IAlbumSource>(serviceScope.ServiceProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var trackMetadataSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.ITrackMetadataSource>(serviceScope.ServiceProvider);
@@ -51,7 +57,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.RefreshPreviewsHandler");
             
             // The actual message execution
-            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.RefreshPreviewsHandler.Handle(refreshPreviews, efCatalogueStore, trackMetadataSource, albumSource, waveformCalculator, postgresWaveformLock, _catalogueTelemetry, _timeProvider, _optionsMonitorOfRefreshOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
+            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.RefreshPreviewsHandler.Handle(refreshPreviews, efCatalogueStore, trackMetadataSource, albumSource, recordingLookup, trackPoolUsage, waveformCalculator, postgresWaveformLock, _catalogueTelemetry, _timeProvider, _optionsMonitorOfRefreshOptions, _optionsMonitorOfMusicBrainzOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

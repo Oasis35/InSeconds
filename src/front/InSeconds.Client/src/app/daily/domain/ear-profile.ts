@@ -17,7 +17,16 @@ export interface ProfileStep {
   readonly playersPercent: number | null;
 }
 
+/** Un pays d'artistes : la part de ses réponses sur ce pays où il a trouvé l'artiste. */
+export interface ProfileCountry {
+  /** Code ISO 3166-1 à deux lettres. */
+  readonly country: string;
+  readonly percent: number;
+}
+
 export interface EarProfile {
+  /** Du mieux au moins bien reconnu ; vide sous deux pays. */
+  readonly countries: readonly ProfileCountry[];
   readonly period: ProfilePeriod;
   readonly points: readonly ProfilePoint[];
   readonly averageScore: number | null;
@@ -41,6 +50,11 @@ export function favouriteStep(steps: readonly ProfileStep[]): number | null {
   let best: ProfileStep | null = null;
   for (const step of steps) if (step.percent > 0 && (best === null || step.percent > best.percent)) best = step;
   return best?.seconds ?? null;
+}
+
+/** La part de ses réponses trouvées au premier palier ; 0 sans réponse. */
+export function firstStepPercent(profile: Pick<EarProfile, 'steps' | 'firstStepSeconds'>): number {
+  return profile.steps.find(s => s.seconds === profile.firstStepSeconds)?.percent ?? 0;
 }
 
 /** La même chose chez les joueurs ; `null` sans comparaison. */

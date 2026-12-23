@@ -2243,6 +2243,13 @@ export interface DurationScoreResponse {
     [key: string]: any;
 }
 
+export interface EarProfileCountryResponse {
+    country: string;
+    percent: number;
+
+    [key: string]: any;
+}
+
 export interface EarProfilePointResponse {
     start: Date;
     average: number | undefined;
@@ -2269,6 +2276,7 @@ export interface EarProfileResponse {
     titleFoundPercent: number | undefined;
     playersArtistFoundPercent: number | undefined;
     playersTitleFoundPercent: number | undefined;
+    countries: EarProfileCountryResponse[];
 
     [key: string]: any;
 }

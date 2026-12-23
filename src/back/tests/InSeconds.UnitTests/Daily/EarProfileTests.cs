@@ -75,4 +75,28 @@ public class EarProfileTests
     [Fact]
     public void LaFenetreDeLaTendance_SeLitDepuisDeuxFoisVingtHuitJours() =>
         Assert.Equal(Today.AddDays(-55), EarProfile.TrendReadStart(Today));
+
+    [Fact]
+    public void Pays_LesPlusEntendus_DuMieuxAuMoinsBienReconnu_AuMoinsCinqReponses()
+    {
+        var countries = EarProfile.Countries(
+            [new(1, 4, 1), new(2, 4, 3), new(3, 6, 6), new(4, 4, 4), new(5, 9, 9)],
+            new Dictionary<int, string> { [1] = "US", [2] = "US", [3] = "FR", [4] = "SE" });
+
+        // US : 4 sur 8 ; SE : sous 5 réponses ; le morceau 5 n'a pas de pays.
+        Assert.Equal([new ProfileCountry("FR", 100), new ProfileCountry("US", 50)], countries);
+    }
+
+    [Fact]
+    public void Pays_CinqAuPlus_EtRienSousDeuxPays()
+    {
+        var six = Enumerable.Range(1, 6).Select(i => new TrackTally(i, 4 + i, 1)).ToList();
+        var codes = new[] { "BE", "CA", "DE", "ES", "FR", "GB" };
+
+        var countries = EarProfile.Countries(six, six.ToDictionary(t => t.TrackId, t => codes[t.TrackId - 1]));
+
+        Assert.Equal(EarProfile.MaxCountries, countries.Count);
+        Assert.DoesNotContain(countries, c => c.Country == "BE");
+        Assert.Empty(EarProfile.Countries([new(1, 20, 10)], new Dictionary<int, string> { [1] = "FR" }));
+    }
 }

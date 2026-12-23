@@ -49,6 +49,10 @@ internal sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
                 // Les morceaux d'un thème se lisent par l'index suivant (les thèmes d'un morceau, par la clé).
                 join.HasIndex(ThemeIdColumn);
             });
+        // isrc : le code de l'enregistrement ; music_brainz_checked_at : quand MusicBrainz a répondu pour lui.
+        builder.Property(t => t.Isrc).HasMaxLength(Track.IsrcLength);
+        builder.Property(t => t.MusicBrainzCheckedAt);
+        builder.Property(t => t.ArtistCountry).HasMaxLength(Track.CountryLength);
         // La forme de l'extrait : un blob de quelques Ko (bytea), le nom du fichier dont elle vient et sa date. Les requêtes du pool et des modes
         // ne lisent jamais l'entité entière (projections) : ce blob ne voyage qu'avec le contrôle nocturne et la réponse de démarrage.
         builder.Property(t => t.Waveform);
@@ -309,5 +313,17 @@ internal sealed class CandidateVoteHistoryConfiguration : IEntityTypeConfigurati
         builder.Property(h => h.Outcome).HasConversion<short>();
         builder.HasOne("InSeconds.Api.Modules.Players.Domain.Player", navigationName: null).WithMany()
             .HasForeignKey(nameof(CandidateVoteHistory.PlayerId)).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class TrackReleaseYearConfiguration : IEntityTypeConfiguration<TrackReleaseYear>
+{
+    public void Configure(EntityTypeBuilder<TrackReleaseYear> builder)
+    {
+        builder.ToTable("track_release_years", DbSchemas.Catalogue);
+        // L'identifiant est celui de Deezer, jamais généré ici.
+        builder.HasKey(y => y.DeezerTrackId);
+        builder.Property(y => y.DeezerTrackId).ValueGeneratedNever();
+        builder.Property(y => y.Isrc).HasMaxLength(Track.IsrcLength);
     }
 }

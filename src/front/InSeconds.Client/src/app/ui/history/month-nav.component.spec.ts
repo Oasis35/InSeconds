@@ -22,6 +22,19 @@ describe('MonthNavComponent', () => {
     expect(element.querySelector('a[data-testid="month-next"]')!.getAttribute('href')).toContain('mois=2026-12');
   });
 
+  it('une phrase sous le mois, seulement si on la donne', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'fr' })] });
+    const fixture = TestBed.createComponent(MonthNavComponent);
+    fixture.componentRef.setInput('month', '2026-11');
+    fixture.detectChanges();
+    const note = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="month-note"]');
+    expect(note()).toBeNull();
+
+    fixture.componentRef.setInput('note', 'Ton meilleur jour : le 11');
+    fixture.detectChanges();
+    expect(note()?.textContent).toBe('Ton meilleur jour : le 11');
+  });
+
   it("éteint la flèche d'un côté sans mois : ni lien ni lecture par un lecteur d'écran", () => {
     const element = render({ previous: null, next: null });
 
