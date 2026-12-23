@@ -33,7 +33,7 @@ const POSITIONS: ConnectedPosition[] = [
       <div role="menu" class="w-72 max-w-full rounded-(--radius-button) p-1 flex flex-col" style="background:var(--bg-surface-2);border:1px solid var(--border-medium)"
         data-testid="actions-menu-panel">
         <button type="button" role="menuitem" (click)="pick(recheck)" [disabled]="rechecking()" data-testid="recheck-selection"
-          class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) disabled:opacity-50" style="color:var(--text-hi)"
+          class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) disabled:opacity-50 text-(--text-hi)"
           [title]="'admin.pool.recheckSelectionTitle' | translate">
           {{ (rechecking() ? 'admin.pool.rechecking' : 'admin.pool.recheck') | translate: { count: count() } }}
         </button>
@@ -42,7 +42,7 @@ const POSITIONS: ConnectedPosition[] = [
             class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) flex flex-col disabled:cursor-not-allowed">
             <span style="color:var(--text-hi)" [class.opacity-50]="forceBlock() !== null">{{ 'admin.pool.forced.action' | translate }}</span>
             @if (forceBlock(); as block) {
-              <span class="text-xs" style="color:var(--text-muted)" data-testid="force-hint">{{ 'admin.pool.forced.blocked.' + block | translate }}</span>
+              <span class="text-xs text-(--text-muted)" data-testid="force-hint">{{ 'admin.pool.forced.blocked.' + block | translate }}</span>
             }
           </button>
         }
@@ -50,12 +50,12 @@ const POSITIONS: ConnectedPosition[] = [
           class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) flex flex-col disabled:cursor-not-allowed">
           <span style="color:var(--text-hi)" [class.opacity-50]="hasUsedTrack()">{{ 'admin.pool.delete' | translate: { count: count() } }}</span>
           @if (hasUsedTrack()) {
-            <span class="text-xs" style="color:var(--text-muted)" data-testid="delete-hint">{{ 'admin.pool.deleteUsedSelection' | translate }}</span>
+            <span class="text-xs text-(--text-muted)" data-testid="delete-hint">{{ 'admin.pool.deleteUsedSelection' | translate }}</span>
           }
         </button>
         <div class="my-1" style="border-top:1px solid var(--border-subtle)"></div>
         <button type="button" role="menuitem" (click)="pick(deselectAll)" data-testid="deselect-all"
-          class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive)" style="color:var(--text-hi)">
+          class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) text-(--text-hi)">
           {{ 'admin.pool.deselectAll' | translate }}
         </button>
       </div>

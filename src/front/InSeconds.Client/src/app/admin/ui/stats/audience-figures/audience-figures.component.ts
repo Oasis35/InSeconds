@@ -12,19 +12,19 @@ import { AudienceFigures, gapWith } from '../../../domain/stats';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-(--radius-card) p-4 flex flex-col gap-3" style="background:var(--bg-surface)" data-testid="audience-figures">
+    <div class="rounded-(--radius-card) p-4 flex flex-col gap-3 bg-(--bg-surface)" data-testid="audience-figures">
       <div class="grid grid-cols-3 gap-3">
         @for (tile of tiles(); track tile.id) {
           <div class="flex flex-col gap-0.5 min-w-0" [attr.data-testid]="'figure-' + tile.id">
-            <p class="text-2xl font-bold leading-tight tabular-nums" style="color:var(--text-hi)">{{ tile.value }}</p>
-            <p class="text-xs" style="color:var(--text-light)">{{ tile.labelKey | translate: tile.params }}</p>
+            <p class="text-2xl font-bold leading-tight tabular-nums text-(--text-hi)">{{ tile.value }}</p>
+            <p class="text-xs text-(--text-light)">{{ tile.labelKey | translate: tile.params }}</p>
             @if (tile.beforeKey) {
-              <p class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="figure-before">{{ tile.beforeKey | translate: tile.beforeParams }}</p>
+              <p class="text-xs tabular-nums text-(--text-muted)" data-testid="figure-before">{{ tile.beforeKey | translate: tile.beforeParams }}</p>
             }
           </div>
         }
       </div>
-      <p class="text-xs" style="color:var(--text-muted)" data-testid="figure-definitions">{{ 'admin.audience.definitions' | translate }}@if (previous()) { {{ 'admin.audience.beforeDefinition' | translate }} }</p>
+      <p class="text-xs text-(--text-muted)" data-testid="figure-definitions">{{ 'admin.audience.definitions' | translate }}@if (previous()) { {{ 'admin.audience.beforeDefinition' | translate }} }</p>
     </div>
   `,
 })

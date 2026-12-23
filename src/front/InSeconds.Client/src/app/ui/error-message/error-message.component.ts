@@ -15,7 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       style="background:rgb(var(--rgb-danger) / 0.08);border:1px solid rgb(var(--rgb-danger) / 0.3);color:var(--text-body)">
       <p>{{ messageKey() | translate }}</p>
       @if (traceId(); as code) {
-        <p class="mt-1 text-xs" style="color:var(--text-muted)">
+        <p class="mt-1 text-xs text-(--text-muted)">
           {{ 'errors.code' | translate }} <span class="font-mono select-all" data-testid="error-code">{{ code }}</span>
         </p>
       }

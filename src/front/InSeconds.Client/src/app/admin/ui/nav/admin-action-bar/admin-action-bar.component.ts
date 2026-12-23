@@ -18,7 +18,7 @@ import { ActionBarEntry } from '../../../domain/action-bar';
       <button type="button" (click)="cleared.emit()" data-testid="admin-action-bar-clear" [attr.aria-label]="'admin.actionBar.clear' | translate"
         class="shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-(--radius-button) text-lg touch-manipulation hover:text-(--text-hi)"
         style="color:var(--text-light);border:1px solid var(--border-neutral)">✕</button>
-      <span class="min-w-0 flex-1 truncate text-sm" style="color:var(--text-hi)" role="status" data-testid="admin-action-bar-count"><span aria-hidden="true">{{ count() }}</span><span class="sr-only">{{ 'admin.actionBar.count' | translate: { count: count() } }}</span></span>
+      <span class="min-w-0 flex-1 truncate text-sm text-(--text-hi)" role="status" data-testid="admin-action-bar-count"><span aria-hidden="true">{{ count() }}</span><span class="sr-only">{{ 'admin.actionBar.count' | translate: { count: count() } }}</span></span>
       @for (action of actions(); track action.id) {
         <button type="button" appButton size="sm" [variant]="action.variant" class="shrink-0 min-h-11!" [disabled]="action.disabled"
           (click)="actionRun.emit(action.id)" [attr.data-testid]="'admin-action-' + action.id">{{ action.labelKey | translate: action.labelParams }}</button>

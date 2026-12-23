@@ -1,13 +1,13 @@
 <app-auth-page [heading]="headingKey() | translate">
   @switch (view()) {
     @case ('missing-token') {
-      <p class="text-sm" style="color:var(--text-muted)">{{ 'account.verify.missingToken' | translate }}</p>
-      <a routerLink="/account/login" class="inline-block text-sm" style="color:var(--text-accent)">{{ 'account.verify.backToLogin' | translate }}</a>
+      <p class="text-sm text-(--text-muted)">{{ 'account.verify.missingToken' | translate }}</p>
+      <a routerLink="/account/login" class="inline-block text-sm text-(--text-accent)">{{ 'account.verify.backToLogin' | translate }}</a>
     }
 
     @case ('invalid-link') {
       <app-error-message messageKey="errors.players.invalid_or_expired_token" [traceId]="store.error()?.traceId ?? null" />
-      <a routerLink="/account/login" class="inline-block text-sm" style="color:var(--text-accent)">{{ 'account.verify.backToLogin' | translate }}</a>
+      <a routerLink="/account/login" class="inline-block text-sm text-(--text-accent)">{{ 'account.verify.backToLogin' | translate }}</a>
     }
 
     @case ('new-account') {
@@ -15,7 +15,7 @@
         style="background:var(--bg-warn);color:var(--text-body);border:1px solid var(--color-warn)">
         @if (newAccountEmail(); as email) {
           <p>{{ 'account.verify.noAccountFor' | translate }}</p>
-          <p class="break-words text-base font-semibold" style="color:var(--text-hi)">{{ email }}</p>
+          <p class="break-words text-base font-semibold text-(--text-hi)">{{ email }}</p>
         } @else {
           <p>{{ 'account.verify.noAccount' | translate }}</p>
         }
@@ -48,13 +48,13 @@
         />
         <output id="login-pseudo-help" class="block">
           @if (pseudoInvalid()) {
-            <p class="text-xs" style="color:var(--text-error)">{{ 'account.verify.invalidPseudo' | translate }}</p>
+            <p class="text-xs text-(--text-error)">{{ 'account.verify.invalidPseudo' | translate }}</p>
           } @else if (pseudoTaken()) {
-            <p class="text-xs" style="color:var(--text-error)">{{ 'errors.players.pseudo_taken' | translate }}</p>
+            <p class="text-xs text-(--text-error)">{{ 'errors.players.pseudo_taken' | translate }}</p>
           } @else if (pseudoReserved()) {
-            <p class="text-xs" style="color:var(--text-error)">{{ 'errors.players.pseudo_reserved' | translate }}</p>
+            <p class="text-xs text-(--text-error)">{{ 'errors.players.pseudo_reserved' | translate }}</p>
           } @else {
-            <p class="text-xs" style="color:var(--text-faint)">{{ 'account.verify.pseudoHint' | translate }}</p>
+            <p class="text-xs text-(--text-faint)">{{ 'account.verify.pseudoHint' | translate }}</p>
           }
         </output>
         @if (store.error(); as error) {
@@ -73,7 +73,7 @@
     }
 
     @case ('confirm') {
-      <p class="text-sm leading-relaxed" style="color:var(--text-muted)">{{ 'account.verify.subtitle' | translate }}</p>
+      <p class="text-sm leading-relaxed text-(--text-muted)">{{ 'account.verify.subtitle' | translate }}</p>
       @if (connectedEmail(); as email) {
         <p class="rounded-xl px-4 py-3 text-sm leading-relaxed"
           style="background:var(--bg-warn);color:var(--text-body);border:1px solid var(--color-warn)">

@@ -34,10 +34,11 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.substitutions' | translate }}</h1>
     <section class="flex w-full min-w-0 max-w-2xl flex-col gap-4 lg:max-w-4xl" data-testid="admin-substitutions-page">
-      <div class="@container rounded-xl flex flex-col overflow-hidden" style="background:var(--bg-surface)">
+      <div class="@container rounded-xl flex flex-col overflow-hidden bg-(--bg-surface)">
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
-          <h2 class="text-sm font-semibold" style="color:var(--text-muted)">{{ 'admin.substitutions.title' | translate }}</h2>
+          <h2 class="text-sm font-semibold text-(--text-muted)">{{ 'admin.substitutions.title' | translate }}</h2>
           @if (!playlistMissing()) {
             <label for="substitutions-filter-text" class="sr-only">{{ 'admin.substitutions.filterPlaceholder' | translate }}</label>
             <input id="substitutions-filter-text" type="search" [value]="store.filters().text" [disabled]="store.filters().sample" (input)="store.setText($any($event.target).value)"
@@ -48,15 +49,15 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
         @if (store.playlist(); as playlist) {
           <div class="mx-4 mb-3 flex items-center justify-between gap-3 rounded-(--radius-button) px-3 py-2" style="border:1px solid var(--border-neutral)" data-testid="playlist-banner">
             <div class="min-w-0">
-              <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.substitutions.playlist.label' | translate }}</p>
-              <p class="wrap-anywhere" style="color:var(--text-hi)" data-testid="playlist-banner-title">{{ playlist.title }}</p>
-              <p class="text-xs tabular-nums" style="color:var(--text-muted)" data-testid="playlist-banner-tally">
+              <p class="text-xs text-(--text-muted)">{{ 'admin.substitutions.playlist.label' | translate }}</p>
+              <p class="wrap-anywhere text-(--text-hi)" data-testid="playlist-banner-title">{{ playlist.title }}</p>
+              <p class="text-xs tabular-nums text-(--text-muted)" data-testid="playlist-banner-tally">
                 {{ (playlist.announced === null ? 'admin.substitutions.playlist.replaced.' : 'admin.substitutions.playlist.replacedOf.') + (tally().replaced === 1 ? 'one' : 'other') | translate: { count: tally().replaced, announced: playlist.announced } }}
                 · {{ 'admin.substitutions.playlist.reviewed.' + (tally().reviewed === 1 ? 'one' : 'other') | translate: { count: tally().reviewed } }}
               </p>
             </div>
             <button type="button" data-testid="remove-playlist" (click)="removePlaylist()" [attr.aria-label]="'admin.substitutions.playlist.remove' | translate"
-              class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 shrink-0 inline-flex items-center justify-center rounded-(--radius-button) bg-transparent cursor-pointer hover:text-(--text-hi)" style="color:var(--text-muted)">
+              class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 shrink-0 inline-flex items-center justify-center rounded-(--radius-button) bg-transparent cursor-pointer hover:text-(--text-hi) text-(--text-muted)">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
             </button>
           </div>
@@ -81,21 +82,21 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
           </button>
         </div>
         @if (store.filters().sample) {
-          <p class="px-4 pb-3 text-xs" style="color:var(--text-muted)" data-testid="sample-note">{{ 'admin.substitutions.sampleNote' | translate }}</p>
+          <p class="px-4 pb-3 text-xs text-(--text-muted)" data-testid="sample-note">{{ 'admin.substitutions.sampleNote' | translate }}</p>
         }
         }
 
         @if (store.actionError(); as actionError) {
-          <p class="px-4 pb-3 text-sm" role="alert" data-testid="substitutions-action-error" style="color:var(--color-fail)">
+          <p class="px-4 pb-3 text-sm text-(--color-fail)" role="alert" data-testid="substitutions-action-error">
             {{ messageKey(actionError.code) | translate }}
-            @if (actionError.traceId) { <span class="text-xs" style="color:var(--text-muted)"> · {{ actionError.traceId }}</span> }
+            @if (actionError.traceId) { <span class="text-xs text-(--text-muted)"> · {{ actionError.traceId }}</span> }
           </p>
         }
 
         @if (store.error(); as error) {
           <div class="px-4 pb-4">
             @if (error.code === playlistNotFound) {
-              <p class="text-sm pb-3" role="alert" data-testid="playlist-not-found" style="color:var(--color-fail)">{{ messageKey(error.code) | translate }}</p>
+              <p class="text-sm pb-3 text-(--color-fail)" role="alert" data-testid="playlist-not-found">{{ messageKey(error.code) | translate }}</p>
               <button type="button" appButton variant="secondary" size="sm" class="min-h-11 lg:min-h-8" data-testid="remove-playlist-filter" (click)="removePlaylist()">{{ 'admin.substitutions.playlist.remove' | translate }}</button>
             } @else {
               <app-admin-load-error [messageKey]="messageKey(error.code)" [traceId]="error.traceId" (retry)="store.load()" />
@@ -105,7 +106,7 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
             }
           </div>
         } @else if (!store.isFulfilled() && store.items().length === 0) {
-          <p class="text-sm px-4 pb-4" role="status" style="color:var(--text-muted)" data-testid="substitutions-loading">{{ 'admin.substitutions.loading' | translate }}</p>
+          <p class="text-sm px-4 pb-4 text-(--text-muted)" role="status" data-testid="substitutions-loading">{{ 'admin.substitutions.loading' | translate }}</p>
         } @else if (store.items().length === 0) {
           @if (store.hasFilters()) {
             <app-admin-empty-state messageKey="admin.substitutions.noMatch" actionKey="admin.common.clearFilters" (action)="store.clearFilters()" />
@@ -124,7 +125,7 @@ const PLAYLIST_NOT_FOUND = 'catalogue.substitution_playlist_not_found';
               <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="previous-page" [disabled]="store.page() <= 1" (click)="store.setPage(store.page() - 1)">
                 {{ 'admin.substitutions.previous' | translate }}
               </button>
-              <span class="text-sm tabular-nums" style="color:var(--text-muted)" data-testid="page-indicator">{{ store.page() }} / {{ store.pageCount() }}</span>
+              <span class="text-sm tabular-nums text-(--text-muted)" data-testid="page-indicator">{{ store.page() }} / {{ store.pageCount() }}</span>
               <button type="button" appButton variant="neutral" size="sm" class="min-h-11 lg:min-h-8" data-testid="next-page" [disabled]="store.page() >= store.pageCount()" (click)="store.setPage(store.page() + 1)">
                 {{ 'admin.substitutions.next' | translate }}
               </button>

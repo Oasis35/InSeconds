@@ -14,9 +14,9 @@ type AddStatus = 'loading' | 'success' | 'error';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-xl p-4 flex flex-col gap-3" style="background:var(--bg-surface)">
+    <div class="rounded-xl p-4 flex flex-col gap-3 bg-(--bg-surface)">
       <div class="flex items-center justify-between gap-3">
-        <h3 class="text-sm font-semibold" style="color:var(--text-light)">{{ 'admin.addPanel.title' | translate }}</h3>
+        <h3 class="text-sm font-semibold text-(--text-light)">{{ 'admin.addPanel.title' | translate }}</h3>
         <button type="button" (click)="toggleLink.emit()"
           class="text-xs px-2 py-1 rounded-lg transition-colors flex items-center gap-1 shrink-0"
           [style.color]="linked() ? 'var(--text-indigo)' : 'var(--text-muted)'"
@@ -28,29 +28,29 @@ type AddStatus = 'loading' | 'success' | 'error';
       <input type="text" [value]="query()" (input)="queryChange.emit($any($event.target).value)"
         [placeholder]="'admin.addPanel.searchPlaceholder' | translate"
         [attr.aria-label]="'admin.addPanel.searchPlaceholder' | translate"
-        class="rounded-lg px-3 py-2 outline-none text-sm"
-        style="background:var(--bg-inactive);color:var(--text-hi)" />
+        class="rounded-lg px-3 py-2 outline-none text-sm bg-(--bg-inactive) text-(--text-hi)"
+        />
 
       @if (searching()) {
-        <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.addPanel.searching' | translate }}</p>
+        <p class="text-xs text-(--text-muted)">{{ 'admin.addPanel.searching' | translate }}</p>
       }
 
       @if (errorKey(); as key) {
-        <p role="alert" class="text-xs" style="color:var(--text-error)">{{ key | translate }}</p>
+        <p role="alert" class="text-xs text-(--text-error)">{{ key | translate }}</p>
       }
 
       @if (results().length > 0) {
-        <ul class="rounded-lg max-h-72 overflow-y-auto flex flex-col" style="background:var(--bg-inactive)">
+        <ul class="rounded-lg max-h-72 overflow-y-auto flex flex-col bg-(--bg-inactive)">
           @for (track of results(); track track.deezerTrackId) {
             <li class="flex items-center gap-3 px-4 py-2.5" style="border-bottom:1px solid var(--border-medium)">
               <button type="button" (click)="preview.emit(track)" [disabled]="!track.previewUrl"
                 [attr.aria-label]="'common.previewModal.title' | translate"
-                class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors text-sm disabled:opacity-30"
-                style="background:var(--bg-primary-dk);color:var(--text-on-orange)">▶</button>
+                class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors text-sm disabled:opacity-30 bg-(--bg-primary-dk) text-(--text-on-orange)"
+               >▶</button>
               <div class="flex-1 min-w-0 flex flex-col gap-0.5">
-                <span class="text-sm truncate" style="color:var(--text-light)">{{ track.artist }} - {{ track.title }}</span>
+                <span class="text-sm truncate text-(--text-light)">{{ track.artist }} - {{ track.title }}</span>
                 @if (existing().has(track.deezerTrackId)) {
-                  <span class="text-xs" style="color:var(--color-warn)">
+                  <span class="text-xs text-(--color-warn)">
                     ⚠ {{ (existing().get(track.deezerTrackId) ? 'admin.addPanel.alreadyInPool' : 'admin.addPanel.alreadyUsed') | translate }}
                   </span>
                 }
@@ -58,8 +58,8 @@ type AddStatus = 'loading' | 'success' | 'error';
               @let status = statusOf(track);
               <button type="button" (click)="add.emit(track)" [disabled]="status === 'loading'"
                 [title]="errorTitle(track) | translate" [attr.aria-label]="addLabel(status) | translate"
-                class="w-8 h-8 rounded-lg flex items-center justify-center text-lg font-semibold transition-colors shrink-0 disabled:opacity-50"
-                style="background:var(--bg-primary-dk);color:var(--text-on-orange)">
+                class="w-8 h-8 rounded-lg flex items-center justify-center text-lg font-semibold transition-colors shrink-0 disabled:opacity-50 bg-(--bg-primary-dk) text-(--text-on-orange)"
+               >
                 @switch (status) {
                   @case ('loading') { … }
                   @case ('success') { ✓ }

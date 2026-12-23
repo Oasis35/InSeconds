@@ -16,9 +16,9 @@ import { ChallengeStats, challengeScoreChart } from '../../../domain/challenge';
     @if (c.scoreMin !== null) {
       <div class="flex flex-col gap-2" [class.pt-3]="ruled()" [style.border-top]="ruled() ? '1px solid var(--border-medium)' : null"
         data-testid="challenge-score-chart">
-        <div class="flex items-baseline justify-between text-xs" style="color:var(--text-muted)">
+        <div class="flex items-baseline justify-between text-xs text-(--text-muted)">
           <span class="font-semibold">{{ 'admin.challenges.scoreChart' | translate }}</span>
-          <span>{{ 'admin.dashboard.avg' | translate }} <span class="font-medium" style="color:var(--text-light)">{{ c.scoreAvg }}</span></span>
+          <span>{{ 'admin.dashboard.avg' | translate }} <span class="font-medium text-(--text-light)">{{ c.scoreAvg }}</span></span>
         </div>
         <div class="w-full max-w-md mx-auto py-1">
           <app-score-distribution-chart [stats]="chart()" [showBetterThan]="false" />

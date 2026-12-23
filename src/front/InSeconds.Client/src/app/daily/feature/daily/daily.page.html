@@ -1,4 +1,4 @@
-<div class="da-bg min-h-app flex flex-col relative" style="color:var(--text-body)">
+<div class="da-bg min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
   <main class="relative flex-1 flex flex-col px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
@@ -15,7 +15,7 @@
         <app-daily-progress [day]="gameDay" [currentIndex]="store.currentIndex()" [trackCount]="store.trackCount()">
           <!-- Le total de la partie se lit ici, à côté du numéro du morceau, une fois le morceau révélé : il monte des points du morceau quand ceux-ci sont comptés. -->
           @if (store.roundResult()) {
-            <span progressTotal class="ml-2 whitespace-nowrap" style="color:var(--text-hi)">· {{ 'daily.round.total' | translate }}
+            <span progressTotal class="ml-2 whitespace-nowrap text-(--text-hi)">· {{ 'daily.round.total' | translate }}
               <b data-testid="round-total" class="tabular-nums" style="font-family:var(--font-score);font-weight:900"><app-score-count [value]="store.totalScore()" [from]="store.totalScore() - store.roundScore()" [delay]="store.roundBreakdown() ? 1650 : 650" /></b>
             </span>
           }
@@ -26,7 +26,7 @@
     @switch (screen()) {
       @case ('loading') {
         <div class="flex-1 flex items-center justify-center">
-          <p class="text-sm animate-pulse" style="color:var(--text-faint)">{{ 'daily.common.loading' | translate }}</p>
+          <p class="text-sm animate-pulse text-(--text-faint)">{{ 'daily.common.loading' | translate }}</p>
         </div>
       }
 
@@ -41,7 +41,7 @@
             }
             <app-round-score roundScore [score]="store.roundScore()" [breakdown]="store.roundBreakdown()" [deezerTrackId]="store.roundDeezerTrackId()" [lang]="language.current()" />
 
-            <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation" style="color:var(--text-light)" (click)="confirmAbandon()" data-testid="round-abandon">{{ 'gameplay.common.abandon' | translate }}</button>
+            <button roundLinks type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation text-(--text-light)" (click)="confirmAbandon()" data-testid="round-abandon">{{ 'gameplay.common.abandon' | translate }}</button>
             <app-round-next roundNext [last]="store.isLastTrack()" (next)="nextTrack()" />
           </app-track-round>
         </div>

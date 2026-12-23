@@ -21,8 +21,8 @@ const FIELD_STYLE = 'background:var(--bg-surface);color:var(--text-light)';
       <input id="pool-filter-text" type="text" [value]="filters().text"
         (input)="textChange.emit($any($event.target).value)"
         [placeholder]="'admin.pool.searchPlaceholder' | translate"
-        class="flex-1 min-w-36 text-sm rounded-lg px-3 py-1.5 outline-none"
-        style="background:var(--bg-surface);color:var(--text-hi)" />
+        class="flex-1 min-w-36 text-sm rounded-lg px-3 py-1.5 outline-none bg-(--bg-surface) text-(--text-hi)"
+        />
 
       <button type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-controls="pool-filter-fields"
         class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-(--radius-button) text-sm hover:bg-(--bg-inactive)"
@@ -63,7 +63,7 @@ const FIELD_STYLE = 'background:var(--bg-surface);color:var(--text-light)';
       </div>
 
       @if (active()) {
-        <button type="button" (click)="resetFilters.emit()" class="text-xs transition-colors px-1" style="color:var(--text-muted)">
+        <button type="button" (click)="resetFilters.emit()" class="text-xs transition-colors px-1 text-(--text-muted)">
           {{ 'admin.pool.resetFilters' | translate }}
         </button>
       }

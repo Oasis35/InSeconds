@@ -21,7 +21,7 @@ import { formatGameDate } from '../../domain/archive';
       }
 
       <h1 class="flex-1 min-w-0 flex flex-col items-center leading-tight text-center" data-testid="archive-date">
-        <span class="text-xs" style="color:var(--text-muted)">{{ 'daily.archive.titlePrefix' | translate }}</span>
+        <span class="text-xs text-(--text-muted)">{{ 'daily.archive.titlePrefix' | translate }}</span>
         <span class="text-[17px] font-bold truncate max-w-full" style="font-family:var(--font-display);color:var(--text-hi)">{{ label() }}</span>
       </h1>
 

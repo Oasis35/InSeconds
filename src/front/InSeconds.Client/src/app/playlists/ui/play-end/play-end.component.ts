@@ -35,9 +35,9 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           <p class="tabular-nums whitespace-nowrap" data-testid="play-total"
             style="font-family:var(--font-score);font-size:clamp(2.4rem, 12vw, 3rem);font-weight:900;line-height:0.95;letter-spacing:-0.02em;color:var(--text-hi)">{{ display() | appPoints }}</p>
           @if (maxScore() || verdict()) {
-            <p class="flex flex-wrap items-baseline gap-x-2 mt-1.5 text-[13px]" style="color:var(--text-muted)">
+            <p class="flex flex-wrap items-baseline gap-x-2 mt-1.5 text-[13px] text-(--text-muted)">
               @if (verdict(); as word) {
-                <span class="text-[15px] font-semibold" style="color:var(--text-hi)" data-testid="play-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
+                <span class="text-[15px] font-semibold text-(--text-hi)" data-testid="play-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
               }
               @if (maxScore(); as max) {
                 <span class="tabular-nums" data-testid="play-score-max">{{ 'gameplay.result.outOf' | translate: { max: (max | appPoints) } }}</span>
@@ -56,7 +56,7 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
         }
       </div>
       @if (fastest(); as f) {
-        <p class="text-sm leading-relaxed" style="color:var(--text-light)" data-testid="play-highlight">
+        <p class="text-sm leading-relaxed text-(--text-light)" data-testid="play-highlight">
           <b style="color:var(--text-hi)">{{ f.artist }}</b>{{ 'playlists.end.foundIn' | translate }}<span style="color:var(--color-accent-2)">{{ f.seconds | appSeconds }}</span>{{ 'playlists.end.foundAfter' | translate }}
         </p>
       }
@@ -69,22 +69,22 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
             }
           </ul>
           @if (!canRedraw() && creatorScore() !== null) {
-            <p class="text-sm" style="color:var(--text-light)" data-testid="play-creator-score">{{ (creatorPseudo() ? 'playlists.end.creatorScoreBy' : 'playlists.end.creatorScore') | translate: { pseudo: creatorPseudo() } }} <b style="color:var(--text-hi)">{{ creatorScore()! | appPoints }}</b></p>
+            <p class="text-sm text-(--text-light)" data-testid="play-creator-score">{{ (creatorPseudo() ? 'playlists.end.creatorScoreBy' : 'playlists.end.creatorScore') | translate: { pseudo: creatorPseudo() } }} <b style="color:var(--text-hi)">{{ creatorScore()! | appPoints }}</b></p>
           }
         </div>
       }
       @if (groupChallenge()?.ranking; as ranking) {
         <section class="flex flex-col gap-2 text-left" data-testid="play-group-ranking">
-          <h2 class="flex items-center gap-2 text-sm" style="color:var(--text-light)">
-            <span class="h-2 w-2 rounded-full" aria-hidden="true" style="background:var(--color-violet)"></span>
+          <h2 class="flex items-center gap-2 text-sm text-(--text-light)">
+            <span class="h-2 w-2 rounded-full bg-(--color-violet)" aria-hidden="true"></span>
             {{ 'playlists.end.groupRanking' | translate: { group: groupChallenge()!.groupName } }}
           </h2>
           <ol class="flex flex-col gap-1.5">
             @for (row of ranking; track $index) {
               <li class="flex items-center gap-3 text-[15px]" [style.color]="row.isMe ? 'var(--text-hi)' : 'var(--text-light)'" data-testid="play-group-row">
-                <span class="w-6 tabular-nums" style="color:var(--text-muted)">{{ row.rank }}</span>
+                <span class="w-6 tabular-nums text-(--text-muted)">{{ row.rank }}</span>
                 <span class="min-w-0 flex-1 truncate" [style.font-weight]="row.isMe ? 600 : 400">{{ row.pseudo }}</span>
-                <b class="tabular-nums" style="color:var(--text-hi)">{{ row.score | appPoints }}</b>
+                <b class="tabular-nums text-(--text-hi)">{{ row.score | appPoints }}</b>
               </li>
             }
           </ol>
@@ -96,13 +96,13 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
           @if (groups().length === 1) {
             @let group = groups()[0];
             @if (group.proposed) {
-              <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-group-sent">{{ 'playlists.end.groupSent' | translate: { group: group.name } }}</p>
+              <p class="text-center text-sm text-(--text-light)" data-testid="play-group-sent">{{ 'playlists.end.groupSent' | translate: { group: group.name } }}</p>
             } @else {
               <button appButton type="button" variant="secondary" [block]="true" [disabled]="groupSend() === 'sending' || group.busy" (click)="challengeGroup.emit(group.groupId)" data-testid="play-group-challenge">
                 {{ 'playlists.end.groupOne' | translate: { group: group.name } }}
               </button>
               @if (group.busy) {
-                <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-group-busy">{{ 'playlists.end.groupBusy' | translate: { group: group.name } }}</p>
+                <p class="text-center text-sm text-(--text-light)" data-testid="play-group-busy">{{ 'playlists.end.groupBusy' | translate: { group: group.name } }}</p>
               }
             }
           } @else {
@@ -114,18 +114,18 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
             <a routerLink="/playlists/new" [queryParams]="{ vue: 'defis' }" appButton variant="neutral" [block]="true" data-testid="play-group-follow">{{ 'playlists.end.groupFollow' | translate }}</a>
           }
           @if (groupSend() === 'failed') {
-            <p class="text-center text-sm" style="color:var(--text-error)" role="alert" data-testid="play-group-error">{{ 'playlists.end.groupFailed' | translate }}</p>
+            <p class="text-center text-sm text-(--text-error)" role="alert" data-testid="play-group-error">{{ 'playlists.end.groupFailed' | translate }}</p>
           }
         }
         @if (canRedraw()) {
           @if (progress() && recordText(); as record) {
-            <p class="text-center text-sm" style="color:var(--text-light)" data-testid="play-progress">{{ 'playlists.end.record' | translate }} <b style="color:var(--text-hi)" data-testid="play-record">{{ record }}</b></p>
+            <p class="text-center text-sm text-(--text-light)" data-testid="play-progress">{{ 'playlists.end.record' | translate }} <b style="color:var(--text-hi)" data-testid="play-record">{{ record }}</b></p>
           }
           <button appButton type="button" variant="neutral" [block]="true" [disabled]="redrawing()" (click)="redraw.emit()" data-testid="play-redraw">
             {{ (redrawing() ? 'playlists.ready.redrawing' : progress() ? 'playlists.end.again' : 'playlists.ready.redraw') | translate }}
           </button>
           @if (redrawFailed()) {
-            <p class="text-sm" style="color:var(--text-error)" role="alert" data-testid="play-redraw-error">{{ 'playlists.end.redrawFailed' | translate }}</p>
+            <p class="text-sm text-(--text-error)" role="alert" data-testid="play-redraw-error">{{ 'playlists.end.redrawFailed' | translate }}</p>
           }
         }
       </div>
@@ -133,12 +133,12 @@ import { PlaylistCoverComponent } from '../playlist-cover/playlist-cover.compone
         <div class="flex flex-col gap-1">
           <a appButton variant="neutral" [block]="true" routerLink="/" data-testid="play-daily">{{ 'playlists.end.daily' | translate }}</a>
           @if (accountNudge()) {
-            <a routerLink="/account/login" class="inline-flex min-h-11 items-center justify-center text-sm underline" style="color:var(--text-light)" data-testid="play-account">{{ 'playlists.end.account' | translate }}</a>
+            <a routerLink="/account/login" class="inline-flex min-h-11 items-center justify-center text-sm underline text-(--text-light)" data-testid="play-account">{{ 'playlists.end.account' | translate }}</a>
           }
         </div>
       }
       @if (canRedraw()) {
-        <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1" style="color:var(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
+        <a routerLink="/" class="inline-flex items-center justify-center w-full text-sm underline py-1 text-(--text-muted)" data-testid="play-home">{{ 'playlists.play.home' | translate }}</a>
       }
       <div class="-mx-5" style="border-top:1px solid var(--border-medium)" data-testid="play-detail">
         <app-track-results-list [rows]="rows()" [lang]="lang()" />

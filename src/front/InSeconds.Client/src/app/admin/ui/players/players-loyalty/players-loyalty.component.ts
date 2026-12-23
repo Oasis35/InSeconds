@@ -13,31 +13,31 @@ import { StreakBucketKey, StreakBuckets } from '../../../domain/registered-playe
   imports: [DecimalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-xl p-4 flex flex-col gap-2" style="background:var(--bg-surface)" data-testid="players-loyalty">
-      <div class="flex items-baseline justify-between gap-2 text-xs" style="color:var(--text-muted)">
+    <div class="rounded-xl p-4 flex flex-col gap-2 bg-(--bg-surface)" data-testid="players-loyalty">
+      <div class="flex items-baseline justify-between gap-2 text-xs text-(--text-muted)">
         <span class="font-semibold">{{ 'admin.players.streaksTitle' | translate }}</span>
-        <span><span class="font-semibold tabular-nums" style="color:var(--text-hi)">{{ streaks().total }}</span> {{ 'admin.players.withStreak' | translate }}</span>
+        <span><span class="font-semibold tabular-nums text-(--text-hi)">{{ streaks().total }}</span> {{ 'admin.players.withStreak' | translate }}</span>
       </div>
       <div class="grid grid-cols-3 gap-2 text-center" role="group" [attr.aria-label]="'admin.players.streakFilters' | translate">
         @for (bucket of buckets(); track bucket.key) {
           @let active = activeBucket() === bucket.key;
-          <button type="button" class="rounded-lg py-2 min-h-11 transition-colors cursor-pointer" [attr.aria-pressed]="active"
-            style="background:var(--bg-inactive)" [style.border]="active ? '1px solid var(--border-strong)' : '1px solid transparent'"
+          <button type="button" class="rounded-lg py-2 min-h-11 transition-colors cursor-pointer bg-(--bg-inactive)" [attr.aria-pressed]="active"
+            [style.border]="active ? '1px solid var(--border-strong)' : '1px solid transparent'"
             [attr.data-testid]="'streak-' + bucket.key" (click)="bucketChange.emit(bucket.key)">
-            <span class="block text-lg font-bold leading-tight tabular-nums"  style="color:var(--text-hi)">{{ bucket.count }}</span>
+            <span class="block text-lg font-bold leading-tight tabular-nums text-(--text-hi)" >{{ bucket.count }}</span>
             <span class="block text-xs" [style.color]="active ? 'var(--text-hi)' : 'var(--text-muted)'">{{ 'admin.players.streak.' + bucket.key | translate }}</span>
           </button>
         }
       </div>
       @if (activeBucket() !== null) {
-        <button type="button" class="self-start text-xs underline min-h-11 lg:min-h-0" style="color:var(--text-light)" data-testid="streak-clear"
+        <button type="button" class="self-start text-xs underline min-h-11 lg:min-h-0 text-(--text-light)" data-testid="streak-clear"
           (click)="cleared.emit()">{{ 'admin.players.allAccounts' | translate }}</button>
       }
       @let rate = nextDayReturnRate();
       @if (rate !== null) {
-        <p class="text-xs" style="color:var(--text-muted)" data-testid="next-day-return">
+        <p class="text-xs text-(--text-muted)" data-testid="next-day-return">
           {{ 'admin.players.nextDayReturn' | translate }}
-          <span class="font-semibold tabular-nums" style="color:var(--text-hi)">{{ rate | number: '1.0-0' }} %</span>
+          <span class="font-semibold tabular-nums text-(--text-hi)">{{ rate | number: '1.0-0' }} %</span>
           {{ 'admin.players.nextDayReturnHint' | translate }}
         </p>
       }

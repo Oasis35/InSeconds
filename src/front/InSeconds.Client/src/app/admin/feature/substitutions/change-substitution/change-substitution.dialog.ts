@@ -25,8 +25,8 @@ type SearchStatus = 'loading' | 'ready' | 'error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-frame [title]="'admin.substitutions.change.title' | translate">
-      <p class="text-xs mb-1" style="color:var(--text-muted)">{{ 'admin.substitutions.original' | translate }}</p>
-      <p class="mb-3 wrap-anywhere" style="color:var(--text-hi)" data-testid="change-original">{{ item.originalArtist }} · {{ item.originalTitle }}</p>
+      <p class="text-xs mb-1 text-(--text-muted)">{{ 'admin.substitutions.original' | translate }}</p>
+      <p class="mb-3 wrap-anywhere text-(--text-hi)" data-testid="change-original">{{ item.originalArtist }} · {{ item.originalTitle }}</p>
 
       <form class="flex gap-2 mb-3" (submit)="$event.preventDefault(); search()">
         <label for="change-substitution-query" class="sr-only">{{ 'admin.substitutions.change.search' | translate }}</label>
@@ -37,14 +37,14 @@ type SearchStatus = 'loading' | 'ready' | 'error';
 
       @switch (status()) {
         @case ('loading') {
-          <p class="text-xs" role="status" style="color:var(--text-muted)" data-testid="change-loading">{{ 'admin.substitutions.change.loading' | translate }}</p>
+          <p class="text-xs text-(--text-muted)" role="status" data-testid="change-loading">{{ 'admin.substitutions.change.loading' | translate }}</p>
         }
         @case ('error') {
-          <p class="text-xs" role="alert" style="color:var(--color-fail)" data-testid="change-search-error">{{ 'admin.substitutions.change.searchError' | translate }}</p>
+          <p class="text-xs text-(--color-fail)" role="alert" data-testid="change-search-error">{{ 'admin.substitutions.change.searchError' | translate }}</p>
         }
         @case ('ready') {
           @if (results().length === 0) {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="change-empty">{{ 'admin.substitutions.change.empty' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="change-empty">{{ 'admin.substitutions.change.empty' | translate }}</p>
           } @else {
             <ul class="flex flex-col gap-2 max-h-72 overflow-y-auto" data-testid="change-results">
               @for (result of results(); track result.deezerTrackId) {
@@ -58,8 +58,8 @@ type SearchStatus = 'loading' | 'ready' | 'error';
                     </svg>
                   </button>
                   <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold wrap-anywhere" style="color:var(--text-hi)">{{ result.title }}</p>
-                    <p class="text-xs wrap-anywhere" style="color:var(--text-muted)">{{ result.artist }}</p>
+                    <p class="text-sm font-semibold wrap-anywhere text-(--text-hi)">{{ result.title }}</p>
+                    <p class="text-xs wrap-anywhere text-(--text-muted)">{{ result.artist }}</p>
                   </div>
                   <button type="button" appButton variant="secondary" size="sm" class="min-h-11 lg:min-h-8" data-testid="change-choose" [disabled]="saving()" (click)="choose(result)">
                     {{ 'admin.substitutions.change.choose' | translate }}
@@ -72,7 +72,7 @@ type SearchStatus = 'loading' | 'ready' | 'error';
       }
 
       @if (errorMessage(); as key) {
-        <p role="alert" class="text-xs mt-3" style="color:var(--color-fail)" data-testid="change-error">{{ key | translate }}</p>
+        <p role="alert" class="text-xs mt-3 text-(--color-fail)" data-testid="change-error">{{ key | translate }}</p>
       }
 
       <div class="flex gap-2 pt-3">

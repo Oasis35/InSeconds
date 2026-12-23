@@ -18,7 +18,7 @@ import { Device } from '../../domain/device';
         <li class="flex items-center gap-3 py-3 text-left"
           style="border-top:1px solid var(--border-medium)" [attr.data-testid]="'device-' + device.id">
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold" style="color:var(--text-hi)">
+            <p class="truncate text-sm font-semibold text-(--text-hi)">
               {{ device.label ?? ('account.devices.unknownDevice' | translate) }}
               @if (device.isCurrent) {
                 <span class="ml-2 rounded-md px-2 py-0.5 text-xs font-semibold"
@@ -27,7 +27,7 @@ import { Device } from '../../domain/device';
                 </span>
               }
             </p>
-            <p class="text-xs" style="color:var(--text-muted)">
+            <p class="text-xs text-(--text-muted)">
               {{ 'account.devices.lastSeen' | translate: { date: device.lastSeen } }}
             </p>
           </div>

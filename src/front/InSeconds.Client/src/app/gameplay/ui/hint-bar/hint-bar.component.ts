@@ -63,7 +63,7 @@ import { ButtonComponent } from '../../../ui/button/button.component';
       </div>
 
       @if (error(); as failure) {
-        <p role="alert" class="text-sm" style="color:var(--text-error)" data-testid="hint-error" [attr.data-error]="failure">
+        <p role="alert" class="text-sm text-(--text-error)" data-testid="hint-error" [attr.data-error]="failure">
           {{ (failure === 'locked' ? 'errors.daily.hint_locked' : 'errors.common.unexpected') | translate }}
         </p>
       }

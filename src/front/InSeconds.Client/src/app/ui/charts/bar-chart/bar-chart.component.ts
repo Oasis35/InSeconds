@@ -28,7 +28,7 @@ export interface BarChartSeries {
         <canvas #canvas role="img" [attr.aria-label]="ariaLabel() | translate" data-testid="bar-chart-canvas"></canvas>
       </div>
       @if (series().length > 1) {
-        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs" style="color:var(--text-muted)" data-testid="bar-chart-legend">
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--text-muted)" data-testid="bar-chart-legend">
           @for (item of series(); track $index) {
             <span class="inline-flex items-center gap-1.5">
               <i class="inline-block w-2 h-2 rounded-sm" [style.background]="item.color"></i>{{ item.labelKey | translate }}

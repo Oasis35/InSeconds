@@ -81,8 +81,9 @@ describe('ChallengeTrackStatsComponent', () => {
   it('la prolongation et l\'écoute moyenne gardent la couleur neutre, quel que soit leur taux', () => {
     const { values } = render(track({ extendedRate: 5, avgListenedSeconds: 9 }));
 
-    expect(values[2].style.color).toBe('var(--text-light)');
-    expect(values[3].style.color).toBe('var(--text-light)');
+    expect(values[2].classList).toContain('text-(--text-light)');
+    expect(values[3].classList).toContain('text-(--text-light)');
+    for (const value of [values[2], values[3]]) expect(value.style.color).toBe('');
   });
 
   it('l\'icône de la répartition des temps émet le morceau', () => {

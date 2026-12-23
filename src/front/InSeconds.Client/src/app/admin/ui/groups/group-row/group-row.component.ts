@@ -21,15 +21,15 @@ import { AdminGroup } from '../../../domain/admin-group';
   template: `
     <div class="min-w-0">
       <button type="button" data-testid="open-group" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
-        class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline" style="color:var(--text-hi)">
+        class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline text-(--text-hi)">
         <span class="font-medium truncate" data-testid="admin-group-name" [title]="group().name">{{ group().name }}</span>
       </button>
-      <p class="text-xs pb-2 @xl:hidden" style="color:var(--text-muted)">
+      <p class="text-xs pb-2 @xl:hidden text-(--text-muted)">
         {{ 'admin.groups.memberCount' | translate: { count: group().memberCount } }} · {{ group().ownerPseudo ?? '-' }}
       </p>
     </div>
-    <span class="hidden @xl:block text-right tabular-nums" style="color:var(--text-hi)" data-testid="admin-group-members">{{ group().memberCount }}</span>
-    <span class="hidden @xl:block truncate" style="color:var(--text-muted)">{{ group().ownerPseudo ?? '-' }}</span>
+    <span class="hidden @xl:block text-right tabular-nums text-(--text-hi)" data-testid="admin-group-members">{{ group().memberCount }}</span>
+    <span class="hidden @xl:block truncate text-(--text-muted)">{{ group().ownerPseudo ?? '-' }}</span>
   `,
 })
 export class GroupRowComponent {

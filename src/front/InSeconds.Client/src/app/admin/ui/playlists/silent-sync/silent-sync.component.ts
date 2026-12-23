@@ -16,18 +16,18 @@ import { AdminSilentSearch, timeAgo } from '../../../domain/silent-search';
   host: { class: 'flex flex-col gap-2 rounded-(--radius-button) p-3', style: 'border:1px solid var(--border-neutral)', 'data-testid': 'silent-sync' },
   template: `
     <div class="flex items-baseline justify-between gap-2 text-sm">
-      <h3 class="font-semibold" style="color:var(--text-hi)">{{ 'admin.playlists.sync.title' | translate }}</h3>
+      <h3 class="font-semibold text-(--text-hi)">{{ 'admin.playlists.sync.title' | translate }}</h3>
       <span class="shrink-0" role="status" data-testid="sync-state" [style.color]="tone()">{{ 'admin.playlists.sync.state.' + search().state | translate }}</span>
     </div>
-    <div class="flex h-2 overflow-hidden rounded-full" style="background:var(--border-medium)" aria-hidden="true">
+    <div class="flex h-2 overflow-hidden rounded-full bg-(--border-medium)" aria-hidden="true">
       <span data-testid="sync-bar-replaced" style="background:var(--color-success)" [style.width.%]="share(search().replaced)"></span>
       <span data-testid="sync-bar-without" style="background:var(--text-muted)" [style.width.%]="share(search().withoutVersion)"></span>
     </div>
     <p class="text-sm tabular-nums" data-testid="sync-counts">{{ 'admin.playlists.sync.counts' | translate: { replaced: search().replaced, without: search().withoutVersion, left: search().left } }}</p>
     @if (search().state === 'running') {
-      <p class="text-xs" style="color:var(--text-muted)" data-testid="sync-note">{{ 'admin.playlists.sync.note.running' | translate: { ago: ago() } }}</p>
+      <p class="text-xs text-(--text-muted)" data-testid="sync-note">{{ 'admin.playlists.sync.note.running' | translate: { ago: ago() } }}</p>
     } @else if (search().state === 'idle' || search().since) {
-      <p class="text-xs" style="color:var(--text-muted)" data-testid="sync-note">{{ 'admin.playlists.sync.note.' + search().state | translate: { date: (search().since | date: 'dd/MM HH:mm') } }}</p>
+      <p class="text-xs text-(--text-muted)" data-testid="sync-note">{{ 'admin.playlists.sync.note.' + search().state | translate: { date: (search().since | date: 'dd/MM HH:mm') } }}</p>
     }
   `,
 })

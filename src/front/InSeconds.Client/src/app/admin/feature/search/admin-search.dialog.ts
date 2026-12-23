@@ -22,14 +22,14 @@ import { SearchResultsComponent } from '../../ui/search/search-results/search-re
         <input id="admin-search-field" type="search" class="app-input w-full" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
           [placeholder]="'admin.search.placeholder' | translate" [value]="store.query()" (input)="store.setQuery(field.value)" #field data-testid="admin-search-field" />
         @if (store.status() === 'error') {
-          <p class="text-sm" role="alert" style="color:var(--text-error)" data-testid="search-error">{{ 'admin.search.error' | translate }}</p>
+          <p class="text-sm text-(--text-error)" role="alert" data-testid="search-error">{{ 'admin.search.error' | translate }}</p>
         }
         @if (store.query().trim().length < minLength) {
-          <p class="text-sm" style="color:var(--text-muted)" data-testid="search-hint">{{ 'admin.search.hint' | translate }}</p>
+          <p class="text-sm text-(--text-muted)" data-testid="search-hint">{{ 'admin.search.hint' | translate }}</p>
         } @else if (store.status() === 'loading' && store.results().total === 0) {
-          <p class="text-sm" style="color:var(--text-muted)" role="status">{{ 'admin.search.loading' | translate }}</p>
+          <p class="text-sm text-(--text-muted)" role="status">{{ 'admin.search.loading' | translate }}</p>
         } @else if (store.results().total === 0) {
-          <p class="text-sm" style="color:var(--text-muted)" role="status" data-testid="search-empty">{{ 'admin.search.empty' | translate }}</p>
+          <p class="text-sm text-(--text-muted)" role="status" data-testid="search-empty">{{ 'admin.search.empty' | translate }}</p>
         } @else {
           <div class="max-h-[60dvh] overflow-y-auto"><app-search-results [results]="store.results()" (picked)="pick($event)" /></div>
         }

@@ -17,7 +17,7 @@ import { TranslatePipe } from '@ngx-translate/core';
        class="flex items-center justify-between gap-3 min-h-12 px-4 py-3 rounded-(--radius-card) touch-manipulation"
        style="background:var(--bg-surface);border:1px solid var(--border-neutral);color:var(--text-hi)">
       <span class="text-[15px] font-bold" style="font-family:var(--font-display)">{{ 'shell.howItWorks.tile' | translate }}</span>
-      <span aria-hidden="true" class="text-xl leading-none" style="color:var(--text-light)">›</span>
+      <span aria-hidden="true" class="text-xl leading-none text-(--text-light)">›</span>
     </a>
   `,
 })

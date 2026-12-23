@@ -20,6 +20,7 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex w-full min-w-0 justify-center' },
   template: `
+    <h1 class="sr-only">{{ 'admin.nav.history' | translate }}</h1>
     <section class="w-full max-w-2xl lg:max-w-4xl flex flex-col gap-4 min-w-0" data-testid="admin-history-page">
       @if (challenges.error(); as error) {
         <app-admin-load-error [messageKey]="errorMessageKey(error.code)" [traceId]="error.traceId" (retry)="challenges.load()" />
@@ -32,7 +33,7 @@ import { AdminLoadErrorComponent } from '../../ui/load-state/admin-load-error.co
           (previous)="goToMonth(previousMonth())" (next)="goToMonth(nextMonth())" (monthPicked)="goToMonth($event)"
           (challengePicked)="openDay($event)" />
       } @else if (challenges.isPending()) {
-        <p class="rounded-(--radius-card) p-5 text-sm text-center" style="background:var(--bg-surface);color:var(--text-muted)" data-testid="history-loading">{{ 'admin.history.monthLoading' | translate }}</p>
+        <p class="rounded-(--radius-card) p-5 text-sm text-center bg-(--bg-surface) text-(--text-muted)" data-testid="history-loading">{{ 'admin.history.monthLoading' | translate }}</p>
       }
     </section>
   `,

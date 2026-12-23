@@ -23,7 +23,7 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
             style="width:44px;height:44px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-strong);font-family:var(--font-display)">{{ initial() }}</span>
     }
     <span class="min-w-0 flex-1">
-      <span class="line-clamp-2 break-words text-[15px] font-semibold leading-tight" style="color:var(--text-hi)" data-testid="row-title">{{ title() }}</span>
+      <span class="line-clamp-2 break-words text-[15px] font-semibold leading-tight text-(--text-hi)" data-testid="row-title">{{ title() }}</span>
       <span class="block text-xs" [style.color]="state() === 'gone' ? 'var(--text-error)' : 'var(--text-muted)'" data-testid="row-meta">
         @switch (state()) {
           @case ('loading') { {{ 'playlists.mine.loading' | translate }} }
@@ -32,7 +32,7 @@ export type PlaylistRowState = 'ready' | 'loading' | 'gone' | 'down';
           @default {
             @if (total() !== null) { {{ 'playlists.mine.count' | translate: { count: total() } }} } @else { {{ ('playlists.mine.kind.' + kind()) | translate }} }@if (ago()) { · {{ ago() }} }
           }
-        }@if (info() && seen() > 0 && state() !== 'loading') { <button type="button" class="relative ml-1.5 inline-flex size-[18px] items-center justify-center rounded-full align-text-bottom text-[11px] font-bold italic before:absolute before:-inset-3.5" style="font-family:var(--font-display);background:var(--bg-surface-2);border:1px solid var(--border-strong);color:var(--text-muted)" [attr.aria-label]="'playlists.mine.infoHelp' | translate: { title: title() }" data-testid="row-info" (click)="infoAsked.emit()">i</button> }
+        }@if (info() && seen() > 0 && state() !== 'loading') { <button type="button" class="relative ml-1.5 inline-flex size-[18px] items-center justify-center rounded-full align-text-bottom text-xs font-bold italic before:absolute before:-inset-3.5" style="font-family:var(--font-display);background:var(--bg-surface-2);border:1px solid var(--border-strong);color:var(--text-muted)" [attr.aria-label]="'playlists.mine.infoHelp' | translate: { title: title() }" data-testid="row-info" (click)="infoAsked.emit()">i</button> }
       </span>
       @if (state() === 'ready' && fresh(); as count) {
         <span class="mt-1.5 inline-flex min-h-7 items-center rounded-full px-2.5 text-xs" style="color:var(--text-hi);border:1px solid var(--text-hi)" data-testid="row-fresh">

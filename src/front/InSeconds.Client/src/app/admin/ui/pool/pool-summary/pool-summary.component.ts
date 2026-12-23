@@ -17,14 +17,14 @@ import { PoolHeadcounts } from '../../../domain/pool-headcounts';
       [attr.aria-label]="'admin.pool.summary.label' | translate" data-testid="pool-summary">
       <dl class="grid grid-cols-2 gap-3">
         <div class="flex flex-col gap-0.5 min-w-0">
-          <dt class="text-xs" style="color:var(--text-light)">{{ 'admin.pool.summary.playable' | translate }}</dt>
-          <dd class="text-2xl tabular-nums" style="color:var(--text-hi)" data-testid="summary-playable">{{ headcounts().playable }}</dd>
-          <dd class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.summary.playableDefinition' | translate }}</dd>
+          <dt class="text-xs text-(--text-light)">{{ 'admin.pool.summary.playable' | translate }}</dt>
+          <dd class="text-2xl tabular-nums text-(--text-hi)" data-testid="summary-playable">{{ headcounts().playable }}</dd>
+          <dd class="text-xs text-(--text-muted)">{{ 'admin.pool.summary.playableDefinition' | translate }}</dd>
         </div>
         <div class="flex flex-col gap-0.5 min-w-0">
-          <dt class="text-xs" style="color:var(--text-light)">{{ 'admin.pool.summary.drawable' | translate }}</dt>
-          <dd class="text-2xl tabular-nums" style="color:var(--text-hi)" data-testid="summary-drawable">{{ headcounts().drawableTomorrow }}</dd>
-          <dd class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.summary.drawableDefinition' | translate }}</dd>
+          <dt class="text-xs text-(--text-light)">{{ 'admin.pool.summary.drawable' | translate }}</dt>
+          <dd class="text-2xl tabular-nums text-(--text-hi)" data-testid="summary-drawable">{{ headcounts().drawableTomorrow }}</dd>
+          <dd class="text-xs text-(--text-muted)">{{ 'admin.pool.summary.drawableDefinition' | translate }}</dd>
         </div>
       </dl>
     </section>

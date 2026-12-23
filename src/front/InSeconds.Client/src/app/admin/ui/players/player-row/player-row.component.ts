@@ -25,13 +25,13 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
   template: `
     <td class="px-4 py-1 whitespace-nowrap">
       <button type="button" data-testid="open-player" (click)="opened.emit(); $event.stopPropagation()" [attr.aria-pressed]="open()"
-        class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline" style="color:var(--text-hi)">{{ player().pseudo ?? '-' }}</button>
+        class="max-w-full min-h-11 inline-flex items-center text-left cursor-pointer hover:underline text-(--text-hi)">{{ player().pseudo ?? '-' }}</button>
       @if (player().isAdmin) {
-        <span class="ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full align-middle"
+        <span class="ml-1.5 text-xs font-semibold px-1.5 py-0.5 rounded-full align-middle"
           style="color:var(--color-violet);background:rgb(var(--rgb-violet) / 0.15)">{{ 'admin.players.adminBadge' | translate }}</span>
       }
     </td>
-    <td class="px-3 py-2.5" style="color:var(--text-body)">
+    <td class="px-3 py-2.5 text-(--text-body)">
       @if (player().email; as email) {
         <button type="button" data-testid="player-email" (click)="emailRevealed.set(!emailRevealed()); $event.stopPropagation()"
           [attr.aria-pressed]="emailRevealed()"
@@ -41,8 +41,8 @@ import { PlayerIconComponent } from '../player-icon/player-icon.component';
         -
       }
     </td>
-    <td class="px-3 py-2.5 whitespace-nowrap" style="color:var(--text-body)" data-testid="player-created">{{ player().createdAt | date:'dd/MM/yyyy' }}</td>
-    <td class="px-3 py-2.5 text-right tabular-nums" style="color:var(--text-body)">{{ player().gamesPlayed }}</td>
+    <td class="px-3 py-2.5 whitespace-nowrap text-(--text-body)" data-testid="player-created">{{ player().createdAt | date:'dd/MM/yyyy' }}</td>
+    <td class="px-3 py-2.5 text-right tabular-nums text-(--text-body)">{{ player().gamesPlayed }}</td>
     <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"
       [title]="player().streakProtected ? ('admin.players.streakProtected' | translate) : ''"
       [style.color]="player().streakProtected ? 'var(--color-accent-2)' : (player().currentStreak > 0 ? 'var(--color-accent-3)' : 'var(--text-faint)')">

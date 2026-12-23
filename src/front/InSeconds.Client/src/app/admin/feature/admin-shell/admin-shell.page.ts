@@ -62,7 +62,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
     '(document:keydown)': 'onKeydown($event)',
   },
   template: `
-    <main class="da-bg relative min-h-app" [class.admin-with-bottom-nav]="session.loaded() && session.isAdmin() && !wide()" style="color:var(--text-body)">
+    <main class="da-bg relative min-h-app text-(--text-body)" [class.admin-with-bottom-nav]="session.loaded() && session.isAdmin() && !wide()">
       <app-decor-background />
 
         <!-- Pied de menu : l'identifiant du navigateur (repérer ses propres parties) et la déconnexion ; collé sous la liste du rail sur PC, en bas de page sur téléphone. -->
@@ -70,7 +70,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
           <div class="flex flex-col px-3 pt-3 lg:pt-1.5" style="border-top:1px solid var(--border-subtle)" data-testid="admin-session-footer">
             <app-browser-id labelKey="admin.system.browser" [spread]="true" />
             <button type="button" (click)="profile.logout()" [disabled]="profile.logoutStatus() === 'pending'" data-testid="admin-logout"
-              class="self-start min-h-11 lg:min-h-7 text-xs transition-colors hover:text-(--text-hi)" style="color:var(--text-muted)">
+              class="self-start min-h-11 lg:min-h-7 text-xs transition-colors hover:text-(--text-hi) text-(--text-muted)">
               {{ 'admin.logout' | translate }}
             </button>
           </div>
@@ -78,15 +78,15 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
       @if (session.loaded()) {
         @if (!session.isLinked()) {
           <section class="relative w-full max-w-2xl mx-auto px-4 pt-16 flex flex-col items-center gap-3 text-center" data-testid="admin-gate">
-            <h2 class="text-lg font-semibold" style="color:var(--text-hi)">{{ 'admin.notLoggedIn' | translate }}</h2>
-            <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.notLoggedInBody' | translate }}</p>
+            <h2 class="text-lg font-semibold text-(--text-hi)">{{ 'admin.notLoggedIn' | translate }}</h2>
+            <p class="text-sm text-(--text-muted)">{{ 'admin.notLoggedInBody' | translate }}</p>
             <a appButton routerLink="/account/login" class="mt-2">{{ 'admin.goToLogin' | translate }}</a>
             <div class="pt-4"><app-browser-id /></div>
           </section>
         } @else if (!session.isAdmin()) {
           <section class="relative w-full max-w-2xl mx-auto px-4 pt-16 flex flex-col items-center gap-3 text-center" data-testid="admin-gate">
-            <h2 class="text-lg font-semibold" style="color:var(--text-hi)">{{ 'admin.accessDenied' | translate }}</h2>
-            <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.accessDeniedBody' | translate }}</p>
+            <h2 class="text-lg font-semibold text-(--text-hi)">{{ 'admin.accessDenied' | translate }}</h2>
+            <p class="text-sm text-(--text-muted)">{{ 'admin.accessDeniedBody' | translate }}</p>
             <a appButton routerLink="/" class="mt-2">{{ 'admin.backToGame' | translate }}</a>
             <div class="pt-4"><app-browser-id /></div>
           </section>
@@ -107,7 +107,7 @@ const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'reset'
                 <a routerLink="/" [attr.aria-label]="'admin.backToGame' | translate" [title]="'admin.backToGame' | translate"
                   class="shrink-0 min-h-11 inline-flex items-center font-extrabold uppercase text-base tracking-[0.14em] px-1" style="font-family:var(--font-display);color:var(--text-hi)">IN<span class="brand-slash">//</span></a>
                 <button type="button" (click)="openSearch()" data-testid="search-open" [attr.aria-label]="'admin.search.open' | translate" [title]="'admin.search.open' | translate"
-                  class="ml-auto shrink-0 inline-flex items-center justify-center min-h-11 min-w-11" style="color:var(--text-light)">
+                  class="ml-auto shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 text-(--text-light)">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                 </button>
                 <a routerLink="/admin/systeme" [replaceUrl]="domain()?.id === 'pilotage'" data-testid="status-pill"

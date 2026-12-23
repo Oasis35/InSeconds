@@ -13,7 +13,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex items-center gap-2' },
   template: `
-    <span class="text-xs" style="color:var(--text-muted)" [id]="labelId">{{ 'admin.pageSize.label' | translate }}</span>
+    <span class="text-xs text-(--text-muted)" [id]="labelId">{{ 'admin.pageSize.label' | translate }}</span>
     <span role="group" [attr.aria-labelledby]="labelId" class="inline-flex gap-1">
       @for (size of sizes(); track size) {
         <button type="button" [attr.aria-pressed]="size === value()" (click)="choose(size)" [attr.data-testid]="'page-size-' + size"

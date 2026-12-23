@@ -29,7 +29,7 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
       <div class="flex flex-col">
         @for (domain of domains; track domain.id) {
           <div class="rail-group flex flex-col gap-1 py-3.5 first:pt-0" [attr.data-testid]="'rail-domain-' + domain.id">
-            <p class="px-3 text-sm font-semibold" style="color:var(--text-hi)">{{ domain.label | translate }}</p>
+            <p class="px-3 text-sm font-semibold text-(--text-hi)">{{ domain.label | translate }}</p>
             <div class="rail-items flex flex-col gap-0.5 ml-4">
               @for (section of domain.sections; track section.path) {
                 <a [routerLink]="['/admin', section.path]" [replaceUrl]="domain.id === activeDomain()" [attr.data-testid]="'rail-' + section.path"
@@ -37,7 +37,7 @@ import { ADMIN_DOMAINS, AdminDomainId, AdminSection, AdminSectionCounts, section
                   class="admin-rail-link relative min-h-9 flex items-center gap-2 rounded-r-lg pl-3.5 pr-3 text-sm transition-colors">
                   <span class="truncate">{{ section.label | translate }}@if (countOf(section); as count) { · {{ count }}}</span>
                   @if (attention().includes(section.path)) {
-                    <span class="size-2 shrink-0 rounded-full" style="background:var(--color-warn)" data-testid="section-alert" aria-hidden="true"></span>
+                    <span class="size-2 shrink-0 rounded-full bg-(--color-warn)" data-testid="section-alert" aria-hidden="true"></span>
                     <span class="sr-only">{{ 'admin.nav.attention' | translate }}</span>
                   }
                   @if (section.path === 'systeme' && systemAlerts() !== null) {

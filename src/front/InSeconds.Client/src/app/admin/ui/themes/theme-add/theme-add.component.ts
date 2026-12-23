@@ -22,8 +22,8 @@ const PAGE_SIZE = 50;
     <div class="flex flex-col gap-3">
       @if (!sheet()) {
         <div class="flex items-center justify-between gap-3">
-          <h3 class="text-base font-semibold" style="color:var(--text-hi)">{{ 'admin.themes.addTracks' | translate }}</h3>
-          <button type="button" class="text-sm underline min-h-11 px-2" style="color:var(--text-muted)" (click)="closed.emit()" data-testid="theme-add-close">{{ 'admin.themes.close' | translate }}</button>
+          <h3 class="text-base font-semibold text-(--text-hi)">{{ 'admin.themes.addTracks' | translate }}</h3>
+          <button type="button" class="text-sm underline min-h-11 px-2 text-(--text-muted)" (click)="closed.emit()" data-testid="theme-add-close">{{ 'admin.themes.close' | translate }}</button>
         </div>
       }
 
@@ -51,7 +51,7 @@ const PAGE_SIZE = 50;
           </select>
         </div>
         @if (candidates().length > 0) {
-          <button type="button" class="text-sm underline min-h-11 self-start px-2" style="color:var(--text-muted)" (click)="pickAll()" data-testid="theme-pick-all">
+          <button type="button" class="text-sm underline min-h-11 self-start px-2 text-(--text-muted)" (click)="pickAll()" data-testid="theme-pick-all">
             {{ 'admin.themes.pickAll' | translate: { count: candidates().length } }}
           </button>
         }
@@ -64,16 +64,16 @@ const PAGE_SIZE = 50;
                 style="color:var(--text-indigo);border:1px solid rgb(var(--rgb-violet) / 0.3)" [title]="'admin.pool.listenTitle' | translate"
                 [attr.aria-label]="'admin.pool.listenTitle' | translate">▶</button>
               <span class="flex-1 min-w-0 flex flex-col">
-                <span class="truncate text-sm" style="color:var(--text-hi)">{{ track.title }}</span>
-                <span class="truncate text-xs" style="color:var(--text-muted)">{{ track.artist }}</span>
+                <span class="truncate text-sm text-(--text-hi)">{{ track.title }}</span>
+                <span class="truncate text-xs text-(--text-muted)">{{ track.artist }}</span>
               </span>
             </li>
           } @empty {
-            <li class="py-3 text-sm" style="color:var(--text-muted)">{{ 'admin.themes.noCandidate' | translate }}</li>
+            <li class="py-3 text-sm text-(--text-muted)">{{ 'admin.themes.noCandidate' | translate }}</li>
           }
         </ul>
         @if (hidden() > 0) {
-          <button type="button" class="text-sm underline min-h-11 self-center px-2" style="color:var(--text-muted)" (click)="showMore()" data-testid="theme-show-more">
+          <button type="button" class="text-sm underline min-h-11 self-center px-2 text-(--text-muted)" (click)="showMore()" data-testid="theme-show-more">
             {{ 'admin.themes.showMore' | translate: { count: hidden() } }}
           </button>
         }
@@ -84,10 +84,10 @@ const PAGE_SIZE = 50;
         <input type="search" class="app-input" [value]="deezerQuery()" (input)="deezerQueryChange.emit(valueOf($event))"
           [placeholder]="'admin.themes.searchDeezer' | translate" [attr.aria-label]="'admin.themes.searchDeezer' | translate" data-testid="theme-deezer-search" />
         @if (searching()) {
-          <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.addPanel.searching' | translate }}</p>
+          <p class="text-xs text-(--text-muted)">{{ 'admin.addPanel.searching' | translate }}</p>
         }
         @if (searchErrorKey(); as key) {
-          <p role="alert" class="text-xs" style="color:var(--text-error)">{{ key | translate }}</p>
+          <p role="alert" class="text-xs text-(--text-error)">{{ key | translate }}</p>
         }
         <ul class="rounded-(--radius-card) px-3" style="background:var(--bg-surface-2);border:1px solid var(--border-strong)">
           @for (result of deezerResults(); track result.deezerTrackId) {
@@ -96,19 +96,19 @@ const PAGE_SIZE = 50;
                 style="color:var(--text-indigo);border:1px solid rgb(var(--rgb-violet) / 0.3)" [title]="'admin.pool.listenTitle' | translate"
                 [attr.aria-label]="'admin.pool.listenTitle' | translate">▶</button>
               <span class="flex-1 min-w-0 flex flex-col">
-                <span class="truncate text-sm" style="color:var(--text-hi)">{{ result.title }}</span>
-                <span class="truncate text-xs" style="color:var(--text-muted)">{{ result.artist }}</span>
+                <span class="truncate text-sm text-(--text-hi)">{{ result.title }}</span>
+                <span class="truncate text-xs text-(--text-muted)">{{ result.artist }}</span>
                 @if (inTheme().has(result.deezerTrackId)) {
-                  <span class="text-xs" style="color:var(--color-warn)">{{ 'admin.themes.alreadyInTheme' | translate }}</span>
+                  <span class="text-xs text-(--color-warn)">{{ 'admin.themes.alreadyInTheme' | translate }}</span>
                 } @else if (inPool().has(result.deezerTrackId)) {
-                  <span class="text-xs" style="color:var(--text-muted)">{{ 'admin.addPanel.alreadyInPool' | translate }}</span>
+                  <span class="text-xs text-(--text-muted)">{{ 'admin.addPanel.alreadyInPool' | translate }}</span>
                 }
               </span>
               @let status = statuses()[result.deezerTrackId];
               <button type="button" (click)="addDeezer.emit(result)" [disabled]="status === 'loading' || inTheme().has(result.deezerTrackId)"
                 [title]="'admin.themes.addDeezer' | translate" [attr.aria-label]="'admin.themes.addDeezer' | translate"
-                class="w-11 h-11 rounded-(--radius-button) flex items-center justify-center text-lg font-semibold shrink-0 disabled:opacity-40"
-                style="background:var(--bg-primary-dk);color:var(--text-on-orange)">
+                class="w-11 h-11 rounded-(--radius-button) flex items-center justify-center text-lg font-semibold shrink-0 disabled:opacity-40 bg-(--bg-primary-dk) text-(--text-on-orange)"
+               >
                 @switch (status) {
                   @case ('loading') { … }
                   @case ('success') { ✓ }

@@ -21,7 +21,7 @@ const STEP = 20;
   template: `
     @if (tracks(); as all) {
       @if (all.length === 0) {
-        <p class="text-sm" style="color:var(--text-muted)" data-testid="detail-silent-none">{{ 'admin.playlists.detail.muted.none' | translate }}</p>
+        <p class="text-sm text-(--text-muted)" data-testid="detail-silent-none">{{ 'admin.playlists.detail.muted.none' | translate }}</p>
       } @else {
         <div class="flex flex-wrap gap-2">
           <input type="search" class="app-input min-w-40 flex-1 px-3 py-2 rounded-lg text-sm" data-testid="muted-search" [value]="query()" (input)="query.set($any($event.target).value)"
@@ -32,14 +32,14 @@ const STEP = 20;
           }
         </div>
         @if (filtered().length === 0) {
-          <p class="text-sm" role="status" style="color:var(--text-muted)" data-testid="muted-no-match">{{ 'admin.playlists.detail.muted.noMatch' | translate }}</p>
+          <p class="text-sm text-(--text-muted)" role="status" data-testid="muted-no-match">{{ 'admin.playlists.detail.muted.noMatch' | translate }}</p>
         }
         <ul class="flex flex-col" data-testid="detail-silent">
           @for (track of visible(); track $index) {
             <li class="py-2 text-sm" style="border-top:1px solid var(--border-subtle)">
-              <span class="block truncate" style="color:var(--text-hi)" [title]="track.title">{{ track.title }}</span>
-              <span class="block truncate text-xs" style="color:var(--text-muted)" [title]="track.artist">{{ track.artist }}</span>
-              @if (track.reason) { <span class="block text-xs" style="color:var(--text-faint)" data-testid="muted-reason">{{ 'admin.playlists.detail.muted.reason.' + track.reason | translate }}</span> }
+              <span class="block truncate text-(--text-hi)" [title]="track.title">{{ track.title }}</span>
+              <span class="block truncate text-xs text-(--text-muted)" [title]="track.artist">{{ track.artist }}</span>
+              @if (track.reason) { <span class="block text-xs text-(--text-faint)" data-testid="muted-reason">{{ 'admin.playlists.detail.muted.reason.' + track.reason | translate }}</span> }
             </li>
           }
         </ul>
@@ -49,7 +49,7 @@ const STEP = 20;
               <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="currentPage() === 0" (click)="page.set(currentPage() - 1)" data-testid="muted-previous">
                 ← {{ 'admin.playlists.detail.muted.previous' | translate }}
               </button>
-              <span class="text-xs tabular-nums" role="status" style="color:var(--text-muted)" data-testid="muted-range">{{ 'admin.playlists.detail.muted.range' | translate: range() }}</span>
+              <span class="text-xs tabular-nums text-(--text-muted)" role="status" data-testid="muted-range">{{ 'admin.playlists.detail.muted.range' | translate: range() }}</span>
               <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" [disabled]="currentPage() >= pageCount() - 1" (click)="page.set(currentPage() + 1)" data-testid="muted-next">
                 {{ 'admin.playlists.detail.muted.next' | translate }} →
               </button>
@@ -60,7 +60,7 @@ const STEP = 20;
         }
       }
     } @else {
-      <p class="text-sm" role="status" style="color:var(--text-muted)" data-testid="muted-unavailable">{{ 'admin.playlists.detail.muted.unavailable' | translate }}</p>
+      <p class="text-sm text-(--text-muted)" role="status" data-testid="muted-unavailable">{{ 'admin.playlists.detail.muted.unavailable' | translate }}</p>
     }
   `,
 })

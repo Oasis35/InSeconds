@@ -23,13 +23,13 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="tube-amber rounded-(--radius-card) px-5 pt-5 pb-3 flex flex-col" data-testid="home-challenge" style="background:var(--bg-surface)">
+    <section class="tube-amber rounded-(--radius-card) px-5 pt-5 pb-3 flex flex-col bg-(--bg-surface)" data-testid="home-challenge">
       <div class="flex items-center gap-3.5">
         @if (dayTile(); as tile) {
           <!-- La tuile du jour : la date en toutes lettres pour les lecteurs d'écran. -->
           <div class="flex size-13 shrink-0 flex-col items-center justify-center rounded-(--radius-button)" role="img" [attr.aria-label]="dateLabel()" data-testid="welcome-date"
             style="border:1px solid rgb(var(--rgb-accent-3) / 0.6);background:rgb(var(--rgb-accent-3) / 0.12);color:var(--color-accent-3)">
-            <span class="text-xs leading-none" style="color:var(--text-muted)" aria-hidden="true">{{ tile.weekday }}</span>
+            <span class="text-xs leading-none text-(--text-muted)" aria-hidden="true">{{ tile.weekday }}</span>
             <b class="text-[22px] leading-[1.1] font-extrabold" style="font-family:var(--font-score)" aria-hidden="true">{{ tile.day }}</b>
           </div>
         }
@@ -38,11 +38,11 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
             {{ (paused() ? 'gameplay.resume.title' : 'daily.welcome.title') | translate: { count: trackCount() } }}
           </h2>
           @if (paused()) {
-            <p class="mt-1 text-sm" style="color:var(--text-muted)" data-testid="home-paused-progress">
+            <p class="mt-1 text-sm text-(--text-muted)" data-testid="home-paused-progress">
               {{ progressKey() | translate: { done: completedCount(), total: trackCount() } }}
             </p>
           } @else {
-            <p class="mt-1 text-sm" style="color:var(--text-muted)">{{ 'daily.homeCard.tracks' | translate: { count: trackCount() } }}</p>
+            <p class="mt-1 text-sm text-(--text-muted)">{{ 'daily.homeCard.tracks' | translate: { count: trackCount() } }}</p>
           }
         </div>
       </div>
@@ -53,10 +53,10 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           <div class="mt-4 border-t pt-3 text-center text-[15px]" style="border-color:rgb(var(--rgb-text) / 0.1);color:var(--text-muted)" data-testid="home-status">
             @if (bestScore() !== null) {
               <!-- Le record du joueur (ambre : c'est lui) ; jamais le meilleur score des autres, qui découragerait. -->
-              <span class="whitespace-nowrap" data-testid="welcome-record">{{ 'daily.welcome.record' | translate }} <b class="font-bold tabular-nums" style="color:var(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</b></span>
+              <span class="whitespace-nowrap" data-testid="welcome-record">{{ 'daily.welcome.record' | translate }} <b class="font-bold tabular-nums text-(--color-accent-3)">{{ bestScore() ?? 0 | appPoints }}</b></span>
             } @else if (yesterdayMedian() !== null) {
               <!-- La médiane d'hier (violet : les autres joueurs), pour qui n'a pas encore de record. -->
-              <span class="whitespace-nowrap" data-testid="welcome-target">{{ 'daily.homeCard.target' | translate }} <b class="font-bold tabular-nums" style="color:var(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b></span>
+              <span class="whitespace-nowrap" data-testid="welcome-target">{{ 'daily.homeCard.target' | translate }} <b class="font-bold tabular-nums text-(--text-indigo)">{{ yesterdayMedian() ?? 0 | appPoints }}</b></span>
             }
             @if (remaining(); as left) {
               @if (hasScore()) {
@@ -74,13 +74,13 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
         <!-- Une phrase juste au-dessus du bouton, toujours : le libellé du bouton lui répond. La phrase du jour d'un habitué, la règle pour qui n'a fini aucune partie, sinon une phrase simple. -->
         @if (line(); as l) {
           @let parts = split(l.phraseKey | translate: { value: marker });
-          <p class="mx-auto mt-3.5 max-w-72 text-center text-[18px] font-bold leading-snug" style="color:var(--text-hi)" data-testid="home-line">
+          <p class="mx-auto mt-3.5 max-w-72 text-center text-[18px] font-bold leading-snug text-(--text-hi)" data-testid="home-line">
             {{ parts.before }}@if (parts.hasValue) {<b class="tabular-nums" style="font-family:var(--font-score)" [style.color]="l.kind === 'below' ? 'var(--text-hi)' : 'var(--color-accent-3)'">{{ l.kind === 'eve' || l.kind === 'week' ? l.value : (l.value | appPoints) }}</b>}{{ parts.after }}
           </p>
         } @else if (firstGame()) {
-          <p class="mx-auto mt-3.5 max-w-72 text-center text-base font-bold leading-snug" style="color:var(--text-hi)" data-testid="welcome-how-to">{{ 'daily.homeCard.rule' | translate }}</p>
+          <p class="mx-auto mt-3.5 max-w-72 text-center text-base font-bold leading-snug text-(--text-hi)" data-testid="welcome-how-to">{{ 'daily.homeCard.rule' | translate }}</p>
         } @else {
-          <p class="mx-auto mt-3.5 max-w-72 text-center text-[18px] font-bold leading-snug" style="color:var(--text-hi)" data-testid="home-ready">{{ readyKey() | translate }}</p>
+          <p class="mx-auto mt-3.5 max-w-72 text-center text-[18px] font-bold leading-snug text-(--text-hi)" data-testid="home-ready">{{ readyKey() | translate }}</p>
         }
       }
 
@@ -89,8 +89,8 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       </button>
       @if (paused()) {
         <!-- Abandonner : un lien discret, jamais un second bouton (un seul bouton plein par écran). -->
-        <button type="button" class="mt-3 self-center min-h-11 px-3 text-sm underline cursor-pointer touch-manipulation disabled:opacity-50"
-          style="color:var(--text-light)" [disabled]="abandonLoading()" (click)="abandon.emit()" data-testid="home-abandon">
+        <button type="button" class="mt-3 self-center min-h-11 px-3 text-sm underline cursor-pointer touch-manipulation disabled:opacity-50 text-(--text-light)"
+          [disabled]="abandonLoading()" (click)="abandon.emit()" data-testid="home-abandon">
           {{ 'gameplay.resume.confirmAbandon' | translate }}
         </button>
       }
@@ -98,7 +98,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
       <div class="flex flex-col items-center pt-1">
         <app-streak-pill [streak]="streak()" [linked]="linked()" (open)="openStreak.emit()" />
         @if (isProtected()) {
-          <p data-testid="frozen-line" class="flex items-center justify-center gap-1.5 pb-2 text-[13px] leading-normal" style="color:var(--color-accent-2)">
+          <p data-testid="frozen-line" class="flex items-center justify-center gap-1.5 pb-2 text-[13px] leading-normal text-(--color-accent-2)">
             <app-streak-icon name="snowflake" />
             <span>{{ protectedKey() | translate: { n: streak()?.missedDays } }}</span>
           </p>

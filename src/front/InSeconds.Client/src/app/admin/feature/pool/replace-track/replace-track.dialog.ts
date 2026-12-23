@@ -27,19 +27,19 @@ type SearchStatus = 'loading' | 'ready' | 'error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-frame [title]="'admin.replaceModal.title' | translate">
-      <p class="text-xs mb-3" style="color:var(--text-muted)">{{ label }}</p>
-      <p class="text-xs mb-3" style="color:var(--text-muted)">{{ 'admin.replaceModal.hint' | translate }}</p>
+      <p class="text-xs mb-3 text-(--text-muted)">{{ label }}</p>
+      <p class="text-xs mb-3 text-(--text-muted)">{{ 'admin.replaceModal.hint' | translate }}</p>
 
       @switch (status()) {
         @case ('loading') {
-          <p class="text-xs" style="color:var(--text-muted)" data-testid="replace-loading">{{ 'admin.replaceModal.loading' | translate }}</p>
+          <p class="text-xs text-(--text-muted)" data-testid="replace-loading">{{ 'admin.replaceModal.loading' | translate }}</p>
         }
         @case ('error') {
-          <p class="text-xs" role="alert" style="color:var(--text-error)" data-testid="replace-search-error">{{ 'admin.replaceModal.searchError' | translate }}</p>
+          <p class="text-xs text-(--text-error)" role="alert" data-testid="replace-search-error">{{ 'admin.replaceModal.searchError' | translate }}</p>
         }
         @case ('ready') {
           @if (candidates().length === 0) {
-            <p class="text-xs" style="color:var(--text-muted)" data-testid="replace-empty">{{ 'admin.replaceModal.empty' | translate }}</p>
+            <p class="text-xs text-(--text-muted)" data-testid="replace-empty">{{ 'admin.replaceModal.empty' | translate }}</p>
           } @else {
             <ul class="flex flex-col gap-2 max-h-72 overflow-y-auto" data-testid="replace-candidates">
               @for (candidate of candidates(); track candidate.deezerTrackId) {
@@ -48,8 +48,8 @@ type SearchStatus = 'loading' | 'ready' | 'error';
                     style="color:var(--text-indigo);border:1px solid rgb(var(--rgb-violet) / 0.3)"
                     [title]="'admin.pool.listenTitle' | translate" [attr.aria-label]="'admin.pool.listenTitle' | translate">▶</button>
                   <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold truncate" style="color:var(--text-hi)">{{ candidate.title }}</p>
-                    <p class="text-xs truncate" style="color:var(--text-muted)">{{ candidate.artist }}</p>
+                    <p class="text-sm font-semibold truncate text-(--text-hi)">{{ candidate.title }}</p>
+                    <p class="text-xs truncate text-(--text-muted)">{{ candidate.artist }}</p>
                   </div>
                   <button type="button" appButton variant="accent" size="sm" data-testid="replace-choose" [disabled]="saving()"
                     (click)="choose(candidate)">{{ 'admin.replaceModal.choose' | translate }}</button>
@@ -61,7 +61,7 @@ type SearchStatus = 'loading' | 'ready' | 'error';
       }
 
       @if (errorMessage(); as key) {
-        <p role="alert" class="text-xs mt-3" style="color:var(--text-error)" data-testid="replace-error">{{ key | translate }}</p>
+        <p role="alert" class="text-xs mt-3 text-(--text-error)" data-testid="replace-error">{{ key | translate }}</p>
       }
 
       <div class="flex gap-2 pt-3">

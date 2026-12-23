@@ -13,7 +13,7 @@ import { AudienceSource, returnedOrNull } from '../../../domain/stats';
   template: `
     @if (sources().length > 0) {
       <table class="w-full text-sm" data-testid="sources-table">
-        <thead class="text-xs" style="color:var(--text-muted)">
+        <thead class="text-xs text-(--text-muted)">
           <tr>
             <th scope="col" class="pb-1 text-left font-normal align-bottom">{{ 'admin.audience.colSource' | translate }}</th>
             <th scope="col" class="pb-1 pl-2 text-right font-normal align-bottom">{{ 'admin.audience.colArrived' | translate }}</th>
@@ -26,8 +26,8 @@ import { AudienceSource, returnedOrNull } from '../../../domain/stats';
         <tbody>
           @for (source of sources(); track source.key) {
             <tr class="border-t" style="border-color:var(--text-sep)" data-testid="source-row">
-              <th scope="row" class="py-2 text-left font-normal" style="color:var(--text-hi)">{{ 'admin.sources.' + source.key | translate }}</th>
-              <td class="py-2 pl-2 text-right tabular-nums" style="color:var(--text-hi)">{{ source.arrived }}</td>
+              <th scope="row" class="py-2 text-left font-normal text-(--text-hi)">{{ 'admin.sources.' + source.key | translate }}</th>
+              <td class="py-2 pl-2 text-right tabular-nums text-(--text-hi)">{{ source.arrived }}</td>
               <td class="py-2 pl-2 text-right tabular-nums">{{ returned(source.day1Returned, source.day1Eligible) ?? '-' }}</td>
               @if (showDay7()) {
                 <td class="py-2 pl-2 text-right tabular-nums">{{ returned(source.day7Returned, source.day7Eligible) ?? '-' }}</td>
@@ -37,7 +37,7 @@ import { AudienceSource, returnedOrNull } from '../../../domain/stats';
         </tbody>
       </table>
     } @else {
-      <p class="text-xs" style="color:var(--text-muted)" data-testid="sources-empty">{{ 'admin.audience.noArrival' | translate }}</p>
+      <p class="text-xs text-(--text-muted)" data-testid="sources-empty">{{ 'admin.audience.noArrival' | translate }}</p>
     }
   `,
 })

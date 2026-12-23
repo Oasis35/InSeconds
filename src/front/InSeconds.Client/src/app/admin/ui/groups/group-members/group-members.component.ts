@@ -31,9 +31,9 @@ export interface MemberRemoval {
   host: { class: '@container block min-w-0', 'data-testid': 'group-members' },
   template: `
     @if (members(); as list) {
-      <p class="text-xs font-medium mb-1.5" style="color:var(--text-muted)">{{ 'admin.groups.membersTitle' | translate: { count: list.length } }}</p>
+      <p class="text-xs font-medium mb-1.5 text-(--text-muted)">{{ 'admin.groups.membersTitle' | translate: { count: list.length } }}</p>
       @if (list.length === 0) {
-        <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.groups.membersEmpty' | translate }}</p>
+        <p class="text-xs text-(--text-muted)">{{ 'admin.groups.membersEmpty' | translate }}</p>
       } @else {
         <ul class="flex flex-col text-sm">
           @for (member of list; track $index) {
@@ -41,14 +41,14 @@ export interface MemberRemoval {
               <div class="flex min-w-0 items-center gap-3 @xl:flex-1" data-testid="member-identity">
                 @if (member.pseudo; as name) {
                   <button type="button" data-testid="member-open" (click)="memberOpened.emit(name)" [attr.aria-label]="'admin.groups.openPlayer' | translate: { pseudo: name }"
-                    class="flex-1 min-w-0 min-h-11 lg:min-h-0 truncate text-left underline decoration-dotted underline-offset-2" style="color:var(--text-hi)">{{ name }}</button>
+                    class="flex-1 min-w-0 min-h-11 lg:min-h-0 truncate text-left underline decoration-dotted underline-offset-2 text-(--text-hi)">{{ name }}</button>
                 } @else {
-                  <span class="flex-1 min-w-0 truncate" style="color:var(--text-hi)">-</span>
+                  <span class="flex-1 min-w-0 truncate text-(--text-hi)">-</span>
                 }
                 @if (member.isOwner) {
-                  <span class="shrink-0 text-xs" style="color:var(--text-muted)">{{ 'admin.groups.owner' | translate }}</span>
+                  <span class="shrink-0 text-xs text-(--text-muted)">{{ 'admin.groups.owner' | translate }}</span>
                 }
-                <span class="shrink-0 text-xs tabular-nums" style="color:var(--text-muted)">{{ member.joinedAt | date: 'dd/MM/yyyy' }}</span>
+                <span class="shrink-0 text-xs tabular-nums text-(--text-muted)">{{ member.joinedAt | date: 'dd/MM/yyyy' }}</span>
               </div>
               @if (member.pseudo; as pseudo) {
                 @if (action()?.pseudo !== pseudo) {
@@ -63,7 +63,7 @@ export interface MemberRemoval {
                   @if (current.pseudo === pseudo) {
                     <div class="basis-full flex flex-col gap-2 pb-1" data-testid="member-confirm">
                       @if (current.kind === 'owner') {
-                        <p class="text-sm" style="color:var(--text-muted)">
+                        <p class="text-sm text-(--text-muted)">
                           {{ 'admin.groups.makeOwnerWarning' | translate: { pseudo: pseudo, owner: ownerPseudo() ?? '-' } }}
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
@@ -71,7 +71,7 @@ export interface MemberRemoval {
                           <button type="button" appButton variant="ghost" size="sm" class="max-lg:min-h-11!" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       } @else if (member.isOwner && others().length > 0) {
-                        <p class="text-sm" style="color:var(--text-muted)">{{ 'admin.groups.removeOwnerWarning' | translate: { pseudo: pseudo } }}</p>
+                        <p class="text-sm text-(--text-muted)">{{ 'admin.groups.removeOwnerWarning' | translate: { pseudo: pseudo } }}</p>
                         <div class="flex flex-wrap items-center gap-2">
                           <label [for]="'successor-' + $index" class="sr-only">{{ 'admin.groups.successorLabel' | translate }}</label>
                           <select [id]="'successor-' + $index" data-testid="successor-select" #pick [value]="successor()" (change)="successor.set(pick.value)"
@@ -85,7 +85,7 @@ export interface MemberRemoval {
                           <button type="button" appButton variant="ghost" size="sm" class="max-lg:min-h-11!" (click)="cancel()" [disabled]="pending()">{{ 'admin.groups.cancel' | translate }}</button>
                         </div>
                       } @else {
-                        <p class="text-sm" style="color:var(--text-muted)">
+                        <p class="text-sm text-(--text-muted)">
                           {{ (list.length === 1 ? 'admin.groups.removeLastWarning' : 'admin.groups.removeMemberConfirm') | translate: { pseudo: pseudo } }}
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
@@ -94,7 +94,7 @@ export interface MemberRemoval {
                         </div>
                       }
                       @if (errorKey(); as key) {
-                        <p class="text-sm" role="alert" data-testid="member-error" style="color:var(--text-error)">{{ key | translate }}</p>
+                        <p class="text-sm text-(--text-error)" role="alert" data-testid="member-error">{{ key | translate }}</p>
                       }
                     </div>
                   }
@@ -105,9 +105,9 @@ export interface MemberRemoval {
         </ul>
       }
     } @else if (status() === 'error') {
-      <p class="text-xs" role="alert" style="color:var(--text-error)">{{ 'admin.groups.membersError' | translate }}</p>
+      <p class="text-xs text-(--text-error)" role="alert">{{ 'admin.groups.membersError' | translate }}</p>
     } @else {
-      <p class="text-xs" style="color:var(--text-muted)">{{ 'admin.groups.membersLoading' | translate }}</p>
+      <p class="text-xs text-(--text-muted)">{{ 'admin.groups.membersLoading' | translate }}</p>
     }
   `,
 })

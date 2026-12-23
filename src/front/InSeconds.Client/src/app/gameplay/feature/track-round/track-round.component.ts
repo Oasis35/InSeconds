@@ -81,14 +81,14 @@ import { ButtonComponent } from '../../../ui/button/button.component';
 
             @if (phase === 'submit-error') {
               <div class="rounded-xl px-4 py-3 space-y-3" style="background:rgb(var(--rgb-danger) / 0.08);border:1px solid rgb(var(--rgb-danger) / 0.3)">
-                <p role="alert" data-testid="round-submit-error" class="text-sm text-center font-semibold" style="color:var(--text-error)">{{ 'gameplay.answer.submitFailed' | translate }}</p>
+                <p role="alert" data-testid="round-submit-error" class="text-sm text-center font-semibold text-(--text-error)">{{ 'gameplay.answer.submitFailed' | translate }}</p>
                 <button appButton type="button" [block]="true" (click)="retrySubmission()">
                   {{ 'gameplay.answer.retry' | translate }}
                 </button>
               </div>
             } @else if (round.pendingConfirm(); as kind) {
               <div class="rounded-xl px-4 py-3 space-y-3" style="background:rgb(var(--rgb-accent) / 0.08);border:1px solid rgb(var(--rgb-accent) / 0.35)">
-                <p class="text-sm text-center font-semibold" style="color:var(--color-accent)">
+                <p class="text-sm text-center font-semibold text-(--color-accent)">
                   {{ (kind === 'skip' ? skipConfirmKey() : emptyConfirmKey()) | translate }}
                 </p>
                 <div class="flex gap-2">
@@ -108,8 +108,8 @@ import { ButtonComponent } from '../../../ui/button/button.component';
               }
               <!-- « Passer » est un lien discret, le même dans tous les modes (une action sans sens propre ne prend pas la place du bouton principal). -->
               <div class="flex flex-wrap justify-center gap-x-4">
-                <button type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation disabled:opacity-50"
-                  style="color:var(--text-light)" [disabled]="phase === 'submitting' || locked()" (click)="round.askSkip()" data-testid="round-skip">
+                <button type="button" class="inline-flex items-center min-h-11 px-2 text-[15px] underline underline-offset-4 touch-manipulation disabled:opacity-50 text-(--text-light)"
+                  [disabled]="phase === 'submitting' || locked()" (click)="round.askSkip()" data-testid="round-skip">
                   {{ skipLabelKey() | translate }}
                 </button>
                 <!-- Le lien du mode à côté de « Passer » (un mode peut en poser un). -->

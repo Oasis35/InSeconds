@@ -26,13 +26,13 @@ import { TranslatePipe } from '@ngx-translate/core';
       <div class="absolute right-0 top-12 z-20 w-48 rounded-(--radius-button) p-1 flex flex-col"
         style="background:var(--bg-surface-2);border:1px solid var(--border-medium)" data-testid="candidate-more-menu">
         @if (inVote()) {
-          <button type="button" class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive)" style="color:var(--text-hi)"
+          <button type="button" class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) text-(--text-hi)"
             data-testid="candidate-menu-withdraw" (click)="pick(withdraw)">{{ 'admin.candidates.withdrawOne' | translate }}</button>
         } @else {
-          <button type="button" class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) disabled:opacity-40" style="color:var(--text-hi)"
+          <button type="button" class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) disabled:opacity-40 text-(--text-hi)"
             [disabled]="!votable()" data-testid="candidate-menu-vote" (click)="pick(vote)">{{ 'admin.candidates.voteOne' | translate }}</button>
         }
-        <button type="button" class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive)" style="color:var(--text-hi)"
+        <button type="button" class="min-h-11 px-3 py-2 text-left text-sm rounded-(--radius-button) hover:bg-(--bg-inactive) text-(--text-hi)"
           data-testid="candidate-menu-dismiss" (click)="pick(dismiss)">{{ 'admin.candidates.dismiss' | translate }}</button>
       </div>
     }

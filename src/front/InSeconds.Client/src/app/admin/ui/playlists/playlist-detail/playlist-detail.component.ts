@@ -40,10 +40,10 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
   template: `
     @if (detail(); as d) {
       @if (subScreen(); as name) {
-        <div class="sticky -top-4 z-10 -mx-4 -mt-4 flex items-center gap-2 px-4 py-2" style="background:var(--bg-surface-2)" data-testid="detail-back-row">
+        <div class="sticky -top-4 z-10 -mx-4 -mt-4 flex items-center gap-2 px-4 py-2 bg-(--bg-surface-2)" data-testid="detail-back-row">
           <button type="button" data-testid="detail-back" (click)="listChosen.emit(null)" [attr.aria-label]="'admin.playlists.detail.back' | translate"
             class="inline-flex size-11 shrink-0 items-center justify-center rounded-(--radius-button) text-lg cursor-pointer" style="border:1px solid var(--border-neutral);color:var(--text-light)"><span aria-hidden="true">‹</span></button>
-          <h3 class="text-base font-semibold" style="color:var(--text-hi)" data-testid="detail-screen-title">
+          <h3 class="text-base font-semibold text-(--text-hi)" data-testid="detail-screen-title">
             {{ 'admin.playlists.detail.menu.' + name | translate }}@if (countOf(name) !== null) {<span class="tabular-nums"> · {{ countOf(name) }}</span>}
           </h3>
         </div>
@@ -53,7 +53,7 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           <dd data-testid="detail-owner">{{ d.playlist.creatorPseudo ?? '-' }} · {{ 'admin.playlists.kind.' + d.playlist.kind | translate }}</dd>
           @if (d.originUrl) {
             <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.origin' | translate }}</dt>
-            <dd><a [href]="d.originUrl" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--text-hi)" data-testid="detail-origin">{{ 'admin.playlists.detail.originLink' | translate }}</a></dd>
+            <dd><a [href]="d.originUrl" target="_blank" rel="noopener noreferrer" class="underline text-(--text-hi)" data-testid="detail-origin">{{ 'admin.playlists.detail.originLink' | translate }}</a></dd>
           }
           <dt style="color:var(--text-faint)">{{ 'admin.playlists.detail.checked' | translate }}</dt>
           <dd data-testid="detail-checked" [style.color]="d.playlist.stale ? 'var(--color-warn)' : null">{{ d.playlist.checkedAt ? (d.playlist.checkedAt | date: 'dd/MM/yyyy HH:mm') : '-' }}</dd>
@@ -75,15 +75,15 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           @for (counter of counters(d); track counter.key) {
             <div class="rounded-(--radius-button) p-2" style="border:1px solid var(--border-neutral)">
               <b class="block text-base tabular-nums" [style.color]="counter.alert ? 'var(--color-fail)' : null">{{ counter.value ?? '-' }}</b>
-              <small class="block" style="color:var(--text-muted)">{{ 'admin.playlists.detail.' + counter.key | translate }}</small>
+              <small class="block text-(--text-muted)">{{ 'admin.playlists.detail.' + counter.key | translate }}</small>
               @if (counter.replaced) {
-                <small class="block text-xs" style="color:var(--text-faint)" data-testid="detail-replaced">{{ ('admin.playlists.detail.replacedNote.' + (counter.replaced === 1 ? 'one' : 'other')) | translate: { count: counter.replaced } }}</small>
+                <small class="block text-xs text-(--text-faint)" data-testid="detail-replaced">{{ ('admin.playlists.detail.replacedNote.' + (counter.replaced === 1 ? 'one' : 'other')) | translate: { count: counter.replaced } }}</small>
               }
             </div>
           }
         </div>
         @if (gap().length > 0) {
-          <ul class="flex flex-col gap-0.5 text-xs" style="color:var(--text-muted)" data-testid="detail-gap">
+          <ul class="flex flex-col gap-0.5 text-xs text-(--text-muted)" data-testid="detail-gap">
             @for (reason of gap(); track reason.key) {
               <li>{{ ('admin.playlists.detail.gap.' + reason.key + '.' + (reason.count === 1 ? 'one' : 'other')) | translate: { count: reason.count } }}</li>
             }
@@ -102,8 +102,8 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           <button type="button" appButton variant="neutral" size="sm" class="min-h-11!" data-testid="detail-refresh" [disabled]="refreshing()" (click)="refresh.emit()">
             {{ (refreshing() ? 'admin.playlists.detail.refreshing' : 'admin.playlists.detail.refresh') | translate }}
           </button>
-          @if (refreshQueued()) { <p class="text-xs" style="color:var(--text-muted)" role="status" data-testid="detail-refresh-queued">{{ 'admin.playlists.detail.refreshQueued' | translate }}</p> }
-          @if (refreshErrorKey(); as key) { <p class="text-xs" style="color:var(--color-fail)" role="alert" data-testid="detail-refresh-error">{{ key | translate }}</p> }
+          @if (refreshQueued()) { <p class="text-xs text-(--text-muted)" role="status" data-testid="detail-refresh-queued">{{ 'admin.playlists.detail.refreshQueued' | translate }}</p> }
+          @if (refreshErrorKey(); as key) { <p class="text-xs text-(--color-fail)" role="alert" data-testid="detail-refresh-error">{{ key | translate }}</p> }
         </div>
 
         @if (wide()) {
@@ -122,7 +122,7 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
               <li style="border-top:1px solid var(--border-subtle)">
                 <button type="button" [attr.data-testid]="'detail-row-' + entry.name" (click)="listChosen.emit(entry.name)" class="flex min-h-14 w-full items-center justify-between gap-2 text-left text-sm cursor-pointer">
                   <span style="color:var(--text-hi)">{{ 'admin.playlists.detail.menu.' + entry.name | translate }}</span>
-                  <span class="shrink-0 tabular-nums" style="color:var(--text-muted)">{{ entry.count }} <span aria-hidden="true">›</span></span>
+                  <span class="shrink-0 tabular-nums text-(--text-muted)">{{ entry.count }} <span aria-hidden="true">›</span></span>
                 </button>
               </li>
             }
@@ -144,7 +144,7 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
           <ul class="flex flex-col" data-testid="detail-tracks">
             @for (track of d.tracks; track track.position) {
               <li class="flex items-center justify-between gap-2 py-2 text-sm" style="border-top:1px solid var(--border-subtle)">
-                <span class="min-w-0"><span class="block truncate">{{ track.title }}</span><span class="block truncate text-xs" style="color:var(--text-muted)">{{ track.artist }}</span></span>
+                <span class="min-w-0"><span class="block truncate">{{ track.title }}</span><span class="block truncate text-xs text-(--text-muted)">{{ track.artist }}</span></span>
                 <span class="shrink-0 text-xs font-semibold" [style.color]="tone(track.state)">
                   {{ 'admin.playlists.trackState.' + track.state | translate }}
                   @if (track.substitution) { · {{ 'admin.playlists.substitution.' + track.substitution | translate }} }
@@ -164,7 +164,7 @@ export type DetailSection = 'silent' | 'tracks' | 'pool' | 'history';
     } @else if (errorKey()) {
       <app-admin-load-error [messageKey]="errorKey()!" [traceId]="traceId()" (retry)="retry.emit()" />
     } @else {
-      <p class="text-sm" role="status" style="color:var(--text-muted)" data-testid="detail-loading">{{ 'admin.playlists.detailLoading' | translate }}</p>
+      <p class="text-sm text-(--text-muted)" role="status" data-testid="detail-loading">{{ 'admin.playlists.detailLoading' | translate }}</p>
     }
   `,
 })

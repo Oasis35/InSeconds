@@ -16,11 +16,11 @@ export type { SearchPick };
   template: `
     @if (results().players.length > 0) {
       <section [attr.aria-label]="'admin.search.players' | translate" data-testid="search-players">
-        <h3 class="px-1 pb-1 text-xs font-semibold" style="color:var(--text-faint)">{{ 'admin.search.players' | translate }}</h3>
+        <h3 class="px-1 pb-1 text-xs font-semibold text-(--text-faint)">{{ 'admin.search.players' | translate }}</h3>
         <ul class="flex flex-col">
           @for (hit of results().players; track hit.id) {
             <li><button type="button" class="search-row" data-testid="search-hit-player" (click)="picked.emit({ kind: 'player', hit })">
-              <span class="truncate" style="color:var(--text-hi)">{{ hit.pseudo }}</span>
+              <span class="truncate text-(--text-hi)">{{ hit.pseudo }}</span>
             </button></li>
           }
         </ul>
@@ -28,12 +28,12 @@ export type { SearchPick };
     }
     @if (results().groups.length > 0) {
       <section [attr.aria-label]="'admin.search.groups' | translate" data-testid="search-groups">
-        <h3 class="px-1 pb-1 text-xs font-semibold" style="color:var(--text-faint)">{{ 'admin.search.groups' | translate }}</h3>
+        <h3 class="px-1 pb-1 text-xs font-semibold text-(--text-faint)">{{ 'admin.search.groups' | translate }}</h3>
         <ul class="flex flex-col">
           @for (hit of results().groups; track hit.id) {
             <li><button type="button" class="search-row" data-testid="search-hit-group" (click)="picked.emit({ kind: 'group', hit })">
-              <span class="truncate" style="color:var(--text-hi)">{{ hit.name }}</span>
-              <span class="shrink-0 text-xs tabular-nums" style="color:var(--text-muted)">{{ 'admin.search.members' | translate: { count: hit.memberCount } }}</span>
+              <span class="truncate text-(--text-hi)">{{ hit.name }}</span>
+              <span class="shrink-0 text-xs tabular-nums text-(--text-muted)">{{ 'admin.search.members' | translate: { count: hit.memberCount } }}</span>
             </button></li>
           }
         </ul>
@@ -41,7 +41,7 @@ export type { SearchPick };
     }
     @if (results().tracks.length > 0) {
       <section [attr.aria-label]="'admin.search.tracks' | translate" data-testid="search-tracks">
-        <h3 class="px-1 pb-1 text-xs font-semibold" style="color:var(--text-faint)">{{ 'admin.search.tracks' | translate }}</h3>
+        <h3 class="px-1 pb-1 text-xs font-semibold text-(--text-faint)">{{ 'admin.search.tracks' | translate }}</h3>
         <ul class="flex flex-col">
           @for (hit of results().tracks; track hit.id) {
             <li><button type="button" class="search-row" data-testid="search-hit-track" (click)="picked.emit({ kind: 'track', hit })">
@@ -52,7 +52,7 @@ export type { SearchPick };
       </section>
     }
     @if (results().hidden > 0) {
-      <p class="px-1 text-xs" style="color:var(--text-muted)" data-testid="search-hidden">{{ 'admin.search.hidden' | translate: { count: results().hidden } }}</p>
+      <p class="px-1 text-xs text-(--text-muted)" data-testid="search-hidden">{{ 'admin.search.hidden' | translate: { count: results().hidden } }}</p>
     }
   `,
   styles: `

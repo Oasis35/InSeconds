@@ -18,28 +18,28 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
   template: `
     @if (kpis(); as kpis) {
       <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="rounded-lg py-2 px-1" style="background:var(--bg-inactive)" data-testid="kpi-completed">
-          <p class="text-2xl font-bold leading-tight tabular-nums" style="color:var(--text-hi)">{{ kpis.completedCount }}</p>
-          <p class="text-[11px]" style="color:var(--text-muted)">{{ 'admin.dashboard.kpiCompleted' | translate }}</p>
+        <div class="rounded-lg py-2 px-1 bg-(--bg-inactive)" data-testid="kpi-completed">
+          <p class="text-2xl font-bold leading-tight tabular-nums text-(--text-hi)">{{ kpis.completedCount }}</p>
+          <p class="text-xs text-(--text-muted)">{{ 'admin.dashboard.kpiCompleted' | translate }}</p>
         </div>
-        <div class="rounded-lg py-2 px-1" style="background:var(--bg-inactive)" data-testid="kpi-new">
-          <p class="text-2xl font-bold leading-tight tabular-nums" style="color:var(--text-hi)">{{ kpis.newPlayersCount }}</p>
-          <p class="text-[11px]" style="color:var(--text-muted)" [title]="'admin.dashboard.kpiNewHint' | translate">{{ 'admin.dashboard.kpiNew' | translate }}</p>
+        <div class="rounded-lg py-2 px-1 bg-(--bg-inactive)" data-testid="kpi-new">
+          <p class="text-2xl font-bold leading-tight tabular-nums text-(--text-hi)">{{ kpis.newPlayersCount }}</p>
+          <p class="text-xs text-(--text-muted)" [title]="'admin.dashboard.kpiNewHint' | translate">{{ 'admin.dashboard.kpiNew' | translate }}</p>
         </div>
-        <div class="rounded-lg py-2 px-1" style="background:var(--bg-inactive)" data-testid="kpi-median">
-          <p class="text-2xl font-bold leading-tight tabular-nums" style="color:var(--color-violet)">
+        <div class="rounded-lg py-2 px-1 bg-(--bg-inactive)" data-testid="kpi-median">
+          <p class="text-2xl font-bold leading-tight tabular-nums text-(--color-violet)">
             {{ kpis.medianScore !== null ? (kpis.medianScore | number: '1.0-0') : '-' }}
           </p>
-          <p class="text-[11px]" style="color:var(--text-muted)">{{ 'admin.dashboard.kpiMedian' | translate }}</p>
+          <p class="text-xs text-(--text-muted)">{{ 'admin.dashboard.kpiMedian' | translate }}</p>
         </div>
       </div>
       <!-- Le détail, déplié d'office sur PC : en cours, abandons, part qui finit, comptes ; les arrivés ; habitués et nouveaux. -->
       <button type="button" (click)="detailsOpen.set(!detailsOpen())" [attr.aria-expanded]="detailsOpen()" aria-controls="kpi-more"
-        class="self-start min-h-11 text-xs hover:text-(--text-hi)" style="color:var(--text-muted)" data-testid="kpi-toggle">
+        class="self-start min-h-11 text-xs hover:text-(--text-hi) text-(--text-muted)" data-testid="kpi-toggle">
         {{ 'admin.dashboard.details' | translate }} <span aria-hidden="true">{{ detailsOpen() ? '▴' : '▾' }}</span>
       </button>
       @if (detailsOpen()) {
-        <div id="kpi-more" class="flex flex-col gap-2 text-xs" style="color:var(--text-muted)">
+        <div id="kpi-more" class="flex flex-col gap-2 text-xs text-(--text-muted)">
           <app-day-funnel [funnel]="funnel()!" />
           <div class="flex flex-col gap-1.5 pt-2" style="border-top:1px solid var(--border-medium)">
             <p class="kpi-row" data-testid="kpi-details">
@@ -79,7 +79,7 @@ import { DayKpis, sourceLabelKey } from '../../../domain/dashboard';
         </div>
       }
     } @else {
-      <p class="text-sm text-center" style="color:var(--text-muted)">{{ 'admin.dashboard.noChallengeForDay' | translate }}</p>
+      <p class="text-sm text-center text-(--text-muted)">{{ 'admin.dashboard.noChallengeForDay' | translate }}</p>
     }
   `,
   styles: `

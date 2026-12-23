@@ -14,7 +14,7 @@ import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block', 'data-testid': 'player-contributions' },
   template: `
-    <h3 class="text-sm font-semibold pb-1" style="color:var(--text-muted)">{{ 'admin.players.contributions.title' | translate }}</h3>
+    <h3 class="text-sm font-semibold pb-1 text-(--text-muted)">{{ 'admin.players.contributions.title' | translate }}</h3>
     @if (contributor(); as c) {
       <dl class="m-0 text-sm" data-testid="contributions-counts">
         @for (row of rows(); track row.key) {
@@ -26,13 +26,13 @@ import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../
         }
       </dl>
       @if (c.recent.length > 0) {
-        <h4 class="text-xs font-semibold pt-3 pb-1 m-0" style="color:var(--text-muted)">{{ 'admin.players.contributions.recent' | translate }}</h4>
+        <h4 class="text-xs font-semibold pt-3 pb-1 m-0 text-(--text-muted)">{{ 'admin.players.contributions.recent' | translate }}</h4>
         <ul class="flex flex-col text-sm" data-testid="contributions-recent">
           @for (p of shown(); track p.deezerTrackId + '|' + p.proposedAt) {
             <li class="flex items-start justify-between gap-3 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="contribution">
               <span class="min-w-0 flex flex-col">
-                <span class="wrap-anywhere" style="color:var(--text-hi)">{{ p.title }}</span>
-                <span class="text-xs wrap-anywhere" style="color:var(--text-muted)">{{ p.artist }}</span>
+                <span class="wrap-anywhere text-(--text-hi)">{{ p.title }}</span>
+                <span class="text-xs wrap-anywhere text-(--text-muted)">{{ p.artist }}</span>
               </span>
               <span class="shrink-0 text-right text-xs tabular-nums" [style.color]="p.outcome === 'added' ? 'var(--color-success)' : 'var(--text-muted)'"
                 data-testid="contribution-status">{{ p.proposedAt | date:'dd/MM/yy' }} · {{ 'admin.players.contributions.outcome.' + p.outcome | translate }}</span>
@@ -40,33 +40,33 @@ import { Contributor, GivenVote, Proposal, RECENT_PROPOSALS_SHOWN } from '../../
           }
         </ul>
         @if (c.recent.length > shownCount) {
-          <button type="button" class="text-sm underline min-h-11 px-1" style="color:var(--text-muted)" [attr.aria-expanded]="all()" (click)="all.set(!all())"
+          <button type="button" class="text-sm underline min-h-11 px-1 text-(--text-muted)" [attr.aria-expanded]="all()" (click)="all.set(!all())"
             data-testid="contributions-all">{{ (all() ? 'admin.players.contributions.fewer' : 'admin.players.contributions.all') | translate }}</button>
         }
       }
       @if (c.voted > 0) {
-        <h4 class="text-xs font-semibold pt-3 pb-1 m-0" style="color:var(--text-muted)" data-testid="contributions-voted">{{ 'admin.players.contributions.voted' | translate: { count: c.voted } }}</h4>
+        <h4 class="text-xs font-semibold pt-3 pb-1 m-0 text-(--text-muted)" data-testid="contributions-voted">{{ 'admin.players.contributions.voted' | translate: { count: c.voted } }}</h4>
         <ul class="flex flex-col text-sm" data-testid="contributions-votes">
           @for (v of shownVotes(); track v.deezerTrackId) {
             <li class="flex flex-col gap-1 py-2" style="border-top:1px solid var(--border-subtle)" data-testid="contribution-vote">
               <span class="min-w-0 flex flex-col">
-                <span class="wrap-anywhere" style="color:var(--text-hi)">{{ v.title }}</span>
-                <span class="text-xs wrap-anywhere" style="color:var(--text-muted)">{{ v.artist }}</span>
+                <span class="wrap-anywhere text-(--text-hi)">{{ v.title }}</span>
+                <span class="text-xs wrap-anywhere text-(--text-muted)">{{ v.artist }}</span>
               </span>
-              <span class="text-xs tabular-nums wrap-anywhere" style="color:var(--text-muted)" data-testid="contribution-vote-status">
+              <span class="text-xs tabular-nums wrap-anywhere text-(--text-muted)" data-testid="contribution-vote-status">
                 {{ 'admin.players.contributions.choice.' + v.choice | translate }} · {{ v.votedAt | date:'dd/MM/yy' }} · {{ 'admin.players.contributions.outcome.' + v.outcome | translate }}</span>
             </li>
           }
         </ul>
         @if (c.votes.length > shownCount) {
-          <button type="button" class="text-sm underline min-h-11 px-1" style="color:var(--text-muted)" [attr.aria-expanded]="allVotes()" (click)="allVotes.set(!allVotes())"
+          <button type="button" class="text-sm underline min-h-11 px-1 text-(--text-muted)" [attr.aria-expanded]="allVotes()" (click)="allVotes.set(!allVotes())"
             data-testid="contributions-all-votes">{{ (allVotes() ? 'admin.players.contributions.fewer' : 'admin.players.contributions.all') | translate }}</button>
         }
       }
     } @else if (status() === 'error') {
-      <p class="text-xs" style="color:var(--text-error)" role="alert" data-testid="contributions-error">{{ 'admin.players.contributions.error' | translate }}</p>
+      <p class="text-xs text-(--text-error)" role="alert" data-testid="contributions-error">{{ 'admin.players.contributions.error' | translate }}</p>
     } @else {
-      <p class="text-xs" style="color:var(--text-muted)" role="status">{{ 'admin.players.contributions.loading' | translate }}</p>
+      <p class="text-xs text-(--text-muted)" role="status">{{ 'admin.players.contributions.loading' | translate }}</p>
     }
   `,
 })

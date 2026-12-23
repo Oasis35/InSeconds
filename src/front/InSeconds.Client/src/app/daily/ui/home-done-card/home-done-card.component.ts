@@ -25,8 +25,8 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="@container rounded-(--radius-card) p-4 flex flex-col gap-2" data-testid="home-done" [class.tube-amber]="focus()"
-      [style.border]="focus() ? null : '1px solid var(--border-medium)'" style="background:var(--bg-surface)">
+    <section class="@container rounded-(--radius-card) p-4 flex flex-col gap-2 bg-(--bg-surface)" data-testid="home-done" [class.tube-amber]="focus()"
+      [style.border]="focus() ? null : '1px solid var(--border-medium)'">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-[13px] font-normal" style="font-family:var(--font-body);color:var(--text-muted)">{{ 'daily.result.yourScore' | translate }}</h2>
@@ -34,9 +34,9 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
             class="tabular-nums whitespace-nowrap @max-[19rem]:text-[2.15rem]!"
             style="font-family:var(--font-score);font-size:clamp(2.4rem, 12vw, 3rem);font-weight:900;line-height:0.95;letter-spacing:-0.02em;color:var(--text-hi)">{{ score() !== null ? (score() ?? 0 | appPoints) : '-' }}</p>
           @if (maxScore() || verdict()) {
-            <p class="flex flex-wrap items-baseline gap-x-1.5 mt-0.5 text-[13px] @max-[19rem]:flex-nowrap @max-[19rem]:whitespace-nowrap @max-[19rem]:text-xs" style="color:var(--text-muted)">
+            <p class="flex flex-wrap items-baseline gap-x-1.5 mt-0.5 text-[13px] @max-[19rem]:flex-nowrap @max-[19rem]:whitespace-nowrap @max-[19rem]:text-xs text-(--text-muted)">
               @if (verdict(); as word) {
-                <span class="text-[15px] @max-[19rem]:text-sm font-semibold" style="color:var(--text-hi)" data-testid="home-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
+                <span class="text-[15px] @max-[19rem]:text-sm font-semibold text-(--text-hi)" data-testid="home-verdict">{{ 'gameplay.result.verdict.' + word | translate }}</span>
               }
               @if (maxScore(); as max) {
                 <span class="tabular-nums" data-testid="home-score-max">{{ 'gameplay.result.outOf' | translate: { max: (max | appPoints) } }}</span>
@@ -45,7 +45,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
           }
         </div>
         <div class="text-right shrink-0">
-          <p class="text-[13px] @max-[19rem]:text-xs" style="color:var(--text-muted)">{{ 'daily.result.nextChallenge' | translate }}</p>
+          <p class="text-[13px] @max-[19rem]:text-xs text-(--text-muted)">{{ 'daily.result.nextChallenge' | translate }}</p>
           <p class="tabular-nums @max-[19rem]:text-[1.2rem]!" data-testid="countdown"
             style="font-family:var(--font-clock);font-size:1.35rem;font-weight:600;line-height:1.1;color:var(--core-cyan);text-shadow:0 0 2px rgb(var(--rgb-accent-2)),0 0 9px rgb(var(--rgb-accent-2) / 0.6)">{{ countdown() }}</p>
         </div>
@@ -61,7 +61,7 @@ import { StreakPillComponent } from '../streak-pill/streak-pill.component';
                 <span class="w-3 h-1.5 rounded-full" [style.background]="bar(row)" data-testid="track-bar" data-motion="score-bar"></span>
               }
             </span>
-            <span class="flex items-center gap-1 text-sm" style="color:var(--text-light)">
+            <span class="flex items-center gap-1 text-sm text-(--text-light)">
               {{ (detailOpen() ? 'daily.result.hideTracks' : 'daily.result.showTracks') | translate }}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 class="transition-transform" [class.rotate-180]="detailOpen()"><path d="M6 9l6 6 6-6" /></svg>

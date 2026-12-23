@@ -17,18 +17,18 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-1">
-      <p class="text-sm break-words" style="color:var(--text-light)" data-testid="track-detail-title">{{ track().title }}</p>
+      <p class="text-sm break-words text-(--text-light)" data-testid="track-detail-title">{{ track().title }}</p>
       <div class="flex flex-wrap items-center gap-2 mt-1">
         <app-pool-status [track]="track()" />
         @if (track().preview === 'available') {
-          <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-success)">
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-success)"></span> {{ 'admin.pool.ok' | translate }}
+          <span class="inline-flex items-center gap-1 text-xs font-medium text-(--color-success)">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 bg-(--color-success)"></span> {{ 'admin.pool.ok' | translate }}
           </span>
         } @else if (track().preview === 'missing') {
-          <span class="inline-flex items-center gap-1 text-xs font-medium" style="color:var(--color-fail)" data-testid="detail-preview-missing">
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
+          <span class="inline-flex items-center gap-1 text-xs font-medium text-(--color-fail)" data-testid="detail-preview-missing">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 bg-(--color-fail)"></span> {{ 'admin.pool.previewMissing' | translate }}
             @if (missingFor(); as days) {
-              <span class="font-normal" style="color:var(--text-muted)">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
+              <span class="font-normal text-(--text-muted)">{{ 'admin.pool.missingSince' | translate: { days } }}</span>
             }
           </span>
         }
@@ -38,23 +38,23 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
     <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
       @if (track().genres.length > 0) {
         <div class="col-span-2">
-          <dt class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.colGenre' | translate }}</dt>
+          <dt class="text-xs text-(--text-muted)">{{ 'admin.pool.colGenre' | translate }}</dt>
           <dd style="color:var(--text-hi)" data-testid="detail-genres">{{ track().genres.join(', ') }}</dd>
         </div>
       }
       @if (track().releaseYear !== null) {
         <div>
-          <dt class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.detail.year' | translate }}</dt>
-          <dd class="tabular-nums" style="color:var(--text-hi)">{{ track().releaseYear }}</dd>
+          <dt class="text-xs text-(--text-muted)">{{ 'admin.pool.detail.year' | translate }}</dt>
+          <dd class="tabular-nums text-(--text-hi)">{{ track().releaseYear }}</dd>
         </div>
       }
       @let rate = found();
       @if (rate !== null) {
         <div>
-          <dt class="text-xs" style="color:var(--text-muted)">{{ 'admin.pool.colFound' | translate }}</dt>
+          <dt class="text-xs text-(--text-muted)">{{ 'admin.pool.colFound' | translate }}</dt>
           <dd class="tabular-nums" [style.color]="small() ? 'var(--text-faint)' : rateColorOf(rate)" data-testid="detail-found-rate"
             [title]="'admin.pool.foundHint' | translate: { count: answers() }">{{ rate }} %
-            <span class="text-xs" style="color:var(--text-faint)" data-testid="detail-found-count">({{ 'admin.pool.answersCount' | translate: { count: answers() } }})</span></dd>
+            <span class="text-xs text-(--text-faint)" data-testid="detail-found-count">({{ 'admin.pool.answersCount' | translate: { count: answers() } }})</span></dd>
         </div>
       }
     </dl>
@@ -76,7 +76,7 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
           {{ 'admin.pool.replaceTitle' | translate }}
         </button>
         @if (track().inCurrentChallenge) {
-          <p id="detail-replace-hint" class="text-xs -mt-1" style="color:var(--text-muted)">{{ 'admin.pool.replaceTodayTitle' | translate }}</p>
+          <p id="detail-replace-hint" class="text-xs -mt-1 text-(--text-muted)">{{ 'admin.pool.replaceTodayTitle' | translate }}</p>
         }
       }
       @if (track().isUsed || track().isDisabled) {
@@ -85,7 +85,7 @@ import { PoolStatusComponent } from '../pool-status/pool-status.component';
           [disabled]="lockedToday || toggling()" aria-describedby="detail-toggle-hint">
           {{ (track().isDisabled ? 'admin.pool.enable' : 'admin.pool.disable') | translate }}
         </button>
-        <p id="detail-toggle-hint" class="text-xs -mt-1" style="color:var(--text-muted)">
+        <p id="detail-toggle-hint" class="text-xs -mt-1 text-(--text-muted)">
           {{ (lockedToday ? 'admin.pool.disableTodayTitle' : (track().isDisabled ? 'admin.pool.enableTitle' : 'admin.pool.disableTitle')) | translate }}
         </p>
       } @else {

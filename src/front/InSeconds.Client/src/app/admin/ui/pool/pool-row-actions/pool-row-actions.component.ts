@@ -37,8 +37,8 @@ import { PoolRowMenuComponent } from '../pool-row-menu/pool-row-menu.component';
     }
     @if (group() !== 'listen') {
       <button type="button" data-testid="edit-track" (click)="edit.emit(track())"
-        class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 inline-flex items-center justify-center rounded-(--radius-button) shrink-0 bg-transparent cursor-pointer"
-        style="color:var(--text-muted)" [style.border]="manageBorder()"
+        class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 inline-flex items-center justify-center rounded-(--radius-button) shrink-0 bg-transparent cursor-pointer text-(--text-muted)"
+        [style.border]="manageBorder()"
         [title]="'admin.pool.detail.edit' | translate" [attr.aria-label]="'admin.pool.detail.edit' | translate">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -46,8 +46,8 @@ import { PoolRowMenuComponent } from '../pool-row-menu/pool-row-menu.component';
       </button>
       @if (deletable()) {
         <button type="button" data-testid="delete-track" (click)="delete.emit(track())"
-          class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 inline-flex items-center justify-center rounded-(--radius-button) shrink-0 bg-transparent cursor-pointer"
-          style="color:var(--text-muted)" [style.border]="manageBorder()"
+          class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 inline-flex items-center justify-center rounded-(--radius-button) shrink-0 bg-transparent cursor-pointer text-(--text-muted)"
+          [style.border]="manageBorder()"
           [title]="'admin.pool.detail.delete' | translate" [attr.aria-label]="'admin.pool.detail.delete' | translate">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M6 6l1 14h10l1-14" />
@@ -59,8 +59,8 @@ import { PoolRowMenuComponent } from '../pool-row-menu/pool-row-menu.component';
           <!-- Le title est porté par un span : un bouton désactivé n'affiche pas son tooltip partout. -->
           <span [title]="toggleTitle() | translate">
             <button type="button" data-testid="toggle-disabled-track" (click)="toggleDisabled.emit(track())" [disabled]="lockedToday() || toggling()"
-              class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 inline-flex items-center justify-center rounded-(--radius-button) shrink-0 bg-transparent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              style="color:var(--text-muted)" [style.border]="manageBorder()"
+              class="min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 inline-flex items-center justify-center rounded-(--radius-button) shrink-0 bg-transparent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-(--text-muted)"
+              [style.border]="manageBorder()"
               [attr.aria-label]="(track().isDisabled ? 'admin.pool.enable' : 'admin.pool.disable') | translate">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />

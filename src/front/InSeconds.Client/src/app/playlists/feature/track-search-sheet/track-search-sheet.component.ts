@@ -51,15 +51,15 @@ type SearchState = 'loading' | 'done' | 'failed';
       </form>
 
       @if (error(); as key) {
-        <p class="mt-2 text-sm" style="color:var(--text-error)" role="alert" data-testid="lost-error">{{ key | translate }}</p>
+        <p class="mt-2 text-sm text-(--text-error)" role="alert" data-testid="lost-error">{{ key | translate }}</p>
       }
       @switch (state()) {
         @case ('loading') {
-          <p class="mt-3 text-sm" style="color:var(--text-muted)">{{ 'playlists.lost.searching' | translate }}</p>
+          <p class="mt-3 text-sm text-(--text-muted)">{{ 'playlists.lost.searching' | translate }}</p>
         }
         @case ('done') {
           @if (hits().length === 0) {
-            <p class="mt-3 text-sm" style="color:var(--text-muted)" data-testid="lost-empty">{{ 'playlists.lost.empty' | translate }}</p>
+            <p class="mt-3 text-sm text-(--text-muted)" data-testid="lost-empty">{{ 'playlists.lost.empty' | translate }}</p>
           } @else {
             <ul class="mt-2">
               @for (hit of hits(); track hit.deezerTrackId) {
@@ -67,8 +67,8 @@ type SearchState = 'loading' | 'done' | 'failed';
                   <app-preview-play-button [playing]="player.playingKey() === key(hit)" data-testid="lost-listen"
                                            [label]="(player.playingKey() === key(hit) ? 'playlists.lost.pause' : 'playlists.lost.listen') | translate" (toggled)="listen(hit)" />
                   <span class="min-w-0 flex-1 text-left">
-                    <span class="block truncate text-[15px]" style="color:var(--text-hi)">{{ hit.title }}</span>
-                    <span class="block truncate text-sm" style="color:var(--text-muted)">{{ hit.artist }}</span>
+                    <span class="block truncate text-[15px] text-(--text-hi)">{{ hit.title }}</span>
+                    <span class="block truncate text-sm text-(--text-muted)">{{ hit.artist }}</span>
                   </span>
                   <button appButton type="button" variant="neutral" [disabled]="adding() !== null" data-testid="lost-add" (click)="add(hit)">
                     {{ (adding() === hit.deezerTrackId ? 'playlists.lost.adding' : 'playlists.lost.add') | translate }}

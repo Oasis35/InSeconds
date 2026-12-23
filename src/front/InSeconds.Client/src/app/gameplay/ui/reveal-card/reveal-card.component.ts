@@ -28,10 +28,10 @@ import { MembraneComponent } from '../membrane/membrane.component';
             </app-membrane>
           }
           <p class="m-0 min-w-0 flex-1 leading-tight line-clamp-4" [attr.title]="result().correctArtist + ' - ' + result().correctTitle" data-testid="reveal-answer">
-            <span class="block text-xl font-bold" style="color:var(--text-hi)">
+            <span class="block text-xl font-bold text-(--text-hi)">
               <span class="inline-block w-[1em] mr-2 text-center text-sm align-middle" aria-hidden="true" [style.color]="result().artistCorrect ? 'var(--color-success)' : 'var(--color-fail)'">{{ result().artistCorrect ? '✓' : '✕' }}</span>{{ result().correctArtist }}<span class="sr-only"> ({{ (result().artistCorrect ? 'gameplay.reveal.found' : 'gameplay.reveal.missed') | translate }})</span>
             </span>
-            <span class="block text-base font-semibold mt-0.5" style="color:var(--text-light)">
+            <span class="block text-base font-semibold mt-0.5 text-(--text-light)">
               <span class="inline-block w-[1em] mr-2 text-center text-sm align-middle" aria-hidden="true" [style.color]="result().titleCorrect ? 'var(--color-success)' : 'var(--color-fail)'">{{ result().titleCorrect ? '✓' : '✕' }}</span>{{ result().correctTitle }}<span class="sr-only"> ({{ (result().titleCorrect ? 'gameplay.reveal.found' : 'gameplay.reveal.missed') | translate }})</span>
             </span>
           </p>

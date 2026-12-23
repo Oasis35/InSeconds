@@ -41,7 +41,7 @@ import { PreviewFilter, StatusFilter } from '../../../domain/pool-filters';
         <button type="button" (click)="sortHardest.emit()" [attr.aria-pressed]="hardestFirst()" data-testid="sort-hardest"
           class="text-xs px-2.5 py-1 min-h-11 lg:min-h-8 rounded-(--radius-button) transition-colors hover:text-(--text-hi)"
           style="color:var(--text-light);border:1px solid var(--border-neutral)">
-          {{ 'admin.pool.hardestFirst' | translate }}@if (hardestFirst()) { <span class="text-[10px]" aria-hidden="true">▲</span> }
+          {{ 'admin.pool.hardestFirst' | translate }}@if (hardestFirst()) { <span class="text-xs" aria-hidden="true">▲</span> }
         </button>
         </div>
       <div class="flex items-center gap-2 shrink-0">
