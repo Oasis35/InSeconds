@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { yesterdayUtc } from '../../../core/game-day/game-day';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { DailyApi } from '../../data-access/daily.api';
@@ -23,16 +23,17 @@ import { YesterdayCardComponent } from '../../ui/yesterday-card/yesterday-card.c
     }
   `,
 })
-export class YesterdayEntryComponent {
+export class YesterdayEntryComponent implements OnInit {
   protected readonly language = inject(LanguageService);
   private readonly api = inject(DailyApi);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly day = signal<Yesterday | null>(null);
 
   /** Le jour lu : une app restée ouverte après minuit UTC relit la nouvelle veille au retour sur l'onglet. */
   private asked = '';
 
-  constructor() {
-    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.refresh();
+  ngOnInit(): void {
+    if (this.browser) void this.refresh();
   }
 
   protected async refresh(): Promise<void> {
