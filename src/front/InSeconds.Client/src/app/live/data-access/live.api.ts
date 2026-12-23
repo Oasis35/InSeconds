@@ -19,10 +19,10 @@ export type LiveOutcome =
 export class LiveApi {
   private readonly client = inject(LiveClient);
 
-  /** Le bouton de l'accueil peut-il s'afficher ? Une panne le laisse caché. */
+  /** Le bouton de l'accueil peut-il s'afficher ? Une coupure passagère est retentée, une panne qui dure le laisse caché. */
   async isOpen(): Promise<boolean> {
     try {
-      return (await firstValueFrom(this.client.getLiveAccess())).open;
+      return (await firstValueFrom(this.client.getLiveAccess().pipe(retrySubmission()))).open;
     } catch {
       return false;
     }

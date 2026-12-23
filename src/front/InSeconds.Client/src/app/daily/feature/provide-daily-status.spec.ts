@@ -10,7 +10,9 @@ describe('provideDailyStatus', () => {
     TestBed.configureTestingModule({ providers: [provideDailyStatus()] });
     const [entry] = TestBed.inject(HOME_MODE_ENTRIES);
 
-    expect(entry.order).toBe(Math.max(...Object.values(HOME_ENTRY_ORDER)));
+    // Le bouton du live, en test, n'est pas une rubrique : il passe après.
+    const { live: _live, ...rubrics } = HOME_ENTRY_ORDER;
+    expect(entry.order).toBe(Math.max(...Object.values(rubrics)));
     expect(await entry.load()).toBe(YesterdayEntryComponent);
   });
 
