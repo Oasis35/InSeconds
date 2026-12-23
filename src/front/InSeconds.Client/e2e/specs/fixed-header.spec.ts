@@ -9,7 +9,7 @@ test.describe('Fond et en-tête fixes', () => {
   });
 
   for (const path of ['/', '/how-it-works', '/history/daily/latest']) {
-    test(`${path} : le logo et le fond restent en place au défilement @webkit`, async ({ page }) => {
+    test(`${path} : le logo et le fond restent en place au défilement`, { tag: '@webkit' }, async ({ page }) => {
       await page.goto(path);
       const brand = page.locator('app-brand');
       await expect(brand).toBeVisible();
@@ -28,7 +28,7 @@ test.describe('Fond et en-tête fixes', () => {
     });
   }
 
-  test('une page de texte sans en-tête garde aussi son fond en place @webkit', async ({ page }) => {
+  test('une page de texte sans en-tête garde aussi son fond en place', { tag: '@webkit' }, async ({ page }) => {
     await page.goto('/legal');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 

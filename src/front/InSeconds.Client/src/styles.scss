@@ -121,9 +121,10 @@
 html {
   touch-action: manipulation;
 }
-/* L'en-tête collant (`ui/brand`) : ce que le navigateur amène à l'écran (focus au clavier, champ touché) s'arrête dessous, jamais derrière. */
+/* L'en-tête collant (`ui/brand`) : ce que le navigateur amène à l'écran (focus au clavier, champ touché) s'arrête dessous, jamais derrière,
+   même quand les accès de droite passent sur deux lignes (admin et contributeur). */
 html:has(app-brand) {
-  scroll-padding-top: calc(var(--env-banner-h) + 4rem);
+  scroll-padding-top: calc(var(--env-banner-h) + 6.5rem);
 }
 
 body {
@@ -147,6 +148,8 @@ h1, h2, h3, .font-display {
 .screen-enter {
   animation: fade-in 0.25s ease-out backwards;
 }
+/* La page entière porte aussi le décor fixe : elle apparaît sans glisser. */
+.da-bg.screen-enter { animation-name: gel-fade; }
 
 @keyframes slide-up {
   from { opacity: 0; transform: translateY(12px); }

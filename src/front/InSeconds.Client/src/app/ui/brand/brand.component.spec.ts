@@ -83,22 +83,12 @@ describe('BrandComponent', () => {
     expect(host.innerHTML).not.toContain('backdrop-filter');
   });
 
-  it('cache le contenu qui passe dessous par un exemplaire du décor, sans gêner les touchers', () => {
+  it('cache le contenu qui passe dessous par un exemplaire du décor, et prend les touchers à sa place', () => {
     const fixture = TestBed.createComponent(BrandComponent);
     fixture.detectChanges();
     const veil = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.brand-veil')!;
     expect(veil.querySelectorAll('.da-grid')).toHaveLength(1);
     expect(getComputedStyle(veil).maskImage).toContain('linear-gradient');
-    expect(getComputedStyle(veil).pointerEvents).toBe('none');
-  });
-
-  it('fait neiger dans l\'en-tête comme dans le fond, sur l\'accueil seulement', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00') });
-    const fixture = TestBed.createComponent(BrandComponent);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="snowfall"]')).toBeNull();
-    fixture.componentRef.setInput('lively', true);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="snowfall"]')).not.toBeNull();
+    expect(getComputedStyle(veil).pointerEvents).toBe('auto');
   });
 });

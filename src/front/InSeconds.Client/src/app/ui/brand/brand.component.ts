@@ -24,9 +24,10 @@ import { SparkleBurstComponent } from '../new-year/sparkle-burst.component';
   styles: `
     /* 8 px : le haut des pages (« pt-2 »), pour que la barre ne bouge pas quand le défilement commence. */
     :host { top: calc(var(--env-banner-h) + 8px); }
-    /* Couvre la barre et la marge des pages (« px-5 », « pt-2 »), puis se fond en 6 px. Un masque, et pas « overflow » : lui seul découpe le décor, qui est fixe. */
+    /* Couvre la barre et la marge des pages (« px-5 », « pt-2 »), puis se fond en 6 px. Un masque, et pas « overflow » : lui seul découpe le décor, qui est fixe.
+       Il prend les touchers : on n'active pas un lien caché dessous. */
     .brand-veil {
-      position: absolute; inset: -8px -20px -6px; z-index: -1; pointer-events: none;
+      position: absolute; inset: -8px -20px -6px; z-index: -1;
       -webkit-mask-image: linear-gradient(#000 calc(100% - 6px), transparent);
       mask-image: linear-gradient(#000 calc(100% - 6px), transparent);
     }
