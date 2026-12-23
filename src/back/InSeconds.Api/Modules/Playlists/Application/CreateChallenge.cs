@@ -134,7 +134,7 @@ public static class ChallengeCreationFlow
     /// <summary>Tire les morceaux (les jamais tirés par ce créateur d'abord, puis les moins récents), ajoute le défi et rend ce que son créateur voit.</summary>
     public static async Task<PlaylistChallengeResponse> CreateAsync(
         ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time,
-        ILogger<Challenge> logger, CancellationToken ct, IPlaylistSourceStore? sources = null)
+        ILogger<Challenge> logger, ITrackReleaseYears years, CancellationToken ct, IPlaylistSourceStore? sources = null)
     {
         var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
         var lastDrawn = creation.LastDrawn ?? new Dictionary<long, DateTimeOffset>();
@@ -151,6 +151,8 @@ public static class ChallengeCreationFlow
             await NewCodeAsync(store, ct), creation.PlayerId, playlist.PlaylistId, title, playlist.CoverUrl, seed, tracks, time.GetUtcNow(), playlist.Origin?.Reference, creation.HandMade,
             playableTracks: playlist.Tracks.Count, announcedTracks: creation.HandMade ? null : playlist.AnnouncedTrackCount);
         store.Add(challenge);
+        // La décennie des indices : cherchée en arrière-plan, pour ces seuls morceaux figés, avant que quelqu'un n'ouvre le lien.
+        await years.QueueAsync([.. tracks.Select(t => t.DeezerTrackId)], ct);
         // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une faite à la main).
         // Une conversion partielle ne donne pas ses compteurs : absents, ils font reconvertir la playlist à la prochaine vérification (piège 16).
         if (sources is not null && !creation.HandMade)
@@ -206,8 +208,8 @@ public static class CreatePlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static Task<PlaylistChallengeResponse> Post(
         CreatePlaylistChallenge request, [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules,
-        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, CancellationToken ct) =>
-        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
+        IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, ITrackReleaseYears years, CancellationToken ct) =>
+        ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, ct, sources);
 }
 
 public static class RedrawPlaylistChallengeEndpoint
@@ -248,9 +250,9 @@ public static class RedrawPlaylistChallengeEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static async Task<PlaylistChallengeResponse> Post(
         [NotBody] ChallengeCreation creation, IChallengeStore store, ISeededShuffle shuffle, PlaylistsRules rules, IReservedNames reservedNames,
-        TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, PlaylistRefreshBacklog backlog, IMessageBus bus, CancellationToken ct)
+        TimeProvider time, ILogger<Challenge> logger, IPlaylistSourceStore sources, PlaylistRefreshBacklog backlog, IMessageBus bus, ITrackReleaseYears years, CancellationToken ct)
     {
-        var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct, sources);
+        var response = await ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, ct, sources);
         // Le tirage est accepté : la vérification de la playlist (une seule, si la dernière date de plus de RefreshAfter) part à côté, et réchauffe son cache.
         if (!creation.HandMade && ((PlaylistReading.Found)creation.Reading!).Playlist is { } playlist)
         {

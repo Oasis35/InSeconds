@@ -36,6 +36,8 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         _player = await _game.NewPlayerAsync();
         _creator = await _game.NewPlayerAsync("Alice");
         _code = await AddChallengeAsync(_creator.Id);
+        // Années « inconnues » déjà notées : rien n'est cherché en arrière-plan, les indices ne changent pas en cours de test.
+        await _game.Api.ExecuteAsync("INSERT INTO catalogue.track_release_years (deezer_track_id, created_at) SELECT id, now() FROM generate_series(1, 5) AS id");
     }
 
     public ValueTask DisposeAsync() => _game.DisposeAsync();
@@ -696,6 +698,32 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
         Assert.Equal((1, 1), (first.HintsRemaining, again.HintsRemaining));
         Assert.Equal(first.Facts, again.Facts);
         Assert.DoesNotContain(first.Facts, f => f.Value.Contains("Artiste", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Indice_NiveauUn_DonneLaDecennie_QuandLAnneeEstConnue_AussiALaReprise()
+    {
+        await _game.Api.ExecuteAsync("UPDATE catalogue.track_release_years SET deezer_year = 1994 WHERE deezer_track_id = 1");
+        var start = await StartAsync();
+        await ListenAsync(start.SessionId, 1, 1m);
+
+        var hint = (await (await HintAsync(start.SessionId, 1)).Content.ReadFromJsonAsync<PlaylistHintResponse>(Ct))!;
+        var resumed = await StartAsync();
+
+        Assert.Equal([new PlaylistHintFact("decade", "1990")], hint.Facts);
+        Assert.Equal([new PlaylistHintFact("decade", "1990")], resumed.CurrentTrack!.Hint!.Facts);
+    }
+
+    [Fact]
+    public async Task Demarrage_ChercheLesAnneesQuiManquent()
+    {
+        await _game.Api.ExecuteAsync("DELETE FROM catalogue.track_release_years");
+
+        await StartAsync();
+
+        await Waiting.UntilAsync(
+            async () => await _game.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.track_release_years WHERE deezer_year = 2015") == 5,
+            "Les années du défi n'ont pas été cherchées.", Ct);
     }
 
     [Fact]

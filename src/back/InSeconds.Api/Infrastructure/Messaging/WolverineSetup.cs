@@ -66,6 +66,9 @@ public static class WolverineSetup
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.FindClipsInBackground>().Sequential();
         // La recherche d'une version jouable appelle Deezer (même quota, piège 16) : jamais deux messages à la fois.
         opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveSubstitutions>().Sequential();
+        // L'année des morceaux de playlist : Deezer (même quota) puis MusicBrainz (une requête par seconde), un message à la fois chacun.
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveDeezerYears>().Sequential();
+        opts.LocalQueueFor<InSeconds.Api.Modules.Catalogue.Application.ResolveMusicBrainzYears>().Sequential();
 
         opts.CodeGeneration.TypeLoadMode = TypeLoadModeFor(environment);
         // En test, rien n'est écrit dans Internal/Generated : seuls les handlers propres aux tests y sont compilés.

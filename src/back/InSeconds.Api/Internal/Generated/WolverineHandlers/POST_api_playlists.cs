@@ -76,6 +76,8 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = messageContext;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var inSecondsDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Infrastructure.Persistence.InSecondsDbContext>(serviceScope.ServiceProvider);
+            var efReleaseYearStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfReleaseYearStore(inSecondsDbContext);
+            var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, ((Wolverine.IMessageBus)messageContext), _timeProvider);
             var efPlaylistSourceStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistSourceStore(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playableVersionFinder = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPlayableVersionFinder>(serviceScope.ServiceProvider);
@@ -126,7 +128,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint.Post(request, challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, httpContext.RequestAborted).ConfigureAwait(false);
+                var playlistChallengeResponse_response = await InSeconds.Api.Modules.Playlists.Application.CreatePlaylistChallengeEndpoint.Post(request, challengeCreation, efChallengeStore, _seededShuffle, _playlistsRules, _reservedNames, _timeProvider, _loggerOfChallenge, efPlaylistSourceStore, trackReleaseYears, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

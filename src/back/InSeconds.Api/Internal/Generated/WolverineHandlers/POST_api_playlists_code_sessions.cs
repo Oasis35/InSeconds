@@ -65,8 +65,10 @@ namespace Internal.Generated.WolverineHandlers
             var efPlaylistPlayQueries = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaylistPlayQueries(inSecondsDbContext);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var playableVersionFinder = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IPlayableVersionFinder>(serviceScope.ServiceProvider);
+            var efReleaseYearStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfReleaseYearStore(inSecondsDbContext);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
             var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
+            var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, ((Wolverine.IMessageBus)messageContext), _timeProvider);
             var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, ((Wolverine.IMessageBus)messageContext), _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efPlaySessionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaySessionStore(inSecondsDbContext);
@@ -94,7 +96,7 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var startPlayContext = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.LoadAsync(code, claimsCurrentPlayer, efChallengeStore, efPlaySessionStore, playlistSource, efPoolAdditionStore, trackSubstitutions, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var startPlayContext = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.LoadAsync(code, claimsCurrentPlayer, efChallengeStore, efPlaySessionStore, playlistSource, efPoolAdditionStore, trackSubstitutions, trackReleaseYears, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
                 var problemDetails1 = InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Validate(startPlayContext);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
@@ -105,7 +107,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var startPlaylistSessionResponse_response = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Post(startPlayContext, efPlaySessionStore, efPlaylistPlayQueries, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var startPlaylistSessionResponse_response = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Post(startPlayContext, efPlaySessionStore, efPlaylistPlayQueries, trackReleaseYears, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

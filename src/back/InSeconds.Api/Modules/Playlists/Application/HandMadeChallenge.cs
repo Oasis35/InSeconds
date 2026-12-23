@@ -96,14 +96,14 @@ public static class CreateHandMadePlaylistEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static Task<PlaylistChallengeResponse> Post(
         CreateHandMadePlaylist request, [NotBody] ChallengeCreation creation, IChallengeStore store, IPoolAdditionStore additions, ISeededShuffle shuffle,
-        PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, CancellationToken ct)
+        PlaylistsRules rules, IReservedNames reservedNames, TimeProvider time, ILogger<Challenge> logger, ITrackReleaseYears years, CancellationToken ct)
     {
         // Tous les morceaux choisis forment le pool de cette playlist : le tirage en prend cinq, « Tirer 5 autres » reprend dans le même pool.
         var playlist = ((PlaylistReading.Found)creation.Reading!).Playlist;
         var now = time.GetUtcNow();
         foreach (var track in playlist.Tracks)
             additions.Add(PoolAddition.Create(creation.PlayerId, playlist.PlaylistId, PoolAddition.KeyOf(track.Artist, track.Title), track, now));
-        return ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, ct);
+        return ChallengeCreationFlow.CreateAsync(creation, store, shuffle, rules, reservedNames, time, logger, years, ct);
     }
 }
 

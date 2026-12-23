@@ -16,7 +16,7 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223093608_AddTrackOriginalYear";
+    public override string LastMigrationId => "20261223100241_AddTrackReleaseYears";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -868,6 +868,39 @@ partial class InSecondsDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_tracks_preview_status", "preview_status IN (0, 1, 2)");
                     });
+            });
+
+        modelBuilder.Entity("InSeconds.Api.Modules.Catalogue.Domain.TrackReleaseYear", b =>
+            {
+                b.Property<long>("DeezerTrackId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("deezer_track_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<short?>("DeezerYear")
+                    .HasColumnType("smallint")
+                    .HasColumnName("deezer_year");
+
+                b.Property<string>("Isrc")
+                    .HasMaxLength(12)
+                    .HasColumnType("character varying(12)")
+                    .HasColumnName("isrc");
+
+                b.Property<DateTimeOffset?>("MusicBrainzCheckedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("music_brainz_checked_at");
+
+                b.Property<short?>("MusicBrainzYear")
+                    .HasColumnType("smallint")
+                    .HasColumnName("music_brainz_year");
+
+                b.HasKey("DeezerTrackId")
+                    .HasName("pk_track_release_years");
+
+                b.ToTable("track_release_years", "catalogue");
             });
 
         modelBuilder.Entity("InSeconds.Api.Modules.Daily.Domain.ChallengeTrack", b =>
