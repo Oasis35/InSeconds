@@ -6,7 +6,6 @@ import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { BrandComponent } from '../../../ui/brand/brand.component';
 import { ButtonComponent } from '../../../ui/button/button.component';
-import { PasteFieldComponent } from '../../../ui/paste-field/paste-field.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
 import { ChallengeShare } from '../../data-access/challenge-share';
 import { CreateOutcome, PlaylistsApi } from '../../data-access/playlists.api';
@@ -32,7 +31,7 @@ const REFRESH_RELOAD_MS = 4000;
 
 @Component({
   selector: 'app-new-challenge-page',
-  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PasteFieldComponent, PlaylistCoverComponent, PrepareProgressComponent, ComposePlaylistComponent, MyPlaylistsComponent],
+  imports: [TranslatePipe, RouterLink, DecorBackgroundComponent, BrandComponent, ButtonComponent, PlaylistCoverComponent, PrepareProgressComponent, ComposePlaylistComponent, MyPlaylistsComponent],
   providers: [ChallengeShare, PlaylistLauncher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-challenge.page.html',

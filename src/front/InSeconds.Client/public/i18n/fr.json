@@ -243,11 +243,6 @@
     "newYear": {
       "greeting": "Bonne année"
     },
-    "pasteField": {
-      "paste": "Coller",
-      "clearShort": "✕",
-      "clear": "Vider le champ"
-    },
     "sound": {
       "label": "Bruitages",
       "hintTitle": "Bruitages",
@@ -2258,13 +2253,11 @@
       "label": "Blind test maison",
       "titleMine": "Tes playlists",
       "add": "Ajouter",
-      "paste": "Coller un lien",
       "fresh": "+{{ count }} nouveaux",
       "cancel": "Annuler",
       "title": "Ta playlist en défi",
-      "bodyBefore": "Colle un lien Deezer ou Spotify : 5 morceaux à reconnaître en",
-      "bodyAfter": ", avec tes amis.",
-      "all": "Voir tout ({{count}})"
+      "emptyBody": "Ajoute ta première playlist et défie tes amis",
+      "all": "Toutes les playlists ({{count}})"
     },
     "create": {
       "title": "Ta playlist en défi",
@@ -2721,7 +2714,11 @@
     },
     "home": {
       "groups": "Tes groupes",
-      "seeRankingToday": "Classement du jour",
+      "seeRankingToday": "Tout le classement",
+      "invite": "Inviter",
+      "playedOne": "{{ a }} a joué",
+      "playedTwo": "{{ a }} et {{ b }} ont joué",
+      "playedMany": "{{ a }}, {{ b }} et {{ count }} autres ont joué",
       "seeGroup": "Voir le groupe",
       "newGroup": "Créer un nouveau groupe",
       "alone": "Tu es seul dans ce groupe. Invite tes amis ci-dessous.",

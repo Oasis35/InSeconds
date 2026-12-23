@@ -4,8 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from '../../../ui/button/button.component';
 
 /**
- * La tuile « crée un compte » d'un invité : un titre et une phrase que le mode donne (ce que le compte lui garde), « Créer un compte » et
- * « J'ai déjà un compte ». L'icône se pose dans l'emplacement `tileIcon`. Une croix la ferme (`dismissible`) ; le mode décide quand elle
+ * La tuile « crée un compte » d'un invité, sans cadre : un titre au « // » et une phrase que le mode donne (ce que le compte lui garde), « Créer un compte » et
+ * « J'ai déjà un compte ». Une croix la ferme (`dismissible`) ; le mode décide quand elle
  * revient. `kind` n'est que l'étiquette posée sur la tuile (`data-kind`).
  */
 @Component({
@@ -14,22 +14,20 @@ import { ButtonComponent } from '../../../ui/button/button.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="relative rounded-(--radius-card) p-5 flex flex-col gap-3" data-testid="guest-tile" [attr.data-kind]="kind()"
-      style="background:var(--bg-surface);border:1px solid var(--border-medium)">
-      <div class="flex items-start gap-3" [class.pr-9]="dismissible()">
-        <span class="shrink-0 mt-0.5 text-xl"><ng-content select="[tileIcon]" /></span>
-        <div class="min-w-0 flex flex-col gap-1">
-          <h2 class="text-base font-semibold" style="font-family:var(--font-body);color:var(--text-hi)">{{ title() }}</h2>
-          <p class="text-[13px] leading-snug text-(--text-muted)">{{ body() }}</p>
-        </div>
+    <section class="relative flex flex-col gap-3" data-testid="guest-tile" [attr.data-kind]="kind()">
+      <div class="flex flex-col gap-2" [class.pr-9]="dismissible()">
+        <h2 class="slash-title font-(--font-display) text-[17px] font-extrabold text-(--text-hi)">{{ title() }}</h2>
+        <p class="text-[15px] leading-snug text-(--text-muted)">{{ body() }}</p>
       </div>
       @if (dismissible()) {
         <button type="button" (click)="dismissed.emit()" [attr.aria-label]="'account.guestTile.dismiss' | translate" data-testid="guest-tile-dismiss"
-          class="absolute top-1 right-1 w-11 h-11 flex items-center justify-center text-sm touch-manipulation text-(--text-muted)">✕</button>
+          class="absolute -top-2.5 -right-2 w-11 h-11 flex items-center justify-center text-sm touch-manipulation text-(--text-muted)">✕</button>
       }
-      <a appButton variant="neutral" [block]="true" routerLink="/account/login" data-testid="guest-tile-create">{{ 'account.guestTile.create' | translate }}</a>
-      <a routerLink="/account/login" class="self-center min-h-11 flex items-center text-[13px] underline underline-offset-2 text-(--text-light)"
-        data-testid="guest-tile-login">{{ 'account.guestTile.haveAccount' | translate }}</a>
+      <div class="flex flex-wrap items-center gap-x-4">
+        <a appButton variant="neutral" routerLink="/account/login" data-testid="guest-tile-create">{{ 'account.guestTile.create' | translate }}</a>
+        <a routerLink="/account/login" class="min-h-11 flex items-center text-sm underline underline-offset-2 text-(--text-light)"
+          data-testid="guest-tile-login">{{ 'account.guestTile.haveAccount' | translate }}</a>
+      </div>
     </section>
   `,
 })

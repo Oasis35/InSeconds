@@ -8,7 +8,7 @@ import { pluralKey } from '../../domain/streak';
 
 /**
  * Le bilan de la semaine passée du joueur, sept barres (lundi au dimanche) et ses chiffres :
- * - `compact` (accueil du lundi) : « La semaine dernière », la moyenne en grand, « 4 jours sur 7 · mardi : 3 120 », un lien « Voir le détail »
+ * - `compact` (accueil du lundi, sans cadre, titre au « // ») : « La semaine dernière », la moyenne en grand, « 4 jours sur 7 · mardi : 3 120 », un lien « Voir le détail »
  *   vers l'historique et une croix pour la fermer ;
  * - `full` (historique) : « Ta semaine » avec ses dates, jours joués, moyenne, meilleur jour, et le meilleur morceau (celui qui a rapporté le
  *   plus de points).
@@ -20,11 +20,12 @@ import { pluralKey } from '../../domain/streak';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="flex flex-col gap-3 p-4" [attr.data-testid]="compact() ? 'week-review-compact' : 'week-review-card'"
-      style="background:var(--bg-surface);border:1px solid var(--border-medium);border-radius:var(--radius-card)">
+    <section class="flex flex-col gap-3" [attr.data-testid]="compact() ? 'week-review-compact' : 'week-review-card'" [class.p-4]="!compact()"
+      [style.background]="compact() ? null : 'var(--bg-surface)'" [style.border]="compact() ? null : '1px solid var(--border-medium)'"
+      [style.border-radius]="compact() ? null : 'var(--radius-card)'" [style.backdrop-filter]="compact() ? null : 'var(--blur-tile)'">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold" style="font-family:var(--font-display);color:var(--text-hi)">
+          <h2 class="text-base font-semibold" style="font-family:var(--font-display);color:var(--text-hi)" [class.slash-title]="compact()">
             {{ (compact() ? 'daily.weekReview.title' : 'daily.weekReview.cardTitle') | translate }}
           </h2>
           @if (!compact()) {

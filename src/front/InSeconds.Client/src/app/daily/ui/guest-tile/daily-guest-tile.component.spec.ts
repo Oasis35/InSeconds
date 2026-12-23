@@ -23,7 +23,6 @@ describe('DailyGuestTileComponent', () => {
     expect(el.textContent).toContain(`daily.guestTile.${kind}.body`);
     expect(el.querySelector('[data-testid="guest-tile-create"]')?.getAttribute('href')).toBe('/account/login');
     expect(el.querySelector('[data-testid="guest-tile-login"]')?.getAttribute('href')).toBe('/account/login');
-    expect(el.querySelector('app-streak-icon')).not.toBeNull();
     (el.querySelector('[data-testid="guest-tile-dismiss"]') as HTMLButtonElement).click();
     expect(dismissed).toHaveBeenCalledTimes(1);
   });

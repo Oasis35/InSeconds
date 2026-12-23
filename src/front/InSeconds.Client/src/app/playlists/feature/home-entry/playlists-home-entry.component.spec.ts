@@ -27,8 +27,6 @@ describe('PlaylistsHomeEntryComponent', () => {
   afterEach(() => {
     localStorage.removeItem(GROUP_ALERT_COLLAPSED_KEY);
     localStorage.removeItem(GROUP_SEEN_KEY);
-    // Le presse-papiers simulé par un test ne doit pas gêner les suivants (ni les specs du service de copie).
-    Reflect.deleteProperty(window.navigator, 'clipboard');
   });
 
   let api: FakePlaylistsApi;
@@ -74,22 +72,22 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-recent"]')).not.toBeNull();
   });
 
-  it('montre la tuile à un testeur, avec « Coller un lien » qui ouvre le champ, et le lien vers la composition à la main', async () => {
+  it('montre la tuile à un testeur, avec des ronds « + » qui ouvrent le champ, sous lequel est la composition à la main', async () => {
     const { el, fixture, settle } = render(['players.tester']);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
+    expect(el.querySelectorAll('[data-testid="playlists-tile-slot"]')).toHaveLength(4);
+    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')!.click();
+    await settle();
+    expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-submit"]')).toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-recent"]')).toBeNull();
     expect(el.querySelector('[data-testid="playlists-tile-compose"]')?.getAttribute('href')).toBe('/playlists/new');
     // Le lien d'une composition à la main dit à l'écran de l'ouvrir d'emblée.
     const compose = fixture.debugElement.query(By.css('[data-testid="playlists-tile-compose"]')).injector.get(RouterLink);
     expect(compose.state).toEqual({ compose: true });
-    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-paste"]')!.click();
-    await settle();
-    expect(el.querySelector('[data-testid="playlists-tile-input"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-paste"]')).toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-submit"]')).toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-recent"]')).toBeNull();
   });
 
   it('un lien tapé fait apparaître « Jouer », qui crée le défi et ouvre le jeu en démarrage direct', async () => {
@@ -143,13 +141,14 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/p', CHALLENGE.code], { state: { autoStart: true } });
   });
 
-  it('la tuile n\'a jamais de tube ambre (le défi, puis son résultat, gardent le focus) et la case « Ajouter » ferme la bande', async () => {
+  it('la tuile n\'a jamais de tube ambre (le défi, puis son résultat, gardent le focus) et « Ajouter » est sous la bande, pas dedans', async () => {
     const { el, settle } = render(['players.tester'], [make(1), make(2)]);
     await settle();
 
     expect(el.querySelector('[data-testid="playlists-tile"]')?.classList.contains('tube-amber')).toBe(false);
     const strip = el.querySelector('[data-testid="playlists-tile-recent"]')!;
-    expect(strip.lastElementChild?.getAttribute('data-testid')).toBe('playlists-tile-add');
+    expect(strip.querySelector('[data-testid="playlists-tile-add"]')).toBeNull();
+    expect(el.querySelector('[data-testid="playlists-tile-add"]')).not.toBeNull();
     expect(strip.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(2);
   });
 
@@ -172,7 +171,7 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile"]')).not.toBeNull();
   });
 
-  it('une lecture de « Tes playlists » en échec rend quand même la tuile (« Coller un lien » suffit)', async () => {
+  it('une lecture de « Tes playlists » en échec rend quand même la tuile (les ronds « + » suffisent)', async () => {
     const { el, settle } = render(['players.tester'], null);
     await settle();
 
@@ -180,30 +179,37 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile-paste"]')).not.toBeNull();
   });
 
-  it('la case « Ajouter » ouvre le champ sur place, rempli d\'un lien copié, et « Annuler » le referme', async () => {
-    Object.defineProperty(window.navigator, 'clipboard', { value: { readText: () => Promise.resolve('https://link.deezer.com/s/3xK9') }, configurable: true });
+  it('la case « Ajouter » ouvre un champ vide qui prend le focus, sans lire le presse-papiers, et « Annuler » le referme', async () => {
+    const readText = vi.spyOn(navigator.clipboard, 'readText');
     const { el, settle } = render(['players.tester'], [make(1)]);
     await settle();
+    const input = () => el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]');
+    const open = async () => {
+      el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
+      await settle();
+      await settle();
+    };
 
-    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
-    await settle();
-    await settle();
+    await open();
 
     expect(el.querySelector('[data-testid="playlists-tile-add"]')).toBeNull();
-    expect(el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]')!.value).toBe('https://link.deezer.com/s/3xK9');
+    expect(input()!.value).toBe('');
+    expect(document.activeElement).toBe(input());
+    expect(el.querySelector('[data-testid="playlists-tile-submit"]')).toBeNull();
+    input()!.value = 'https://link.deezer.com/s/3xK9';
+    input()!.dispatchEvent(new Event('input'));
+    await settle();
     expect(el.querySelector('[data-testid="playlists-tile-submit"]')).not.toBeNull();
 
     el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-cancel"]')!.click();
     await settle();
 
-    expect(el.querySelector('[data-testid="playlists-tile-input"]')).toBeNull();
-    expect(el.querySelector('[data-testid="playlists-tile-add"]')).not.toBeNull();
-    // Le texte ne survit pas à « Annuler » : rouvert avec un presse-papiers vide, le champ est vide.
-    Object.defineProperty(window.navigator, 'clipboard', { value: { readText: () => Promise.resolve('') }, configurable: true });
-    el.querySelector<HTMLButtonElement>('[data-testid="playlists-tile-add"]')!.click();
-    await settle();
-    await settle();
-    expect(el.querySelector<HTMLInputElement>('[data-testid="playlists-tile-input"]')!.value).toBe('');
+    expect(input()).toBeNull();
+    // Le texte ne survit pas à « Annuler ».
+    await open();
+    expect(input()!.value).toBe('');
+    expect(readText).not.toHaveBeenCalled();
+    readText.mockRestore();
   });
 
   it('ne montre rien à un compte sans le droit testeur, ni ne lit ses playlists', async () => {

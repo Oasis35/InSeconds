@@ -29,8 +29,8 @@ describe('HomeChallengeCardComponent', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it('la carte du défi est la tuile de focus : tube ambre', () => {
-    expect(render().q('home-challenge')?.classList).toContain('tube-amber');
+  it('la carte du défi n\'a pas de cadre : le bouton plein porte la prochaine action', () => {
+    expect(render().q('home-challenge')?.classList).not.toContain('tube-amber');
   });
 
   it('« Blind test du jour » puis le nombre de morceaux, en texte', () => {

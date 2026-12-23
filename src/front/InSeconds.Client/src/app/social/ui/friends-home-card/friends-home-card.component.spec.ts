@@ -44,7 +44,7 @@ describe('FriendsHomeCardComponent', () => {
 
     expect(one(element, 'friends-card-title')?.textContent?.trim()).toBe('Potes');
     expect(one(element, 'friends-card-title')?.classList.contains('sr-only')).toBe(false);
-    expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.scores.playedCount');
+    expect(one(element, 'friends-card-played')?.textContent?.trim()).toBe('social.home.playedTwo');
     const members = all(element, 'friends-card-member');
     expect(members.map(member => member.dataset['played'])).toEqual(['true', 'true', 'false']);
     expect(members[2].dataset['me']).toBe('true');
@@ -135,7 +135,7 @@ describe('FriendsHomeCardComponent', () => {
       expect(one(revealed, 'friends-card-ranking')?.textContent).toContain('social.home.seeRankingToday');
     });
 
-    it("« Inviter un ami » : un vrai bouton neutre qui signale le groupe en cours, et dit l'état du partage", () => {
+    it("« Inviter » : un bouton qui signale le groupe en cours, et dit l'état du partage", () => {
       const fixture = renderWith(pending, groups);
       const element = fixture.nativeElement as HTMLElement;
       const invited: number[] = [];
@@ -143,8 +143,7 @@ describe('FriendsHomeCardComponent', () => {
 
       const invite = one(element, 'friends-card-invite');
       expect(invite?.tagName).toBe('BUTTON');
-      expect(invite?.classList).toContain('app-button--neutral');
-      expect(invite?.textContent).toContain('social.alone.invite');
+            expect(invite?.textContent).toContain('social.home.invite');
       invite?.click();
       expect(invited).toEqual([4]);
 
@@ -193,5 +192,62 @@ describe('FriendsHomeCardComponent', () => {
     expect(all(element, 'friends-card-member').map(member => member.querySelector('.sr-only')?.textContent?.trim())).toEqual([
       'social.home.memberPlayed', 'social.home.meWaiting',
     ]);
+  });
+
+  describe('le défilement des groupes', () => {
+    const pending: FriendsCardView = { kind: 'pending', groupId: 7, name: 'Famille', played: 0, total: 2, members: [] };
+    const groups = [4, 7, 9].map(id => ({ id, name: `G${id}`, inviteCode: 'A', memberCount: 2, maxMembers: 15, isOwner: true }));
+
+    function renderTurning() {
+      TestBed.configureTestingModule({ providers: [provideTranslateService(), provideRouter([])] });
+      const fixture = TestBed.createComponent(FriendsHomeCardComponent);
+      fixture.componentRef.setInput('view', pending);
+      fixture.componentRef.setInput('groups', groups);
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      const seen = { advanced: [] as number[], chosen: [] as number[], stopped: 0 };
+      fixture.componentInstance.autoAdvanced.subscribe(id => seen.advanced.push(id));
+      fixture.componentInstance.groupSelected.subscribe(id => seen.chosen.push(id));
+      fixture.componentInstance.stopped.subscribe(() => seen.stopped++);
+      const names = () => all(element, 'friends-card-groups').flatMap(row => [...row.querySelectorAll('button')].map(b => b.textContent?.trim()));
+      const end = () => one(element, 'friends-card-turn')?.dispatchEvent(new Event('animationend'));
+      const pointer = (type: string, x: number) => one(element, 'friends-card')!.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 10, bubbles: true }));
+      return { fixture, element, seen, names, end, pointer };
+    }
+
+    it('le groupe regardé est le premier nom ; le trait plein appelle le suivant', () => {
+      const { seen, names, end } = renderTurning();
+
+      expect(names()).toEqual(['G7', 'G9', 'G4']);
+      end();
+      expect(seen.advanced).toEqual([9]);
+      expect(seen.chosen).toEqual([]);
+    });
+
+    it('un balayage choisit le groupe voisin, dans les deux sens', () => {
+      const { seen, pointer } = renderTurning();
+
+      pointer('pointerdown', 200);
+      pointer('pointerup', 100);
+      pointer('pointerdown', 100);
+      pointer('pointerup', 200);
+      pointer('pointerdown', 100);
+      pointer('pointerup', 120);
+
+      expect(seen.chosen).toEqual([9, 4]);
+    });
+
+    it('le premier toucher arrête le défilement pour de bon', () => {
+      const { fixture, element, seen, pointer, end } = renderTurning();
+
+      pointer('pointerdown', 100);
+      pointer('pointerdown', 100);
+      fixture.detectChanges();
+      end();
+
+      expect(seen.stopped).toBe(1);
+      expect(seen.advanced).toEqual([]);
+      expect(one(element, 'friends-card-turn')?.classList.contains('turn-fill')).toBe(false);
+    });
   });
 });

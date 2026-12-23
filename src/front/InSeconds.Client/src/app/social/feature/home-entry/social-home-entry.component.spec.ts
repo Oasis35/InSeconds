@@ -374,4 +374,22 @@ describe('SocialHomeEntryComponent', () => {
     expect(element.querySelector('[data-testid="friends-card-placeholder"]')).toBeNull();
     expect(card(fixture)?.dataset['kind']).toBe('pending');
   });
+
+  it('le défilement montre le groupe suivant sans le mémoriser ; un toucher abandonne un passage en cours', async () => {
+    api.groups = { groups: [GROUP, { ...GROUP, id: 7, name: 'Famille' }], maxGroups: 5 };
+    const fixture = await render(player(false), { lastGroup: 4 });
+    const entry = fixture.componentInstance as unknown as { advance(id: number): Promise<void>; stopAdvance(): void };
+    const title = () => card(fixture)?.querySelector('[data-testid="friends-card-title"]')?.textContent?.trim();
+
+    await entry.advance(7);
+    await settle(fixture);
+    expect(title()).toBe('Famille');
+    expect(TestBed.inject(LastGroup).get()).toBe(4);
+
+    const late = entry.advance(4);
+    entry.stopAdvance();
+    await late;
+    await settle(fixture);
+    expect(title()).toBe('Famille');
+  });
 });

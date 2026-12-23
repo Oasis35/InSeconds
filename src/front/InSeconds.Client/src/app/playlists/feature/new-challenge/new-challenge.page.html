@@ -59,8 +59,9 @@
               <span class="inline-flex items-center rounded-full px-2.5 text-xs font-semibold" style="height:24px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-strong)">{{ name }}</span>
             }
           </p>
-          <app-paste-field [(value)]="text" testId="new-challenge-input" [label]="'playlists.create.label' | translate" [placeholder]="'playlists.create.placeholder' | translate"
-                           [maxLength]="maxLength" [disabled]="busy()" [invalid]="error() !== null" (valueChange)="error.set(null)" />
+          <input #linkField type="text" class="app-input w-full" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" data-testid="new-challenge-input"
+                 [attr.aria-label]="'playlists.create.label' | translate" [placeholder]="'playlists.create.placeholder' | translate" [attr.maxlength]="maxLength" [disabled]="busy()"
+                 [attr.aria-invalid]="error() !== null ? 'true' : null" [value]="text()" (input)="text.set($any($event.target).value); error.set(null)" />
           @if (!busy() && error(); as key) {
             <p class="mt-1 text-sm text-(--text-error)" role="alert" data-testid="new-challenge-error">{{ key | translate }}</p>
           }
