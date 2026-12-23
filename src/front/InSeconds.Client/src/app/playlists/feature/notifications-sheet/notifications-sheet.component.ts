@@ -12,6 +12,12 @@ export interface NotificationsData {
   readonly unreadKeys: readonly string[];
 }
 
+/** La clé de la phrase selon le nombre d'amis qui ont joué. */
+function playedCountKey(count: number): 'one' | 'two' | 'many' {
+  if (count === 1) return 'one';
+  return count === 2 ? 'two' : 'many';
+}
+
 /** La liste de la cloche : qui défie le joueur, qui a joué chaque défi envoyé, puis les défis reçus déjà joués. Toucher une ligne ferme la feuille en rendant le défi : l'appelant ouvre son jeu ou son détail. */
 @Component({
   selector: 'app-notifications-sheet',
@@ -57,8 +63,7 @@ export class NotificationsSheetComponent {
       if (alert.myScore === null) return alert.creatorPseudo ? 'playlists.groupAlert.one' : 'playlists.groupAlert.anon';
       return alert.creatorPseudo ? 'playlists.bell.from' : 'playlists.bell.fromAnon';
     }
-    const count = alert.playedBy.length;
-    return `playlists.bell.${count === 1 ? 'one' : count === 2 ? 'two' : 'many'}`;
+    return `playlists.bell.${playedCountKey(alert.playedBy.length)}`;
   }
 
   protected who(alert: GroupAlert): { pseudo: string | null; first: string; second: string; others: number } {
