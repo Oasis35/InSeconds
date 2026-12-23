@@ -117,28 +117,3 @@ export function formatGameDate(dateText: string, lang: 'fr' | 'en', style: 'long
     : { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' };
   return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', options).format(new Date(Date.UTC(y, m - 1, d)));
 }
-
-/** Un morceau de la veille sur l'accueil : son artiste et la part des joueurs qui y ont trouvé quelque chose. */
-export interface YesterdayTrack {
-  readonly position: number;
-  readonly artist: string;
-  readonly title: string;
-  readonly foundPercent: number;
-}
-
-/** « Hier » : ses morceaux et le plus dur, celui que marque aussi la page du jour (`mostMissedPosition`) ; aucun si personne n'en a raté. */
-export interface Yesterday {
-  readonly date: string;
-  readonly tracks: readonly YesterdayTrack[];
-  readonly hardest: YesterdayTrack | null;
-}
-
-/** Ce que l'accueil montre d'un jour publié ; `null` sous le seuil de joueurs (le serveur ne donne alors aucun pourcentage). */
-export function yesterdayOf(day: ArchiveDay): Yesterday | null {
-  if (!day.hasStats) return null;
-  const tracks = day.tracks.flatMap(({ position, artist, title, notFoundPercent }) =>
-    notFoundPercent === null ? [] : [{ position, artist, title, foundPercent: 100 - notFoundPercent }]);
-  if (tracks.length === 0) return null;
-  const position = mostMissedPosition(day);
-  return { date: day.date, tracks, hardest: tracks.find(track => track.position === position) ?? null };
-}

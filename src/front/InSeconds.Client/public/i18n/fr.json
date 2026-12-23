@@ -2165,12 +2165,6 @@
       "done": "Défi du jour terminé · prochain dans",
       "hours": "plus que {{ n }} h",
       "minutes": "plus que {{ n }} min"
-    },
-    "yesterday": {
-      "title": "Hier",
-      "hardest": "Le plus dur : {{ artist }}, {{ percent }} %",
-      "see": "Voir les réponses d'hier",
-      "track": "{{ artist }}, {{ title }} : trouvé par {{ percent }} % des joueurs"
     }
   },
   "legal": {
