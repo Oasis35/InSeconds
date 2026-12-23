@@ -2812,13 +2812,13 @@
     },
     "home": {
       "groups": "Your groups",
-      "seeRankingToday": "See the full ranking",
+      "seeRankingToday": "Today's ranking of {{ name }}",
       "invite": "Invite",
       "playedOne": "{{ a }} has played",
       "playedTwo": "{{ a }} and {{ b }} have played",
       "playedOneMore": "{{ a }}, {{ b }} and 1 other have played",
       "playedMany": "{{ a }}, {{ b }} and {{ count }} others have played",
-      "seeGroup": "See the group",
+      "seeGroup": "See the group {{ name }}",
       "newGroup": "Create a new group",
       "alone": "You're alone in this group. Invite your friends below.",
       "nobodyFinished": "Nobody has finished today's challenge yet.",
@@ -2827,8 +2827,7 @@
       "mePlayed": "You have played",
       "meWaiting": "You haven't played yet",
       "inviteFailed": "Failed",
-      "tilePlayed": "played",
-      "moreMembers": "and {{ count }} more members"
+      "tilePlayed": "played"
     },
     "invite": {
       "copied": "Link copied!",
