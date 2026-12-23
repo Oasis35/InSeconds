@@ -34,21 +34,21 @@ L'implémentation de l'interface reste dans la partie privée du module (souvent
 
 | Contrat | Module propriétaire | Implémenté par | Utilisé par |
 |---|---|---|---|
-| `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Social |
+| `ICurrentPlayer` | Players | `ClaimsCurrentPlayer` (`Players/Auth`, claims du cookie) | Players, Daily, Social, Live |
 | `IPlayerSessions` | Players | `EfPlayerSessions` | l'authentification par cookie (`Players/Auth`) |
 | `IPlayerDirectory` | Players | `EfPlayerDirectory` | Daily, Social, Playlists (pseudos affichés) ; Playlists aussi pour l'adresse du joueur qui signale un problème (`FindContactAsync`) |
-| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test (le droit `players.tester`) |
+| `IPlayerPermissions`, `IPermissionDeclaration` | Players | `EfPlayerPermissions` ; chaque module déclare ses droits par `IPermissionDeclaration` (Players : `players.tester`, Catalogue : `catalogue.contribute`) | les modes en test, Playlists et Live (le droit `players.tester`) |
 | `PseudoRules` | Players | règle pure (caractères permis) | Players (pseudos), Social (noms de groupe) |
 | `IPlayerDataContributor` | Players | `DailyPlayerData`, `SocialPlayerData`, `CataloguePlayerData` (les propositions et votes des contributeurs), enregistrés en un seul endroit (`ApiComposition.AddPlayerDataContributors`, partagé par l'API et les commandes de secours) | Players (`PlayerDataExporter`, `AccountErasure` : export et effacement d'un compte), commandes `--export-player` / `--delete-player` |
-| `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player` |
-| `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait) |
+| `ITrackDirectory` | Catalogue | `EfTrackDirectory` | Daily, commande `--export-player`, Live (tirer et corriger un morceau) |
+| `ITrackPreviews` | Catalogue | `DeezerTrackPreviews` | Daily (adresse de l'extrait), Live (au départ d'un morceau) |
 | `ITrackSubstitutions` | Catalogue | `TrackSubstitutions` | Playlists (le pool stocké, l'écran de l'admin, les titres indisponibles, le réalignement des défis déjà tirés sur les couples refusés) |
 | `ISubstitutionUsage` | Catalogue | `PlaylistSubstitutionUsage` **dans Playlists** (les titres d'origine qu'une playlist utilise, les playlists qui utilisent un titre ; lecture seule, rien d'appelé chez Deezer ni Spotify, ni pseudo ni code de lien) | Catalogue, la revue des remplacements de l'admin (`?playlist=`, « Utilisé dans »), par `SubstitutionPlaylistLinks`, qui réunit les modes |
 | `IPlaylistSearchListener` | Catalogue | `PlaylistCountsAfterSearch` **dans Playlists** (recompte les jouables et les muets) | Catalogue, à la fin de la recherche en arrière-plan des versions jouables d'une playlist Deezer (`ResolveSubstitutionsHandler`) |
 | `IPlaylistSource` | Catalogue | `PlaylistSourceRouter` (Deezer, Spotify) | Playlists (lire et vérifier une playlist collée, chercher un morceau ; `PeekAsync` : ce que le cache garde, sans appel ni écriture, pour l'admin et les titres indisponibles) |
-| `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau) |
+| `ITrackWaveforms` | Catalogue | `EfTrackWaveforms`, enveloppé par `LoggedTrackWaveforms` | Daily (forme d'onde envoyée avec le morceau), Live |
 | `ITrackUsage` | Catalogue | `EfTrackUsage` **dans Daily**, ajouté au conteneur (un futur mode ajoute le sien) | Catalogue, par `ITrackPoolUsage` |
-| `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés, taux « Trouvé » de l'artiste d'un candidat du sas : un agrégat calculé à la lecture de la liste) |
+| `ITrackPoolUsage` | Catalogue | `TrackPoolUsage` (réunit l'`ITrackUsage` de chaque mode) | Catalogue (pool de l'admin, suppression et désactivation d'un morceau déjà utilisé, actualisation depuis Deezer avec noms gardés, taux « Trouvé » de l'artiste d'un candidat du sas : un agrégat calculé à la lecture de la liste), Live (jamais un morceau d'un défi en cours) |
 | `TrackRound`, `RoundOutcome`, port de correction | Gameplay | Gameplay | Daily, Playlists, Live |
 | `IRoundRules` | Gameplay | `DailyRules` **dans Daily** (les réglages du défi du jour) | Playlists, Live (mêmes paliers et même barème) |
 | `IAccountCreationHook` | Players | `DailyStreakGrants` **dans Daily** (le gel offert) | Players, à la création d'un compte (`AccountSignIn`), dans sa transaction |

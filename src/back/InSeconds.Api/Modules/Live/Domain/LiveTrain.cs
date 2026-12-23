@@ -85,6 +85,9 @@ public sealed class LiveTrain
 
     public LivePassenger? Find(Guid playerId) => _passengers.GetValueOrDefault(playerId);
 
+    /// <summary>Combien de joueurs ont pris cet arrêt.</summary>
+    public int PlayersAt(int stopNumber) => _passengers.Values.Count(p => p.StopNumber == stopNumber);
+
     /// <summary>
     /// Le joueur monte. Déjà en route (page rechargée, double toucher) : son trajet continue ; trajet terminé : il en commence un nouveau.
     /// </summary>

@@ -119,6 +119,14 @@
       "group_not_found": "Ce groupe n'existe plus.",
       "invalid_date": "Ce jour n'existe pas, ou il n'est pas encore passé."
     },
+    "live": {
+      "closed": "Le live est fermé pour le moment.",
+      "not_allowed": "Le live est réservé aux testeurs.",
+      "not_playing": "Tu ne joues pas ce morceau : attends le suivant.",
+      "track_over": "Le temps est écoulé pour ce morceau.",
+      "already_answered": "Tu as déjà répondu à ce morceau.",
+      "listened_duration_below_verified_minimum": "La durée annoncée est inférieure à celle déjà écoutée."
+    },
     "playlists": {
       "not_allowed": "La création de défis sur playlist n'est pas encore ouverte à ton compte.",
       "invalid_playlist": "On n'arrive pas à lire ce lien. Colle celui d'une playlist Deezer ou Spotify.",

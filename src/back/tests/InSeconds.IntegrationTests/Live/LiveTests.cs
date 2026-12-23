@@ -1,0 +1,301 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using InSeconds.Api.Modules.Live.Application;
+using InSeconds.IntegrationTests.Daily;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace InSeconds.IntegrationTests.Live;
+
+/// <summary>Le live par HTTP, comme les téléphones : deux joueurs du début à la fin, les refus, et les pannes de Deezer. L'horloge est simulée.</summary>
+public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private readonly CapturedLogs _logs = new();
+    private GameApi _game = null!;
+    private Gamer _lea = null!;
+    private Gamer _tom = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        _game = await GameApi.CreateAsync(await postgres.CreateDatabaseAsync(), tracks: 12, settings: new Dictionary<string, string> { ["Live:Enabled"] = "true" },
+            configureServices: services => services.AddSingleton<ILoggerProvider>(_logs));
+        _lea = await NewTesterAsync();
+        _tom = await NewTesterAsync();
+    }
+
+    public async ValueTask DisposeAsync() => await _game.DisposeAsync();
+
+    private async Task<Gamer> NewTesterAsync()
+    {
+        var gamer = await _game.NewPlayerAsync($"Testeur{Guid.NewGuid():N}"[..14]);
+        await _game.Api.ExecuteAsync($"INSERT INTO players.account_permissions (player_id, key, granted_at) VALUES ('{gamer.Id}', 'players.tester', now())");
+        return gamer;
+    }
+
+    private Task<LiveStateResponse> StateAsync(Gamer gamer) => ReadAsync(gamer.Client.GetAsync("/api/live", Ct));
+
+    private Task<LiveStateResponse> BoardAsync(Gamer gamer) => ReadAsync(gamer.Client.PostAsync("/api/live/board", null, Ct));
+
+    private static Task<HttpResponseMessage> AnswerRawAsync(Gamer gamer, int stop, decimal seconds, string? artist, string? title) =>
+        gamer.Client.PostAsJsonAsync("/api/live/answers", new AnswerLive(stop, seconds, artist, title), Ct);
+
+    private static Task<HttpResponseMessage> ListenAsync(Gamer gamer, int stop, decimal seconds) =>
+        gamer.Client.PostAsJsonAsync("/api/live/listening", new ListenLive(stop, seconds), Ct);
+
+    /// <summary>L'état rendu, une fois finie la préparation que la demande a pu lancer (elle vit à part de la demande).</summary>
+    private async Task<LiveStateResponse> ReadAsync(Task<HttpResponseMessage> request)
+    {
+        var response = await request;
+        await _game.Api.Services.GetRequiredService<LiveDispatcher>().Preparation;
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<LiveStateResponse>(Ct))!;
+    }
+
+    private static async Task AssertRefusedAsync(HttpStatusCode status, string code, Task<HttpResponseMessage> request)
+    {
+        var response = await request;
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal(code, (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
+    }
+
+    /// <summary>Le morceau en cours, lu dans le train lui-même : les téléphones ne le connaissent pas avant leur réponse.</summary>
+    private int CurrentTrack() => _game.Api.Services.GetRequiredService<LiveStation>().Look((train, _, _) => train.Stop!.Track.TrackId);
+
+    /// <summary>Le compte à rebours passe, et chacun relit son état comme le fait son téléphone.</summary>
+    private async Task<LiveStateResponse> DepartAsync(params Gamer[] gamers)
+    {
+        _game.Time.Advance(TimeSpan.FromSeconds(5));
+        LiveStateResponse last = null!;
+        foreach (var gamer in gamers)
+            last = await StateAsync(gamer);
+        return last;
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task DeuxJoueurs_FontUnTrajetEntierEnsemble()
+    {
+        await BoardAsync(_lea);
+        var boarded = await BoardAsync(_tom);
+        Assert.Equal(("countdown", true, 5.0), (boarded.Phase, boarded.Aboard, boarded.NextInSeconds));
+        Assert.Null(boarded.Stop);
+        Assert.Equal(7, boarded.Durations.Count);
+
+        var tracks = new HashSet<int>();
+        for (var i = 1; i <= 5; i++)
+        {
+            var playing = await DepartAsync(_lea, _tom);
+            Assert.Equal(("playing", i, 60.0, true), (playing.Phase, playing.Stop!.Number, playing.Stop.RemainingSeconds, playing.Stop.Playing));
+            Assert.Equal(1, playing.WaitingForOthers);
+            var id = CurrentTrack();
+            tracks.Add(id);
+
+            // Léa trouve tout à 0,5 s : son résultat arrive tout de suite, Tom cherche encore.
+            var lea = await ReadAsync(AnswerRawAsync(_lea, i, 0.5m, $"Artiste {id}", $"Titre {id}"));
+            Assert.Equal(("playing", 1), (lea.Phase, lea.WaitingForOthers));
+            Assert.Equal((true, true, 1000, $"Artiste {id}", $"Titre {id}"),
+                (lea.Stop!.Reveal!.ArtistCorrect, lea.Stop.Reveal.TitleCorrect, lea.Stop.Reveal.Score, lea.Stop.Reveal.CorrectArtist, lea.Stop.Reveal.CorrectTitle));
+
+            // Tom ne trouve que l'artiste, à 1 s : la moitié du palier, et plus personne n'est attendu.
+            Assert.Equal(HttpStatusCode.NoContent, (await ListenAsync(_tom, i, 1m)).StatusCode);
+            var tom = await ReadAsync(AnswerRawAsync(_tom, i, 1m, $"Artiste {id}", "Je ne sais pas"));
+            Assert.Equal((425, 0), (tom.Stop!.Reveal!.Score, tom.WaitingForOthers));
+        }
+
+        // Cinq morceaux différents, et le train s'arrête : plus personne n'a de trajet en cours.
+        Assert.Equal(5, tracks.Count);
+        var end = await StateAsync(_lea);
+        Assert.Equal(("parked", true, 5000, 5), (end.Phase, end.Trip!.Completed, end.Trip.TotalScore, end.Trip.Stops.Count));
+        Assert.Equal(2125, (await StateAsync(_tom)).Trip!.TotalScore);
+
+        // « Rester à bord » : un nouveau trajet, à zéro.
+        var again = await BoardAsync(_lea);
+        Assert.Equal(("countdown", 0, 0), (again.Phase, again.Trip!.TotalScore, again.Trip.Stops.Count));
+    }
+
+    [Fact]
+    public async Task Piege31_RienNIdentifieLeMorceau_AvantSaPropreReponse()
+    {
+        await BoardAsync(_lea);
+        Assert.DoesNotContain("previewUrl\":\"http", await _lea.Client.GetStringAsync("/api/live", Ct), StringComparison.Ordinal);
+
+        await DepartAsync(_lea);
+        var id = CurrentTrack();
+        var before = await _lea.Client.GetStringAsync("/api/live", Ct);
+        Assert.DoesNotContain($"Artiste {id}", before, StringComparison.Ordinal);
+        Assert.DoesNotContain($"Titre {id}", before, StringComparison.Ordinal);
+
+        // Tom monte en cours de morceau : il voit le temps qui reste, pas l'extrait, et attend le suivant.
+        var tom = await BoardAsync(_tom);
+        Assert.Equal((false, null, null), (tom.Stop!.Playing, tom.Stop.PreviewUrl, tom.Stop.Reveal));
+        Assert.Equal(1, tom.WaitingForOthers);
+        await AssertRefusedAsync(HttpStatusCode.Conflict, "live.not_playing", AnswerRawAsync(_tom, tom.Stop.Number, 0.5m, $"Artiste {id}", null));
+    }
+
+    [Fact]
+    public async Task UneReponseEnRetard_OuEnDouble_EstRefusee()
+    {
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        await DepartAsync(_lea, _tom);
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, "Au hasard", null));
+        await AssertRefusedAsync(HttpStatusCode.Conflict, "live.already_answered", AnswerRawAsync(_lea, 1, 0.5m, "Au hasard", null));
+
+        // Deux secondes de tolérance pour une réponse partie à la dernière seconde, pas plus.
+        for (var i = 0; i < 12; i++)
+        {
+            _game.Time.Advance(TimeSpan.FromSeconds(5));
+            await StateAsync(_tom);
+        }
+        _game.Time.Advance(TimeSpan.FromSeconds(3));
+        await AssertRefusedAsync(HttpStatusCode.Conflict, "live.track_over", AnswerRawAsync(_tom, 1, 0.5m, "Trop tard", null));
+        var tom = await StateAsync(_tom);
+        Assert.False(tom.Stop!.Reveal!.Answered);
+        Assert.Equal(0, tom.Trip!.TotalScore);
+    }
+
+    [Fact]
+    public async Task Piege35_LePalierAnnonce_NePeutPasEtreSousLEcouteVue()
+    {
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+        await ListenAsync(_lea, 1, 5m);
+
+        await AssertRefusedAsync(HttpStatusCode.BadRequest, "live.listened_duration_below_verified_minimum", AnswerRawAsync(_lea, 1, 0.5m, "X", null));
+        Assert.Equal(5m, (await StateAsync(_lea)).Stop!.ListenedSeconds);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ListenAsync(_lea, 1, 4.2m)).StatusCode);
+    }
+
+    [Fact]
+    public async Task LeLive_EstReserveAuxTesteurs_EtSeFermeParLeReglage()
+    {
+        var max = await _game.NewPlayerAsync("Max");
+        await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.GetAsync("/api/live", Ct));
+        await AssertRefusedAsync(HttpStatusCode.Forbidden, "live.not_allowed", max.Client.PostAsync("/api/live/board", null, Ct));
+        Assert.False(await OpenForAsync(max));
+        Assert.True(await OpenForAsync(_lea));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _game.Api.CreateClient().GetAsync("/api/live", Ct)).StatusCode);
+
+        await _game.SetSettingAsync("Live:Enabled", "false");
+        await AssertRefusedAsync(HttpStatusCode.NotFound, "live.closed", _lea.Client.GetAsync("/api/live", Ct));
+        Assert.False(await OpenForAsync(_lea));
+    }
+
+    private static async Task<bool> OpenForAsync(Gamer gamer) =>
+        (await gamer.Client.GetFromJsonAsync<LiveAccessResponse>("/api/live/access", Ct))!.Open;
+
+    [Fact]
+    public async Task DeezerEnPanne_LeTrainAttend_PuisRepart()
+    {
+        _game.Api.FakeDeezer.Intercept = (_, _) => Task.FromResult<HttpResponseMessage?>(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        await BoardAsync(_lea);
+        var waiting = await DepartAsync(_lea);
+        Assert.Equal(("countdown", 0.0), (waiting.Phase, waiting.NextInSeconds));
+
+        // Une panne ne dit rien du morceau (piège 16) : tout le pool reste jouable.
+        Assert.Equal(12, await _game.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.tracks WHERE preview_status = 1"));
+
+        _game.Api.FakeDeezer.Intercept = null;
+        _game.Time.Advance(TimeSpan.FromSeconds(3));
+        await StateAsync(_lea);
+        Assert.Equal("playing", (await StateAsync(_lea)).Phase);
+    }
+
+    [Fact]
+    public async Task UnMorceauDuDefiDuJour_NePartJamais()
+    {
+        await _game.App.AddChallengeAsync(DailyApi.Today, [.. Enumerable.Range(1, 11)]);
+
+        await BoardAsync(_lea);
+
+        await DepartAsync(_lea);
+        Assert.Equal(12, CurrentTrack());
+
+        // Il ne reste que des morceaux du défi : le pool a fait le tour, le seul autre repart plutôt que de bloquer le train.
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
+        Assert.Equal(2, (await DepartAsync(_lea)).Stop!.Number);
+        Assert.Equal(12, CurrentTrack());
+    }
+
+    [Fact]
+    public async Task UneReponse_NAttendJamaisDeezer()
+    {
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+        var release = new TaskCompletionSource();
+        _game.Api.FakeDeezer.Intercept = async (_, _) => { await release.Task; return null; };
+
+        // Seule à bord, sa réponse ferme le morceau et lance la préparation du suivant : son résultat arrive quand même tout de suite.
+        var response = await AnswerRawAsync(_lea, 1, 0.5m, "Au hasard", null);
+        var state = (await response.Content.ReadFromJsonAsync<LiveStateResponse>(Ct))!;
+        Assert.Equal(("countdown", 1, 1), (state.Phase, state.Stop!.Number, state.Trip!.Stops.Count));
+        Assert.NotNull(state.Stop.Reveal);
+
+        release.SetResult();
+        await StateAsync(_lea);
+        Assert.Equal(2, (await DepartAsync(_lea)).Stop!.Number);
+    }
+
+    [Fact]
+    public async Task UnMorceauSansExtrait_EstMisDeCote_EtUnAutrePart()
+    {
+        await _game.Api.ExecuteAsync("UPDATE catalogue.tracks SET deezer_track_id = 9000000000 + id WHERE id <= 2; DELETE FROM catalogue.tracks WHERE id > 3");
+
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        Assert.Equal(3, CurrentTrack());
+    }
+
+    [Fact]
+    public async Task SansPlusAucuneDemande_LesJoueursSontOublies()
+    {
+        await BoardAsync(_lea);
+        var station = _game.Api.Services.GetRequiredService<LiveStation>();
+
+        // Le mode se ferme : plus aucune demande n'atteint le train, et l'identifiant de Léa ne reste pas pour autant.
+        await _game.SetSettingAsync("Live:Enabled", "false");
+        _game.Time.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.False(station.Look((train, _, _) => train.Find(_lea.Id) is not null));
+    }
+
+    [Fact]
+    public async Task LesJournaux_NePortentNiLaSaisie_NiLAdresseDeLExtrait()
+    {
+        await BoardAsync(_lea);
+        var preview = (await DepartAsync(_lea)).Stop!.PreviewUrl!;
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, "Saisie reconnaissable", "Autre saisie reconnaissable"));
+
+        var messages = _logs.Entries.Select(e => e.Message).ToList();
+        Assert.Contains(messages, m => m.StartsWith("Live : morceau", StringComparison.Ordinal));
+        Assert.DoesNotContain(messages, m => m.Contains("reconnaissable", StringComparison.Ordinal) || m.Contains(preview, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Descendre_NeFaitPlusAttendreLesAutres()
+    {
+        await BoardAsync(_lea);
+        await BoardAsync(_tom);
+        await DepartAsync(_lea, _tom);
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _tom.Client.PostAsync("/api/live/leave", null, Ct)).StatusCode);
+
+        Assert.Equal(("countdown", 0), ((await StateAsync(_lea)).Phase, (await StateAsync(_lea)).WaitingForOthers));
+        Assert.False((await StateAsync(_tom)).Aboard);
+    }
+
+    [Fact]
+    public async Task LAccueil_QuiDemandeSiLeLiveEstOuvert_NeComptePasCommePresence()
+    {
+        await BoardAsync(_lea);
+        _game.Time.Advance(TimeSpan.FromSeconds(11));
+        Assert.True(await OpenForAsync(_lea));
+
+        // Léa est absente depuis 11 s : le train s'est arrêté, Tom le trouve à quai.
+        Assert.Equal("parked", (await StateAsync(_tom)).Phase);
+    }
+}
