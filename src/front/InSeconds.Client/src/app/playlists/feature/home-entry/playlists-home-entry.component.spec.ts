@@ -150,14 +150,14 @@ describe('PlaylistsHomeEntryComponent', () => {
     expect(el.querySelector('[data-testid="playlists-tile"]')?.classList.contains('tube-amber')).toBe(false);
     const strip = el.querySelector('[data-testid="playlists-tile-recent"]')!;
     expect(strip.lastElementChild?.getAttribute('data-testid')).toBe('playlists-tile-add');
-    expect(strip.querySelectorAll('[data-testid="cover-play"]').length).toBe(2);
+    expect(strip.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(2);
   });
 
   it('la bande ne montre que les plus récentes, « Voir tout » les compte toutes', async () => {
     const { el, settle } = render(['players.tester'], Array.from({ length: 10 }, (_, i) => make(i + 1)));
     await settle();
 
-    expect(el.querySelectorAll('[data-testid="cover-play"]').length).toBe(HOME_RECENT_COUNT);
+    expect(el.querySelectorAll('[data-testid="cover-play"]')).toHaveLength(HOME_RECENT_COUNT);
     expect(el.querySelector('[data-testid="playlists-tile-all"]')?.getAttribute('href')).toBe('/playlists/new');
   });
 
