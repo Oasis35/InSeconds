@@ -156,6 +156,28 @@ test.describe('Blind test maison', () => {
     await expect(page.getByTestId('challenge-ready')).toBeVisible();
   });
 
+  test('le rond « Ajouter » ne finit la bande que s\'il s\'y voit sans défiler, sinon « Ajouter » est sous la bande', async ({ page, api }) => {
+    await createChallenge(page, api);
+    // Trois playlists : la même, rendue trois fois sous d'autres codes.
+    await page.route(/\/api\/playlists\/mine/, async route => {
+      const response = await route.fetch();
+      const view = await response.json();
+      await route.fulfill({ response, json: { ...view, playlists: ['A', 'B', 'C'].map(code => ({ ...view.playlists[0], code })) } });
+    });
+    const circle = page.getByTestId('playlists-tile-add-circle');
+    const line = page.getByTestId('playlists-tile-add');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/');
+    await expect(page.getByTestId('cover-play')).toHaveCount(3);
+    await expect(line).toBeVisible();
+    await expect(circle).toBeHidden();
+
+    await page.setViewportSize({ width: 412, height: 800 });
+    await expect(circle).toBeInViewport({ ratio: 1 });
+    await expect(line).toBeHidden();
+  });
+
   test('« Abandonner » demande une confirmation, close la partie et le lien rouvert rend la fin', async ({ page, api }) => {
     await page.clock.install({ time: Date.now() });
     await createChallenge(page, api);

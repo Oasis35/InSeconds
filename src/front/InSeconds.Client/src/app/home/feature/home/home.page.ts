@@ -66,7 +66,7 @@ import { HOME_CHALLENGE } from '../../data-access/home-challenge';
           }
           @case ('done') {
             <app-home-mode-entries placement="rest" />
-            <app-install-line class="mt-3" [gamesPlayed]="challenge.gamesPlayed()" />
+            <app-install-line [gamesPlayed]="challenge.gamesPlayed()" />
           }
         }
       </main>
@@ -80,7 +80,7 @@ export class HomePage {
   /** Les gerbes du Nouvel An : à chaque affichage de l'accueil les 1er et 2 janvier, décidé à l'ouverture (jamais au prérendu, rien de gardé). */
   protected readonly newYearBurst = newYearNow()?.phase === 'year' && burstsAllowed(new Date());
   protected readonly phase = this.challenge.phase;
-  /** Aucune partie terminée (invité compris) : la tuile « Comment ça marche ? » est proposée ; `null` tant que l'état du joueur n'est pas lu. */
+  /** Aucune partie terminée (invité compris) : le lien « Comment ça marche ? » est proposé ; `null` tant que l'état du joueur n'est pas lu. */
   protected readonly newcomer = computed(() => this.challenge.gamesPlayed() === 0);
   private readonly lead = viewChild<HomeModeEntriesComponent>('lead');
   /** Une carte de tête d'un autre mode est posée : le résultat du défi n'est plus la tuile du moment. */

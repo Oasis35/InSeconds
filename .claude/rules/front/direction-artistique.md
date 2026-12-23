@@ -27,7 +27,7 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 ## L'accueil, sans tuiles
 
 - Aucun cadre ni fond de carte sur l'accueil (décision du 23/12/2026) : des sections posées sur un fond uni (`.da-bg--flat`), la grille forte sous l'en-tête puis effacée sur tout le reste de l'écran (`faded` de `ui/decor-background`, `.da-grid--faded`) : une seule grille, jamais de seconde en pied. La prochaine action n'est marquée que par le seul bouton plein (aucun `tube-amber`) ; seule autre forme pleine, le ▶ rond de chaque ligne de « Tes défis » (on t'attend).
-- Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk` : ambre le joueur, violet les autres), en 18 px (`text-lg`) ; 56 px au moins séparent deux zones (`mt-14`), 16 px au plus à l'intérieur d'une zone. Une section à défilement horizontal (pochettes, noms des groupes) déborde jusqu'au bord de l'écran, sauf les noms de groupes quand le « + » les suit.
+- Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk` : ambre le joueur, violet les autres), en 18 px (`text-lg` ; seule exception, l'étiquette de la carte d'une partie abandonnée, en 14 px) ; 56 px au moins séparent deux zones (`mt-14`, ligne d'installation comprise), environ 16 px à l'intérieur d'une zone. Une section à défilement horizontal (pochettes, noms des groupes) déborde jusqu'au bord de l'écran, sauf les noms de groupes quand le « + » les suit.
 
 ## Une couleur = un sens
 
