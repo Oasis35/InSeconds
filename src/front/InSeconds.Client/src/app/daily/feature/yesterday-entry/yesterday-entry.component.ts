@@ -8,7 +8,7 @@ import { Yesterday, yesterdayOf } from '../../domain/archive';
 import { YesterdayCardComponent } from '../../ui/yesterday-card/yesterday-card.component';
 
 /**
- * L'entrée « Hier » de l'accueil (`HOME_MODE_ENTRIES`, la dernière), pour tout le monde, invité compris : la route publique des réponses de la veille. Pas de défi
+ * L'entrée « Hier » de l'accueil (`HOME_MODE_ENTRIES`, la dernière rubrique), pour tout le monde, invité compris : la route publique des réponses de la veille. Pas de défi
  * publié, moins de joueurs que le seuil ou une panne : rien ne s'affiche, l'accueil n'en dépend pas.
  */
 @Component({

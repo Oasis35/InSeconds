@@ -15,7 +15,7 @@ import { LIVE_TESTER_PERMISSION } from '../../domain/tester';
   host: { class: 'block' },
   template: `
     @if (open()) {
-      <a routerLink="/live" class="mt-8 flex min-h-11 items-center justify-center rounded-(--radius-button) border border-dashed border-(--text-muted) font-semibold touch-manipulation text-(--text-light)" data-testid="live-entry">{{ 'live.entry' | translate }}</a>
+      <a routerLink="/live" class="mt-(--space-block) flex min-h-11 items-center justify-center rounded-(--radius-button) border border-dashed border-(--text-muted) font-semibold touch-manipulation text-(--text-light)" data-testid="live-entry">{{ 'live.entry' | translate }}</a>
     }
   `,
 })

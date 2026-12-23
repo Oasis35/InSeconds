@@ -68,13 +68,24 @@ describe('LiveApi', () => {
     }
   });
 
-  it('le bouton de l\'accueil reste caché quand la question échoue', async () => {
-    const open = api.isOpen();
-    http.expectOne('/api/live/access').flush(body({ open: true }));
-    expect(await open).toBe(true);
-    const down = api.isOpen();
-    http.expectOne('/api/live/access').flush(body({}), { status: 500, statusText: 'x' });
-    expect(await down).toBe(false);
+  describe('le bouton de l\'accueil', () => {
+    const nextTry = () => vi.waitFor(() => http.expectOne('/api/live/access'), { timeout: 3000 });
+    const fail = async () => (await nextTry()).flush(body({}), { status: 500, statusText: 'x' });
+
+    it('survit à une coupure passagère', async () => {
+      const open = api.isOpen();
+      await fail();
+      (await nextTry()).flush(body({ open: true }));
+      expect(await open).toBe(true);
+    });
+
+    it('reste caché quand la panne dure', async () => {
+      const down = api.isOpen();
+      await fail();
+      await fail();
+      await fail();
+      expect(await down).toBe(false);
+    });
   });
 
   it('descendre n\'échoue jamais pour le joueur', async () => {
