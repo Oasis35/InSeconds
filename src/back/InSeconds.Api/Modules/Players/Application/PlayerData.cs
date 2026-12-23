@@ -64,7 +64,7 @@ public sealed class PlayerDataExporter(IPlayerQueries queries, IEnumerable<IPlay
         if (await queries.ExportAsync(playerId, ct) is not { } player)
             return null;
         // Une section par mode, dans l'ordre d'enregistrement ; un nom en double ferait perdre des données : refusé plutôt que masqué.
-        var modules = new Dictionary<string, object>(StringComparer.Ordinal);
+        Dictionary<string, object> modules = [with(StringComparer.Ordinal)];
         foreach (var contributor in contributors)
             modules.Add(contributor.Module, await contributor.ExportAsync(playerId, ct));
         return new PlayerDataExport(time.GetUtcNow(), playerId, player.CreatedAt, player.LastSeenAt, player.AcquisitionSource, player.DeviceClass, player.Account, player.Devices, modules);
