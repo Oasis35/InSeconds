@@ -63,7 +63,7 @@
             </li>
             <li>
               <app-stat-ring data-testid="profile-best" [size]="108" [value]="profile.bestScore | appPoints" [label]="'daily.profile.bestScore' | translate"
-                [sub]="store.maxScore() ? ('daily.profile.outOf' | translate: { max: (store.maxScore() | appPoints) }) : null"
+                [sub]="bestRatio() !== null ? ('daily.profile.outOf' | translate: { max: (store.maxScore() | appPoints) }) : null"
                 [ratio]="bestRatio()" [highlight]="true" />
             </li>
           </ul>

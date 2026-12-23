@@ -15,7 +15,9 @@ describe('EarProfilePage', () => {
   }
 
   it('montre sa moyenne en grand, ses chiffres, ses paliers et artiste ou titre', async () => {
-    const { el, fake } = await render();
+    const api = new FakeDailyApi();
+    api.earProfile = EAR_PROFILE({ bestScore: 900 });
+    const { el, fake } = await render(api);
 
     expect(fake.calls).toContain('earProfile 8w');
     expect(fake.calls).toContain('settings');
@@ -30,6 +32,18 @@ describe('EarProfilePage', () => {
     expect(segments).toHaveLength(14);
     // 72 % de quatorze segments : dix allumés.
     expect(segments.filter(s => s.style.background.includes('accent-3'))).toHaveLength(10);
+  });
+
+  it('sans maximum connu, ou battu par un vieux barème, le meilleur score est un simple disque', async () => {
+    for (const change of [(f: FakeDailyApi) => (f.settings = new Error('panne')), (f: FakeDailyApi) => (f.earProfile = EAR_PROFILE({ bestScore: 99_999 }))]) {
+      const fake = new FakeDailyApi();
+      change(fake);
+      const { el } = await render(fake);
+
+      expect(el.querySelector('[data-testid="profile-best"] [data-testid="stat-ring"]')?.classList).toContain('stat-shape--count');
+      expect(el.querySelector('[data-testid="profile-best"] [data-testid="stat-sub"]')).toBeNull();
+      TestBed.resetTestingModule();
+    }
   });
 
   it('montre les pays des artistes, et rien sans comparaison possible', async () => {

@@ -2009,12 +2009,12 @@
       "bestStreak": "Best streak",
       "foundAt": "Found in {{ seconds }}",
       "favouriteStep": "Favourite step",
-      "recordsTitle": "Your records",
+      "recordsTitle": "Your numbers",
       "outOf": "out of {{ max }}",
       "percent": "{{ value }}%",
       "curveSoon": {
-        "week": "Your curve appears from your 2nd week of play.",
-        "month": "Your curve appears from your 2nd month of play."
+        "week": "Your curve needs two weeks of play in this period.",
+        "month": "Your curve needs two months of play in this period."
       },
       "chartLabel": "Your average, from {{ from }} to {{ to }} points",
       "periods": "Period",

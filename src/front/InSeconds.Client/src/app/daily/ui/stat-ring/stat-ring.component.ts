@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   host: { class: 'flex flex-col items-center gap-3 min-w-0 text-center' },
   template: `
     <span class="stat-shape" [class.stat-shape--count]="ratio() === null" [style.--size]="size() + 'px'" [style.--ratio]="percent()" data-testid="stat-ring">
-      <span class="stat-value" [style.--font]="size() / 4 + 'px'" [style.color]="highlight() ? 'var(--color-accent-3)' : 'var(--text-hi)'" data-testid="stat-value">{{ value() }}</span>
+      <span class="stat-value" [style.color]="highlight() ? 'var(--color-accent-3)' : 'var(--text-hi)'" data-testid="stat-value">{{ value() }}</span>
     </span>
     <span class="text-[13px] leading-snug text-(--text-muted)">
       <span class="block">{{ label() }}</span>
@@ -20,9 +20,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     </span>
   `,
   styles: `
-    /* Pas de classe « ring » : c'est un utilitaire Tailwind (contour). Le rond rétrécit avec sa colonne (petits écrans), le chiffre avec la largeur de l'écran. */
+    /* Pas de classe « ring » : c'est un utilitaire Tailwind (contour). Le rond rétrécit avec sa colonne (petits écrans), et le chiffre avec le rond. */
     .stat-shape {
-      position: relative; isolation: isolate; width: min(var(--size), 100%); aspect-ratio: 1; border-radius: 50%;
+      position: relative; isolation: isolate; container-type: inline-size; width: min(var(--size), 100%); aspect-ratio: 1; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
     }
     .stat-shape::before {
@@ -32,7 +32,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     }
     .stat-shape--count { background: rgb(var(--rgb-accent-3) / 0.17); }
     .stat-shape--count::before { display: none; }
-    .stat-value { font-family: var(--font-score); font-size: min(var(--font), 6vw); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stat-value { font-family: var(--font-score); font-size: 24cqi; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
   `,
 })
 export class StatRingComponent {

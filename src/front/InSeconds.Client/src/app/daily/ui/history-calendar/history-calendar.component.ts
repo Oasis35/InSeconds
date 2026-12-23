@@ -53,7 +53,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
         <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px dashed var(--border-neutral)"></span>{{ 'daily.history.calendar.legendMissed' | translate }}</span>
       </div>
 
-      <section class="flex flex-col gap-5 pt-8" data-testid="history-month-stats">
+      <section class="flex flex-col gap-5 pt-9" data-testid="history-month-stats">
         <h2 class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.history.month.title' | translate }}</h2>
         <ul class="grid grid-cols-3 gap-x-3 min-[375px]:gap-x-[18px] m-0 p-0 list-none">
           <li>

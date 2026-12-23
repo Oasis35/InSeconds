@@ -2009,12 +2009,12 @@
       "bestStreak": "Meilleure série",
       "foundAt": "Trouvés en {{ seconds }}",
       "favouriteStep": "Palier préféré",
-      "recordsTitle": "Tes records",
+      "recordsTitle": "Tes chiffres",
       "outOf": "sur {{ max }}",
       "percent": "{{ value }} %",
       "curveSoon": {
-        "week": "Ta courbe se dessine dès ta 2e semaine de jeu.",
-        "month": "Ta courbe se dessine dès ton 2e mois de jeu."
+        "week": "Il faut deux semaines jouées sur cette période pour tracer ta courbe.",
+        "month": "Il faut deux mois joués sur cette période pour tracer ta courbe."
       },
       "chartLabel": "Ta moyenne, de {{ from }} à {{ to }} points",
       "periods": "Période",

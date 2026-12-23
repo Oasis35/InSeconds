@@ -21,7 +21,7 @@ const PERIODS: readonly ProfilePeriod[] = ['8w', '6m', 'all'];
 
 /**
  * Le profil d'oreille (`/history/daily/profil`) : sur 8 semaines, 6 mois ou depuis le début, sa moyenne et sa tendance avec la courbe face aux
- * joueurs (en grand, sans cadre), « Tes records » en quatre ronds, « Quand tu trouves » (ses parts par palier, en ambre, face aux joueurs, en violet) et « Artiste
+ * joueurs (en grand, sans cadre), « Tes chiffres » en quatre ronds, « Quand tu trouves » (ses parts par palier, en ambre, face aux joueurs, en violet) et « Artiste
  * ou titre ? », puis « D'où viennent les artistes » (les pays qu'il reconnaît le mieux). Les comparaisons n'existent qu'au-dessus des seuils du serveur ; jamais un autre joueur nommé.
  */
 @Component({
@@ -48,10 +48,11 @@ export class EarProfilePage {
     return profile ? firstStepPercent(profile) : 0;
   });
 
-  /** Le meilleur score sur le maximum d'un défi ; `null` (un simple chiffre) sans maximum connu. */
+  /** Le meilleur score sur le maximum d'un défi ; `null` (un simple chiffre) sans maximum connu, ou s'il date d'un barème plus généreux. */
   protected readonly bestRatio = computed(() => {
     const max = this.store.maxScore();
-    return max ? (this.store.profile()?.bestScore ?? 0) / max : null;
+    const best = this.store.profile()?.bestScore ?? 0;
+    return max && best <= max ? best / max : null;
   });
 
   /** Les colonnes de « Quand tu trouves », la dernière pour « rien trouvé » ; hauteurs relatives à la plus haute des deux séries. */
