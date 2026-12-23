@@ -1,9 +1,9 @@
 import { test, expect } from '../fixtures/test';
 
-/** `aaaa-mm-jj` du jour de jeu (UTC), décalé de `days` jours. */
-const gameDay = (days = 0) => {
+/** `aaaa-mm-jj` du jour de jeu (UTC). */
+const gameDay = () => {
   const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString().slice(0, 10);
 };
 
 test.describe('Historique et réponses des jours passés', () => {
