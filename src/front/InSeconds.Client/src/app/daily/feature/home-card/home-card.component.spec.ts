@@ -127,6 +127,21 @@ describe('DailyHomeCardComponent', () => {
     }
   });
 
+  it("pas de défi : la minuterie s'arrête quand l'écran change", () => {
+    vi.useFakeTimers();
+    try {
+      const refresh = vi.fn();
+      const { fixture, store } = setup('no_challenge', { refresh });
+      fixture.detectChanges();
+      (store.screen as ReturnType<typeof signal<DailyScreen>>).set('welcome');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(NO_CHALLENGE_REFRESH_MS * 2);
+      expect(refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('un invité à qui la tuile est due la voit sous la carte', () => {
     const { fixture, el } = setup('welcome', { guestTile: () => 'returning' });
     fixture.detectChanges();

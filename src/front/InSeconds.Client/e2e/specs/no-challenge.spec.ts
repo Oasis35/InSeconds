@@ -41,7 +41,7 @@ test.describe('Pas de défi - état no_challenge', () => {
     await game.goto();
     await expect(game.noChallengeHeading).toBeVisible();
 
-    // Restaurer le pool côté back avant de cliquer Réessayer
+    // Restaurer le pool côté back avant de cliquer Actualiser
     await api.reseed();
     await game.refreshButton.click();
 

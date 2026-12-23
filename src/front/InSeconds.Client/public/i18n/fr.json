@@ -89,7 +89,7 @@
       "already_played": "Tu as déjà joué le défi d'aujourd'hui.",
       "invalid_month": "Mois invalide : le format attendu est aaaa-mm.",
       "listened_duration_below_verified_minimum": "Le palier annoncé est plus court que ce que tu as écouté.",
-      "no_challenge": "Il n'y a pas de défi aujourd'hui.",
+      "no_challenge": "Le défi du jour n'est pas encore prêt.",
       "session_not_found": "Cette partie n'existe plus.",
       "track_lock_not_released": "Réponds d'abord au morceau en cours.",
       "track_not_found": "Ce morceau n'existe pas dans le défi du jour.",

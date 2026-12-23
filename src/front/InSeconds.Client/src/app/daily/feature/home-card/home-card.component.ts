@@ -22,6 +22,9 @@ import { StatusScreenComponent } from '../../ui/status-screen/status-screen.comp
 import { DailyLauncher } from '../daily-shell/daily-launcher';
 import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell/daily-view';
 
+/** Le rythme de la relecture de l'état du jour quand le défi n'est pas encore prêt. */
+export const NO_CHALLENGE_REFRESH_MS = 60_000;
+
 /**
  * La carte du défi du jour sur l'accueil (`/`), posée par `HomePage` du domaine `home` (jeton `HOME_CHALLENGE`, fourni par `DailyShellComponent`) :
  * selon l'écran du jour, la carte du défi (ou de la pause), le résultat (« Détail » déplie les morceaux et les scores du jour dans la carte), la
@@ -29,9 +32,6 @@ import { DailyResultView, DailyStartup, StreakSheetOpener } from '../daily-shell
  * coquille du jeu du jour : « Commencer » déverrouille le son dans ce toucher et ouvre la manche sur `/daily`, chargée à la demande
  * (`DailyLauncher`) ; l'accueil n'embarque ni le lecteur ni la manche. Les cartes des autres modes, l'en-tête et le pied sont ceux de la page.
  */
-/** Le rythme de la relecture de l'état du jour quand le défi n'est pas encore prêt. */
-export const NO_CHALLENGE_REFRESH_MS = 60_000;
-
 @Component({
   selector: 'app-daily-home-card',
   imports: [
@@ -235,7 +235,7 @@ export class DailyHomeCardComponent implements OnInit {
     if (this.store.stale()) void this.store.init();
   }
 
-  /** « Réessayer » sans défi : relit l'état du jour ; si le défi manque encore, le démarrage de la partie le génère à la volée. */
+  /** « Actualiser » sans défi : relit l'état du jour ; si le défi manque encore, le démarrage de la partie le génère à la volée. */
   protected async retryNoChallenge(): Promise<void> {
     this.launcher.unlock();
     await this.store.init();

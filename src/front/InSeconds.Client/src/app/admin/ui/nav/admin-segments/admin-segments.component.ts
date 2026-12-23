@@ -49,7 +49,7 @@ export class AdminSegmentsComponent {
     // La page ouverte reste dans la vue quand la barre défile (jamais de saut vertical : `block: 'nearest'`).
     afterRenderEffect(() => {
       this.page();
-      host.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+      host.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
     });
   }
 
