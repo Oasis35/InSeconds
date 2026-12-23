@@ -177,6 +177,8 @@ describe('SocialHomeEntryComponent', () => {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="friends-card-invite"]');
 
   it("« Inviter un ami » partage le lien du groupe en cours, celui qu'on a choisi, et le dit", async () => {
+    // Un groupe de deux : à trois, les lignes sont prises et « Inviter » est sur l'écran Groupes.
+    api.scoresByGroup.set(7, { groupId: 7, name: 'Famille', modes: [{ ...DAILY_LOCKED, today: DAILY_LOCKED.today.slice(0, 2) }] });
     const fixture = await render(player(false));
     chip(fixture, 7)?.click();
     await settle(fixture);
