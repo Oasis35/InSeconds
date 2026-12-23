@@ -13,6 +13,10 @@ Le « Blind test maison » : un compte colle une playlist Deezer publique, 5 mor
 - `playlists.playlist_challenge_tracks` : les morceaux figés (id Deezer, artiste, titre, titre affiché, pochette). **Jamais d'audio** (piège 47) ni d'adresse d'extrait (signée, 15 min, piège 14) : elle se redemande à chaque partie par `IPlaylistSource.GetPreviewUrlsAsync`. Le pool de la playlist n'est pas stocké : le tirage se fait à la création, d'après `ChallengeDraw.Pick(joués, n, graine, ISeededShuffle)`.
 - Le texte collé par le joueur ne va jamais dans un journal (piège 36).
 
+## Décennie des indices
+
+Un morceau de défi ne porte pas d'année : elle se lit par le contrat Catalogue `ITrackReleaseYears` au moment de rendre un indice (prise et reprise). La recherche se met en file à la création d'un défi (tirage, « Tirer 5 autres », playlist à la main), pour ses seuls morceaux figés, et de nouveau au démarrage d'une partie non terminée (défis plus anciens, morceaux échangés depuis, réponses manquées) ; rien ne l'attend. Sans année connue, le niveau 1 donne les initiales de l'artiste. L'année connue à la prise est gardée (`play_sessions.current_hint_year`) : l'indice se fige avec son contenu (piège 55). Pour un morceau de remplacement, la plus ancienne année de lui et de l'original. Tests : `PlayPlaylistChallengeTests` (`Indice_NiveauUn_…`, `Demarrage_ChercheLesAnnees…`), `ReleaseYearTests`.
+
 ## RGPD (piège 48)
 
 `PlaylistsPlayerData` exporte les défis du créateur (section `playlists`) et les efface (`ExecuteDelete`, les morceaux partent en cascade). Toute colonne joueur nouvelle entre ici. Tests : `PlaylistsDataTests` (`Piege48_…`).
