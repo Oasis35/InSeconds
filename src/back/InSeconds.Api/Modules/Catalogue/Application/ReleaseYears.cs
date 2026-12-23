@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
@@ -11,7 +12,23 @@ namespace InSeconds.Api.Modules.Catalogue.Application;
 // L'année des morceaux hors pool, en deux temps : Deezer d'abord (quelques appels, l'année de secours est là tout de suite), puis MusicBrainz, une requête
 // par seconde. Deux files : la première étape d'un défi neuf n'attend pas les secondes de MusicBrainz des précédents.
 
-public sealed class TrackReleaseYears(IReleaseYearStore store, IMessageBus bus, TimeProvider time) : ITrackReleaseYears
+/// <summary>Les morceaux mis en file il y a peu : un lien très joué ne remet pas la même recherche à chaque partie. En mémoire, un redémarrage l'oublie.</summary>
+public sealed class ReleaseYearRequests(TimeProvider time)
+{
+    public static readonly TimeSpan Quiet = TimeSpan.FromMinutes(10);
+
+    private readonly ConcurrentDictionary<long, DateTimeOffset> _queued = new();
+
+    public bool Recently(long deezerTrackId) => _queued.TryGetValue(deezerTrackId, out var at) && time.GetUtcNow() - at < Quiet;
+
+    public void Note(IEnumerable<long> deezerTrackIds)
+    {
+        foreach (var id in deezerTrackIds)
+            _queued[id] = time.GetUtcNow();
+    }
+}
+
+public sealed class TrackReleaseYears(IReleaseYearStore store, IMessageBus bus, ReleaseYearRequests requests, TimeProvider time) : ITrackReleaseYears
 {
     public async Task<IReadOnlyDictionary<long, int>> PeekAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct)
     {
@@ -30,7 +47,7 @@ public sealed class TrackReleaseYears(IReleaseYearStore store, IMessageBus bus, 
 
     public async Task QueueAsync(IReadOnlyCollection<long> deezerTrackIds, CancellationToken ct)
     {
-        var ids = deezerTrackIds.Distinct().ToList();
+        var ids = deezerTrackIds.Distinct().Where(id => !requests.Recently(id)).ToList();
         if (ids.Count == 0)
             return;
 
@@ -45,6 +62,8 @@ public sealed class TrackReleaseYears(IReleaseYearStore store, IMessageBus bus, 
         var unchecked_ = ids.Where(id => !verified.Contains(id) && cached.TryGetValue(id, out var year) && year.NeedsMusicBrainz).ToList();
         if (unchecked_.Count > 0)
             await bus.SendAsync(new ResolveMusicBrainzYears(unchecked_));
+
+        requests.Note(unknown.Concat(unchecked_));
     }
 }
 
@@ -93,8 +112,9 @@ public static class ResolveMusicBrainzYearsHandler
         foreach (var year in (await store.FindAsync(message.DeezerTrackIds, ct)).Where(y => y.NeedsMusicBrainz))
         {
             var lookup = await musicBrainz.LookupAsync(year.Isrc!, ct);
+            // MusicBrainz en panne : inutile d'attendre le délai de chacun, la prochaine mise en file redemande.
             if (lookup is RecordingLookup.Unavailable)
-                continue;
+                break;
 
             year.RecordMusicBrainz((lookup as RecordingLookup.Found)?.Year, time.GetUtcNow());
             await store.SaveMusicBrainzAsync(year, ct);

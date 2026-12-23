@@ -20,6 +20,7 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class POST_api_playlists_code_sessions : Wolverine.Http.HttpHandler
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
+        private readonly InSeconds.Api.Modules.Catalogue.Application.ReleaseYearRequests _releaseYearRequests;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity1;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity _substitutionActivity2;
         private readonly InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts _substitutionAttempts1;
@@ -35,9 +36,10 @@ namespace Internal.Generated.WolverineHandlers
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_playlists_code_sessions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity2, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_playlists_code_sessions(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, InSeconds.Api.Modules.Catalogue.Application.ReleaseYearRequests releaseYearRequests, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionActivity __substitutionActivity2, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts1, InSeconds.Api.Modules.Catalogue.Application.SubstitutionAttempts __substitutionAttempts2, InSeconds.Api.Modules.Playlists.Application.PlaylistsRules playlistsRules, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver> loggerOfSubstitutionResolver, Microsoft.Extensions.Logging.ILogger<InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions> loggerOfTrackSubstitutions, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions1, Microsoft.Extensions.Options.IOptionsMonitor<InSeconds.Api.Modules.Catalogue.Application.SubstitutionOptions> __optionsMonitorOfSubstitutionOptions2, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable, System.TimeProvider timeProvider, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
+            _releaseYearRequests = releaseYearRequests;
             _substitutionActivity1 = __substitutionActivity1;
             _substitutionActivity2 = __substitutionActivity2;
             _substitutionAttempts1 = __substitutionAttempts1;
@@ -68,7 +70,7 @@ namespace Internal.Generated.WolverineHandlers
             var efReleaseYearStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfReleaseYearStore(inSecondsDbContext);
             var efSubstitutionStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfSubstitutionStore(inSecondsDbContext);
             var substitutionResolver = new InSeconds.Api.Modules.Catalogue.Application.SubstitutionResolver(playableVersionFinder, efSubstitutionStore, _optionsMonitorOfSubstitutionOptions1, _timeProvider, _substitutionAttempts2, _substitutionActivity2, _loggerOfSubstitutionResolver);
-            var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, ((Wolverine.IMessageBus)messageContext), _timeProvider);
+            var trackReleaseYears = new InSeconds.Api.Modules.Catalogue.Application.TrackReleaseYears(efReleaseYearStore, ((Wolverine.IMessageBus)messageContext), _releaseYearRequests, _timeProvider);
             var trackSubstitutions = new InSeconds.Api.Modules.Catalogue.Application.TrackSubstitutions(efSubstitutionStore, _timeProvider, ((Wolverine.IMessageBus)messageContext), _substitutionAttempts1, _substitutionActivity1, substitutionResolver, _optionsMonitorOfSubstitutionOptions2, _loggerOfTrackSubstitutions);
             var efPoolAdditionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPoolAdditionStore(inSecondsDbContext);
             var efPlaySessionStore = new InSeconds.Api.Modules.Playlists.Persistence.EfPlaySessionStore(inSecondsDbContext);
@@ -107,7 +109,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                var startPlaylistSessionResponse_response = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Post(startPlayContext, efPlaySessionStore, efPlaylistPlayQueries, trackReleaseYears, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
+                var startPlaylistSessionResponse_response = await InSeconds.Api.Modules.Playlists.Application.StartPlaylistSessionEndpoint.Post(startPlayContext, efPlaySessionStore, efPlaylistPlayQueries, _playlistsRules, _timeProvider, httpContext.RequestAborted).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware

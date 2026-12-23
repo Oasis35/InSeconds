@@ -43,6 +43,8 @@ namespace Internal.Generated.WolverineHandlers
             var efCatalogueStore = new InSeconds.Api.Modules.Catalogue.Persistence.EfCatalogueStore(inSecondsDbContext);
             var waveformCalculator = new InSeconds.Api.Modules.Catalogue.Application.WaveformCalculator(previewAudioSource, efCatalogueStore, _timeProvider, _catalogueTelemetry, _loggerOfWaveformCalculator);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var trackPoolUsage = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Api.Modules.Catalogue.Contracts.ITrackPoolUsage>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var recordingLookup = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.MusicBrainz.IRecordingLookup>(serviceScope.ServiceProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var albumSource = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<InSeconds.Deezer.IAlbumSource>(serviceScope.ServiceProvider);
@@ -55,7 +57,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "InSeconds.Api.Modules.Catalogue.Application.RefreshPreviewsHandler");
             
             // The actual message execution
-            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.RefreshPreviewsHandler.Handle(refreshPreviews, efCatalogueStore, trackMetadataSource, albumSource, recordingLookup, waveformCalculator, postgresWaveformLock, _catalogueTelemetry, _timeProvider, _optionsMonitorOfRefreshOptions, _optionsMonitorOfMusicBrainzOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
+            var outgoing1 = await InSeconds.Api.Modules.Catalogue.Application.RefreshPreviewsHandler.Handle(refreshPreviews, efCatalogueStore, trackMetadataSource, albumSource, recordingLookup, trackPoolUsage, waveformCalculator, postgresWaveformLock, _catalogueTelemetry, _timeProvider, _optionsMonitorOfRefreshOptions, _optionsMonitorOfMusicBrainzOptions, _loggerForMessage, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

@@ -715,6 +715,20 @@ public class PlayPlaylistChallengeTests(PostgresFixture postgres) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Piege55_Indice_LAnneeTrouveeApresLaPrise_NeChangeRienALaReprise()
+    {
+        var start = await StartAsync();
+        await ListenAsync(start.SessionId, 1, 1m);
+        var hint = (await (await HintAsync(start.SessionId, 1)).Content.ReadFromJsonAsync<PlaylistHintResponse>(Ct))!;
+
+        await _game.Api.ExecuteAsync("UPDATE catalogue.track_release_years SET deezer_year = 1994 WHERE deezer_track_id = 1");
+        var resumed = await StartAsync();
+
+        Assert.Equal("artist_initials", Assert.Single(hint.Facts).Kind);
+        Assert.Equal(hint.Facts, resumed.CurrentTrack!.Hint!.Facts);
+    }
+
+    [Fact]
     public async Task Demarrage_ChercheLesAnneesQuiManquent()
     {
         await _game.Api.ExecuteAsync("DELETE FROM catalogue.track_release_years");

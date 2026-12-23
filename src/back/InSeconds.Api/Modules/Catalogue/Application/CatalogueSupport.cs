@@ -418,6 +418,12 @@ internal static partial class CatalogueLog
     [LoggerMessage(EventId = 1251, Level = LogLevel.Warning, Message = "Index des suggestions indisponible ({Operation}, {ErrorType}), la recherche continue sans lui")]
     public static partial void SuggestionIndexUnavailable(ILogger logger, string operation, string errorType);
 
+    [LoggerMessage(EventId = 1254, Level = LogLevel.Information, Message = "Année du morceau {TrackId} corrigée par MusicBrainz : {PreviousYear} devient {NewYear}.")]
+    public static partial void YearCorrected(ILogger logger, int trackId, short? previousYear, short? newYear);
+
+    [LoggerMessage(EventId = 1255, Level = LogLevel.Information, Message = "Morceaux demandés à MusicBrainz : {Asked}, {Corrected} années corrigées, {Unanswered} sans réponse.")]
+    public static partial void MusicBrainzCompleted(ILogger logger, int asked, int corrected, int unanswered);
+
     [LoggerMessage(EventId = 1252, Level = LogLevel.Warning, Message = "Recherche des versions jouables finie, mais les compteurs de la playlist n'ont pas été mis à jour")]
     public static partial void SearchListenerFailed(ILogger logger, Exception exception);
 

@@ -152,7 +152,7 @@ public static class ChallengeCreationFlow
             playableTracks: playlist.Tracks.Count, announcedTracks: creation.HandMade ? null : playlist.AnnouncedTrackCount);
         store.Add(challenge);
         // La décennie des indices : cherchée en arrière-plan, pour ces seuls morceaux figés, avant que quelqu'un n'ouvre le lien.
-        await years.QueueAsync([.. tracks.Select(t => t.DeezerTrackId)], ct);
+        await years.QueueAsync([.. challenge.Tracks.SelectMany(PlaylistTrackYears.IdsOf)], ct);
         // La playlist vient d'être lue chez Deezer : sa taille et la date nourrissent la liste « Tes playlists » (jamais pour une faite à la main).
         // Une conversion partielle ne donne pas ses compteurs : absents, ils font reconvertir la playlist à la prochaine vérification (piège 16).
         if (sources is not null && !creation.HandMade)

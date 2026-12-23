@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
+using InSeconds.Api.Modules.Catalogue.Application;
 using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.MusicBrainz;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,6 +64,7 @@ public class ReleaseYearTests(PostgresFixture postgres) : IAsyncLifetime
 
         await QueueAsync(1001, 1002);
         await WaitForCheckedAsync(2);
+        _app.Time.Advance(ReleaseYearRequests.Quiet);
         await QueueAsync(1001, 1002);
         await Waiting.MessagesHandledAsync(_app.Api, Ct);
 
@@ -83,10 +85,34 @@ public class ReleaseYearTests(PostgresFixture postgres) : IAsyncLifetime
 
         _musicBrainz.Down = false;
         _musicBrainz.Years["SEAYD7601001"] = 1976;
+        _app.Time.Advance(ReleaseYearRequests.Quiet);
         await QueueAsync(1001);
         await WaitForCheckedAsync(1);
 
         Assert.Equal(1976, (await PeekAsync(1001))[1001]);
+    }
+
+    [Fact]
+    public async Task Piege16_DeezerSansReponse_NeNoteRien_PuisRedemande()
+    {
+        var answering = _app.Deezer.Intercept;
+        var calls = 0;
+        _app.Deezer.Intercept = (_, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            return Task.FromResult<HttpResponseMessage?>(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        };
+        await QueueAsync(1001);
+        await Waiting.UntilAsync(() => calls > 0, "Deezer n'a pas été interrogé.", Ct);
+        await Waiting.MessagesHandledAsync(_app.Api, Ct);
+        Assert.Equal(0L, await _app.Api.ScalarAsync<long>("SELECT count(*) FROM catalogue.track_release_years"));
+
+        _app.Deezer.Intercept = answering;
+        _app.Time.Advance(ReleaseYearRequests.Quiet);
+        await QueueAsync(1001);
+        await WaitForCheckedAsync(1);
+
+        Assert.Equal(2008, (await PeekAsync(1001))[1001]);
     }
 
     private sealed class ScriptedMusicBrainz : IRecordingLookup

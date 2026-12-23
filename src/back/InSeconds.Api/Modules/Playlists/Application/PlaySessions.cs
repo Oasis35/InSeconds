@@ -109,8 +109,12 @@ internal static class PlaySessionAccess
 
 internal static class PlaylistTrackYears
 {
+    /// <summary>Le morceau et, s'il est la version jouable d'un autre, l'original : une version de remplacement est souvent une réédition.</summary>
+    public static IEnumerable<long> IdsOf(ChallengeTrack track) =>
+        track.SubstitutedFromTrackId is { } original ? [track.DeezerTrackId, original] : [track.DeezerTrackId];
+
     public static async Task<int?> YearOfAsync(this ITrackReleaseYears years, ChallengeTrack track, CancellationToken ct) =>
-        (await years.PeekAsync([track.DeezerTrackId], ct)).TryGetValue(track.DeezerTrackId, out var year) ? year : null;
+        (await years.PeekAsync([.. IdsOf(track)], ct)).Values.Select(y => (int?)y).Min();
 }
 
 /// <summary>Ce que le démarrage a trouvé : le défi, la partie du joueur s'il en a une, et ce que Deezer a répondu pour les extraits.</summary>
@@ -143,7 +147,7 @@ public static class StartPlaylistSessionEndpoint
 
         // Rattrape les défis tirés avant la recherche des années, les morceaux échangés depuis et les réponses manquées.
         if (session is not { IsOver: true })
-            await years.QueueAsync([.. challenge.Tracks.Select(t => t.DeezerTrackId)], ct);
+            await years.QueueAsync([.. challenge.Tracks.SelectMany(PlaylistTrackYears.IdsOf)], ct);
 
         await sessions.LockPlayerStartAsync(playerId, ct);
         session = await sessions.FindAsync(playerId, challenge.Id, ct);
@@ -174,7 +178,7 @@ public static class StartPlaylistSessionEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public static async Task<StartPlaylistSessionResponse> Post(
-        [NotBody] StartPlayContext context, IPlaySessionStore sessions, IPlaylistPlayQueries queries, ITrackReleaseYears years, [NotBody] PlaylistsRules rules, TimeProvider time, CancellationToken ct)
+        [NotBody] StartPlayContext context, IPlaySessionStore sessions, IPlaylistPlayQueries queries, [NotBody] PlaylistsRules rules, TimeProvider time, CancellationToken ct)
     {
         var challenge = context.Challenge!;
         var resuming = context.Session is not null;
@@ -196,14 +200,13 @@ public static class StartPlaylistSessionEndpoint
         var standing = session.Status == PlayStatus.Completed ? await queries.StandingAsync(challenge.Id, session.Id, session.TotalScore, ct) : null;
         return new StartPlaylistSessionResponse(
             session.Id, slots, resuming, session.IsOver, session.NextPosition, session.TotalScore, completed,
-            await CurrentTrackOfAsync(session, tracks, years, rules, ct), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
+            CurrentTrackOf(session, tracks, rules), Math.Max(0, rules.HintsPerChallenge - session.HintsUsed),
             challenge.CreatorId == context.PlayerId,
             context.Progress is { } progress ? new PlaylistProgressResponse(progress.SeenTracks, challenge.PlayableTracks, progress.PreviousBest) : null,
             standing);
     }
 
-    private static async Task<CurrentPlaylistTrack?> CurrentTrackOfAsync(
-        PlaySession session, IReadOnlyList<ChallengeTrack> tracks, ITrackReleaseYears years, PlaylistsRules rules, CancellationToken ct)
+    private static CurrentPlaylistTrack? CurrentTrackOf(PlaySession session, IReadOnlyList<ChallengeTrack> tracks, PlaylistsRules rules)
     {
         if (session.IsOver || session.CurrentPosition != session.NextPosition)
             return null;
@@ -212,7 +215,7 @@ public static class StartPlaylistSessionEndpoint
         // Jamais l'indice d'un morceau que le joueur n'a pas pris (piège 31).
         var track = tracks.FirstOrDefault(t => t.Position == session.NextPosition);
         var hint = session.HintLevelOfCurrentTrack is > 0 and var level && track is not null
-            ? PlaylistHintResponse.Of(level, track, await years.YearOfAsync(track, ct), rules.HintsPerChallenge - session.HintsUsed)
+            ? PlaylistHintResponse.Of(level, track, session.CurrentHintYear, rules.HintsPerChallenge - session.HintsUsed)
             : null;
         return new CurrentPlaylistTrack(
             session.NextPosition, session.RoundOfCurrentTrack().ListenedSeconds, session.FailedAttemptsOfCurrentTrack,
@@ -334,11 +337,14 @@ public static class RequestPlaylistHintEndpoint
         RequestPlaylistHint request, PlayableSession loaded, ITrackReleaseYears years, PlaylistsRules rules, CancellationToken ct)
     {
         var session = loaded.Session;
-        if (session.HintLevelOfCurrentTrack == 0)
-            session.TakeHint(rules.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds), rules.HintsPerChallenge);
-
         var track = loaded.TrackAt(request.Position)!;
-        return PlaylistHintResponse.Of(session.HintLevelOfCurrentTrack, track, await years.YearOfAsync(track, ct), rules.HintsPerChallenge - session.HintsUsed);
+        if (session.HintLevelOfCurrentTrack == 0)
+        {
+            session.TakeHint(rules.HintLevelAt(session.RoundOfCurrentTrack().ListenedSeconds), rules.HintsPerChallenge);
+            session.NoteHintYear(await years.YearOfAsync(track, ct));
+        }
+
+        return PlaylistHintResponse.Of(session.HintLevelOfCurrentTrack, track, session.CurrentHintYear, rules.HintsPerChallenge - session.HintsUsed);
     }
 }
 

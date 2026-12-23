@@ -36,6 +36,9 @@ public sealed class ApiFactory(
     /// <summary>Ce que le faux YouTube a reçu, et le comportement que le test lui impose.</summary>
     public FakeYouTubeState FakeYouTube => Services.GetRequiredService<FakeYouTubeState>();
 
+    /// <summary>Les codes ISRC que le faux MusicBrainz connaît.</summary>
+    public FakeMusicBrainzState FakeMusicBrainz => Services.GetRequiredService<FakeMusicBrainzState>();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);

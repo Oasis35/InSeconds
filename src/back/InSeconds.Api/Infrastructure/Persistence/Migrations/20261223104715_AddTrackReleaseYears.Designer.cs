@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace InSeconds.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(InSecondsDbContext))]
-[Migration("20261223100241_AddTrackReleaseYears")]
+[Migration("20261223104715_AddTrackReleaseYears")]
 partial class AddTrackReleaseYears
 {
     /// <inheritdoc />
@@ -1671,6 +1671,10 @@ partial class AddTrackReleaseYears
                     .HasColumnType("smallint")
                     .HasDefaultValue((short)0)
                     .HasColumnName("current_hint_level");
+
+                b.Property<short?>("CurrentHintYear")
+                    .HasColumnType("smallint")
+                    .HasColumnName("current_hint_year");
 
                 b.Property<decimal?>("CurrentListenedSeconds")
                     .HasPrecision(4, 2)

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Hangfire;
 using InSeconds.Api.Infrastructure.Jobs;
+using InSeconds.Api.Modules.Catalogue.Contracts;
 using InSeconds.Api.Modules.Catalogue.Domain;
 using InSeconds.Deezer;
 using InSeconds.MusicBrainz;
@@ -62,6 +63,7 @@ public static class RefreshPreviewsHandler
         ITrackMetadataSource deezer,
         IAlbumSource albums,
         IRecordingLookup musicBrainz,
+        ITrackPoolUsage usage,
         WaveformCalculator waveforms,
         IWaveformLock waveformLock,
         CatalogueTelemetry telemetry,
@@ -89,54 +91,58 @@ public static class RefreshPreviewsHandler
 
         // Le calcul des formes ne croise jamais celui d'un ajout (même quota Deezer) : on attend, au plus dix minutes, qu'un passage en cours finisse.
         // Passé ce délai, le contrôle des extraits a lieu sans les formes (reprises à la prochaine exécution).
-        await using var waveformLockHeld = await AcquireWaveformLockAsync(waveformLock, time, logger, ct);
-        if (waveformLockHeld is null)
-            telemetry.Run(CatalogueTelemetry.SkippedBusy);
+        // Le verrou des formes ne dure que le temps des formes : les genres et MusicBrainz n'en ont pas besoin.
+        var waveformLockHeld = await AcquireWaveformLockAsync(waveformLock, time, logger, ct);
         var waveformsStarted = Stopwatch.GetTimestamp();
-
-        await PacedBatches.RunAsync(candidates, settings, time, pauseBeforeFirst: false, (t, c) => deezer.GetTrackAsync(t.DeezerTrackId, c), async (batch, lookups) =>
+        await using (waveformLockHeld)
         {
-            var touched = new List<Track>();
-            var changed = new HashSet<int>();
+            if (waveformLockHeld is null)
+                telemetry.Run(CatalogueTelemetry.SkippedBusy);
 
-            for (var i = 0; i < batch.Count; i++)
+            await PacedBatches.RunAsync(candidates, settings, time, pauseBeforeFirst: false, (t, c) => deezer.GetTrackAsync(t.DeezerTrackId, c), async (batch, lookups) =>
             {
-                var applied = PreviewLookups.Apply(batch[i], lookups[i], time.GetUtcNow());
-                if (!applied.Answered)
+                var touched = new List<Track>();
+                var changed = new HashSet<int>();
+
+                for (var i = 0; i < batch.Count; i++)
                 {
-                    // Deezer n'a pas répondu (quota, panne, service occupé) : l'état du morceau est inconnu, on n'y touche pas (piège 16).
-                    if (++failed <= MaxUnansweredLogged)
-                        CatalogueLog.PreviewCheckUnanswered(logger, batch[i].Id, batch[i].DeezerTrackId);
-                    continue;
+                    var applied = PreviewLookups.Apply(batch[i], lookups[i], time.GetUtcNow());
+                    if (!applied.Answered)
+                    {
+                        // Deezer n'a pas répondu (quota, panne, service occupé) : l'état du morceau est inconnu, on n'y touche pas (piège 16).
+                        if (++failed <= MaxUnansweredLogged)
+                            CatalogueLog.PreviewCheckUnanswered(logger, batch[i].Id, batch[i].DeezerTrackId);
+                        continue;
+                    }
+
+                    if (applied.Changed)
+                        changed.Add(batch[i].Id);
+                    touched.Add(batch[i]);
                 }
 
-                if (applied.Changed)
-                    changed.Add(batch[i].Id);
-                touched.Add(batch[i]);
-            }
+                // Un morceau supprimé pendant le contrôle n'est pas enregistré, et n'est pas compté comme mis à jour.
+                var saved = await store.SaveRefreshedAsync(touched, ct);
+                updated += changed.Count(saved.Contains);
 
-            // Un morceau supprimé pendant le contrôle n'est pas enregistré, et n'est pas compté comme mis à jour.
-            var saved = await store.SaveRefreshedAsync(touched, ct);
-            updated += changed.Count(saved.Contains);
+                // Les formes : avec l'adresse d'extrait que Deezer vient de donner (valable 15 min, piège 14), sans second appel. Une à une : un
+                // téléchargement et un décodage à la fois, jamais en rafale.
+                if (waveformLockHeld is null)
+                    return;
+                for (var i = 0; i < batch.Count; i++)
+                {
+                    if (lookups[i] is not TrackMetadataLookup.Found { Track.PreviewUrl: { Length: > 0 } url }
+                        || !saved.Contains(batch[i].Id)
+                        || PreviewFile.NameOf(url) is not { } file
+                        || !batch[i].NeedsWaveform(WaveformFormat.CurrentVersion, file))
+                        continue;
 
-            // Les formes : avec l'adresse d'extrait que Deezer vient de donner (valable 15 min, piège 14), sans second appel. Une à une : un
-            // téléchargement et un décodage à la fois, jamais en rafale.
-            if (waveformLockHeld is null)
-                return;
-            for (var i = 0; i < batch.Count; i++)
-            {
-                if (lookups[i] is not TrackMetadataLookup.Found { Track.PreviewUrl: { Length: > 0 } url }
-                    || !saved.Contains(batch[i].Id)
-                    || PreviewFile.NameOf(url) is not { } file
-                    || !batch[i].NeedsWaveform(WaveformFormat.CurrentVersion, file))
-                    continue;
-
-                if (await waveforms.ComputeAsync(batch[i], url, ct) == WaveformOutcome.Computed)
-                    waveformsComputed++;
-                else
-                    waveformsFailed++;
-            }
-        }, ct);
+                    if (await waveforms.ComputeAsync(batch[i], url, ct) == WaveformOutcome.Computed)
+                        waveformsComputed++;
+                    else
+                        waveformsFailed++;
+                }
+            }, ct);
+        }
 
         CatalogueLog.RefreshCompleted(logger, candidates.Count, updated, failed);
         if (waveformsComputed + waveformsFailed > 0)
@@ -144,7 +150,7 @@ public static class RefreshPreviewsHandler
         if (waveformLockHeld is not null)
             telemetry.RunFinished(Stopwatch.GetElapsedTime(waveformsStarted), waveformsFailed);
         await RefreshGenresAsync(candidates, store, albums, time, settings, logger, ct);
-        var (corrected, unanswered) = await MusicBrainzEnrichment.UpdateAsync(candidates, store, musicBrainz, time, musicBrainzOptions.CurrentValue, logger, ct);
+        var (corrected, unanswered) = await MusicBrainzEnrichment.UpdateAsync(candidates, store, usage, musicBrainz, time, musicBrainzOptions.CurrentValue, logger, ct);
         return new PreviewRefreshResult(candidates.Count, updated, failed, waveformsComputed, waveformsFailed, corrected, unanswered);
     }
 
@@ -221,10 +227,10 @@ public sealed class RefreshPreviewsJob(IMessageBus bus) : IScheduledJob
     public const string Id = "catalogue-refresh";
     public const string DefaultCron = "0 23 * * *";
 
-    // Le contrôle dure plusieurs minutes pour un grand pool (lots espacés) : jamais deux à la fois. Le délai d'attente du
-    // verrou dépasse la durée d'un contrôle : la tâche de 23 h lancée pendant un contrôle manuel (depuis /jobs) attend
+    // Le contrôle dure plusieurs minutes pour un grand pool (lots espacés, puis MusicBrainz : 15 min au plus) : jamais deux à la fois. Le
+    // délai d'attente du verrou dépasse la durée d'un contrôle : la tâche de 23 h lancée pendant un contrôle manuel (depuis /jobs) attend
     // qu'il finisse au lieu d'échouer puis de repartir dix minutes plus tard.
-    [DisableConcurrentExecution(timeoutInSeconds: 600)]
+    [DisableConcurrentExecution(timeoutInSeconds: 1800)]
     [AutomaticRetry(Attempts = 2, DelaysInSeconds = [600])]
     public async Task<object?> RunAsync(CancellationToken cancellationToken) =>
         (await bus.InvokeAsync<PreviewRefreshResult>(new RefreshPreviews(), cancellationToken)).ToReport();

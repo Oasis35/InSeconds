@@ -52,6 +52,7 @@ public static class CatalogueModule
         services.AddScoped<IFollowedPlaylistStore, EfFollowedPlaylistStore>();
         services.AddScoped<ISubstitutionStore, EfSubstitutionStore>();
         services.AddScoped<IReleaseYearStore, EfReleaseYearStore>();
+        services.AddSingleton<ReleaseYearRequests>();
         services.AddScoped<ITrackReleaseYears, TrackReleaseYears>();
         services.AddScoped<ISubstitutionReview, EfSubstitutionReview>();
         services.AddSingleton<SubstitutionAttempts>();

@@ -70,3 +70,7 @@ Le dépôt est public : une capture de l'app qui montrerait une pochette y stock
 
 - Deezer peut couper l'accès à tout moment, sans préavis (art. II c). Il n'existe ni API payante ni certification.
 - Quota d'environ 50 requêtes par 5 s : respecté par `catalogue-refresh` (lots de 10 toutes les 1,5 s, piège 16) ; le passage de suggestion (bouton « Lancer maintenant » de Sources) fait jusqu'à 6 requêtes par liste suivie (pages de 200, lue en entier jusqu'à 1200 titres, cache partagé avec les défis), puis la lecture des candidats déposés passe par les mêmes lots espacés ; elle lit aussi les fans de l'artiste, **un appel `/artist/{id}` par artiste distinct** après une pause d'un lot (`Refresh:BatchDelay`), jamais deux lots à la fois (file locale `Sequential`).
+
+## Envoi à un tiers
+
+- L'ISRC d'un morceau, lu chez Deezer, est envoyé à **MusicBrainz** (fondation MetaBrainz) pour connaître l'année de première sortie : morceaux du pool (tâche `catalogue-refresh`) et morceaux des défis sur playlist (en arrière-plan, gardé dans `catalogue.track_release_years`). Rien d'autre ne part, aucune donnée de joueur. Les conditions Deezer résumées ici ne traitent pas de ce partage.

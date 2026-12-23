@@ -11,6 +11,13 @@ public partial class AddTrackReleaseYears : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.AddColumn<short>(
+            name: "current_hint_year",
+            schema: "playlists",
+            table: "play_sessions",
+            type: "smallint",
+            nullable: true);
+
         migrationBuilder.CreateTable(
             name: "track_release_years",
             schema: "catalogue",
@@ -35,5 +42,10 @@ public partial class AddTrackReleaseYears : Migration
         migrationBuilder.DropTable(
             name: "track_release_years",
             schema: "catalogue");
+
+        migrationBuilder.DropColumn(
+            name: "current_hint_year",
+            schema: "playlists",
+            table: "play_sessions");
     }
 }
