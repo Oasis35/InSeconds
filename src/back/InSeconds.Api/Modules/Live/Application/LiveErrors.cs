@@ -53,4 +53,10 @@ internal static partial class LiveLog
 
     [LoggerMessage(EventId = 1701, Level = LogLevel.Warning, Message = "Live : aucun morceau préparé après {Attempts} essais, le train attend")]
     public static partial void PreparationFailed(ILogger logger, int attempts);
+
+    [LoggerMessage(EventId = 1702, Level = LogLevel.Warning, Message = "Live : préparation du morceau abandonnée (trop longue, ou arrêt de l'API)")]
+    public static partial void PreparationTimedOut(ILogger logger);
+
+    [LoggerMessage(EventId = 1703, Level = LogLevel.Error, Message = "Live : la préparation du morceau a échoué, le train réessaiera")]
+    public static partial void PreparationCrashed(ILogger logger, Exception exception);
 }

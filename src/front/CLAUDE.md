@@ -58,7 +58,7 @@ Sheriff ne vérifie que les fichiers atteignables depuis `src/main.ts` (routes �
 
 ## Clients de l'API (NSwag)
 
-Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier généré, commité, seul fichier exclu de Sonar dans l'UI SonarCloud), généré par `nswag/<module>.nswag.json` (`players`, `catalogue`, `daily`, `social`, `admin`) depuis `src/back/InSeconds.Api.Testing/openapi/<module>.json`. Après tout changement d'endpoint : régénérer le document côté back (`src/back/CLAUDE.md`), `npm run generate-api`, commiter les deux ; le job CI `api-clients` régénère et échoue sur un écart. Un nouveau module ajoute son `nswag/<module>.nswag.json` (jeton `<MODULE>_API_BASE_URL`, `SingleClientFromOperationId`) et sa ligne dans le script `generate-api`.
+Un client par module dans `src/app/api/<module>/api.generated.ts` (fichier généré, commité, seul fichier exclu de Sonar dans l'UI SonarCloud), généré par `nswag/<module>.nswag.json` (`players`, `catalogue`, `daily`, `social`, `playlists`, `live`, `admin`) depuis `src/back/InSeconds.Api.Testing/openapi/<module>.json`. Après tout changement d'endpoint : régénérer le document côté back (`src/back/CLAUDE.md`), `npm run generate-api`, commiter les deux ; le job CI `api-clients` régénère et échoue sur un écart. Un nouveau module ajoute son `nswag/<module>.nswag.json` (jeton `<MODULE>_API_BASE_URL`, `SingleClientFromOperationId`) et sa ligne dans le script `generate-api`.
 
 ## Stores et adaptateurs
 

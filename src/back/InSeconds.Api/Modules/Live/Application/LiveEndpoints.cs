@@ -11,7 +11,7 @@ using Wolverine.Http;
 namespace InSeconds.Api.Modules.Live.Application;
 
 // Les routes du live. Le train est en mémoire : l'action se fait dans LoadAsync, vérification et changement sous le même verrou, Validate traduit le refus et Post
-// rend l'état. Rien n'est écrit en base (NonTransactional) : une transaction resterait ouverte pendant l'appel à Deezer.
+// rend l'état. Rien n'est écrit en base (NonTransactional).
 
 /// <summary>Le joueur a écouté ce palier sur ce morceau.</summary>
 public sealed record ListenLive(int StopNumber, decimal ListenedSeconds);
@@ -74,7 +74,7 @@ public static class GetLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static Task<LiveStateResponse> Get(LiveStateReader reader, CancellationToken ct) => reader.ReadAsync(ct);
+    public static LiveStateResponse Get(LiveStateReader reader) => reader.Read();
 }
 
 public static class BoardLiveEndpoint
@@ -96,7 +96,7 @@ public static class BoardLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static Task<LiveStateResponse> Post(LiveStateReader reader, CancellationToken ct) => reader.ReadAsync(ct);
+    public static LiveStateResponse Post(LiveStateReader reader) => reader.Read();
 }
 
 public static class ListenLiveEndpoint
@@ -143,7 +143,7 @@ public static class AnswerLiveEndpoint
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public static Task<LiveStateResponse> Post(AnswerLive request, LiveStateReader reader, CancellationToken ct) => reader.ReadAsync(ct);
+    public static LiveStateResponse Post(AnswerLive request, LiveStateReader reader) => reader.Read();
 }
 
 public static class LeaveLiveEndpoint

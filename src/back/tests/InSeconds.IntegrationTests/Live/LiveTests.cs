@@ -4,19 +4,22 @@ using System.Text.Json;
 using InSeconds.Api.Modules.Live.Application;
 using InSeconds.IntegrationTests.Daily;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace InSeconds.IntegrationTests.Live;
 
 /// <summary>Le live par HTTP, comme les téléphones : deux joueurs du début à la fin, les refus, et les pannes de Deezer. L'horloge est simulée.</summary>
 public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
 {
+    private readonly CapturedLogs _logs = new();
     private GameApi _game = null!;
     private Gamer _lea = null!;
     private Gamer _tom = null!;
 
     public async ValueTask InitializeAsync()
     {
-        _game = await GameApi.CreateAsync(await postgres.CreateDatabaseAsync(), tracks: 12, settings: new Dictionary<string, string> { ["Live:Enabled"] = "true" });
+        _game = await GameApi.CreateAsync(await postgres.CreateDatabaseAsync(), tracks: 12, settings: new Dictionary<string, string> { ["Live:Enabled"] = "true" },
+            configureServices: services => services.AddSingleton<ILoggerProvider>(_logs));
         _lea = await NewTesterAsync();
         _tom = await NewTesterAsync();
     }
@@ -30,9 +33,9 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
         return gamer;
     }
 
-    private static Task<LiveStateResponse> StateAsync(Gamer gamer) => ReadAsync(gamer.Client.GetAsync("/api/live", Ct));
+    private Task<LiveStateResponse> StateAsync(Gamer gamer) => ReadAsync(gamer.Client.GetAsync("/api/live", Ct));
 
-    private static Task<LiveStateResponse> BoardAsync(Gamer gamer) => ReadAsync(gamer.Client.PostAsync("/api/live/board", null, Ct));
+    private Task<LiveStateResponse> BoardAsync(Gamer gamer) => ReadAsync(gamer.Client.PostAsync("/api/live/board", null, Ct));
 
     private static Task<HttpResponseMessage> AnswerRawAsync(Gamer gamer, int stop, decimal seconds, string? artist, string? title) =>
         gamer.Client.PostAsJsonAsync("/api/live/answers", new AnswerLive(stop, seconds, artist, title), Ct);
@@ -40,9 +43,11 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
     private static Task<HttpResponseMessage> ListenAsync(Gamer gamer, int stop, decimal seconds) =>
         gamer.Client.PostAsJsonAsync("/api/live/listening", new ListenLive(stop, seconds), Ct);
 
-    private static async Task<LiveStateResponse> ReadAsync(Task<HttpResponseMessage> request)
+    /// <summary>L'état rendu, une fois finie la préparation que la demande a pu lancer (elle vit à part de la demande).</summary>
+    private async Task<LiveStateResponse> ReadAsync(Task<HttpResponseMessage> request)
     {
         var response = await request;
+        await _game.Api.Services.GetRequiredService<LiveDispatcher>().Preparation;
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<LiveStateResponse>(Ct))!;
     }
@@ -207,6 +212,66 @@ public class LiveTests(PostgresFixture postgres) : IAsyncLifetime
 
         await DepartAsync(_lea);
         Assert.Equal(12, CurrentTrack());
+
+        // Il ne reste que des morceaux du défi : le pool a fait le tour, le seul autre repart plutôt que de bloquer le train.
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, null, null));
+        Assert.Equal(2, (await DepartAsync(_lea)).Stop!.Number);
+        Assert.Equal(12, CurrentTrack());
+    }
+
+    [Fact]
+    public async Task UneReponse_NAttendJamaisDeezer()
+    {
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+        var release = new TaskCompletionSource();
+        _game.Api.FakeDeezer.Intercept = async (_, _) => { await release.Task; return null; };
+
+        // Seule à bord, sa réponse ferme le morceau et lance la préparation du suivant : son résultat arrive quand même tout de suite.
+        var response = await AnswerRawAsync(_lea, 1, 0.5m, "Au hasard", null);
+        var state = (await response.Content.ReadFromJsonAsync<LiveStateResponse>(Ct))!;
+        Assert.Equal(("countdown", 1, 1), (state.Phase, state.Stop!.Number, state.Trip!.Stops.Count));
+        Assert.NotNull(state.Stop.Reveal);
+
+        release.SetResult();
+        await StateAsync(_lea);
+        Assert.Equal(2, (await DepartAsync(_lea)).Stop!.Number);
+    }
+
+    [Fact]
+    public async Task UnMorceauSansExtrait_EstMisDeCote_EtUnAutrePart()
+    {
+        await _game.Api.ExecuteAsync("UPDATE catalogue.tracks SET deezer_track_id = 9000000000 + id WHERE id <= 2; DELETE FROM catalogue.tracks WHERE id > 3");
+
+        await BoardAsync(_lea);
+        await DepartAsync(_lea);
+
+        Assert.Equal(3, CurrentTrack());
+    }
+
+    [Fact]
+    public async Task SansPlusAucuneDemande_LesJoueursSontOublies()
+    {
+        await BoardAsync(_lea);
+        var station = _game.Api.Services.GetRequiredService<LiveStation>();
+
+        // Le mode se ferme : plus aucune demande n'atteint le train, et l'identifiant de Léa ne reste pas pour autant.
+        await _game.SetSettingAsync("Live:Enabled", "false");
+        _game.Time.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.False(station.Look((train, _, _) => train.Find(_lea.Id) is not null));
+    }
+
+    [Fact]
+    public async Task LesJournaux_NePortentNiLaSaisie_NiLAdresseDeLExtrait()
+    {
+        await BoardAsync(_lea);
+        var preview = (await DepartAsync(_lea)).Stop!.PreviewUrl!;
+        await ReadAsync(AnswerRawAsync(_lea, 1, 0.5m, "Saisie reconnaissable", "Autre saisie reconnaissable"));
+
+        var messages = _logs.Entries.Select(e => e.Message).ToList();
+        Assert.Contains(messages, m => m.StartsWith("Live : morceau", StringComparison.Ordinal));
+        Assert.DoesNotContain(messages, m => m.Contains("reconnaissable", StringComparison.Ordinal) || m.Contains(preview, StringComparison.Ordinal));
     }
 
     [Fact]

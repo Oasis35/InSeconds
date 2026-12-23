@@ -41,12 +41,12 @@ public sealed record LiveTripResponse(int Length, int TotalScore, bool Completed
 
 public sealed record LiveTripStopResponse(int StopNumber, bool ArtistCorrect, bool TitleCorrect, int Score, decimal ListenedSeconds, bool Answered);
 
-/// <summary>Compose l'état du train pour le joueur de la requête, après avoir préparé le morceau suivant s'il manque.</summary>
+/// <summary>Compose l'état du train pour le joueur de la requête ; lance au passage la préparation du morceau suivant s'il manque, sans l'attendre.</summary>
 public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatcher, IRoundRules round, ICurrentPlayer current)
 {
-    public async Task<LiveStateResponse> ReadAsync(CancellationToken ct)
+    public LiveStateResponse Read()
     {
-        await dispatcher.PrepareNextAsync(ct);
+        dispatcher.PrepareNext();
         var playerId = current.PlayerId!.Value;
         return station.Look((train, now, timings) => Compose(train, playerId, now, timings, round.DurationScores));
     }

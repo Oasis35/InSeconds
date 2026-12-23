@@ -6,11 +6,20 @@ namespace InSeconds.Api.Modules.Live.Application;
 /// Le seul train de l'API, en mémoire, et le verrou qui le protège : chaque demande d'un téléphone y passe seule, le temps d'un calcul (jamais pendant un
 /// appel à la base ou à Deezer). Un redéploiement repart de zéro.
 /// </summary>
-public sealed class LiveStation(LiveRules rules, TimeProvider time, ILogger<LiveStation> logger)
+public sealed class LiveStation : IDisposable
 {
+    private readonly LiveRules _rules;
+    private readonly TimeProvider _time;
+    private readonly ILogger<LiveStation> _logger;
     private readonly Lock _gate = new();
     private readonly LiveTrain _train = new();
-    private readonly HashSet<int> _played = [];
+    private readonly ITimer _idle;
+
+    public LiveStation(LiveRules rules, TimeProvider time, ILogger<LiveStation> logger)
+    {
+        (_rules, _time, _logger) = (rules, time, logger);
+        _idle = time.CreateTimer(_ => Empty(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
 
     /// <summary>Lit ou change le train, puis le fait avancer jusqu'à maintenant.</summary>
     public T Visit<T>(Func<LiveTrain, DateTimeOffset, T> action)
@@ -18,9 +27,11 @@ public sealed class LiveStation(LiveRules rules, TimeProvider time, ILogger<Live
         ArgumentNullException.ThrowIfNull(action);
         lock (_gate)
         {
-            var now = time.GetUtcNow();
+            var now = _time.GetUtcNow();
             var result = action(_train, now);
             Advance(now);
+            // Le train n'avance que quand on le regarde : sans plus aucune demande (tous partis, mode fermé), c'est ce réveil qui oublie les joueurs.
+            _idle.Change(LiveTrain.ForgottenAfter, Timeout.InfiniteTimeSpan);
             return result;
         }
     }
@@ -31,9 +42,9 @@ public sealed class LiveStation(LiveRules rules, TimeProvider time, ILogger<Live
         ArgumentNullException.ThrowIfNull(read);
         lock (_gate)
         {
-            var now = time.GetUtcNow();
+            var now = _time.GetUtcNow();
             Advance(now);
-            return read(_train, now, rules.Timings);
+            return read(_train, now, _rules.Timings);
         }
     }
 
@@ -46,31 +57,24 @@ public sealed class LiveStation(LiveRules rules, TimeProvider time, ILogger<Live
         if (track is null)
             train.PreparationFailed(now);
         else
-            train.Load(track);
+            train.Load(track, now);
         return true;
     });
 
-    /// <summary>Les morceaux déjà partis depuis le démarrage de l'API : on ne les rejoue pas tant que le pool en a d'autres.</summary>
-    public IReadOnlySet<int> Played()
-    {
-        lock (_gate)
-            return _played.ToHashSet();
-    }
+    public void Dispose() => _idle.Dispose();
 
-    /// <summary>Le pool a fait le tour : tout peut repasser.</summary>
-    public void ForgetPlayed()
+    private void Empty()
     {
         lock (_gate)
-            _played.Clear();
+            Advance(_time.GetUtcNow());
     }
 
     private void Advance(DateTimeOffset now)
     {
         var before = _train.Stop?.Number;
-        _train.Advance(now, rules.Timings);
+        _train.Advance(now, _rules.Timings);
         if (_train.Stop is not { } stop || stop.Number == before)
             return;
-        _played.Add(stop.Track.TrackId);
-        LiveLog.StopStarted(logger, stop.Track.TrackId, _train.PlayersAt(stop.Number), stop.Number);
+        LiveLog.StopStarted(_logger, stop.Track.TrackId, _train.PlayersAt(stop.Number), stop.Number);
     }
 }

@@ -16,7 +16,8 @@ public static class LiveModule
         services.AddHotSettings<LiveOptions>(LiveOptions.Section);
         services.AddSingleton<LiveRules>();
         services.AddSingleton<LiveStation>();
-        services.AddScoped<LiveDispatcher>();
+        services.AddSingleton<LiveDispatcher>();
+        services.AddScoped<LiveDraw>();
         services.AddScoped<LiveGate>();
         services.AddScoped<LiveStateReader>();
         return services;
