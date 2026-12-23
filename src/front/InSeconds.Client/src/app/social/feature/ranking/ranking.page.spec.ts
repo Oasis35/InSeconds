@@ -83,6 +83,12 @@ describe('RankingPage', () => {
     expect(api.calls).toEqual(['myGroups', 'scores:4']);
   });
 
+  it('un groupe affiché : son nom fait le titre, celui de la page reste pour les lecteurs d\'écran', async () => {
+    const { el } = await render();
+
+    expect(el.querySelector('h1')?.classList).toContain('sr-only');
+  });
+
   it('ouvre le groupe de l\'adresse', async () => {
     const { el } = await render('/ranking?group=7');
 

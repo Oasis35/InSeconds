@@ -9,8 +9,8 @@ import { monthLabel } from '../format/day-label';
   imports: [RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-center justify-between gap-2">
-      <span class="slash-title flex-1 min-w-0 truncate text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)" data-testid="month-label">{{ label() }}</span>
+    <div class="flex items-center justify-between gap-1">
+      <span class="slash-title flex-1 min-w-0 truncate text-lg min-[375px]:text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)" data-testid="month-label">{{ label() }}</span>
       @if (previous(); as month) {
         <a [routerLink]="[]" [queryParams]="{ mois: month }" class="arrow" data-testid="month-previous" [attr.aria-label]="'ui.history.previousMonth' | translate">‹</a>
       } @else {

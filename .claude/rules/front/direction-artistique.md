@@ -27,9 +27,9 @@ Tokens dans `:root` de `src/front/InSeconds.Client/src/styles.scss`. Jamais de h
 ## Sans tuiles
 
 - Aucun cadre ni fond de carte (décisions du 23/12/2026) sur l'accueil, la manche (lecteur et révélation), les groupes, l'historique, le profil d'oreille, le profil du compte et l'arrivée sur une playlist : des sections posées sur un fond uni (`.da-bg--flat`), la grille seulement sous l'en-tête et au-dessus du pied (`horizon` de `ui/decor-background`). La prochaine action n'est marquée que par le seul bouton plein (aucun `tube-amber`) ; sur l'accueil, seule autre forme pleine, le ▶ rond de chaque ligne de « Tes défis » (on t'attend).
-- Un écran sans cadre ne doit pas paraître vide : gros titres, gros chiffres, la couleur du sens (ambre le joueur, violet les autres, cyan le son). Les champs, boutons, onglets et fenêtres ne changent pas de forme.
+- Un écran sans cadre ne doit pas paraître vide : gros titres, gros chiffres, la couleur du sens (ambre le joueur, violet les autres, cyan le son). Les champs, boutons et fenêtres ne changent pas de forme ; un choix de période s'écrit en onglets soulignés d'ambre, les groupes en titres, « Inviter » en rond pointillé violet. À l'arrivée sur une playlist, la pochette est ronde et cerclée d'ambre, les morceaux à deviner sont des ronds « ? » cyan (le son).
 - Un titre de section est précédé du « // » de la marque (`.slash-title`, couleur par `--mk`). Une section à défilement horizontal (pochettes, noms des groupes) déborde jusqu'au bord de l'écran, sauf les noms de groupes quand le « + » les suit.
-- Le lecteur de manche ne dessine que ce qui est joué : une ligne jusqu'au dernier palier, la forme au balayage et sa traîne claire derrière la tête.
+- Le lecteur de manche ne dessine que ce qui est joué : une ligne jusqu'au dernier palier, la forme au balayage, sa traîne claire et sa tête blanche (seule lueur avec la forme jouée).
 
 ## Une couleur = un sens
 

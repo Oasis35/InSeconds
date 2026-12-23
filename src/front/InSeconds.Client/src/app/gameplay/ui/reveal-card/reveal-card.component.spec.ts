@@ -57,7 +57,7 @@ describe('RevealCardComponent', () => {
     expect(lines[1].querySelector('.sr-only')?.textContent).toContain('gameplay.reveal.missed');
   });
 
-  it('met le tout dans la tuile du lecteur, avec le graphique, et le bouton « suite » dessous', () => {
+  it('met le tout dans le bloc de la réponse, avec le graphique, et le bouton « suite » dessous', () => {
     const { element } = render();
     const tile = element.querySelector('[data-testid="reveal-tile"]')!;
     expect(tile.querySelector('[roundScore]')).not.toBeNull();
@@ -66,6 +66,16 @@ describe('RevealCardComponent', () => {
     expect(element.querySelector('[roundNext]')).not.toBeNull();
     const heights = Array.from(tile.querySelectorAll<HTMLElement>('[data-bucket] > div')).map(bar => Number.parseInt(bar.style.height));
     expect(Math.max(...heights)).toBeLessThanOrEqual(32);
+  });
+
+  it('cercle la pochette selon le verdict : vert, neutre à moitié, rouge sans rien', () => {
+    const ring = (result: RoundResult) => render(result).element.querySelector<HTMLElement>('img')!.style.boxShadow;
+
+    expect(ring({ ...RESULT, titleCorrect: true })).toContain('--color-success');
+    TestBed.resetTestingModule();
+    expect(ring(RESULT)).toContain('--border-neutral');
+    TestBed.resetTestingModule();
+    expect(ring({ ...RESULT, artistCorrect: false })).toContain('--color-fail');
   });
 
   it('place les éléments du mode : points, suite', () => {
@@ -115,6 +125,13 @@ describe('GuessTimeChartComponent', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     expect(render({ distribution: buckets }).textContent).not.toContain('6');
+  });
+
+  it('en large (la révélation), les barres prennent toute la largeur', () => {
+    const element = render({ distribution: buckets, wide: true });
+    const bar = element.querySelector<HTMLElement>('[data-bucket] > div')!;
+    expect(bar.classList).toContain('w-full');
+    expect(element.querySelector<HTMLElement>('[data-testid="guess-time-chart"]')!.style.maxWidth).toBe('');
   });
 
   it('ne surligne rien par défaut', () => {

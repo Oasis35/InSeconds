@@ -57,6 +57,7 @@ describe('DailyHistoryPage', () => {
     const tile = second.el.querySelector('[data-testid="history-today"]');
     expect(tile?.textContent).not.toContain('daily.history.play');
     expect(tile?.textContent?.replace(/\s/g, '')).toContain('2400');
+    expect(tile?.textContent).toContain('gameplay.result.verdict.veryGood');
   });
 
   it("sans partie sur 8 semaines, pas de carte du profil", async () => {

@@ -44,7 +44,7 @@
           <nav class="flex flex-wrap items-baseline gap-x-4" [attr.aria-label]="'social.ranking.groupsLabel' | translate">
             @for (group of store.groups(); track group.id) {
               <a [routerLink]="['/ranking']" [queryParams]="{ group: group.id, period: periodParam() }" [attr.aria-current]="group.id === store.selectedId() ? 'page' : null"
-                 class="min-h-11 max-w-full flex items-center font-extrabold touch-manipulation" data-testid="ranking-group"
+                 class="min-h-11 min-w-11 max-w-full flex items-center font-extrabold touch-manipulation" data-testid="ranking-group"
                  [class]="group.id === store.selectedId() ? 'text-3xl border-b-[3px] border-(--color-violet) text-(--text-hi)' : 'text-lg text-(--text-muted)'"
                  style="font-family:var(--font-display)"><span class="truncate" [class.slash-title]="group.id === store.selectedId()" style="--mk:var(--color-violet)">{{ group.name }}</span></a>
             }

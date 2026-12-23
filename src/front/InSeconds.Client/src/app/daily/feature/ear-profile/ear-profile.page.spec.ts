@@ -22,6 +22,10 @@ describe('EarProfilePage', () => {
     expect(el.querySelector('[data-testid="profile-first-step"]')?.textContent?.trim()).toBe('11');
     expect(el.querySelector('[data-testid="profile-steps"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-split"]')).not.toBeNull();
+    const segments = [...el.querySelector('[data-testid="profile-country"]')!.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')];
+    expect(segments).toHaveLength(14);
+    // 72 % de quatorze segments : dix allumés.
+    expect(segments.filter(s => s.style.background.includes('accent-3'))).toHaveLength(10);
   });
 
   it('montre les pays des artistes, et rien sans comparaison possible', async () => {

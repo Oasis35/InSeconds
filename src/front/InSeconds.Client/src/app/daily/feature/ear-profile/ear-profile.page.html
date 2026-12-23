@@ -13,10 +13,10 @@
       <h1 class="text-3xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.profile.title' | translate }}</h1>
     </header>
 
-    <fieldset class="flex gap-6 border-0 p-0 m-0 min-w-0" [attr.aria-label]="'daily.profile.periods' | translate">
+    <fieldset class="flex gap-4 min-[375px]:gap-6 border-0 p-0 m-0 min-w-0" [attr.aria-label]="'daily.profile.periods' | translate">
       @for (period of periods; track period) {
         <button type="button" (click)="select(period)" [attr.aria-pressed]="store.period() === period" [attr.data-testid]="'profile-period-' + period"
-                class="min-h-11 text-base font-bold border-b-[3px] cursor-pointer touch-manipulation" style="font-family:var(--font-display)"
+                class="min-h-11 whitespace-nowrap text-sm min-[375px]:text-base font-bold border-b-[3px] cursor-pointer touch-manipulation" style="font-family:var(--font-display)"
                 [class]="store.period() === period ? 'border-(--color-accent-3) text-(--color-accent-3)' : 'border-transparent text-(--text-muted)'">{{ 'daily.profile.period.' + period | translate }}</button>
       }
     </fieldset>

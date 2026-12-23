@@ -70,6 +70,7 @@ describe('ProfilePage', () => {
 
     expect(pseudoInput(fixture).value).toBe('Alice');
     expect(emailInput(fixture).value).toBe('alice@example.com');
+    expect(query(fixture, '[data-testid="profile-identity"]')!.textContent).toContain('Alice');
   });
 
   describe('langue et classement général', () => {

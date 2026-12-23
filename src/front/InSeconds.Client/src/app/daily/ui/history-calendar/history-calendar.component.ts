@@ -32,7 +32,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
             <span></span>
           } @else if (cell.link) {
             <a [routerLink]="cell.link" class="day" [attr.data-state]="cell.state" [attr.data-testid]="'history-day-' + cell.date"
-               [style.background]="cell.background" [style.color]="cell.color"
+               [style.--cell]="cell.background" [style.color]="cell.color"
                [attr.aria-label]="'daily.history.calendar.' + cell.state | translate: { day: cell.day, score: cell.scoreText }">{{ cell.day }}</a>
           } @else {
             <span class="day day--off" aria-hidden="true">{{ cell.day }}</span>
@@ -61,23 +61,30 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
         </div>
         <div>
           <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.average' | translate }}</dt>
-          <dd class="m-0 text-3xl font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--text-hi)" data-testid="history-month-average">{{ format(history().monthAverageScore) }}</dd>
+          <dd class="m-0 font-extrabold tabular-nums" [class]="history().monthAverageScore === null ? 'text-xl' : 'text-3xl'" style="font-family:var(--font-score)"
+            [style.color]="history().monthAverageScore === null ? 'var(--text-muted)' : 'var(--text-hi)'" data-testid="history-month-average">{{ format(history().monthAverageScore) }}</dd>
         </div>
         <div>
           <dt class="text-xs text-(--text-muted)">{{ 'daily.history.month.best' | translate }}</dt>
-          <dd class="m-0 text-3xl font-extrabold tabular-nums" style="font-family:var(--font-score);color:var(--color-accent-3)" data-testid="history-month-best">{{ format(history().monthBestScore) }}</dd>
+          <dd class="m-0 font-extrabold tabular-nums" [class]="history().monthBestScore === null ? 'text-xl' : 'text-3xl'" style="font-family:var(--font-score)"
+            [style.color]="history().monthBestScore === null ? 'var(--text-muted)' : 'var(--color-accent-3)'" data-testid="history-month-best">{{ format(history().monthBestScore) }}</dd>
         </div>
       </dl>
     </section>
   `,
   styles: `
     .day {
-      width: 100%; max-width: 44px; aspect-ratio: 1; justify-self: center; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+      position: relative; isolation: isolate; height: 44px; width: 100%; display: flex; align-items: center; justify-content: center; border-radius: 50%;
       font-family: var(--font-score); font-size: 14px; font-weight: 700; touch-action: manipulation;
     }
-    .day[data-state='missed'] { border: 1px dashed var(--border-neutral); }
-    .day[data-state='unfinished'] { border: 1px dashed rgb(var(--rgb-accent-3) / 0.7); }
-    .day[data-state='today'] { border: 2px solid var(--color-accent-3); }
+    /* La case garde 44 px de haut (cible tactile), le rond est dessiné derrière le chiffre et rétrécit avec la colonne. */
+    a.day::before {
+      content: ''; position: absolute; z-index: -1; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(100%, 44px); aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; background: var(--cell, transparent);
+    }
+    a.day[data-state='missed']::before { border: 1px dashed var(--border-neutral); }
+    a.day[data-state='unfinished']::before { border: 1px dashed rgb(var(--rgb-accent-3) / 0.7); }
+    a.day[data-state='today']::before { border: 2px solid var(--color-accent-3); }
     .day--off { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--text-faint); opacity: 0.5; }
     .swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
   `,

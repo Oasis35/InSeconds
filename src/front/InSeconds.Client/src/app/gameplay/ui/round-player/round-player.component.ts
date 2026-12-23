@@ -138,11 +138,11 @@ interface StepMark {
     </div>
 
     <ng-template #waveform>
-      <!-- Des couches de barres superposées, en couleurs pleines (sinon l'empilement au pied donne deux bleus) : dessous, la forme plate
-        grise, puis plate cyan sombre jusqu'au palier débloqué ; la vraie forme en cyan sombre jusqu'au plus loin déjà écouté, en cyan
-        vif jusqu'à la position, et sa traîne presque blanche juste derrière la tête de lecture. La forme n'apparaît qu'au balayage.
-        Chaque couche est découverte de gauche à droite par deux translations opposées (la couche glisse, ses barres restent en
-        place) : une barre peut être à moitié jouée, et seul transform change pendant la lecture, quel que soit le nombre de barres. -->
+      <!-- Une ligne jusqu'au dernier palier, puis des couches de barres en couleurs pleines (sinon l'empilement au pied donne deux bleus) :
+        la forme en cyan sombre jusqu'au plus loin déjà écouté, en cyan vif jusqu'à la position, et sa traîne presque blanche juste derrière
+        la tête de lecture. Rien n'est dessiné avant d'être joué. Chaque couche est découverte de gauche à droite par deux translations
+        opposées (la couche glisse, ses barres restent en place) : une barre peut être à moitié jouée, et seul transform change pendant la
+        lecture, quel que soit le nombre de barres. -->
       <div #wave data-testid="waveform" class="relative w-full overflow-hidden" [class.wave-tall]="!inline()" [class.wave-short]="inline()"
         role="progressbar" [attr.aria-valuenow]="heardTenths()" aria-valuemin="0" [attr.aria-valuemax]="maxStep()"
         [attr.aria-label]="'gameplay.round.waveform' | translate"
@@ -162,7 +162,7 @@ interface StepMark {
         </div>
         <!-- La traîne : une fenêtre de 15 % calée à droite sur la tête de lecture, fondue de transparent à opaque, et la tête elle-même. -->
         <div #trailLayer data-testid="waveform-trail" class="absolute inset-0 pointer-events-none" style="will-change:transform">
-          <span data-testid="waveform-head" class="wave-head absolute top-0 bottom-0"></span>
+          <span data-testid="waveform-head" class="wave-head absolute top-0 bottom-0" [style.opacity]="heardTenths() > 0 ? 1 : 0"></span>
           <div class="wave-trail absolute right-0 top-0 bottom-0 overflow-hidden" style="width:15%">
             <!-- 100 % / 0,15 : exactement la largeur de la waveform, sans arrondi (les barres restent sur celles des autres couches). -->
             <div #trailInner class="absolute right-0 top-0 bottom-0" style="width:calc(100% / 0.15);will-change:transform">

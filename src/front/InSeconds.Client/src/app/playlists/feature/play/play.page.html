@@ -71,7 +71,7 @@
           <ul class="flex flex-wrap justify-center m-0 py-1 pl-2.5 list-none" [attr.aria-label]="'playlists.play.tracks' | translate: { n: store.trackCount() }" data-testid="play-pips">
             @for (pip of pips(); track $index) {
               <li aria-hidden="true" class="-ml-2.5 flex h-16 w-16 items-center justify-center rounded-full text-2xl font-extrabold text-(--text-hi)"
-                style="font-family:var(--font-display);box-shadow:0 0 0 3px var(--bg-page)" [style.background]="'var(--avatar-' + ($index % 4 + 1) + ')'">?</li>
+                style="font-family:var(--font-display);box-shadow:0 0 0 3px var(--bg-page);border:2px solid var(--color-accent-2);background:color-mix(in srgb, rgb(var(--rgb-accent-2)) 18%, var(--bg-page))">?</li>
             }
           </ul>
           @let toBeat = store.challenge()?.creatorScore ?? null;

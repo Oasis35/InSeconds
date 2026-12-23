@@ -28,7 +28,7 @@ describe('HistoryCalendarComponent', () => {
     const el = render();
 
     const played = el.querySelector<HTMLElement>('[data-testid="history-day-2026-11-19"]')!;
-    expect(played.style.background).toContain('rgb(var(--rgb-accent-3)');
+    expect(played.style.getPropertyValue('--cell')).toContain('rgb(var(--rgb-accent-3)');
   });
 
   it('les chiffres du mois', () => {

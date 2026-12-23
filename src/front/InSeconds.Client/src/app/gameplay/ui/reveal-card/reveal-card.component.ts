@@ -25,12 +25,12 @@ import { MembraneComponent } from '../membrane/membrane.component';
                 [style.box-shadow]="'0 0 0 3px ' + ring()" />
             </app-membrane>
           }
-          <p class="m-0 min-w-0 flex-1 leading-tight line-clamp-4" [attr.title]="result().correctArtist + ' - ' + result().correctTitle" data-testid="reveal-answer">
-            <span class="block text-2xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">
-              <span class="inline-block w-[1em] mr-2 text-center text-sm align-middle" aria-hidden="true" [style.color]="result().artistCorrect ? 'var(--color-success)' : 'var(--color-fail)'">{{ result().artistCorrect ? '✓' : '✕' }}</span>{{ result().correctArtist }}<span class="sr-only"> ({{ (result().artistCorrect ? 'gameplay.reveal.found' : 'gameplay.reveal.missed') | translate }})</span>
+          <p class="m-0 min-w-0 flex-1 leading-tight line-clamp-4 [overflow-wrap:anywhere]" [attr.title]="result().correctArtist + ' - ' + result().correctTitle" data-testid="reveal-answer">
+            <span class="block pl-6 -indent-6 text-2xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display)">
+              <span class="inline-block w-4 mr-2 indent-0 text-center text-sm align-middle" aria-hidden="true" [style.color]="result().artistCorrect ? 'var(--color-success)' : 'var(--color-fail)'">{{ result().artistCorrect ? '✓' : '✕' }}</span>{{ result().correctArtist }}<span class="sr-only"> ({{ (result().artistCorrect ? 'gameplay.reveal.found' : 'gameplay.reveal.missed') | translate }})</span>
             </span>
-            <span class="block text-[17px] mt-1.5 text-(--text-light)">
-              <span class="inline-block w-[1em] mr-2 text-center text-sm align-middle" aria-hidden="true" [style.color]="result().titleCorrect ? 'var(--color-success)' : 'var(--color-fail)'">{{ result().titleCorrect ? '✓' : '✕' }}</span>{{ result().correctTitle }}<span class="sr-only"> ({{ (result().titleCorrect ? 'gameplay.reveal.found' : 'gameplay.reveal.missed') | translate }})</span>
+            <span class="block pl-6 -indent-6 text-[17px] mt-1.5 text-(--text-light)">
+              <span class="inline-block w-4 mr-2 indent-0 text-center text-sm align-middle" aria-hidden="true" [style.color]="result().titleCorrect ? 'var(--color-success)' : 'var(--color-fail)'">{{ result().titleCorrect ? '✓' : '✕' }}</span>{{ result().correctTitle }}<span class="sr-only"> ({{ (result().titleCorrect ? 'gameplay.reveal.found' : 'gameplay.reveal.missed') | translate }})</span>
             </span>
           </p>
         </div>
