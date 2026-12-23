@@ -5,13 +5,14 @@ import { HISTORY_ENTRIES } from './history-entries';
 
 /**
  * L'emplacement des entrées des autres domaines sur la page Historique (`HISTORY_ENTRIES`) : chacune est chargée à la demande et posée dans l'ordre de son `order`, quel que soit
- * l'ordre des fournisseurs. Une entrée qui ne se charge pas n'empêche rien : l'échec est remonté en avertissement.
+ * l'ordre des fournisseurs. Une entrée qui ne se charge pas n'empêche rien : l'échec est remonté en avertissement. Tant qu'aucune entrée n'a rien à
+ * montrer, l'emplacement disparaît : resté vide, il compterait pour un bloc de la page et doublerait le vide.
  */
 @Component({
   selector: 'app-history-entries',
   imports: [NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-3 empty:hidden' },
+  host: { class: 'flex flex-col gap-3 [&:not(:has(>:not(:empty)))]:hidden' },
   template: `
     @for (type of components(); track type) {
       <ng-container *ngComponentOutlet="type" />

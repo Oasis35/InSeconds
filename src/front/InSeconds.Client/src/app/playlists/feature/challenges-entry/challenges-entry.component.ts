@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { GroupNews } from '../../data-access/group-news';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
@@ -18,13 +19,16 @@ import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
 @Component({
   selector: 'app-challenges-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, BlockTileComponent],
   providers: [providePlaylistsApi()],
   host: { class: 'block' },
   template: `
     @if (pending().length > 0) {
-      <section class="mt-14" data-testid="home-challenges">
-        <h2 class="slash-title font-(--font-display) text-lg font-extrabold text-(--text-hi)" style="--mk:var(--color-violet)">{{ 'playlists.challenges.title' | translate }}</h2>
+      <section class="mt-(--space-block)" data-testid="home-challenges">
+        <div class="mb-1.5 flex items-center gap-3.5">
+          <app-block-tile tone="others" [top]="'playlists.tile.toPlay' | translate" [value]="pending().length" />
+          <h2 class="font-(--font-display) text-xl font-extrabold leading-tight text-(--text-hi)">{{ 'playlists.challenges.title' | translate }}</h2>
+        </div>
         @for (alert of pending(); track alert.code + ':' + alert.groupId) {
           <div class="mt-2 flex min-h-15 items-center gap-3" data-testid="home-challenge-row">
             <span class="flex size-[42px] shrink-0 items-center justify-center rounded-full border border-(--color-violet) font-(--font-display) text-lg font-extrabold text-(--color-violet)" style="background:rgb(var(--rgb-violet) / 0.14)" aria-hidden="true">{{ initialOf(alert) }}</span>

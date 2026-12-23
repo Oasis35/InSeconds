@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { playedCountKey } from '../../domain/friends-card';
 import { TranslatePipe } from '@ngx-translate/core';
 import { avatarOf, initialOf } from '../../domain/group';
 import { TodayScoreEntry } from '../../domain/group-scores';
@@ -51,9 +52,5 @@ export class TodayPlayedComponent {
 
   protected readonly played = computed(() => this.entries().filter(entry => entry.played).length);
   /** « Personne n'a encore joué », « 1 sur 5 a joué », « 2 sur 5 ont joué ». */
-  protected readonly countKey = computed(() => {
-    const played = this.played();
-    if (played === 0) return 'social.scores.playedNone';
-    return played === 1 ? 'social.scores.playedCountOne' : 'social.scores.playedCount';
-  });
+  protected readonly countKey = computed(() => playedCountKey(this.played()));
 }

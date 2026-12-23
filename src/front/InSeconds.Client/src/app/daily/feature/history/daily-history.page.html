@@ -1,7 +1,7 @@
 <div class="da-bg da-bg--flat min-h-app flex flex-col relative text-(--text-body)">
   <app-decor-background />
 
-  <main class="relative flex-1 flex flex-col gap-12 px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
+  <main class="relative flex-1 flex flex-col gap-(--space-block) px-5 pt-2 pb-5 w-full max-w-lg mx-auto overflow-x-clip">
     <app-brand [homeLink]="true">
       <div brandRight class="flex items-center gap-2">
         <app-account-link />
@@ -13,24 +13,28 @@
 
     @if (todayDay(); as today) {
       @if (today.done) {
-        <a routerLink="/daily" class="flex flex-col gap-0.5 touch-manipulation" data-testid="history-today">
-          <span class="text-sm text-(--text-muted)">{{ 'ui.history.today' | translate }} · {{ today.label }}</span>
-          @if (today.score !== null) {
-            <span class="text-6xl font-extrabold leading-none tabular-nums text-(--text-hi)" style="font-family:var(--font-score)">{{ today.score | appPoints }}</span>
-          }
-          <span class="text-sm text-(--text-muted)">
-            @if (today.verdict; as word) {
-              <b class="text-(--text-hi)">{{ 'gameplay.result.verdict.' + word | translate }}</b>
-              {{ 'gameplay.result.outOf' | translate: { max: (today.max | appPoints) } }}
-            } @else {
-              {{ 'daily.history.todayDone' | translate }}
-            }
+        <a routerLink="/daily" class="flex items-center gap-3.5 touch-manipulation" data-testid="history-today">
+          <app-block-tile [top]="today.tile.weekday" [value]="today.tile.day" [label]="today.label" />
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.welcome.title' | translate }}</span>
+            <span class="text-sm text-(--text-muted)">
+              @if (today.verdict; as word) {
+                <b class="text-(--text-hi)">{{ 'gameplay.result.verdict.' + word | translate }}</b>
+                {{ 'gameplay.result.outOf' | translate: { max: (today.max | appPoints) } }}
+              } @else {
+                {{ 'daily.history.todayDone' | translate }}
+              }
+            </span>
           </span>
+          @if (today.score !== null) {
+            <span class="shrink-0 text-[34px] font-extrabold leading-none tabular-nums text-(--text-hi)" style="font-family:var(--font-score)">{{ today.score | appPoints }}</span>
+          }
         </a>
       } @else {
-        <a routerLink="/daily" class="flex items-center gap-3 min-h-14 touch-manipulation" data-testid="history-today">
+        <a routerLink="/daily" class="flex items-center gap-3.5 min-h-14 touch-manipulation" data-testid="history-today">
+          <app-block-tile [top]="today.tile.weekday" [value]="today.tile.day" [label]="today.label" />
           <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span class="flex flex-col text-lg font-extrabold leading-snug text-(--text-hi)" style="font-family:var(--font-display)"><span>{{ 'ui.history.today' | translate }}</span><span>{{ today.label }}</span></span>
+            <span class="text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.welcome.title' | translate }}</span>
             <span class="text-sm text-(--text-muted)">{{ 'daily.history.todayToPlay' | translate }}</span>
           </span>
           <!-- Le rendu du bouton plein (appButton primary) : un <button> ne peut pas vivre dans un lien. -->
@@ -66,8 +70,9 @@
     <app-history-entries />
 
     <a routerLink="/history/daily/a-reecouter" class="flex items-center gap-3.5 min-h-16 touch-manipulation" data-testid="history-replay">
+      <app-block-tile tone="listen" [top]="'daily.replay.tile' | translate" [value]="missed() ?? '–'" />
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span class="slash-title text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display);--mk:var(--color-accent-2)">{{ 'daily.replay.title' | translate }}</span>
+        <span class="text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'daily.replay.title' | translate }}</span>
         <span class="text-sm text-(--text-muted)">{{ 'daily.replay.entry' | translate }}</span>
       </span>
       <span aria-hidden="true" class="w-14 h-14 shrink-0 rounded-full flex items-center justify-center text-lg border-2 border-(--color-accent-2) text-(--color-accent-2)">▶</span>

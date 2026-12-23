@@ -40,15 +40,28 @@
           </div>
         }
         @case ('ready') {
-          <!-- Les noms des groupes font le titre : le groupe choisi en grand, les autres à sa suite. -->
-          <nav class="flex flex-wrap items-baseline gap-x-4" [attr.aria-label]="'social.ranking.groupsLabel' | translate">
-            @for (group of store.groups(); track group.id) {
-              <a [routerLink]="['/ranking']" [queryParams]="{ group: group.id, period: periodParam() }" [attr.aria-current]="group.id === store.selectedId() ? 'page' : null"
-                 class="min-h-11 min-w-11 max-w-full flex items-center font-extrabold touch-manipulation" data-testid="ranking-group"
-                 [class]="group.id === store.selectedId() ? 'text-3xl border-b-[3px] border-(--color-violet) text-(--text-hi)' : 'text-lg text-(--text-muted)'"
-                 style="font-family:var(--font-display)"><span class="truncate" [class.slash-title]="group.id === store.selectedId()" style="--mk:var(--color-violet)">{{ group.name }}</span></a>
+          <!-- Les noms des groupes font le titre, derrière la petite tuile « joué 2/5 » : le groupe choisi en grand, les autres à sa suite. -->
+          <div class="flex items-center gap-3.5">
+            @if (store.selected(); as group) {
+              <app-block-tile tone="others" [top]="'social.home.tilePlayed' | translate" [value]="(crew()?.played ?? '–') + '/' + (crew()?.total ?? group.memberCount)" data-testid="ranking-tile"
+                [label]="crew() ? (playedCountKey(crew()!.played) | translate: { played: crew()!.played, members: crew()!.total }) : ''" />
             }
-          </nav>
+            <div class="min-w-0 flex-1">
+              <nav class="relative -my-1 flex flex-wrap items-center gap-x-4" [attr.aria-label]="'social.ranking.groupsLabel' | translate">
+                @for (group of store.groups(); track group.id) {
+                  <a [routerLink]="['/ranking']" [queryParams]="{ group: group.id, period: periodParam() }" [attr.aria-current]="group.id === store.selectedId() ? 'page' : null"
+                     class="min-h-11 min-w-11 max-w-full flex items-center font-extrabold touch-manipulation" data-testid="ranking-group"
+                     [class]="group.id === store.selectedId() ? 'text-xl text-(--text-hi)' : 'text-base text-(--text-muted)'"
+                     style="font-family:var(--font-display)"><span class="truncate pb-1" [attr.data-group-name]="group.id">{{ group.name }}</span></a>
+                }
+                <app-group-line [active]="store.selectedId()" />
+              </nav>
+              @if (store.selected() && !alone()) {
+                <!-- La phrase garde sa ligne pendant la lecture du groupe : rien ne saute. -->
+                <p class="min-h-5 text-sm leading-5 text-(--text-muted)" data-testid="ranking-played">@if (crew(); as crew) { {{ crew.phrase.key | translate: crew.phrase.params }} }</p>
+              }
+            </div>
+          </div>
 
           @if (store.selected(); as group) {
             @if (alone()) {
@@ -105,7 +118,7 @@
                   <span aria-hidden="true" class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-xl border-[1.5px] border-dashed border-(--color-violet) text-(--color-violet)">+</span>
                   <span>@if (share.copied()) { {{ 'social.invite.copied' | translate }} }
                   @else if (share.failed()) { {{ 'social.invite.failed' | translate }} }
-                  @else { {{ 'social.invite.button' | translate: { name: group.name } }} }</span>
+                  @else { {{ 'social.alone.invite' | translate }} }</span>
                 </button>
                 @if (group.isOwner) {
                   <!-- Ce que seul le créateur peut faire (renommer, changer de créateur) : un seul lien, une feuille. -->

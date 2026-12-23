@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { startPlaylistsHeartbeat } from '../../data-access/playlists-heartbeat';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
@@ -36,19 +37,32 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
 @Component({
   selector: 'app-playlists-home-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslatePipe, PlaylistCoverCardComponent],
+  imports: [RouterLink, TranslatePipe, PlaylistCoverCardComponent, BlockTileComponent],
   providers: [providePlaylistsApi(), PlaylistLauncher],
   host: { class: 'block' },
   template: `
     @if (visible() && !loaded()) {
       <!-- La place de la tuile (sans cadre, comme elle) pendant la lecture de « Tes playlists » : ce qui la suit ne saute pas quand elle arrive. -->
-      <div class="mt-14 min-h-56" aria-hidden="true" data-testid="playlists-tile-placeholder"></div>
+      <div class="mt-(--space-block) min-h-56" aria-hidden="true" data-testid="playlists-tile-placeholder"></div>
     } @else if (visible()) {
-      <section class="@container mt-14" data-testid="playlists-tile">
+      <section class="@container mt-(--space-block)" data-testid="playlists-tile">
+        <div class="flex items-center gap-3.5">
+          <app-block-tile [top]="'playlists.tile.toPlay' | translate" [value]="all().length" data-testid="playlists-tile-count" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="min-w-0 font-(--font-display) text-lg min-[360px]:text-xl font-extrabold leading-tight text-(--text-hi)">{{ (recent().length === 0 ? 'playlists.tile.title' : 'playlists.tile.titleMine') | translate }}</h2>
+              @if (recent().length > 0) {
+                <!-- La zone de toucher (44 px) dépasse de la ligne : le titre et sa phrase restent serrés contre la tuile. -->
+                <a routerLink="/playlists/new" class="-my-2 flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-bold text-(--text-light) touch-manipulation" data-testid="playlists-tile-all"
+                   [attr.aria-label]="'playlists.tile.all' | translate: { count: all().length }">{{ 'common.seeAll' | translate }} <span aria-hidden="true">›</span></a>
+              }
+            </div>
+            <p class="text-sm leading-snug text-(--text-muted)" [class.truncate]="recent().length > 0" data-testid="playlists-tile-line">{{ line().key | translate: line().params }}</p>
+          </div>
+        </div>
         @if (recent().length === 0) {
-          <h2 class="slash-title font-(--font-display) text-lg font-extrabold text-(--text-hi)">{{ 'playlists.tile.title' | translate }}</h2>
           <!-- Cinq ronds à remplir, à la taille des pochettes : tous ouvrent le champ ; seul le premier est nommé (et le seul que lit un lecteur d'écran). -->
-          <div class="-ml-1 -mr-5 mt-2 flex items-start gap-3.5 overflow-hidden py-1 pl-1" data-testid="playlists-tile-slots">
+          <div class="-ml-1 -mr-5 mt-3.5 flex items-start gap-3.5 overflow-hidden py-1 pl-1" data-testid="playlists-tile-slots">
             @for (opacity of slots; track $index) {
               <button type="button" class="w-[72px] shrink-0 text-center touch-manipulation" [style.opacity]="opacity" [attr.data-testid]="$first ? 'playlists-tile-paste' : 'playlists-tile-slot'"
                       [attr.tabindex]="$first ? null : -1" [attr.aria-hidden]="$first ? null : 'true'" (click)="openAdd()">
@@ -60,11 +74,9 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
               </button>
             }
           </div>
-          <p class="mt-2 flex min-h-11 items-center text-sm text-(--text-muted)">{{ 'playlists.tile.emptyBody' | translate }}</p>
         } @else {
-          <h2 class="slash-title font-(--font-display) text-lg font-extrabold text-(--text-hi)">{{ 'playlists.tile.titleMine' | translate }}</h2>
           <!-- La bande de pochettes : elle déborde jusqu'au bord de l'écran (le défilement garde la place des ronds ▶ et des pastilles). -->
-          <div class="-mx-5 mt-2 flex snap-x scroll-px-5 gap-3.5 overflow-x-auto px-5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="playlists-tile-recent">
+          <div class="-mx-5 mt-3.5 flex snap-x scroll-px-5 gap-3.5 overflow-x-auto px-5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="playlists-tile-recent">
             @for (playlist of recent(); track playlist.code) {
               <app-playlist-cover-card [title]="playlist.title" [coverUrl]="playlist.coverUrl" [state]="stateOf(playlist)"
                                        [fresh]="playlist.newTracks ?? null" (played)="replay(playlist)" />
@@ -78,17 +90,11 @@ const ADD_PLACES: Readonly<Record<number, { circle: string; line: string }>> = {
               </button>
             }
           </div>
-          <!-- La même ligne que celle des groupes : tout voir à droite, et « Ajouter » à gauche quand la bande ne le montre pas. -->
-          <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-            <button type="button" class="flex whitespace-nowrap min-h-11 items-center gap-2.5 text-[15px] font-bold text-(--text-muted) touch-manipulation" [class]="addPlace()?.line" data-testid="playlists-tile-add" (click)="openAdd()">
-              <span aria-hidden="true" class="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-dashed border-(--color-accent-3) text-lg text-(--color-accent-3)">+</span>
-              {{ 'playlists.tile.add' | translate }}
-            </button>
-            <a routerLink="/playlists/new" class="ml-auto flex min-h-11 items-center gap-2 whitespace-nowrap text-[15px] font-bold text-(--text-hi) touch-manipulation" data-testid="playlists-tile-all">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M4 5v3M3.5 12H5M3.5 18H5"/></svg>
-              {{ 'playlists.tile.all' | translate: { count: all().length } }} <span aria-hidden="true">›</span>
-            </a>
-          </div>
+          <!-- « Ajouter » sous la bande quand elle ne le montre pas. -->
+          <button type="button" class="mt-1 flex whitespace-nowrap min-h-11 items-center gap-3 text-[15px] font-bold text-(--text-muted) touch-manipulation" [class]="addPlace()?.line" data-testid="playlists-tile-add" (click)="openAdd()">
+            <span aria-hidden="true" class="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-dashed border-(--color-accent-3) text-lg text-(--color-accent-3)">+</span>
+            {{ 'playlists.tile.add' | translate }}
+          </button>
         }
         @if (error(); as key) {
           @if (recent().length > 0) {
@@ -114,6 +120,12 @@ export class PlaylistsHomeEntryComponent {
   /** Les playlists déjà collées, la plus récemment active d'abord (vide tant que la lecture n'a pas répondu, ou si elle échoue : le champ suffit). */
   protected readonly all = signal<readonly MyPlaylist[]>([]);
   protected readonly recent = computed(() => this.all().slice(0, HOME_RECENT_COUNT));
+  /** La phrase sous le titre : la dernière playlist jouée (ou la dernière ajoutée, pas encore jouée) ; sans playlist, l'invitation à en ajouter une. */
+  protected readonly line = computed(() => {
+    const latest = this.recent()[0];
+    if (!latest) return { key: 'playlists.tile.emptyBody', params: {} };
+    return { key: latest.seenTracks ? 'playlists.tile.lastPlayed' : 'playlists.tile.lastAdded', params: { title: latest.title } };
+  });
   /** Les classes du rond « Ajouter » et de sa ligne (`null` : trop de pochettes, la ligne seule). */
   protected readonly addPlace = computed(() => ADD_PLACES[this.recent().length] ?? null);
   /** La lecture de « Tes playlists » a répondu (réussie ou non) : avant, la tuile garde sa place, vide, pour que ce qui la suit ne saute pas quand elle arrive. */

@@ -1,4 +1,11 @@
-import { formatCountdown, secondsUntilMidnightUtc, timeLeft } from './game-day';
+import { formatCountdown, secondsUntilMidnightUtc, timeLeft, yesterdayUtc } from './game-day';
+
+describe('yesterdayUtc', () => {
+  it('la veille en UTC, au changement de mois et d\'année compris', () => {
+    expect(yesterdayUtc(new Date('2026-12-23T00:10:00Z'))).toBe('2026-12-22');
+    expect(yesterdayUtc(new Date('2027-01-01T23:59:00Z'))).toBe('2026-12-31');
+  });
+});
 
 describe('countdown', () => {
   it("compte jusqu'à minuit UTC", () => {

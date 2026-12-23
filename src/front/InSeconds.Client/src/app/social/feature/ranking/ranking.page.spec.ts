@@ -89,6 +89,14 @@ describe('RankingPage', () => {
     expect(el.querySelector('h1')?.classList).toContain('sr-only');
   });
 
+  it('la petite tuile et sa phrase : qui a joué aujourd\'hui dans le groupe', async () => {
+    const { el } = await render();
+    const today = DAILY.today;
+
+    expect(find(el, 'ranking-tile')?.textContent).toContain(`${today.filter(entry => entry.played).length}/${today.length}`);
+    expect(find(el, 'ranking-played')?.textContent?.trim()).toMatch(/^social\.home\.played/);
+  });
+
   it('ouvre le groupe de l\'adresse', async () => {
     const { el } = await render('/ranking?group=7');
 

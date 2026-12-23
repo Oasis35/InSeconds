@@ -12,7 +12,9 @@
       "unavailable": "Deezer is unavailable: no preview for now.",
       "play": "Play",
       "pause": "Pause"
-    }
+    },
+    "see": "See",
+    "seeAll": "See all"
   },
   "errors": {
     "code": "Error code:",
@@ -1986,7 +1988,10 @@
         "title": "Your month",
         "played": "Challenges played",
         "average": "Average",
-        "best": "Best"
+        "best": "Best",
+        "tile": "played",
+        "bestDay": "Your best day: {{ day }}",
+        "none": "No challenge played this month"
       }
     },
     "replay": {
@@ -2004,7 +2009,8 @@
         "artist": "Artist missed"
       },
       "empty": "Nothing to listen to again: you found everything, or you haven't finished a past challenge yet.",
-      "more": "Show more"
+      "more": "Show more",
+      "tile": "missed"
     },
     "profile": {
       "title": "Your ear profile",
@@ -2044,7 +2050,12 @@
         "title": "Title found"
       },
       "splitNote": "The purple mark: the players' share.",
-      "countriesTitle": "Where the artists come from"
+      "countriesTitle": "Where the artists come from",
+      "tile": "streak",
+      "gamesInWeeks": {
+        "one": "{{ count }} challenge in 8 weeks",
+        "other": "{{ count }} challenges in 8 weeks"
+      }
     },
     "homeLine": {
       "default": "Start",
@@ -2123,7 +2134,8 @@
       "points": "{{ points }} pts",
       "seeDetail": "See details",
       "dayBarLabel": "{{ day }}: {{ score }}",
-      "dayBarNone": "{{ day }}: not played"
+      "dayBarNone": "{{ day }}: not played",
+      "tile": "played"
     },
     "streakEvent": {
       "earned": "+1 freeze earned",
@@ -2152,7 +2164,8 @@
           "other": "Your {{ streak }}-day streak has ended"
         },
         "body": "With an account, a freeze would have saved it. The first one is free."
-      }
+      },
+      "streak": "streak"
     },
     "challengeLeft": {
       "link": "Today's challenge is still waiting",
@@ -2160,6 +2173,12 @@
       "done": "Daily challenge done · next in",
       "hours": "{{ n }} h left",
       "minutes": "{{ n }} min left"
+    },
+    "yesterday": {
+      "title": "Yesterday",
+      "hardest": "The hardest: {{ artist }}, {{ percent }}%",
+      "see": "See yesterday's answers",
+      "track": "{{ artist }}, {{ title }}: found by {{ percent }}% of players"
     }
   },
   "legal": {
@@ -2283,7 +2302,10 @@
       "title": "Your playlist, as a challenge",
       "sheetTitle": "Add a playlist",
       "emptyBody": "Add your first playlist and challenge your friends",
-      "all": "All playlists ({{count}})"
+      "all": "See all playlists ({{count}})",
+      "toPlay": "to play",
+      "lastPlayed": "Last played: {{ title }}",
+      "lastAdded": "Last added: {{ title }}"
     },
     "create": {
       "title": "Your playlist as a challenge",
@@ -2757,7 +2779,7 @@
     },
     "home": {
       "groups": "Your groups",
-      "seeRankingToday": "Full ranking",
+      "seeRankingToday": "See the full ranking",
       "invite": "Invite",
       "playedOne": "{{ a }} has played",
       "playedTwo": "{{ a }} and {{ b }} have played",
@@ -2770,10 +2792,12 @@
       "memberPlayed": "{{ name }} has played",
       "memberWaiting": "{{ name }} hasn't played yet",
       "mePlayed": "You have played",
-      "meWaiting": "You haven't played yet"
+      "meWaiting": "You haven't played yet",
+      "tilePlayed": "played",
+      "tileGroups": "groups",
+      "moreMembers": "and {{ count }} more members"
     },
     "invite": {
-      "button": "Invite a friend to {{ name }}",
       "copied": "Link copied!",
       "failed": "Copy failed",
       "text": "Join “{{ name }}” on InSeconds: we'll be in the same ranking."

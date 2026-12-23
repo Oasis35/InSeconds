@@ -1,4 +1,4 @@
-import { groupCardView, todayTop } from './friends-card';
+import { groupCardView, playedCountKey, playedPhrase, todayTop } from './friends-card';
 import { ModeScores, TodayScoreEntry } from './group-scores';
 
 const entry = (pseudo: string, rank: number | null, extra: Partial<TodayScoreEntry> = {}): TodayScoreEntry =>
@@ -28,14 +28,32 @@ describe('carte amis', () => {
     });
   });
 
+  describe('playedPhrase', () => {
+    const played = (...names: string[]) => names.map(pseudo => ({ pseudo, isMe: pseudo === 'Moi', played: true }));
+
+    it('nomme les autres, jamais le joueur', () => {
+      expect(playedPhrase(played('Moi', 'Léa', 'Sam'))).toEqual({ key: 'social.home.playedTwo', params: { a: 'Léa', b: 'Sam' } });
+      expect(playedPhrase(played('Léa', 'Sam', 'Tom', 'Max'))).toMatchObject({ key: 'social.home.playedMany', params: { count: 2 } });
+    });
+
+    it('seul à avoir joué, ou personne', () => {
+      expect(playedPhrase(played('Moi')).key).toBe('social.home.mePlayed');
+      expect(playedPhrase([]).key).toBe('social.scores.playedNone');
+    });
+  });
+
+  it('« 0 a joué », « 1 a joué », « 2 ont joué »', () => {
+    expect([0, 1, 2].map(playedCountKey)).toEqual(['social.scores.playedNone', 'social.scores.playedCountOne', 'social.scores.playedCount']);
+  });
+
   describe('groupCardView', () => {
-    it("défi à faire : qui a joué, sans aucun score, ceux qui ont joué d'abord", () => {
+    it("défi à faire : qui a joué, sans aucun score, le joueur d'abord puis ceux qui ont joué", () => {
       const today = [entry('Sam', null), entry('Moi', null, { isMe: true }), entry('Léa', null, { played: true, score: null })];
       const view = groupCardView({ groupId: 4, name: 'Potes', modes: [scores(today, false)] });
 
       expect(view).toEqual({
         kind: 'pending', groupId: 4, name: 'Potes', played: 1, total: 3,
-        members: [{ pseudo: 'Léa', isMe: false, played: true }, { pseudo: 'Moi', isMe: true, played: false }, { pseudo: 'Sam', isMe: false, played: false }],
+        members: [{ pseudo: 'Moi', isMe: true, played: false }, { pseudo: 'Léa', isMe: false, played: true }, { pseudo: 'Sam', isMe: false, played: false }],
       });
       expect(JSON.stringify(view)).not.toContain('score');
     });

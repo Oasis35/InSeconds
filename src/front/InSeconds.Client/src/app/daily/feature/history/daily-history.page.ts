@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,13 +11,16 @@ import { HistoryEntriesComponent } from '../../../core/shell/history-entries/his
 import { InstagramLinkComponent } from '../../../core/shell/instagram-link/instagram-link.component';
 import { ShellChromeStore } from '../../../core/shell/shell-chrome.store';
 import { BrandComponent } from '../../../ui/brand/brand.component';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { DecorBackgroundComponent } from '../../../ui/decor-background/decor-background.component';
-import { dayLabel, isMonthText, utcDayOf } from '../../../ui/format/day-label';
+import { isMonthText, utcDayOf } from '../../../ui/format/day-label';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { HomeLegalLineComponent } from '../../../ui/legal-line/home-legal-line.component';
+import { DailyApi } from '../../data-access/daily.api';
 import { DailyHistoryStore } from '../../data-access/daily-history.store';
 import { EarProfileStore } from '../../data-access/ear-profile.store';
 import { WeekReviewStore } from '../../data-access/week-review.store';
+import { formatGameDate, gameDayTile } from '../../domain/archive';
 import { EarProfileCardComponent } from '../../ui/ear-profile-card/ear-profile-card.component';
 import { HistoryCalendarComponent } from '../../ui/history-calendar/history-calendar.component';
 import { StatusScreenComponent } from '../../ui/status-screen/status-screen.component';
@@ -31,13 +34,14 @@ import { DAILY_CHALLENGE_ID } from '../provide-daily-status';
   selector: 'app-daily-history-page',
   imports: [
     HomeLegalLineComponent, TranslatePipe, RouterLink, PointsPipe, DecorBackgroundComponent, BrandComponent, InstagramLinkComponent, AccountLinkComponent,
-    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent,
+    HistoryCalendarComponent, EarProfileCardComponent, StatusScreenComponent, WeekReviewCardComponent, HistoryEntriesComponent, BlockTileComponent,
   ],
   providers: [DailyHistoryStore, EarProfileStore, WeekReviewStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './daily-history.page.html',
 })
 export class DailyHistoryPage {
+  private readonly api = inject(DailyApi);
   protected readonly store = inject(DailyHistoryStore);
   protected readonly profile = inject(EarProfileStore);
   private readonly weekStore = inject(WeekReviewStore);
@@ -57,9 +61,9 @@ export class DailyHistoryPage {
   protected readonly todayDay = computed(() => {
     const day = this.store.history()?.days.find(d => d.date === this.today);
     if (!day) return null;
-    const label = dayLabel(day.date, this.today, this.language.current());
+    const lang = this.language.current();
     const max = day.maxPossibleScore;
-    return { label: label.text.toLowerCase(), done: day.state !== 'today' || this.chrome.challengePending(DAILY_CHALLENGE_ID) === false, score: day.score,
+    return { label: formatGameDate(day.date, lang, 'weekday'), tile: gameDayTile(day.date, lang), done: day.state !== 'today' || this.chrome.challengePending(DAILY_CHALLENGE_ID) === false, score: day.score,
       max, verdict: scoreVerdict(day.score, max) };
   });
 
@@ -75,6 +79,9 @@ export class DailyHistoryPage {
     return review && review.playedCount > 0 ? review : null;
   });
 
+  /** Combien de morceaux ratés l'attendent dans « À réécouter » ; `null` tant que ce n'est pas lu (ou si la lecture échoue). */
+  protected readonly missed = signal<number | null>(null);
+
   constructor() {
     // Chaque changement de mois dans l'adresse relit l'historique (les flèches sont des liens).
     effect(() => {
@@ -83,6 +90,7 @@ export class DailyHistoryPage {
     });
     void this.profile.load('8w');
     void this.weekStore.load();
+    void this.api.replay('all', null).then(page => this.missed.set(page.allCount), () => undefined);
   }
 
   protected retry(): void {

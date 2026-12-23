@@ -8,6 +8,8 @@ import { HistoryEntriesComponent } from './history-entries.component';
 class FirstComponent {}
 @Component({ selector: 'app-fake-second', template: '<p data-testid="second">second</p>' })
 class SecondComponent {}
+@Component({ selector: 'app-fake-empty', template: '' })
+class EmptyComponent {}
 
 describe('HistoryEntriesComponent', () => {
   async function render(entries: { order: number; load: () => Promise<Type<unknown>> }[]) {
@@ -24,6 +26,13 @@ describe('HistoryEntriesComponent', () => {
     const element = await render([]);
 
     expect(element.children).toHaveLength(0);
+  });
+
+  it("tant qu'aucune entrée n'a rien à montrer, l'emplacement ne prend pas de place dans la page", async () => {
+    const element = await render([{ order: 10, load: async () => EmptyComponent }]);
+
+    expect(element.children).toHaveLength(1);
+    expect(element.className).toContain('[&:not(:has(>:not(:empty)))]:hidden');
   });
 
   it('pose chaque entrée dans l\'ordre de son order, quel que soit l\'ordre des fournisseurs', async () => {

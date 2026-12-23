@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { formatScore, utcDayOf } from '../../../ui/format/day-label';
 import { MonthNavComponent } from '../../../ui/history/month-nav.component';
 import { CalendarCell, DailyHistory, calendarWeeks, dayLink } from '../../domain/history';
@@ -12,17 +13,20 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
 };
 
 /**
- * Le calendrier d'un mois de l'historique du défi du jour : ‹ mois ›, une case par jour (lundi en premier), puis « Ton mois » en trois anneaux. Une case
+ * Le calendrier d'un mois de l'historique du défi du jour : le mois et ses flèches derrière la petite tuile « joués 19/23 », une case par jour (lundi en premier), puis ses chiffres du mois en trois anneaux. Une case
  * jouée est teintée d'ambre selon son score (c'est le joueur), un jour manqué est en pointillé, un jour pas fini a un contour ambre en pointillé,
  * aujourd'hui est cerclé ; un jour sans défi est éteint et ne mène nulle part. Chaque case est un vrai lien : les réponses du jour, ou le défi.
  */
 @Component({
   selector: 'app-history-calendar',
-  imports: [RouterLink, TranslatePipe, MonthNavComponent, StatRingComponent],
+  imports: [RouterLink, TranslatePipe, MonthNavComponent, StatRingComponent, BlockTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="flex flex-col gap-3" data-testid="history-calendar">
-      <app-month-nav [month]="history().month" [previous]="history().previousMonth" [next]="history().nextMonth" [lang]="lang()" />
+      <app-month-nav [month]="history().month" [previous]="history().previousMonth" [next]="history().nextMonth" [lang]="lang()"
+        [note]="bestDay() ? ('daily.history.month.bestDay' | translate: { day: bestDay() }) : ('daily.history.month.none' | translate)">
+        <app-block-tile [top]="'daily.history.month.tile' | translate" [value]="history().monthPlayedCount + '/' + history().monthPublishedCount" />
+      </app-month-nav>
 
       <div class="grid grid-cols-7 gap-1 text-center text-xs text-(--text-faint)" aria-hidden="true">
         @for (d of weekdays(); track $index) { <span>{{ d }}</span> }
@@ -53,8 +57,7 @@ const WEEKDAYS: Record<'fr' | 'en', readonly string[]> = {
         <span class="inline-flex items-center gap-1.5"><span class="swatch" style="border:1px dashed var(--border-neutral)"></span>{{ 'daily.history.calendar.legendMissed' | translate }}</span>
       </div>
 
-      <section class="flex flex-col gap-5 pt-9" data-testid="history-month-stats">
-        <h2 class="slash-title text-xl font-extrabold" style="font-family:var(--font-display);color:var(--text-hi)">{{ 'daily.history.month.title' | translate }}</h2>
+      <section class="pt-3.5" [attr.aria-label]="'daily.history.month.title' | translate" data-testid="history-month-stats">
         <ul class="grid grid-cols-3 gap-x-3 min-[375px]:gap-x-[18px] m-0 p-0 list-none">
           <li>
             <app-stat-ring data-testid="history-month-played" [value]="history().monthPlayedCount" [label]="'daily.history.month.played' | translate"
@@ -105,6 +108,14 @@ export class HistoryCalendarComponent {
   /** Le maximum d'un défi du mois (le plus haut, si les réglages ont changé en cours de mois) ; 0 sans défi. */
   protected readonly maxScore = computed(() => Math.max(0, ...this.history().days.map(d => d.maxPossibleScore)));
 
+  /** Le quantième de son meilleur score du mois (« 11 », « 1er »), le premier en cas d'égalité ; vide sans partie finie. */
+  protected readonly bestDay = computed(() => {
+    const scored = this.history().days.filter(day => (day.score ?? 0) > 0);
+    if (scored.length === 0) return '';
+    const best = scored.reduce((top, day) => ((day.score ?? 0) > (top.score ?? 0) ? day : top));
+    return bestDayText(best.date, this.lang());
+  });
+
   protected readonly playedRatio = computed(() => {
     const { monthPlayedCount, monthPublishedCount } = this.history();
     return monthPublishedCount > 0 ? monthPlayedCount / monthPublishedCount : 0;
@@ -128,6 +139,13 @@ export class HistoryCalendarComponent {
       color: textColor(cell),
     };
   }
+}
+
+/** « 11 » (« le 11 », « le 1er ») en français, « 11 Dec » en anglais. */
+function bestDayText(date: string, lang: 'fr' | 'en'): string {
+  if (lang === 'en') return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(date));
+  const day = Number(date.slice(8));
+  return day === 1 ? '1er' : String(day);
 }
 
 /** La couleur du chiffre d'une case : foncé sur un ambre vif, atténué pour un jour pas joué ou pas fini, clair sinon. */

@@ -1,0 +1,43 @@
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, signal } from '@angular/core';
+import { yesterdayUtc } from '../../../core/game-day/game-day';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { DailyApi } from '../../data-access/daily.api';
+import { provideDailyApi } from '../../data-access/daily.providers';
+import { Yesterday, yesterdayOf } from '../../domain/archive';
+import { YesterdayCardComponent } from '../../ui/yesterday-card/yesterday-card.component';
+
+/**
+ * L'entrée « Hier » de l'accueil (`HOME_MODE_ENTRIES`, la dernière), pour tout le monde, invité compris : la route publique des réponses de la veille. Pas de défi
+ * publié, moins de joueurs que le seuil ou une panne : rien ne s'affiche, l'accueil n'en dépend pas.
+ */
+@Component({
+  selector: 'app-yesterday-entry',
+  imports: [YesterdayCardComponent],
+  providers: [provideDailyApi()],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `
+    @if (day(); as day) {
+      <app-yesterday-card class="mt-(--space-block)" [day]="day" [lang]="language.current()" />
+    }
+  `,
+})
+export class YesterdayEntryComponent {
+  protected readonly language = inject(LanguageService);
+  private readonly api = inject(DailyApi);
+  protected readonly day = signal<Yesterday | null>(null);
+
+  constructor() {
+    if (isPlatformBrowser(inject(PLATFORM_ID))) void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const day = await this.api.archiveDay(yesterdayUtc(new Date()));
+      this.day.set(day ? yesterdayOf(day) : null);
+    } catch {
+      // Un plus, jamais une panne de l'accueil.
+    }
+  }
+}

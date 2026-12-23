@@ -1,4 +1,4 @@
-import { ArchiveDay, ArchiveTrack, artistsSummary, formatGameDate, gameDayTile, isDateText, mostMissedPosition } from './archive';
+import { ArchiveDay, ArchiveTrack, artistsSummary, formatGameDate, gameDayTile, isDateText, mostMissedPosition, yesterdayOf } from './archive';
 
 const ARCHIVE_TRACK = (position: number, over: Partial<ArchiveTrack> = {}): ArchiveTrack => ({
   position, artist: `Artiste ${position}`, title: `Titre ${position}`, releaseYear: null, deezerTrackId: position, coverUrl: null,
@@ -46,5 +46,19 @@ describe('archive (domaine)', () => {
     expect(gameDayTile('2026-12-18', 'fr')).toEqual({ weekday: 'ven.', day: '18' });
     expect(gameDayTile('2026-12-18', 'en')).toEqual({ weekday: 'Fri', day: '18' });
     expect(gameDayTile('2026-01-01', 'fr').day).toBe('1');
+  });
+});
+
+describe('yesterdayOf', () => {
+  it('la part de ceux qui ont trouvé quelque chose, et le plus dur (le premier en cas d\'égalité)', () => {
+    const day = yesterdayOf(ARCHIVE_DAY({ tracks: [ARCHIVE_TRACK(1, { notFoundPercent: 19 }), ARCHIVE_TRACK(2, { notFoundPercent: 82 }), ARCHIVE_TRACK(3, { notFoundPercent: 82 })] }));
+
+    expect(day?.tracks.map(track => track.foundPercent)).toEqual([81, 18, 18]);
+    expect(day?.hardest.position).toBe(2);
+  });
+
+  it('rien sous le seuil de joueurs, ni sans aucun pourcentage', () => {
+    expect(yesterdayOf(ARCHIVE_DAY({ hasStats: false }))).toBeNull();
+    expect(yesterdayOf(ARCHIVE_DAY({ tracks: [ARCHIVE_TRACK(1, { notFoundPercent: null })] }))).toBeNull();
   });
 });

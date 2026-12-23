@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SessionStore } from '../../../core/session/session.store';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { PlaylistsApi } from '../../data-access/playlists.api';
 import { providePlaylistsApi } from '../../data-access/playlists.providers';
 import { GroupAlert, pendingAlerts } from '../../domain/group-alert';
@@ -13,14 +14,15 @@ import { PLAYLISTS_TESTER_PERMISSION } from '../../domain/tester';
  */
 @Component({
   selector: 'app-group-history-entry',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, BlockTileComponent],
   providers: [providePlaylistsApi()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (alerts().length > 0) {
       <a routerLink="/history/groups" class="flex min-h-16 touch-manipulation items-center gap-3.5" data-testid="history-groups">
+        <app-block-tile tone="others" [top]="'playlists.tile.toPlay' | translate" [value]="toPlay()" />
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="slash-title text-xl font-extrabold text-(--text-hi)" style="font-family:var(--font-display);--mk:var(--color-violet)">{{ 'playlists.history.title' | translate }}</span>
+          <span class="text-xl font-extrabold leading-tight text-(--text-hi)" style="font-family:var(--font-display)">{{ 'playlists.history.title' | translate }}</span>
           <span class="text-sm text-(--text-muted)" data-testid="history-groups-meta">{{ 'playlists.history.entryMeta' | translate: { ended: ended(), toPlay: toPlay() } }}</span>
         </span>
         <span aria-hidden="true" class="text-2xl text-(--color-violet)">›</span>

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { BlockTileComponent } from '../../../ui/block-tile/block-tile.component';
 import { PointsPipe } from '../../../ui/format/points.pipe';
 import { WeekReview, barRatio } from '../../domain/week-review';
 import { pluralKey } from '../../domain/streak';
@@ -16,19 +17,20 @@ import { pluralKey } from '../../domain/streak';
  */
 @Component({
   selector: 'app-week-review-card',
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, PointsPipe],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, PointsPipe, BlockTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="flex flex-col gap-3" [attr.data-testid]="compact() ? 'week-review-compact' : 'week-review-card'">
+    <section class="flex flex-col gap-(--space-inner)" [attr.data-testid]="compact() ? 'week-review-compact' : 'week-review-card'">
       <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h2 class="slash-title font-extrabold" [class]="compact() ? 'text-lg' : 'text-xl'" style="font-family:var(--font-display);color:var(--text-hi)">
-            {{ (compact() ? 'daily.weekReview.title' : 'daily.weekReview.cardTitle') | translate }}
-          </h2>
-          @if (!compact()) {
-            <p class="text-[13px] text-(--text-muted)" data-testid="week-review-range">{{ 'daily.weekReview.range' | translate: { from: rangeFrom(), to: rangeTo() } }}</p>
-          }
+        <div class="flex min-w-0 items-center gap-3.5">
+          <app-block-tile [top]="'daily.weekReview.tile' | translate" [value]="review().playedCount + '/7'" />
+          <div class="min-w-0">
+            <h2 class="text-xl font-extrabold leading-tight" style="font-family:var(--font-display);color:var(--text-hi)">
+              {{ (compact() ? 'daily.weekReview.title' : 'daily.weekReview.cardTitle') | translate }}
+            </h2>
+            <p class="mt-0.5 text-sm text-(--text-muted)" data-testid="week-review-range">{{ 'daily.weekReview.range' | translate: { from: rangeFrom(), to: rangeTo() } }}</p>
+          </div>
         </div>
         @if (compact()) {
           <button type="button" (click)="closed.emit()" class="-mt-2 -mr-2 w-11 h-11 flex items-center justify-center touch-manipulation cursor-pointer text-(--text-muted)"

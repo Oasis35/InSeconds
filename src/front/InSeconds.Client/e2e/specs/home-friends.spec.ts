@@ -1,4 +1,4 @@
-import { Browser, Page } from '@playwright/test';
+import { Browser, Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
 import { BlindRoundPage } from '../pages/blind-round.page';
 import { GamePage } from '../pages/game.page';
@@ -62,17 +62,15 @@ test.describe("Accueil : la carte amis", () => {
     await new GamePage(friendPage).playFullGame(new BlindRoundPage(friendPage));
     await friendPage.context().close();
 
-    // Avant son défi : le groupe, « TomAccueil a joué », une pastille par membre, aucun score.
+    // Avant son défi : le groupe, « TomAccueil a joué », la tuile « 1/2 », un rond nommé par membre, aucun score.
     const game = new GamePage(page);
     await game.goto();
     await game.waitForWelcome();
     const card = page.getByTestId('friends-card');
     await expect(card).toHaveAttribute('data-kind', 'pending');
     await expect(card.getByTestId('friends-card-title')).toHaveText('Les potes');
-    // Un seul groupe : son nom se lit en entier (la largeur d'un nom ne se mesure pas sur sa propre ligne).
-    const name = card.getByTestId(`friends-card-group-${group.id}`).locator('span').first();
-    expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(card.getByTestId('friends-card-played')).toHaveText('TomAccueil a joué');
+    await expect(card.getByTestId('friends-card-tile')).toHaveAccessibleName('1 sur 2 a joué');
     await expect(card.getByTestId('friends-card-member')).toHaveCount(2);
     await expect(card.locator('[data-testid="friends-card-member"][data-played="true"]')).toHaveCount(1);
     await expect(card.getByTestId('friends-card-score')).toHaveCount(0);
@@ -82,16 +80,16 @@ test.describe("Accueil : la carte amis", () => {
     await game.playFullGame(new BlindRoundPage(page));
     await expect(card).toHaveAttribute('data-kind', 'revealed');
     await expect(card.getByTestId('friends-card-title')).toHaveText('Les potes');
-    await expect(card.getByTestId('friends-card-ranking')).toHaveText(/Tout le classement/);
+    await expect(card.getByTestId('friends-card-ranking')).toHaveAccessibleName('Voir tout le classement');
     await expect(card.getByTestId('friends-card-row')).toHaveCount(2);
     await expect(card.locator('[data-testid="friends-card-row"][data-me="true"]')).toHaveCount(1);
 
-    // « Tout le classement » ouvre le classement du jour de ce groupe.
+    // « Voir » ouvre le classement du jour de ce groupe.
     await card.getByTestId('friends-card-ranking').click();
     await expect(page).toHaveURL(new RegExp(`/ranking\\?group=${group.id}&period=today$`));
   });
 
-  test("dans plusieurs groupes : un nom de groupe change le groupe de la carte, que « Tout le classement » ouvre", async ({ page }) => {
+  test("dans plusieurs groupes : un nom de groupe change le groupe de la carte, que « Voir » ouvre", async ({ page }) => {
     await loginAsPlayer(page, 'zoe-accueil@e2e.test', 'ZoeAccueil');
     const first = await page.request.post('/api/social/groups', { data: { name: 'Les potes' } });
     const second = await page.request.post('/api/social/groups', { data: { name: 'Le bureau' } });
@@ -104,12 +102,18 @@ test.describe("Accueil : la carte amis", () => {
     const card = page.getByTestId('friends-card');
     await expect(card.getByTestId('friends-card-title')).toHaveText('Les potes');
 
+    // Les noms gardent leur ordre ; le trait est sous celui de la carte.
+    const names = card.getByTestId('friends-card-groups').getByRole('button');
+    await expect(names).toHaveText(['Les potes', 'Le bureau']);
+
     // Un toucher sur l'autre nom : la carte passe au groupe, et le lien du classement le suit.
     await card.getByTestId(`friends-card-group-${other.id}`).click();
     await expect(card.getByTestId('friends-card-title')).toHaveText('Le bureau');
     await expect(card.getByTestId('friends-card-ranking')).toHaveAttribute('href', new RegExp(`group=${other.id}$`));
     await expect(card.getByTestId('friends-card-invite')).toBeVisible();
-    await expect(card.getByTestId('friends-card-new-group')).toHaveAttribute('href', '/ranking/new');
+    await expect(names).toHaveText(['Les potes', 'Le bureau']);
+    const middle = async (locator: Locator) => { const box = (await locator.boundingBox())!; return Math.round(box.x + box.width / 2); };
+    await expect.poll(async () => Math.abs((await middle(card.getByTestId('group-line'))) - (await middle(names.nth(1).getByTestId('friends-card-name'))))).toBeLessThanOrEqual(2);
 
     // Le choix est gardé : au rechargement la carte montre encore ce groupe.
     await page.reload();

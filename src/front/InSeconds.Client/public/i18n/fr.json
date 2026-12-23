@@ -12,7 +12,9 @@
       "unavailable": "Deezer est indisponible : aucun extrait pour le moment.",
       "play": "Écouter",
       "pause": "Mettre en pause"
-    }
+    },
+    "see": "Voir",
+    "seeAll": "Voir tout"
   },
   "errors": {
     "code": "Code d'erreur :",
@@ -1986,7 +1988,10 @@
         "title": "Ton mois",
         "played": "Défis joués",
         "average": "Moyenne",
-        "best": "Meilleur"
+        "best": "Meilleur",
+        "tile": "joués",
+        "bestDay": "Ton meilleur jour : le {{ day }}",
+        "none": "Aucun défi joué ce mois-ci"
       }
     },
     "replay": {
@@ -2004,7 +2009,8 @@
         "artist": "Artiste raté"
       },
       "empty": "Rien à réécouter : tu as tout trouvé, ou tu n'as pas encore fini de défi passé.",
-      "more": "Voir plus"
+      "more": "Voir plus",
+      "tile": "ratés"
     },
     "profile": {
       "title": "Ton profil d'oreille",
@@ -2044,7 +2050,12 @@
         "title": "Titre trouvé"
       },
       "splitNote": "Le trait violet : la part des joueurs.",
-      "countriesTitle": "D'où viennent les artistes"
+      "countriesTitle": "D'où viennent les artistes",
+      "tile": "série",
+      "gamesInWeeks": {
+        "one": "{{ count }} défi en 8 semaines",
+        "other": "{{ count }} défis en 8 semaines"
+      }
     },
     "homeLine": {
       "default": "Commencer",
@@ -2123,7 +2134,8 @@
       "points": "{{ points }} pts",
       "seeDetail": "Voir le détail",
       "dayBarLabel": "{{ day }} : {{ score }}",
-      "dayBarNone": "{{ day }} : pas joué"
+      "dayBarNone": "{{ day }} : pas joué",
+      "tile": "joués"
     },
     "streakEvent": {
       "earned": "+1 gel gagné",
@@ -2152,7 +2164,8 @@
           "other": "Ta série de {{ streak }} jours s’est arrêtée"
         },
         "body": "Avec un compte, un gel l’aurait sauvée. Le premier est offert."
-      }
+      },
+      "streak": "série"
     },
     "challengeLeft": {
       "link": "Il te reste le défi du jour",
@@ -2160,6 +2173,12 @@
       "done": "Défi du jour terminé · prochain dans",
       "hours": "plus que {{ n }} h",
       "minutes": "plus que {{ n }} min"
+    },
+    "yesterday": {
+      "title": "Hier",
+      "hardest": "Le plus dur : {{ artist }}, {{ percent }} %",
+      "see": "Voir les réponses d'hier",
+      "track": "{{ artist }}, {{ title }} : trouvé par {{ percent }} % des joueurs"
     }
   },
   "legal": {
@@ -2283,7 +2302,10 @@
       "title": "Ta playlist en défi",
       "sheetTitle": "Ajouter une playlist",
       "emptyBody": "Ajoute ta première playlist et défie tes amis",
-      "all": "Toutes les playlists ({{count}})"
+      "all": "Voir toutes les playlists ({{count}})",
+      "toPlay": "à jouer",
+      "lastPlayed": "Dernière jouée : {{ title }}",
+      "lastAdded": "Dernière ajoutée : {{ title }}"
     },
     "create": {
       "title": "Ta playlist en défi",
@@ -2757,7 +2779,7 @@
     },
     "home": {
       "groups": "Tes groupes",
-      "seeRankingToday": "Tout le classement",
+      "seeRankingToday": "Voir tout le classement",
       "invite": "Inviter",
       "playedOne": "{{ a }} a joué",
       "playedTwo": "{{ a }} et {{ b }} ont joué",
@@ -2770,10 +2792,12 @@
       "memberPlayed": "{{ name }} a joué",
       "memberWaiting": "{{ name }} n'a pas encore joué",
       "mePlayed": "Tu as joué",
-      "meWaiting": "Tu n'as pas encore joué"
+      "meWaiting": "Tu n'as pas encore joué",
+      "tilePlayed": "joué",
+      "tileGroups": "groupes",
+      "moreMembers": "et {{ count }} autres membres"
     },
     "invite": {
-      "button": "Inviter un ami dans {{ name }}",
       "copied": "Lien copié !",
       "failed": "Copie impossible",
       "text": "Rejoins « {{ name }} » sur InSeconds : on se retrouve dans le même classement."
