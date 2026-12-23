@@ -106,6 +106,8 @@ export const LiveStore = signalStore(
     let epoch = 0;
     /** Le trajet en cours a déjà été comparé au record. */
     let settled = false;
+    /** Le numéro du trajet sur cette page : la réponse d'un envoi parti d'un trajet quitté ne compte plus. */
+    let ride = 0;
     const listening = new ListeningReporter((stopNumber, seconds) => api.listened(stopNumber, seconds));
 
     const startRound = (stop: LiveStop, train: LiveState) => {
@@ -140,7 +142,8 @@ export const LiveStore = signalStore(
     const settle = (trip: LiveTrip) => {
       if (settled) return;
       settled = true;
-      const record = store.record();
+      // Relu sur l'appareil : un autre onglet a pu l'améliorer.
+      const record = records.read();
       const best = Math.max(trip.totalScore, record ?? 0);
       if (best > (record ?? 0)) records.save(best);
       patchState(store, { outcome: recordOutcome(trip.totalScore, record), record: best > 0 ? best : null });
@@ -149,14 +152,20 @@ export const LiveStore = signalStore(
     const receive = (train: LiveState) => {
       const now = performance.now();
       patchState(store, { train, receivedAt: now, now, failures: 0, refusal: null });
-      if (!store.joined() || store.ended()) return;
+      // Avant tout le reste : un trajet terminé pendant que la page était fermée compte aussi pour le record.
+      if (train.trip?.completed) settle(train.trip);
+      if (store.ended()) {
+        // L'attente du dernier morceau n'est connue qu'une fois celui-ci fini pour tous.
+        if (train.trip?.completed) patchState(store, { ended: train.trip });
+        return;
+      }
+      if (!store.joined()) return;
       if (!train.aboard) {
         // Oublié par le serveur (longue absence, redémarrage de l'API) : on remonte par le bouton.
         round.reset();
         patchState(store, { joined: false, startedStop: 0, reveal: null, others: [] });
         return;
       }
-      if (train.trip?.completed) settle(train.trip);
       const stop = train.stop;
       // La réponse à un envoi peut arriver après le départ du morceau suivant : l'écran ne revient jamais en arrière.
       if (!stop || stop.number < store.startedStop()) return;
@@ -222,6 +231,7 @@ export const LiveStore = signalStore(
         patchState(store, { boarding: false, boardFailed: outcome.kind === 'error' });
         if (outcome.kind === 'ok') {
           round.reset();
+          ride++;
           settled = false;
           patchState(store, { joined: true, outcome: null, ended: null, startedStop: 0, reveal: null, others: [] });
         }
@@ -231,7 +241,9 @@ export const LiveStore = signalStore(
       /** Envoie la réponse. Refusée (temps écoulé, déjà reçue) : l'état du serveur dit ce qu'il en est. En panne : le joueur garde sa saisie et « Réessayer ». */
       async submit(submission: RoundSubmission): Promise<void> {
         epoch++;
+        const from = ride;
         const outcome = await api.answer(submission);
+        if (from !== ride) return;
         epoch++;
         if (accept(outcome) || disposed) return;
         if (outcome.kind === 'refused') await refresh();
@@ -251,6 +263,7 @@ export const LiveStore = signalStore(
 
       async leave(): Promise<void> {
         epoch++;
+        ride++;
         round.reset();
         patchState(store, { joined: false, ended: null, startedStop: 0, reveal: null, others: [] });
         await api.leave();

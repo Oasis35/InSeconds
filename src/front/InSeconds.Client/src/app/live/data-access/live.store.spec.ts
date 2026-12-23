@@ -6,6 +6,7 @@ import { FakeWaveformPort, provideFakeWaveform } from '../../gameplay/data-acces
 import { TrackRoundStore } from '../../gameplay/data-access/track-round.store';
 import { MemoryStoragePort, StoragePort } from '../../core/storage/storage.port';
 import { LIVE_RECORD_KEY } from './live-record';
+import { LiveOutcome } from './live.api';
 import { LiveState, LiveStop } from '../domain/live-state';
 import { LIVE_POLL_MS, LiveStore } from './live.store';
 import { FakeLiveApi, LIVE_ABOARD, LIVE_ANSWERED, LIVE_PARKED, LIVE_PLAYING, LIVE_STOP, ok, provideFakeLiveApi } from './testing/fake-live-api';
@@ -265,6 +266,47 @@ describe('LiveStore', () => {
     expect(store.outcome()).toEqual({ kind: 'beaten', gap: 250 });
     expect(store.record()).toBe(850);
     expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
+  });
+
+  it('la fin affichée se met à jour : l\'attente du dernier morceau arrive après coup', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    await reads(LIVE_DONE);
+    store.showEnd();
+    await reads({ ...LIVE_DONE, trip: { ...LIVE_DONE.trip!, averageWaitSeconds: 12 } });
+
+    expect(store.ended()?.averageWaitSeconds).toBe(12);
+  });
+
+  it('un trajet terminé page fermée compte pour le record', async () => {
+    storage.set(LIVE_RECORD_KEY, '700');
+    await reads(LIVE_DONE);
+    expect(store.screen()).toBe('board');
+    expect(storage.get(LIVE_RECORD_KEY)).toBe('850');
+  });
+
+  it('un meilleur record posé par un autre onglet reste', async () => {
+    storage.set(LIVE_RECORD_KEY, '900');
+    await reads(LIVE_DONE);
+    expect(store.record()).toBe(900);
+    expect(storage.get(LIVE_RECORD_KEY)).toBe('900');
+  });
+
+  it('la réponse tardive d\'un trajet quitté ne touche pas le nouveau', async () => {
+    await store.board();
+    await reads(LIVE_PLAYING);
+    let arrive!: (outcome: LiveOutcome) => void;
+    vi.spyOn(api, 'answer').mockReturnValue(new Promise(resolve => (arrive = resolve)));
+    const sending = store.submit(SUBMISSION);
+    await reads(LIVE_DONE);
+    store.showEnd();
+    api.current = ok(LIVE_PARKED);
+    await store.board();
+    arrive(ok(LIVE_DONE));
+    await sending;
+
+    expect(store.outcome()).toBeNull();
+    expect(store.train()?.trip?.completed ?? false).toBe(false);
   });
 
   it('« Rester à bord » après la fin repart pour un trajet neuf', async () => {

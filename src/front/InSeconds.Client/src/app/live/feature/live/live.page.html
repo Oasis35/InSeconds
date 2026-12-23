@@ -59,7 +59,7 @@
           }
           @if (nextDeparture() !== null) {
             <p class="flex items-center gap-3.5 font-semibold text-(--text-hi)" data-testid="live-end-next">
-              <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="44" /> {{ 'live.end.next' | translate }}
+              <app-live-clock [seconds]="nextDeparture()!" [total]="nextTotal()" [size]="44" /> {{ (store.isPlaying() ? 'live.nextAtMost' : 'live.end.next') | translate }}
             </p>
           }
           <button appButton type="button" size="lg" [block]="true" [disabled]="store.boarding()" (click)="store.board()" data-testid="live-stay">{{ 'live.end.stay' | translate }}</button>
