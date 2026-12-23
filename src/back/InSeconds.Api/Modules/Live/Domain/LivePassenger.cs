@@ -11,6 +11,10 @@ public sealed record StopResult(int StopNumber, bool ArtistCorrect, bool TitleCo
     public static StopResult Missed(int stopNumber, decimal listenedSeconds) => new(stopNumber, false, false, 0, listenedSeconds, false);
 }
 
+/// <summary>Un autre joueur du même morceau, tel qu'on le montre.</summary>
+/// <param name="Result">Vide : il cherche encore.</param>
+public sealed record OtherPlayer(string Pseudo, StopResult? Result);
+
 /// <summary>Un joueur à bord et son trajet, en mémoire seulement (rien n'est écrit en base).</summary>
 public sealed class LivePassenger
 {
@@ -41,6 +45,12 @@ public sealed class LivePassenger
     /// <summary>L'arrêt qu'il joue ou vient de jouer ; vide s'il est monté depuis et attend le prochain.</summary>
     public int? StopNumber { get; private set; }
 
+    /// <summary>Le dernier arrêt qu'il a joué, tel que les autres le voient : il survit à un nouveau trajet, eux sont peut-être encore sur ce morceau.</summary>
+    internal int? LastStopNumber { get; private set; }
+
+    /// <summary>Son résultat à <see cref="LastStopNumber"/> ; vide tant qu'il cherche.</summary>
+    internal StopResult? LastResult { get; private set; }
+
     /// <summary>Ce que le serveur l'a vu écouter à cet arrêt : le plancher (piège 35).</summary>
     public TrackRound Round { get; private set; } = TrackRound.Start;
 
@@ -60,11 +70,16 @@ public sealed class LivePassenger
 
     internal void Enter(LiveStop stop)
     {
-        StopNumber = stop.Number;
+        StopNumber = LastStopNumber = stop.Number;
+        LastResult = null;
         Round = TrackRound.Start;
     }
 
     internal void Listen(decimal seconds) => Round = Round.Listen(seconds);
 
-    internal void Record(StopResult result) => _results.Add(result);
+    internal void Record(StopResult result)
+    {
+        _results.Add(result);
+        LastResult = result;
+    }
 }

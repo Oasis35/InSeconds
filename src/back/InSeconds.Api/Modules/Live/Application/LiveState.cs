@@ -69,12 +69,12 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             train.NextStartsAt is { } next ? Until(next, now) : null,
             (int)timings.Pause.TotalSeconds,
             train.WaitingForOthers(playerId, now, timings),
-            train.Stop is { } stop ? Stop(train, stop, playerId, now) : null,
+            train.Stop is { } stop ? Stop(train, stop, playerId, now, timings) : null,
             passenger is null ? null : Trip(passenger),
             durations);
     }
 
-    private static LiveStopResponse Stop(LiveTrain train, LiveStop stop, Guid playerId, DateTimeOffset now)
+    private static LiveStopResponse Stop(LiveTrain train, LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
     {
         var passenger = train.Find(playerId);
         var remaining = stop.IsOpen ? Until(stop.EndsAt, now) : 0;
@@ -90,10 +90,10 @@ public sealed class LiveStateReader(LiveStation station, LiveDispatcher dispatch
             : null;
         return new LiveStopResponse(
             stop.Number, remaining, total, true, track.PreviewUrl, track.Waveform is { } shape ? Convert.ToBase64String(shape) : null, passenger.Round.ListenedSeconds, reveal,
-            [.. train.OthersAt(stop, playerId).Select(other => Other(other, stop.Number))]);
+            [.. train.OthersAt(stop, playerId, now, timings).Select(Other)]);
     }
 
-    private static LiveOtherResponse Other(LivePassenger other, int stopNumber) => other.ResultAt(stopNumber) is { } result
+    private static LiveOtherResponse Other(OtherPlayer other) => other.Result is { } result
         ? new LiveOtherResponse(other.Pseudo, true, result.ArtistCorrect, result.TitleCorrect, result.ListenedSeconds)
         : new LiveOtherResponse(other.Pseudo, false, false, false, 0);
 

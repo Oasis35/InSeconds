@@ -90,14 +90,18 @@ public sealed class LiveTrain
 
     /// <summary>
     /// Les autres joueurs de l'arrêt en cours, et où ils en sont : **personne tant que ce joueur n'a pas son propre résultat** (savoir qu'un autre a trouvé
-    /// en 0,5 s est déjà un indice). Par ordre alphabétique : ni classement, ni ordre d'arrivée.
+    /// en 0,5 s est déjà un indice). Un absent qui n'a pas répondu n'y est pas : on ne l'attend plus. Par ordre alphabétique : ni classement, ni ordre d'arrivée.
     /// </summary>
-    public IReadOnlyList<LivePassenger> OthersAt(LiveStop stop, Guid playerId)
+    public IReadOnlyList<OtherPlayer> OthersAt(LiveStop stop, Guid playerId, DateTimeOffset now, LiveTimings timings)
     {
         ArgumentNullException.ThrowIfNull(stop);
-        return Find(playerId)?.ResultAt(stop.Number) is null
-            ? []
-            : [.. _passengers.Values.Where(p => p.PlayerId != playerId && p.StopNumber == stop.Number).OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)];
+        ArgumentNullException.ThrowIfNull(timings);
+        if (Find(playerId)?.ResultAt(stop.Number) is null)
+            return [];
+        return [.. _passengers.Values
+            .Where(p => p.PlayerId != playerId && p.LastStopNumber == stop.Number && (p.LastResult is not null || p.IsPresent(now, timings.Absence)))
+            .OrderBy(p => p.Pseudo, StringComparer.OrdinalIgnoreCase)
+            .Select(p => new OtherPlayer(p.Pseudo, p.LastResult))];
     }
 
     /// <summary>

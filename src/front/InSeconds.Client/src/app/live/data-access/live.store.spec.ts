@@ -165,7 +165,8 @@ describe('LiveStore', () => {
 
     expect(store.screen()).toBe('round');
     expect(store.reveal()?.score).toBe(850);
-    expect(store.others()).toHaveLength(2);
+    // Celui qui cherchait encore n'est plus annoncé : ce morceau est fini.
+    expect(store.others().map(o => o.pseudo)).toEqual(['Tom']);
     expect(store.trip()?.completed).toBe(true);
     expect(round.phase()).toBe('revealed');
   });

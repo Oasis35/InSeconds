@@ -7,8 +7,8 @@ import { openOtherDevice } from '../pages/login.page';
 
 // Le live à deux : chacun ne voit l'autre qu'une fois qu'il a répondu lui-même.
 
-/** Un testeur sur son propre appareil, monté dans le train. */
-async function boardAs(browser: Browser, api: ApiTestClient, pseudo: string): Promise<Page> {
+/** Un testeur sur son propre appareil, à quai. */
+async function arriveAs(browser: Browser, api: ApiTestClient, pseudo: string): Promise<Page> {
   const page = await openOtherDevice(browser);
   await page.addInitScript(() => {
     (window as { __disableAnimations?: boolean }).__disableAnimations = true;
@@ -18,15 +18,14 @@ async function boardAs(browser: Browser, api: ApiTestClient, pseudo: string): Pr
   const playerId = await loginAsPlayer(page, `${pseudo.toLowerCase()}@e2e.test`, pseudo);
   await api.grantPermission(playerId, 'players.tester');
   await page.goto('/live');
-  await page.getByTestId('live-board-button').click();
-  await expect(page.getByTestId('live-waiting')).toBeVisible();
+  await expect(page.getByTestId('live-board-button')).toBeVisible();
   return page;
 }
 
 test.describe('Live à deux', () => {
   test.beforeEach(async ({ api }) => {
     await api.reset();
-    // Un compte à rebours assez long pour que les deux montent avant le premier départ.
+    // Un compte à rebours qui laisse aux deux le temps de monter avant le premier départ.
     await api.setLive(true, 8);
   });
 
@@ -35,8 +34,10 @@ test.describe('Live à deux', () => {
   });
 
   test('l\'autre joueur apparaît après sa propre réponse, et le morceau suivant attend tout le monde', async ({ browser, api }) => {
-    const tom = await boardAs(browser, api, 'TomLive');
-    const zoe = await boardAs(browser, api, 'ZoeLive');
+    const tom = await arriveAs(browser, api, 'TomLive');
+    const zoe = await arriveAs(browser, api, 'ZoeLive');
+    await tom.getByTestId('live-board-button').click();
+    await zoe.getByTestId('live-board-button').click();
     const tomRound = new BlindRoundPage(tom);
     const zoeRound = new BlindRoundPage(zoe);
     await expect(tomRound.answerInput).toBeVisible({ timeout: 25_000 });

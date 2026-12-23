@@ -144,6 +144,9 @@ export const LiveStore = signalStore(
         if (stop.number !== store.startedStop() && store.startedStop() > 0 && !store.reveal()) {
           round.reset();
           patchState(store, { startedStop: 0, ended: train.trip?.completed ? train.trip : null });
+        } else if (stop.number !== store.startedStop() && store.others().some(o => !o.done)) {
+          // Ce morceau est fini pour tous : personne n'« écoute encore ».
+          patchState(store, { others: store.others().filter(o => o.done) });
         }
         return;
       }
